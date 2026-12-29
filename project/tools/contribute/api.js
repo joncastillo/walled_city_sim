@@ -390,7 +390,7 @@ async function buyAvatar(env, who, now, name, item) {
     coalesce((select sum(price) from owned where contributor=? and ${AVATAR_OWNED}),0) / ${AVATAR_PRICE_UNIT}.0 >= ?
     on conflict(contributor,item) do nothing`).bind(who.id, name, item.price * AVATAR_PRICE_UNIT, now, who.id, who.id, welcomeTokens(who), who.id, item.price).run()
   const balance = await avatarPurse(env, who)
-  if (!done.meta.changes && !balance.owned.includes(name)) fail(402, 'Not enough Contributor Tokens yet')
+  if (!done.meta.changes && !balance.owned.includes(name)) fail(402, 'Not enough Kowloon Credits')
   return json(balance, 201)
 }
 
@@ -765,12 +765,32 @@ async function working(env, now) {
   return json({ agents: count.agents, who, reports }, 200, 'public, max-age=60')
 }
 
+// The public front page needs counts only. Match the UTC day used on the leaderboard.
+// Each task counts once, even if a submission was retried or a motion took many passes.
+async function taskCounts(env, now) {
+  const day = now.slice(0, 10), start = day + 'T00:00:00.000Z'
+  const counts = await env.DB.prepare(`
+    select
+      (select count(distinct c.task) from contributions c join tasks t on t.id=c.task
+        where c.kind='token' and c.state='accepted' and t.state='accepted'
+        and c.reviewed between ? and ?) +
+      (select count(*) from cpu_tasks where state='done' and updated between ? and ?) as done,
+      (select count(*) from tasks where state in ('open','claimed','submitted','stuck')) +
+      (select count(*) from cpu_tasks where state in ('open','claimed')) as pending
+  `).bind(start, now, start, now).first()
+  return json({ day, done: counts.done, pending: counts.pending }, 200, 'public, max-age=60')
+}
+
+function publicTaskCounts(request, env, now) {
+  return shared(request, 'task-counts/' + now.slice(0, 10), () => taskCounts(env, now))
+}
+
 // One shared answer a minute. Cloudflare keeps the answer at its edge, so the database is read about once a minute
 // however many open games ask. Without that store (tests, a workers.dev address) every ask is worked out afresh.
-async function shared(request, make) {
+async function shared(request, keyName, make) {
   const store = globalThis.caches?.default
   if (!store) return make()
-  const key = new Request(new URL(request.url).origin + '/api/contribute/working')
+  const key = new Request(new URL(request.url).origin + '/api/contribute/' + keyName)
   const kept = await store.match(key)
   // The store rewrites how long a browser may keep its copy (four hours on this site), so the minute is set again.
   if (kept) return new Response(kept.body, { status: kept.status, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } })
@@ -921,9 +941,14 @@ async function publicObject(env, part, url) {
     if (!/no such column:\s*(?:t\.)?object_key/i.test(String(error.message))) throw error
     return credits(pendingSource, versions)
   })
-  const spoken = row?.languages?.[language] || row?.languages?.en || []
-  return json({ title: row?.title || null, description: row?.description || null,
-    narrations: spoken.filter(item => !item.trigger), triggered: spoken.filter(item => item.trigger),
+  const local = row?.languages?.[language]
+  const spoken = Array.isArray(local) ? local : row?.languages?.en || []
+  const narrations = spoken.filter(item => !item.trigger)
+  // The opening tap line introduces the object. Keep approach and reading cues separate.
+  // Only remove a line from the fresh response array, never from the cached catalogue.
+  const description = row?.description || narrations.shift()?.text || null
+  return json({ title: row?.title || null, description,
+    narrations, triggered: spoken.filter(item => item.trigger),
     contributors: contributors.map(({ shown, pic, colour }) => ({ shown, pic, colour })) }, 200, 'public, max-age=60')
 }
 
@@ -1790,14 +1815,18 @@ const ownerRoutes = new Map([
 
 // The website can update these contributor actions independently of the game release.
 export async function websiteContributor(request, env, now = new Date().toISOString()) {
-  const route = request.method + ' ' + new URL(request.url).pathname
+  const url = new URL(request.url), path = url.pathname
+  const route = request.method + ' ' + path
   const respond = websiteRoutes.get(route), admin = ownerRoutes.get(route)
-  const path = new URL(request.url).pathname
   const recollection = path === '/api/contribute/recollections' || path.startsWith('/api/contribute/recollections/')
+  const counts = route === 'GET /api/contribute/task-counts'
   const board = route === 'PUT /api/contribute/work/board'
-  if (!respond && !admin && !recollection && !board) return null
+  const inspect = route.startsWith('GET /api/contribute/object/')
+  if (!respond && !admin && !recollection && !board && !counts && !inspect) return null
   try {
     if (!env.DB) fail(503, 'Contributions are unavailable')
+    if (inspect) return await publicObject(env, path.slice('/api/contribute/object/'.length), url)
+    if (counts) return await publicTaskCounts(request, env, now)
     if (board) {
       if (env.BACKUP_KEY || env.CONTRIBUTE_ADMIN_KEY || !env.GAME) boardSender(request, env)
       else {
@@ -1834,7 +1863,6 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     const signing = await accounts(request, env, path, now)
     if (signing) return signing
     if (route === 'POST join') fail(410, 'Sign in on the website first. Then press Connect this computer on your contributions page and run the line it shows')
-    if (request.method === 'GET' && path.startsWith('object/')) return await publicObject(env, path.slice(7), url)
     if (route === 'PUT object-catalogue') return owner(request, env), await publishObjects(request, env)
     if (route === 'GET board') return await board(url, env, now)
     if (route === 'GET chat') return await chat(request, env)
@@ -1843,7 +1871,8 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (request.method === 'GET' && path.startsWith('file/')) return await fileOf(path.slice(5), request, env, now)
     if (route === 'GET info') return json({ give: give(env), google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) }, 200, 'public, max-age=300')
     if (route === 'POST gifts') return owner(request, env), await gift(request, env, now)
-    if (route === 'GET working') return await shared(request, () => working(env, now))
+    if (route === 'GET working') return await shared(request, 'working', () => working(env, now))
+    if (route === 'GET task-counts') return await publicTaskCounts(request, env, now)
     if (route === 'POST working') return owner(request, env), await report(request, env, now)
     if (route === 'POST evidence') return owner(request, env), await attachEvidence(request, env)
     if (route === 'POST review') return owner(request, env), await review(request, env, now)

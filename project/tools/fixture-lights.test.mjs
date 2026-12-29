@@ -4,6 +4,19 @@ import * as T from 'three'
 import { daySources } from '../../engine/lighting/day-sources.ts'
 import { lampSwitch } from '../../engine/lighting/lamps.ts'
 import { streetFixtures, buildingFixtures } from '../engine/fixture-lights.ts'
+import { exposureGain, look, viewExposure } from '../engine/lighting/look.ts'
+
+test('camera exposure stays 1.8 stops lower in covered and open areas, day and night', () => {
+  const original = { ...look }
+  assert.ok(Math.abs(Math.log2(exposureGain) + 1.8) < 1e-10)
+  for (const open of [0, .25, .5, .75, 1]) {
+    const day = T.MathUtils.lerp(2.1, .95 * original.dayExposure, open)
+    const night = T.MathUtils.lerp(2.9, 2.05, open) * original.nightExposure
+    assert.ok(Math.abs(viewExposure(false, open) - day * exposureGain) < 1e-10)
+    assert.ok(Math.abs(viewExposure(true, open) - night * exposureGain) < 1e-10)
+  }
+  assert.deepEqual(look, original)
+})
 
 const shop = { x: -5.35, z: -2.03, width: 3.75 }
 function lamp(parent, ...at) {
@@ -44,6 +57,7 @@ test('salon lamps use the transformed glass centres, including later street piec
   fit(chunk)
   close(door, -1.38, 2.132, -1.15)
   close(store, -2.7, 2.181, 1.67)
+  assert.deepEqual([door, counter, wash, store].map(l => l.userData.fixture), ['tube', 'tube', 'bulb', 'bulb'])
 })
 
 test('a covered lane filament uses the baked source once and a dead tube stays off', () => {
@@ -67,6 +81,53 @@ test('a covered lane filament uses the baked source once and a dead tube stays o
     assert.equal(light.intensity, .8)
   }
   close(light, -.12, 2.478, 5.3)
+  assert.equal(light.userData.fixture, 'bulb')
+})
+
+test('a merged workshop fitting lights each tube at its own centre in world space', () => {
+  const scene = new T.Scene(), study = new T.Group()
+  const left = lamp(scene, 4, 1.85, -4.075)
+  const right = lamp(scene, 2.9, 1.72, -2.125)
+  const high = lamp(scene, 5.7, 2, -2.975)
+  const other = lamp(scene, 4, 2, -6)
+  study.position.set(1.7, 0, -2.675)
+  study.rotation.y = -Math.PI / 2
+  const tubes = glass('shop-tube-light', '#f4ffe8', [4, 1, 2], [0, 0, 0])
+  tubes.material.emissiveIntensity = 2.6
+  tubes.material.userData.lamp = true
+  tubes.userData.docs = [
+    [4, 'shop-tube-light', new T.Vector3(-1.7, 1.692, -2.2)],
+    [8, 'shop-tube-light', new T.Vector3(1.62, 2.442, -2.6)],
+    [12, 'shop-tube-light', new T.Vector3(1.44, 1.892, -2)],
+  ]
+  study.add(tubes)
+  scene.add(study)
+  const fit = streetFixtures(scene, shop, () => assert.fail(), [])
+  fit(study)
+  close(left, 3.9, 1.692, -4.375)
+  close(right, 3.7, 1.892, -1.235)
+  close(high, 4.3, 2.442, -1.055)
+  close(other, 4, 2, -6)
+  assert.equal(other.userData.fixture, undefined)
+  for (const source of [left, right, high]) {
+    assert.equal(source.userData.fixture, 'tube')
+    assert.equal(source.color.getHex(), 0xf4ffe8)
+    assert.equal(source.intensity, 1)
+  }
+})
+
+test('the single phone workshop light follows the lower tube when it arrives', () => {
+  const scene = new T.Scene(), source = lamp(scene, 3.6, 2.3, -2.675)
+  const fit = streetFixtures(scene, shop, () => assert.fail(), [])
+  const tube = glass('shop-tube-light', '#f4ffe8', [.92, .04, .04], [3.7, 1.892, -1.235])
+  tube.material.userData.lamp = true
+  tube.material.emissiveIntensity = 0
+  fit(tube)
+  close(source, 3.6, 2.3, -2.675)
+  tube.material.emissiveIntensity = 2.6
+  fit(tube)
+  close(source, 3.7, 1.892, -1.235)
+  assert.equal(scene.children.length, 1)
 })
 
 test('the parked home light stays off while the stair tube stays on its glass', () => {

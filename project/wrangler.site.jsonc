@@ -36,6 +36,8 @@
     { "pattern": "kowloon.joncastillo.dev/api/contribute/bye", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/helper", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/compute/*", "zone_name": "joncastillo.dev" },
+    { "pattern": "kowloon.joncastillo.dev/api/contribute/task-counts", "zone_name": "joncastillo.dev" },
+    { "pattern": "kowloon.joncastillo.dev/api/contribute/object/*", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/tasks", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/choices", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/queue", "zone_name": "joncastillo.dev" },

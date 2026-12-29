@@ -1,6 +1,6 @@
 canvas[data-object-target] { cursor: crosshair !important }
 
-#object-metadata-card li button {
+#object-metadata-card [data-object-body] button {
   position: static;
   transform: none;
   min-width: 0;
@@ -73,7 +73,7 @@ canvas[data-object-target] { cursor: crosshair !important }
   justify-content: space-between;
   align-items: flex-start;
 }
-#object-metadata-card h2 { margin: 0; font: 23px/1.2 Georgia, serif; color: #ffdfab }
+#object-metadata-card h2 { overflow-wrap: anywhere; margin: 0; font: 23px/1.2 Georgia, serif; color: #ffdfab }
 #object-metadata-card h3 { margin: 13px 0 3px; font-size: 12px; color: #f2c897 }
 #object-metadata-card p, #object-metadata-card ul { margin: 0; overflow-wrap: anywhere }
 #object-metadata-card ul { padding-left: 17px }
@@ -90,9 +90,15 @@ canvas[data-object-target] { cursor: crosshair !important }
   font-size: 20px;
   line-height: 1;
 }
-#object-metadata-card [data-object-report] {
-  position: static;
+#object-metadata-card .object-reports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 15px;
+}
+#object-metadata-card .object-reports button {
+  position: static;
+  min-height: 44px;
   padding: 6px 10px;
   border: 1px solid #ffedd152;
   border-radius: 7px;
@@ -100,6 +106,7 @@ canvas[data-object-target] { cursor: crosshair !important }
   color: #ffdfab;
   font: 600 13px/1.4 system-ui;
 }
+#object-metadata-card .object-reports button:is(:hover, :focus-visible) { background: #ffdfab29 }
 .object-contributors { display: flex; flex-wrap: wrap; gap: 6px }
 
 @media (pointer: coarse), (max-width: 720px) {

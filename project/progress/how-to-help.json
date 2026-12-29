@@ -47,7 +47,7 @@
   {
     "id": "bonus",
     "expression": "warm and encouraging",
-    "say": "Answer both questions to earn extra Contributor Tokens when your helper submits the task."
+    "say": "Answer both questions and you'll earn ten extra Kowloon Credits when your helper submits the task."
   },
   {
     "id": "stop",

@@ -7,6 +7,10 @@ import { updateFloors } from '../../engine/scene-floor-light'
 import { viewSweep } from '../../engine/view-sweep'
 import { autoWalk } from '../../engine/auto-walk'
 import { emptyShapes, letGo } from '../../engine/let-go'
+import { forgetParts } from '../../engine/entities'
+import { freeAtOnce } from '../../engine/free-memory'
+import { fixtureAreaChanged } from '../../engine/fixture-shadows'
+import { loadMode } from '../../engine/load-mode'
 import { areasAhead, planAreas, settleAreaPlan, weigh, type Spot } from '../../engine/areas'
 import { growDesktopRoom, learnRoom, roomShare } from '../../engine/device-room'
 import { keepPlace, lastPlace } from '../../engine/last-place'
@@ -118,6 +122,16 @@ export async function explore(
   if (useReady && desktopReady && !ready && tier === 'mid' && params.get('engine') === 'webgpu') {
     throw Error('WebGPU needs prebuilt Mid scenery. Open Graphics setup and choose Ultra or WebGL.')
   }
+  // On Ultra, join the static pieces while the street goes up. Keep full
+  // precision and every interior. Export and inspection tools need the originals.
+  const inspect = import.meta.env.DEV && ((window as any).__noBake || (window as any).__areaExport ||
+    (window as any).__inspectRoomGeometry || (window as any).__watch)
+  const mergeDesktop = !ready && scene.userData.nativeWebGPU === true && tier === 'high' && loadMode === 'full' &&
+    !making && !inspect && !params.has('parts') && !params.has('checkWing') && !params.has('studyCapture') && params.get('merge') !== 'late'
+  if (mergeDesktop) {
+    forgetParts()
+    freeAtOnce(params.get('free') !== 'later')
+  }
   const builtBefore = new Set(scene.children)
   // Bound simultaneous decodes on mobile, including recovery and manual tier overrides.
   async function loadGroup(group: string, loaders: (() => Promise<unknown>)[]) {
@@ -222,7 +236,7 @@ export async function explore(
     if (ready.boxes) scene.add(ready.boxes)
     if (ready.simple) scene.add(ready.simple)
   } else {
-    conflicts = await street(scene, low, progress, fit, !byArea)
+    conflicts = await street(scene, low, progress, fit, !byArea, mergeDesktop)
     clearSalonDoor(scene, building.shop)
   }
   const fitLamps = making ? undefined : streetFixtures(scene, building.shop, bareBulb,
@@ -260,6 +274,7 @@ export async function explore(
         clearSalonDoor(root, building.shop)
       fitLamps?.(root)
       neverMoves(root)
+      fixtureAreaChanged(scene, area.box, root)
       if (area.essential?.(jumpTarget ?? structureAt)) root.userData.keepDrawn = true
     }
     roots.set(area.id, root)
@@ -297,6 +312,7 @@ export async function explore(
     if (root === southShops) southShops = undefined
     if (!root) return
     endDays(root)
+    if ('file' in area) fixtureAreaChanged(scene, area.box)
     // The finished pieces count who shows each picture (forget).
     letGo(root, !!ready && 'file' in area)
     if (ready) {
@@ -366,7 +382,7 @@ export async function explore(
   const objects = exploreObjects(scene,camera,girl.model)
   const talks = chat(scene, girl.model, objects.intersections, objects.stop)
   // A report carries the place name and the spot, so the owner can walk to it, and the thing the person clicked.
-  const reportObjectBug = feedback(() => ({ place: label.textContent || 'Kwong Ming Street', x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2),
+  const reportObject = feedback(() => ({ place: label.textContent || 'Kwong Ming Street', x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2),
     facing: Math.round(girl.model.rotation.y * 180 / Math.PI) }), { canvas, camera, scene, walker: girl.model, title: objects.title })
   lightFromShops(girl.model)
   const { update: attend } = staff(scene,shade)
@@ -379,7 +395,7 @@ export async function explore(
   const firstLamp = scene.children.length
   const stutter = stairTubes(scene)
   const alignLamps = buildingFixtures(scene.children.slice(firstLamp), building.contains)
-  const inspector = objectMetadata(canvas, camera, scene, objects.surface, objects.title, reportObjectBug, objects.replay)
+  const inspector = objectMetadata(canvas, camera, scene, objects.surface, objects.title, reportObject, objects.replay)
   objectTap(canvas, camera, ray => {
     if (inspector.active) return inspector.pick(ray)
     if (objects.busy) return

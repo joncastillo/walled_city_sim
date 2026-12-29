@@ -1,4 +1,5 @@
 import '../materials/grain'
+import { exposureGain } from '../engine/lighting/look'
 import { prepareView, soonSeen, warmShaders } from '../../engine/phone-start'
 import { arrivals } from '../../engine/arrivals'
 import { hideCovered } from '../../engine/hide-covered'
@@ -277,9 +278,13 @@ export async function start() {
   // renderer lifts the dark parts. This curve lifts the dark most and lamps hardly.
   if (safe && query.get('bright') !== 'off') {
     renderer.toneMapping = T.ReinhardToneMapping
-    renderer.toneMappingExposure = Number(query.get('bright')) || 3.2
+    renderer.toneMappingExposure = Number(query.get('bright')) || 3.2 * exposureGain
     // Few lamps reach indoors there, so what they miss would be black.
     scene.add(new T.AmbientLight('#b9b2a4', Number(query.get('fill') ?? .18)))
+  } else if (played && !safe && !native && !cinematic && !matchedDraw) {
+    // The direct WebGL path has no lens to apply the camera gain.
+    renderer.toneMapping = T.LinearToneMapping
+    renderer.toneMappingExposure = exposureGain
   }
   const direct = matchedDraw ? (await import('./native-renderer')).directDraw(activeRenderer, camera) : null
   const makeLens = native && !matchedDraw ? await import('../../engine/webgpu-lens') : undefined
@@ -337,7 +342,9 @@ export async function start() {
   stepDone('street')
   await new Promise(resolve => setTimeout(resolve, 16))
   mark('scene')
-  const relight = mobile || !mode || mode === 'block' ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16) : null
+  const fixtureShadows = !!native && !mode && tier === 'high' && !mobile && query.get('fixtureShadows') !== 'off'
+  const relight = mobile || !mode || mode === 'block'
+    ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16, fixtureShadows) : null
   const cleanTextures = tier === 'low' && !native ? releaseBitmaps(scene, renderer) : null
   // The far stretch of road builds itself during play, an object at a time.
   const farRoad = mode ? undefined : scene.getObjectByName('fable-zone')

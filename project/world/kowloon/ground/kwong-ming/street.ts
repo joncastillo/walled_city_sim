@@ -51,12 +51,12 @@ import { gate } from '../tung-tau-tsuen/approach/plan'
 import { salon } from '../../shops/barber/plan'
 import { salonMirror } from '../../studies/hairdresser/mirror'
 import { shopShadows } from './lighting'
-import { checkSeams } from '../../../../../engine/check-seams'
+import { checkSeamBoxes, seamBoxes, type SeamBox } from '../../../../../engine/check-seams'
 import { frontages } from './frontages'
 import { junctions } from './crossings'
 import { cleared, demolish } from './demolish'
 import * as T from 'three'
-import { batch, box, light, random } from '../../../../../engine/objects'
+import { batch, box, light, random, stagedBatches } from '../../../../../engine/objects'
 import { pipe } from '../../../../components/plumbing/pipe'
 import { enamel, pressed } from '../../../../components/signs/enamel'
 import { worn } from '../../../../materials/surfaces'
@@ -112,23 +112,36 @@ export async function stage(name?: typeof stages[number]) {
 }
 
 // Batch each narrated object separately to keep its name.
-async function batchNamed(shell: T.Group, low: boolean) {
+async function batchNamed(shell: T.Group, low: boolean, stages?: ReturnType<typeof stagedBatches>) {
+  const copies = lightGraphics || !!stages
   const parts = new Map<string, T.Group>()
   const named: [T.Mesh, string][] = []
-  const users = new Map<T.BufferGeometry, string>()
+  const users = new Map<T.BufferGeometry, string | null>()
+  // A moving object or an instance may share a static shape even in the last merge.
+  if (!copies) shell.traverse(o => {
+    if (o.userData.live || o instanceof T.InstancedMesh)
+      o.traverse(child => { if (child instanceof T.Mesh) users.set(child.geometry, null) })
+  })
   shell.updateMatrixWorld(true)
   shell.traverse(o => {
     for (let p: T.Object3D | null = o; p; p = p.parent) if (p.userData.live) return
-    const id = docOf(o)
     if (!(o instanceof T.Mesh)) return
+    const id = docOf(o)
     if (id) named.push([o, id])
+    if (copies || o instanceof T.InstancedMesh) return
     // Each name is merged by itself, which moves its shapes. One that stands under a second name needs a copy there,
     // or it is moved twice: the pegs on the washing lines, which also lie in the peg tin.
     const user = users.get(o.geometry)
     if (user === undefined) users.set(o.geometry, id ?? '')
-    else if (user !== (id ?? '')) o.geometry = o.geometry.clone()
+    else if (user !== (id ?? '')) o.geometry = new T.BufferGeometry().copy(o.geometry)
   })
+  users.clear()
+  let last = performance.now(), moved = 0
   for (const [mesh, id] of named) {
+    if (stages && ++moved % 1024 === 0 && performance.now() - last > 24) {
+      await yieldStreet()
+      last = performance.now()
+    }
     let part = parts.get(id)
     if (!part) parts.set(id, part = tag(new T.Group(), id))
     // attach() would rebuild position, turn and scale, which drops the shear of the approach runs
@@ -147,19 +160,17 @@ async function batchNamed(shell: T.Group, low: boolean) {
     const doc = docOf(mesh)
     return doc === 'pipe' || doc === 'lane-litter' ? floor + '/run' + Math.floor(center.z / 4) : floor
   } : undefined
-  // On a phone more is built afterwards, from some of the same shapes.
-  batch(shell, true, section, lightGraphics)
-  let last = performance.now()
+  // Later stretches can reuse the very same source geometry.
+  batch(shell, true, section, copies, stages)
   for (const [id, part] of parts) {
-    // A computer stops now and then only to show on the loading screen how far it is.
-    if (performance.now() - last > (lightGraphics ? 40 : 150)) {
+    if (performance.now() - last > (copies ? 40 : 150)) {
       if (lightGraphics) await yieldStreet()
       else {
         await stepNow('merging objects: ' + nameWords(id))
       }
       last = performance.now()
     }
-    batch(part, true, section, lightGraphics)
+    batch(part, true, section, copies, stages)
     if (low && tier === 'low') releaseGeometry(part, lightGraphics, lightGraphics)
     shell.add(part)
   }
@@ -178,17 +189,21 @@ function settle(root: T.Object3D) {
 }
 
 // A phone cannot hold the street's 150,000 separate meshes until the end: the page is closed while they are built
-// (docs/architecture.md, Loading modes). On lighter graphics each stretch is merged as soon as it stands.
+// (docs/architecture.md, Loading modes). Full WebGPU also joins finished stretches to limit peak memory.
 // Left for the end is whatever a later step still has to find mesh by mesh: the lane, for its light map, and Mei's
 // lot, which is cleared before her building goes up. A building or a run of wires that only touches the lane gives up
 // every piece that stands clear of it, so one corner does not keep thousands of pieces apart until the end.
 // These stay in one piece: demolish() takes a shop canopy whole, and groundPieces() takes the drain covers off the shell.
 const keptWhole = new Set(['lane-overhang', 'lane-drain-cover'])
-function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean, fit?: (part: T.Object3D) => void) {
+function mergeAsBuilt(shell: T.Group, low: boolean, fit?: (part: T.Object3D) => void) {
   const lane = laneAreas().flatMap(area => area.inside.map(box => box.clone().expandByScalar(.2)))
   let waiting = [...lane,
     new T.Box3(new T.Vector3(cleared.west, -Infinity, cleared.north), new T.Vector3(cleared.east, Infinity, cleared.south))]
-  const merged: T.Group[] = [], panels: ReturnType<typeof wallPanels> = []
+  const merged: T.Group[] = [], panels: ReturnType<typeof wallPanels> = [], boxes: SeamBox[] = []
+  const stages = lightGraphics ? undefined : stagedBatches()
+  // The debug totals include finished stretches even while they are out of
+  // the way of the remaining construction and the lane light map.
+  const building = new T.Group().add(shell)
   const bounds = new T.Box3()
   let seen = 0
   const waits = (object: T.Object3D) => bounds.setFromObject(object).isEmpty() || waiting.some(box => box.intersectsBox(bounds))
@@ -206,7 +221,13 @@ function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean, fit?: (part:
     stretch.add(object)
   }
   return {
-    panels,
+    panels, boxes, building,
+    // A combined bounding box can cross the lot or the lane even though
+    // every piece stands clear. Only test the original pieces that waited.
+    setAside() {
+      if (merged.length) building.add(...merged)
+      seen = 0
+    },
     // Merges what was added to the shell since the last call and stands clear of the places that wait.
     async now() {
       shell.updateMatrixWorld(true)
@@ -218,7 +239,8 @@ function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean, fit?: (part:
       if (stretch.children.length) {
         shell.add(stretch)
         panels.push(...wallPanels(stretch))
-        await batchNamed(stretch, low)
+        if (import.meta.env.DEV) for (const box of seamBoxes(stretch)) boxes.push(box)
+        await batchNamed(stretch, low, stages)
         // Not left for the end, where it all comes on top of the most the page ever holds.
         settle(stretch)
         fit?.(stretch)
@@ -228,19 +250,22 @@ function mergeAsBuilt(shell: T.Group, scene: T.Scene, low: boolean, fit?: (part:
     },
     // Call once Mei's building stands. Nothing on her lot has to wait now, so only the lane is left for the end.
     async lotBuilt() {
-      const before = [...merged]
       waiting = lane
-      shell.remove(...before)
-      seen = 0
+      this.setAside()
       await this.now()
-      shell.add(...before)
-      seen = shell.children.length
+      this.setAside()
     },
     // The last merge takes only what waited.
     async rest() {
-      shell.remove(...merged)
-      await batchNamed(shell, low)
-      shell.add(...merged)
+      await batchNamed(shell, low, stages)
+      if (stages) {
+        let last = performance.now()
+        for (const _ of stages.finish()) if (performance.now() - last > 24) {
+          await yieldStreet()
+          last = performance.now()
+        }
+      }
+      if (merged.length) shell.add(...merged)
     },
   }
 }
@@ -272,11 +297,12 @@ export async function northRoad(low: boolean, fit?: (part: T.Object3D) => void) 
 }
 
 export async function street(scene: T.Scene, low: boolean, progress?: (percent: number, label: string) => void,
-  fit?: (part: T.Object3D) => void, withRoad = true) {
+  fit?: (part: T.Object3D) => void, withRoad = true, mergeDesktop = false) {
   const shell = new T.Group()
-  // ?merge=late keeps the one merge at the end there, to compare.
-  const early = lightGraphics && new URLSearchParams(location.search).get('merge') !== 'late' ? mergeAsBuilt(shell, scene, low, fit) : null
-  countWhileBuilding(shell)
+  // ?merge=late keeps the single final merge for comparisons.
+  const mergePhone = lightGraphics && new URLSearchParams(location.search).get('merge') !== 'late'
+  const early = mergePhone || mergeDesktop ? mergeAsBuilt(shell, low, fit) : null
+  countWhileBuilding(early?.building ?? shell)
   await stage('ground and shop fronts')
   // Opaque subgrade keeps the sky out of subpixel cracks between adjacent slabs.
   // Drawn after the floors over it, so that its parallax march runs only where it can be seen.
@@ -470,6 +496,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
   wetLane(shell, floor)
   await stepNow('lane surfaces: ground pieces')
   groundPieces(shell)
+  early?.setAside()
   demolish(shell)
   await stepNow('buildings around the lane')
   massing(shell, roots)
@@ -504,7 +531,7 @@ export async function street(scene: T.Scene, low: boolean, progress?: (percent: 
       return 0
     }
   }
-  const conflicts = import.meta.env.DEV ? checkSeams(shell, floor) : 0
+  const conflicts = import.meta.env.DEV ? checkSeamBoxes([...(early?.boxes ?? []), ...seamBoxes(shell)], floor) : 0
   // Before the meshes are merged; the lane's lamps still hang in the scene and the shell.
   await stage('lane light')
   applyAreaLight(laneAreas(), shell, ...scene.children)

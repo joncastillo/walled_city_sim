@@ -8,7 +8,7 @@ const lines = [
   'Got a spare hour? Help us raise a wall!',
   'Old photo in a drawer? We need it!',
   'Lived there? Tell us what we got wrong!',
-  'Share tokens to help build the city.',
+  'Share AI tokens to help build the city.',
   'A lost city is waiting for you!',
 ]
 

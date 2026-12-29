@@ -1,6 +1,6 @@
 // Welcome page dialogs for downloads, memories, reports, photos and gifts.
 // The side panel with the notes, the work in progress and the chat is side-panel.js. See docs/contributors.md.
-import { $, call, make, post, whoami } from './contributor.js'
+import { $, call, count, make, post, whoami } from './contributor.js'
 import { residentRecollections } from './recollections.js'
 import { sectionScroll } from './section-scroll.js'
 
@@ -16,6 +16,28 @@ const cards = {
 }
 sectionScroll(document.querySelector('.home-frame'), cards)
 $('illustration-guide').hidden = !$('illustrate-memory')
+
+// Refresh only while The City is in view. Missing data must never read as zero work.
+const progress = $('city-tasks')
+let checking = false
+async function refreshTasks() {
+  if (checking || document.hidden || $('city').inert) return
+  checking = true
+  try {
+    const { done, pending } = await call('task-counts')
+    const valid = n => Number.isSafeInteger(n) && n >= 0
+    progress.hidden = !valid(done) || !valid(pending)
+    if (progress.hidden) return
+    $('tasks-done').textContent = count(done)
+    $('tasks-label').textContent = done === 1 ? 'task done today' : 'tasks done today'
+    $('tasks-pending').textContent = count(pending)
+  } catch { progress.hidden = true }
+  finally { checking = false }
+}
+void refreshTasks()
+setInterval(refreshTasks, 60000)
+document.addEventListener('visibilitychange', refreshTasks)
+new MutationObserver(refreshTasks).observe($('city'), { attributes: true, attributeFilter: ['inert'] })
 
 function openDialog(id, options = {}) {
   if (id === 'idea') prepareIdea(options.idea || 'moment')
@@ -82,7 +104,7 @@ let kind, sendingIdea = false
 function prepareIdea(category) {
   kind = category
   const line = kind === 'narration'
-  $('idea-title').textContent = line ? 'Write a line for the scene' : 'Describe a moment'
+  $('idea-title').textContent = line ? 'Write dialogue or narration' : 'Describe a moment'
   $('idea-question').textContent = line ? 'Who speaks and what do they say?' : 'What happens next?'
   idea.elements.text.placeholder = line ? 'Mei: "I can tell which shop is opening just by the sound of the shutter."' :
     'The shopkeeper props open the shutter, sees Mei and waves her over.'
@@ -145,7 +167,7 @@ function prepareNote(basis, opening = true) {
   $('report-title').textContent = research ? 'Share a research finding' : bug ? 'Report a bug' : 'Flag an inaccurate detail'
   $('report-intro').textContent = research ? 'Name the place, describe what your source shows and give a reference we can check.' :
     bug ? 'Include your device, the version you used and what happened just before the problem.' :
-    'Describe what looks wrong and how it should look. In the web simulation you can also select Feedback and bugs, Inaccurate scene and Point at it to mark the exact detail.'
+    'What looks wrong, and how do you remember it?'
   note.elements.text.placeholder = research ? 'What did you find?' : bug ? 'What happened?' : 'What should change?'
   note.elements.text.setAttribute('aria-label', note.elements.text.placeholder)
   note.elements.source.required = !bug

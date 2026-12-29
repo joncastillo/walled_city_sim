@@ -1,5 +1,7 @@
 # Street life: evidence and limits
 
+Check the [shop map](shop-map.html) and [address register](shop-addresses.md) before assigning tenants.
+
 Use the [photo guide](photo-guide.md) for street details, alleys,
 workshops and the estate opposite. Check the location notes before building.
 

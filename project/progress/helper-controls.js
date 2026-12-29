@@ -12,7 +12,7 @@ export function bindHelperControls(helper, group, pause, cancel, change, { iconO
   if (!iconOnly) cancel.textContent = helper.doing ? 'Discard and cancel' : stop
   cancel.onclick = () => {
     if (!helper.doing) return change('cancel', { stop: true }, true)
-    if (confirm('Discard this unfinished work and cancel the task? The helper will stop and this work earns no tokens.')) {
+    if (confirm('Discard this unfinished work and cancel the task? The helper will stop. You earn no credits for discarded work.')) {
       return change('cancel', { stop: true }, true)
     }
   }

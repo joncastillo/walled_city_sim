@@ -337,7 +337,7 @@ def tick(found, chosen):
 
 def ask_budget():
     """No limit, a number of tokens, or a number of US dollars at list prices, each week."""
-    print('\nHow much would you like to share each week?\n  1  No limit\n  2  A number of tokens\n  3  A number of US dollars, counted at list prices')
+    print('\nHow much would you like to share each week?\n  1  No limit\n  2  A number of AI tokens\n  3  A number of US dollars, counted at list prices')
     while True:
         kind = input('Choose 1, 2 or 3 [2]: ').strip() or '2'
         if kind == '1':
@@ -345,7 +345,7 @@ def ask_budget():
         if kind in ('2', '3'):
             break
     while True:
-        typed = input('Tokens each week [1000000]: ' if kind == '2' else 'US dollars each week [5]: ').strip().replace(',', '').lstrip('$')
+        typed = input('AI tokens each week [1000000]: ' if kind == '2' else 'US dollars each week [5]: ').strip().replace(',', '').lstrip('$')
         try:
             amount = float(typed) if typed else (1000000 if kind == '2' else 5)
         except ValueError:
@@ -375,8 +375,8 @@ def budget_words(me):
     if me.get('weekly_usd'):
         return 'US$%.2f of US$%.2f used this week' % (me.get('usd_this_week', 0), me['weekly_usd'])
     if me.get('weekly_cap'):
-        return '%s of %s tokens used this week' % (format(me.get('used_this_week', 0), ','), format(me['weekly_cap'], ','))
-    return 'no weekly limit, %s tokens used this week' % format(me.get('used_this_week', 0), ',')
+        return '%s of %s AI tokens used this week' % (format(me.get('used_this_week', 0), ','), format(me['weekly_cap'], ','))
+    return 'no weekly limit, %s AI tokens used this week' % format(me.get('used_this_week', 0), ',')
 
 
 def save(me):
@@ -1345,7 +1345,7 @@ def one(args, me, have, has):
         print('%s, so the task was handed back.\n%s' % (why, said[:600]))
         print('The full output is in %s' % LOG)
         if tokens:
-            print('About %s tokens were used. They are not counted.' % format(tokens, ','))
+            print('About %s AI tokens were used. They are not counted.' % format(tokens, ','))
         return 'failed'
     # A tool that reports no count is credited a rough one: four characters a token.
     fields = {'task': task['id'], 'model': used, 'tokens': tokens or max(1, len(said + patch.decode(errors='replace')) // 4), 'cost': '%.4f' % cost,
@@ -1366,7 +1366,7 @@ def one(args, me, have, has):
     (OUTBOX / (task['id'] + '.json')).write_text(json.dumps(fields), encoding='utf-8')
     if not deliver(me, task['id'], SEND_MINUTES):
         return 'failed'
-    print('%s: %s tokens from %s, about US$%.2f at list prices. Thank you.' % ('Attempt recorded' if no_update else 'Verdict sent (%s)' % verdict if checking else 'Sent for review', format(fields['tokens'], ','), used, cost))
+    print('%s: %s AI tokens from %s, about US$%.2f at list prices. Thank you.' % ('Attempt recorded' if no_update else 'Verdict sent (%s)' % verdict if checking else 'Sent for review', format(fields['tokens'], ','), used, cost))
     return 'done'
 
 

@@ -151,8 +151,10 @@
 
 /* Reserve room beside the page while keeping the shared header full width. */
 @media (min-width: 80rem) {
-  .with-side body { padding-inline-end: var(--news-panel-width); }
-  .with-side .site-header { margin-inline-end: calc(-1 * var(--news-panel-width)); }
+  .with-side body { --side-space: var(--news-panel-width); padding-inline-end: var(--side-space); }
+  /* Centre the home card between the viewport edge and the visible edge of News. */
+  .with-side body:has(> .home-layout) { --side-space: calc(var(--news-panel-width) - var(--news-card-gap)); }
+  .with-side .site-header { margin-inline-end: calc(-1 * var(--side-space)); }
 }
 
 #tabs a { @apply border-b-2 border-transparent pb-3 text-muted hover:text-ivory; }

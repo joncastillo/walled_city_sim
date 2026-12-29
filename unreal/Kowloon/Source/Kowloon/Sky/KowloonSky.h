@@ -45,7 +45,7 @@ public:
 
 	// Stops of brightness added to the camera exposure. -Exposure=STOPS overrides the default.
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float ExposureBias = .15f;
+	float ExposureBias = -1.65f;
 
 	// Limit how far the camera can brighten a covered alley, in EV100.
 	UPROPERTY(EditAnywhere, Category = "Sky")

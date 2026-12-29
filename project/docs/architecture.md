@@ -125,6 +125,11 @@ Each has a switch to compare with.
   ([reflection-format.ts](../../engine/reflection-format.ts)).
 - The lamp pool takes in lamps built after play starts. Any other way of raising the number of
   visible lights makes Three.js build every shader again ([mobile-lights.ts](../../engine/mobile-lights.ts)).
+- Desktop WebGPU High reserves two slots in that pool for shadows from nearby
+  bulbs and tubes. Solid stationary meshes also use layer 30 for those views.
+  Turning reuses their depth maps. Moving the lamp or streaming a nearby piece
+  refreshes them. People and rats still use moving silhouettes. Compare with
+  `?fixtureShadows=off` ([fixture-shadows.ts](../../engine/fixture-shadows.ts)).
 - Still objects are not placed or listed again each frame (`?rest=off`,
   [still-scene.ts](../../engine/still-scene.ts)). An object that starts to move may be up to five frames late.
 - On Mid and High each shader is drawn once ahead of play (`?card=later`, [first-draws.ts](../../engine/first-draws.ts)).
@@ -246,6 +251,16 @@ finished street has the same 13,283,062 triangles in the same places as with `?m
 A piece that merges early gets its own copy of any shape that a waiting piece also uses, as
 the merge moves the shape itself.
 
+Full desktop WebGPU now also merges finished stretches when building High in
+the browser. It still builds the furnished storeys and uses full precision.
+The lane waits for its light map, and the lot waits for the old building to
+come down. The loader keeps the wall panels and, in development, the seam
+boxes before grouping the meshes. At the end it rejoins batches that share
+the original name, material, attributes and spatial cell, so the intermediate
+steps need no extra draws. Picking uses the original triangle ranges.
+`?merge=late` keeps the single final merge. Inspection tools, exports and
+`?parts` also keep the individual source records.
+
 The first runs on a real iPhone 14 Pro Max followed that day, watched over the local
 network. Safari closed the page in four places, and each has its own remedy, all on
 lighter graphics:
@@ -292,10 +307,9 @@ minutes and was then closed. Pictures have no limit of their own yet.
 `?walk=` lets a phone walk a route by itself (`engine/auto-walk.ts`), to test this.
 
 On lighter graphics an iPhone or iPad gets Kwong Wing a storey at a time (see
-[Areas on lighter graphics](#areas-on-lighter-graphics)). Built whole it makes about
-519 MB of shapes before they are merged. What stands in the flats that keep their
-doors closed is left out: nobody can walk in there. What stands at the street windows
-stays.
+[Areas on lighter graphics](#areas-on-lighter-graphics)). The 33 flats on floors
+1 to 11 all stand open. The shell keeps what shows at the street windows. Each
+storey brings in its corridor and the contents of all three flats.
 
 A phone also loses its graphics ("graphics interrupted") when too many meshes sit
 on the graphics card. In Safari's engine each mesh cost about 130 KB there, far

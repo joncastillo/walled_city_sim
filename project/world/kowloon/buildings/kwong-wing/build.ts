@@ -13,9 +13,10 @@ import { about, tag } from '../../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { enamel } from '../../../../components/signs/enamel'
 import {
-  frontReturn, bays, firstFloorLampZ, corridor, door, doorZ, floors, floorY, kitchen, lot, middle, openFlat, shell, stair, toiletEnd, top,
+  frontReturn, bays, firstFloorLampZ, corridor, door, doorZ, floors, floorY, hasEntryLeaf, kitchen, lot, middle, shell, stair, toiletEnd, top,
 } from './plan'
 import { solids } from './walk'
+import { openEntrance } from './common/corridor/open-entrance'
 import { lightwell, wellDoor } from './lightwell'
 import { passageFinish } from './common/corridor/passage-finish'
 import { washerDado } from './apartment/washer-dado'
@@ -124,15 +125,7 @@ export function wingOn(parent: T.Group, only?: number, kit = createKit(parent)) 
       }
     })
     for (const [b, kind] of floors[n].entries()) {
-      if (!openFlat(n, b)) about(g, 'wing-walls', () => {
-        const at = doorZ(b)
-        span(corridor - .022, corridor + .022, at - .42, at + .42, y, y + 2.05, wood)
-        for (const side of [-1, 1]) {
-          const face = corridor + side * .022
-          span(face + Math.min(0, side * .028), face + Math.max(0, side * .028), at + .28, at + .33, y + .98, y + 1.03, iron)
-          span(face + Math.min(0, side * .006), face + Math.max(0, side * .006), at - .09, at + .09, y + 1.45, y + 1.72, '#a3241c')
-        }
-      })
+      if (hasEntryLeaf(n, b)) about(g, 'wing-walls', () => openEntrance(kit, n, b, y))
       apartment(kit, n, b, kind, y, ceiling)
     }
     if (added) about(g, 'wing-walls', () => patchedHall(g, y, ceiling))

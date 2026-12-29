@@ -34,8 +34,7 @@ const structure = new Set([...shell, 'wing-stair', 'wing-pole', 'wing-pipes'])
 const atWindows = .6
 const bounds = new T.Box3()
 
-// Most flats keep their doors closed. Nobody can walk into those, so what stands in them is not built, above the first
-// storey of flats. The corridors, the flats that stand open and the outer face stay whole.
+// Keep furniture in every accessible flat when a storey streams in. Street-facing pieces stay in the shell.
 function part(piece: T.Object3D, n: number) {
   const doc = piece.userData.doc ?? ''
   if (shell.has(doc) || bounds.setFromObject(piece).isEmpty()) return 'shell'

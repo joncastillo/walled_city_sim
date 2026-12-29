@@ -1,5 +1,7 @@
 # Map block for the 1:1 rebuild
 
+Check the [shop map](shop-map.html) and [address register](shop-addresses.md) before assigning tenants.
+
 The current lane follows the resident plan. The 26 m interval between junctions is an estimate. See [the map transform](../../world/kowloon/survey/map.ts).
 
 ## Chosen block

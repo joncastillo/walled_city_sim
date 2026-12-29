@@ -156,6 +156,27 @@ class FleetTest(unittest.TestCase):
         timers.assert_called_once()
         self.assertIn('cancelled', final.args[0])
 
+    def test_explicit_rent_model_leaves_default_model_unchanged(self):
+        before = [{'id': 1}]
+        after = [*before, {'id': 2}]
+        with patch.dict(manage.fleet, machines=Mock(side_effect=[before, after])), \
+                patch.object(manage.subprocess, 'run', return_value=SimpleNamespace(stdout='', stderr='')), \
+                patch.object(manage, 'start') as start, patch.object(manage, 'progress'), patch.object(manage, 'say'):
+            manage.rent(1, model='sonnet')
+        start.assert_called_once()
+        self.assertEqual(start.call_args.args, ({'2'},))
+        self.assertEqual(start.call_args.kwargs['config']['model'], 'sonnet')
+        self.assertEqual(manage.settings()['model'], 'astra')
+
+    def test_saved_openai_rental_starts_under_a_claude_default(self):
+        manage.settings.return_value['model'] = 'sonnet'
+        self.ssh.side_effect = [SimpleNamespace(stdout=b'yes\nastra\n'), SimpleNamespace(returncode=0)]
+        helper = Mock(return_value=True)
+        with patch.dict(manage.fleet, helper=helper, setup=Mock()), patch.object(manage, 'hold_back'), \
+                patch.object(manage, 'timers'), patch.object(manage, 'progress'), patch.object(manage, 'say'):
+            manage.start(['68507273'], after_login=True)
+        helper.assert_called_once_with('68507273', 'on', 'astra', 'destroy')
+
     def test_negative_and_missing_confirmations_are_not_successes(self):
         with patch.object(manage, 'progress') as report, patch.object(manage, 'say'):
             manage.report_results(['12345', '56789'], ['12345 NOT destroyed'], 'destroyed')

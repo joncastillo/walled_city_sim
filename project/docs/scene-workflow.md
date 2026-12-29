@@ -20,6 +20,15 @@ raw score and scale, including rejected versions. Display the overall rating
 as a whole number from 0 to 100. Show missing ratings as Unscored. See the
 [workflow rating criteria](../../agentic_workflows/subtasks/_workflow_shared_ratings.md).
 
+## Shop placement
+
+Consult the [research map](research/shop-map.html) and [address register](research/shop-addresses.md).
+Use 1987-1990 evidence for occupancy around 1989. Keep later material studies
+separate. Fit confirmed nearby tenants into the correct frontage and floor.
+For distant examples keep a compact illustrative placement and label it.
+Reuse walls, passage widths and door openings. Never infer a business address
+from a generated study.
+
 ## One object at a time
 
 Each agent works on one object at a time. Several agents may work at once
@@ -286,6 +295,10 @@ This PC has a failing CPU core and one 24 GB graphics card.
    resume the same agents.
 
 ## Asset review
+
+Before the first cutout score, look for [Hong Kong period comparisons](research/hong-kong-period.md)
+when a detail is missing. Use the [secondary reference weights](../../agentic_workflows/subtasks/visual-references.md)
+only for supported criteria. Keep established baselines unchanged.
 
 For static cutouts, [batch the saved cameras](../../docs/CAPTURE_how_to_run.txt).
 Share a wide lane or room capture across each group.

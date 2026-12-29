@@ -16,7 +16,7 @@
   <body class="banners bg-ink text-ivory antialiased">
     <header data-site-header data-site-home></header>
     <script type="module" src="./site-header.js"></script>
-    <main class="home-layout mx-auto w-full max-w-[60rem] px-4 pt-[var(--home-card-top-gap)] sm:px-6 xl:px-8">
+    <main class="home-layout mx-auto w-full max-w-[60rem] px-4 sm:px-6 xl:px-8">
       <div class="site-panel home-frame">
         <nav class="section-switch" aria-label="Explore Kowloon">
           <a href="#city">
@@ -53,6 +53,13 @@
               <p class="city-location">Kowloon Walled City <span>Hong Kong, 1989</span></p>
               <h1 id="city-title">The City of <span>Darkness</span></h1>
               <p>We're recreating Kowloon Walled City as it stood in 1989, using historical photographs, maps and residents' accounts.</p>
+              <details class="city-tasks" id="city-tasks" hidden>
+                <summary>
+                  <span><b id="tasks-done"></b> <span id="tasks-label">tasks done today</span></span>
+                  <span><b id="tasks-pending"></b> still pending</span>
+                </summary>
+                <p>Done includes work approved today (UTC) and completed CPU tasks. Pending includes queued, active and blocked tasks, plus work awaiting review.</p>
+              </details>
             </div>
             <div class="city-entrances">
               <a href="/play" class="street-action" aria-label="Enter The City via Web" aria-describedby="web-note">
@@ -110,43 +117,35 @@
           </figure>
           <h2 id="contribute-title">Let's rebuild Kowloon Walled City together</h2>
           <p class="help-summary">
-            We started with a short stretch of Kwong Ming Street so we could recreate the area around Kwong Wing in detail.
-            Only part of the building is visible so far. We've added a few fictional shops to give a sense of everyday life on the street.
-            As the reconstruction grows, we'll move those shops so the layout more closely matches historical maps of the city.
+            We started with part of Kwong Wing on Kwong Ming Street. As we expand, we'll move the fictional shops to match historic street maps.
           </p>
         </div>
         <div class="resident-actions">
         <div class="share-invite">
           <div class="tip">
             <a class="street-action" href="/progress/contributions.html#helper" aria-describedby="tip-tokens">
-              <b>Share tokens</b>
+              <b>Share AI tokens</b>
               <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
             </a>
             <p id="tip-tokens" role="tooltip">
-              Pick a task in either mode to review its draft. Interactive mode waits for you to choose the next task.
-              Usage varies by task and model. You can set a weekly limit and pause at any time.
+              Set a weekly limit or pause anytime. Both modes let you choose tasks. Interactive mode waits for your next pick.
             </p>
           </div>
           <p>
-            One person finds a photo of a shopfront. Another models the doorway. You might be the one who gets the lettering on the sign just right.
-            The spare AI tokens we share keep that work going. If you have a little of your ChatGPT or Claude allowance left before it resets,
-            you can <a class="link" href="/progress/how-to-help.html">run one task</a> and pick up where someone else left off.
-            <a class="shop-visit" href="/progress/contributions.html#contribution-demo">See where your work shows up</a>
-            <a class="shop-visit" href="/progress/shop.html">Use your tokens at Uncle Keung's Provision Shop&nbsp;<span aria-hidden="true">&#8599;</span></a>
+            Spare AI tokens keep the project going. Have some ChatGPT or Claude usage left? <a class="link" href="/progress/how-to-help.html">Run one task</a> to refine a detail like a shop sign.
+            <a class="shop-visit" href="/progress/contributions.html#contribution-demo">See a contributor's work</a>
+            <a class="shop-visit" href="/progress/shop.html">Spend Kowloon Credits at Uncle Keung's shop&nbsp;<span aria-hidden="true">&#8599;</span></a>
           </p>
         </div>
         <div class="join-paths">
           <a href="#memories">
-            <b>Do you know the Walled City?</b>
-            <span>Share a memory, a photograph or something you found in your research.</span>
+            <b>Memories, photos and research</b>
           </a>
           <a href="#create">
-            <b>Bring a moment to life</b>
-            <span>Write a scene, compose music or work on the simulation.</span>
+            <b>Stories, sound and code</b>
           </a>
           <a href="#other-ways">
-            <b>Find other ways to take part</b>
-            <span>Test a release, spread the word or keep the servers running.</span>
+            <b>Testing, sharing and hosting</b>
           </a>
         </div>
         </div>
@@ -161,8 +160,7 @@
           </figure>
           <h2 id="memories-title">Did you live in the Walled City or study it?</h2>
           <p class="help-summary">
-            A family photo might show a shop sign. You might remember the stairs beside it.
-            A floor plan could show where they led. Put those clues together and we can retrace a route through the building.
+            A photo might show the stairs. You might remember where they led.
           </p>
         </div>
         <div class="resident-actions">
@@ -173,10 +171,8 @@
             <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
           </button>
           <p id="memory-why">
-            Which shop was next to your staircase? What could you hear from your window?
-            Your memories can help us place a doorway, trace a route through the alleys or recreate the sounds of a street.
+            Which shop was next door? Tell us in words or make an AI illustration.
           </p>
-          <p class="memory-hint">Write about it or turn your recollection into an illustration.</p>
         </div>
           <div>
             <button type="button" class="street-action" data-opens="album" aria-haspopup="dialog"
@@ -184,38 +180,34 @@
               <b>Upload historical photos</b>
               <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </button>
-            <p id="photo-why">Even a blurred shopfront in the background of a family photo can tell us what stood next door.
-              Share the original photograph and tell us where it came from.</p>
-            <p class="memory-hint">You can keep your photo private. Please use this form only for real photographs.</p>
+            <p id="photo-why">Share an original photo and its source. You can keep it private.</p>
           </div>
         </div>
-        <div class="chapter-block" id="illustration-guide" hidden>
-          <h3>Reconstruct a place with AI</h3>
+        <details class="chapter-block" id="illustration-guide" hidden>
+          <summary>How to illustrate a memory with AI</summary>
           <ol class="scene-steps">
-            <li><b>Start with one view</b>Describe a place you remember. Choose <strong>Create an illustration</strong> to turn a few details into a first draft.</li>
-            <li><b>Correct the details</b>Tell the AI what needs changing. Was the counter on the left? Did the stairs turn halfway up? Review each new draft.</li>
-            <li><b>Show what connects</b>Look through the doorway, along the side wall or across the lane. Link these views to the same memory and submit each one when it looks right.</li>
+            <li><b>Describe the place</b>Write a few lines and choose <strong>Create an illustration</strong>.</li>
+            <li><b>Check the draft</b>Ask for changes, such as &ldquo;Move the counter to the left.&rdquo;</li>
+            <li><b>Add another view</b>Add the room inside or the shop opposite. Submit each view when it looks right.</li>
           </ol>
-          <p class="chapter-note">The team can use these illustrations to guide the 3D reconstruction. Original photographs carry more weight when the evidence differs.</p>
-          <a class="chapter-link" href="#memory" aria-haspopup="dialog" aria-controls="memory">Start with a memory <span aria-hidden="true">&rarr;</span></a>
-        </div>
+          <p class="chapter-note">We use illustrations as a guide and give original photos more weight.</p>
+          <a class="chapter-link" href="#memory" aria-haspopup="dialog" aria-controls="memory">Share a memory <span aria-hidden="true">&rarr;</span></a>
+        </details>
         <div class="resident-actions">
           <div>
             <button type="button" class="street-action" data-opens="report" data-basis="researched" aria-haspopup="dialog" aria-controls="report">
               <b>Share a research finding</b>
               <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </button>
-            <p>Found a building plan, directory entry or interview that places a shop on a particular floor?
-              Tell us what it shows and where to find the source.</p>
+            <p>Found a floor plan or an old directory? Tell us what it shows and where you found it.</p>
           </div>
           <div>
             <button type="button" class="street-action" data-opens="report" aria-haspopup="dialog" aria-controls="report">
               <b>Flag an inaccurate detail</b>
               <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </button>
-            <p>In the <a class="link" href="/play">web simulation</a>, select the target icon, <strong>Inspect objects</strong>.
-              Tap the detail, open the report and choose <strong>Inaccurate scene</strong>. Explain what looks wrong and how it should look.</p>
-            <p class="memory-hint">Your report goes straight into the review queue. AI helpers on contributors' computers can check the evidence and propose a fix.</p>
+            <p>In the <a class="link" href="/play">web simulation</a>, use <strong>Inspect objects</strong>, tap the detail and report it as <strong>Inaccurate scene</strong>.</p>
+            <p class="memory-hint">AI helpers review your report and can suggest a fix.</p>
           </div>
         </div>
         </section>
@@ -223,8 +215,7 @@
         <section id="create" aria-labelledby="create-title">
         <div class="chapter-block chapter-opening">
           <h2 id="create-title">What happens when Mei walks by?</h2>
-          <p>A shutter rattles up as Mei turns the corner. The shopkeeper spots her and sets aside her usual breakfast.
-            What would he say? What would she notice? You can write a moment like this in a few lines.</p>
+          <p>A shopkeeper saves Mei her usual breakfast. How does he greet her?</p>
         </div>
         <div class="resident-actions">
           <div>
@@ -232,64 +223,72 @@
               <b>Describe a moment</b>
               <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </button>
-            <p>Choose a spot and tell us what starts the action, who moves and how the moment ends.
-              A gesture or a pause can be enough.</p>
+            <p>Where does it happen? What does each person do?</p>
           </div>
           <div>
             <button type="button" class="street-action" data-opens="idea" data-idea="narration" aria-haspopup="dialog" aria-controls="idea">
-              <b>Write a line for the scene</b>
+              <b>Write dialogue or narration</b>
               <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </button>
-            <p>What might Mei tell a visitor here? Write a short narration or a few words a neighbour might call out as she approaches.</p>
+            <p>Give Mei a line or write a neighbour's greeting.</p>
           </div>
         </div>
-        <div class="chapter-block">
-        <h3>Work on sound, motion and visual detail</h3>
+        <div class="chapter-block work">
+          <header class="work-intro">
+            <figure>
+              <img src="./kai-tak-approach.webp" width="1536" height="1024" loading="lazy" decoding="async"
+                alt="A jumbo jet with its wheels down above Kowloon rooftops on approach to Kai Tak Airport." />
+              <figcaption class="view-credit">Kai Tak &middot; AI reconstruction</figcaption>
+            </figure>
+            <div>
+              <h3>What we're working on</h3>
+              <a class="chapter-link" href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Contribute on GitHub <span aria-hidden="true">&#8599;</span></a>
+            </div>
+          </header>
         <dl class="help-ideas">
           <div>
             <dt>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>
-              Push graphics closer to real life
+              Lighting
             </dt>
             <dd>
-              Make bulbs and fluorescent tubes cast convincing shadows in the WebGPU renderer or the Unreal Engine client.
+              Improve shadows in WebGPU and Unreal Engine.
             </dd>
           </div>
           <div>
             <dt>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18M9 3v11m0-11 9 9M4 18a11 11 0 0 0 12 3"/><circle cx="9" cy="16" r="2"/><circle cx="19" cy="13" r="2"/></svg>
-              Make everyday physics feel real
+              Physics
             </dt>
             <dd>
-              Help a hanging sign sway in the breeze or make a shirt crease where it rests on a washing line.
+              Make signs sway and laundry fold over a line.
             </dd>
           </div>
           <div>
             <dt>
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 5h4m-3 14h2"/></svg>
-              Optimise for phones
+              Phone performance
             </dt>
             <dd>
-              Find more efficient ways to store and stream the city so a phone can show fine detail
-              without pausing as you walk.
+              Stream detailed streets without stalling.
             </dd>
           </div>
           <div>
             <dt>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/></svg>
-              Create sound effects and music
+              Sound and music
             </dt>
             <dd>
-              Record rain on a tin awning, create sound effects for a rolling shop shutter or compose an original score.
+              Record rain on a tin awning or compose a score.
             </dd>
           </div>
           <div>
             <dt>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20a10 10 0 0 1-20 0Zm7 9v1h6v-1M6 12l12-9M11 12l10-7"/></svg>
-              Add everyday activities
+              Street activities
             </dt>
             <dd>
-              Teach visitors to play a hand of mahjong or guide them through making Hong Kong-style wonton noodles.
+              Teach mahjong or show how to make Hong Kong-style wonton noodles.
             </dd>
           </div>
           <div>
@@ -297,72 +296,70 @@
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="14" cy="4" r="2"/><path d="m7 21 5-7-2-5 4-2 3 5h4M3 13l4-4 3 1m2 4 4 2 1 5"/>
               </svg>
-              Animate everyday movements
+              Animation
             </dt>
             <dd>
-              Give a shopkeeper a natural turn, a careful step on wet tiles or a pause before handing over change.
+              Animate a shopkeeper counting out change.
             </dd>
           </div>
           <div>
             <dt>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5M3 7l9 5M7.5 4.5l9 5"/></svg>
-              Develop the Mac version
+              Unreal on Mac
             </dt>
             <dd>
-              We need a C++ developer to port the Unreal Engine client to macOS and test it on Apple silicon.
+              Port the Unreal client to Apple silicon in C++.
             </dd>
           </div>
           <div>
             <dt>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6 18 11M3 21l5-1L21 7l-5-5L3 15l-1 6h1ZM3 15l5 5"/></svg>
-              Test release builds
+              Release builds
             </dt>
             <dd>
-              Run and test <a class="link"
+              Test <a class="link"
                 href="https://github.com/joncastillo/walled_city_sim/tree/main/unreal/Kowloon#package-the-native-loaders"
-                target="_blank" rel="noopener">Windows and Linux builds</a> and tell us where setup or performance could improve.
+                target="_blank" rel="noopener">Windows and Linux builds</a> and report issues.
             </dd>
           </div>
         </dl>
-          <a class="chapter-link" href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Contribute on GitHub <span aria-hidden="true">&#8599;</span></a>
         </div>
         </section>
 
         <section id="other-ways" aria-labelledby="other-ways-title">
           <div class="chapter-block chapter-opening">
             <h2 id="other-ways-title">More ways to take part</h2>
-            <p>Try a new release, share the project with someone who knew the neighbourhood or help keep the city open to everyone.</p>
           </div>
           <div class="resident-actions">
             <div>
               <button type="button" class="street-action" data-opens="report" data-basis="bug" aria-haspopup="dialog" aria-controls="report">
-                <b>Test the city and report a bug</b>
+                <b>Report a bug</b>
                 <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
               </button>
-              <p>Try the <a class="link" href="#city">web or Unreal version</a>. If something freezes or fails to load, tell us what you did and which device you used.</p>
+              <p>Which <a class="link" href="#city">version</a> and device did you use? What went wrong?</p>
             </div>
             <div>
               <button class="street-action" type="button" id="copy-city">
-                <b>Copy a link to the city</b>
+                <b>Copy the city link</b>
                 <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V3H3v13h5"/></svg>
               </button>
-              <p>Someone you know might recognise a street, remember a shop or have a photograph tucked away.</p>
+              <p>Share it with someone who might recognise a street or shop.</p>
               <p class="memory-hint" role="status" id="copy-message" hidden></p>
             </div>
             <div>
               <a class="street-action" href="/progress/shop.html">
-                <b>Visit Uncle Keung's Provision Shop</b>
+                <b>Uncle Keung's Provision Shop</b>
                 <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
               </a>
-              <p>Spend Contributor Tokens on avatars and backgrounds. Check what you earned in <a class="link" href="/progress/contributions.html#contributions">Your contributions</a>.</p>
+              <p>Spend <a class="link" href="/progress/contributions.html#contributions">your Kowloon Credits</a> on avatars and backgrounds.</p>
             </div>
             <div class="tip support-tip" tabindex="0" role="group" aria-label="Server support" aria-describedby="tip-give">
               <button type="button" id="plate-give" class="street-action" data-opens="give" aria-haspopup="dialog" aria-describedby="tip-give" disabled>
                 <b>Keep the servers running</b>
                 <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5c-2-2-6-2-8 1-2-3-6-3-8-1s-2 5 0 8l8 8 8-8c2-3 2-6 0-8Z"/></svg>
               </button>
-              <p>Hosting the streets, rooms and sounds of Kowloon costs money. Sharing that cost keeps the city free to explore.</p>
-              <p id="tip-give" role="tooltip">Help cover the cost of bringing the city to visitors around the world. <span id="giving-closed">Donations aren't open yet.</span></p>
+              <p>Help cover hosting so everyone can explore for free.</p>
+              <p id="tip-give" role="tooltip">Your gift covers the cost of streaming streets and interiors to visitors. <span id="giving-closed">Donations aren't open yet.</span></p>
             </div>
           </div>
         </section>
@@ -382,7 +379,7 @@
               <button type="button" data-audience="helpers" aria-pressed="false">Project helpers</button>
             </div>
             <select id="leader-by" aria-label="Rank by">
-              <option value="tokens">Tokens shared</option>
+              <option value="tokens">AI tokens shared</option>
               <option value="tasks">Tasks completed</option>
               <option value="help">Photos and reports</option>
             </select>
@@ -474,8 +471,7 @@
           <button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button>
         </div>
         <p id="memory-intro" class="m-0 max-w-none text-sm">
-          Tell us about a place you remember in Kowloon Walled City. A shop sign can help us find a street.
-          A familiar sound can tell us what happened there. No photo needed.
+          A shop name, a sound or a familiar route can help us recreate the street.
         </p>
         <p class="m-0 max-w-none text-sm text-amber" data-signin hidden>
           <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in to send your memory</a>.

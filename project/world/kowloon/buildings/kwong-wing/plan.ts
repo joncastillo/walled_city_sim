@@ -52,7 +52,11 @@ export const floors: Kind[][] = Array.from({ length: top }, (_, n): Kind[] =>
   n === 0 ? [] : [0, 1, 2].map(b => turns[((n - 1) * 3 + b) % turns.length]))
 export const flats: Record<Kind, Flat> = { washer, bath, sewing, mahjong, piecework }
 
-// Most flats keep their doors closed; all of 1 / F and one on every fourth floor stand open.
-export const openFlat = (n: number, bay: number) => n === 1 || ((n % 4 === 1 || n === top - 1) && bay === 1)
+// Every furnished bay has an open entrance. The ground and roof have no flats.
+export const openFlat = (n: number, bay: number) => floors[n]?.[bay] !== undefined
+
+// Six entrances were built as open frames. Keep them clear, including the shelves beside 1A and 1B.
+export const hasEntryLeaf = (n: number, bay: number) =>
+  openFlat(n, bay) && n > 1 && (bay !== 1 || (n % 4 !== 1 && n !== top - 1))
 
 export const inWing = (x: number, z: number) => x < -1.05 && x > rearWall(z) - .3 && z < lot.south && z > lot.north - .15

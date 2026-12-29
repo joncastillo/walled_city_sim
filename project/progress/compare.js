@@ -73,7 +73,7 @@ for (const o of data.objects) {
     const xs = el('div', { class: 'grid3', style: 'margin-top:.5rem' })
     for (let i = 1; i <= r.extras; i++) xs.append(img(d + m + '-x' + i + '.webp', model[m] + ' close-up or variant view ' + i))
     s.append(el('h3', {}, model[m]),
-      el('p', {}, el('span', { class: 'badge ' + cls[r.result] }, label[r.result]), ' score ' + r.score + ' | commit ' + r.commit + ' | ' + (r.seconds ? mins(r.seconds) : 'time unavailable') + (r.tokens ? ' | ' + tokens(r.tokens) + ' tokens' : '') + (r.toolCalls ? ' | '+r.toolCalls+' calls' : '') + ' | ' + r.checks + (r.passesThreshold ? ' | passes the guide bar' : ' | does not pass the guide bar')),
+      el('p', {}, el('span', { class: 'badge ' + cls[r.result] }, label[r.result]), ' score ' + r.score + ' | commit ' + r.commit + ' | ' + (r.seconds ? mins(r.seconds) : 'time unavailable') + (r.tokens ? ' | ' + tokens(r.tokens) + ' AI tokens' : '') + (r.toolCalls ? ' | '+r.toolCalls+' calls' : '') + ' | ' + r.checks + (r.passesThreshold ? ' | passes the guide bar' : ' | does not pass the guide bar')),
       r.letter ? el('p', {}, 'Blind packet ' + r.letter + ' = ' + model[m] + ', ' + (r.letter==='A'?'B':'A') + ' = original.') : '',
       el('p', {}, r.reason),
       table(el('tr', {}, ...crit.map(c => el('th', {}, c))), el('tr', {}, ...crit.map(c => el('td', {}, r.scores[c])))),
@@ -88,7 +88,7 @@ root.append(el('section', {class:'obj'}, el('h2', {}, 'Run totals (Astra covers 
   table(row('th',['Measure',...Object.values(model)]),
     row('td',['Wall time','about 21 min','about 25 min',data.astraTime || 'Unavailable']),
     row('td',['Summed worker time','65.7 min','103.2 min',mins(runs.reduce((n,r)=>n+(r.seconds||0),0))]),
-    row('td',['Worker tokens','728k','1,055k','Unavailable']),
+    row('td',['Worker AI tokens','728k','1,055k','Unavailable']),
     row('td',['Worker tool calls','696','935',runs.reduce((n,r)=>n+(r.toolCalls||0),0)]),
     row('td',['Estimated API cost','about $4.8','about $20.2',data.astraCost || 'Unavailable'])),
   el('p',{class:'mt-3'},'Local usage estimates include concurrent activity. The original shared setup cost about $8 and the original blind reviews cost about $4.6.'),

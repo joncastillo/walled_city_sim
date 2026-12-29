@@ -66,14 +66,21 @@ try {
     const { x, y = 0, z, yaw } = startAt(key)
     assert([x,y,z,yaw].every(Number.isFinite), 'Invalid start ' + key)
   }
+  const { wingRoute } = await load('buildings/kwong-wing/walk')
+  assert.equal(wing.openFlat(0, 1), false)
+  assert.equal(wing.openFlat(wing.top, 1), false)
   for (let n = 1; n < wing.top; n++) {
     assert.equal(wing.floors[n].length, wing.bays.length)
     for (const bay of wing.bays.keys()) {
       const key = 'wing' + n + 'ABC'[bay]
+      assert.equal(wing.openFlat(n, bay), true, key + ' entrance')
+      for (let step = 0; step <= 20; step++)
+        assert.ok(wingRoute(-8.4 + step * .1, wing.doorZ(bay), .21, wing.floorY(n)), key + ' threshold')
       for (const slot of ['', 'Kitchen', 'Toilet']) {
         const pos = addresses.get(key + slot)
         assert.equal(pos?.y, wing.floorY(n), key + slot)
-        if (!wing.openFlat(n,bay)) assert.deepEqual(pos, addresses.get(key))
+        assert.equal(wing.wingRooms.find(room => room.key === key + slot)?.door, false, key + slot)
+        if (slot) assert.notDeepEqual(pos, addresses.get(key))
       }
     }
   }
