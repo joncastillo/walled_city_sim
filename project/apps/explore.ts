@@ -9,6 +9,7 @@ import { autoWalk } from '../../engine/auto-walk'
 import { emptyShapes, letGo } from '../../engine/let-go'
 import { forgetParts } from '../../engine/entities'
 import { freeAtOnce } from '../../engine/free-memory'
+import { fixtureAreaChanged } from '../../engine/fixture-shadows'
 import { loadMode } from '../../engine/load-mode'
 import { areasAhead, planAreas, settleAreaPlan, weigh, type Spot } from '../../engine/areas'
 import { growDesktopRoom, learnRoom, roomShare } from '../../engine/device-room'
@@ -271,6 +272,7 @@ export async function explore(
         clearSalonDoor(root, building.shop)
       fitLamps?.(root)
       neverMoves(root)
+      fixtureAreaChanged(scene, area.box, root)
       if (area.essential?.(jumpTarget ?? structureAt)) root.userData.keepDrawn = true
     }
     roots.set(area.id, root)
@@ -308,6 +310,7 @@ export async function explore(
     if (root === southShops) southShops = undefined
     if (!root) return
     endDays(root)
+    if ('file' in area) fixtureAreaChanged(scene, area.box)
     // The finished pieces count who shows each picture (forget).
     letGo(root, !!ready && 'file' in area)
     if (ready) {

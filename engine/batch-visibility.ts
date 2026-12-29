@@ -301,7 +301,9 @@ function takeStock(scene: T.Scene, cull: Occlusion | null): Stock {
     fixed: new Map(), cloth: new Set(), unasked: 0 }
   scene.traverse(o => {
     if (o.userData.updateDetail) stock.detail.push(o.userData.updateDetail)
-    if (o instanceof T.Light && o.castShadow && o.shadow) stock.casters.push(o)
+    // The WebGPU fixture pass restores the hidden objects before it starts.
+    // Other shadows need the main view to leave offscreen casters in place.
+    if (o instanceof T.Light && o.castShadow && o.shadow && !o.shadow.camera.userData.fixtureView) stock.casters.push(o)
     // Select the level before culling, or Three will turn hidden meshes back on.
     if (o instanceof T.LOD && o.autoUpdate) {
       stock.levels.push(o)
@@ -619,7 +621,7 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
     restore()
     // The loading screen draws one frame with nothing left out, to send every mesh to the graphics card
     // before play (engine/send-all.ts).
-    if (scene.userData.nothingHidden) return before.apply(this, args)
+    if (scene.userData.nothingHidden || args[2].userData.fixtureView) return before.apply(this, args)
     const renderer = args[0], camera = args[2], pass = ++passes
     const ground = grounds.get(camera)
     // The player's view and the wet street's reflection ask the graphics card. A test can switch that off.

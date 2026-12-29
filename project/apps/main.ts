@@ -337,7 +337,9 @@ export async function start() {
   stepDone('street')
   await new Promise(resolve => setTimeout(resolve, 16))
   mark('scene')
-  const relight = mobile || !mode || mode === 'block' ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16) : null
+  const fixtureShadows = !!native && !mode && tier === 'high' && !mobile && query.get('fixtureShadows') !== 'off'
+  const relight = mobile || !mode || mode === 'block'
+    ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16, fixtureShadows) : null
   const cleanTextures = tier === 'low' && !native ? releaseBitmaps(scene, renderer) : null
   // The far stretch of road builds itself during play, an object at a time.
   const farRoad = mode ? undefined : scene.getObjectByName('fable-zone')
