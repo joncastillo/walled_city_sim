@@ -5,6 +5,7 @@ import { hold } from '../../../materials/painted'
 import { contactShadow } from '../contact-shadow'
 import { drips, vehicle } from '../kit'
 import { finishes, type Finishes } from './finishes'
+import { foldCanvas } from './canvas'
 import fullURL from './stake-lorry.glb?url'
 import phoneURL from './stake-lorry-phone.glb?url'
 
@@ -16,7 +17,15 @@ let loading: Promise<T.Group> | undefined
 function load() {
   return loading ??= new GLTFLoader()
     .loadAsync(lightGraphics ? textureURL('stake-lorry-phone.glb', phoneURL) : textureURL('stake-lorry.glb', fullURL))
-    .then(model => shapes = model.scene)
+    .then(model => {
+      // All paint variants share one folded sheet.
+      model.scene.traverse(part => {
+        if (part instanceof T.Mesh && part.material.name === 'tarp') {
+          part.geometry = foldCanvas(part.geometry, lightGraphics)
+        }
+      })
+      return shapes = model.scene
+    })
 }
 // The street is built after the loading screen has waited for held files, so it gets the lorry whole. A phone
 // leaves this lorry off the street, so there it is fetched only when something asks for it.
