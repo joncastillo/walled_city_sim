@@ -22,6 +22,7 @@ import { trayRack } from './noodle-parts/trays'
 import { parcel } from './noodle-parts/parcel'
 import { twineBall } from './noodle-parts/twine-ball'
 import { greenBag, yellowBag } from './noodle-parts/carriers'
+import { yellowCabinet } from './noodle-parts/cabinet'
 import { storeTin } from './noodle-parts/tin'
 import { benchFrame } from './noodle-parts/bench'
 import { benchKit } from './noodle-parts/bench-kit'
@@ -742,45 +743,8 @@ export function noodleWorks(): Shop {
   }
   for (const o of g.children.slice(aside)) o.position.x -= .6
   said('shop-noodle-cartons')
-  // The tall stained yellow cabinet, on cartons.
-  const stained = (seed: number) => new T.MeshStandardMaterial({ roughness: .7, map: canvasMap(256, 256, c => {
-    const s = random(seed)
-    c.fillStyle = '#a8904a'
-    c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 40; i++) {
-      const x = s() * 256, y = s() * 256, size = 20 + s() * 70, fade = c.createRadialGradient(x, y, 0, x, y, size)
-      fade.addColorStop(0, i % 2 ? '#6a4a1c30' : '#d8c88a28'); fade.addColorStop(1, '#00000000')
-      c.fillStyle = fade; c.fillRect(x - size, y - size, size * 2, size * 2)
-    }
-    for (let i = 0; i < 900; i++) {
-      const edge = i % 9, x = edge === 1 ? s() ** 4 * 34 : edge === 2 ? 256 - s() ** 4 * 34 : s() * 256
-      const y = edge === 0 || edge > 6 ? 256 - s() ** 3 * 60 : edge === 3 ? s() ** 4 * 30 : s() * 256
-      // Few marks stray from the edges, and those are pinpricks.
-      const size = edge > 3 && edge < 7 ? .5 + s() * 1.3 : 1 + s() * s() * 7
-      c.fillStyle = ['#3a1c08a0', '#6a3010a0', '#20140890', '#7a4a1470'][Math.floor(s() * 4)]
-      c.beginPath()
-      c.ellipse(x, y, size, size * (.5 + s() * .5), s() * 3, 0, Math.PI * 2)
-      c.fill()
-    }
-    for (let i = 0; i < 24; i++) {
-      c.fillStyle = '#2a170845'
-      c.fillRect(s() * 256, s() * 200, 1 + s() * 5, 20 + s() * 90)
-    }
-  }) })
-  const enamelled = stained(82)
-  place(g, carton(.66, .58, .38, 13), -.16, 0, -3.34)
-  box(g, [-.16, .93, -3.34], [.74, .7, .4], enamelled)
-  box(g, [-.29, .93, -3.136], [.44, .62, .008], stained(83))
-  box(g, [.07, .93, -3.136], [.012, .66, .012], iron)
-  for (let i = 0; i < 4; i++) place(g, storeTin(.048, .09 + r() * .06, ['#5f6e58', '#8a3b28', '#3f5560'][i % 3], i), -.4 + i * .15, 1.28, -3.3 + (i % 2) * .04)
-  // Cabinet doors: raised frames, hinges and a turn catch.
-  for (const x of [-.51, -.07]) box(g, [x, .93, -3.129], [.028, .64, .014], iron)
-  for (const y of [.625, 1.235]) box(g, [-.29, y, -3.129], [.47, .028, .014], iron)
-  for (const y of [.73, 1.13]) rod(g, [-.505, y - .035, -3.12], [-.505, y + .035, -3.12], .009, iron, 8)
-  rod(g, [-.11, .93, -3.125], [-.11, .93, -3.1], .014, iron, 10)
-  box(g, [-.11, .93, -3.097], [.012, .05, .008], iron)
-  box(g, [-.16, 1.29, -3.34], [.79, .024, .44], wood)
-  for (const x of [-.5, .18]) box(g, [x, .565, -3.17], [.06, .03, .06], iron)
+  // The floor chips above reach .008 m.
+  place(g, yellowCabinet(wood, iron, r), -.16, .0085, -3.34)
   said('shop-noodle-stock')
   // Flour sacks on a raised board to the helper's left, with pale boards leaning on the wall beside them.
   box(g, [-1.58, .78, -2.82], [.72, .06, .48], wood)
