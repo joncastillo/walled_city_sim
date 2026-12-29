@@ -74,9 +74,21 @@ private:
 	UPROPERTY()
 	TObjectPtr<UCameraComponent> Eye;
 
-	// Mei's body comes in parts that share one skeleton (Tools/import_mei.py). The first leads and the rest follow it.
+	// The body leads its render parts. The separately rigged ponytail has its own clips.
 	UPROPERTY()
 	TArray<TObjectPtr<USkeletalMeshComponent>> Parts;
+
+	UPROPERTY()
+	TObjectPtr<USkeletalMeshComponent> Ponytail;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> TailIdle;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> TailWalk;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> TailRun;
 
 	UPROPERTY()
 	TObjectPtr<UAnimSequence> IdleClip;
