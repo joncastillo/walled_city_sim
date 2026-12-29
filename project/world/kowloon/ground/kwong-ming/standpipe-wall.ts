@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, rod, wire, random, type XYZ } from '../../../../../engine/objects'
 import { tag } from '../../../../../engine/tag'
 import { shadeLift } from '../../../../components/architecture/self-light'
-import { noise } from '../../../../components/architecture/wall-decay/noise'
+import { brokenEdge } from './standpipe-edge'
 import { fineCrack } from '../../../../components/architecture/wall-decay/close-up'
 import { dampCourse } from '../../../../components/architecture/wall-decay/damp-course'
 import { hose } from '../../../../components/plumbing/rubber-hose'
@@ -27,41 +27,6 @@ const left = -1.117, right = -1.943, face = .87
 // Where the render has been knocked, in metres from the gate end of the wall and above the floor: gathered above
 // the warning and low down.
 const pits: Pits[] = [[.723, 1.93, 34, .09], [.703, .4, 70, .17], [.183, .25, 26, .13]]
-
-// The back wall's upper coat stops short of the floor in a broken edge, not a ruled line: a thin ragged skirt
-// hangs from it over the browner coat, dropping in tongues and drawing up in bays, in front of that coat's face
-// and just clear of it. The shadow under the break is painted, so that it still reads under a baked light map.
-function brokenEdge(material: T.Material) {
-  const r = random(1404), top = .55, edge: [number, number][] = []
-  for (let x = left - .004; x > right + .004; x -= .007 + r() * .012) edge.push([x, top - .006
-    - .11 * T.MathUtils.smoothstep(noise(x * 6.5, 3), .35, .8) - .024 * noise(x * 22, 5) - .012 * noise(x * 60, 9) - .006 * r()])
-  const shape = new T.Shape()
-  shape.moveTo(right + .004, top)
-  shape.lineTo(left - .004, top)
-  for (const [x, y] of edge) shape.lineTo(x, y)
-  const skirt = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .0036, bevelEnabled: false }), material)
-  skirt.position.z = .8682
-
-  const points: number[] = [], colours: number[] = []
-  for (let i = 1; i < edge.length; i++) {
-    const [ax, ay] = edge[i - 1], [bx, by] = edge[i]
-    const a = [ax, ay, 0, .7], b = [bx, by, 0, .7], under = [bx, by - .02, 0, 0], below = [ax, ay - .02, 0, 0]
-    for (const [x, y, z, alpha] of [a, b, under, a, under, below]) {
-      points.push(x, y, z)
-      colours.push(.012, .008, .005, alpha)
-    }
-  }
-  const geometry = new T.BufferGeometry()
-  geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  geometry.setAttribute('color', new T.Float32BufferAttribute(colours, 4))
-  geometry.computeVertexNormals()
-  const shadow = new T.Mesh(geometry, new T.MeshStandardMaterial({
-    vertexColors: true, transparent: true, depthWrite: false, roughness: 1, side: T.DoubleSide,
-  }))
-  // In front of the grime laid over the wall and the crack carried across this coat.
-  shadow.position.z = .866
-  return [skirt, shadow]
-}
 
 // The coarse pink-grey render of the right-hand wall: grimy in patches, not blackened, with a heavy grain.
 export function stucco() {
@@ -109,7 +74,7 @@ export function standpipeWall(g: T.Group) {
   fineCrack(render, '-z', [.09, 1.0], [.25, 1.06], 505, .0024)
   // The base's face lies behind the grime laid over the wall, so this one is carried in front of it.
   fineCrack(base, '-z', [.3, -.02], [.25, .27], 506, .003, .0052)
-  const [skirt, under] = brokenEdge(render.material as T.Material)
+  const [skirt, under] = brokenEdge(render, wide)
   shadeLift(skirt, .09)
   g.add(skirt, under)
   const grime = grimeMap({ seed: 1402, wide, corner: 'right', damp: .45, pits,
