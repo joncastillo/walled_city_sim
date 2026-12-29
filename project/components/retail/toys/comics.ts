@@ -11,6 +11,10 @@ const WIDE = .128, HIGH = .18, STRING_Z = .008, SAG = .016
 // Heights in the book's own depth: back cover, the two faces of the leaves, front cover.
 const BACK = -.0024, LEAF_BACK = -.0021, LEAF_FRONT = .0018, FRONT = .0024
 
+const CARD = .00022
+// Distance along each edge to the worn diagonal, in metres.
+const creases = [.032, .042, .037]
+
 type Point = [number, number, number, number, number]
 // A bent sheet of nx by ny cells. It faces the way (along s) x (along t) points.
 function sheet(nx: number, ny: number, at: (s: number, t: number) => Point) {
@@ -90,8 +94,14 @@ function coverWear(seed: number) {
       line(x, y, (r() - .5) * 11, (r() - .5) * 11, `rgba(228,218,190,${.2 + r() * .45})`, .8 + r() * 1.4)
     }
     // The open corner has been bent back more than once: a pale crease with its shadow beside it.
-    for (const [shift, tone] of [[0, 'rgba(236,228,206,.7)'], [2.5, 'rgba(52,38,22,.35)']] as const)
-      line(256, 290 + r() * 14 + shift, -64 - r() * 20, 70 - shift, tone, 1.6)
+    const span = creases[seed] * 2000
+    for (let i = 0; i < span; i += 2) {
+      const x = 256 - i, y = 360 - span + i + r()
+      c.fillStyle = 'rgba(58,40,26,.28)'
+      c.fillRect(x, y - 2, 2, 2)
+      c.fillStyle = `rgba(243,231,197,${.25 + r() * .55})`
+      c.fillRect(x, y, 2, 1 + r() * 2)
+    }
     for (let i = 0; i < 3; i++) line(r() * 200, r() * 320, 30 + r() * 60, (r() - .5) * 60, 'rgba(238,232,212,.3)', 1)
     const thumb = c.createRadialGradient(218, 250, 2, 218, 250, 46)
     thumb.addColorStop(0, 'rgba(72,52,30,.3)')
@@ -148,28 +158,51 @@ function makeLooks(): Looks {
 // One book, its origin at the middle of its top edge.
 function comic(look: Looks, cover: number, r: () => number) {
   const g = new T.Group()
-  const swing = .005 + r() * .014, side = r() < .5 ? -1 : 1, curl = .002 + r() * .006, ear = .003 + r() * .009
+  const swing = .005 + r() * .014, side = r() < .5 ? -1 : 1, curl = .002 + r() * .006, angle = .22 + r() * .94
   // The foot swings off the wall, the sides cup and one lower corner turns up.
   const bend = (x: number, y: number) => {
     const across = 2 * x / WIDE, down = Math.max(0, -y / HIGH)
     return swing * down * down + .0022 * across * across + Math.max(0, across * side) ** 3 * down ** 4 * curl
   }
-  // The front cover alone lifts off the leaves at its open lower corner.
-  const lift = (x: number, y: number) => ear * Math.max(0, 1 - Math.hypot(x - WIDE / 2, y + HIGH) / .058) ** 2
+  // Roll the corner round a short arc, then continue on its tangent.
+  // The print, exposed paper and cut edges follow the same fold.
+  const card = (u: number, v: number, offset: number): Point => {
+    const distance = Math.max(0, creases[cover % 3] - (1 - u) * WIDE - v * HIGH) / Math.SQRT2
+    const radius = .009 / angle, turn = Math.min(distance / radius, angle)
+    const tail = Math.max(0, distance - .009)
+    const retreat = (distance - radius * Math.sin(turn) - tail * Math.cos(turn)) / Math.SQRT2
+    const x = (u - .5) * WIDE - retreat, y = (v - 1) * HIGH + retreat
+    const lift = radius * (1 - Math.cos(turn)) + tail * Math.sin(turn)
+    return [x, y, bend(x, y) + FRONT + lift + offset, u, v]
+  }
   const put = (geometry: T.BufferGeometry, material: T.Material) => g.add(new T.Mesh(geometry, material))
   const face = (inX: number, inY: number, z: (x: number, y: number) => number, rear = false) => sheet(rear ? 20 : 16, rear ? 16 : 20, (s, t) => {
     const u = rear ? t : s, v = rear ? s : t
     const x = (u - .5) * (WIDE - 2 * inX), y = -HIGH + inY + v * (HIGH - 2 * inY)
     return [x, y, z(x, y), u, v]
   })
-  put(face(0, 0, (x, y) => bend(x, y) + FRONT + lift(x, y)), look.covers[cover])
-  put(face(0, 0, (x, y) => bend(x, y) + FRONT + lift(x, y) + .00025), look.wear[cover % 3])
+  put(sheet(16, 20, (u, v) => card(u, v, 0)), look.covers[cover])
+  put(sheet(16, 20, (u, v) => card(u, v, .00025)), look.wear[cover % 3])
+  put(sheet(20, 16, (v, u) => card(u, v, -CARD)), look.leaf)
+  const rim = (u: number, v: number, t: number): Point => {
+    const [x, y, z] = card(u, v, (t - 1) * CARD)
+    return [x, y, z, u + v, t * .08]
+  }
+  put(sheet(20, 1, (v, t) => rim(1, v, t)), look.edges)
+  put(sheet(16, 1, (u, t) => rim(u, 0, t)), look.edges)
+  put(sheet(16, 1, (u, t) => rim(u, 1, 1 - t)), look.edges)
   put(face(0, 0, (x, y) => bend(x, y) + BACK, true), look.leaf)
   // The leaves stop short of the cover on three sides.
   const inX = .0014, inY = .0015, half = WIDE / 2 - inX, top = -inY, foot = -HIGH + inY
   put(face(inX, inY, (x, y) => bend(x, y) + LEAF_FRONT), look.leaf)
   const depth = (t: number) => LEAF_BACK + t * (LEAF_FRONT - LEAF_BACK)
-  put(sheet(20, 1, (s, t) => { const y = foot + s * (top - foot); return [half, y, bend(half, y) + depth(t), s * 2, t] }), look.edges)
+  // Bundles of folded sheets stand proud in the middle of the fore-edge.
+  const edge = [0, .00036, .00026, .00061, .00048, .00074, .00039, .00044, 0]
+  put(sheet(20, edge.length - 1, (s, t) => {
+    const y = foot + s * (top - foot)
+    const x = half + edge[t * (edge.length - 1)] * Math.sin(Math.PI * s)
+    return [x, y, bend(x, y) + depth(t), s * 2, t]
+  }), look.edges)
   put(sheet(16, 1, (s, t) => { const x = (s - .5) * 2 * half; return [x, top, bend(x, top) + depth(1 - t), s * 1.5, t] }), look.edges)
   put(sheet(16, 1, (s, t) => { const x = (s - .5) * 2 * half; return [x, foot, bend(x, foot) + depth(t), s * 1.5, t] }), look.edges)
   // The rounded fold, printed with the edge of the cover.
@@ -208,12 +241,17 @@ function peg(look: Looks) {
   return g
 }
 
-// The string's ends are at x = -.012 and length + .012, at y = 0 and z = .008.
+// The hook centres are at x = -.012 and length + .012, at y = 0 and z = .008.
 export function comicLine(length: number, seed = 1) {
   const g = new T.Group(), r = random(seed * 61 + 5), look = looks ??= makeLooks()
   const span = length + .024
   const sag = (x: number) => -SAG * Math.sin(Math.PI * (x + .012) / span)
-  wire(g, Array.from({ length: 9 }, (_, i) => { const x = -.012 + i / 8 * span; return [x, sag(x), STRING_Z] as [number, number, number] }), .0012, look.cord)
+  // Stop at the sides of the 2.2 mm radius hook shafts.
+  const inset = .0023
+  wire(g, Array.from({ length: 9 }, (_, i) => {
+    const x = -.012 + inset + i / 8 * (span - 2 * inset)
+    return [x, sag(x), STRING_Z] as [number, number, number]
+  }), .0012, look.cord)
   const n = Math.floor(length / .145)
   for (let i = 0; i < n; i++) {
     const x = (i + .5) * length / n, y = sag(x)
