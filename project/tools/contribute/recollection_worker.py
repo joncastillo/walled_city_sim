@@ -135,14 +135,15 @@ def main():
     opts = parser.parse_args()
     comfy = opts.comfy.rstrip('/')
     while True:
-        ingest(opts.scene)
-        # Leave drafts queued when the local model host has been shut down.
         try:
+            ingest(opts.scene)
+            # Leave drafts queued if ComfyUI or the site cannot be reached.
             h3.call(comfy + '/system_stats')
-        except OSError as error:
-            print(f'ComfyUI unavailable: {error}', file=sys.stderr, flush=True)
-        else:
             generate(comfy)
+        except (OSError, SystemExit, ValueError) as error:
+            if opts.once:
+                raise
+            print(f'Recollection worker will retry: {error}', file=sys.stderr, flush=True)
         if opts.once:
             break
         time.sleep(15)
