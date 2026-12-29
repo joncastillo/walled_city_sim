@@ -4,6 +4,8 @@
 
 /goal Complete and verify every required character action and transition.
 
+Use the [character profile](subtasks/character-profile.md) to choose an available object and a purposeful action. Test interruptions.
+
 Use the action list, placed props and [verified rigs](06_WORKFLOW_CHARACTERS.md). Reuse compatible
 clips. For gaps use NVIDIA MotionBricks and [retarget](subtasks/_workflow_motion_generation.md).
 Check skeleton mapping, scale, root motion, foot placement, hand contacts

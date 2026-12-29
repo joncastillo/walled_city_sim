@@ -19,37 +19,32 @@ Keep scores comparable
 5. With no photo of the object itself, a similar object can guide the
    build. Name the stand-in in the note and leave likeness unscored.
 
-Use the quality_criteria returned by claim. Grade each from 0 to 5.
+Use the quality_criteria returned by claim. Score each from 0 to 100.
 The default command is
 
-  python tools/workflow/scene.py score CUTOUT '{"scale":5,"construction":4,"materials":5,"wear":4,"reflections":4,"likeness":5,"color":5,"consistency":4}' RENDER_ID "model and defect"
+  python tools/workflow/scene.py score CUTOUT '{"scale":96,"construction":80,"materials":91,"wear":84,"reflections":80,"likeness":92,"color":95,"consistency":82}' RENDER_ID "model and defect"
 
 Grade color against the likely base finish across photos. Grade
 consistency in a shared wide view under common lighting. Preserve real
 variation. A crop alone cannot establish consistency.
 
-The scene database uses the mean times 20 before rounding. Report the
-overall rating as a whole number out of 100. The default target is 90 and
-every criterion must reach 4. Keep older grades as history.
+Save every check in the database, including discarded attempts. Keep original
+scores and use the arithmetic mean before rounding. A score never finishes a run by itself.
 Runs with no configured criteria take a single rating from 0 to 100.
 See agentic_workflows/subtasks/_workflow_shared_ratings.md for the workflow tables.
 
 The first checker score establishes the best. Every strictly higher score
 sets a new best and resets the counter to zero. Ties and lower scores each
-add one. After three in a row the cutout is processed. Restore the best
+add one. After the configured streak (default three) the cutout is processed. Restore the best
 version. Reusing a cached grade does not count as a new attempt.
 
   Checker score    80  78  80  81  81  79  80
   Without gain      0   1   2   0   1   2   3
 
-Here the retained render scored 81. The cutout is finished. A target of
-90 remains unmet. Most objects finish below the target. The streak ends
-the work, not the target. Merge the best version, not the latest. Claim diagnose to test a different approach. Only a
-strictly higher trial score restarts ordinary iteration. A failed trial
-adds to the streak. Stop escalating at the configured limit.
-Treat a separate retry cap or blocker as incomplete.
-A new filename for identical bytes cannot advance the counter.
-Every linked research cutout must meet the target for object refinement.
+Keep the version scoring 81. There is no minimum pass mark by default.
+A separate retry cap or blocker leaves the work unfinished. Reusing identical
+bytes under another name does not count. Only explicit require_target runs
+use the optional diagnosis and minimum score checks.
 Only a separate acceptance decision can mark the object accepted.
 Never infer photo saturation from cutout scores.
 

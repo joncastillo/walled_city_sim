@@ -436,9 +436,10 @@ def score(db, token, key, value, render, detail):
         (score_id, key, value, render, detail, agent, r["id"]),
     )
     if grades:
+        # The legacy minimum index has a 0..5 constraint. All recorded grades and scores are 0..100.
         db.execute(
             "insert into checker_grades values(?,?,?)",
-            (score_id, json.dumps(grades), min(grades.values())),
+            (score_id, json.dumps(grades), min(grades.values()) / 20),
         )
     discovery.handoff(db, r, agent, key, detail)
     return status

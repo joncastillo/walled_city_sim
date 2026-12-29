@@ -7,6 +7,10 @@ project/components/characters/people/README.md and project/docs/plan.md (project
 The owner's words, 2026-12-25: "movements are not refined", "holding objects looks unnatural", "do very detailed
 motion and make them fluid".
 
+Use the approved character profile and the interaction checks in
+agentic_workflows/subtasks/character-profile.md. Match each action to the actual prop.
+Test a full pickup, use, interruption, release and return. Record what changed in the room.
+
 ## First
 
     git fetch -q origin main && git merge --no-edit origin/main

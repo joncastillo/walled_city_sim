@@ -34,6 +34,7 @@ DEFAULTS = dict(
     mobile_p95_ms=40,
     worst_frame_ms=100,
     quality_target=90,
+    require_target=False,
     strict_reviews=True,
     quality_criteria=[
         "scale",

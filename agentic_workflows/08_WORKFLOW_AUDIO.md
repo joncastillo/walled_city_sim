@@ -4,6 +4,8 @@
 
 /goal Complete and verify required dialogue, narration and scene audio.
 
+Match sound to visible contact. Check the onset, room reflections and what remains audible through a closed door.
+
 Start with approved scripts, languages, voices and cue locations.
 Follow [audio checks](subtasks/_workflow_audio_scene-audio.md). Use Fish Audio for
 missing speech. Confirm rights and cost first. Store character voice ID,

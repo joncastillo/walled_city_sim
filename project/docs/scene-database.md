@@ -266,6 +266,9 @@ boxes fail the comparison.
 
 ## Tries and finished objects
 
+Contributor submissions store before_score and result_score in the contributor database on receipt.
+Each is from 0 to 100. The scene database receives a copy after the merge round.
+Preserve the historical values and leave missing evidence unscored.
 An object is refined until its newest tries bring no gain. Two tables keep the record
 (`tools/workflow/020.sql`):
 

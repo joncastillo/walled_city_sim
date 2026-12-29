@@ -30,13 +30,8 @@
     <p id="note"></p>
     <small>Click either detail to see its full image. Scores describe this feature only.</small>
     <form>
-      <label for="rating">Your match score</label>
-      <select id="rating">
-        <option value="">Unscored</option><option value="0">0 - Missing</option>
-        <option value="1">1 - Hint only</option><option value="2">2 - Rough shape</option>
-        <option value="3">3 - Recognizable</option><option value="4">4 - Close</option>
-        <option value="5">5 - Matches visible evidence</option>
-      </select>
+      <label for="rating">Your match score out of 100</label>
+      <input id="rating" type="number" min="0" max="100" step="1" placeholder="Unscored">
       <label for="feedback">What still needs work?</label>
       <textarea id="feedback" rows="2" placeholder="Name the part and the change it needs."></textarea>
       <small id="saved" role="status"></small>

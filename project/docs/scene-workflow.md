@@ -11,8 +11,8 @@ starting, resuming and handing off. For Building 2, link to
 `/review/detail.html` on the [TX2 review page](scene-database.md#open-the-review-page). [Append each attempt](../tools/visual-review/progress.md).
 Keep placement checks separate from detail reviews and photographic acceptance.
 For repeat passes, check [remaining views](../../docs/DATABASE_how_to_manage.txt)
-before each round. Stop only the view with three consecutive independent
-ties or losses. Keep its best image. A round limit leaves the rest open.
+before each round. Stop only the view with the configured streak of independent
+ties or losses (3 by default, up to 10). Keep its best image. A round limit leaves the rest open.
 
 The TX2 refreshes the page by itself. Confirm the sync time advances. Review a cutout from
 left to right, original first. Preserve every attempt, its recorded time,
@@ -46,7 +46,7 @@ look. Fix placeholder shapes and flat surfaces first.
    from historical photos. Test roughness, normals and seams in the game.
 4. Change one defect, recapture the same view and submit it for independent
    grading. Check the wider scene and another angle. Save each result
-   and its images to the scene database. Use the three-check rule above. Record unresolved
+   and its images to the scene database. Use the streak above. Record unresolved
    defects even when progress stops. Check lighting separately from the
    lane's shape and material grade.
 5. Score from play distance and a close-up, at 1920 x 1080 or larger,
@@ -249,6 +249,10 @@ A contributor photo marked [anonymize](contributors.md#review) is never a likene
 
 ## Character motion
 
+Save the [character profile](../../agentic_workflows/subtasks/character-profile.md) before generation.
+Use it for motion and prop interactions. Keep the action replayable for checks.
+For the salon, test comb pickup and return, a customer turning and an unavailable tool.
+
 Use NVIDIA MotionBricks with the SOMA skeleton for missing body transitions.
 Supply four recent poses and up to four target poses at 30 Hz. Start the
 next segment from the last four played poses. Retarget the result to the
@@ -377,7 +381,7 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    that runs the helpers which title groups you took. Mark them done in the service after the merge.
    **One pass is never enough** (owner, 2026-12-25). `python tools/rented-agents/refine_queue.py` puts every
    object the workers built back into the queue. There is no pass mark: an object is finished only when several
-   tries in a row bring no gain in its check score (3, or 3 to 10 in `.local/fable-fleet/refine-settings.json`);
+   tries in a row bring no gain in its check score (3 by default, up to 10 on Your contributions);
    then the best try is kept. The worker of a try first scores what the try before it left, changing nothing, and
    writes `checked NN` at the end of its status line, so nobody passes its own work. Refining what exists comes
    before new builds in the queue. Only the Fable zone (Claude Fable), Building 1 (Claude Sonnet) and

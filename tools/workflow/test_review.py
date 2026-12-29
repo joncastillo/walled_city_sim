@@ -72,12 +72,12 @@ class Review(unittest.TestCase):
         self.assertFalse(run("claim", lease=self.maker))
         task = run("claim", lease=self.checker)[0]
         self.assertEqual(task["revision"], "merged")
-        grades = json.dumps(dict.fromkeys(task["quality_criteria"], 5))
+        grades = json.dumps(dict.fromkeys(task["quality_criteria"], 100))
         with self.assertRaises(ValueError):
             run("integrate", self.key, render, grades, "old", lease=self.checker)
         final = self.camera(self.asset("assembled"), "merged")
         if regression:
-            grades = json.dumps(dict.fromkeys(task["quality_criteria"], 4))
+            grades = json.dumps(dict.fromkeys(task["quality_criteria"], 80))
             run(
                 "integrate",
                 self.key,
@@ -116,13 +116,17 @@ class Review(unittest.TestCase):
         run("start", "objects", "demo", "refine")
         self.assertFalse(run("report", "demo")["counts"]["objects"])
         self.assertFalse([t for t in run("scan", "objects") if t["kind"] == "cutout"])
+        data = dict(role="barber", goal="finish a cut", interaction="return comb to tray", movement="short steps")
+        profile = run("profile", "o", "maker", json.dumps(data))
+        self.assertEqual(profile["disability"], "none")
         run("start", "cast", "demo", "characters")
         m = run("join", "cast", "maker", "tree")
         c = run("join", "cast", "checker", "other")
         with self.assertRaises(ValueError):
             run("patch", "characters", "o", '{"status":"verified"}')
-        for i in range(2):
+        for i in range(5):
             task = run("claim", lease=m)[0]
+            self.assertEqual(task["character_profile"], profile)
             self.assertEqual(task["likeness"], "fictional")
             self.assertEqual(task["design_note"], "Design portrait 3" if i else None)
             self.assertIn(
@@ -147,13 +151,21 @@ class Review(unittest.TestCase):
             self.assertEqual(check["design_note"], "Design portrait 3")
             self.assertEqual(check["guides"], task["guides"])
             self.assertNotIn("finding", check)
-            grades = dict.fromkeys(CRITERIA, 5)
+            grades = dict.fromkeys(CRITERIA, 100)
             if not i:
-                grades["contacts"] = 3
+                grades["contacts"] = 60
             run("judge", "o", json.dumps(grades), "fix neck", lease=c)
         self.assertEqual(run("report", "demo")["characters"][0]["status"], "verified")
         run("verify", "cast", '{"likeness":"approved","rig":"tested","review":"good"}')
         run("stop", "cast", "goal", "motion")
+        self.put("motions", id="cut", character="o", description="lift comb")
+        run("start", "moves", "demo", "motion")
+        animator = run("join", "moves", "animator", "work")
+        self.assertEqual(run("claim", lease=animator)[0]["character_profile"], profile)
+        run("profile", "o", "maker", json.dumps(dict(data, role="apprentice")))
+        report = run("report", "demo")
+        self.assertEqual(report["motions"][0]["status"], "stale")
+        self.assertTrue(all(row["status"] == "superseded" for row in report["cast_rounds"]))
 
     def test_orphan(self):
         with self.assertRaises(storage.d1.Constraint), storage.connect() as db:

@@ -17,16 +17,18 @@ def grade(value, cfg):
     ratings = json.loads(value) if isinstance(value, str) else value
     if not isinstance(ratings, dict) or set(ratings) != set(criteria):
         raise ValueError("Supply checker grades for " + ", ".join(criteria))
-    if not all(type(v) in (int, float) and 0 <= v <= 5 for v in ratings.values()):
-        raise ValueError("Each grade must be between 0 and 5")
-    return math.fsum(ratings.values()) * 20 / len(criteria), ratings
+    if not all(type(v) in (int, float) and 0 <= v <= 100 for v in ratings.values()):
+        raise ValueError("Each grade must be between 0 and 100")
+    return math.fsum(ratings.values()) / len(criteria), ratings
 
 
 def issue(best, minimum, target):
+    if target is None:
+        return None
     if best is None or best < target:
         return f"Retained score {best} below {target}"
     if minimum is not None and minimum < 4:
-        return f"Weakest criterion {minimum}/5 below 4"
+        return f"Weakest criterion {minimum * 20}/100 below 80"
     return None
 
 
@@ -41,10 +43,16 @@ def limit(c, cfg):
 def context(db, task, cfg):
     import review
 
+    task["score_scale"] = 100
+    if task["workflow"] == "motion" and task.get("kind") == "output":
+        key = db.execute("select character from motions where id=?", (task["target"],)).fetchone()[0]
+        task["character_profile"] = review.character_profile(db, key)
+        task["guides"] = ["agentic_workflows/07_WORKFLOW_MOTION.md", "agentic_workflows/subtasks/character-profile.md"]
     if task["workflow"] == "characters" and task.get("kind") == "output":
         task.update(review.cast_context(db, task["target"]))
         task["guides"] = [
             "agentic_workflows/06_WORKFLOW_CHARACTERS.md",
+            "agentic_workflows/subtasks/character-profile.md",
             "agentic_workflows/subtasks/_workflow_characters_people-and-animals.md",
             "agentic_workflows/subtasks/_workflow_characters_portrait-handoff.md",
         ]

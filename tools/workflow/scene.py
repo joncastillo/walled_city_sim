@@ -217,7 +217,7 @@ def execute(db, cmd, *args, lease=None):
     db.execute("begin immediate")
     if cmd == "brief":
         return verification.brief(db, *args)
-    if cmd in ("inventory", "reset-view", "assemble"):
+    if cmd in ("inventory", "reset-view", "assemble", "profile"):
         import review
 
         return getattr(review, cmd.replace("reset-view", "reset"))(db, *args)

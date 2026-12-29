@@ -39,6 +39,8 @@ class PortraitTask(unittest.TestCase):
         Image.new('RGB', (20, 20), '#834934').save(source, pnginfo=notes)
         self.args = argparse.Namespace(person='reader', choice='h3-A-1', approved_fictional=source,
                                        age=10, keep='Short hair', fix='Left cheek', minutes=20)
+        self.args.profile = self.root / "profile.json"
+        self.args.profile.write_text(json.dumps(dict(role="reader", goal="study", interaction="turn page", movement="lean")))
         self.remote = self.root / 'portraits'
         self.remote.mkdir()
 
@@ -60,6 +62,8 @@ class PortraitTask(unittest.TestCase):
         with ZipFile(packet) as archive:
             self.assertEqual(sorted(archive.namelist()), ['portrait.png', 'task.json'])
             self.assertNotIn(b'private', archive.read('task.json'))
+            traits = json.loads(archive.read('task.json'))['profile']
+            self.assertEqual((traits['role'], traits['disability']), ('reader', 'none'))
             with archive.open('portrait.png') as file, Image.open(file) as picture:
                 self.assertNotIn('prompt', picture.info)
                 self.assertEqual(picture.getpixel((0, 0)), (131, 73, 52))
