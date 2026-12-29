@@ -2,6 +2,7 @@ import * as T from 'three'
 import type { PortraitFit } from './fit-surface'
 import { shortHair, type Cut } from './short-hair'
 import { smileTargets } from './smile'
+import { jersey } from './jersey'
 
 // Dimensions in the standing cast, before the room's pose and scale.
 // The three boys share one rig. The girls use Mei's.
@@ -91,6 +92,10 @@ export function childBuild(head: T.Mesh, profile: Child) {
       mesh.material.color.multiply(tone)
       mesh.material.normalScale.setScalar(profile.portrait ? .14 : .4)
       if (profile.portrait) mesh.material.specularIntensity = profile === profiles.mei ? .48 : .28
+    }
+    if (mesh.name === 'boyTop' && mesh.material.map) {
+      mesh.material.map = jersey(mesh.material.map)
+      if (mesh.material.emissiveMap) mesh.material.emissiveMap = mesh.material.map
     }
     if (mesh.name.endsWith('Limbs')) {
       if (mesh.name === 'boyLimbs') mesh.material.color.set('#b6ada1')

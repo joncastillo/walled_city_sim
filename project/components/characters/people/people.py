@@ -610,12 +610,13 @@ def socked(pixels):
 
 
 def unprinted(pixels):
-    """Cover the printed picture on the child's shirt with the cloth beside it."""
+    """Take plain cotton from the back panel, clear of the collar."""
     h, w = pixels.shape[:2]
     out = pixels.copy()
-    # Rows count up from the bottom of the image.
+    # Rows count up from the bottom. The collar sits between the panels.
     low, high, left, right = int(h * .29), int(h * .47), int(w * .42), int(w * .58)
-    out[low:high, left:right] = pixels[low + high - low:high + high - low, left:right]
+    back = int(h * .62)
+    out[low:high, left:right] = pixels[back:back + high - low, left:right]
     return out
 
 
