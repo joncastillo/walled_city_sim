@@ -1,6 +1,7 @@
 // Only Mei's mother, her chair, the table and the fridge, placed as the room places them, for filming her motion
 // (film.mjs --stage mum). Times are seconds from when she sits down to read.
 import * as T from 'three'
+import { configureTextures, startsLow, tier } from '../../../engine/quality'
 import { loadPeople } from '../../components/characters/people'
 import { plasticChair } from '../../components/household/plastic-chair'
 import { oldHome } from '../../world/kowloon/interiors/old-home'
@@ -9,6 +10,8 @@ import { homeY, tvSeats } from '../../world/kowloon/ground/kwong-ming/upper/plan
 import { loadPainted } from '../../materials/painted'
 
 async function open() {
+  const renderer = new T.WebGLRenderer({ antialias: !startsLow(), preserveDrawingBuffer: true })
+  const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
   await loadPainted()
   await loadPeople(true)
   const scene = new T.Scene()
@@ -40,7 +43,6 @@ async function open() {
   sun.position.set(.2, 3, 1.2)
   sun.target.position.set(1.15, .8, 3.2)
   scene.add(sun, sun.target)
-  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
   renderer.setSize(400, 400)
   document.body.append(renderer.domElement)
   const camera = new T.PerspectiveCamera(50, 1, .02, 30)
@@ -109,8 +111,9 @@ async function open() {
     g.fillText(title, 8, 17)
     return sheet.toDataURL('image/jpeg', .85)
   }
+  ready()
   Object.assign(window, { stage: {
-    pair, close, seek, mum, scene, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .92),
+    pair, close, seek, mum, scene, T, tier, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .92),
     size: (n: number) => renderer.setSize(n, n), visit: (from: number, to: number) => { visit = from < to ? [from, to] : null },
     stay: (on: boolean) => { stay = on },
     name: (_: number) => '', duration: 60,

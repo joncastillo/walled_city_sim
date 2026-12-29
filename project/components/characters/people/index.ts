@@ -11,6 +11,8 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import full from './people.glb?url'
 import mum from './mum.glb?url'
+import mumHead from './mum-head.glb?url'
+import { adultPortrait, wearPortrait } from './adult-portrait'
 import crowd from './crowd.glb?url'
 import clinic from './clinic.glb?url'
 import { eyes, glance } from './eyes'
@@ -51,7 +53,7 @@ export async function loadPeople(family = false) {
   ])
   source = cast
   if (home) source.add(home.scene)
-  await loadOwnHeads(loader)
+  await loadOwnHeads(loader, family)
 }
 
 // Spare people for streets and stairs. Call after loadPeople. The file is loaded on demand for the active tier.
@@ -68,8 +70,9 @@ export async function loadClinicCast() {
 
 // Heads made from one person's own reference picture. Only that person is given one; others built from the same
 // cast figure keep the cast's head. Mei's head is painted on the cast figure itself (people.py).
-export const ownHeads: { customer?: T.Group } = {}
-async function loadOwnHeads(loader: GLTFLoader) {
+export const ownHeads: { customer?: T.Group, mum?: T.Group } = {}
+async function loadOwnHeads(loader: GLTFLoader, family: boolean) {
+  if (family) ownHeads.mum ??= (await loader.loadAsync(textureURL('mum-head.glb', mumHead))).scene
   ownHeads.customer ??= (await loader.loadAsync(textureURL('customer-head.glb', customerHead))).scene
 }
 
@@ -84,12 +87,12 @@ function breeze(material: T.Material) {
 }
 
 
-function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
+function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '', ownPortrait = false) {
   // Blender numbers repeated names, such as Hair.001.
   const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
   if (slot === 'Eyes') {
-    const fitted = !!clothes.face && !!childProfile(clothes.face)?.portrait
+    const fitted = ownPortrait || (!!clothes.face && !!childProfile(clothes.face)?.portrait)
     return eyes(map, name === 'mei' || fitted ? 1 : name === 'boy' ? .65 : 0, fitted)
   }
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
@@ -131,6 +134,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   const child = clothes.face ? childProfile(clothes.face) : undefined
   // The sweet wrapper's new atlas uses Mei's UV islands and eye line.
   const oldPortrait = clothes.face === 'tobacco-child'
+  const portrait = own && adultPortrait(clothes.face)
   let wrinkle: ReturnType<typeof addWrinkles> | undefined
   // The hand colour is wanted before the shirt is made.
   let skinTone: T.Color | null = null
@@ -142,15 +146,16 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   if (clothes.skin) (skinTone as T.Color | null)?.multiply(new T.Color(...clothes.skin))
   original.traverse(shared => {
     if (!(shared instanceof T.Mesh)) return
+    if (portrait && /(?:Hair|Strands)$/.test(shared.name)) return
     const part = (own?.getObjectByName(shared.name) ?? shared) as typeof shared
-    const look = dress(part.material, clothes, name)
+    const look = dress(part.material, clothes, name, !!portrait)
     if (look instanceof T.MeshPhongMaterial) gaze = look.userData.gaze
     // The GLB already contains the portrait map sized for this tier.
     if (part.material.name.startsWith('Head') && look.map)
       look.map.userData.tierSized = true
     if (part.material.name.startsWith('Head') &&
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
-      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', oldPortrait ? 'boy' : name, child?.portrait)
+      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', oldPortrait ? 'boy' : name, portrait ?? child?.portrait)
     if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
       // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')
@@ -197,7 +202,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     const lit = mesh.material as T.MeshPhysicalMaterial, unpainted = lit.map
     const blink = part.morphTargetDictionary?.blink
     const skinned = mesh.material as T.MeshPhysicalMaterial
-    if (blink !== undefined && skinned.map && part.geometry.index) {
+    if (!portrait && blink !== undefined && skinned.map && part.geometry.index) {
       skinned.map = closableLids(skinned.map, part.geometry, blink, part !== shared || name === 'mei')
     }
     if (part !== shared && lit.emissiveMap === unpainted) lit.emissiveMap = lit.map
@@ -221,7 +226,8 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     if (head.roughnessMap) head.roughnessMap.userData.inView = true
   }
   let moveHair: ReturnType<typeof tiedHair> | undefined
-  if (clothes.face) {
+  if (portrait) wearPortrait(model, portrait)
+  else if (clothes.face) {
     const worn = (slot: string) => model.getObjectByName(name + slot) as T.Mesh
     wearFace(clothes.face, { Head: worn('Head'), Eyes: worn('Eyes'), Mouth: worn('Mouth') })
     if (clothes.face === 'wrapping-girl') moveHair = tiedHair(worn('Head') as T.SkinnedMesh, bones)

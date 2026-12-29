@@ -162,6 +162,8 @@ export function features(name: PersonName, low: boolean, fit?: PortraitFit) {
       browStrokes(pen, next, shape, side, eye)
       continue
     }
+    // The two fitted adults already have brow hairs in the albedo.
+    if (fit && (name === 'barber' || name === 'mum')) continue
     // The original cast texture has stronger painted brows than the portrait.
     const brow = fittedMei ? p.brow - 2 : p.brow
     pen.strokeStyle = name === 'mei' && !fit ? 'rgba(170,177,0,.22)' : 'rgba(170,177,0,.58)'

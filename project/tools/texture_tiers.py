@@ -19,7 +19,7 @@ patterns = [
     'world/kowloon/studies/hairdresser/surface-light.webp',
     'components/household/wing-props/wing-*.glb',
     'components/characters/people/people.glb', 'components/characters/people/mum.glb',
-    'components/characters/people/crowd.glb',
+    'components/characters/people/mum-head.glb', 'components/characters/people/crowd.glb',
     'components/characters/people/clinic.glb',
     'components/retail/goods/goods.glb', 'components/retail/produce/produce.glb',
     'world/kowloon/shops/shared/original/dentist.glb', 'world/kowloon/shops/shared/original/sundry.glb',
@@ -91,7 +91,7 @@ def generate():
                 # Start low with the existing simplified character geometry.
                 raw = original
                 # Match the game's existing phone texture cap before decoding shop models.
-                if tier == 'low' and path.suffix == '.glb' and path.parent.name != 'people':
+                if tier == 'low' and path.suffix == '.glb' and (path.parent.name != 'people' or key == 'mum-head.glb'):
                     limit = 512
                 if key == 'people.glb' and tier == 'low':
                     raw = path.with_name('people-phone.glb').read_bytes()
