@@ -3,8 +3,9 @@ import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // One atlas per coat. The seam is behind the ears and on the wall side of the body.
-// An ivory bib, dark eye lines and the branching forehead stripes follow the skin. A tint darkens or warms the
-// whole coat for other cats. Cats of one pose and tint share a material.
+// Warm only the pigmented fur on the ginger cat. Keep the bib, socks,
+// whiskers and nose in their original colours.
+export const ginger = '#ffbf7a'
 const made = new Map<string, T.MeshStandardMaterial>()
 export function shelfCoat(sit: boolean, tint = '#ffffff') {
   let coat = made.get(sit + tint)
@@ -18,7 +19,8 @@ function paintCoat(sit: boolean, tint: string) {
     const { abs, sin, cos, exp, max } = Math
     const blend = (v: number) => T.MathUtils.smoothstep(v, -.018, .018)
     const bar = (v: number) => exp(-v * v)
-    const base = sit ? [167, 126, 86] : [144, 120, 98]
+    const base = tint === ginger ? [190, 126, 73] : sit ? [167, 126, 86] : [144, 120, 98]
+    const contrast = tint === ginger ? .57 : .76
     for (let j = 0; j < 640; j++) for (let i = 0; i < 512; i++) {
       const a = (i / 512 - .5) * Math.PI * 2, v = (j % 256) / 256
       const grain = (r() + r() - 1) * .041
@@ -62,9 +64,9 @@ function paintCoat(sit: boolean, tint: string) {
         shade -= sit ? .42 * bar((v - .08) / .14) : .35 * bar((v - .75) / .1) * max(x, 0)
       }
       const flecks = sin(a * 58 + v * 19 + 4 * cos(a * 38 - v * 22))
-      const tint = (shade + grain * 3.1 + .045 * flecks) * (1 - black * .76)
+      const pigment = (shade + grain * 3.1 + .045 * flecks) * (1 - black * contrast)
       for (let k = 0; k < 3; k++) img.data[(j * 512 + i) * 4 + k] =
-        (base[k] * tint * (1 - white) + (234 - 11 * k) * (shade + grain * 2.1) * white)
+        (base[k] * pigment * (1 - white) + (234 - 11 * k) * (shade + grain * 2.1) * white)
       img.data[(j * 512 + i) * 4 + 3] = 255
     }
     // Comb the pigment along the hair direction. Sampling nearby colours
@@ -91,5 +93,6 @@ function paintCoat(sit: boolean, tint: string) {
     c.fillStyle = '#ffffff'
     c.fillRect(0, 606, 32, 34)
   })
-  return new T.MeshStandardMaterial({ map, color: tint, roughness: .89, vertexColors: true, side: T.DoubleSide })
+  const color = tint === ginger ? '#ffffff' : tint
+  return new T.MeshStandardMaterial({ map, color, roughness: .89, vertexColors: true, side: T.DoubleSide })
 }
