@@ -78,6 +78,21 @@ with the source of each result. This does not claim or close remote jobs.
 Use a new local folder after changing the requests. Review contacts and
 acting on the game rig before selecting a take.
 
+## Fit motion guides locally
+
+Pass `--cues ../.local/cues.json` to both the preparation and offline
+commands above. Keep cues local. The offline run also saves `guides.json`.
+It preserves the original takes and fits targets at 30 frames per second.
+The marks give the frame at each requested pose.
+
+- `upper` contains torso pitch, twist, roll, neck pitch and yaw in radians.
+  Keep the actor's existing seat, hands, props and leg contacts.
+- `walk` contains the first 17 columns described in `keung-motion/bake.py`.
+  The two pavement companions share arrival times. Check the proposed
+  stride on each rig, and apply the root and gait only once.
+- `check` records the walking measurements after fitting. Raw measurements
+  remain in `review.json`. Neither report approves a clip for play.
+
 ## Walk from the street to Uncle Keung's shop and back
 
 Open the game with `?walk=keungReturn`. Movement input or a location change

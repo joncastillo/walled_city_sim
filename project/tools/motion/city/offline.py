@@ -40,7 +40,7 @@ def generate(folder, name, spec, model, body):
     return table
 
 
-def finish(requests, folder, existing, start):
+def finish(requests, folder, existing, start, cues=None):
     folder.mkdir(parents=True, exist_ok=True)
     if existing is not None:
         require(existing.is_dir() and folder.resolve() != existing.resolve(), existing, 'use a separate download folder')
@@ -52,6 +52,12 @@ def finish(requests, folder, existing, start):
         for name, spec in requests.items():
             if name in missing and name not in local:
                 local[name] = generate(folder, name, spec, model, body)
+    if cues is not None:
+        from footwork import guides
+        fitted = guides(requests, downloaded | local, cues)
+        save(folder / 'guides.json', fitted)
+        walks = [row['check'] for row in fitted.values() if 'walk' in row]
+        print(len(walks), 'walks,', sum(bool(row['review']) for row in walks), 'flagged,', len(fitted) - len(walks), 'upper body')
     print(len(downloaded), 'downloaded,', len(local), 'local. Scene review required.')
     return {name: dict(review(requests[name], table), source='pc' if name in local else 'fleet')
             for name, table in (downloaded | local).items()}
@@ -63,13 +69,15 @@ def main():
         parser.add_argument(arg, type=Path)
     parser.add_argument('--existing', type=Path, help='Owner downloads to verify and skip')
     parser.add_argument('--threads', type=int, default=4)
+    parser.add_argument('--cues', type=Path, help='Local cues from prepare.mjs for 30 fps motion guides')
     args = parser.parse_args()
 
     def start():
         from generate import open_model, skeleton
         return open_model(args.model, args.threads), skeleton(args.skeleton)
 
-    checked = finish(load(args.requests), args.folder, args.existing, start)
+    cues = load(args.cues) if args.cues else None
+    checked = finish(load(args.requests), args.folder, args.existing, start, cues)
     save(args.folder / 'review.json', dict(checked=checked, pending=[]))
 
 
