@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { clockHands } from './hands'
 
 export type ClockStyle = 'round' | 'square'
 export type ClockOptions = {
@@ -220,18 +221,6 @@ function settingWheel(bottom: number) {
   return wheel
 }
 
-function blade(length: number, tail: number, width: number, tip: number) {
-  const s = new T.Shape()
-  s.moveTo(-width * .7, -tail)
-  s.lineTo(width * .7, -tail)
-  s.lineTo(width / 2, 0)
-  s.lineTo(tip / 2, length - tip)
-  s.lineTo(0, length)
-  s.lineTo(-tip / 2, length - tip)
-  s.lineTo(-width / 2, 0)
-  return s
-}
-
 // Cheap battery clocks in thin moulded plastic. Origin on the wall, front faces +Z.
 // Hands show the visitor's local time, so add a running clock to the scene and not to a batched group.
 export function wallClock(style: ClockStyle = 'round', color = '#a8322a', options: ClockOptions = {}) {
@@ -253,29 +242,7 @@ export function wallClock(style: ClockStyle = 'round', color = '#a8322a', option
   const gilt = new T.Mesh(new T.TorusGeometry(r, .0016, 8, 56), brass)
   gilt.position.z = .022
   g.add(gilt)
-  const shade = new T.MeshBasicMaterial({ color: '#2a1c0c', transparent: true, opacity: .2, depthWrite: false })
-  // Each hand casts its own small shadow on the card, so it stands clear of the dial.
-  // The hands are thin pressed metal with an edge that shows from the side. Their shadows stay flat.
-  const hand = (shape: T.Shape, z: number, tone: string) => {
-    const pivot = new T.Group(), shadow = new T.Group()
-    const mesh = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .0004, bevelEnabled: false }),
-      new T.MeshStandardMaterial({ color: tone, roughness: .42, metalness: .25 }))
-    pivot.position.z = z
-    pivot.add(mesh)
-    shadow.position.set(.0022 + (z - .02) * .25, -.0028 - (z - .02) * .3, .0203 + (z - .023) * .2)
-    shadow.add(new T.Mesh(new T.ShapeGeometry(shape), shade))
-    g.add(pivot, shadow)
-    return (angle: number) => { pivot.rotation.z = shadow.rotation.z = angle }
-  }
-  const hours = hand(blade(r * .54, r * .13, .0095, .0062), .023, '#17120e')
-  const minutes = hand(blade(r * .8, r * .17, .0068, .0032), .025, '#17120e')
-  const needle = blade(r * .84, r * .26, .0022, .0012)
-  const weight = new T.Shape().absarc(0, -r * .2, .0058, 0, Math.PI * 2)
-  const seconds = hand(needle, .027, '#b3261c'), counter = hand(weight, .0275, '#b3261c')
-  // The spindle is hidden between the leaves. Only its rolled cap sits above the second hand.
-  const cap = [[.0062, .0276], [.0062, .0287], [.0055, .0296], [.003, .0296], [.0026, .029]]
-  g.add(new T.Mesh(new T.LatheGeometry(cap.map(([x, y]) => new T.Vector2(x, y)), 24).rotateX(Math.PI / 2), brass))
-  rod(g, [0, 0, .028], [0, 0, .0293], .0025, '#26211c', 16)
+  const set = clockHands(g, r)
   // A shallow domed crystal. Black and added to what is behind it, so it shows only what it reflects.
   const bowl = .42, radius = r + .0018, arc = Math.asin(radius / bowl)
   const dome = new T.SphereGeometry(bowl, 56, 10, 0, Math.PI * 2, 0, arc)
@@ -310,12 +277,6 @@ export function wallClock(style: ClockStyle = 'round', color = '#a8322a', option
   rod(g, [0, top + .0068, .0004], [0, top + .0068, .012], .0022, '#8b8c84', 8)
   rod(g, [0, top + .0068, .0122], [0, top + .0068, .0135], .0042, '#6f6a5e', 10)
 
-  const set = (h: number, m: number, s: number) => {
-    seconds(-s * Math.PI / 30)
-    counter(-s * Math.PI / 30)
-    minutes(-m * Math.PI / 30)
-    hours(-(h % 12 + m / 60) * Math.PI / 6)
-  }
   if (options.stopped) {
     const [h, m] = options.stopped
     set(h, m, (m * 7 + h * 13) % 60)
