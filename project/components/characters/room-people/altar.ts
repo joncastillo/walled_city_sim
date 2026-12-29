@@ -2,6 +2,7 @@
 // bows to the floor, incense raised, a look to a neighbour and a rest. All share one timing; each worshipper is
 // a moment behind or ahead, as people are.
 import * as T from 'three'
+import { contactShadow } from '../../vehicles/contact-shadow'
 import { living } from './live'
 import { wood } from './things'
 import { holder } from './hold'
@@ -77,18 +78,39 @@ function prayingHands(self: ReturnType<typeof living>['self'], gap: number) {
   for (const side of ['L', 'R'] as const) {
     // Fingers fold towards the palm, which gives its direction.
     const finger = bones[`grip${side}`].position.clone().normalize()
-    local[side] = basis(finger, new T.Vector3().crossVectors(curl[side], finger).normalize()).invert()
+    const normal = new T.Vector3().crossVectors(curl[side], finger).normalize()
+    if (!gap) {
+      // The thumb points out of the palm. Use the row of knuckles for the plane of the open hand.
+      const across = bones[`grip4${side}`].position.clone().sub(bones[`grip1${side}`].position)
+      across.projectOnPlane(finger).normalize()
+      normal.lerp(normal.clone().projectOnPlane(across).normalize(), .86).normalize()
+    }
+    local[side] = basis(finger, normal).invert()
   }
   const want = new T.Vector3(), wrist = new T.Vector3(), aim = new T.Vector3(), turn = new T.Quaternion(), parent = new T.Quaternion()
-  const fingers = new T.Vector3(0, .9, -.44).normalize()
-  return (targets: Record<'L' | 'R', T.Vector3>, weight: number) => {
+  // The heels part before the hands turn down. Keep the two end orientations in model space.
+  const poses = (out: number) => {
+    const up = new T.Vector3(gap ? 0 : -out * .156, .9, -.44).normalize()
+    const forward = new T.Vector3(-out * .15, -.14, -1).normalize()
+    return {
+      joined: basis(up, new T.Vector3(-out, 0, 0).projectOnPlane(up).normalize()),
+      down: basis(forward, new T.Vector3(0, -1, 0).projectOnPlane(forward).normalize()),
+    }
+  }
+  const pose = { L: poses(-1), R: poses(1) }, facing = new T.Quaternion()
+  return (targets: Record<'L' | 'R', T.Vector3>, weight: number, bow = 0) => {
     for (const side of ['L', 'R'] as const) {
       const out = side === 'L' ? -1 : 1, hand = bones[`hand${side}`], free = bones[`arm${side}`].quaternion.clone()
       const fore = bones[`elbow${side}`].quaternion.clone()
       want.copy(targets[side])
       // Sticks stand between the palms, so those stop a stick short of each other.
-      want.x = out * (.014 + gap / 2)
+      want.x = out * (gap ? .014 + gap / 2 : .040)
       want.y -= .045
+      if (!gap) {
+        want.x += out * (.11 * ease(bow * 1.6) + .145 * (1 - weight))
+        want.y = Math.max(.038, want.y)
+        want.lerp(aim.set(out * .15, .038, -.435), ease((bow - .55) / .45))
+      }
       aim.copy(want)
       for (let pass = 0; pass < 3; pass++) {
         self.reach(side, model.localToWorld(wrist.copy(aim)))
@@ -98,7 +120,8 @@ function prayingHands(self: ReturnType<typeof living>['self'], gap: number) {
       bones[`arm${side}`].quaternion.slerp(free, 1 - weight)
       bones[`elbow${side}`].quaternion.slerp(fore, 1 - weight)
       model.updateMatrixWorld(true)
-      model.getWorldQuaternion(turn).multiply(basis(fingers, aim.set(-out, 0, 0).projectOnPlane(fingers).normalize())).multiply(local[side])
+      facing.copy(pose[side].joined).slerp(pose[side].down, ease((bow - .12) / .8))
+      model.getWorldQuaternion(turn).multiply(facing).multiply(local[side])
       hand.parent!.getWorldQuaternion(parent).invert()
       hand.quaternion.slerp(parent.multiply(turn), weight)
     }
@@ -173,9 +196,6 @@ function kneeling(self: ReturnType<typeof living>['self'], motion: ReturnType<ty
   }
 }
 
-// Whether the palms are together in a beat of the prayer. Those with incense bow with it still between their palms;
-// the others put their palms down to the floor.
-const together = (beat: string, sticks: boolean) => beat !== 'look' && beat !== 'rest' && (sticks || !beat.startsWith('bow'))
 // Across the three sticks together, and their painted ends one at a time.
 const BUNDLE = .007, STICKS = .0066
 
@@ -192,22 +212,47 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
     const hold = holder(self), grasp = new T.Vector3(), along = new T.Vector3(), ahead = new T.Vector3(-.55, -.15, -.82)
     const gap = sticks ? STICKS : 0
     const pray = prayingHands(self, gap), targets = { L: new T.Vector3(), R: new T.Vector3() }
-    const beats = clip.beats, fingers = new T.Vector3()
-    // Fit the fingers once to hands joined as they are in the prayer.
-    motion.apply(3, (_, left, right) => {
-      kneel()
-      targets.L.copy(left)
-      targets.R.copy(right)
+    const fingers = new T.Vector3()
+    if (sticks) {
+      // Fit the fingers once to the incense bundle.
+      motion.apply(3, (_, left, right) => {
+        kneel()
+        targets.L.copy(left)
+        targets.R.copy(right)
+      })
+      pray(targets, 1)
+    }
+    // The finger pads share a plane. The thumbs turn in opposite directions about the hand's Y axis.
+    const pressed = (side: 'L' | 'R', floor = false): HandShape => ({
+      index: [.28, -.05, 0], middle: [.19, -.05, 0], ring: [.16, -.04, 0], little: [-.04, 0, 0],
+      thumb: [side === 'L' ? .96 : -.82, floor ? .26 : .12, 0, 0], spread: floor ? .055 : 0,
     })
-    pray(targets, 1)
-    const joinedShape = joinedFingers(self, gap)
+    const joinedShape = sticks ? joinedFingers(self, gap) : { L: pressed('L'), R: pressed('R') }
     // And the right fist round the bundle, as it is turned when that hand holds it alone.
     const upright = new T.Vector3(0, 1, -.28), flatAhead = ahead.clone().projectOnPlane(upright.clone().normalize())
     const fist = inGrip('R', flatAhead, palmRound('R', flatAhead.clone().normalize(), upright.clone().normalize()))
     const along3 = fist.way(upright)
     const held = self.wrap('R', rod(holdOf('R').addScaledVector(along3, -.05), holdOf('R').addScaledVector(along3, .05), BUNDLE), { most: 'wrapThin', free: 'wrapThin' })
     // Palms spread a little on the floor.
-    const onFloor: HandShape = { ...HAND_SHAPES.flat, spread: .07, thumb: [.1, .15, 0, 0] }
+    const onFloor = { L: pressed('L', true), R: pressed('R', true) }
+    const shadows = sticks ? [] : (['L', 'R'] as const).map(side => {
+      const shade = contactShadow(.15, .275, .0006)
+      shade.material = shade.material.clone()
+      shade.userData.live = true
+      shade.rotateZ(side === 'L' ? -.15 : .15)
+      g.add(shade)
+      const centre = new T.Vector3()
+      return () => {
+        // Fade out as the hand lifts. Keep the patch on the mat as the wrist turns.
+        g.worldToLocal(bones[`hand${side}`].localToWorld(centre.set(0, -.074, 0)))
+        shade.visible = centre.y < .095
+        if (shade.visible) {
+          shade.position.x = centre.x
+          shade.position.z = centre.z
+          shade.material.opacity = .85 * ease((.095 - centre.y) / .065)
+        }
+      }
+    })
     run((clock, dt) => {
       const time = clock + late
       const now = motion.apply(time, (now, left, right) => {
@@ -218,8 +263,6 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
           const shake = Math.max(0, Math.sin(held * 2 * Math.PI * 1.2)) * work * ease(Math.sin(held * 1.5 + late * 3) * 2 + .6) * (now.beat === 'offer' ? 1 : .4)
           for (const hand of [left, right]) hand.y += .05 * shake, hand.z -= .03 * shake
         }
-        // Palms right down on the floor in the deep bow.
-        if (!sticks && now.beat.startsWith('bow')) for (const hand of [left, right]) hand.y -= .07 * ease((t - now.travel * .6) / .5)
         // Swaying a little on the knees while the words are said.
         if (now.beat === 'up' || now.beat === 'up2' || now.beat === 'pray') for (const hand of [left, right]) hand.y += .022 * Math.sin(held * (2.3 + late)) * work
         targets.L.copy(left)
@@ -229,24 +272,28 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
       bones.torso.rotateX(.022 * Math.sin(time * 1.5 + late * 7))
       bones.torso.rotateZ(.025 * Math.sin(time * .7 + late * 11))
       // Flat on the floor in the deep bow, and lying down the thighs at rest.
-      const floor = sticks ? 0 : beat.startsWith('bow') ? ease((t - now.travel * .6) / .5) : beat.startsWith('up') || beat === 'rise' ? 1 - ease(t / .6) : 0
-      const lap = beat === 'look' ? ease(t / now.travel) : beat === 'rest' ? 1 : beat === 'pray' ? 1 - ease(t / now.travel) : 0
-      for (const side of ['L', 'R'] as const) bones[`hand${side}`].rotation.set(.95 * floor - .55 * lap, (side === 'L' ? -1.45 : 1.45) * floor, 0, 'XYZ')
-      const joined = together(beat, !!sticks), before = together(beats[(now.index + beats.length - 1) % beats.length].pose, !!sticks)
       const s = ease(t / now.travel)
-      const flat = (before ? 1 - s : 0) + (joined ? s : 0)
-      if (flat > 0) pray(targets, flat)
+      const bow = sticks ? 0 : beat.startsWith('bow') ? s : beat.startsWith('up') || beat === 'rise' ? 1 - s : 0
+      const floor = ease((bow - .5) / .5)
+      const lap = beat === 'look' ? s : beat === 'rest' ? 1 : beat === 'pray' ? 1 - s : 0
+      for (const side of ['L', 'R'] as const) bones[`hand${side}`].rotation.set(-.55 * lap, 0, 0, 'XYZ')
+      const flat = 1 - lap
+      // The clip's second bow is shallower. Bring the shoulders within arm's reach before planting the hands.
+      if (bow > 0) bones.torso.rotateX(-(beat === 'bow2' || beat === 'up2' ? .48 : .25) * floor)
+      if (flat > 0) pray(targets, flat, bow)
       // Between both palms while praying; in the right hand alone when the left goes to the knee.
       const alone = !sticks ? 0 : beat === 'look' ? ease(t / .55) : beat === 'rest' ? 1 : beat === 'pray' ? 1 - ease(t / now.travel * 2.2 - 1.2) : 0
       hold.round('R', targets.R, along.set(0, 1, -.28), ahead, alone, .35)
       for (const [side, phase] of [['L', late * 5], ['R', late * 5 + 2.3]] as const) {
         const fisted = side === 'R' ? alone : 0
-        let shape = mixShapes(mixShapes(idle(time, phase), onFloor, floor), joinedShape[side], flat)
+        const press = bow ? mixShapes(joinedShape[side], onFloor[side], bow) : joinedShape[side]
+        let shape = mixShapes(idle(time, phase), press, flat)
         if (fisted > 0) shape = mixShapes(shape, held, fisted)
         self.shape(side, shape)
         loose(self, side, time, phase, (1 - flat) * (1 - floor) * (1 - fisted))
       }
       self.update(time, dt, beat === 'look' ? .7 * ease(t / 1.4) : 0)
+      for (const shade of shadows) shade()
       if (sticks) {
         g.updateMatrixWorld(true)
         palm('L', L)
