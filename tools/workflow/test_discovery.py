@@ -79,8 +79,7 @@ class Discovery(unittest.TestCase):
         maker, checker = self.start()
         for value in [80, 79, 80, 79]:
             self.iterate(maker, checker, value)
-        row = run("scan", "refine")[0]
-        self.assertEqual((row["kind"], row["status"]), ("cutout", "blocked"))
+        self.assertFalse(run("scan", "refine"))
         self.assertFalse(run("claim", lease=maker))
         obj = run("report", "demo")["objects"][0]
         self.assertEqual((obj["score"], obj["tries"], obj["dry"]), (80, 4, 3))

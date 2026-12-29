@@ -4,6 +4,8 @@
 
 /goal Saturate every initial scene photo and verify a walkable draft.
 
+Keep a context crop with each close-up. Include the support, a scale cue and any hand or tool that shows how the object works.
+
 Start with research photos and a verified [layout](03_WORKFLOW_LAYOUT.md).
 If the ground, shells, rooms or routes lack evidence, complete the affected
 layout tasks first. Reuse a verified existing scene. Run the

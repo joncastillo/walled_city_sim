@@ -142,7 +142,7 @@
               <p id="computer" class="text-sm"></p>
             </details>
             <div data-tab="helper" role="tabpanel">
-            <p id="refine-rule" class="mt-4 text-sm text-muted" hidden></p>
+            <div id="refine-rule" class="mt-4 text-sm text-muted" hidden></div>
             <section id="helper-renders-box" class="mt-4 border-t border-line pt-4" aria-labelledby="latest-renders" hidden>
               <h3 id="latest-renders" class="font-display text-lg">Your latest screenshots</h3>
               <p id="helper-capture-note" class="mt-1 max-w-none text-sm text-muted" hidden>New screenshots appear here as your helper submits each result.</p>
@@ -230,10 +230,21 @@
 
           <section>
             <h2 class="font-display text-2xl">Tasks waiting</h2>
+            <details id="motion-work" class="mt-3 rounded border border-line" hidden>
+              <summary class="cursor-pointer px-4 py-3 hover:bg-panel">
+                <span class="font-display text-xl text-ivory">Motion on spare CPUs</span>
+                <span id="motion-count" class="mt-1 flex flex-wrap gap-2 text-sm tabular-nums text-amber" role="status"></span>
+              </summary>
+              <div class="border-t border-line px-4 py-2 text-sm">
+                <p>Vast workers take these jobs automatically when CPU capacity is free.
+                  Each motion includes a numerical check. Visual review follows separately.</p>
+                <ul id="motion-rows" class="max-h-80 divide-y divide-line overflow-y-auto"></ul>
+              </div>
+            </details>
             <div class="mt-3 flex flex-wrap items-center gap-3">
               <input id="queue-filter" type="search" placeholder="Filter by task name or description" aria-label="Filter available tasks" class="min-h-11 min-w-0 flex-1 basis-64 rounded border border-line bg-ink p-2 text-sm" />
               <label class="flex items-center gap-2 text-sm">
-                Model
+                AI model
                 <select id="queue-model" class="min-h-11 rounded border border-line bg-ink p-2 text-sm">
                   <option value="">All models</option>
                 </select>

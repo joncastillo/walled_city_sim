@@ -4,6 +4,8 @@
 
 /goal Verify the combined scene as a playable experience.
 
+Watch an uninterrupted work cycle without narration. Record when the role becomes clear and the first moment that looks artificial.
+
 Start with the integrated build, route, interactions, device targets
 and regression history. Test navigation, accessibility, collision,
 character decisions, prop contacts, motion, voice cues, subtitles and

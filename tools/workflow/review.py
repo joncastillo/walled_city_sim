@@ -164,6 +164,37 @@ def cast_history(db, key):
     }
 
 
+def character_profile(db, key):
+    row = db.execute(
+        "select detail from reviews where workflow='character-profile' and object=? order by rowid desc limit 1",
+        (key,),
+    ).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def profile(db, key, author, raw):
+    from character_profile import profile as validate
+    from uuid import uuid4
+
+    person = jobs.one(db, """select scene,status from characters join inventory on characters.id=inventory.object
+                     where characters.id=? and inventory.kind='person'""", (key,))
+    if not author.strip() or person["status"] == "pending":
+        raise ValueError("Name the author and finish any pending review first")
+    data = validate(json.loads(raw))
+    if character_profile(db, key) == data:
+        return data
+    db.execute(
+        """insert into reviews(id,scene,object,workflow,reviewer,status,detail)
+        values(?,?,?,'character-profile',?,'recorded',?)""",
+        (uuid4().hex, person["scene"], key, author, json.dumps(data)),
+    )
+    # A different role or motion plan needs a fresh baseline. Preserve the earlier evidence.
+    db.execute("update cast_rounds set status='superseded' where character=? and status in ('passed','failed')", (key,))
+    db.execute("update characters set status='draft' where id=?", (key,))
+    db.execute("update motions set status='stale' where character=?", (key,))
+    return data
+
+
 def cast_context(db, key):
     profile = db.execute(
         "select likeness,owner from inventory where object=? and kind='person'", (key,)
@@ -176,6 +207,7 @@ def cast_context(db, key):
     if not pending:
         data.update(cast_history(db, key))
     data.update(
+        character_profile=character_profile(db, key),
         criteria=CRITERIA,
         views=VIEWS,
         references=[
@@ -189,7 +221,7 @@ def cast_context(db, key):
         data.update(
             evidence=json.loads(last["evidence"]), model=last["model"], rig=last["rig"]
         )
-    elif last:
+    elif last and last["status"] != "superseded":
         data.update(
             finding=last["detail"],
             grades=json.loads(last["grades"] or "{}"),
@@ -206,6 +238,8 @@ def present(db, token, key, model, rig, raw):
         or not cast_context(db, key).get("likeness")
     ):
         raise ValueError("Register identity and rig first")
+    if not character_profile(db, key):
+        raise ValueError("Record the character profile before generation")
     views = json.loads(raw)
     if t["phase"] == "diagnose" and isinstance(views, dict):
         previous = jobs.one(
@@ -245,7 +279,11 @@ def judge(db, token, key, raw, note):
     ]:
         raise ValueError("Character evidence changed")
     value, grades = realism.grade(raw, {"quality_criteria": CRITERIA})
-    passed = not realism.issue(value, min(grades.values()), cfg["quality_target"])
+    history = cast_history(db, key)
+    if cfg.get("require_target"):
+        passed = not realism.issue(value, min(grades.values()) / 20, cfg["quality_target"])
+    else:
+        passed = history["best"] is not None and value <= history["best"] and history["dry"] + 1 >= cfg["stall_limit"]
     db.execute(
         """update cast_rounds set checker=?,score=?,grades=?,detail=?,status=? where id=?""",
         (
@@ -266,8 +304,8 @@ def judge(db, token, key, raw, note):
         "update characters set status=?,asset=?,rig=? where id=?",
         (
             "verified" if passed else "draft",
-            row["model"] if passed else best["model"],
-            row["rig"] if passed else best["rig"],
+            best["model"],
+            best["rig"],
             key,
         ),
     )
@@ -347,9 +385,9 @@ def integrate(db, token, key, render, raw, note):
         raise ValueError("Independent reviewer and finding required")
     check_capture(db, key, render, a["revision"])
     value, grades = realism.grade(raw, cfg)
-    passed = value >= c["best"] and not realism.issue(
-        value, min(grades.values()) if grades else None, cfg["quality_target"]
-    )
+    passed = value >= c["best"]
+    if cfg.get("require_target"):
+        passed = passed and not realism.issue(value, min(grades.values()) / 20 if grades else None, cfg["quality_target"])
     db.execute(
         """insert into integrated_views(assembly,cutout,render,hash,checker,baseline,grades,score,detail,status)
       values(?,?,?,?,?,?,?,?,?,?)""",

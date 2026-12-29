@@ -4,6 +4,8 @@
 
 /goal Build and verify a modular 1:1 ground plan, building shells and furnished room drafts before extracting new cutouts.
 
+Test the busiest route with a person carrying a prop. Check reach, turning space and a second person passing through.
+
 Start with the brief, maps, elevation evidence, floor plans, room photos
 and any existing cutouts. Request missing evidence from [research](02_WORKFLOW_RESEARCH.md).
 Use the [layout procedure](subtasks/_workflow_shared_layout.md) in order.

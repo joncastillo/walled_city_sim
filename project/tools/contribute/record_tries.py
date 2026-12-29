@@ -35,7 +35,7 @@ def gather():
     found = {}
     fleet = json.loads(FLEET.read_text(encoding='utf-8')) if FLEET.exists() else {}
     for key, item in fleet.items():
-        found[name_of(key)] = {'title': item['title'], 'model': item.get('model') or 'sonnet', 'finished': False, 'tries': [
+        found[name_of(key)] = {'title': item['title'], 'model': item.get('model') or 'sonnet', 'finished': item.get('state') == 'done', 'tries': [
             {'id': 'fleet-' + one['seen'], 'at': None, 'by': 'vast-%s' % one['by'], 'model': SAYS.get(item.get('model'), 'Claude Sonnet'), 'tokens': None,
              'checked': one.get('checked'), 'score': one.get('own'), 'merged': 'yes'} for one in item['tries']]}
     told = owner.call('GET', 'tries')

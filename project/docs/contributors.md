@@ -140,6 +140,12 @@ or weekly reserve returns unfinished work immediately or at lease expiry
 (two minutes). The CPU worker cannot keep the AI session or idle timer
 alive. It never uses model tokens, local VRAM or a volunteer's machine.
 
+On the contributions page, open Motion on spare CPUs under Tasks waiting.
+Each motion and its check count once. The list shows active work and the
+last 24 hours of checks and failures. Expired leases count as waiting.
+The model filter and manual picks apply only to contributor tasks.
+A checked motion still needs a review on its character in the scene.
+
 The installation uses the private SOMA v6 FP32 model under
 `.local/motionbricks/motionbricks/assets/onnx/soma/` and skeleton at
 `.local/fable-fleet/motion/skel.json`. Set `SOMA_MODEL` and `SOMA_SKEL`
@@ -276,7 +282,7 @@ For an existing contributor database, apply the three migrations named
 - **Tasks waiting.** The open tasks in groups by kind: rendering, characters, motion, checks, narration, visitor reports, reviews, new places, lists and other. A group opens on a click, and each task has its words behind another click. "Do this one" puts it on the list of picked tasks. In manual mode the helper does only picked tasks. In automatic mode the picked tasks go first, in the order picked, then rendering before the other kinds, the oldest first. A pick does not keep a task from other people: two people may pick the same task, and whoever's helper takes it first does it. The list scrolls inside its own frame.
 - **Being worked on now.** Who holds which task and the step their computer is on.
 - **Work board.** Two halves, each a list that scrolls inside its own frame. "Your contributions" opens first: one line for each thing the person sent, and a click opens it. Both lists show the newest fifty rows, and "Load next 50" below a list reads the fifty after them, so the page never fetches a whole list. "All contributors" is every object the project's own agents make, in three lists: being made, waiting and done. Each list is sorted by date, the newest first. For a finished object that is the date its kept picture was made. A click opens an object and shows a small picture of each try, from the game before any change to the one that was kept, each with its score, time and what the checker found. "Mark as bad" lets a person flag a try. The owner sees the marks in `owner.py feedback`. "All contributors" is greyed out until the board has been published. See [the work board](#the-work-board).
-- "Stop redrawing a picture after 3 tries in a row that score no better" is shown greyed out. It opens when contributors' helpers make pictures.
+- Choose the number of consecutive checks without improvement under Your helper.
 - Your settings: a nickname and a picture, in a card that opens from the gear button or from a link ending in `#settings`.
 
 **Feedback in the game.** The Feedback dialog offers the kind of report as pills: Bug, Inaccurate scene, Inaccurate dialog. Point at it lets the person click the exact thing in the scene. The report then carries that point (`tx`, `ty`, `tz`) and the thing's name (`target`), beside the place and where Mei stood.
@@ -339,7 +345,13 @@ The work board is the project's own queue: every object its agents make. Helpers
 
 The task tells the helper where the object is, which code draws it, its score and what the checker found, and the rules: scene code only, no closed place, no private photos. It asks nothing special of the helper's computer: the AI reads and changes files and runs no commands. There is no limit on how many offers wait.
 
-**No pass mark, and one try is never enough.** An object is offered again as soon as its last try is settled. The task tells the helper to check first and change nothing, then improve, and to end with two lines: `checked NN` (its score of the try before) and `score NN` (its own). An object is finished for helpers when the newest tries brought no gain: the last 3 checks (the owner may set 3 to 10 with `PUT refine`) are no better than the best check before them, or it has had 12 tries. A try is settled when its patch is on main or was dropped: the patch of one of the owner's rented machines is accepted as it arrives, but its object waits until `merge_patches.py` has merged it (`GET unmerged`, `POST merged`). `GET tries` lists every try with its two marks, for the [scene database](scene-database.md#tries-and-finished-objects).
+**No pass mark.** The first independent check sets the best. Keep it until a higher check resets the count.
+Three consecutive ties or losses finish the object. Missing evidence and maker estimates do not count.
+Choose 3 to 10 on Your contributions. The signed-in site admin controls the project minimum including Vast.
+Other contributors can request more checks for objects they work on. The highest applicable setting wins.
+The next board refresh uses the new setting. Apply the 2026-12-29-refine migration before deploying.
+New board claims need checked NN and score NN on separate lines. Both scores are stored from 0 to 100 in D1
+on submission, even for a discarded result. GET tries exports accepted attempts to the scene records.
 
 **After the owner's review.** A try the owner sent back on the review page (`tools/rented-agents/review.py`) has a note that starts "Sent back by the owner:", and the next task for that object carries it. The stored patch of a try is removed once its commit is on main (`POST merged` with `commit`).
 

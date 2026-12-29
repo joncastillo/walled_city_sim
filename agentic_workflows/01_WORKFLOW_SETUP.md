@@ -4,6 +4,8 @@
 
 /goal Agree on a scene brief, intended scope and first test.
 
+Pick one human-height view and one daily activity that should look real. Save the camera, route and reference before building.
+
 Keep any agreed boundary. Otherwise select the exact area in LAYOUT
 after reviewing maps and elevation evidence.
 

@@ -2,7 +2,7 @@ Refine objects
 
 Open agentic_workflows/05_WORKFLOW_REFINE.md and use this goal.
 
-/goal Process every required cutout and meet the quality target for each supported object.
+/goal Process every required cutout and retain the best independently checked version.
 
 Start with the draft and its references. Reuse existing components.
 Link extra photos to the target object with origin refine.
@@ -18,7 +18,7 @@ finishes and mounted items against the assembled room. Use claim TASK_ID
 only for confirmed matches. Pause the run when that area is done if the
 rest of the scene is unfinished.
 
-After three checks without improvement, a below-target cutout gets a
+Only runs with require_target enabled send below-target cutouts to a
 diagnose task. Follow agentic_workflows/subtasks/_workflow_refine_escalation.md.
 Use a new strategy and fresh evidence or record a specific blocker.
 Keep working on other eligible items.

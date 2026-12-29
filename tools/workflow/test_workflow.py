@@ -208,6 +208,7 @@ class Workflow(unittest.TestCase):
                 self.build_index()
             run("stop", w, "goal", "next")
         self.assertEqual(run("snapshot", "demo")["demo"]["accepted"], 1)
+        run("set", "workflow", "refine", "require_target", "true")
         run("set", "workflow", "refine", "quality_target", "97")
         run("start", "r2", "demo", "refine")
         run("set", "workflow", "refine", "quality_target", "80")

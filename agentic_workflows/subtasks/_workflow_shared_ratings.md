@@ -2,7 +2,7 @@
 
 Report every overall rating as a whole number from **0 to 100**. For a
 configured rubric, the checker submits the required criterion grades on the
-0 to 5 scale. Report the mean times 20, rounded to the nearest integer.
+0 to 100 scale. Report the arithmetic mean, rounded to the nearest integer.
 Preserve the original grades and unrounded value in the review record so
 comparisons and acceptance checks use the original evidence. Leave missing
 ratings **Unscored**. Use 0 only when the evidence supports a zero rating.
@@ -22,8 +22,8 @@ ratings **Unscored**. Use 0 only when the evidence supports a zero rating.
 | [Playtest](../11_WORKFLOW_PLAYTEST.md) | Matched playable views, the whole-scene rubric below, routes, collision, accessibility, interactions and target devices. | Whole-scene rating out of 100 and integration checks. |
 | [Feedback](../12_WORKFLOW_FEEDBACK.md) | Reproduce the claim in the relevant place. Check references and records, then retest a fix. | Verified verdict, fix, linked task, or question for the owner. |
 
-The default visual target is 90 out of 100 with every applicable criterion
-at least 4 out of 5. Use the configured target and criteria for the run.
+Use the configured streak of ties or losses (default three). No score alone ends refinement.
+Record the object, lighting and assembled view separately. Use matched evidence for each.
 Keep fixed benchmarks and formal reviews on their own rules. A passing
 rating still requires the relevant physical, performance and acceptance
 checks. [Shared quality checks](_workflow_shared_checks.md#quality-target)
