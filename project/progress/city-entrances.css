@@ -1,3 +1,6 @@
+/* Keep the street where it is while a visitor scrolls through a dialog. */
+html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; scrollbar-gutter: stable; }
+
 /* The story and both entrances share one photograph. The shop is on the right. */
 .home-layout > .city-page {
   --paper: #f3ece1;
