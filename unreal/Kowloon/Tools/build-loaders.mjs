@@ -36,11 +36,12 @@ function runUat(uat, args, host) {
 }
 
 function build() {
-  const [command, option, ...extra] = process.argv.slice(2)
+  const [command, ...options] = process.argv.slice(2)
   const targets = builds.get(command)
-  const dryRun = option === '--dry-run'
-  if (!targets || (option && !dryRun) || extra.length) {
-    throw Error(`Choose one of ${[...builds.keys()].join(', ')}. Add --dry-run to print the build plan.`)
+  const dryRun = options.includes('--dry-run')
+  const withCast = options.includes('--with-cast')
+  if (!targets || options.some(option => option !== '--dry-run' && option !== '--with-cast')) {
+    throw Error(`Choose one of ${[...builds.keys()].join(', ')}. Use --dry-run to print the plan or --with-cast to package an imported cast.`)
   }
 
   const { host } = targets[0]
@@ -53,8 +54,11 @@ function build() {
   if (!dryRun) {
     if (process.platform !== host) throw Error(`${command} must run on ${host === 'win32' ? 'Windows' : 'macOS'}.`)
     if (!existsSync(uat)) throw Error(`Unreal Automation Tool was not found at ${uat}. Set UE_ROOT to the UE 5.8 installation.`)
-    const localCast = ['Cast', 'CastStage.umap'].some(name => existsSync(join(project, 'Content', 'People', name)))
-    if (localCast) throw Error('This checkout has an imported NPC cast. Package in a clean checkout to keep that cast out of the loader.')
+    const people = join(project, 'Content', 'People')
+    const cast = existsSync(join(people, 'Cast'))
+    const stage = existsSync(join(people, 'CastStage.umap'))
+    if (withCast && (!cast || !stage)) throw Error('Import the cast and CastStage before packaging with --with-cast.')
+    if (!withCast && (cast || stage)) throw Error('Use --with-cast to package the imported cast, or use a clean checkout for a loader without it.')
 
     runUat(uat, [
       'Turnkey', '-command=VerifySdk', `-platform=${targets.map(target => target.platform).join('+')}`,
