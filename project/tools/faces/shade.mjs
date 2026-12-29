@@ -14,7 +14,8 @@ try {
       const { person, loadClinicCast } = await import('/components/characters/people/index.ts')
       const rig = id === 'mei' || id === 'wrapping-girl' ? 'mei' : 'boy'
       if (rig === 'boy') await loadClinicCast()
-      const model = id === 'mei' ? girl.model : person(rig, { face: id }).model
+      const actor = id === 'mei' ? girl.person : person(rig, { face: id })
+      const { model } = actor
       const find = name => model.getObjectByName(name)
       const face = find(rig + 'Head')
       if (id !== 'mei') {
@@ -34,6 +35,8 @@ try {
       // Look at the eyes with and without the eyeball meshes. A closed lid
       // must hide the whole surface, even in the last few degrees of profile.
       if (check) {
+        const { childProfile } = await import('/components/characters/people/children.ts')
+        const { firstBlink } = childProfile(id)
         const eyes = find(rig + 'Eyes'), blink = face.morphTargetDictionary.blink
         if (blink == null || eyes.material.map !== face.material.map) throw Error('Check the eye rig for ' + id)
         const size = 512, canvas = new T.WebGLRenderer({ antialias: true })
@@ -45,7 +48,8 @@ try {
         canvas.setSize(size, size)
         const on = new Uint8Array(size * size * 4), off = new Uint8Array(on.length)
         function exposed(shut) {
-          face.morphTargetInfluences[blink] = shut
+          actor.update(shut ? firstBlink : 0, 1 / 60)
+          if (face.morphTargetInfluences[blink] !== shut) throw Error('Check the first blink for ' + id)
           for (const pixels of [off, on]) {
             eyes.visible = pixels === on
             canvas.render(scene, camera)
@@ -63,7 +67,7 @@ try {
             }
           }
         } finally {
-          face.morphTargetInfluences[blink] = 0
+          actor.update(0, 1 / 60)
           canvas.dispose()
         }
       }
