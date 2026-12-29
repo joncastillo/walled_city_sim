@@ -59,8 +59,20 @@ function label(item: Goods, aspect: number, repeat = 1) {
       c.strokeRect(6, 6, w - 12, h - 12)
       c.lineWidth = 1.5
       c.strokeRect(13, 13, w - 26, h - 26)
+      // Keep the long milk wrappers readable around the curve. The red rules
+      // and cream reserve are a provisional two-ink design for the existing name.
+      const milk = item === goods.milk
+      if (milk) {
+        c.fillRect(0, 14, w, 100)
+        c.fillStyle = '#9b3925'
+        for (const y of [3, 119]) c.fillRect(0, y, w, 6)
+        c.fillStyle = item.ground
+        c.beginPath()
+        c.ellipse(w / 2, 64, w * .31, 60, 0, 0, Math.PI * 2)
+        c.fill()
+      }
       // A sunburst at each end of a long wrapper.
-      if (wide >= 2) for (const x of [h * .36, w - h * .36]) {
+      if (wide >= (milk ? 3.5 : 2)) for (const x of [h * .36, w - h * .36]) {
         for (let i = 0; i < 16; i++) {
           c.beginPath()
           c.moveTo(x, h / 2)
@@ -68,18 +80,31 @@ function label(item: Goods, aspect: number, repeat = 1) {
           c.fill()
         }
       }
-      const room = wide >= 2 ? w - h * 1.3 : w - 36
+      c.fillStyle = item.ink
+      const room = milk ? w * .43 : wide >= 2 ? w - h * 1.3 : w - 36
       c.textAlign = 'center'
       c.textBaseline = 'middle'
       c.font = `bold ${Math.min(62, room / item.name.length)}px "KaiTi","Microsoft JhengHei",serif`
       c.fillText(item.name, w / 2, h * .42, room)
       c.font = 'bold 17px Georgia,serif'
+      if (milk) c.fillStyle = '#9b3925'
       c.fillText(item.sub, w / 2, h * .76, room)
       c.fillRect(w / 2 - room * .3, h * .65, room * .6, 2)
+      if (repeat > 1) {
+        // Ink rubbed away at the two edges under the rolled seams.
+        const r = random(w)
+        c.fillStyle = '#f2e4bf88'
+        for (let i = 0; i < w; i++) {
+          const inset = r() ** 3 * 13
+          c.fillRect(r() * w, i % 2 ? inset : h - inset - 1, 1 + r() * 5, 1)
+        }
+      }
       age(c, w, h, item.name.charCodeAt(0) + Math.round(wide * 10))
     })
     map.repeat.x = repeat
-    made = new T.MeshStandardMaterial({ map, roughness: .6 })
+    // The cylinder starts at +Z. Match the front registration of the P15 art.
+    if (repeat > 1) map.offset.x = .5
+    made = new T.MeshStandardMaterial({ map, roughness: repeat > 1 ? .68 : .6 })
     printed.set(key, made)
   }
   return made
@@ -105,12 +130,23 @@ const shaped = (key: string, make: () => T.BufferGeometry) => {
 
 // One can, base at y: rolled seams standing proud at both ends, a sunk lid and the paper between the seams.
 function can(g: T.Object3D, side: T.Material, x: number, y: number, z: number, radius: number, height: number, yaw: number) {
-  const sides = tier === 'low' ? 8 : 16, key = radius + ':' + height
-  const metal = shaped('can' + key, () => new T.LatheGeometry([
-    [0, 0], [radius - .001, 0], [radius + .0012, .0018], [radius + .0012, .0042], [radius - .0005, .0058],
-    [radius - .0005, height - .0058], [radius + .0012, height - .0042], [radius + .0012, height - .0012],
-    [radius - .0006, height], [radius - .0035, height - .0024], [radius * .6, height - .0024], [radius * .52, height - .0012], [0, height - .0012],
-  ].map(([a, b]) => new T.Vector2(a, b)), sides))
+  const sides = tier === 'low' ? 8 : 20, key = sides + ':' + radius + ':' + height
+  const metal = shaped('can' + key, () => {
+    // Mirror the pressed end so stacked cans rest rim to rim. Keep the
+    // shoulders inside the paper radius by the time the wrapper starts.
+    const end = tier === 'low' ? [
+      [0, .002], [radius - .004, .002], [radius - .0016, 0],
+      [radius + .0012, 0], [radius + .0012, .0032], [radius - .0005, .0047],
+    ] : [
+      [0, .002], [radius * .52, .002], [radius * .58, .0028],
+      [radius - .004, .0028], [radius - .0025, .001], [radius - .0016, 0],
+      [radius + .0004, 0], [radius + .0012, .0008], [radius + .0012, .0032],
+      [radius + .0007, .004], [radius - .0005, .0047],
+    ]
+    const bottom = end.map(([r, depth]) => new T.Vector2(r, depth))
+    const top = end.map(([r, depth]) => new T.Vector2(r, height - depth)).reverse()
+    return new T.LatheGeometry([...bottom, ...top], sides)
+  })
   const paper = shaped('paper' + key, () => new T.CylinderGeometry(radius + .0002, radius + .0002, height - .012, sides, 1, true))
   place(g, new T.Mesh(metal, tinplate()), x, y, z, yaw)
   place(g, new T.Mesh(paper, side), x, y + height / 2, z, yaw)
@@ -122,8 +158,12 @@ export function cans(g: T.Object3D, item: Goods | Ware, x: number, y: number, z:
   const side = 'sub' in item ? label(item, Math.PI * radius / (height - .012), 2) : print(item, 2)
   for (let i = 0; i < columns; i++) {
     const tall = Math.max(1, levels - (r() < .28 ? 1 : 0))
-    for (let j = 0; j < tall; j++)
-      can(g, side, x + i * (radius * 2 + .004) + radius + (r() - .5) * .0012, y + j * (height + .0005), z + (r() - .5) * .008, radius, height, r() * 1.1 - .55)
+    const centre = x + i * (radius * 2 + .004) + radius
+    for (let j = 0; j < tall; j++) {
+      const base = y + .0003 + j * (height + .0002)
+      const offset = (r() - .5) * .0012
+      can(g, side, centre + offset, base, z + (r() - .5) * .003, radius, height, r() * 1.1 - .55)
+    }
   }
 }
 
@@ -160,16 +200,53 @@ function card(tone: string) {
   return cards.get(tone)!
 }
 
+// Folded end flaps carry the short product name. Keep the broad lid unprinted.
+function cartonEnd(item: Goods, aspect: number) {
+  const w = Math.round(96 * aspect), key = item.name + ':' + w
+  if (!cards.has(key)) {
+    const map = canvasMap(w, 96, c => {
+      c.fillStyle = item.ground
+      c.fillRect(0, 0, w, 96)
+      c.fillStyle = item.ink
+      c.fillRect(0, 5, w, 4)
+      c.fillRect(0, 87, w, 4)
+      c.textAlign = 'center'
+      c.font = 'bold 29px "KaiTi","Microsoft JhengHei",serif'
+      c.fillText(item.name, w / 2, 41, w * .54)
+      const fold = Math.min(46, w * .22)
+      for (let i = 0; i < 2; i++) {
+        c.fillStyle = '#39251230'
+        c.beginPath()
+        c.moveTo(0, 0)
+        c.lineTo(fold, 50)
+        c.lineTo(0, 96)
+        c.fill()
+        c.translate(w, 0)
+        c.scale(-1, 1)
+      }
+      c.fillStyle = '#31180666'
+      c.fillRect(fold, 49, w - 2 * fold, 2)
+      c.fillStyle = '#fff2cd88'
+      c.fillRect(fold, 48, w - 2 * fold, 1)
+      age(c, w, 96, item.name.charCodeAt(0))
+    })
+    cards.set(key, new T.MeshStandardMaterial({ map, roughness: .81 }))
+  }
+  return cards.get(key)!
+}
+
 // Cartons stacked in courses, each knocked a little askew. Left end at x. A branded ware keeps its artwork all round.
 export function packs(g: T.Object3D, item: Goods | Ware, x: number, y: number, z: number, columns: number, levels: number, size: [number, number, number], seed: number) {
   const r = random(seed * 577 + 2), [a, b, c] = size
   const plain = 'sub' in item
   const face = plain ? label(item, a / b) : print(item)
-  const end = plain ? card(item.ground) : face
+  const end = plain ? cartonEnd(item, c / b) : face
+  const lid = plain ? card(item.ground) : face
   for (let i = 0; i < columns; i++) {
     const tall = levels - (r() < .3 ? 1 : 0)
     for (let j = 0; j < tall; j++)
-      place(g, block(size, face, end, end), x + i * (a + .006) + a / 2, y + j * (b + .0005) + b / 2, z + (r() - .5) * .016, (r() - .5) * .08)
+      place(g, block(size, face, end, lid), x + i * (a + .006) + a / 2, y + j * (b + .0005) + b / 2 + .0003,
+        z + (r() - .5) * .016, (r() - .5) * .06)
   }
 }
 
