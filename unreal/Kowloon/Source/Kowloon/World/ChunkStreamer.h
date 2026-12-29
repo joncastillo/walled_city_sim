@@ -33,7 +33,7 @@ public:
 
 	// The player is let go once every chunk this near the start stands, so that there is ground to stand on.
 	UPROPERTY(EditAnywhere, Category = "Chunks")
-	float StartWithin = 1200.f;
+	float StartWithin = 800.f;
 
 	// How many chunks may be on the way at the same time.
 	UPROPERTY(EditAnywhere, Category = "Chunks")
