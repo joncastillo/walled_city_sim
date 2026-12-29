@@ -97,13 +97,24 @@ export function residentRecollections(signedIn) {
       if (lookup === navigation && dialog.open) show(draft)
     } catch (error) { if (lookup === navigation) status.textContent = error.message }
   }
-  document.querySelector('[data-opens=recollection]').addEventListener('click', async () => {
+  const reopen = async () => {
     if (!signedIn()) {
       start.hidden = true
       return
     }
     try { show(await saved()) }
     catch (error) { status.textContent = error.message }
-  })
+  }
+  $('illustrate-memory').onclick = () => {
+    const memory = $('memory-form').elements
+    for (const [target, source] of [['place', 'place'], ['period', 'source'], ['memory', 'text']]) {
+      const field = start.elements.namedItem(target)
+      if (!field.value) field.value = memory.namedItem(source).value.slice(0, field.maxLength)
+    }
+    $('memory').close()
+    dialog.showModal()
+    void reopen()
+  }
   dialog.addEventListener('close', stopPolling)
+  return () => { if (dialog.open) void reopen() }
 }

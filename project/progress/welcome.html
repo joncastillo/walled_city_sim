@@ -9,15 +9,31 @@
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./city-entrances.css" />
+    <link rel="stylesheet" href="./section-scroll.css" />
   </head>
   <!-- The site Worker serves this page at the bare address. Keep navigation links absolute.
        See site-notes.js for the project status and current priority in the news panel. -->
   <body class="banners bg-ink text-ivory antialiased">
     <header data-site-header data-site-home></header>
     <script type="module" src="./site-header.js"></script>
-    <main class="home-layout mx-auto w-full max-w-[60rem] px-4 pt-[var(--home-card-top-gap)] pb-16 sm:px-6 xl:px-8">
-      <div class="site-panel city-page">
-        <section class="city-intro" aria-labelledby="city-title">
+    <main class="home-layout mx-auto w-full max-w-[60rem] px-4 pt-[var(--home-card-top-gap)] sm:px-6 xl:px-8">
+      <div class="site-panel home-frame">
+        <nav class="section-switch" aria-label="Explore Kowloon">
+          <a href="#city">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V7l7-2v16M10 21V3l8 2v16M18 10h3v11H2M6 10v1m0 4v1m8-8v1m0 3v1m0 3v1"/></svg>
+            <span>The City</span>
+          </a>
+          <a href="#help">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a7 5 0 0 1 14 0v2M16 5a3.5 3.5 0 0 1 0 6.5M18 14a6 5 0 0 1 4 4v2"/></svg>
+            <span>Rebuild together</span>
+          </a>
+          <a href="#leaderboard">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20V10h6v10m0 0V4h8v16m0 0v-7h6v7H2"/></svg>
+            <span>Leaderboard</span>
+          </a>
+        </nav>
+        <div class="city-page">
+        <section id="city" class="city-intro" aria-labelledby="city-title">
           <div class="city-view">
             <img class="city-passage" src="./kowloon-passage.webp" alt="" width="1672" height="941" fetchpriority="high" />
             <span class="view-credit">AI reconstruction</span>
@@ -87,14 +103,15 @@
             As the reconstruction grows, we'll move those shops so the layout more closely matches historical maps of the city.
           </p>
         </div>
+        <div class="resident-actions">
         <div class="share-invite">
           <div class="tip">
             <a class="street-action" href="/progress/contributions.html#helper" aria-describedby="tip-tokens">
               <b>Share tokens</b>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
             </a>
             <p id="tip-tokens" role="tooltip">
-              Choose Interactive mode to run a single task with Codex or Claude Code on your computer.
+              Pick a task in either mode to review its draft. Interactive mode waits for you to choose the next task.
               Usage varies by task and model. You can set a weekly limit and pause at any time.
             </p>
           </div>
@@ -103,9 +120,23 @@
             The spare AI tokens we share keep that work going. If you have a little of your ChatGPT or Claude allowance left before it resets,
             you can <a class="link" href="/progress/how-to-help.html">run one task</a> and pick up where someone else left off.
             <a class="shop-visit" href="/progress/contributions.html#contribution-demo">See where your work shows up</a>
-            <a class="shop-visit" href="/progress/shop.html">Spend Contributor Tokens at Uncle Keung's Provision Shop <span aria-hidden="true">&#8599;</span></a>
+            <a class="shop-visit" href="/progress/shop.html">Use your tokens at Uncle Keung's Provision Shop&nbsp;<span aria-hidden="true">&#8599;</span></a>
           </p>
         </div>
+        <div class="memory-invite">
+          <button type="button" class="street-action" data-opens="memory" aria-haspopup="dialog"
+            aria-controls="memory" aria-describedby="memory-why">
+            <b>Did you live in Kowloon?</b>
+            <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+          </button>
+          <p id="memory-why">
+            Which shop was next to your staircase? What could you hear from your window?
+            Your memories can help us place a doorway, trace a route through the alleys or recreate the sounds of a street.
+          </p>
+          <p class="memory-hint">Write about it or turn your recollection into an illustration.</p>
+        </div>
+        </div>
+        <div class="help-work">
         <dl class="help-ideas">
           <div>
             <dt>
@@ -158,11 +189,10 @@
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-6 6 7"/>
               </svg>
-              Share a photo or memory
+              Share a photograph
             </dt>
             <dd>
-              A family photo or a correction from someone who knew the street can tell us what a sign said
-              or where a shop entrance stood.
+              Even the background of a family photo can show us a shop sign, a doorway or how the street looked.
             </dd>
           </div>
           <div>
@@ -208,13 +238,6 @@
             </button>
             <p id="tip-album" role="tooltip">Even a blurry family photograph can tell us how people dressed, what shops sold or where a doorway stood. Please use real photographs. You decide whether to share them publicly.</p>
           </div>
-          <div class="tip">
-            <button type="button" class="street-action" data-opens="recollection" aria-haspopup="dialog" aria-describedby="tip-recollection">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12H3Zm6 0v-7h6v7M8 10h.01M16 10h.01"/></svg>
-              <b>Did you live in Kowloon?</b>
-            </button>
-            <p id="tip-recollection" role="tooltip">Tell us what you remember. Create a picture of a place, the goods people sold, or the equipment they used, and refine it before sharing.</p>
-          </div>
           <div class="tip support-tip" tabindex="0" role="group" aria-label="Server support" aria-describedby="tip-give">
             <button type="button" id="plate-give" class="street-action" data-opens="give" aria-haspopup="dialog" aria-describedby="tip-give" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5c-2-2-6-2-8 1-2-3-6-3-8-1s-2 5 0 8l8 8 8-8c2-3 2-6 0-8Z"/></svg>
@@ -223,9 +246,11 @@
             <p id="tip-give" role="tooltip">Help keep Kowloon free to explore. Your donation helps pay for the servers that bring its streets and rooms to visitors around the world. <span id="giving-closed">Donations aren't open yet.</span></p>
           </div>
         </div>
+        </div>
         </section>
 
         <section id="leaderboard" class="scroll-mt-24" aria-labelledby="leaders-title">
+          <div class="leader-board">
           <h2 id="leaders-title" class="flex items-center gap-3 font-display text-2xl">
             <svg width="26" height="26" class="shrink-0 text-[#e1bb7b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v6m-4 1h8"/>
@@ -257,7 +282,8 @@
           </div>
           <ol id="leader-rows" role="list" aria-label="Ranked contributors"></ol>
           <button type="button" id="leader-more" class="ghost mt-3 w-full" hidden>Show more</button>
-        </section>
+          </div>
+        <div class="leader-credits">
         <div class="credits">
         <span>Made possible by</span>
         <a href="https://www.nvidia.com/" title="NVIDIA" aria-label="NVIDIA" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.212 8.976V7.62c.127-.01.256-.017.388-.021 3.596-.117 5.957 3.184 5.957 3.184s-2.548 3.647-5.282 3.647a3.227 3.227 0 01-1.063-.175v-4.109c1.4.174 1.681.812 2.523 2.258l1.873-1.627a4.905 4.905 0 00-3.67-1.846 6.594 6.594 0 00-.729.044m0-4.476v2.025c.13-.01.259-.019.388-.024 5.002-.174 8.261 4.226 8.261 4.226s-3.743 4.69-7.643 4.69c-.338 0-.675-.031-1.007-.092v1.25c.278.038.558.057.838.057 3.629 0 6.253-1.91 8.794-4.169.421.347 2.146 1.193 2.501 1.564-2.416 2.083-8.048 3.763-11.24 3.763-.308 0-.603-.02-.894-.048V19.5H24v-15H10.21zm0 9.756v1.068c-3.356-.616-4.287-4.21-4.287-4.21a7.173 7.173 0 014.287-2.138v1.172h-.005a3.182 3.182 0 00-2.502 1.178s.615 2.276 2.507 2.931m-5.961-3.3c1.436-1.935 3.604-3.148 5.961-3.336V6.523C5.81 6.887 2 10.723 2 10.723s2.158 6.427 8.21 7.015v-1.166C5.77 16 4.25 10.958 4.25 10.958h-.002z" fill="#74B71B" fill-rule="nonzero"></path></svg></a>
@@ -284,8 +310,11 @@
             WebGPU
           </span>
         </div>
+          <p class="mt-3 max-w-none text-center text-sm"><a class="link" href="https://joncastillo.dev/">About the developer</a></p>
+        </div>
+        </section>
+        </div>
       </div>
-      <p class="mt-6 max-w-none text-center text-sm">About the developer: <a href="https://joncastillo.dev/">joncastillo.dev</a></p>
     </main>
     <!-- Download and contribution dialogs. See home.js. -->
     <dialog id="unreal-preview" class="pop" aria-labelledby="unreal-title" aria-describedby="unreal-description">
@@ -319,6 +348,38 @@
           </button>
         </div>
       </div>
+    </dialog>
+    <dialog id="memory" class="pop" aria-labelledby="memory-title" aria-describedby="memory-intro">
+      <form id="memory-form" class="flex flex-col gap-3">
+        <div class="flex items-start gap-3">
+          <h2 id="memory-title" class="flex-1 font-display text-2xl">Share a memory</h2>
+          <button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button>
+        </div>
+        <p id="memory-intro" class="m-0 max-w-none text-sm">
+          Tell us about a place you remember in Kowloon Walled City. A shop sign can help us find a street.
+          A familiar sound can tell us what happened there. No photo needed.
+        </p>
+        <p class="m-0 max-w-none text-sm text-amber" data-signin hidden>
+          <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in to send your memory</a>.
+          Sign-in opens in a new tab so you can return to this draft.
+        </p>
+        <label>Which place do you remember?
+          <input name="place" required maxlength="120" placeholder="A shop or a landmark" />
+        </label>
+        <label>When did you live there?
+          <input name="source" required maxlength="500" placeholder="For example, the late 1980s" />
+        </label>
+        <label>What do you remember?
+          <textarea name="text" required minlength="20" maxlength="2000" rows="4"
+            placeholder="Describe what you saw, heard or did there. At least 20 characters."></textarea>
+        </label>
+        <p class="m-0 max-w-none text-sm text-muted">An AI helper may read this memory during review. Please leave out personal names and contact details.</p>
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="submit" class="action" disabled>Share this memory</button>
+          <button type="button" class="ghost" id="illustrate-memory">Create an illustration</button>
+          <span role="status" class="text-sm text-amber"></span>
+        </div>
+      </form>
     </dialog>
     <dialog id="report" class="pop" aria-labelledby="report-title">
       <form id="note" class="flex flex-col gap-2">
@@ -393,7 +454,7 @@
         <button type="button" class="ghost shrink-0" data-close>Close</button>
       </div>
       <p class="max-w-none text-sm">Describe something you remember and review the picture it creates. You can change it as often as needed before sharing it. Historical photos carry more weight in the reconstruction.</p>
-      <p class="max-w-none text-sm text-amber" data-signin hidden><a class="link underline" href="/progress/contributions.html">Sign in on Your contributions</a> to save your drafts.</p>
+      <p class="max-w-none text-sm text-amber" data-signin hidden><a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in on Your contributions</a> to save your drafts.</p>
       <label id="recollection-history" class="grid gap-1 text-sm" hidden>Saved drafts
         <select id="recollection-drafts" class="min-h-11 rounded border border-line bg-ink p-2"></select>
       </label>
