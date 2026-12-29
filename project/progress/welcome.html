@@ -27,6 +27,18 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a7 5 0 0 1 14 0v2M16 5a3.5 3.5 0 0 1 0 6.5M18 14a6 5 0 0 1 4 4v2"/></svg>
             <span>Rebuild together</span>
           </a>
+          <a href="#memories">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span>Memories</span>
+          </a>
+          <a href="#create">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17-1 5 5-1L21 7l-4-4L3 17Zm11-11 4 4M12 21h9"/></svg>
+            <span>Create</span>
+          </a>
+          <a href="#other-ways">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13Z"/></svg>
+            <span>More ways</span>
+          </a>
           <a href="#leaderboard">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20V10h6v10m0 0V4h8v16m0 0v-7h6v7H2"/></svg>
             <span>Leaderboard</span>
@@ -91,7 +103,7 @@
         </section>
         <section id="help" class="city-help" aria-labelledby="contribute-title">
         <div class="help-intro">
-          <figure class="yamen-view">
+          <figure class="chapter-view">
             <img src="./yamen-courtyard.webp" alt="A resident crosses a courtyard to a low, tiled hall surrounded by tenements."
               width="1536" height="1024" loading="lazy" decoding="async" />
             <figcaption class="view-credit">The Yamen &middot; AI reconstruction</figcaption>
@@ -123,6 +135,37 @@
             <a class="shop-visit" href="/progress/shop.html">Use your tokens at Uncle Keung's Provision Shop&nbsp;<span aria-hidden="true">&#8599;</span></a>
           </p>
         </div>
+        <div class="join-paths">
+          <a href="#memories">
+            <b>Do you know the Walled City?</b>
+            <span>Share a memory, a photograph or something you found in your research.</span>
+          </a>
+          <a href="#create">
+            <b>Bring a moment to life</b>
+            <span>Write a scene, compose music or work on the simulation.</span>
+          </a>
+          <a href="#other-ways">
+            <b>Find other ways to take part</b>
+            <span>Test a release, spread the word or keep the servers running.</span>
+          </a>
+        </div>
+        </div>
+        </section>
+
+        <section id="memories" aria-labelledby="memories-title">
+        <div class="help-intro memories-intro">
+          <figure class="chapter-view">
+            <img src="./keung-store.webp" alt="An illustration of a provision shop with its shelves lit up at dusk."
+              width="1672" height="941" loading="lazy" decoding="async" />
+            <figcaption class="view-credit">Uncle Keung's shop &middot; AI reconstruction</figcaption>
+          </figure>
+          <h2 id="memories-title">Did you live in the Walled City or study it?</h2>
+          <p class="help-summary">
+            A family photo might show a shop sign. You might remember the stairs beside it.
+            A floor plan could show where they led. Put those clues together and we can retrace a route through the building.
+          </p>
+        </div>
+        <div class="resident-actions">
         <div class="memory-invite">
           <button type="button" class="street-action" data-opens="memory" aria-haspopup="dialog"
             aria-controls="memory" aria-describedby="memory-why">
@@ -135,13 +178,78 @@
           </p>
           <p class="memory-hint">A few sentences and an approximate year are enough.</p>
         </div>
+          <div>
+            <button type="button" class="street-action" data-opens="album" aria-haspopup="dialog"
+              aria-controls="album" aria-describedby="photo-why">
+              <b>Upload historical photos</b>
+              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </button>
+            <p id="photo-why">Even a blurred shopfront in the background of a family photo can tell us what stood next door.
+              Share the original photograph and tell us where it came from.</p>
+            <p class="memory-hint">You can keep your photo private. Please use this form only for real photographs.</p>
+          </div>
         </div>
-        <div class="help-work">
+        <div class="chapter-block" id="illustration-guide" hidden>
+          <h3>Reconstruct a place with AI</h3>
+          <ol class="scene-steps">
+            <li><b>Start with one view</b>Describe a place you remember. Choose <strong>Create an illustration</strong> to turn a few details into a first draft.</li>
+            <li><b>Correct the details</b>Tell the AI what needs changing. Was the counter on the left? Did the stairs turn halfway up? Review each new draft.</li>
+            <li><b>Show what connects</b>Look through the doorway, along the side wall or across the lane. Link these views to the same memory and submit each one when it looks right.</li>
+          </ol>
+          <p class="chapter-note">The team can use these illustrations to guide the 3D reconstruction. Original photographs carry more weight when the evidence differs.</p>
+          <a class="chapter-link" href="#memory" aria-haspopup="dialog" aria-controls="memory">Start with a memory <span aria-hidden="true">&rarr;</span></a>
+        </div>
+        <div class="resident-actions">
+          <div>
+            <button type="button" class="street-action" data-opens="report" data-basis="researched" aria-haspopup="dialog" aria-controls="report">
+              <b>Share a research finding</b>
+              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </button>
+            <p>Found a building plan, directory entry or interview that places a shop on a particular floor?
+              Tell us what it shows and where to find the source.</p>
+          </div>
+          <div>
+            <button type="button" class="street-action" data-opens="report" aria-haspopup="dialog" aria-controls="report">
+              <b>Flag an inaccurate detail</b>
+              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </button>
+            <p>In the <a class="link" href="/play">web simulation</a>, select the target icon, <strong>Inspect objects</strong>.
+              Tap the detail, open the report and choose <strong>Inaccurate scene</strong>. Explain what looks wrong and how it should look.</p>
+            <p class="memory-hint">Your report goes straight into the review queue. AI helpers on contributors' computers can check the evidence and propose a fix.</p>
+          </div>
+        </div>
+        </section>
+
+        <section id="create" aria-labelledby="create-title">
+        <div class="chapter-block chapter-opening">
+          <h2 id="create-title">What happens when Mei walks by?</h2>
+          <p>A shutter rattles up as Mei turns the corner. The shopkeeper spots her and sets aside her usual breakfast.
+            What would he say? What would she notice? You can write a moment like this in a few lines.</p>
+        </div>
+        <div class="resident-actions">
+          <div>
+            <button type="button" class="street-action" data-opens="idea" data-idea="moment" aria-haspopup="dialog" aria-controls="idea">
+              <b>Describe a moment</b>
+              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </button>
+            <p>Choose a spot and tell us what starts the action, who moves and how the moment ends.
+              A gesture or a pause can be enough.</p>
+          </div>
+          <div>
+            <button type="button" class="street-action" data-opens="idea" data-idea="narration" aria-haspopup="dialog" aria-controls="idea">
+              <b>Write a line for the scene</b>
+              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </button>
+            <p>What might Mei tell a visitor here? Write a short narration or a few words a neighbour might call out as she approaches.</p>
+          </div>
+        </div>
+        <div class="chapter-block">
+        <h3>Work on sound, motion and visual detail</h3>
         <dl class="help-ideas">
           <div>
             <dt>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>
-              Refine light and shadow
+              Push graphics closer to real life
             </dt>
             <dd>
               Make bulbs and fluorescent tubes cast convincing shadows in the WebGPU renderer or the Unreal Engine client.
@@ -150,7 +258,7 @@
           <div>
             <dt>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18M9 3v11m0-11 9 9M4 18a11 11 0 0 0 12 3"/><circle cx="9" cy="16" r="2"/><circle cx="19" cy="13" r="2"/></svg>
-              Model everyday physics
+              Make everyday physics feel real
             </dt>
             <dd>
               Help a hanging sign sway in the breeze or make a shirt crease where it rests on a washing line.
@@ -169,7 +277,7 @@
           <div>
             <dt>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/></svg>
-              Create sound and music
+              Create sound effects and music
             </dt>
             <dd>
               Record rain on a tin awning, create sound effects for a rolling shop shutter or compose an original score.
@@ -187,12 +295,12 @@
           <div>
             <dt>
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-6 6 7"/>
+                <circle cx="14" cy="4" r="2"/><path d="m7 21 5-7-2-5 4-2 3 5h4M3 13l4-4 3 1m2 4 4 2 1 5"/>
               </svg>
-              Share a photograph
+              Animate everyday movements
             </dt>
             <dd>
-              Even the background of a family photo can show us a shop sign, a doorway or how the street looked.
+              Give a shopkeeper a natural turn, a careful step on wet tiles or a pause before handing over change.
             </dd>
           </div>
           <div>
@@ -216,40 +324,50 @@
             </dd>
           </div>
         </dl>
-        <div class="help-plates">
-          <div class="tip">
-            <a class="street-action" href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener" aria-describedby="tip-source">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 7-5 5 5 5M18 7l5 5-5 5M14 4l-4 16"/></svg>
-              <b>Contribute on GitHub</b>
-            </a>
-            <p id="tip-source" role="tooltip">Browse the repository, open an issue or submit a pull request on GitHub.</p>
-          </div>
-          <div class="tip">
-            <button type="button" class="street-action" data-opens="report" aria-haspopup="dialog" aria-describedby="tip-report">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H4v16h16v-9M10 14l.6-3.3L18.3 3a1.4 1.4 0 0 1 2 0l.7.7a1.4 1.4 0 0 1 0 2l-7.7 7.7L10 14ZM16.5 5l2.6 2.6"/></svg>
-              <b>Report a mistake</b>
-            </button>
-            <p id="tip-report" role="tooltip">If you remember how a place looked in 1989 or find a bug, send a report. Every report is checked before it is used.</p>
-          </div>
-          <div class="tip">
-            <button type="button" class="street-action" data-opens="album" aria-haspopup="dialog" aria-describedby="tip-album">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
-              <b>Upload photos</b>
-            </button>
-            <p id="tip-album" role="tooltip">Even a blurry family photograph can tell us how people dressed, what shops sold or where a doorway stood. Please use real photographs. You decide whether to share them publicly.</p>
-          </div>
-          <div class="tip support-tip" tabindex="0" role="group" aria-label="Server support" aria-describedby="tip-give">
-            <button type="button" id="plate-give" class="street-action" data-opens="give" aria-haspopup="dialog" aria-describedby="tip-give" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5c-2-2-6-2-8 1-2-3-6-3-8-1s-2 5 0 8l8 8 8-8c2-3 2-6 0-8Z"/></svg>
-              <b>Keep the servers running</b>
-            </button>
-            <p id="tip-give" role="tooltip">Help keep Kowloon free to explore. Your donation helps pay for the servers that bring its streets and rooms to visitors around the world. <span id="giving-closed">Donations aren't open yet.</span></p>
-          </div>
-        </div>
+          <a class="chapter-link" href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Contribute on GitHub <span aria-hidden="true">&#8599;</span></a>
         </div>
         </section>
 
-        <section id="leaderboard" class="scroll-mt-24" aria-labelledby="leaders-title">
+        <section id="other-ways" aria-labelledby="other-ways-title">
+          <div class="chapter-block chapter-opening">
+            <h2 id="other-ways-title">More ways to take part</h2>
+            <p>Try a new release, share the project with someone who knew the neighbourhood or help keep the city open to everyone.</p>
+          </div>
+          <div class="resident-actions">
+            <div>
+              <button type="button" class="street-action" data-opens="report" data-basis="bug" aria-haspopup="dialog" aria-controls="report">
+                <b>Test the city and report a bug</b>
+                <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+              </button>
+              <p>Try the <a class="link" href="#city">web or Unreal version</a>. If something freezes or fails to load, tell us what you did and which device you used.</p>
+            </div>
+            <div>
+              <button class="street-action" type="button" id="copy-city">
+                <b>Copy a link to the city</b>
+                <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V3H3v13h5"/></svg>
+              </button>
+              <p>Someone you know might recognise a street, remember a shop or have a photograph tucked away.</p>
+              <p class="memory-hint" role="status" id="copy-message" hidden></p>
+            </div>
+            <div>
+              <a class="street-action" href="/progress/shop.html">
+                <b>Visit Uncle Keung's Provision Shop</b>
+                <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+              </a>
+              <p>Spend Contributor Tokens on avatars and backgrounds. Check what you earned in <a class="link" href="/progress/contributions.html#contributions">Your contributions</a>.</p>
+            </div>
+            <div class="tip support-tip" tabindex="0" role="group" aria-label="Server support" aria-describedby="tip-give">
+              <button type="button" id="plate-give" class="street-action" data-opens="give" aria-haspopup="dialog" aria-describedby="tip-give" disabled>
+                <b>Keep the servers running</b>
+                <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5c-2-2-6-2-8 1-2-3-6-3-8-1s-2 5 0 8l8 8 8-8c2-3 2-6 0-8Z"/></svg>
+              </button>
+              <p>Hosting the streets, rooms and sounds of Kowloon costs money. Sharing that cost keeps the city free to explore.</p>
+              <p id="tip-give" role="tooltip">Help cover the cost of bringing the city to visitors around the world. <span id="giving-closed">Donations aren't open yet.</span></p>
+            </div>
+          </div>
+        </section>
+
+        <section id="leaderboard" aria-labelledby="leaders-title">
           <div class="leader-board">
           <h2 id="leaders-title" class="flex items-center gap-3 font-display text-2xl">
             <svg width="26" height="26" class="shrink-0 text-[#e1bb7b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -380,32 +498,59 @@
         </div>
       </form>
     </dialog>
+    <dialog id="idea" class="pop story-form" aria-labelledby="idea-title">
+      <form id="idea-form" class="flex flex-col gap-3">
+        <div class="flex items-start gap-3">
+          <h2 id="idea-title" class="flex-1 font-display text-2xl">Describe a moment</h2>
+          <button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button>
+        </div>
+        <p class="m-0 max-w-none text-sm">Write an original idea for the simulation. For a memory or a historical correction, use the Memories section.</p>
+        <p class="m-0 max-w-none text-sm text-amber" data-signin hidden>
+          <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in to send your idea</a>.
+          This draft stays here while you sign in.
+        </p>
+        <label>Where does it happen?
+          <input name="place" required maxlength="120" placeholder="Outside the provision shop" />
+        </label>
+        <label>What starts the scene?
+          <input name="when" required maxlength="180" placeholder="Mei stops at the doorway" />
+        </label>
+        <label><span id="idea-question">What happens next?</span>
+          <textarea name="text" required maxlength="1600" rows="5"></textarea>
+        </label>
+        <p class="m-0 max-w-none text-sm text-muted">The team will review your idea. Please leave out personal names and contact details.</p>
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="submit" class="action" disabled>Submit for review</button>
+          <span role="status" class="text-sm text-amber"></span>
+        </div>
+      </form>
+    </dialog>
     <dialog id="report" class="pop" aria-labelledby="report-title">
       <form id="note" class="flex flex-col gap-2">
         <div class="flex items-start gap-3"><h2 id="report-title" class="flex-1 font-display text-2xl">Tell us what we got wrong</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>
-        <p class="mt-0 max-w-none text-sm">To report a mistake, <a href="/play">enter the city</a>, walk to the spot and select <b class="text-ivory">Feedback</b>. This includes your location in the report. You can also describe the issue here. An AI agent checks every report first. If the report is right, the agent fixes it or queues the work. If it cannot tell, a person decides.</p>
-        <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html">Sign in on Your contributions</a></p>
-        <input name="place" required aria-label="Place" placeholder="Street, building, floor or shop" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
-        <textarea name="text" required minlength="20" rows="3" aria-label="What should change" placeholder="What is wrong and how it really was" class="rounded border border-line bg-ink p-2 text-base"></textarea>
+        <p class="mt-0 max-w-none text-sm" id="report-intro"></p>
+        <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in on Your contributions</a></p>
+        <input name="place" required maxlength="120" aria-label="Place" placeholder="Street, building, floor or shop" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
+        <textarea name="text" required maxlength="2000" minlength="20" rows="3" aria-label="What should change" placeholder="What is wrong and how it really was" class="rounded border border-line bg-ink p-2 text-base"></textarea>
         <select name="basis" required aria-label="How you know" class="min-h-11 rounded border border-line bg-ink p-2 text-base">
           <option value="lived">I lived there</option>
           <option value="visited">I visited</option>
           <option value="researched">I researched it</option>
           <option value="bug">I found a bug</option>
         </select>
-        <input name="source" aria-label="Details" placeholder="Years you were there, or your sources" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
+        <input name="source" maxlength="500" aria-label="Details" placeholder="Years you were there, or your sources" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
         <p role="status" class="mt-0 max-w-none text-sm text-amber"></p>
-        <button class="ghost">Send report</button>
+        <button type="submit" class="action">Send report</button>
       </form>
     </dialog>
     <dialog id="album" class="pop p-4 sm:p-5" aria-labelledby="album-title">
       <form id="photo" class="flex flex-col gap-4">
         <div class="flex items-start gap-3">
-          <h2 id="album-title" class="flex-1 font-display text-xl leading-snug sm:text-2xl">Upload photos of the Walled City of Kowloon</h2>
+          <h2 id="album-title" class="flex-1 font-display text-xl leading-snug sm:text-2xl">Upload a historical photo</h2>
           <button type="button" class="ghost shrink-0" data-close>Close</button>
         </div>
-        <p class="mt-0 max-w-none text-sm">Historical photos help us understand the Walled City. Please upload real photographs, including blurry ones.</p>
-        <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html">Sign in on Your contributions</a></p>
+        <p class="mt-0 max-w-none text-sm">Please send an original photograph you have permission to share. Even a blurry one can help. AI illustrations belong in the memory form.</p>
+        <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in on Your contributions</a></p>
         <div class="grid gap-1">
           <label for="photo-image" class="text-sm font-medium">Photo</label>
           <input id="photo-image" type="file" name="image" accept="image/jpeg,image/png,image/webp" required
