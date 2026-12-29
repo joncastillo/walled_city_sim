@@ -57,6 +57,7 @@ import { candlePack } from '../../../../components/household/candle'
 import { plasticSheet } from '../../../../components/weather/plastic-sheet'
 import { broomRack } from '../shared/broom-rack'
 import { provisionsWear } from './provisions-wear'
+import { cabinetShade } from './cabinet-shade'
 import { provisionsKit } from './provisions-kit'
 
 // Narration ids in the order of stockLabels.
@@ -158,6 +159,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
     box(g,[0,height-.02,0],[.36,.04,.81],wood)
     const lids=[paint('#b98b3e'),paint('#8e3a28')]
     dressFoot(g)
+    g.add(cabinetShade())
     stocked('shop-shelves')
     //<shelf-tags
     const priced=new Set<string>()
