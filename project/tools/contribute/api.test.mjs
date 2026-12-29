@@ -1413,3 +1413,131 @@ test('legacy task profiles are backfilled once and old publishers retain their h
   assert.deepEqual(JSON.parse(read('new').requires), base)
   db.close()
 })
+
+const walk = { name: 'testWalk', spec: { from: [0, 0, 0], keys: [{ at: [1, 1, 1], seconds: 1.2 }] } }
+const spare = { recipes: ['soma-walk', 'bake-walk'], version: 1, quota: 5.76, used: 1.25, hardware: {
+  cores: 2, ram: 15, free: 5, disk: 4, vram: 12, vramFree: 9, programs: ['python', 'onnxruntime', 'numpy', 'scipy']
+} }
+const fakeTrack = width => Array.from({ length: 4 }, () => Array.from({ length: 30 }, () => Array(width).fill(0)))
+const trial = (index, total) => ({ action: 'submit', index, total,
+  parts: { slide: total, jerk: 0, reach: 0, apart: 0, stride: 0, turn: 0, fast: 0, slow: 0 },
+  spec: walk.spec, clip: { joints: fakeTrack(3), quats: fakeTrack(4) } })
+
+async function cpuSite() {
+  const service = site()
+  const { call } = service
+  const owner = (body, query = '') => call(body ? 'POST' : 'GET', 'compute/jobs' + query, { token: 'owner-key', body })
+  const rental = async id => {
+    const token = (await call('POST', 'machines', { token: 'owner-key', body: { vast_id: id, country: 'kr' } })).data.key
+    const start = (at, session = 'run') => call('POST', 'claim', { token, at, body: { tools: ['codex'], session } })
+    await start()
+    const claim = (fields, at) => call('POST', 'compute/claim', { token, at, body: { ...spare, ...fields } })
+    const update = ({ id, lease }, data, at) => call('POST', 'compute/update', { token, at, body: { id, lease, ...data } })
+    return { token, start, claim, update }
+  }
+  return { ...service, owner, rental }
+}
+
+test('CPU work is owner-published, limited to active rentals and independent of assistant slots', async () => {
+  const { call, join, owner, rental } = await cpuSite()
+  const volunteer = await join('Works_At_Home')
+  assert.equal((await call('POST', 'compute/jobs', { token: volunteer, body: walk })).status, 401)
+  assert.equal((await call('GET', 'compute/jobs', { token: volunteer })).status, 401)
+  assert.equal((await call('POST', 'compute/claim', { token: volunteer, body: spare })).status, 403)
+  assert.equal((await owner({ name: '../input', spec: walk.spec })).status, 400)
+  assert.equal((await owner({ name: 'test', spec: { ...walk.spec, command: 'echo' } })).status, 400)
+  const saved = await owner(walk)
+  assert.equal(saved.status, 201)
+  assert.equal((await owner(walk)).data.added, false)
+  assert.equal((await owner({ ...walk, spec: { keys: walk.spec.keys, from: walk.spec.from } })).data.added, false)
+  assert.equal((await owner({ ...walk, command: 'unexpected' })).status, 400)
+  await call('POST', 'tasks', { token: 'owner-key', body: { title: 'AI task', brief: 'B' } })
+  const primary = await rental(8001)
+  const result = (await primary.claim()).data.task
+  assert.deepEqual([result.id, result.name, result.kind, result.requires.runner, result.requires.vram, result.requires.cores],
+    [saved.data.motion, walk.name, 'motion', 'cpu', 0, 2])
+  assert.equal((await primary.start()).data.title, 'AI task')
+  const second = await rental(8002)
+  assert.equal((await second.claim()).data.task, undefined)
+  await owner({ ...walk, name: 'second' })
+  assert.equal((await primary.claim()).data.task, undefined)
+  const other = (await second.claim()).data.task
+  assert.equal(other.name, 'second')
+  assert.equal((await second.update(result, trial(0, 1))).status, 409)
+  assert.equal((await primary.update(result, { action: 'pulse' })).status, 200)
+  assert.equal((await primary.update(result, { action: 'release' })).data.state, 'open')
+  assert.equal((await primary.start()).data.title, 'AI task')
+  assert.equal((await primary.claim()).data.task.index, 0)
+  const list = (await owner()).data
+  assert.equal(list.tasks.length, 4)
+  assert.ok(list.tasks.every(job => !('lease' in job)))
+})
+
+test('CPU capacity checks use the rental quota, free RAM, disk, runtime and a live session', async () => {
+  const { call, owner, rental } = await cpuSite()
+  const worker = await rental(8011)
+  await owner(walk)
+  for (const change of [{ quota: 2.6 }, { used: 4.5 }, { version: 2 }, { recipes: ['untrusted'] },
+    ...[{ cores: 1 }, { free: 3 }, { disk: 2 }, { programs: ['python'] }].map(fields => ({ hardware: { ...spare.hardware, ...fields } }))]) {
+    assert.ok((await worker.claim(change)).data.wait)
+  }
+  assert.equal((await worker.claim({ used: null })).status, 400)
+  assert.equal((await worker.claim({}, '2026-12-23T10:06:00.000Z')).data.wait, 'inactive')
+  const job = (await worker.claim()).data.task
+  const limit = { codex: [{ name: 'seven_day', used: 93, resets: Date.parse('2026-12-25') / 1000 }] }
+  await call('POST', 'alive', { token: worker.token, body: { limits: limit } })
+  assert.equal((await worker.update(job, { action: 'pulse' })).data.wait, 'weekly-reserve')
+  assert.equal((await (await rental(8012)).claim()).data.wait, 'weekly-reserve')
+  assert.equal((await owner()).data.tasks.find(t => t.id === job.id).state, 'open')
+})
+
+test('the best motion survives a lease loss, retries and tiny gains and then goes to CPU baking', async () => {
+  const { call, owner, rental, files } = await cpuSite()
+  const worker = await rental(8021), helper = await rental(8022)
+  const { motion, bake } = (await owner(walk)).data
+  const job = (await worker.claim()).data.task
+  const later = '2026-12-23T10:02:15.000Z'
+  assert.equal((await worker.update(job, { ...trial(0, 0), clip: {} })).status, 400)
+  assert.equal((await worker.update(job, trial(0, 1))).data.misses, 0)
+  assert.equal((await worker.update(job, trial(0, 2))).status, 409)
+  assert.equal((await worker.update(job, trial(1, 1))).data.misses, 1)
+  assert.equal((await worker.update(job, trial(2, 2), later)).status, 409)
+  await helper.start(later)
+  const resumed = (await helper.claim({}, later)).data.task
+  assert.deepEqual([resumed.id, resumed.best, resumed.index, resumed.misses], [motion, 1, 2, 1])
+  const next = (index, score) => helper.update(resumed, trial(index, score), later)
+  assert.equal((await next(2, 2)).data.misses, 2)
+  assert.equal((await next(3, .99999)).data.misses, 0)
+  assert.equal((await next(4, 2)).data.misses, 1)
+  assert.equal((await next(5, .99999)).data.state, 'claimed')
+  assert.equal((await next(6, 5)).data.state, 'done')
+  assert.equal((await next(7, .1)).status, 409)
+  assert.equal((await owner(null, '?result=' + motion)).data.index, 3)
+  assert.equal([...files.keys()].filter(path => path.startsWith('work/cpu/')).length, 1)
+  assert.equal((await call('GET', 'compute/jobs?result=' + motion, { token: worker.token })).status, 401)
+  const bakeJob = (await helper.claim({ hardware: { ...spare.hardware, cores: 1, programs: ['python', 'numpy', 'scipy'] } }, later)).data.task
+  assert.deepEqual([bakeJob.id, bakeJob.input.total, bakeJob.kind], [bake, .99999, 'validation'])
+  const output = { action: 'submit', index: 0, total: .99999, table: Array.from({ length: 4 }, () => Array(23).fill(0)) }
+  assert.equal((await helper.update(bakeJob, { ...output, total: 1 }, later)).status, 400)
+  assert.equal((await helper.update(bakeJob, output, later)).data.state, 'done')
+  assert.equal((await helper.claim({}, later)).data.wait, 'empty')
+  assert.deepEqual((await owner(null, '?result=' + bake)).data.table, output.table)
+  assert.deepEqual((await owner()).data.tasks.map(task => task.state), ['done', 'done'])
+})
+
+test('CPU refinements snapshot the owner setting and never score a failed or interrupted take', async () => {
+  const { owner, rental, files } = await cpuSite()
+  files.set('work/refine-settings.json', JSON.stringify({ tries: 5 }))
+  await owner(walk)
+  const worker = await rental(8031)
+  const first = (await worker.claim()).data.task
+  assert.equal(first.tries, 5)
+  await worker.update(first, trial(0, 0))
+  await worker.update(first, { action: 'error' })
+  const job = (await worker.claim()).data.task
+  assert.deepEqual([job.index, job.misses, job.best], [1, 0, 0])
+  for (let i = 1; i <= 5; i++) {
+    const result = (await worker.update(job, trial(i, i))).data
+    assert.equal(result.state, i === 5 ? 'done' : 'claimed')
+  }
+})

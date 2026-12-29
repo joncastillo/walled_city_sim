@@ -1,5 +1,6 @@
 // Public contributor service: sign in, send photos and notes, claim agent tasks, and read the boards.
 // Reviewed work and completed attempts count towards contributor totals. See docs/contributors.md.
+import { claimCpu, cpuStatus, publishCpu, updateCpu } from './compute.js'
 import { KINDS, checkRequirements, fits, gb, machine, requirements } from './resources.js'
 import { periods, periodOf, weekStart } from './periods.js'
 import { AVATAR_PRICE_UNIT, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
@@ -1649,7 +1650,20 @@ function give(env) {
   } catch { return null }
 }
 
+// A CPU worker accompanies an existing owner rental. It cannot create an AI
+// session, impersonate a contributor or keep the primary helper online.
+const spareCpu = handler => async (request, env, who, now) => {
+  if (!who.trusted || who.user_id != null || !rentalLogin.test(who.name)) fail(403, 'Rented helpers only')
+  let wait = null
+  if (!who.session || !who.session_at || !who.seen || who.seen < ago(now, ONLINE_MINUTES) || who.paused ||
+    await stopRequested(env, who, who.session)) wait = 'inactive'
+  else if (await atWeeklyReserve(env, who, ['codex'], now)) wait = 'weekly-reserve'
+  return handler(request, env, who, now, wait)
+}
+
 const websiteRoutes = new Map([
+  ['POST /api/contribute/compute/claim', spareCpu(claimCpu)],
+  ['POST /api/contribute/compute/update', spareCpu(updateCpu)],
   ['GET /api/contribute/me', async (request, env, who, now) => json({
     ...await account(env, who, now), admin: !bearer(request) && isSiteAdmin(env, who.user_id),
   })],
@@ -1675,6 +1689,8 @@ async function websiteOwner(request, env) {
 }
 
 const ownerRoutes = new Map([
+  ['GET /api/contribute/compute/jobs', cpuStatus],
+  ['POST /api/contribute/compute/jobs', async (request, env, now) => publishCpu(request, env, now, await refineSetting(env))],
   ['GET /api/contribute/tasks', (_request, env) => queue(env)],
   ['POST /api/contribute/tasks', addTask],
 ])
