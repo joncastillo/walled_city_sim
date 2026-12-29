@@ -1,10 +1,10 @@
 // The bottle shelving beside the passage mouth, after P39: a joined timber stand under a tin soft drink
 // board, with salt bags hung off the post. P39 shows the shelves, the board and the salt. The kinds of
 // bottle, their shapes and closures, the label wording and the joinery are inferred.
-import { T, box, rod, tube, place, random, canvasMap } from './kit'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { T, box, rod, tube, place, random, canvasMap, crinkled } from './kit'
 import { glassBottle, shelfRing, type Bottled } from './rice-glass'
 import { art, artMaterial } from './art'
-import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 
@@ -43,15 +43,48 @@ function weathered(w: number, h: number) {
   return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .7 }))
 }
 
-// A salt packet: a filled paper bag, bellied low, creased, and pressed flat to a folded seam at the top.
+// P39 board. The depth, turned edges and mounting blocks are estimates.
+// Keep the front behind the end of the stair rail and the bottom above the lamp.
+function tinBoard(g: T.Group, shelfZ: number, wood: T.Material) {
+  const tin = aged('#63342a'), lip = aged('#a88b67'), iron = aged('#48372a')
+  const back = shelfZ + .166, depth = .048, face = back + depth
+  for (const x of [.02, .66]) box(g, [x, 2.275, shelfZ + .1505], [.032, .16, .03], wood)
+  const shell = new RoundedBoxGeometry(.7, .28, depth, 2, .004)
+  place(g, new T.Mesh(shell, tin), .34, 2.33, back + depth / 2)
+  place(g, art('coke', .68, .26), .34, 2.33, face + .0005)
+  place(g, weathered(.68, .26), .34, 2.33, face + .001)
+
+  // The rolled lip stands proud of the painted panel, with open joints at the corners.
+  for (const side of [-1, 1]) {
+    box(g, [.34, 2.33 + side * .1335, face + .0035], [.692, .006, .006], lip)
+    box(g, [.34 + side * .3435, 2.33, face + .0035], [.006, .26, .006], lip)
+  }
+  for (const x of [.015, .665]) for (const y of [2.215, 2.445]) {
+    rod(g, [x, y, face + .0013], [x, y, face + .0025], .007, iron, 12)
+    rod(g, [x, y, face + .0028], [x, y, face + .005], .004, lip, 8)
+  }
+}
+
+// One continuous paper envelope. The side panels tuck inward between the two
+// printed edges. The last three rows turn the flattened mouth back on itself.
 function saltPacket(seed: number, paper: T.Material, front: T.Material) {
-  const filled = new T.BoxGeometry(.108, .24, .052, 12, 24, 4), at = filled.attributes.position
+  const filled = new T.BoxGeometry(.108, .24, .052, 20, 40, 8), at = filled.attributes.position
   for (let j = 0; j < at.count; j++) {
-    const x = at.getX(j), y = at.getY(j), z = at.getZ(j), up = y / .24 + .5, side = x / .054
-    const shut = T.MathUtils.smoothstep(up, .62, .96)
-    const belly = (1 + .4 * Math.sin(Math.PI * Math.min(1, up * 1.5))) * (1 - .93 * shut) * (up < .04 ? .7 : 1)
-    const crease = .0016 * Math.sin(y * 95 + x * 60 + seed) * Math.sin(x * 130 - y * 40) + (up > .93 ? .001 * Math.sin(x * 420) : 0)
-    at.setXYZ(j, x * (1 - .08 * Math.sin(Math.PI * up) * Math.abs(z) / .026 + .04 * shut), y - (up < .08 ? .006 * side * side : 0), z * belly * (1 - .45 * side * side) + crease)
+    const u = at.getX(j) / .054, v = at.getZ(j) / .026, up = at.getY(j) / .24 + .5
+    const edge = Math.abs(u), shut = T.MathUtils.smoothstep(up, .56, .925)
+    const foot = T.MathUtils.smoothstep(up, 0, .14)
+    const load = Math.sin(Math.PI * Math.min(1, up * 1.5))
+    const tuck = edge ** 2 * (1 - Math.abs(v)) * (.005 + .007 * shut)
+    const x = u * (.054 - .004 * load - tuck)
+    const y = .24 * up - .12 + .004 * edge ** 3 * (1 - foot)
+    const depth = (.016 + .01 * foot + .009 * load) * (1 - .38 * u * u)
+    // Fan folds run down from the two points where the string pulls on the seam.
+    const pull = edge - .56 + (1 - up) * Math.sin(seed + u * 4)
+    const pleat = Math.sin(32 * pull) * Math.exp(-5 * Math.abs(pull)) * shut * (1 - T.MathUtils.smoothstep(up, .85, .95))
+    const wrinkle = Math.sin(11 * u + 23 * up + seed) * Math.sin(7 * u - 32 * up)
+    const bulge = (depth + .0018 * wrinkle) * (1 - shut) + .0014 * shut
+    const hem = .003 * T.MathUtils.smoothstep(up, .925, .95) - .002 * T.MathUtils.smoothstep(up, .975, 1)
+    at.setXYZ(j, x, y, v * bulge + .003 * pleat + hem)
   }
   filled.computeVertexNormals()
   return new T.Mesh(filled, [paper, paper, paper, paper, front, paper])
@@ -93,18 +126,30 @@ export function bottles(g: T.Group, r: () => number) {
     }
   }
 
-  // The tin board, nailed to a batten.
-  box(g, [.34, 2.33, shelfZ + .135], [.7, .28, .018], '#4a3a26')
-  place(g, art('coke', .68, .26), .34, 2.33, shelfZ + .146)
-  place(g, weathered(.68, .26), .34, 2.33, shelfZ + .1475)
-  for (const x of [.015, .665]) for (const y of [2.215, 2.445]) rod(g, [x, y, shelfZ + .14], [x, y, shelfZ + .153], .007, iron, 8)
+  tinBoard(g, shelfZ, wood)
 
-  // Saxo salt bags, one under the other on the post's nails, so the shelves stay open to the lane.
-  const paper = glossy({ color: '#d8d4c4' }, .06), front = artMaterial('saxo')
+  // Keep the folds local to the salt packets. Other shops share the source art.
+  const paper = new T.MeshStandardMaterial({ color: '#e3dece', map: crinkled(), roughness: .82 })
+  const front = artMaterial('saxo').clone()
+  const twine = new T.MeshStandardMaterial({ color: '#867450', map: crinkled(), roughness: .92 })
+  for (const skin of [paper, front]) {
+    skin.bumpMap = crinkled()
+    skin.bumpScale = .0006
+    skin.roughnessMap = crinkled()
+  }
   for (const [i, [y, nail]] of ([[1.342, 1.512], [1.048, 1.222]] as const).entries()) {
     const x = -.074 - i * .004, yaw = .08 - i * .17
-    place(g, saltPacket(i * 3 + 1, paper, front), x, y, -.872, yaw)
-    for (const s of [-1, 1]) rod(g, [x + s * .03, y + .118, -.872], [-.064, nail, -.895], .0012, '#6a5c40', 4)
+    const z = -.869
+    place(g, saltPacket(i * 3 + 1, paper, front), x, y, z, yaw)
+    // One length of cord runs over the nail and meets the turned edge at both ends.
+    const end = (dx: number) => new T.Vector3(x + dx * Math.cos(yaw), y + .1208, z + .001 - dx * Math.sin(yaw))
+    const cord = new T.CurvePath<T.Vector3>()
+    const left = new T.Vector3(-.0692, nail + .005, -.896)
+    const right = new T.Vector3(-.0598, nail + .005, -.896)
+    cord.add(new T.LineCurve3(end(-.03), left))
+    cord.add(new T.QuadraticBezierCurve3(left, new T.Vector3(-.065, nail + .0085, -.897), right))
+    cord.add(new T.LineCurve3(right, end(.03)))
+    g.add(new T.Mesh(new T.TubeGeometry(cord, 48, .0011, 6), twine))
   }
   tube(g, .34, 2.14, shelfZ + .28, .5, 1.5)
 }
