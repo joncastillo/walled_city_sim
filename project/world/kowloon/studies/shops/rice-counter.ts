@@ -1,83 +1,44 @@
 // The left side of the rice store, after P39: toilet rolls hung on cords, a narrow glazed cabinet, two
 // glass display cases on drawer units with an abacus and old chits, and a barred window above. The
 // cases' contents, drawers, window glazing and roll lettering are inferred.
-import { T, box, rod, place, random, glassCase, canvasMap, wire } from './kit'
+import { T, box, rod, place, glassCase, wire } from './kit'
 import { wares, tinStack, cartons, board } from './wares'
-import { bag } from './crumple'
+import { hangingRolls } from './rice-rolls'
+import { grimy } from './flour-wear'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 
-// Thin paper wrapping round a roll: brand bands round each end and the name along the roll.
-let wrap: T.MeshStandardMaterial | undefined
-function wrapper() {
-  if (wrap) return wrap
-  const paint = (relief: boolean) => canvasMap(512, 256, c => {
-    const r = random(512)
-    c.fillStyle = relief ? '#808080' : '#d8d2bf'
-    c.fillRect(0, 0, 512, 256)
-    if (!relief) for (const x of [128, 384]) {
-      c.save()
-      c.translate(x, 128)
-      c.rotate(Math.PI / 2)
-      c.textAlign = 'center'
-      c.textBaseline = 'middle'
-      c.fillStyle = '#8a2c20'
-      c.font = '900 54px "Microsoft JhengHei", "PingFang TC", serif'
-      c.fillText('\u{885b}\u{751f}\u{7d19}', 0, -18, 180)
-      c.font = 'bold 30px Georgia, serif'
-      c.fillText('TOILET ROLL', 0, 36, 180)
-      c.restore()
-    }
-    if (!relief) {
-      c.fillStyle = '#2e5a46'
-      for (const y of [16, 226]) c.fillRect(0, y, 512, 14)
-    }
-    // Creases where the paper was folded and handled.
-    for (let i = 0; i < 260; i++) {
-      const x = r() * 512, y = i % 2 ? r() * 40 + (i % 4 > 1 ? 216 : 0) : r() * 256
-      c.strokeStyle = i % 3 ? (relief ? '#30303090' : '#6a5a3a28') : (relief ? '#d0d0d090' : '#fffaf055')
-      c.lineWidth = .8 + r() * 2
-      c.beginPath()
-      c.moveTo(x, y)
-      c.lineTo(x + (r() - .5) * 46, y + (r() - .5) * 46)
-      c.stroke()
-    }
-  })
-  const bumpMap = paint(true)
-  bumpMap.colorSpace = T.NoColorSpace
-  return wrap = new T.MeshStandardMaterial({ map: paint(false), bumpMap, bumpScale: 1.2, roughness: .72 })
-}
-
-// The end of a roll: the wound layers and the dark mouth of the core.
-let wound: T.MeshStandardMaterial | undefined
-function rollEnd() {
-  return wound ??= new T.MeshStandardMaterial({ roughness: .95, map: canvasMap(128, 128, c => {
-    c.fillStyle = '#d4cebb'
-    c.fillRect(0, 0, 128, 128)
-    c.strokeStyle = '#8a826a66'
-    for (let d = 20; d < 64; d += 3.5) {
-      c.beginPath()
-      c.arc(64, 64, d, 0, Math.PI * 2)
-      c.stroke()
-    }
-    c.fillStyle = '#6a5436'
-    c.beginPath()
-    c.arc(64, 64, 19, 0, Math.PI * 2)
-    c.fill()
-    c.fillStyle = '#120e08'
-    c.beginPath()
-    c.arc(64, 66, 14, 0, Math.PI * 2)
-    c.fill()
-  }) })
-}
-
 // A paper parcel folded round dry goods and tied crosswise.
 function parcel(g: T.Object3D, x: number, y: number, z: number, w: number, h: number, d: number, tone: string, yaw: number) {
   const made = place(g, new T.Group(), x, y, z, yaw)
-  box(made, [0, h / 2, 0], [w, h, d], tone)
-  box(made, [0, h / 2, 0], [.004, h + .004, d + .004], '#8a2a1e')
-  box(made, [0, h / 2, 0], [w + .004, h + .004, .004], '#8a2a1e')
+  const paper = grimy(tone, 712, { flour: 0, dirt: .26, grain: true })
+  const body = new RoundedBoxGeometry(w, h, d, 2, .005)
+  place(made, new T.Mesh(body, paper), 0, h / 2 + .0045, 0)
+
+  // Follow the rounded corners with two separate loops. The outer one
+  // rides over the first at the crossing, including under the parcel.
+  for (const outer of [false, true]) {
+    const span = outer ? w : d, bend = outer ? .0085 : .0064
+    // Six samples round each bend, then a straight run to the next.
+    const string = new T.TorusGeometry(bend, .00085, 6, 24)
+    const at = string.attributes.position
+    for (let j = 0; j <= 6; j++) {
+      const angle = j * Math.PI / 3
+      const reach = bend + .00085 * Math.cos(angle)
+      for (let i = 0; i <= 24; i++) {
+        const corner = Math.floor(i % 24 / 6)
+        const u = (corner === 0 || corner === 3 ? 1 : -1) * (span / 2 - .005)
+        const v = (corner < 2 ? 1 : -1) * (h / 2 - .005)
+        const a = (corner + i % 6 / 5) * Math.PI / 2
+        at.setXYZ(j * 25 + i, u + reach * Math.cos(a), v + reach * Math.sin(a), .00085 * Math.sin(angle))
+      }
+    }
+    string.computeVertexNormals()
+    const twine = grimy('#963b27', 714, { flour: 0, dirt: .18 })
+    place(made, new T.Mesh(string, twine), 0, h / 2 + .0045, 0, outer ? 0 : Math.PI / 2)
+  }
 }
 
 export function counter(g: T.Object3D, r: () => number) {
@@ -96,34 +57,7 @@ export function counter(g: T.Object3D, r: () => number) {
   for (let i = 0; i < 5; i++) wire(g, [[-1.6, 1.54, -.45 - i * .21], [-1.585, 1.45, -.45 - i * .21], [-1.57, 1.49, -.44 - i * .21]], .003, '#3a352c')
   rod(g, [left + .05, 1.56, -.3], [left + .05, 1.5, -1.6], .004, '#3a352c', 4)
 
-  // Two strings of rolls, each roll in its own paper twisted shut at the ends.
-  const film = new T.MeshPhysicalMaterial({ color: '#e8ecdf', transparent: true, opacity: .16, roughness: .12, depthWrite: false, side: T.DoubleSide })
-  for (let s = 0; s < 2; s++) {
-    const x = left + .24 + s * .02, z = -.72 - s * .2
-    for (let i = 0; i < 4; i++) {
-      const roll = new T.Mesh(new T.CylinderGeometry(.059, .059, .19, 24, 1), [wrapper(), rollEnd(), rollEnd()])
-      roll.rotation.set(Math.PI / 2 + (r() - .5) * .2, 0, (r() - .5) * .08)
-      roll.scale.z = .94
-      place(g, roll, x, 1.38 - i * .117, z + (r() - .5) * .03)
-      for (const e of [-1, 1]) {
-        // The loose paper gathered into a pleated twist.
-        const twist = new T.CylinderGeometry(.008, .04, .028, 18, 2, true), at = twist.attributes.position
-        for (let j = 0; j < at.count; j++) {
-          const a = Math.atan2(at.getZ(j), at.getX(j)), k = 1 + .3 * Math.sin(a * 9 + i)
-          at.setXYZ(j, at.getX(j) * k, at.getY(j), at.getZ(j) * k)
-        }
-        twist.computeVertexNormals()
-        const end = place(roll, new T.Mesh(twist, glossy({ color: '#cfc8b2', side: T.DoubleSide }, .05)), 0, e * .109, 0)
-        end.rotation.x = e < 0 ? Math.PI : 0
-      }
-    }
-    // The cord runs down behind the string and knots under the lowest roll.
-    rod(g, [x - .055, 1.56, z], [x - .055, .98, z], .003, '#b8a880', 5)
-    for (let i = 0; i < 4; i++) place(g, new T.Mesh(new T.TorusGeometry(.061, .0022, 5, 28), aged('#8a7a52')), x, 1.38 - i * .117, z)
-    place(g, new T.Mesh(new T.CylinderGeometry(.045, .09, .66, 14, 4, true), film), x, 1.22, z)
-    rod(g, [x, 1.55, z], [-1.62, 1.82, z - .08], .003, '#cfc8b4', 4)
-    bag(g, x, .9, z, .05, .09, '#cfd0c4', s + 3)
-  }
+  hangingRolls(g, r)
 
   // The narrow glazed cabinet: timber sides, shelves of packets and a framed door with a knob.
   const cabinet = place(g, new T.Group(), left + .14, 0, -1.55, Math.PI / 2)
@@ -153,7 +87,11 @@ export function counter(g: T.Object3D, r: () => number) {
     }
     place(g, glassCase(.44, .25, .58, '#8c897a'), left + .38, .494, z)
     // Paper parcels, tins and small boxes laid out below and on the glass shelf.
-    for (let j = 0; j < 4; j++) parcel(g, left + .28 + (j % 2) * .17, .496, z - .17 + Math.floor(j / 2) * .2 + r() * .06, .1 + r() * .03, .045 + r() * .03, .09 + r() * .03, ['#a48a62', '#c9bc98', '#8f7a56'][(i + j) % 3], (r() - .5) * .6)
+    for (let j = 0; j < 4; j++) {
+      const at = z - .172 + Math.floor(j / 2) * .19 + r() * .022
+      const tone = ['#a48a62', '#c9bc98', '#8f7a56'][(i + j) % 3]
+      parcel(g, left + .29 + (j % 2) * .18, .4943, at, .1 + r() * .03, .045 + r() * .03, .09 + r() * .03, tone, (r() - .5) * .36)
+    }
     tinStack(g, goods[i + 1], left + .22, .496, z + .18, 4, 1, .032, .055, 40 + i)
     cartons(g, goods[i * 2], left + .2, .621, z - .12, 4, 2, [.085, .026, .11], 60 + i)
     cartons(g, goods[i * 2 + 1], left + .26, .621, z + .11, 3, 1, [.1, .045, .13], 70 + i)
