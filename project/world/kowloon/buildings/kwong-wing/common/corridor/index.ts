@@ -4,7 +4,8 @@ import { random, rod, wire } from '../../../../../../../engine/objects'
 import { about, tag } from '../../../../../../../engine/tag'
 import { hangingShirt } from '../../../../../../components/household/clothesline/shirt'
 import { birdCage } from '../../../../../../components/household/bird-cage'
-import { hungBags, hungHanks } from '../../../../../../components/household/hung-bags'
+import { corridorBags } from './bags'
+import { hungHanks } from '../../../../../../components/household/hung-bags'
 import { corridorUmbrellas } from './umbrella'
 import { cat } from '../../../../../../components/animals/cat'
 import { seatedCat } from './seated-cat'
@@ -67,7 +68,7 @@ export function passage(kit: WingKit, n: number, y: number, ceiling: number) {
     })
     put(n, corridorUmbrellas(), 'thing-umbrella', wall + .07, y + 1.42, -10.15, Math.PI / 2)
     put(n, hungHanks(3), 'thing-hung-bags', wall + .02, y + 1.72, -12.0, Math.PI / 2)
-    put(n, hungBags(2, 2), 'thing-hung-bags', wall + .02, y + 1.72, -14.6, Math.PI / 2)
+    put(n, corridorBags(), 'thing-hung-bags', wall + .02, y + 1.72, -14.6, Math.PI / 2)
     about(g, 'thing-cat', () => span(wall, wall + .24, -11.58, -10.78, y + .9, y + .93, wood))
     put(n, seatedCat(), 'thing-cat', wall + .16, y + .9306, -10.96, Math.PI / 2)
     put(n, cat(1, .6, false, true), 'thing-cat', wall + .12, y + .93, -11.35, Math.PI / 2)
