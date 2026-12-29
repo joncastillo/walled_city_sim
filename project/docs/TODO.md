@@ -76,7 +76,14 @@ Keep uncertain dimensions and layouts provisional. Check the
 
 ### Secondary reference pilot
 
-- [x] Register and inspect [two Hong Kong period photos](research/hong-kong-period.md).
+- [x] Limit new comparisons to 1987-1992. Keep earlier baselines intact.
+- [x] Add a [research queue](../../agentic_workflows/subtasks/photo-research.md)
+  for missing evidence and check file hashes before import.
+- [x] Register [four in-period originals](research/hong-kong-period.md) and
+  nine linked crops. Confirm keyword search and save 13 captions.
+- [ ] Check image and text similarity results against the inspected crops.
+- [ ] Prioritize barber interiors, tools, plumbing and electrical fittings
+  in the next search. Track originals separately from their crops.
 - [x] Test weighted cutout scores, saved inputs, rejected attempts and old baselines in isolation.
 - [ ] Choose a new sign or window AC cutout with a matching component. Check the
   primary evidence and save a walking view, close-up and control angle.
@@ -87,7 +94,7 @@ Keep uncertain dimensions and layouts provisional. Check the
 - [ ] Compare the result with a blind human review before expanding the pilot.
 - [ ] Add structured reference inputs to single-score contributor and rented
   worker jobs before enabling weighted reviews there. Test restart and streak limits.
-- [ ] Merge the tested workflow and confirm workers have the matching version.
+- [ ] Confirm contributor and rented workers have the matching version after release.
 
 ### Workflow checks
 

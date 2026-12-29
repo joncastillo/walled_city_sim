@@ -1,6 +1,6 @@
 # Hong Kong comparisons, 1987-1992
 
-These are dated examples from outside the Walled City. Use them for
+The aerial shows the Walled City. Use images from other streets for
 comparable architecture, objects and finishes. They do not prove the
 presence of a particular shop, sign or fixture in Kwong Ming Street in
 1989. Verify that a later design existed in 1989 before using it.
