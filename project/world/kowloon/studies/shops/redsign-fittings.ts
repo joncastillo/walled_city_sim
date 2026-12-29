@@ -1,3 +1,4 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { T, box, rod, wire, canvasMap, random, place, plaster } from './kit'
 
 // Iron, timber and the splashed foot round the P28 painted sign (public/references/study-1.jpg).
@@ -88,7 +89,57 @@ export function signHead(g: T.Object3D) {
   rod(knob, [0, 0, .036], [0, 0, .042], .007, steel, 10)
 }
 
-// The dark painted base under the board, spattered pale from the lane, with runs and a chipped top edge.
+// P28 plinth in metres. The pier face is at -.020. Leave a small gap behind
+// the mortar and another behind the tiles. The lowest loose lead passes on the right.
+const left = -.53, width = 1.45, height = .366
+const bedFront = -.0095, tileBack = bedFront + .0005
+
+function mortarBed() {
+  const r = random(3293), outline = new T.Shape()
+  outline.moveTo(left, .001)
+  outline.lineTo(left + width, .001)
+  // The broken lip stays below the lowest tilted edge of the lettering.
+  for (let i = 64; i >= 0; i--) {
+    const loss = r() ** 4 * .008
+    outline.lineTo(left + width * i / 64, height + .008 + r() * .002 - loss)
+  }
+  outline.closePath()
+  const back = -.019
+  const bed = new T.ExtrudeGeometry(outline, { depth: bedFront - back, bevelEnabled: false })
+  return bed.translate(0, 0, back)
+}
+
+// Cut back a few corners to expose the bed, especially in the lower course.
+function tileCourse(y0: number, y1: number, seed: number) {
+  const r = random(seed), parts: T.BufferGeometry[] = []
+  const pitch = width * 148 / 1024
+  for (let i = 0; i < 7; i++) {
+    const x0 = left + pitch * i + .004, x1 = left + Math.min(width, pitch * (i + 1)) - .004
+    const chip = .002 + r() ** 3 * (y0 < .1 ? .024 : .009)
+    const tile = new T.Shape()
+    tile.moveTo(x0 + chip, y0)
+    tile.lineTo(x1, y0)
+    tile.lineTo(x1, y1 - .002)
+    tile.lineTo(x1 - .003, y1)
+    tile.lineTo(x0, y1)
+    tile.lineTo(x0, y0 + chip * .6)
+    tile.lineTo(x0 + chip * .55, y0 + chip * .42)
+    tile.closePath()
+    const bevel = .0012
+    const part = new T.ExtrudeGeometry(tile, {
+      depth: .0055 - r() * .001, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1,
+    })
+    part.translate(0, 0, tileBack + bevel)
+    // Project the old splash pattern over both courses, including the bevels.
+    const { position, uv } = part.attributes
+    for (let j = 0; j < position.count; j++) {
+      uv.setXY(j, (position.getX(j) - left) / width, position.getY(j) / height)
+    }
+    parts.push(part)
+  }
+  return parts
+}
+
 export function signPlinth(g: T.Object3D) {
   const map = canvasMap(1024, 256, c => {
     const r = random(3292)
@@ -100,10 +151,12 @@ export function signPlinth(g: T.Object3D) {
       c.ellipse(r() * 1024, r() * 256, 3 + r() * 40, 3 + r() * 22, r() * 3, 0, 6.3)
       c.fill()
     }
-    // Tile joints, mostly filled with dirt.
-    c.fillStyle = '#0a0908a0'
-    for (let x = 148; x < 1024; x += 148) c.fillRect(x, 0, 3, 256)
-    c.fillRect(0, 118, 1024, 3)
+    const damp = c.createLinearGradient(0, 185, 0, 256)
+    damp.addColorStop(0, '#09080500')
+    damp.addColorStop(.8, '#09080566')
+    damp.addColorStop(1, '#060503c0')
+    c.fillStyle = damp
+    c.fillRect(0, 185, 1024, 71)
     // Splash from the lane, thickest low on the left, and limewash runs.
     for (let i = 0; i < 520; i++) {
       c.fillStyle = i % 4 ? '#cfc8b888' : '#efe9dccc'
@@ -122,13 +175,11 @@ export function signPlinth(g: T.Object3D) {
       c.fill()
     }
   })
-  const skin = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.1, roughness: .48 })
-  box(g, [.195, .183, -.012], [1.45, .366, .04], skin)
-  // Its mortared top stands a little proud, broken in places.
-  const r = random(3293), mortar = plaster('#2c2925', 93, 2)
-  for (let x = -.52; x < .88;) {
-    const w = Math.min(.08 + r() * .2, .91 - x)
-    box(g, [x + w / 2, .366 + r() * .004, -.006], [w - .006, .016 + r() * .008, .046], mortar)
-    x += w
-  }
+  const joint = height * (1 - 119.5 / 256)
+  const tiles = mergeGeometries([
+    ...tileCourse(.003, joint - .003, 3294),
+    ...tileCourse(joint + .003, height - .002, 3295),
+  ])
+  const skin = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .32, roughness: .48 })
+  g.add(new T.Mesh(mortarBed(), plaster('#39352d', 93, 2)), new T.Mesh(tiles, skin))
 }
