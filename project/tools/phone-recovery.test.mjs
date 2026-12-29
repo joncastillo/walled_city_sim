@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { allowStartup, recoveryMode } from '../../engine/startup-recovery.ts'
-import { configureTextures, startsLow, tier } from '../../engine/quality.ts'
+import { configureTextures, startsLow, tier, multisampled } from '../../engine/quality.ts'
 import { fitTextures, fallbackMap } from '../../engine/phone-textures.ts'
 
 test('normal tiers retain their existing recovery order', () => {
@@ -31,9 +31,14 @@ test('interrupted Low tries lighter graphics once, then waits for a tap', () => 
   })
   assert.ok(allowStartup(status))
   assert.ok(startsLow())
-  const gl = { getParameter: () => 8192, canvas: { addEventListener(k, fn) { listeners[k] = fn } } }
+  let antialias = false
+  const gl = {
+    getContextAttributes: () => ({ antialias }),
+    getParameter: () => 8192, canvas: { addEventListener(k, fn) { listeners[k] = fn } },
+  }
   configureTextures(gl)
   assert.equal(tier, 'low')
+  assert.equal(multisampled, false)
   assert.equal(marker, 'safe')
   assert.equal(allowStartup(status), false)
   assert.equal(status.hidden, false)
@@ -45,7 +50,11 @@ test('interrupted Low tries lighter graphics once, then waits for a tap', () => 
   globalThis.sessionStorage = { getItem() { throw Error('disabled') } }
   location.href = 'https://example.org/?textures=low'
   status.append = link => { status.link = link }
+  // A different renderer can use multisampling at the same texture tier.
+  antialias = true
   configureTextures(gl)
+  assert.equal(tier, 'low')
+  assert.equal(multisampled, true)
   listeners.webglcontextlost()
   location.href = status.link.href
   assert.ok(allowStartup(status))

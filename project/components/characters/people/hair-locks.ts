@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { multisampled } from '../../../../engine/quality'
 import { random } from '../../../../engine/objects'
 
 // Longitudinal fibres run along V on both the scalp and the tail. Keep the
@@ -44,7 +45,8 @@ export function hairMaterial(tips = false) {
   const map = tips ? (ends ??= fibres(true)) : (roots ??= fibres(false))
   const material = new T.MeshPhysicalMaterial({
     map, vertexColors: true, roughness: .49, specularIntensity: .245, anisotropy: .56,
-    alphaTest: .35, alphaToCoverage: true,
+    alphaTest: multisampled ? .35 : .012, alphaToCoverage: multisampled,
+    transparent: !multisampled, forceSinglePass: true,
     bumpMap: map, bumpScale: .17, anisotropyRotation: Math.PI * .5, side: T.DoubleSide,
   })
   // At walking distance a single strand projects to a fraction of a
@@ -69,9 +71,10 @@ export function locks() {
   const along: number[] = []
   const fine: { radius: number, triangles: number[] }[] = []
   const count = () => position.length / 3
-  function point(p: T.Vector3, u: number, v: number, shade: number, follow = 0) {
+  function point(p: T.Vector3, u: number, v: number, shade: number, follow = 0, coverage = 1) {
     position.push(p.x * .001, p.y * .001, p.z * .001)
     colour.push(shade, shade, shade)
+    if (!multisampled) colour.push(coverage)
     uv.push(u, v)
     along.push(follow)
   }
@@ -93,11 +96,15 @@ export function locks() {
       const t = j / length
       guide.getPointAt(t, p)
       const r = width(t)
+      // Without multisampling, a fine tip can turn a whole skin pixel
+      // black. Fade it by its radius in millimetres. Keep the vertices,
+      // depth and draw count identical to the multisampled cut.
+      const coverage = multisampled ? 1 : Math.min(1, (r / .31) ** 1.24)
       for (let k = 0; k <= sides; k++) {
         const u = k / sides, a = u * Math.PI * 2 + t * .64
         offset.copy(p).addScaledVector(normals[j], r * Math.cos(a))
           .addScaledVector(binormals[j], r * Math.sin(a) * thickness)
-        point(offset, u * Math.min(1, radius * .05) + start * .13, .074 + .91 * t, shade, follow * t)
+        point(offset, u * Math.min(1, radius * .05) + start * .13, .074 + .91 * t, shade, follow * t, coverage)
       }
     }
     const triangles: number[] = radius < .22 ? [] : index
@@ -108,7 +115,7 @@ export function locks() {
     const mesh = new T.BufferGeometry()
     mesh.setAttribute('position', new T.Float32BufferAttribute(position, 3))
     mesh.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-    mesh.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
+    mesh.setAttribute('color', new T.Float32BufferAttribute(colour, multisampled ? 3 : 4))
     // End a draw only between whole strands. As the camera pulls away
     // the thinnest hairs disappear first, without a switch of hairstyle.
     const counts = [index.length]
