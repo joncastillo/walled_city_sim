@@ -148,6 +148,10 @@ def execute(db, cmd, *args, lease=None):
         from api import serve
 
         return serve(int(args[0]))
+    if cmd == "research":
+        import photo_research
+
+        return photo_research.run(db, *args)
     if cmd == "index":
         scene, mode, *rest = args
         if mode in ("vision-claim", "vision-save"):
@@ -162,7 +166,9 @@ def execute(db, cmd, *args, lease=None):
         if mode in ("watch", "drain"):
             import index_worker
 
-            return index_worker.run(db, scene, mode)
+            if rest and mode != "drain":
+                raise ValueError("Use drain for a selection of assets")
+            return index_worker.run(db, scene, mode, set(rest) if rest else None)
         if mode in ("status", "retry"):
             import vectors
 

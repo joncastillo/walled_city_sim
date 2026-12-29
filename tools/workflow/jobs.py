@@ -3,6 +3,7 @@
 import json
 import discovery
 import realism
+import visual_reference
 import storage
 import time
 import secrets
@@ -400,9 +401,9 @@ def score(db, token, key, value, render, detail):
     if storage.digest(storage.locate(c["path"])) != c["hash"]:
         raise ValueError("Render changed")
     cfg = snapshot(db, r["id"])
-    value, grades = realism.grade(value, cfg)
     if not detail.strip():
         raise ValueError("Record the visible difference")
+    value, grades, detail = visual_reference.cutout_grade(db, c, value, cfg, detail)
     best = c["best"]
     improved = best is None or value > best
     dry = 0 if improved else c["dry"] + 1

@@ -3,6 +3,7 @@
 import json
 import math
 import storage
+import visual_reference
 
 STRATEGIES = ("reference", "geometry", "materials", "blender", "rendering", "viewpoint")
 
@@ -76,6 +77,9 @@ def context(db, task, cfg):
     if task.get("kind") != "cutout":
         return
     task["quality_criteria"] = cfg.get("quality_criteria", [])
+    basis = visual_reference.baseline(db, task["target"])
+    if basis:
+        task["visual_reference"] = basis
     if task["phase"] == "check":
         submission = db.execute(
             "select note from submissions where cutout=? and render=?",
