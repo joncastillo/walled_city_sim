@@ -1,5 +1,6 @@
 import json
 import unittest
+from pathlib import Path
 
 import storage
 import test_realism
@@ -123,8 +124,15 @@ class Review(unittest.TestCase):
         for i in range(2):
             task = run("claim", lease=m)[0]
             self.assertEqual(task["likeness"], "fictional")
+            self.assertEqual(task["design_note"], "Design portrait 3" if i else None)
+            self.assertTrue(task["guides"])
+            for guide in task["guides"]:
+                self.assertTrue((Path(__file__).resolve().parents[2] / guide).is_file())
             if i:
                 self.assertEqual(task["finding"], "fix neck")
+            else:
+                run("note", task["id"], "Design portrait 8", lease=m)
+                run("note", task["id"], "Design portrait 3", lease=m)
             run("note", task["id"], "fitted landmarks", lease=m)
             model = self.asset("model" + str(i))
             with self.assertRaises(ValueError):
@@ -132,7 +140,11 @@ class Review(unittest.TestCase):
             views = {k: self.asset(k + str(i)) for k in VIEWS}
             run("present", "o", model, "rig", json.dumps(views), lease=m)
             self.assertFalse(run("claim", lease=m))
-            self.assertEqual(run("claim", lease=c)[0]["evidence"], views)
+            check = run("claim", lease=c)[0]
+            self.assertEqual(check["evidence"], views)
+            self.assertEqual(check["design_note"], "Design portrait 3")
+            self.assertEqual(check["guides"], task["guides"])
+            self.assertNotIn("finding", check)
             grades = dict.fromkeys(CRITERIA, 5)
             if not i:
                 grades["contacts"] = 3

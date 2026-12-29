@@ -408,6 +408,9 @@ def wrapped(name, picture):
     pixels = np.empty(w * h * 4, dtype=np.float32)
     painted.pixels.foreach_get(pixels)
     out = enlarge(pixels.reshape(h, w, 4), picture.shape[0])
+    # Mei's fitted atlas already contains the front portrait and the eye pieces.
+    if name == 'mei':
+        return out
     x, y = grid(out)
     own = ((x < .18) & (y > .62)) | ((x < .36) & (y > .8))
     out[own] = picture[own]
@@ -468,6 +471,26 @@ def build(name, slot, look, source, faces, place, root, shapes):
         return points
 
     points = shape_of(source.points)
+    face_offset = None
+    if name == 'mei' and slot in ('Head', 'Eyes', 'Mouth'):
+        # Move the eyes and lids together in metres. Fade before the bridge and temples.
+        x, back, y = points.T
+        z = -back
+        radius = np.abs(x)
+        band = (1 - soft(np.abs(y - 1.206), .016, .043)) * (1 - soft(z, -.023, .004))
+        socket = band * soft(radius, .001, .011) * (1 - soft(radius, .038, .059))
+        face_offset = np.column_stack((-.0027 * np.sign(x), .095 * (y - 1.206), np.full_like(z, -.0007))) * socket[:, None]
+        # Round the cheeks below the eyes and shorten the lower face. Carry the teeth with the lips.
+        cheek = (1 - soft(np.abs(y - 1.171), .012, .036)) * (1 - soft(z, -.01, .038))
+        cheek *= soft(radius, .009, .034) * (1 - soft(radius, .042, .056))
+        lower = (1 - soft(y, 1.155, 1.205)) * soft(y, 1.10, 1.128) * (1 - soft(z, -.016, .037))
+        nose = (1 - soft(radius, .005, .02)) * (1 - soft(np.abs(y - 1.176), .006, .022)) * (1 - soft(z, -.048, -.025))
+        face_offset[:, 0] += .0023 * np.sign(x) * cheek
+        face_offset[:, 1] += .0027 * lower + .0006 * nose
+        face_offset[:, 2] += .0016 * (nose - cheek)
+        face_offset = face_offset[:, [0, 2, 1]]
+        face_offset[:, 1] *= -1
+        points += face_offset
     mesh = bpy.data.meshes.new(name + slot)
     mesh.from_pydata(points.tolist(), [], corners.tolist())
     layer = mesh.uv_layers.new(name='UVMap')
@@ -482,6 +505,8 @@ def build(name, slot, look, source, faces, place, root, shapes):
         for key, targets in SHAPES.items():
             strength = 1 - portraits[name][0] if key == 'blink' else 1
             moved[key] = shape_of(source.points + source.move(*targets) * strength)
+            if face_offset is not None:
+                moved[key] += face_offset
     moved = {k: m for k, m in moved.items() if np.abs(m - points).max() > .0001}
     if moved:
         obj.shape_key_add(name='Basis')
@@ -585,12 +610,13 @@ def socked(pixels):
 
 
 def unprinted(pixels):
-    """Cover the printed picture on the child's shirt with the cloth beside it."""
+    """Take plain cotton from the back panel, clear of the collar."""
     h, w = pixels.shape[:2]
     out = pixels.copy()
-    # Rows count up from the bottom of the image.
+    # Rows count up from the bottom. The collar sits between the panels.
     low, high, left, right = int(h * .29), int(h * .47), int(w * .42), int(w * .58)
-    out[low:high, left:right] = pixels[low + high - low:high + high - low, left:right]
+    back = int(h * .62)
+    out[low:high, left:right] = pixels[back:back + high - low, left:right]
     return out
 
 
@@ -621,13 +647,14 @@ for name, who in PEOPLE.items():
         if '--guide-only' in args:
             continue
     painted = Path(__file__).parent / (name + '-face.webp')
+    fitted = name == 'mei' and painted.with_name('mei-skin.webp').exists()
     if painted.exists() or Path(__file__).with_name(name + '-skin.webp').exists():
         # The atlas needs three pixels where the old skin had two to hold the painted pores.
         # The face fills about a third of the atlas, so desktop needs this to hold the painting.
         picture = enlarge(picture, 2048 if PHONE else 3072)
         # The wrapped skin fills the sides and back. The front painting goes over it.
         picture = wrapped(name, picture)
-        if painted.exists():
+        if painted.exists() and not fitted:
             picture = project(head, picture, painted, name == 'mei', lip=lip, fade_neck=True)
     skin = cheek(picture)
     floor = body.points[:, 2].min()
@@ -660,6 +687,9 @@ for name, who in PEOPLE.items():
         if kind == 'body':
             continue
         slot = slot_of(head, kind, t, who)
+        # Part of Mei's nape shares the mouth's UV range but sits behind the neck joint.
+        if name == 'mei' and slot == 'Mouth' and place(head.points[list(f)])[:, 1].mean() < -.04:
+            slot = 'Head'
         if kind == 'head' and f[0] in tails:
             continue
         # The doctor's long tail is one piece with his head, so it goes by its own corner of the texture.
@@ -672,12 +702,14 @@ for name, who in PEOPLE.items():
             continue
         parts.setdefault(slot, []).append((kind, f, t))
     relief = (avatar(who['aged'][0]) if 'aged' in who else head).image('head', 'normal')
-    picture = painted_eye(picture, 'mei-eye' if name == 'mei' else 'eye')
+    if not fitted:
+        picture = painted_eye(picture, 'mei-eye' if name == 'mei' else 'eye')
     # Subtract the resting closure from the blink target to avoid overclosing.
     head.points += lid * head.move(*SHAPES['blink'])
     if name == 'mei':
         relief = flat_forehead(relief)
         reshape(head)
+    if name == 'mei' and not fitted:
         gx, gy = grid(picture)
         pale = (gy < .215) & (np.abs(gx - .5) < .2) & (picture[:, :, 1] > picture[:, :, 2] * 1.12) & (picture[:, :, 0] > .45)
         keep = soft(gy + .5 * (gx - .5) ** 2, .13, .17)

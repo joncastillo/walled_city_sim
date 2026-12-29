@@ -43,6 +43,18 @@ def context(db, task, cfg):
 
     if task["workflow"] == "characters" and task.get("kind") == "output":
         task.update(review.cast_context(db, task["target"]))
+        task["guides"] = [
+            "agentic_workflows/06_WORKFLOW_CHARACTERS.md",
+            "agentic_workflows/subtasks/_workflow_characters_people-and-animals.md",
+        ]
+        # Keep the chosen identity across handoffs. The independent checker
+        # should not receive ordinary work notes or earlier verdicts.
+        choice = db.execute(
+            """select detail from progress where task=? and status='note'
+            and detail like 'Design %' order by id desc limit 1""",
+            (task["id"],),
+        ).fetchone()
+        task["design_note"] = choice[0] if choice else None
     if task.get("kind") in ("cutout", "integration"):
         camera = db.execute(
             "select camera,box from capture_views where cutout=?", (task["target"],)

@@ -15,7 +15,8 @@ import crowd from './crowd.glb?url'
 import clinic from './clinic.glb?url'
 import { eyes, glance } from './eyes'
 import { closableLids } from './lids'
-import { wearFace } from './faces'
+import { childProfile } from './children'
+import { prepareMei, wearFace } from './faces'
 import { performanceFor } from './expression'
 import { mouthAt, type Cue } from './mouth'
 import { reach, straighten, type Side } from './skeleton'
@@ -45,6 +46,7 @@ export async function loadPeople(family = false) {
   if (lightGraphics) await people
   const [cast, home] = await Promise.all([
     people, family && !source?.getObjectByName('mum') ? loader.loadAsync(castURL('mum.glb',mum)) : null,
+    prepareMei(),
   ])
   source = cast
   if (home) source.add(home.scene)
@@ -85,11 +87,15 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '') {
   // Blender numbers repeated names, such as Hair.001.
   const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
-  if (slot === 'Eyes') return eyes(map, name === 'mei' ? 1 : 0)
+  if (slot === 'Eyes') {
+    const fitted = !!clothes.face && !!childProfile(clothes.face)?.portrait
+    return eyes(map, name === 'mei' || fitted ? 1 : name === 'boy' ? .65 : 0, fitted)
+  }
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
   // Overhead tubes would otherwise bleach dark hair and cheeks.
   if (slot === 'Strands') { copy.normalMap = null; if (material.userData.name === 'keeperStrands') copy.color.set('#c9c9cc'); copy.side = T.DoubleSide; copy.specularIntensity = .3; breeze(copy) }
-  if (slot === 'Head') { copy.color.set(name === 'mei' ? '#b9b095' : '#d3cac4'); copy.roughness = .7; copy.specularIntensity = .22 }
+  if (slot === 'Head') { copy.color.set(name === 'mei' ? '#d4cbb7' : '#d3cac4'); copy.roughness = .7; copy.specularIntensity = .22 }
+  if (slot === 'Head' && name === 'mei') copy.normalScale.setScalar(.48)
   if (slot === 'Hair') { copy.roughness = .8; copy.specularIntensity = .15 }
   // Uncle Keung's hands are seen close by candle light: keep them the tone of his face.
   if (slot === 'Limbs' && name === 'keeper') { copy.color.set('#c6b2a6'); copy.specularIntensity = .2 }
@@ -121,6 +127,9 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   model.add(bones.hips)
   model.updateMatrixWorld(true)
   let gaze: T.Vector2 | undefined
+  const child = clothes.face ? childProfile(clothes.face) : undefined
+  // The sweet wrapper's new atlas uses Mei's UV islands and eye line.
+  const oldPortrait = clothes.face === 'tobacco-child'
   let wrinkle: ReturnType<typeof addWrinkles> | undefined
   // The hand colour is wanted before the shirt is made.
   let skinTone: T.Color | null = null
@@ -134,27 +143,18 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     if (!(shared instanceof T.Mesh)) return
     const part = (own?.getObjectByName(shared.name) ?? shared) as typeof shared
     const look = dress(part.material, clothes, name)
-    // Cut-out strands: sorted by depth, so layers of long hair never show the wrong one on top.
-    if (name === 'mei' && part.name === 'meiLong' && look instanceof T.MeshPhysicalMaterial) {
-      look.transparent = false
-      look.depthWrite = true
-      look.alphaTest = .5
-      look.alphaToCoverage = true
-      look.specularIntensity = .1
-      look.roughness = .6
-    }
     if (look instanceof T.MeshPhongMaterial) gaze = look.userData.gaze
     // The GLB already contains the portrait map sized for this tier.
     if (part.material.name.startsWith('Head') && look.map)
       look.map.userData.tierSized = true
     if (part.material.name.startsWith('Head') &&
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
-      wrinkle = addWrinkles(look, tier === 'low', name)
+      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', oldPortrait ? 'boy' : name, child?.portrait)
     if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
       // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')
       look.specularIntensity = cloth ? .12 : .21
-      if (!cloth) look.color.set('#a19781')
+      if (!cloth) look.color.set('#b6ad9c')
       else look.roughness = .86
     }
     // Stationary characters retain their soft reflected fill.
@@ -173,7 +173,9 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     if (part instanceof T.SkinnedMesh) {
       const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
       let geometry = clothes.vest && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)
-        ? workClothes(part.geometry, look, clothes.vest === 'shorts', clothes.bare, clothes.boots, skinTone, clothes.stringVest) : part.geometry
+        ? workClothes(part.geometry, look, clothes.vest === 'shorts', {
+          bare: clothes.bare, boots: clothes.boots, tone: skinTone, string: clothes.stringVest,
+        }) : part.geometry
       if (clothes.ownSkin && clothes.vest && part.material.name.startsWith('Top'))
         geometry = barePressed(geometry, joints, rest)
       if (clothes.rolled && look instanceof T.MeshPhysicalMaterial && part.material.name.startsWith('Top'))
@@ -194,7 +196,9 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     const lit = mesh.material as T.MeshPhysicalMaterial, unpainted = lit.map
     const blink = part.morphTargetDictionary?.blink
     const skinned = mesh.material as T.MeshPhysicalMaterial
-    if (blink !== undefined && skinned.map && part.geometry.index) skinned.map = closableLids(skinned.map, part.geometry, blink, part !== shared)
+    if (blink !== undefined && skinned.map && part.geometry.index) {
+      skinned.map = closableLids(skinned.map, part.geometry, blink, part !== shared || name === 'mei')
+    }
     if (part !== shared && lit.emissiveMap === unpainted) lit.emissiveMap = lit.map
     if (part.morphTargetDictionary) {
       mesh.morphTargetDictionary = part.morphTargetDictionary
@@ -202,12 +206,25 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       faces.push(mesh)
     }
   })
+  if (name === 'mei') {
+    // The eyes, teeth and strands read separate regions of the same atlas.
+    // Share the lid canvas so the phone uploads only one full-size copy.
+    const material = (slot: string) => (model.getObjectByName('mei' + slot) as T.Mesh).material as T.MeshPhysicalMaterial
+    const head = material('Head')
+    for (const slot of ['Eyes', 'Mouth', 'Strands']) material(slot).map = head.map
+    // Keep the desktop portrait through the repeated phone texture passes.
+    for (const map of [head.map, head.normalMap, head.roughnessMap, material('Fringe').map]) {
+      if (map) map.userData.keepSize = true
+    }
+    if (head.normalMap) head.normalMap.userData.inView = true
+    if (head.roughnessMap) head.roughnessMap.userData.inView = true
+  }
   if (clothes.face) {
     const worn = (slot: string) => model.getObjectByName(name + slot) as T.Mesh
     wearFace(clothes.face, { Head: worn('Head'), Eyes: worn('Eyes'), Mouth: worn('Mouth') })
   }
-  // A slightly narrower head and jaw for Mei; hair and ears are children of the head bone and follow.
-  if (name === 'mei') bones.head.scale.set(.955, 1, .975)
+  // Scale the head as a unit so the hair, ears and moving lids stay aligned.
+  if (name === 'mei') bones.head.scale.set(.934, .989, .975)
   const now: Record<string, number> = {}, goal: Record<string, number> = {}
   for (const face of faces) for (const key in face.morphTargetDictionary) now[key] = 0
   // Worn over the figure's own top, which comes off once the jacket has been fitted to it.
@@ -284,7 +301,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
         const speed = /^(smile|frown|knit|worry|brows|cheeks)$/.test(key) ? 9 : 32
         now[key] = T.MathUtils.damp(now[key], goal[key], speed, dt)
       }
-      now.blink = glance(name, time, gaze)
+      now.blink = glance(name, time, gaze, child?.firstBlink)
       gaze?.add(aim)
       wrinkle?.(now)
       for (const face of faces) for (const key in face.morphTargetDictionary)

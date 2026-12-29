@@ -482,7 +482,7 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
         if ((gap -= dt) > 0) return false
         // She has walked off: let it drop.
         if (Math.hypot(she.x - spot.x, she.z - spot.z) > 3.4 || line > 6) { extra.nod = 0; return true }
-        chat.say(line)
+        if (!chat.say(line)) return false
         const keeper = line % 2 === 0
         const yaw = spot.yaw + now.twist
         const ahead = v(-Math.sin(yaw), 0, -Math.cos(yaw)), right = v(Math.cos(yaw), 0, -Math.sin(yaw))

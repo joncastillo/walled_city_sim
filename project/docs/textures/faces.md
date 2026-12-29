@@ -2,15 +2,17 @@
 
 ## Two ways to make a face
 
-Owner's rule, 2026-12-26:
+Use the owner's cast rule from 2026-12-26 and the portrait selection
+made for Mei on 2026-12-29. Ask for good-looking people in prompts
+that make a person. Keep faces natural and age appropriate.
 
-| The face | How it is made | Steps |
-| --- | --- | --- |
-| A new face: an invented person with no picture to match | Krea 2 paints it onto a Microsoft Rocketbox head (MIT) | [A new face](#a-new-face) |
-| A face with a reference picture | A portrait head: its own 3D shape from the picture, with the picture laid on it | [A face with a reference picture](#a-face-with-a-reference-picture) |
+| Starting point | Method |
+| --- | --- |
+| Invented person without a picture to match | [Paint a cast head with Krea 2](#a-new-face) |
+| Supplied or selected picture | [Fit the head to that portrait](#a-face-with-a-reference-picture) |
 
-There is no other way. Ask for good-looking people in every prompt that makes
-a person (owner, 2026-12-26).
+For a choice of original faces, [generate the portraits](#choosing-an-original-portrait)
+before fitting. The selected one becomes the reference.
 
 Follow the [likeness guide](../../../agentic_workflows/subtasks/_workflow_characters_people-and-animals.md#face-and-likeness).
 Keep the fictional character recognizable. Use age-appropriate photos,
@@ -42,6 +44,33 @@ Owner's rule, 2026-12-25:
 - Fable zone people are done by Claude Fable agents only. Kwong Wing
   people are done by that building's own model only.
 
+## Choosing an original portrait
+
+For a fresh selection like Mei's, start from the brief alone. Work on
+the owner's PC with the local ComfyUI server. From `project/`, run
+[the H3 command](../../tools/textures/h3.py) once per candidate.
+
+    python tools/textures/h3.py --text-only --prompt "..." --size 1216 1344 --seed 702019
+
+Describe one fictional person, age, features, hair, neutral expression,
+soft light and an eye-level camera. Vary the identities and seeds. Keep
+the framing comparable. Leave the starting head out of this step.
+Save the numbered set, prompt, model, seed, size and workflow privately.
+The command writes to `.local/h3/` by default.
+
+Record the selection and distinguishing features with the task. For
+example, `note TASK "Design H3 set A, portrait 3, same side part and ponytail"`.
+Keep alternates separate. Use the selected picture to make fitting views.
+For example, with the chosen picture saved locally as `chosen.png`, run
+
+    python tools/textures/h3.py chosen.png --prompt "Edit <Picture 1>. Same person, neutral profile. Preserve hair and light."
+
+Get a level front, both sides, three-quarter and back views as needed.
+Mark generated views as inferred. Reject changes in age, features or
+hair. Keep the original angle for comparison. A hair-free forehead is
+a fitting aid only. Fit the [portrait head](#a-face-with-a-reference-picture)
+and build the selected hairstyle on the rig.
+
 ## A new face
 
 This is how the first cast was made. Run from the project root with ComfyUI on
@@ -62,19 +91,58 @@ port 8188 and the avatar files in `.local/rocketbox`.
 
 ### One face per person on a shared head
 
-A person needs no head file of their own. `tools/faces/pack.py` paints a new Krea portrait on their cast
-head and keeps only a 1024 px picture and the moved points (about 0.14 MB), in `components/characters/faces/`.
+For ordinary variants, `tools/faces/pack.py` paints a new Krea portrait
+on a cast head and keeps a 1024 px picture and the moved points (about
+0.14 MB) in `components/characters/faces/`.
 `person(cast, { face: id })` wears it. People placed by furniture in Mei's building are named in
 `tools/faces/seats-by-room.json`; run `node tools/faces/seats.mjs` on it after moving a seat.
 
-- A face is fetched once its owner has been within 6 m and on screen for a second. Below high graphics the picture
-  is halved. Low graphics keeps the cast's heads.
+- Ordinary variants load within 6 m after at least a second and 20
+  frames in view. Mid halves the texture. Low keeps the cast heads.
+  Children have separate rules under [Mei](#mei).
 - Ask for black hair. Grey and white hair are still painted black.
 - Ask for good-looking people, with soft flat light and matte skin.
 - Render every new face on a head before keeping it: the flat picture hides white patches, stripes and dark necks.
 - Then check in the game that it arrives. A studio render does not test which seat gets which face.
 
 ### Mei
+
+The owner chose fictional portrait 3 on 2026-12-29. It was generated
+from text alone with P-H3-Image. Portrait 8 was the second choice.
+Use 3 for both the face and the hairstyle. Its seed was 702019,
+size 1216 x 1344, W4A8 weights and er_sde sampler. Keep the round cheeks,
+natural nose slope, subtle freckles and upper eyelid fold. The owner
+asked for an olive complexion after choosing the portrait.
+
+The fitted head uses the cast skeleton and expression targets.
+`components/characters/faces/face-mei.bin` holds the fitted head, eye
+and mouth positions in cast vertex order. The 3072 px `face-mei.webp`
+contains the colour, closed lids and brown irises. It is loaded with the
+cast at full size on all tiers. Keep the vertex order when rebuilding
+the base cast and copy the desktop head to the phone cast as described
+in the [cast notes](../../components/characters/people/README.md).
+The [lead rig](../../components/characters/mei/README.md) builds the
+swept hair, loose strands and moving ponytail in the game.
+
+The reader, clinic child, street boy and sweet wrapper use separate
+Krea portraits. These four load on first close view, at 2048 px on
+High and 1024 px on Mid and Low. Their rigs are configured before the
+room poses are applied. See `people/children.ts` for the fitted profiles,
+`people/lid-shape.ts` and `people/lashes.ts` for the moving fold and lashes, and
+`people/eyes.ts` for glances, blinks and reflections. The portraits
+are at rest. The rig adds the expression.
+
+After changing any of these five heads, hairlines or collars, run
+`node tools/faces/shade.mjs` from `project/` to bake the five
+`shade-*.bin` files. Run `node tools/faces/shade.mjs --check` to check
+the stored shading and closed lids from 45 angles per character. Also
+inspect the face at rest, in speech and under the room lights.
+
+#### Earlier cast head, 2026-12-27
+
+These notes describe the base mesh before the fitted portrait and
+moving hair were added.
+
 
 Made this way on 2026-12-27, on Rocketbox's Female_Child_01. The picture
 alone was not enough for a likeness; these were also needed:
@@ -93,8 +161,8 @@ alone was not enough for a likeness; these were also needed:
 The one-off painting scripts are not in git; they are in `.local/mei7` of the
 `faces_metahuman_sonnet` worktree.
 
-Open: the hair does not move in the wind, shows thin gaps at the shoulders
-and looks flat; the hairline corners are soft wedges.
+The base hair had gaps at the shoulders and no wind motion. The
+lead now replaces it at runtime.
 
 ### Rebuild the cast
 
@@ -112,16 +180,25 @@ For Mum use --mum. For spare heads use --crowd. Keep both at High. Vite builds s
 
 ## A face with a reference picture
 
-Owner's choice, 2026-12-26. Tried on Mei only, then dropped for her: she is
-made as [a new face](#mei). Nothing from this trial is in the game.
+Keep the reference, drafts and fitting views private under `.local/`.
+Fit a neutral face. Use the current talking rig if its topology fits.
+Match the skull, lid margins, eye depth, nose, cheeks, jaw and neck in
+small steps. Move the eyes and mouth with the head. Keep their UVs,
+weights and expression targets. Wrap colour to the ears and neck.
+Match hands in the same light. Build hair with volume around the head
+and attach loose lengths to the rig. Compare both profiles, the original
+angle and the moving face. See [Mei](#mei) for a working example.
+
+### Earlier custom head trial
+
+The 2026-12-26 Mei trial below used a separate sculpt. It did not ship.
+These results predate the fitted portrait.
 
 | View | State |
 | --- | --- |
 | Front | Accepted by the owner: "almost like her, i can accept" |
 | Side | Not accepted: distortion, pale cheek edges, poor hair |
 | Blink and talk | Not built |
-
-Keep reference photos and drafts under `.local/`; they stay private.
 
 1. Take one sharp front picture of the person: soft even light, plain
    background.
@@ -142,8 +219,8 @@ Keep reference photos and drafts under `.local/`; they stay private.
    change. A hard edge or a sharp falloff in a move tears the cheek.
 6. Lay the picture onto the face from the front. Take the forehead under a
    fringe from the tied-back copy.
-7. Hair and collar can be a flat layer cut from the picture. It holds only
-   when the person is faced, so it must fade as the view turns.
+7. The trial used a flat layer for hair and collar. It only worked
+   head on. Use it for a front comparison only.
 
 What the Mei trial showed:
 
@@ -153,7 +230,7 @@ What the Mei trial showed:
 - Eye openings drive age. Measure them before showing a child's face.
 - Hair made from bare strands or flat strips has been rejected.
 
-Still to do:
+The trial lacked these steps.
 
 1. Fix the side view and make hair that holds from all sides.
 2. Add blinking and talking.

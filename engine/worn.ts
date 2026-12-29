@@ -33,6 +33,9 @@ export type Weather = {
   // Share of the wearer's own movement the piece is simply carried along with. The rest it has to catch up
   // on, which is what makes it trail. At 0 a runner's hair would stream out flat behind them.
   carried?: number
+  // Acceleration towards the posed shape per metre of displacement (s^-2).
+  // A tied lock remembers its shape. Unstiffened cloth has no such pull.
+  stiffness?: number
   gravity?: number
 }
 
@@ -73,6 +76,7 @@ export function sway(w: Worn, dt: number, bodies: Capsule[], weather: Weather = 
     at[k] += moved; before[k] += moved; homeBefore[k] = home[k]
   }
   const steps = 2, h = Math.min(dt, 1 / 30) / steps, keep = 1 - drag
+  const spring = (weather.stiffness ?? 0) * h * h
   for (let s = 0; s < steps; s++) {
     for (let i = 0; i < count; i++) {
       const x = i * 3, y = x + 1, z = x + 2
@@ -81,6 +85,11 @@ export function sway(w: Worn, dt: number, bodies: Capsule[], weather: Weather = 
       const gust = h * h * (.65 + .35 * Math.sin(time * 6.1 + i * 1.7))
       const vx = (at[x] - before[x]) * keep, vy = (at[y] - before[y]) * keep, vz = (at[z] - before[z]) * keep
       before[x] = at[x]; before[y] = at[y]; before[z] = at[z]
+      if (spring) {
+        at[x] += (home[x] - at[x]) * spring
+        at[y] += (home[y] - at[y]) * spring
+        at[z] += (home[z] - at[z]) * spring
+      }
       at[x] += vx + wind[0] * gust; at[y] += vy + gravity * h * h + wind[1] * gust; at[z] += vz + wind[2] * gust
     }
     for (let round = 0; round < 4; round++) {

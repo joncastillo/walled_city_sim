@@ -101,8 +101,9 @@ export const portrait: Record<PersonName, Profile> = {
 
 // Green stores linear roughness. Red adds fine brow and lash strokes.
 // The texture covers a 600 px square centered on the face in atlas space.
-export function features(name: PersonName, low: boolean) {
+export function features(name: PersonName, low: boolean, fitted = false) {
   const p = portrait[name]
+  const fittedMei = name === 'mei' && fitted
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = low ? 384 : 1024
   const pen = canvas.getContext('2d')!
@@ -124,11 +125,17 @@ export function features(name: PersonName, low: boolean) {
   patch(300, 256, 57, 89, 0.7 - 0.28 * p.oil)
   patch(300, p.lip, 77, 21, 0.36)
   patch(300, p.lip + 9, 52, 11, 0.33)
+  if (fittedMei) {
+    // The fitted atlas puts the nose tip and lower lip further down the guide.
+    patch(300, 276, 39, 36, .36)
+    patch(300, 349, 62, 14, .30)
+    patch(300, 355, 42, 9, .26)
+  }
   let seed = p.seed
   const next = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   for (const side of [-1, 1]) {
     const eye = 300 + side * 83
-    patch(eye, p.lid, 52, 27, 0.49)
+    patch(eye, p.lid, 52, 27, fittedMei ? .39 : .49)
     patch(eye + side * 26, 270, 76, 64, 0.78)
     pen.beginPath()
     pen.moveTo(eye - 29, p.lid + 3)
@@ -136,12 +143,23 @@ export function features(name: PersonName, low: boolean) {
     pen.lineWidth = 1.7
     pen.strokeStyle = 'rgb(0,62,0)'
     pen.stroke()
-    // Mei's painted brows are already strong. Her added strokes only soften the edge.
-    pen.strokeStyle = name === 'mei' ? 'rgba(170,177,0,.22)' : 'rgba(170,177,0,.58)'
+    if (fitted) {
+      // The lower rim sits just outside the opening in the fitted atlas.
+      // A thin line of lower roughness picks up only light reaching the lid.
+      pen.beginPath()
+      pen.moveTo(eye - side * 27, 203)
+      pen.quadraticCurveTo(eye, 225, eye + side * 27, 207)
+      pen.lineWidth = 3.05
+      pen.strokeStyle = 'rgb(0,48,0)'
+      pen.stroke()
+    }
+    // The original cast texture has stronger painted brows than the portrait.
+    const brow = fittedMei ? p.brow - 2 : p.brow
+    pen.strokeStyle = name === 'mei' && !fitted ? 'rgba(170,177,0,.22)' : 'rgba(170,177,0,.58)'
     for (let i = 0; i < 124; i++) {
       const u = next() * 2 - 1
       const x = eye + side * u * 48
-      const y = p.brow + 9 * u * u + u * 4 + (next() - 0.5) * (name === 'mei' ? 6 : 11)
+      const y = brow + 9 * u * u + u * 4 + (next() - 0.5) * (name === 'mei' ? 6 : 11)
       pen.lineWidth = 0.35 + next() * 0.65
       pen.beginPath()
       pen.moveTo(x, y)

@@ -540,7 +540,7 @@ function cook(who: PersonName, clothes: Clothes) {
 
 // The youngest sits on the boards with legs out in front and a reader held up in both hands.
 function reader() {
-  const g = figure({ who: 'boy', top: '#a8b8a4', bottom: '#46586e', nod: .42, pose: bones => {
+  const g = figure({ who: 'boy', portrait: 'family-home-reader', top: '#a8b8a4', bottom: '#46586e', nod: .42, pose: bones => {
     for (const [hip, knee, side] of [[bones.hipL, bones.kneeL, -1], [bones.hipR, bones.kneeR, 1]] as const) {
       hip.rotation.set(1.52, 0, side * .22)
       knee.rotation.x = side < 0 ? -.55 : -.12

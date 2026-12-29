@@ -352,6 +352,16 @@ function gustAt(along: number, time: number) {
   return g * g * (3 - 2 * g)
 }
 
+// World-space acceleration at a moving piece of clothing or hair. Share the
+// direction and travelling gust with the laundry. The caller supplies shelter.
+export function airAt(out: [number, number, number], time: number, x: number, z: number, open: number, storm: number) {
+  const gust = gustAt(x * downwind.x + z * downwind.z, time)
+  const push = open * gust * 1.8 + storm * (8 + 9 * gust)
+  out[0] = downwind.x * push
+  out[1] = 0
+  out[2] = downwind.z * push
+}
+
 // Writes the grid's out-of-plane place under this moment's wind into bend. Returns false in a dead calm.
 function blowOn(piece: Piece, time: number, flutters: boolean) {
   const { columns, width, centre, across, out, heft, breeze, grid, exposure, phase } = piece

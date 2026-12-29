@@ -18,6 +18,25 @@ export function silence() {
   playing?.stop()
   playing = undefined
 }
+// Hold the channel while a line loads and while its lips follow the
+// audio clock. Only its owner can stop it. A conversation keeps its
+// turn between lines so another trigger cannot talk over the reply.
+let owner: symbol | undefined
+export function voiceTurn() {
+  const id = Symbol()
+  return {
+    take() {
+      if (owner && owner !== id) return false
+      owner = id
+      return true
+    },
+    release() {
+      if (owner !== id) return
+      owner = undefined
+      silence()
+    },
+  }
+}
 // Play a recording and return a clock of the seconds heard so far.
 export function speak(sound: AudioBuffer, effect?: 'thought' | 'radio') {
   silence()

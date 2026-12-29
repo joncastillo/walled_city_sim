@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Person } from '.'
 import { workClothes } from './work-clothes'
+import { childProfile } from './children'
 import { handTone } from './finish'
 import type { Joint } from './skeleton'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -42,8 +43,11 @@ function hands(body: Person) {
   let tone: T.Color | null = null
   body.model.traverse(part => {
     if (!(part instanceof T.SkinnedMesh) || !part.name.endsWith('Limbs')) return
-    const { map } = part.material as T.MeshPhysicalMaterial
-    if (map) tone = handTone(part.geometry, map, part.skeleton.bones.map(b => b.name.slice(b.name.lastIndexOf('_') + 1) as Joint))
+    const { map, color } = part.material as T.MeshPhysicalMaterial
+    if (map) {
+      tone = handTone(part.geometry, map, part.skeleton.bones.map(b => b.name.slice(b.name.lastIndexOf('_') + 1) as Joint))
+      if (part.name === 'boyLimbs') tone?.multiply(color)
+    }
   })
   // The trousers carry none of the soft fill the arms have, so the tone is lifted to meet them.
   return (tone ?? new T.Color('#b27e5e')).multiplyScalar(1.3)
@@ -59,9 +63,11 @@ export function brightShirt(body: Person) {
 
 // Shorts under an ordinary shirt: the trousers are cut above the knee and the calf narrowed to bare skin.
 export function shorts(body: Person, skin = hands(body)) {
+  const face = body.model.getObjectByName('boyHead')?.userData.face
+  const childHeight = face ? childProfile(face)?.height : undefined
   for (const mesh of parts(body, 'Bottom')) {
     const material = mesh.material as T.MeshPhysicalMaterial
-    mesh.geometry = workClothes(mesh.geometry, material, true, false, false, skin)
+    mesh.geometry = workClothes(mesh.geometry, material, true, { tone: skin, childHeight })
   }
 }
 

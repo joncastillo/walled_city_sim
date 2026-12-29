@@ -4,7 +4,7 @@ import * as T from 'three'
 import chats from './chats.json'
 import { language, subtitles, choice } from './language'
 import { people } from '../../../engine/entities'
-import { fetchVoice, speak, silence } from '../../../engine/voice'
+import { fetchVoice, speak, voiceTurn } from '../../../engine/voice'
 import { mouthAt, spoken, type Cue } from '../../components/characters/people/mouth'
 
 type Line = { who: string, expression: string, en: string, yue: string, tl: string, hi: string }
@@ -78,6 +78,7 @@ export function chat(scene: T.Scene, mei: T.Object3D, intersections: (ray: T.Ray
   box.hidden = true
   box.setAttribute('aria-live', 'polite')
   document.querySelector('main')!.append(box)
+  const voice = voiceTurn()
   const hers = performer(mei)
   // Who has spoken and not yet been walked away from, and how often each has spoken.
   const done = new Set<T.Object3D>(), times = new Map<T.Object3D, number>()
@@ -140,7 +141,7 @@ export function chat(scene: T.Scene, mei: T.Object3D, intersections: (ray: T.Ray
   function stop() {
     if (!current) return
     ticket++
-    silence()
+    voice.release()
     box.hidden = true
     current.theirs.close()
     hers.close()
@@ -163,7 +164,7 @@ export function chat(scene: T.Scene, mei: T.Object3D, intersections: (ray: T.Ray
       best = node
       nearest = flat
     }
-    if (!best) return
+    if (!best || !voice.take()) return
     const list = talks[placeOf(best) + '|' + best.userData.entity.name]
     const count = times.get(best) ?? 0
     times.set(best, count + 1)
