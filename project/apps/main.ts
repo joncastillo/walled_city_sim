@@ -5,7 +5,7 @@ import { hideCovered } from '../../engine/hide-covered'
 import { batchVisibility, useOcclusion } from '../../engine/batch-visibility'
 import { entities, forgetParts } from '../../engine/entities'
 import { phoneScale } from '../../engine/phone-scale'
-import { bareUpstairs, configureTextures, making, startsLow, tier, textureTier, phoneDetail, lightGraphics, paintLimit, textureTiers } from '../../engine/quality'
+import { bareUpstairs, configureTextures, graphicsLost, making, startsLow, tier, textureTier, phoneDetail, lightGraphics, paintLimit, textureTiers } from '../../engine/quality'
 import { dropSentBatches, releaseGeometry } from '../../engine/release-geometry'
 import { sendToCard } from '../../engine/send-all'
 import { picturesAhead } from '../../engine/send-pictures'
@@ -56,7 +56,13 @@ const renderer = new T.WebGLRenderer({ canvas: wantsGpu ? document.createElement
 // Reading back each shader's log stalls the first frame, so only development checks it.
 // ?stats skips it as well, so measured loads match the live site.
 renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(location.search).has('stats')
-const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
+const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext, event => {
+  // Only the visible renderer can interrupt the visit. WebGPU also uses a
+  // secondary WebGL context for asset preparation.
+  if (wantsGpu) return deviceFacts({ auxiliaryContextLost: true })
+  renderer.setAnimationLoop(null)
+  lostGraphics((event as WebGLContextEvent).statusMessage || '')
+})
 const safe = lightGraphics
 // Before anything is sent to the card. ?buffers=own gives each list of numbers its own buffer again, to compare.
 // ?free=later leaves finished lists to the browser, to compare.
@@ -68,17 +74,35 @@ const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
 // On a computer all shaders read the point lamps from one shared buffer (tools/three-patch.ts). ?lamps=each is the old way.
 Object.assign(globalThis, { __lampBuffer: tier !== 'low' && !mobile && new URLSearchParams(location.search).get('lamps') !== 'each' })
 const scene = new T.Scene()
+// Never advance to uploads or a first frame after losing the active renderer.
+// A new visit builds a new scene. The interrupted one keeps its recovery UI.
+let interrupted: Error | undefined
+function requireGraphics() {
+  if (interrupted) throw interrupted
+}
+function lostGraphics(reason: string) {
+  if (interrupted) return
+  const message = wantsGpu ? 'WebGPU device lost.' : 'WebGL context lost.'
+  interrupted = new Error(message)
+  const startup = document.querySelector<HTMLElement>('#startup')!
+  const stage = startup.hidden ? 'walking' : startup.querySelector('span')?.textContent?.slice(0, 160)
+  const detail = reason.trim().slice(0, 200)
+  const info = native?.gpu.info ?? renderer.info
+  deviceFacts({ graphicsLoss: { message, reason: detail, stage, textures: info.memory.textures,
+    geometries: info.memory.geometries, programs: wantsGpu ? undefined : renderer.info.programs?.length } })
+  graphicsLost(message)
+  startup.dataset.rendererError = detail || message
+  startup.append(sendButton())
+  loadStep('the graphics were lost')
+}
+
 // Notes for the "Send debug info" button: what this device is, and how much the scene holds at each step of loading.
 function describeForDebug() {
   const gl = renderer.getContext(), names = gl.getExtension('WEBGL_debug_renderer_info')
-  deviceFacts({ graphics: tier, textureTier, lighterGraphics: safe, card: gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+  deviceFacts({ requestedRenderer: wantsGpu ? 'WebGPU' : 'WebGL', renderer: wantsGpu ? 'initializing' : 'WebGL',
+    requestedTextures: params.get('textures') || 'auto', graphics: tier, textureTier, lighterGraphics: safe, card: gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
     largestPicture: renderer.capabilities.maxTextureSize, build: import.meta.url.split('/').pop() })
   weighWith(building => sceneWeight(scene, ...(building ? [building] : [])))
-  // The screen that says so (engine/quality.ts) is written first, so the button that sends the notes goes under it.
-  canvas.addEventListener('webglcontextlost', () => {
-    loadStep('the graphics were lost')
-    document.querySelector('#startup')!.append(sendButton())
-  })
 }
 describeForDebug()
 // Retry only the file that failed. Keep the rest of the scene cached.
@@ -179,6 +203,7 @@ export async function start() {
   const bar = document.querySelector<HTMLProgressElement>('#startup progress')!
   const label = document.querySelector<HTMLElement>('#startup span')!
   function progress(value: number, message: string) {
+    requireGraphics()
     // A stage that only counts up, such as the shaders, is noted once.
     if (value !== bar.value) loadStep(message)
     bar.value = value
@@ -199,7 +224,8 @@ export async function start() {
       throw Error('WebGPU uses Low, prebuilt Mid or High on a desktop, or High with full loading.')
     }
     try {
-      native = await (await import('./native-renderer')).nativeRenderer(canvas, antialias)
+      native = await (await import('./native-renderer')).nativeRenderer(canvas, antialias, lostGraphics)
+      deviceFacts({ renderer: 'WebGPU' })
       native.gpu.setDrawingBufferSize(canvas.clientWidth, canvas.clientHeight, fullRatio)
       native.gpu.shadowMap.enabled = true
     } catch (error) {
@@ -207,6 +233,7 @@ export async function start() {
       throw error
     }
   }
+  requireGraphics()
   const activeRenderer = native?.gpu ?? renderer
   if (native) scene.userData.nativeWebGPU = true
   if (query.has('stats')) Object.assign(window, {
@@ -442,10 +469,12 @@ export async function start() {
       const freed = freeSparePictures(renderer, scene)
       if (query.has('stats')) Object.assign(window, { kowloonFreed: freed })
     }
+    progress(96, 'Building shaders...')
     await warm(scene, (ready, of, what) => {
-      progress(96, 'Building shaders...')
+      requireGraphics()
       stepCount('shaders', ready, of, what && 'shader for ' + what)
     })
+    requireGraphics()
     // ?order=age is Three.js's own order, to compare.
     if (played && query.get('order') !== 'age') drawByShader(renderer, scene)
     // Models of the far road that arrived meanwhile. Their shaders are not waited for: each object shows when it is ready.
@@ -461,12 +490,15 @@ export async function start() {
     stepBegin('card', 'sending what is nearest first')
     await new Promise(resolve => setTimeout(resolve, 16))
     const began = performance.now(), forMs = query.get('card') === 'all' ? Infinity : 12000
+    requireGraphics()
     const pictures = await ahead?.now(forMs / 2, (sent, of) => stepCount('card', sent, of, 'pictures near you'))
     // Then every shader is used once, as the card finishes its half of the work only at the first use.
+    requireGraphics()
     untried = firstDraws(renderer, scene, camera)
     const shaders = untried.left, triedFrom = performance.now()
     await untried.some(forMs, tryOut, (left, what) => stepCount('card', shaders - left, shaders, 'trying out ' + what))
     const tried = { shaders: shaders - untried.left, of: shaders, ms: Math.round(performance.now() - triedFrom) }
+    requireGraphics()
     const sent = await sendToCard(renderer, scene, camera.position, Math.max(3000, forMs - (performance.now() - began)), world => withoutFetching(() => draw(world)),
       (sent, of) => stepCount('card', sent, of))
     if (query.has('stats')) Object.assign(window, { kowloonSent: { ...sent, ahead: pictures, tried } })
@@ -541,6 +573,7 @@ export async function start() {
     await native.gpu.waitForGPU()
     if (timings) Object.assign(window, { kowloonFirstViewMs: performance.now() - began })
   }
+  requireGraphics()
   mark('shaders')
   // A study uses the same scene and lens but never enters the animation loop.
   if (import.meta.env.DEV && query.has('studyCapture')) {
@@ -588,9 +621,11 @@ export async function start() {
     console.error('A frame failed.', error)
     loadStep('a frame failed: ' + message)
   }
+  requireGraphics()
   await new Promise<void>((resolve, reject) => {
     void activeRenderer.setAnimationLoop((ms) => {
       try {
+        requireGraphics()
         frame(ms)
         mark('first frame')
         if (!native && !comparison) measure = stats(renderer, scene)

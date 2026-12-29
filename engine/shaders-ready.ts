@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { checkWebGL } from './webgl-context'
 import { shaderWords } from './shader-words'
 import { allShaders, shadersOf, standIn, type Shader } from './three-internals'
 
@@ -68,12 +69,13 @@ export async function shadersReady(renderer: T.WebGLRenderer, scene: T.Scene, ca
   target: T.WebGLRenderTarget | null = null, told?: (ready: number, of: number, what: string) => void,
   wanted?: (object: T.Object3D) => boolean) {
   // A list for Three to walk. The objects stay where they are in the scene.
+  checkWebGL(renderer)
   const kinds = new T.Group()
   kinds.children = oneOfEach(scene, wanted)
   const before = renderer.getRenderTarget()
   renderer.setRenderTarget(target)
-  renderer.compile(kinds, camera, scene)
-  renderer.setRenderTarget(before)
+  try { renderer.compile(kinds, camera, scene) } finally { renderer.setRenderTarget(before) }
+  checkWebGL(renderer)
   // The card builds them side by side, roughly in the order they were made.
   // Those of objects that arrive meanwhile (engine/arrivals.ts) come after these and are not waited for.
   const shaders = [...allShaders(renderer)]
@@ -83,21 +85,23 @@ export async function shadersReady(renderer: T.WebGLRenderer, scene: T.Scene, ca
   }
   let ready = 0
   for (;;) {
+    checkWebGL(renderer)
     // One that nothing uses any more has been thrown away, and would never be ready.
     while (ready < shaders.length && (!shaders[ready].usedTimes || shaders[ready].isReady())) ready++
     told?.(ready, shaders.length, words.get(shaders[Math.min(ready, shaders.length - 1)]) ?? '')
     if (ready === shaders.length) break
     await new Promise(resolve => setTimeout(resolve, 30))
   }
-  await readSettings(shaders)
+  await readSettings(shaders, 12, renderer)
   return ready
 }
 
 // The page reads a shader's settings from the card at its first use. In play each question waits behind what the card is
 // drawing: at the alley corner 60 of them held one frame on Mid for 1.9 of its 2.5 s (2026-12-27). Now the card is idle.
-export async function readSettings(shaders: Iterable<Shader>, sliceMs = 12) {
+export async function readSettings(shaders: Iterable<Shader>, sliceMs = 12, renderer?: T.WebGLRenderer) {
   let from = performance.now()
   for (const shader of shaders) {
+    if (renderer) checkWebGL(renderer)
     if (!shader.usedTimes) continue
     shader.getUniforms()
     if (performance.now() - from < sliceMs) continue

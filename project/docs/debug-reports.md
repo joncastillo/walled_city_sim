@@ -19,9 +19,14 @@ one stopped and send the notes to the owner.
   Each loading step has the time, and rough sizes of the meshes and
   pictures the scene held just before it.
 - In play, the newest position, frames per second and draw counts.
-- Errors, and the first 30 warnings.
-- The device: browser name, screen size, graphics setting, graphics card
-  name and the build.
+- Errors and warnings. The log keeps the first 10 and most recent 20,
+  skipping immediate repeats.
+- Each visit records the device, build, requested renderer and the backend
+  that started. A WebGPU visit can also use a WebGL context to prepare
+  assets, so the card name alone cannot identify the active renderer.
+- On graphics loss the report includes the stage, the browser's reason
+  when available and renderer resource counts. Picture and geometry
+  estimates describe the scene. They do not measure free VRAM.
 
 It holds no account, location or contact details.
 

@@ -65,7 +65,7 @@ export function startsLow() {
   return requested === 'low' || cap === 'low' || stopped === 'low' || stopped === 'mid'
 }
 
-export function configureTextures(gl: WebGL2RenderingContext) {
+export function configureTextures(gl: WebGL2RenderingContext, onLoss: (event: Event) => void = () => graphicsLost()) {
   const select = document.querySelector<HTMLSelectElement>('#textures')!
   const url = new URL(location.href)
   const safe = url.searchParams.get('safe') === '1'
@@ -128,7 +128,7 @@ export function configureTextures(gl: WebGL2RenderingContext) {
     save('startup-stage')
   }
   window.addEventListener('pagehide',ready)
-  gl.canvas.addEventListener('webglcontextlost', () => graphicsLost())
+  gl.canvas.addEventListener('webglcontextlost', onLoss, { once: true })
   // A first frame can precede an operating system kill during texture upload.
   return () => {
     if (tier === 'low' && smallTouchDevice()) setTimeout(ready, 15000)
@@ -150,6 +150,17 @@ export function graphicsLost(message = 'Graphics interrupted.') {
   // Carry the fallback in the link even when session storage is unavailable.
   // A fresh HTML request also picks up the current build's asset URLs.
   const restart = new URL(location.href)
+  if (desktopHigh && restart.searchParams.get('engine') !== 'webgpu' && navigator.gpu) {
+    const sameQuality = new URL(restart)
+    sameQuality.searchParams.set('engine', 'webgpu')
+    sameQuality.searchParams.set('textures', 'high')
+    sameQuality.searchParams.set('graphics', 'setup')
+    const retryGpu = document.createElement('a')
+    retryGpu.href = sameQuality.href
+    retryGpu.textContent = 'Try Ultra with WebGPU'
+    retryGpu.style.color = '#ffcf93'
+    status.append(retryGpu, document.createElement('br'))
+  }
   if (textureTier === 'low') restart.searchParams.set('safe', '1')
   restart.searchParams.set('textures', retry)
   // Mid requires a prebuilt world on WebGPU. Recovery must work on a partial release too.

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { checkWebGL } from './webgl-context'
 import { drawnLike } from './shaders-ready'
 import { shaderWords } from './shader-words'
 import { shadersOf, standIn, type Shader } from './three-internals'
@@ -55,6 +56,7 @@ export function firstDraws(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.
     async some(forMs: number, run: (work: () => void) => void, told?: (left: number, what: string) => void) {
       const until = performance.now() + forMs
       while (waiting.length && performance.now() < until) {
+        checkWebGL(renderer)
         const group = take(6)
         if (!group.length) return
         run(() => draw(group))
