@@ -4,7 +4,7 @@ import { warningZ, westRecess } from './plan'
 import { tag } from '../../../../../engine/tag'
 import { ratBait, noTrespass, speckle, print } from '../../../../components/signs/notice/posted'
 import * as T from 'three'
-import { box, random, rod } from '../../../../../engine/objects'
+import { box, random, rod, wire } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { laneWindow, type LaneWindow } from '../../../../components/architecture/lane-windows'
 import { selfLight } from '../../../../components/architecture/self-light'
@@ -15,7 +15,7 @@ import { acrylicFace, crackAndTape, leadIn, panelBack, panelFixings } from './sh
 import { laneDetails } from './lane-details'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
 import { wallShrine } from '../../../../components/household/shrine/wall'
-import { doorWriting } from '../../../../components/signs/door-column'
+import { doorRelief, doorWriting } from '../../../../components/signs/door-column'
 import { wellWall, wellWriting } from '../../../../components/signs/well-notice'
 import panelFaceUrl from './art/lo-heung-chai.webp?url'
 import { weather } from '../../../../materials/weathering'
@@ -151,17 +151,43 @@ function calendar(o: T.Group) {
 
 function doorColumn(o: T.Group) {
   const map = canvasMap(320, 960, c => doorWriting(c, 320, 960))
-  // The painted plaster melts into the wall's own at its edges. A little of its own light: the recess is too deep in
-  // shade to read the number otherwise.
+  const bumpMap = canvasMap(320, 960, c => doorRelief(c))
+  bumpMap.colorSpace = T.NoColorSpace
   const face = new T.Mesh(new T.PlaneGeometry(.34, 1.06), new T.MeshStandardMaterial({
-    map, roughness: .92, transparent: true, depthWrite: false, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .03 }))
-  face.position.z = .006
+    map, bumpMap, bumpScale: .002, roughness: .92, transparent: true, depthWrite: false,
+    emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .03,
+  }))
+  // hang already leaves 4 mm to the wall. Keep the limewash behind both the jamb and the clips.
+  face.position.z = -.002
   o.add(face)
-  // The door jamb down the right, to the floor, and the cable that drops past on the left, cleated to the wall.
-  box(o, [.192, -.42, .014], [.045, 2.3, .028], '#232033')
+  box(o, [.193, -.42, .014], [.045, 2.3, .028], '#232033')
   const run = [[-.19, .85], [-.163, .52], [-.158, .3], [-.17, .03], [-.155, -.22], [-.163, -.56], [-.19, -.9], [-.186, -1.55]]
-  run.slice(1).forEach(([x, y], i) => rod(o, [run[i][0], run[i][1], .018], [x, y, .018], .007, '#17161a'))
-  for (const [x, y] of [[-.158, .3], [-.155, -.22], [-.19, -.9]]) box(o, [x, y, .022], [.034, .018, .022], '#77766c')
+  wire(o, run.map(([x, y]) => [x, y, .012]), .007, '#17161a')
+
+  // Bent strip with a 9 mm inside radius around the 7 mm cable.
+  const clip = new T.Shape()
+  clip.moveTo(-.018, .002)
+  clip.lineTo(-.011, .002)
+  clip.lineTo(-.011, .012)
+  clip.absarc(0, .012, .011, Math.PI, 0, true)
+  clip.lineTo(.011, .002)
+  clip.lineTo(.018, .002)
+  clip.lineTo(.018, 0)
+  clip.lineTo(.009, 0)
+  clip.absarc(0, .012, .009, 0, Math.PI, false)
+  clip.lineTo(-.009, 0)
+  clip.lineTo(-.018, 0)
+  clip.closePath()
+  const strip = new T.ExtrudeGeometry(clip, { depth: .016, bevelEnabled: false, curveSegments: 6 })
+  strip.rotateX(Math.PI / 2)
+  const metal = new T.MeshStandardMaterial({ color: '#77766c', roughness: .68, metalness: .35 })
+  for (const i of [2, 4, 6]) {
+    const [x, y] = run[i]
+    const saddle = new T.Mesh(strip, metal)
+    saddle.position.set(x, y + .008, 0)
+    o.add(saddle)
+    for (const dx of [-.014, .014]) rod(o, [x + dx, y, .0021], [x + dx, y, .004], .0023, metal)
+  }
 }
 
 function casement(o: T.Group) {
