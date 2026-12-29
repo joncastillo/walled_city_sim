@@ -2,11 +2,16 @@
 .home-layout {
   --frame-pad: .75rem;
   --switch-height: 3.35rem;
-  --home-card-bottom-gap: .75rem;
-  padding-block-end: var(--home-card-bottom-gap);
+  --frame-gap: var(--news-card-gap);
+  --below-header: calc(100dvh - var(--site-header-height, 4rem));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-block-size: var(--below-header);
+  padding-block: var(--frame-gap);
 }
 .home-layout > .home-frame {
-  --room: calc(100dvh - var(--site-header-height, 4rem) - var(--home-card-top-gap) - var(--home-card-bottom-gap));
+  --room: calc(var(--below-header) - 2 * var(--frame-gap));
   padding: 0 var(--frame-pad) var(--frame-pad);
   overflow: hidden;
 }
@@ -153,7 +158,7 @@
   .home-frame .city-page { --switch-height: 5.5rem; }
 }
 @media (max-height: 30rem) {
-  .home-layout { --home-card-top-gap: .5rem; --home-card-bottom-gap: .5rem; }
+  .home-layout { --frame-gap: .5rem; }
 }
 .resident-actions .join-paths {
   display: flex;
