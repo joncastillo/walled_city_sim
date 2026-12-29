@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { random, wire } from '../../../../../engine/objects'
+import { random } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { broom, type BroomKind } from '../../../../components/household/broom'
@@ -7,22 +7,13 @@ import { pail } from '../../../../components/household/pail'
 import { kettle } from '../../../../components/props/kettle'
 import { cleaver } from '../../../../components/props/pork/cuts'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
+import { broomDrum, hangingBuckets } from './hardware-tin'
 import { weather } from '../road-grime'
 import { basins, blind, board, floor, kit, lettered, tone, type Kit } from './parts'
 
 // A hardware shop's front; City of Darkness p. 82 records brooms. Name, layout and the rest of the stock are invented.
 
 const lathe = (points: number[][], sides = 28) => new T.LatheGeometry(points.map(([x, y]) => new T.Vector2(x, y)), sides)
-
-function galvanised() {
-  return new T.MeshStandardMaterial({ roughness: .48, metalness: .3, side: T.DoubleSide, map: canvasMap(256, 128, c => {
-    const r = random(64)
-    c.fillStyle = '#b9beb9'; c.fillRect(0, 0, 256, 128)
-    // Zinc spangle.
-    for (let i = 0; i < 420; i++) { c.fillStyle = r() < .5 ? 'rgba(232,238,232,.22)' : 'rgba(70,78,80,.18)'; c.beginPath(); c.moveTo(r() * 256, r() * 128); for (let k = 0; k < 3; k++) c.lineTo(r() * 256 * .08 + (i * 37) % 250, r() * 16 + (i * 53) % 112); c.fill() }
-    weather(c, 256, 128, 64, .18)
-  }) })
-}
 
 const flat = (shape: T.Shape, depth = .006) => new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: .0015, bevelThickness: .0015, bevelSegments: 1 })
 
@@ -151,9 +142,7 @@ export function hardware(k: Kit, w: number) {
   }
 
   // Brooms stood head up in a cut drum, so the straw does not wear on the ground.
-  const tin = galvanised()
-  k.tube(tin, -w / 2 + .37, floor + .27, .46, .23, .2, .54, true)
-  for (const y of [.03, .28, .535]) k.add(new T.TorusGeometry(y > .5 ? .231 : y > .2 ? .217 : .203, .009, 6, 32).rotateX(Math.PI / 2), tin, -w / 2 + .37, floor + y, .46)
+  broomDrum(k, -w / 2 + .37, .46)
   const kinds: BroomKind[] = ['grass', 'grass', 'twig', 'plastic', 'grass', 'twig', 'plastic']
   for (const [i, kind] of kinds.entries()) {
     const a = i * .9, out = i ? .11 : 0, stand = new T.Group(), head = broom(31 + i * 6, kind)
@@ -165,7 +154,7 @@ export function hardware(k: Kit, w: number) {
     k.group.add(stand)
   }
 
-  // Plastic pails nested in stacks, and galvanised buckets hung from the blind's rail.
+  // Plastic pails nested in stacks, and galvanised buckets hung from the blind's stays.
   for (const [x, z, colour, count] of [[-w / 2 + .84, .8, '#b3382a', 5], [-w / 2 + 1.2, .88, '#2f5f9f', 4], [-w / 2 + 1.02, .5, '#3f7a52', 6]] as const) {
     for (let i = 0; i < count; i++) {
       const bucket = pail(colour, .15, .27)
@@ -174,12 +163,7 @@ export function hardware(k: Kit, w: number) {
       k.group.add(bucket)
     }
   }
-  for (let i = 0; i < 3; i++) {
-    const x = -w / 2 + .72 + i * .29, y = 1.8 - (i % 2) * .07, z = 1.22, size = .11 - i * .008
-    k.add(lathe([[0, 0], [size * .76, 0], [size, .18], [size * 1.06, .186], [size * .97, .184], [size * .73, .008], [0, .008]]), tin, x, y, z)
-    k.add(new T.TorusGeometry(size, .0035, 5, 20, Math.PI), tin, x, y + .175, z)
-    wire(k.group, [[x, y + .175 + size, z], [x, 2.06, z]], .0025, tone('#6a6a62', .5))
-  }
+  hangingBuckets(k, w)
 
   // Hemp rope in coils: two twisted strands show in the lay.
   const hemp = new T.MeshStandardMaterial({ roughness: 1, map: canvasMap(256, 32, c => {
