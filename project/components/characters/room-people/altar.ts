@@ -320,21 +320,45 @@ function worshipper(who: PersonName, top: string, clip: Clip, late: number) {
 // The bowl rests on the flat of the left palm; the right fist holds the striker, whose padded head meets the rim.
 const RIM = .065, HANDLE = .15
 
-// Points of the skin in the hollow of a palm, in the hand bone's own space, taken once with the hand open. The bowl
-// rests on these; the fingers and thumb are then brought up round it.
-function skinOf(model: T.Object3D, hand: T.Object3D, middle: T.Vector3) {
-  const found: T.Vector3[] = [], v = new T.Vector3()
-  model.traverse(o => {
-    if (!(o instanceof T.SkinnedMesh)) return
-    o.skeleton.update()
-    const at = o.geometry.getAttribute('position')
-    let n = 0
-    for (let i = 0; i < at.count; i++) {
-      o.applyBoneTransform(i, v.fromBufferAttribute(at, i)).applyMatrix4(o.matrixWorld)
-      if (v.distanceTo(middle) < .055 && n++ % 3 === 0) found.push(hand.worldToLocal(v.clone()))
+// Keep only triangles near the open hand. Check their interiors too: a curved bowl can
+// cut through a fingertip even when all three corners of the triangle clear the brass.
+function bowlSupport(model: T.Object3D, hand: T.Object3D, middle: T.Vector3) {
+  const patches: { mesh: T.SkinnedMesh, vertices: Map<number, T.Vector3>, faces: T.Triangle[] }[] = []
+  const inverse = hand.matrixWorld.clone().invert()
+  model.traverse(mesh => {
+    if (!(mesh instanceof T.SkinnedMesh)) return
+    const positions = mesh.geometry.getAttribute('position'), index = mesh.geometry.index
+    const vertices = new Map<number, T.Vector3>(), faces: T.Triangle[] = []
+    const local = inverse.clone().multiply(mesh.matrixWorld)
+    const point = new T.Vector3()
+    for (let i = 0; i < positions.count; i++) {
+      mesh.applyBoneTransform(i, point.fromBufferAttribute(positions, i)).applyMatrix4(local)
+      if (point.distanceToSquared(middle) < .16 ** 2) vertices.set(i, point.clone())
     }
+    if (!vertices.size) return
+    const at = (i: number) => vertices.get(index ? index.getX(i) : i)
+    for (let i = 0; i < (index?.count ?? positions.count); i += 3) {
+      const a = at(i), b = at(i + 1), c = at(i + 2)
+      if (a && b && c) faces.push(new T.Triangle(a, b, c))
+    }
+    patches.push({ mesh, vertices, faces })
   })
-  return found
+  const nearest = new T.Vector3(), local = new T.Matrix4()
+  return (seat: T.Vector3, curled = false) => {
+    if (curled) hand.updateWorldMatrix(true, true)
+    for (const { mesh, vertices, faces } of patches) {
+      if (curled) {
+        const positions = mesh.geometry.getAttribute('position')
+        local.multiplyMatrices(inverse, mesh.matrixWorld)
+        for (const [i, v] of vertices) mesh.applyBoneTransform(i, v.fromBufferAttribute(positions, i)).applyMatrix4(local)
+      }
+      for (const face of faces) {
+        face.closestPointToPoint(seat, nearest)
+        if (nearest.distanceToSquared(seat) < (RIM + .0005) ** 2) return false
+      }
+    }
+    return true
+  }
 }
 
 function attendant() {
@@ -357,7 +381,7 @@ function attendant() {
   const under = new T.Vector3(), centre = new T.Vector3(), rim = new T.Vector3(), way = new T.Vector3(), grasp = new T.Vector3()
   const along = new T.Vector3(), ahead = new T.Vector3(-.3, -.3, -.9), carry = new T.Vector3()
   const turned = new T.Quaternion(), standing = new T.Quaternion()
-  const fingers = new T.Vector3(), palmUp = new T.Vector3(), skin = new T.Vector3()
+  const fingers = new T.Vector3(), palmUp = new T.Vector3()
   const strikes = (beat: string) => beat === 'pray' || beat === 'up' || beat === 'up2' || beat === 'offer'
   // The left arm brings its palm to the clip's point, level, fingers in across the body.
   function holdBowl() {
@@ -372,27 +396,37 @@ function attendant() {
   // Fit the left hand to the bowl once, with the arm as it is in the prayer.
   motion.apply(3)
   holdBowl()
-  self.shape('L', HAND_SHAPES.flat)
+  const open: HandShape = { ...HAND_SHAPES.flat, spread: .2, thumb: [.1, .3, 0, 0] }
+  self.shape('L', open)
   g.updateMatrixWorld(true)
-  bones.handL.localToWorld(under.copy(palmOf('L')).multiplyScalar(.014).setY(-.062))
-  const palm = skinOf(model, bones.handL, under)
-  g.worldToLocal(under)
-  // The round of the bowl settles on whatever of the hollow is highest beneath it.
-  let height = under.y + RIM + .006
-  for (const point of palm) {
-    g.worldToLocal(bones.handL.localToWorld(skin.copy(point)))
-    const out = (skin.x - under.x) ** 2 + (skin.z - under.z) ** 2
-    if (out < RIM * RIM * .9) height = Math.max(height, skin.y + Math.sqrt(RIM * RIM - out))
+  const normal = palmOf('L'), seat = new T.Vector3(0, -.062, 0)
+  const clear = bowlSupport(model, bones.handL, seat)
+  // Settle onto the palm first. Keep that contact and ease the curl back if the
+  // real pads are thicker than the joint radii used by wrap().
+  let low = .008, high = .05
+  for (let i = 0; i < 10; i++) {
+    const height = (low + high) / 2
+    seat.copy(normal).multiplyScalar(RIM + height).setY(-.062)
+    if (clear(seat)) high = height
+    else low = height
   }
-  // Nor may it sink into a finger lying open beneath it.
-  for (const which of FINGERS) for (const joint of self.jointsIn('L', which, HAND_SHAPES.flat).slice(1)) {
-    g.worldToLocal(bones.handL.localToWorld(skin.copy(joint)))
-    const out = (skin.x - under.x) ** 2 + (skin.z - under.z) ** 2, round = RIM + .009
-    if (out < RIM * RIM) height = Math.max(height, skin.y + Math.sqrt(round * round - out))
+  seat.copy(normal).multiplyScalar(RIM + high).setY(-.062)
+  const closed = self.wrap('L', p => p.distanceTo(seat) - RIM - .002, {
+    from: open, most: { ...HAND_SHAPES.wrapThin, thumb: [1.1, .3, .7, .7] }, free: 'bowl',
+  })
+  let cupped = closed
+  self.shape('L', closed)
+  if (!clear(seat, true)) {
+    let loose = 0, tight = 1
+    for (let i = 0; i < 8; i++) {
+      const amount = (loose + tight) / 2
+      self.shape('L', mixShapes(open, closed, amount))
+      if (clear(seat, true)) loose = amount
+      else tight = amount
+    }
+    cupped = mixShapes(open, closed, loose)
+    self.shape('L', cupped)
   }
-  const seat = bones.handL.worldToLocal(g.localToWorld(new T.Vector3(under.x, height, under.z)))
-  // Every finger comes up until it lies on the round of the bowl, and the thumb up its side.
-  const cupped = self.wrap('L', p => p.distanceTo(seat) - RIM - .002, { from: { ...HAND_SHAPES.flat, spread: .2, thumb: [.1, .3, 0, 0] }, most: { ...HAND_SHAPES.wrapThin, thumb: [1.1, .3, .7, .7] }, free: 'bowl' })
   const beats = (attending as Clip).beats
   // The fist round the striker's handle, fitted with the arm where it strikes from, the wrist turned as far as it
   // will go. The thumb laps over the fingers.
