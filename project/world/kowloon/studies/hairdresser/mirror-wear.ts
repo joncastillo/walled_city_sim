@@ -34,9 +34,9 @@ export function mirrorWear(width: number, height: number) {
     // Brown foxing freckles, thinning up the glass.
     for (let i = 0; i < 420; i++) blot(r() * w, h - h * r() ** 3, .7 + r() ** 3 * 3.5, '#5a4a2c', .25 + r() * .45)
     // Dried splashes low down: pale rings of lime.
-    c.lineWidth = .8
-    for (let i = 0; i < 260; i++) {
-      c.strokeStyle = `rgba(222,226,214,${.08 + r() * .18})`
+    c.lineWidth = .55
+    for (let i = 0; i < 190; i++) {
+      c.strokeStyle = `rgba(222,226,214,${.025 + r() * .065})`
       c.beginPath()
       c.arc(r() * w, h - 8 - 130 * r() ** 2, .8 + r() ** 2 * 3, 0, Math.PI * 2)
       c.stroke()
