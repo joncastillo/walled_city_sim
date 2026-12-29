@@ -479,8 +479,10 @@ export function farSide(parent: T.Object3D, range?: { from: number, to: number, 
   // The podium pictures start at the block's west end, so their piers fall on the bay lines.
   const fromWest = (map: T.Texture) => { map.offset.x = ((-west / (bay * 4)) % 1 + 1) % 1; return map }
   root.add(new T.Mesh(core, concrete('#8d8776')))
-  root.add(new T.Mesh(merge(flatsFace), lit(fromWest(concreteGrain(low ? flatsTile(522) : podiumWallTile(), 4)))))
-  root.add(new T.Mesh(merge(towerFace), lit(low ? towerTile(523) : slabWallTile())))
+  const podium = new T.Mesh(merge(flatsFace), lit(fromWest(concreteGrain(low ? flatsTile(522) : podiumWallTile(), 4))))
+  const tower = new T.Mesh(merge(towerFace), lit(low ? towerTile(523) : slabWallTile()))
+  podium.receiveShadow = tower.receiveShadow = !low
+  root.add(podium, tower)
   root.add(new T.Mesh(merge(cores), lit(coreTile(524, low))))
   root.add(new T.Mesh(merge(awnings), new T.MeshLambertMaterial({ map: awningCloth(), side: T.DoubleSide })))
   // The boards copied from photographs. Each picture is 4 m by 3.2 m, of which the board is the top.

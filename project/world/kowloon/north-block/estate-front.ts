@@ -114,10 +114,11 @@ export function podiumFront(west: number, east: number, step: number, front: num
       }
       // Poles pushed out from brackets under the sill, with the washing along the rail across them.
       if (r() < .62) {
-        const y = sill - .17 - r() * .08
-        for (const u of [.94, 3]) flats.paint('#4a4c46', x + u - .015, x + u + .015, y - .015, y + .015, front, front + .72)
-        flats.rod(new T.Vector3(x + .8, y + .022, front + .672), new T.Vector3(x + 3.14, y + .022, front + .672), .013, '#a88c52')
-        flats.hang(x + .98, x + 2.96, y + .01, front + .672, .7)
+        const y = base + .985, reach = .71 + r() * .02
+        for (const u of [.94, 3]) flats.paint('#4a4c46', x + u - .015, x + u + .015, y - .015, y + .015, front + .031, front + reach)
+        const pole = y + .015 + .013 + .001
+        flats.rod(new T.Vector3(x + .8, pole, front + .672), new T.Vector3(x + 3.14, pole, front + .672), .013, '#a88c52')
+        flats.hang(x + .98, x + 2.96, pole, front + .672, .7)
       }
     }
   }
