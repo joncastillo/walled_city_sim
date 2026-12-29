@@ -59,18 +59,18 @@ type At = (u: number, v: number) => XYZ
 // 1 is clean cloth in the open; less is darker.
 type Shade = (u: number, v: number) => number
 // A surface of cloth: at(u, v) over a unit square, w and h its size in metres for the weave and the print.
-type Surface = { at: At, w: number, h: number, shade: Shade }
+type Surface = { at: At, distance?: (v: number) => number, w: number, h: number, shade: Shade }
 
 const tint = (k: number): XYZ => [k, k * (.985 + .015 * k), k * (.94 + .06 * k)]
 const clamp = (v: number) => T.MathUtils.clamp(v, 0, 1)
 
-function sheet({ at, w, h, shade }: Surface, cols: number, rows: number) {
+function sheet({ at, w, h, shade, distance }: Surface, cols: number, rows: number) {
   const position: number[] = [], uv: number[] = [], color: number[] = [], index: number[] = []
   for (let j = 0; j <= rows; j++) {
     for (let i = 0; i <= cols; i++) {
       const u = i / cols, v = j / rows
       position.push(...at(u, v))
-      uv.push(u * w / .6, 1 - v * h / .6)
+      uv.push(u * w / .6, 1 - (distance ? distance(v) : v * h) / .6)
       color.push(...tint(shade(u, v)))
       if (i && j) {
         const a = j * (cols + 1) + i
@@ -161,55 +161,85 @@ export function draped(g: T.Group, dye: Dye, x: number, wide: number, path: [num
 // A short-sleeved shirt with the pole run in at one cuff and out at the other. y and z are the pole's.
 export function threadedShirt(g: T.Group, dye: Dye, x: number, y: number, z: number, wide: number, long: number, seed: number) {
   const shirt = new T.Group(), parts: T.BufferGeometry[] = []
-  // A point on the front (side 1) or back (side -1) of the body.
+  // Reserve the last four rows for the turned edge. The seam and lip are
+  // part of the cloth, so they move with it and the print runs across both.
+  const rows = 32, arm = 4 / rows, cols = 28
+  const edge = (v: number, count: number) => Math.max(0, 4 - (1 - v) * count)
+  const roll = (row: number) => .0016 * Math.sin(row * Math.PI / 2) ** 2
+  const drop = (v: number) => {
+    const row = edge(v, rows)
+    return row ? long - .005 * (4 - row) : (long - .02) * v * rows / (rows - 4)
+  }
   const body = (side: number, u: number, v: number): XYZ => {
     const across = u - .5, neck = Math.max(0, 1 - Math.abs(across) / .17)
-    const flare = 1 - .1 * Math.sin(v * Math.PI) + .04 * v
+    const t = drop(v) / long, flare = 1 - .1 * Math.sin(t * Math.PI) + .04 * t
+    const loose = T.MathUtils.smoothstep(t, .86, 1)
+    const ripple = Math.sin(37 * u + seed + side) + .5 * Math.sin(65 * u - seed)
+    const tail = loose * (.004 * ripple + .019 * (2 * across) ** 4)
+    const depth = .027 + .012 * Math.sin(t * Math.PI) * Math.sin(u * Math.PI)
     return [x + across * wide * flare,
-      y + .024 - Math.abs(across) * .06 - neck * side * .016 - v * long + Math.sin(u * 9 + seed) * .012 * v,
-      z + side * (.024 + .012 * Math.sin(v * Math.PI) * Math.sin(u * Math.PI)) + fold(u, v, seed + side, .016)
-        + Math.min(1, v * 5) * crease(u, v, seed + side)]
+      y + .024 - Math.abs(across) * .06 - neck * side * .016 - t * long + Math.sin(u * 9 + seed) * .012 * t + tail,
+      z + side * (depth + roll(edge(v, rows)) + loose * .003 * ripple) + fold(u, t, seed + side, .016)
+        + Math.min(1, t * 5) * crease(u, t, seed + side)]
   }
   for (const side of [1, -1]) {
-    const panel: Surface = { w: wide, h: long, at: (u, v) => body(side, u, v),
-      shade: (u, v) => 1 - .18 * clamp(-side * fold(u, v, seed + side, .016) / .016) - .14 * clamp((v - .6) / .4) }
-    parts.push(sheet(panel, Math.ceil(wide * 65), Math.ceil(long * 55)),
-      hem(panel, [0, 1], [1, 1], .0034), hem(panel, [0, 1 - .02 / long], [1, 1 - .02 / long], .0014),
-      hem(panel, [.33, 0], [.67, 0], .0036, 12))
+    const panel: Surface = { w: wide, h: long, distance: drop, at: (u, v) => body(side, u, v),
+      shade: (u, v) => 1 - .18 * clamp(-side * fold(u, drop(v) / long, seed + side, .016) / .016)
+        - .14 * clamp((v - .6) / .4) - .09 * clamp(1 - Math.abs(edge(v, rows) - 2)) }
+    parts.push(sheet(panel, cols, rows), hem(panel, [.33, 0], [.67, 0], .0036, 12))
   }
-  // The shoulders pass over the pole from front to back.
-  const yoke: Surface = { w: wide, h: .06, shade: () => 1, at: (u, t) => {
+  const yoke: Surface = { w: wide, h: .08, shade: () => 1, at: (u, t) => {
     const front = body(1, u, 0), back = body(-1, u, 0), level = T.MathUtils.lerp(front[1], back[1], t)
-    return [front[0], level + Math.sin(t * Math.PI) * Math.max(.004, y + .023 - level), z + Math.cos(t * Math.PI) * .024]
+    return [front[0], level + Math.sin(t * Math.PI) * Math.max(.004, y + .024 - level), z + Math.cos(t * Math.PI) * .027]
   } }
-  parts.push(sheet(yoke, 24, 8), hem(yoke, [0, .5], [.33, .5], .0022, 10), hem(yoke, [.67, .5], [1, .5], .0022, 10))
-  // Side seams close the body below the arms.
+  parts.push(sheet(yoke, cols, 8))
   for (const u of [0, 1]) {
-    const side: Surface = { w: .06, h: long, shade: () => .78, at: (t, v) => {
-      const front = body(1, u, .12 + v * .88), back = body(-1, u, .12 + v * .88)
-      return [T.MathUtils.lerp(front[0], back[0], t) + (u ? -1 : 1) * Math.sin(t * Math.PI) * .012,
+    const s = u ? 1 : -1
+    const side: Surface = { w: .06, h: long, distance: v => drop(arm + v * (1 - arm)),
+      shade: () => .78, at: (t, v) => {
+      const front = body(1, u, arm + v * (1 - arm)), back = body(-1, u, arm + v * (1 - arm))
+      return [front[0] - s * Math.sin(t * Math.PI) * .012,
         T.MathUtils.lerp(front[1], back[1], t), T.MathUtils.lerp(front[2], back[2], t)]
     } }
-    parts.push(sheet(side, 4, 22), hem(side, [.5, 0], [.5, 1], .0018))
-  }
-  // Sleeves: tubes resting on the pole, creased underneath, sagging towards the cuff.
-  const reach = wide * .2 + .05
-  for (const s of [-1, 1]) {
-    const sleeve: Surface = { w: .26, h: reach, shade: (u) => 1 - .22 * clamp(-Math.cos(u * Math.PI * 2)), at: (u, v) => {
-      const a = u * Math.PI * 2, under = Math.max(0, -Math.cos(a))
-      const tall = .05 - .016 * v, round = .032 - .009 * v
-      return [x + s * (wide * .47 + v * reach - under * v * .014),
-        y + .022 - tall + Math.cos(a) * tall * (1 + .12 * Math.sin(v * 13 + a * 2 + seed) * under),
-        z + Math.sin(a) * (round + .002 * Math.abs(Math.sin(v * 17 + a + s)) * v)]
-    } }
-    parts.push(sheet(sleeve, 24, 10), hem(sleeve, [0, 0], [1, 0], .0022, 28), hem(sleeve, [0, 1], [1, 1], .0034, 28),
-      hem(sleeve, [0, .84], [1, .84], .0014, 28))
+    parts.push(sheet(side, 8, rows - 4))
+    // Walk the exact boundary vertices around the armhole, starting at
+    // the front shoulder. Both panels and the sleeve share this cut.
+    const root = (i: number) => {
+      if (i <= 4) return body(1, u, i / rows)
+      if (i <= 12) return side.at((i - 4) / 8, 0)
+      if (i <= 16) return body(-1, u, (16 - i) / rows)
+      return yoke.at(u, (24 - i) / 8)
+    }
+    const reach = wide * .2 + .036, phase = seed + 2 * s
+    const runAt = (v: number) => Math.min((reach - .016) * v * 1.4, reach - .004 * (1 - v) * 14)
+    const sleeve: Surface = { w: .24, h: reach, distance: runAt,
+      shade: (t, v) => .95 - .23 * Math.max(0, Math.sin(2 * Math.PI * t - Math.PI / 6))
+        - .12 * (1 - v) - .1 * clamp(1 - Math.abs(edge(v, 14) - 2)) + .05 * v ** 8,
+      at: (t, v) => {
+        const i = Math.round(t * 24), start = root(i)
+        // A rounded crown on the bamboo and a loose, twisted fold below.
+        const a = i <= 16 ? i * Math.PI / 16 : Math.PI + (i - 16) * Math.PI / 8
+        const under = Math.max(0, Math.sin(a)), row = edge(v, 14)
+        const wave = Math.sin(5 * a + phase) + .45 * Math.sin(9 * a - phase)
+        const run = runAt(v)
+        const f = run / reach, pleat = .004 * Math.sin(3 * a + 9 * f + phase) * under
+        const radius = .028 + roll(row) + pleat
+        const endY = y - Math.sin(a) * (.024 + .044 * under) + under * (.004 * wave - roll(row))
+        const endZ = z + Math.cos(a) * radius + under * (.006 * s + .003 * wave)
+        return [T.MathUtils.lerp(start[0], x + s * (wide / 2 + reach - .014 * under + .003 * wave), f),
+          T.MathUtils.lerp(start[1], endY, f), T.MathUtils.lerp(start[2], endZ, f)]
+      } }
+    parts.push(sheet(sleeve, 24, 14))
   }
   // A point on the shirt front at a place across and a height, lifted clear of it: for what is sewn on.
   const on = (across: number, high: number, lift: number): XYZ => {
-    const v = clamp((body(1, .5 + across / wide, 0)[1] - high) / long)
-    // The same place on the cloth, which is drawn in at the waist.
-    const u = .5 + across / (wide * (1 - .1 * Math.sin(v * Math.PI) + .04 * v))
+    // Follow both the curved waist and the uneven drop beneath the neck.
+    let u = .5 + across / wide, v = 0
+    for (let pass = 0; pass < 3; pass++) {
+      const d = clamp((drop(v) + body(1, u, v)[1] - high) / long) * long
+      v = d <= long - .02 ? d / (long - .02) * (rows - 4) / rows : 1 - (long - d) / (.005 * rows)
+      u = .5 + across / (wide * (1 - .1 * Math.sin(d / long * Math.PI) + .04 * d / long))
+    }
     return [x + across, high, body(1, u, v)[2] + lift]
   }
   const neck = body(1, .5, 0)[1]
@@ -222,7 +252,8 @@ export function threadedShirt(g: T.Group, dye: Dye, x: number, y: number, z: num
     parts.push(sheet(collar, 6, 5), hem(collar, [0, 1], [1, 1], .0018, 8), hem(collar, [1, 0], [1, 1], .0018, 6),
       hem(collar, [0, 0], [0, 1], .0018, 6))
   }
-  const placket: Surface = { w: .03, h: long, shade: () => .97, at: (u, v) => on((u - .5) * .028, neck - v * (long - .025), .0024) }
+  const opening = neck - body(1, .5, 1)[1] - .023
+  const placket: Surface = { w: .03, h: opening, shade: () => .97, at: (u, v) => on((u - .5) * .028, neck - v * opening, .0024) }
   parts.push(sheet(placket, 2, 24), hem(placket, [0, 0], [0, 1], .0012, 32), hem(placket, [1, 0], [1, 1], .0012, 32))
   // A breast pocket, pointed at the foot.
   const pocket: Surface = { w: .07, h: .08, shade: () => .96, at: (u, v) =>

@@ -52,7 +52,9 @@ export function bambooWash() {
     stain.position.set(wall + out, y, z)
     g.add(stain)
   }
-  mark(-.34, 0, .46, .95, '18,18,14', .12, 641, .002)
+  // The trousers hang lower and closer to the wall than the small white cloth.
+  mark(-.29, .12, .29, .85, '18,18,14', .17, 641, .002)
+  mark(-.18, -.115, .25, .57, '18,18,14', .12, 647, .0026)
   mark(-1.12, .02, .42, .62, '24,22,16', .15, 642, .0032)
   for (const [i, [from]] of poles.entries()) mark(from[1] - .15, from[2], .07, .24, '104,54,22', .42, 643 + i, .0044)
   for (const [i, z] of [-.11, .114].entries()) for (const y of [-1.3, -1.65]) mark(y, z, .05, .2, '98,50,20', .36, 645 + i, .0056)
