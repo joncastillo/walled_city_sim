@@ -50,12 +50,29 @@ export function eyes(map: T.Texture | null, sweet = 0, fitted = false) {
         float radius = max(.19 - .021 * fit, min(.34, .65 * fwidth(spot.x)));
         catchlight = (1. - smoothstep(.035,radius,length(spot-glint))) * min(colour * (.2 + .27 * fit), vec3(.54 + .46 * fit));
         catchlight *= smoothstep(-.1,.38,key.z) * (1. - smoothstep(.95,1.4,length(iris)));
+        if (fit > 0.) {
+          // Broad light scatters through the lower iris. The highlight
+          // narrows as the cornea turns away from the light.
+          float band = spot.y - .14 * spot.x * spot.x + .12 * key.y;
+          float lower = smoothstep(.13,.27,band) * (1. - smoothstep(.37,.71,band));
+          float arc = 1. - smoothstep(.45,.9,length(spot));
+          float wet = iris.y + .067 * iris.x * iris.x;
+          float rim = 1. - smoothstep(.012,.086,abs(wet-.675));
+          rim *= 1. - smoothstep(1.1,1.9,abs(iris.x));
+          float lit = smoothstep(-.1,.48,key.z);
+          catchlight += min(colour,vec3(1.)) * vec3(.019,.022,.025) * arc * lower * lit;
+          catchlight += min(colour,vec3(1.)) * .039 * rim * lit;
+        }
       }
       float centre = 1. - smoothstep(1.,2.2,length(iris));
       vec3 pigment = texture2D(map,sampleUv + gaze * centre).rgb;
       float white = smoothstep(1.,1.5,length(iris)) * (1.-smoothstep(1.65,2.35,length(iris)));
       float lum = dot(pigment,vec3(.2126,.7152,.0722));
       pigment = mix(pigment,vec3(lum),white*.7);
+      if (cornealOffset > 0.) {
+        float sclera = smoothstep(.22,.56,lum);
+        pigment *= mix(vec3(.9,.89,.91), vec3(.96,1.,1.06), sclera);
+      }
       diffuseColor.rgb *= pigment * (1. + .45*centre + .32*sweet);
     `,
       ).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += catchlight * sweet;')
@@ -63,9 +80,28 @@ export function eyes(map: T.Texture | null, sweet = 0, fitted = false) {
   return eye
 }
 
+// Use elapsed time so a replay and a slow frame see the same glance.
+// Vary the gap, closing speed and recovery independently for each child.
+function attention(first: number, time: number, gaze?: T.Vector2) {
+  const beat = Math.max(0, Math.round((time - first) / 4.1))
+  const offset = .79 * Math.sin(beat * (first + .37)) + .32 * Math.sin(beat * 1.33)
+  const seconds = time - (first + beat * 4.1 + offset)
+  const duration = (seconds < 0 ? .094 : .145) + .019 * Math.cos(beat * 2 + first)
+  // Hold a point of interest between small darts. Start shifting a
+  // little before the next fixation and leave a slow drift at rest.
+  const phase = time * .84 + first * 1.53 + .26 * Math.sin(time * .93 + first)
+  const step = Math.floor(phase)
+  const focus = T.MathUtils.smoothstep(phase - step, .916, 1)
+  const x = T.MathUtils.lerp(Math.sin(step * 2.27), Math.sin((step + 1) * 2.27), focus)
+  const y = T.MathUtils.lerp(Math.cos(step * 1.62), Math.cos((step + 1) * 1.62), focus)
+  gaze?.set(.00225 * x + .00026 * Math.sin(time * 3.2), .00081 * y + .00018 * Math.cos(time * 2.4))
+  return 1 - T.MathUtils.smoothstep(Math.abs(seconds), .02, duration)
+}
+
 // Move the iris a fraction of its width, hold the glance, then settle.
 // Keep the existing peak time so a closed blink can be captured on cue.
-export function glance(name: PersonName, time: number, gaze?: T.Vector2) {
+export function glance(name: PersonName, time: number, gaze?: T.Vector2, firstBlink?: number) {
+  if (firstBlink !== undefined) return attention(firstBlink, time, gaze)
   const shift = portrait[name].seed * 0.23
   const beat = time * 1.49 + name.length
   const phase = beat + 0.34 * Math.sin(time * 0.91 + shift) * (1 - Math.sin(beat))

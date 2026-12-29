@@ -302,7 +302,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
         const speed = /^(smile|frown|knit|worry|brows|cheeks)$/.test(key) ? 9 : 32
         now[key] = T.MathUtils.damp(now[key], goal[key], speed, dt)
       }
-      now.blink = glance(name, time, gaze)
+      now.blink = glance(name, time, gaze, child?.firstBlink)
       gaze?.add(aim)
       wrinkle?.(now)
       for (const face of faces) for (const key in face.morphTargetDictionary)

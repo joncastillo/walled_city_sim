@@ -14,8 +14,9 @@ type Child = {
   tone: [number, number, number]
   mole?: [number, number]
   freckles?: boolean
-} & ({ portrait: PortraitFit } | {
+} & ({ portrait: PortraitFit, firstBlink: number } | {
   portrait?: undefined
+  firstBlink?: undefined
   lidLift: number
   eye: number
   restWeight: number
@@ -27,25 +28,30 @@ type Child = {
 
 const profiles: Record<string, Child> = {
   'mei': {
+    firstBlink: 3.25,
     portrait: { grain: .196, closure: .876, iris: [.891, .786, .93463] }, height: 1.31, headWidth: 1, waist: 0,
     tone: [1.156, 1.17, 1.378],
   },
   'family-home-reader': {
+    firstBlink: 1.74,
     portrait: { grain: .161, closure: 1.207, iris: [1.028, 1.026, .93344] }, height: 1.15, headWidth: 1.03, waist: .12,
     cut: 'part',
     tone: [1.105, 1.14, 1.13], mole: [.599, .368],
   },
   'clinic-child-patient': {
+    firstBlink: 2.38,
     portrait: { grain: .15, closure: 1.19, iris: [1.033, 1.052, .9335] }, height: 1.15, headWidth: 1.045, waist: -.055,
     cut: 'fringe',
     tone: [1.14, 1.165, 1.2], freckles: true,
   },
   'street-front-b5': {
+    firstBlink: 3.91,
     portrait: { grain: .18, closure: 1.161, iris: [1.02, 1.044, .9336] }, height: 1.15, headWidth: 1.012, waist: 0,
     cut: 'crop',
     tone: [.97, .96, .925],
   },
   'wrapping-girl': {
+    firstBlink: 2.97,
     portrait: { grain: .165, closure: .906, iris: [1.017, .98, .93369] }, height: 1.31, headWidth: 1, waist: 0,
     cut: 'sweep',
     tone: [1.2, 1.193, 1.27],
