@@ -203,3 +203,15 @@ test('a delayed captionless post is exported as unread and kept out of the match
   assert.deepEqual(saved.matches, [])
   assert.deepEqual(saved.unread, ['https://www.instagram.com/p/b/'])
 })
+
+test('a tagged publisher before the post header cannot override the photographer', async t => {
+  const tag = '<a href="/publisher/">publisher</a>'
+  const html = post('a', 'A book about Japan').replace('<article>', '<article>' + tag)
+  const page = await fixture(t, html)
+  assert.equal(await page.evaluate(() => globalThis.kowloonInstagram.current()?.text), 'A book about Japan')
+  await page.evaluate(() => {
+    document.querySelector('article').firstElementChild.outerHTML = '<a href="/gregforaday/">gregforaday</a>'
+    document.querySelector('header').innerHTML = '<a href="/someone_else/">someone_else</a>'
+  })
+  assert.equal(await page.evaluate(() => globalThis.kowloonInstagram.current()), undefined)
+})

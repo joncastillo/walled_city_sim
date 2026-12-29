@@ -70,7 +70,11 @@ globalThis.kowloonInstagram = (() => {
     if (!area) return
     const root = [...area.querySelectorAll('article')].find(visible) || area
     const links = [...root.querySelectorAll('a[href]')].filter(visible)
-    const author = links.find(a => /^\/[a-z0-9_.]+\/$/i.test(urlOf(a)) && a.innerText.trim())
+    // Photo tags can appear before the byline. A tagged printer on a book
+    // cover, for example, is not the person who posted the caption.
+    const byline = root.querySelector('header')
+    const author = links.find(a => (!byline || byline.contains(a)) &&
+      /^\/[a-z0-9_.]+\/$/i.test(urlOf(a)) && a.innerText.trim())
     if (!author) return
     const owner = urlOf(author)
     if (owner !== '/' + author.innerText.trim().toLowerCase() + '/') return
