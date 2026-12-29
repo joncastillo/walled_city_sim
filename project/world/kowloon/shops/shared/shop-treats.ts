@@ -53,7 +53,8 @@ export function shopTreats(g: T.Group) {
     const crate = beerCrate(color, name, full, i === 2 ? 'FFEFFEFFFFF-FFFFFEEFF-FF' : '')
     // Only the bottom crate meets the floor.
     if (i === 0) crate.add(contactShadow(.54, .4, .0021))
-    put(crate, 4.14 + (i % 2) * .012, i * .25, 1.64, Math.PI + (i - 1) * .05)
+    // Keep all four feet on the pads below, including the unchanged top case.
+    put(crate, 4.14 + (i % 2) * .002, i * .25, 1.64, Math.PI + i * .025)
     said(i < 2 ? 'shop-beer-crate' : 'shop-soda-crate')
   }
 }
