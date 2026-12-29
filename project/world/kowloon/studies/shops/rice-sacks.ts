@@ -4,6 +4,7 @@
 // stack heights and folded empties are inferred.
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { T, box, place, random, canvasMap } from './kit'
+import { displayHeight, foldedCloth, upright } from './rice-sack-cloth'
 import { jute } from '../../../../components/props/sack'
 import { reclaimed } from '../../../../materials/reclaimed'
 
@@ -18,6 +19,7 @@ function sacking(seed: number, face: Face) {
   const tall = face === 'side' ? 160 : 320
   const paint = (relief: boolean) => canvasMap(512, tall, c => {
     const r = random(seed % 3 * 71 + 3 + tall)
+    const wear = random(403 + seed % 3)
     c.fillStyle = relief ? '#808080' : ['#d9d5c6', '#d4cebb', '#dcd7c4'][seed % 3]
     c.fillRect(0, 0, 512, tall)
     // The photo shows print but its words cannot be read, so these are the usual wording of a rice sack.
@@ -47,7 +49,7 @@ function sacking(seed: number, face: Face) {
       // Ink rubbed thin where bags have slid over one another.
       for (let i = 0; i < 900; i++) {
         c.fillStyle = '#d9d5c688'
-        c.fillRect(r() * 512, r() * tall, 1 + r() * 7, 1 + r() * 2)
+        c.fillRect(wear() * 512, wear() * tall, 1 + wear() * 7, 1 + wear() * 2)
       }
     }
     // The weave: warp and weft threads crossing.
@@ -59,7 +61,7 @@ function sacking(seed: number, face: Face) {
       c.fillStyle = relief ? '#30303070' : '#fffaf02c'
       c.fillRect(0, y, 512, 2)
     }
-    // Slack creases.
+    // Use the same random sequence for the crease colour and its relief.
     for (let i = 0; i < 26; i++) {
       const x = r() * 512, y = r() * tall, dx = (r() - .5) * 120, dy = (r() - .5) * 50
       for (const [off, tone] of [[0, relief ? '#30303080' : '#5a4a2c22'], [4, relief ? '#d0d0d080' : '#fffcf040']] as const) {
@@ -129,8 +131,8 @@ function form(long: number, thick: number, wide: number, seed: number) {
 }
 
 // A box wrapped on to that skin, with one normal wherever its faces meet so that no edge shows.
-function skin(shape: ReturnType<typeof form>, shade: (y: number, x: number, z: number) => number) {
-  const made = new T.BoxGeometry(2, 2, 2, 32, 10, 22), at = made.attributes.position
+function skin(shape: ReturnType<typeof form>, shade: (y: number, x: number, z: number) => number, rows = 10) {
+  const made = new T.BoxGeometry(2, 2, 2, 32, rows, 22), at = made.attributes.position
   const keys: string[] = [], tint: number[] = []
   for (let i = 0; i < at.count; i++) {
     const u = at.getX(i), v = at.getY(i), w = at.getZ(i)
@@ -199,33 +201,49 @@ function juteSack(g: T.Object3D, x: number, y: number, z: number, yaw: number, s
   return made
 }
 
-// A printed white bag, lying. Stand it by turning it a quarter about x.
-function riceBag(g: T.Object3D, x: number, y: number, z: number, yaw: number, seed: number, long = .37, wide = .235) {
-  const thick = .115, shape = form(long, thick, wide, seed + 5)
+// A printed white bag, lying.
+function riceBag(g: T.Object3D, x: number, y: number, z: number, yaw: number, seed: number) {
+  const thick = .115, shape = form(.37, thick, .235, seed + 5)
   const plain = sacking(seed, 'plain')
   const made = place(g, new T.Group(), x, y, z, yaw)
-  made.add(new T.Mesh(skin(shape, soiling(thick, seed)), [plain, plain, sacking(seed, 'top'), plain, sacking(seed, 'side'), plain]), stitches(shape, true))
-  return made
+  const faces = [plain, plain, sacking(seed, 'top'), plain, sacking(seed, 'side'), plain]
+  made.add(new T.Mesh(skin(shape, soiling(thick, seed)), faces), stitches(shape, true))
 }
 
-// Emptied sacks folded and dropped flat. All the layers share one rumple, so none cuts into the next.
+function displayBag(g: T.Object3D, y: number) {
+  const plain = sacking(1, 'plain'), geometry = skin(upright, soiling(displayHeight, 1), 24)
+  const faces = [plain, plain, plain, plain, sacking(1, 'top'), plain]
+  const made = place(g, new T.Mesh(geometry, faces), 1.362, y, -.766, -.065)
+  // Each stitch follows one triangle edge on the front of the folded lip.
+  const thread = new T.InstancedMesh(new T.CylinderGeometry(.00085, .00085, 1, 5),
+    new T.MeshStandardMaterial({ color: '#922e21', roughness: .92 }), 30)
+  const at = new T.Object3D(), up = new T.Vector3(0, 1, 0)
+  for (let i = 0; i < thread.count; i++) {
+    const u = (i - 15) / 16
+    const a = upright(u, 11 / 12, 1), b = upright(u + 1 / 16, 11 / 12, 1)
+    at.position.lerpVectors(a, b, .5)
+    at.position.z += .0015
+    at.scale.y = a.distanceTo(b) * .81
+    at.quaternion.setFromUnitVectors(up, b.sub(a).normalize())
+    at.updateMatrix()
+    thread.setMatrixAt(i, at.matrix)
+  }
+  made.add(thread)
+}
+
 function empties(g: T.Object3D) {
-  const long = .2, thick = .011, wide = .14
-  const rumple = (x: number, z: number) => .011 * Math.max(0, Math.sin(x * 41 + z * 27)) ** 2 + .004 * Math.max(0, Math.sin(z * 90 - x * 30))
-  const made = place(g, new T.Group(), .64, .0015, -.5, .25)
-  for (const [i, material] of [hessian(1), hessian(2), sacking(1, 'plain')].entries()) {
-    const geometry = skin(form(long, thick, wide, i), () => .62 + i * .15), at = geometry.attributes.position
-    for (let j = 0; j < at.count; j++) at.setY(j, at.getY(j) + i * (thick + .0012) + rumple(at.getX(j), at.getZ(j)))
-    geometry.computeVertexNormals()
-    geometry.clearGroups()
-    made.add(new T.Mesh(geometry, material))
+  const made = place(g, new T.Group(), .64, .0015, -.5, .18)
+  for (const [i, material] of [hessian(1), hessian(2), sacking(1, 'top')].entries()) {
+    const cloth = material.clone()
+    cloth.side = T.DoubleSide
+    made.add(new T.Mesh(foldedCloth(i), cloth))
   }
 }
 
 export function riceSacks(g: T.Group, r: () => number) {
   const wood = reclaimed(1)
   // The pallet: three bearers and their slats.
-  for (const x of [.69, 1.12, 1.55]) box(g, [x, .014, -.8], [.05, .028, .3], wood)
+  for (const x of [.69, 1.12, 1.55]) box(g, [x, .014, -.8], [.05, .026, .3], wood)
   for (let i = 0; i < 4; i++) box(g, [1.12, .037, -.915 + i * .077], [.93, .018, .062], wood)
 
   // Two columns. The left one stops at freezer height so the rice trays behind still show; the right one
@@ -243,29 +261,27 @@ export function riceSacks(g: T.Group, r: () => number) {
   juteSack(g, 1.372, base + course * 2, z - .005, -yaw[1], 4)
   riceBag(g, 1.355, base + course * 3, z + .012, -.04, 2)
   riceBag(g, 1.372, base + course * 3 + top, z - .006, .045, 0)
-  const stood = riceBag(g, 1.362, 0, z - .055, -.03, 1, .39, .265)
-  // Tipped up first, then turned, so the turn stays about the upright.
-  stood.rotation.order = 'YXZ'
-  stood.rotation.x = Math.PI / 2
-  const body = (stood.children[0] as T.Mesh).geometry
-  body.computeBoundingBox()
-  // Its lower edge, which was its near side as it lay, rests on the bag below.
-  stood.position.y = base + course * 3 + top * 2 + body.boundingBox!.max.z
+  displayBag(g, base + course * 3 + top * 2)
 
   empties(g)
 
   // Grain that has leaked from a seam and run off the front of the pallet on to the floor.
-  const spill = new T.InstancedMesh(new T.OctahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#e2dcc4', roughness: .7 }), 320)
+  const grain = new T.SphereGeometry(1, 8, 5)
+  const spill = new T.InstancedMesh(grain, new T.MeshStandardMaterial({ color: '#e2dcc4', roughness: .7 }), 128)
   const spot = new T.Object3D(), q = random(4021)
-  for (let i = 0; i < 320; i++) {
-    const far = q() * q(), a = q() * Math.PI * 2
-    // Kept between the pallet's front edge, at z -.653, and the freezer's flex.
-    spot.position.set(.9 +Math.cos(a) * far * .13, .0018 + q() * .007 * Math.max(0, 1 - far * 2.5), -.615 + Math.sin(a) * far * .03)
-    spot.rotation.set(0, q() * 6.3, 0)
-    spot.scale.set(.0042, .0016, .0017)
+  // Keep a grain length between centres. The spill thins towards the freezer flex.
+  const centres: T.Vector3[] = []
+  for (let attempt = 0; attempt < 600 && centres.length < spill.count; attempt++) {
+    const far = q(), a = q() * Math.PI * 2
+    spot.position.set(.9 + Math.cos(a) * far * .125, .00165, -.615 + Math.sin(a) * far * .029)
+    if (centres.some(p => p.distanceToSquared(spot.position) < .008 ** 2)) continue
+    spot.rotation.set(0, q() * Math.PI, 0)
+    spot.scale.set(.003 + q() * .0009, .0014, .00125)
     spot.updateMatrix()
-    spill.setMatrixAt(i, spot.matrix)
+    spill.setMatrixAt(centres.length, spot.matrix)
+    centres.push(spot.position.clone())
   }
+  spill.count = centres.length
   spill.raycast = () => {}
   g.add(spill)
 }
