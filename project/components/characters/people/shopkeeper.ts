@@ -78,9 +78,16 @@ export function wahSingKeeper() {
   const coins = Array.from({ length: 9 }, () => part(self.model, disc, gold))
   // The takings, counted through once a round.
   const tints = [solid('#b9605a', .85), solid('#8fa58a', .85)]
-  const slip = new T.BoxGeometry(.15, .0025, .078)
-  const notes = Array.from({ length: 10 }, (_, i) => part(self.model, slip, tints[i % 2]))
-  const wad = new T.Vector3(-.1, top + .15, -.37), pile = new T.Vector3(-.085, top + .035, -.465)
+  const half = .075, thickness = .00045, pitch = thickness + .0001
+  const slip = new T.BoxGeometry(2 * half, thickness, .078)
+  // The deal reverses the order. Keep the visible colours continuous across the loop.
+  const notes = Array.from({ length: 10 }, (_, i) => part(self.model, slip, tints[Math.min(i, 9 - i) % 2]))
+  const wad = new T.Vector3(-.205, top + .135, -.215)
+  const pile = new T.Vector3(-.108, top + pitch / 2, -.365)
+  const parked = pile.clone().setX(-.136)
+  const stackHeight = (notes.length - 1) * pitch
+  const bottom = new T.Vector3(), stack = new T.Vector3(), lay = new T.Quaternion()
+  const level = new T.Quaternion(), centre = new T.Vector3(), tilt = new T.Quaternion()
   const page = newsPage()
   self.model.add(cup, fan, pen, page)
   // Where the fold of the newspaper lies on the counter.
@@ -138,8 +145,18 @@ export function wahSingKeeper() {
   const under = v(.98, 0, -.2).normalize()
   const wadIn = v(0, -.1, -.004).addScaledVector(under, .009)
   const flatHand: HandShape = { index: [0, 0, 0], middle: [0, 0, 0], ring: [0, 0, 0], little: [0, 0, 0], thumb: [.3, .4, .1, .1], spread: .02 }
-  const wadShape = self.fingerTo('R', 'thumb', mirrored(wadIn.clone().addScaledVector(under, .029).add(v(0, .024, -.028)), 'L'), flatHand)
+  // Follow the diminishing stack with the thumb. Solve the two limits only once.
+  const thumbOn = (height: number) => {
+    const tip = wadIn.clone().addScaledVector(under, height + .007).add(v(0, .024, -.028))
+    return self.fingerTo('R', 'thumb', mirrored(tip, 'L'), flatHand)
+  }
+  const full = thumbOn(stackHeight), empty = thumbOn(0)
   const taking = pinchOf(self, 'L')
+  const press: HandShape = { ...HAND_SHAPES.point, index: [.26, .34, .17], middle: [1.14, 1.38, .72], spread: .055 }
+  const pad = self.jointsIn('R', 'index', press)[3], stop = mirrored(pad.clone(), 'L')
+  const radius = self.bones.tips1R ? .23 * self.bones.tips1R.position.length() : .008
+  const pressing = handTurn('R', v(-.8, -.52, -.3), v(.5, -.85, 0))
+  const bracing = handTurn('L', v(.8, -.52, -.3), v(-.5, -.85, 0))
   const noteIn = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(v(0, -1, 0), under, v(0, -1, 0).cross(under)))
 
   // How each hand is turned for its work, in his own space.
@@ -149,8 +166,10 @@ export function wahSingKeeper() {
   const turningPage = handTurn('R', v(-.35, -.45, -.82).normalize(), v(-.75, -.65, .1).normalize())
   // The wad's plane uppermost.
   const holdingWad = handTurn('L', v(.72, .12, -.68).normalize(), v(.05, 1, .15).normalize()).multiply(new T.Quaternion().setFromUnitVectors(under, palmOf('L')))
+  const carried = holdingWad.clone().multiply(noteIn)
   const takingWad = handTurn('L', v(.55, -.55, -.63).normalize(), v(.3, -.75, .6).normalize())
   const dealing = handTurn('R', v(-.75, -.45, -.48).normalize(), v(-.35, -.85, .4).normalize())
+  const loose = mixShapes(pinch.shape, open, .32)
   const fanLying = turnRound(self, v(0, 0, -1), v(-1, -.15, 0))
   const fanning = turnRound(self, v(0, 1, .05), v(-.55, 0, .83))
   const cupping = turnRound(self, v(0, 1, 0), v(-.75, 0, .66))
@@ -346,59 +365,84 @@ export function wahSingKeeper() {
       shapeR = mixShapes(shapeR, spread, wide)
     }
 
-    // Notes: a wad on the left fingers, dealt one at a time by a pinch of the right on to a pile, then swept back.
-    const counting = i === at('count'), leaving = i === at('count') + 1
-    const counted = held - lead
-    const done = Math.floor(Math.max(0, counted) / each), swept = ease((counted - each * notes.length - .35) / .6)
-    // In the left hand: taken up as the count begins, and put down again as the hands move to the abacus.
-    const taken = counting ? ease((t - 1.35) / .45) : leaving ? 1 - ease(t / .55) : 0
-    tp.set(pile.x - .01, top + .02, pile.z)
-    if (counting || leaving) {
-      const reach = counting ? ease((t - .85) / .5) : 1 - ease((t - .7) / .5)
-      tp2.copy(tp).lerp(wad, taken)
-      placeHand(self, 'L', tp3.copy(taking.at).lerp(wadIn, taken), tp2, tq.copy(takingWad).slerp(holdingWad, taken), reach, .8)
-      const got = counting ? ease((t - 1.15) / .25) : 1 - ease((t - .55) / .2)
-      shapeL = mixShapes(mixShapes(shapeL, open, ease(reach * 2)), mixShapes(taking.shape, wadShape, taken), got)
-    }
-    const piled = (n: number, out: T.Vector3) => out.set(pile.x + .006 * Math.sin(n * 5), top + .002 + n * .0026, pile.z + .005 * Math.cos(n * 3))
-    // The wad as the left hand has it.
-    const lie = new T.Vector3(), lay = turnOf(self, 'L', new T.Quaternion()).multiply(noteIn)
-    inModel(self, 'L', wadIn, lie)
-    let dealt: T.Object3D | undefined
+    // Take the stack up once. Rotate it as a unit so the layers cannot cross.
+    const counting = i === at('count'), counted = held - lead
+    const finish = counted - each * notes.length
+    const done = counting ? T.MathUtils.clamp(Math.floor(counted / each), 0, notes.length) : 0
+    const lastNote = notes.length - 1
+    const lift = counting ? ease((t - 1.35) / .45) : 0
+    const brace = counting ? ease((finish + .04) / .44) : 0
+    const slide = counting ? ease((finish - .48) / .48) : 0
+    const release = counting ? ease((finish - 1.04) / .36) : 0
+    stack.lerpVectors(pile, parked, slide)
+    bottom.copy(parked)
+    lay.identity()
     if (counting) {
-      const u = (Math.max(0, counted) / each) % 1
-      const go = counted < 0 || counted > each * notes.length ? 0 : ease((u - .3) / .55)
-      const home = counted < 0 || counted > each * notes.length ? 0 : 1 - ease(u / .3)
-      // The right comes over once the left has the wad clear of the counter.
-      const reach = ease((t - 1.25) / .5) * ease((now.travel + now.hold - t) / .4)
-      // The pinch takes the near end of the top note, carries it over and comes back; then squares up the pile.
-      const end = tp2.set(.062, (notes.length - 1 - Math.min(done, notes.length - 1)) * .0026 + .002, 0).applyQuaternion(lay).add(lie)
-      const set = piled(Math.min(done, notes.length - 1), tp3).add(v(.062, .004, 0))
-      const move = done === 0 ? go : go > 0 ? go : counted > 0 && counted < each * notes.length ? home : 0
-      const tidy = ease((counted - each * notes.length) / .35) * ease((now.travel + now.hold - t) / .3)
-      rightAt.copy(end).lerp(set, move)
-      rightAt.y += .04 * Math.sin(Math.PI * move)
-      rightAt.lerp(piled(notes.length, tp3).add(v(.04, .004, 0)), tidy)
-      placeHand(self, 'R', pinch.at, rightAt, dealing, reach, .75)
-      shapeR = mixShapes(shapeR, pinch.shape, reach)
-      if (done < notes.length && counted >= 0 && u > .3) dealt = notes[done]
+      const reach = ease((t - .85) / .5) * (1 - release)
+      const got = ease((t - 1.12) / .23)
+      const grip = tp3.copy(taking.at).lerp(wadIn, lift).lerp(stop, brace)
+      bottom.lerp(wad, lift)
+      lay.slerp(carried, lift)
+      tp.set(-.052, stackHeight + radius, 0).multiplyScalar(1 - lift).applyQuaternion(lay).add(bottom)
+      tp.lerp(tp2.set(parked.x - half - radius, top + radius, parked.z), brace)
+      tp.y += .035 * Math.sin(Math.PI * brace) + .045 * release
+      tq.copy(takingWad).slerp(holdingWad, lift).slerp(bracing, brace)
+      placeHand(self, 'L', grip, tp, tq, reach, .8)
+      const remaining = 1 - T.MathUtils.clamp(counted / each / lastNote, 0, 1)
+      const support = mixShapes(empty, full, remaining)
+      const hold = mixShapes(taking.shape, support, lift)
+      shapeL = mixShapes(shapeL, mixShapes(open, mixShapes(hold, press, ease(brace * 2)), got), reach)
+      // Follow any wrist correction only once the outer corners have cleared the counter.
+      const follow = ease((lift - .65) / .35)
+      bottom.lerp(inModel(self, 'L', wadIn, tp), follow)
+      lay.slerp(turnOf(self, 'L', tq).multiply(noteIn), follow)
+    }
+
+    // The same path drives the pinch and the sheet. Lift away from the thumb before
+    // turning the paper level, then lower it flat onto the previously dealt notes.
+    const deal = (n: number, move: number) => {
+      tilt.copy(lay).slerp(level, ease((move - .12) / .56))
+      centre.set(0, (lastNote - n) * pitch, 0).applyQuaternion(lay).add(bottom)
+      const height = centre.y
+      centre.lerp(stack, ease(move / .67))
+      centre.y = T.MathUtils.lerp(height, stack.y + n * pitch, ease((move - .53) / .47))
+      centre.y += .054 * Math.sin(Math.PI * move)
+    }
+    const phase = Math.max(0, counted / each - done)
+    const move = ease((phase - .32) / .58)
+    if (counting) {
+      const reach = ease((t - 1.38) / .42) * (1 - release)
+      const returning = done > 0 && phase < .32
+      if (done === notes.length) deal(lastNote, 1)
+      else if (returning) {
+        // Return empty to the next sheet, one layer lower on the palm.
+        const back = ease(phase / .32)
+        deal(done, 0)
+        centre.lerp(tp2.copy(stack).setY(stack.y + (done - 1) * pitch), 1 - back)
+        centre.y += .045 * Math.sin(Math.PI * back)
+        tilt.slerp(level, 1 - back)
+      } else deal(done, move)
+      rightAt.set(half - .006, radius, 0).applyQuaternion(tilt).add(centre)
+      // Open the pinch, plant the index pad and push the pile against the waiting left finger.
+      const plant = ease(finish / .4)
+      tp.set(stack.x + .043, stack.y + stackHeight + thickness / 2 + radius, stack.z)
+      rightAt.lerp(tp, plant)
+      rightAt.y += .055 * (1 - lift) + .032 * Math.sin(Math.PI * plant) + .045 * release
+      placeHand(self, 'R', tp3.copy(pinch.at).lerp(pad, plant), rightAt, tq.copy(dealing).slerp(pressing, plant), reach, .75)
+      const close = ease((phase - .12) / .16) * (1 - ease((phase - .81) / .16))
+      const grasp = mixShapes(loose, pinch.shape, done === notes.length ? 0 : close)
+      shapeR = mixShapes(shapeR, mixShapes(grasp, press, ease(plant * 2)), reach)
     }
     notes.forEach((note, n) => {
-      note.position.set(0, (notes.length - 1 - n) * .0026, 0).applyQuaternion(lay).add(lie)
-      note.quaternion.copy(lay)
-      if (note === dealt) {
-        const go = ease(((counted / each) % 1 - .3) / .55)
-        inModel(self, 'R', pinch.at, note.position).add(v(-.062, -.002, 0).applyQuaternion(tq.identity().slerp(lay, 1 - go)))
-        note.quaternion.slerp(tq.setFromAxisAngle(v(0, 1, 0), .12 * Math.sin(n * 2.3)), go)
-      } else if (counting && n < done) {
-        piled(n, note.position).lerp(tp.set(0, (notes.length - 1 - n) * .0026, 0).applyQuaternion(lay).add(lie), swept)
-        note.quaternion.setFromAxisAngle(v(0, 1, 0), .12 * Math.sin(n * 2.3)).slerp(lay, swept)
-      }
-      // Lying on the counter until the left hand has them.
-      const off = counting ? 1 - ease((t - 1.3) / .2) : leaving ? ease((t - .4) / .2) : 1
-      if (off > 0) {
-        note.position.lerp(tp.set(pile.x, top + .002 + n * .0026, pile.z), off)
-        note.quaternion.slerp(tq.identity(), off)
+      if (n < done) {
+        note.position.copy(stack).y += n * pitch
+        note.quaternion.identity()
+      } else if (counting && n === done && move > 0) {
+        note.position.copy(centre)
+        note.quaternion.copy(tilt)
+      } else {
+        note.position.set(0, (lastNote - n) * pitch, 0).applyQuaternion(lay).add(bottom)
+        note.quaternion.copy(lay)
       }
     })
 
@@ -406,7 +450,7 @@ export function wahSingKeeper() {
     pen.position.copy(penAt)
     pen.quaternion.copy(penRest)
     play('L', shapeL, dt)
-    play('R', shapeR, dt)
+    play('R', shapeR, dt, counting ? 36 : 14)
     if (penOn > 0) {
       tp.copy(penAxis).applyQuaternion(turnOf(self, 'R', tq))
       inModel(self, 'R', pinch.at, tp2).addScaledVector(tp, .025)
