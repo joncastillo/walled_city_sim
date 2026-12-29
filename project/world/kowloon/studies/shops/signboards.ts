@@ -3,7 +3,8 @@ import { canvasMap, random, T, box, rod, wire, type Shop } from './kit'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
-import { ngBoxFace, ngJambFace } from './ng-signs'
+import { jambBoard } from './jamb-board'
+import { ngBoxFace } from './ng-signs'
 import { opalLamp, opalLampSize } from '../../../../components/signs/opal-lamp'
 
 // Painted name boards following P47 (road front, 1987), P14 (inner lane dentist).
@@ -371,13 +372,9 @@ export function jambSign(narrow = false) {
   const g = new T.Group()
   const tall = narrow ? 1.45 : 1.72, boardAt = narrow ? [0, .79] as const : [-.29, .98] as const
   const boxWide = narrow ? .4 : .82
-  const wood = ngJambFace(.27, tall)
-  const slab = new T.Mesh(new T.PlaneGeometry(.27, tall), new T.MeshStandardMaterial({ map: wood, bumpMap: wood, bumpScale: 1.5, roughness: .7 }))
-  box(g, [boardAt[0], boardAt[1], .022], [.3, tall + .04, .044], '#8d897d')
-  slab.position.set(boardAt[0], boardAt[1], .0455)
-  g.add(slab)
-  signFixings(slab, { w: .264, h: tall - .01, z: .001, frame: .018, tone: '#4a453a', seed: 79,
-    screws: [[-1, 1], [1, 1], [-1, .34], [1, .34], [-1, -.34], [1, -.34], [-1, -1], [1, -1]] })
+  const board = jambBoard(tall)
+  board.position.set(boardAt[0], boardAt[1], 0)
+  g.add(board)
   const top = new T.Group()
   // The narrow one hangs lower, clear under the tin awning.
   top.position.set(narrow ? 0 : .12, narrow ? 2.175 : 2.43, .1)
