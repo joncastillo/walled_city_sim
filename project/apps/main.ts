@@ -202,10 +202,10 @@ function playState() {
 export async function start() {
   const bar = document.querySelector<HTMLProgressElement>('#startup progress')!
   const label = document.querySelector<HTMLElement>('#startup span')!
-  function progress(value: number, message: string) {
+  function progress(value: number, message: string, sized = true) {
     requireGraphics()
     // A stage that only counts up, such as the shaders, is noted once.
-    if (value !== bar.value) loadStep(message)
+    if (value !== bar.value) loadStep(message, sized)
     bar.value = value
     label.textContent = safe ? 'Lighter graphics - ' + message : message
     if (mobile) {
@@ -263,7 +263,7 @@ export async function start() {
     { id: 'people', name: 'People' },
     ...(bareUpstairs ? [] : [{ id: 'walls', name: 'Painting walls' }]),
     { id: 'street', name: 'Building the street' },
-    ...(safe || mobile ? [] : [{ id: 'shaders', name: 'Building shaders' }]),
+    ...(native || (!safe && !mobile) ? [{ id: 'shaders', name: 'Building shaders' }] : []),
     ...(safe || sendFirst || tryShaders ? [{ id: 'card', name: 'Warming up the graphics' }] : []),
     ...(picturesInView() ? [{ id: 'pictures', name: 'Pictures in view' }] : []),
   ])
@@ -413,7 +413,19 @@ export async function start() {
   // hide, or nothing on it would ever be hidden.
   if (!safe && !mobile && loadMode === 'full') {
     const builtFrom = performance.now(), buildNext = farRoad?.userData.buildNext
-    while (buildNext?.()) await new Promise(resolve => setTimeout(resolve))
+    if (buildNext && native) {
+      progress(85, 'Finishing distant streets...', false)
+      await stepsDrawn()
+    }
+    let sections = 0
+    while (buildNext?.()) {
+      if (native) {
+        requireGraphics()
+        sections++
+        stepCount('street', 0, 0, 'finishing distant streets, section ' + sections)
+      }
+      await new Promise(resolve => setTimeout(resolve))
+    }
     // Its lamp joins the fixed number of lamps first, or every shader would be built again for one more.
     relight?.(camera)
     if (query.has('stats')) Object.assign(window, { kowloonFarRoadMs: Math.round(performance.now() - builtFrom) })
@@ -427,7 +439,10 @@ export async function start() {
     const found = shareShapes(scene)
     if (query.has('stats')) Object.assign(window, { kowloonShapes: { ...found, ms: Math.round(performance.now() - from) } })
   }
-  await prepare(86, 'Working out what is in view...')
+  if (native && !safe) {
+    progress(86, 'Checking which surfaces are visible...', false)
+    await stepsDrawn()
+  } else await prepare(86, 'Working out what is in view...')
   // The finished pieces of a phone are only what is seen from near her, so there is hardly anything to skip. On a Mac the
   // check took 7 to 15 ms a frame and left out nothing (2026-12-26). ?occlusion=on keeps it, to compare.
   if (scene.userData.readyMade && hide !== 'on') useOcclusion(null)
@@ -451,13 +466,24 @@ export async function start() {
   // A computer builds every shader on the loading screen, so no frame of play waits for one.
   // A phone builds only those of the first view, further down, to avoid a spike at the start.
   if (native) {
-    stepBegin('shaders', 'preparing WebGPU shaders')
+    const preload = Boolean(desktopReady && scene.userData.readyMade && gpuLens && cardNow && query.get('arrival') === 'preload')
+    progress(94, preload ? 'Loading nearby streets into GPU memory...' : 'Preparing WebGPU shaders...', false)
+    stepBegin('shaders', preload ? 'sending nearby pictures to the GPU' : 'checking surface materials')
     await stepsDrawn()
     native.gpu.setRenderTarget(gpuLens?.target ?? null)
-    const preload = desktopReady && scene.userData.readyMade && gpuLens && cardNow && query.get('arrival') === 'preload'
-    if (preload) progress(94, 'Loading nearby streets into GPU memory...')
+    let logged = -1
     try {
-      await native.compile(scene, camera, preload ? (done, total) => stepCount('shaders', done, total, 'nearby meshes on the GPU') : undefined)
+      await native.compile(scene, camera, (done, total, pending) => {
+        const detail = preload ? 'nearby meshes on the GPU' : done === total && pending
+          ? 'waiting for WebGPU to finish compiling' : 'surfaces prepared for WebGPU'
+        stepCount('shaders', done, total, detail)
+        const tenth = total ? Math.floor(10 * done / total) : 0
+        if (logged !== tenth) {
+          logged = tenth
+          loadStep('WebGPU ' + done + '/' + total + ' ' + detail, false)
+        }
+      }, preload)
+      stepDone('shaders')
     } finally { native.gpu.setRenderTarget(null) }
   } else if (!safe && !mobile) {
     stepBegin('shaders', 'preparing how each surface is drawn')
