@@ -121,7 +121,7 @@ export function stakeLorry(color = '#3e5a4c') {
   }, 62)
   const add = (geo: T.BufferGeometry, m: T.Material, x: number, y: number, z: number) => { const mesh = new T.Mesh(geo, m); mesh.position.set(x, y, z); g.add(mesh); return mesh }
   for (const s of [-1, 1]) {
-    for (const u of [.08, .9, 1.7, 2.5]) add(new T.BoxGeometry(.07, 1.35, .05), wood, -u, 1.72, s * .86)
+    for (const u of [.08, .9, 1.7, 2.5]) add(new T.BoxGeometry(.07, 1.17, .034), wood, -u, 1.809, s * .851)
     for (const y of [1.5, 1.86, 2.22]) add(new T.BoxGeometry(2.5, .1, .03), wood, -1.29, y, s * .885)
     // The tilt hangs part of the way down each side and is roped to the stakes.
     add(new T.BoxGeometry(2.6, .62, .02), canvas, -1.29, 2.13, s * .91).rotation.x = s * .07
