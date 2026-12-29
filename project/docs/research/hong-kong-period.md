@@ -5,6 +5,29 @@ comparable architecture, objects and finishes. They do not prove the
 presence of a particular shop, sign or fixture in Kwong Ming Street in
 1989. Verify that a later design existed in 1989 before using it.
 
+Use the [photo research queue](../../../agentic_workflows/subtasks/photo-research.md)
+to request missing views. Search for individual features. Prefer 1989.
+
+## Primary source - Walled City, 27 March 1989
+
+[Aerial view](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Kowloon_Walled_City_in_Hong_Kong_on_1989-03-27.jpg)
+by Jidanni, CC BY-SA 3.0. Library asset `b01258cc1b9e5d7b1397cb7c`.
+Check roof density and the stepped perimeter. An aerial cannot establish
+interior layouts or the location of a specific shop.
+
+## Nathan Road, 1987
+
+[Street view](https://commons.wikimedia.org/wiki/File:Nathan_Road_in_Hong_Kong_in_1987.jpg)
+by Jan Kranendonk, CC BY-SA 4.0. Library asset `a77605df03c9067fb3a6abb6`.
+Compare projecting signs, facade fixtures and pedestrian railings.
+
+## North Point, 1989
+
+[Street view](https://commons.wikimedia.org/wiki/File:Northpoint1989.jpg)
+by Benjwong, public domain. Library asset `e6f0ff3191ccd4e260484b94`.
+Compare balcony profiles, shop shutters, railings and public transport.
+The resolution limits fine material comparisons.
+
 ## Nathan Road, September 1991
 
 [Photo and credit](https://commons.wikimedia.org/wiki/File:HK_Nathan_Road_1991.jpg)

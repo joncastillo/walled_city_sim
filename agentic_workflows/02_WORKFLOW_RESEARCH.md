@@ -6,6 +6,7 @@
 
 Identify what a resident touched, carried or repaired. Separate observed details from inferred use and record the source of each.
 
+Check [pending photo requests](subtasks/photo-research.md) on each research pass.
 Where direct photos are scarce, find [secondary references](subtasks/visual-references.md)
 for individual parts. Separate period comparisons from generated guides.
 
