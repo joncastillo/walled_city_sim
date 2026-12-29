@@ -14,7 +14,7 @@ import { foldingGate } from '../../../../components/architecture/folding-gate'
 import { barredFrontage } from '../../../../components/architecture/barred-frontage'
 import { roomGlow } from '../../../../components/architecture/opening-light'
 import { drapedSacking } from '../../../../components/household/draped-sacking'
-import { wornSteps } from '../../../../components/architecture/worn-steps'
+import { threshold } from './stair-threshold'
 import { barredOpening } from '../../../../components/architecture/barred-opening'
 import { meshWindow } from '../../../../components/architecture/mesh-window'
 import { gatePost, stepFlight } from '../../../../components/architecture/gate-post'
@@ -35,7 +35,7 @@ import { rollerShutter } from '../../../../components/architecture/roller-shutte
 import { sheetDoor as ribbedDoor } from '../../../../components/architecture/sheet-door'
 
 // Doors, gates and windows studied from reference cutouts (studies-surfaces.json, surfaces-4 to 14).
-// Each is a shallow relief flush to a wall. Names and positions are invented.
+// Most are shallow reliefs flush to a wall. Names and positions are invented.
 const han = '"DFKai-SB", "KaiTi", "STKaiti", "PMingLiU", "MingLiU_HKSCS", "SimSun", serif'
 
 type Paint = (c: CanvasRenderingContext2D, w: number, h: number, r: () => number) => void
@@ -102,104 +102,6 @@ function barredWindow(o: T.Group) {
   })
   front.position.y += .001
   named(front, { door: 'lane-sign-neighbours-door' })
-}
-
-function threshold(o: T.Group) {
-  // The studied worn steps of P09, sheared into a shallow relief: each tread tips up to show its top and the flight
-  // climbs into the dark, up and to the left, beside a leaning green wall.
-  plate(o, .92, 2.2, 0, 1.1, .002, (c, w, h, r) => {
-    grime('#6d5d4c', 472, 'rgba(14,10,6,.45)', 'rgba(190,165,130,.18)')(c, w, h, r)
-    // The far wall of the well: old render, patched pale in places and cracked.
-    for (let i = 0; i < 40; i++) { const x = w * (.45 + r() * .55), y = r() * h * .85, R = 8 + r() * r() * 70, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(178,162,138,.4)' : 'rgba(40,30,20,.45)'); g.addColorStop(1, 'rgba(120,100,80,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-    c.strokeStyle = 'rgba(24,16,10,.7)'; c.lineWidth = 2
-    for (let i = 0; i < 6; i++) { let x = w * (.55 + r() * .4), y = r() * h * .7; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 8; k++) c.lineTo(x += (r() - .5) * 26, y += 6 + r() * 24); c.stroke() }
-    const dark = c.createRadialGradient(w * .2, h * .08, 10, w * .2, h * .2, h * .5); dark.addColorStop(0, 'rgba(6,4,3,.97)'); dark.addColorStop(1, 'rgba(10,7,5,0)')
-    c.fillStyle = dark; c.fillRect(0, 0, w, h)
-    // No light reaches the head of the well.
-    const head = c.createLinearGradient(0, 0, 0, h * .34); head.addColorStop(0, 'rgba(4,3,2,.96)'); head.addColorStop(1, 'rgba(8,6,4,0)')
-    c.fillStyle = head; c.fillRect(0, 0, w, h * .34)
-  })
-  const steps = new T.Group()
-  wornSteps(steps, { width: .7, steps: 7, rise: .13, going: .22 })
-  const sill = wornSill(.78, .14, .16, 17, stoneFinish('#8a8476', .6))
-  sill.position.set(.04, 0, .15)
-  sill.rotation.y = Math.PI
-  o.add(sill)
-  const flight = new T.Group()
-  flight.add(steps)
-  flight.matrixAutoUpdate = false
-  flight.matrix.set(1, 0, .34, .14, 0, 1, -.62, .1, 0, 0, .075, .128, 0, 0, 0, 1)
-  o.add(flight)
-  // The leaning side wall, pale green, mottled and rubbed bare.
-  plate(o, .5, 2.2, -.33, 1.1, .175, (c, w, h, r) => {
-    c.beginPath(); c.moveTo(0, h * .11); c.lineTo(w * .46, h * .17); c.lineTo(w * .99, h * .88); c.lineTo(w * .6, h); c.lineTo(0, h); c.clip()
-    grime('#7d8268', 481, 'rgba(52,44,26,.55)', 'rgba(224,226,196,.34)')(c, w, h, r)
-    for (let i = 0; i < 900; i++) { c.fillStyle = i % 3 ? 'rgba(40,40,24,.5)' : 'rgba(220,222,196,.5)'; c.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 4) }
-    // Pitted render, with bites out of the outer edge.
-    for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(34,32,18,' + (.3 + r() * .5) + ')'; c.beginPath(); c.ellipse(r() * w, r() * h, 1 + r() * r() * 9, 1 + r() * r() * 7, r() * 3, 0, 7); c.fill() }
-    for (let i = 0; i < 40; i++) { const k = r(); c.fillStyle = '#3b382a'; c.beginPath(); c.arc(w * (.46 + k * .53) - r() * 4, h * (.17 + k * .71), 1 + r() * 7, 0, 7); c.fill() }
-    c.strokeStyle = 'rgba(30,24,16,.8)'; c.lineWidth = 9; c.beginPath(); c.moveTo(w * .46, h * .17); c.lineTo(w * .99, h * .88); c.stroke()
-  })
-  // Broken mortar and grit lie at the foot, and loose stone against the wall.
-  const spoil = random(483)
-  for (let i = 0; i < 40; i++) {
-    const k = spoil(), lump = rubble(.008 + spoil() * spoil() * .045, 1 + i % 12, stoneFinish(['#5c5245', '#6b6055', '#4a4238'][i % 3], .9))
-    lump.position.set(-.34 + spoil() * .8, lump.userData.sink + (i % 3 ? 0 : k * k * .03), .2 + spoil() * .09)
-    lump.rotation.set(spoil() * .5, spoil() * 6, spoil() * .5)
-    o.add(lump)
-  }
-  // Fragments of the old stone nosing still set in the treads, polished pale, fading into the dark.
-  for (let i = 0; i < 5; i++) {
-    const fit = 1.16 - i * .07, y = .13 * (i + 1), z = -.22 * i - .2, edge = random(520 + i)
-    const tone = new T.Color('#96876e').multiplyScalar(Math.max(.3, 1 - i * .15))
-    const stone = stoneFinish('#' + tone.getHexString(), .5)
-    for (let x = -.31; x < .27;) {
-      const long = .12 + edge() * .2, wide = Math.min(long, .31 - x) - .012
-      const nose = wornSill(wide * fit, .026, .07, i * 11 + Math.round(x * 40), stone)
-      nose.rotation.y = Math.PI
-      nose.position.set((x + wide / 2) * fit - .011 * i * i, y - .02 - edge() * .004, z + .04)
-      steps.add(nose)
-      x += long
-    }
-  }
-  // The doorway is broken out of the render: a sagging concrete head and a jamb of uneven blocks, both standing
-  // proud of the well, so the flight is seen through an opening.
-  const rough = [stoneFinish('#6e685c', .9), stoneFinish('#57524a', .9), stoneFinish('#7c7768', .85)]
-  const lintel = wornSill(1.1, .15, .19, 61, rough[0])
-  lintel.position.set(0, 2.24, .08); lintel.rotation.z = -.018; o.add(lintel)
-  const block = random(487)
-  for (let y = 0, i = 0; y < 2.16; i++) {
-    const tall = Math.min(2.17 - y, .2 + block() * .3)
-    const jamb = wornSill(tall - .006, .09 + block() * .035, .13 + block() * .05, 63 + i, rough[i % 3])
-    jamb.rotation.z = Math.PI / 2 + (block() - .5) * .025
-    jamb.position.set(.475 + (block() - .5) * .018, y + tall / 2, .06)
-    o.add(jamb)
-    y += tall
-  }
-  // Chips of render still cling round the head.
-  for (let i = 0; i < 44; i++) {
-    const lump = rubble(.008 + block() * block() * .032, 1 + i % 12, rough[i % 3])
-    lump.position.set(-.5 + block() * 1.02, 2.3 + block() * block() * .09, .03 + block() * .08)
-    lump.rotation.set(block() * 3, block() * 3, block() * 3)
-    o.add(lump)
-  }
-  // An iron pipe handrail on three cranked brackets follows the flight into the well.
-  const rail = new T.MeshStandardMaterial({ color: '#8a7a66', metalness: .6, roughness: .32 })
-  const foot: [number, number, number] = [.37, .8, .19], head: [number, number, number] = [.02, 1.62, .19]
-  rod(o, foot, head, .017, rail, 12)
-  for (const k of [.06, .5, .94]) {
-    const at = foot.map((v, j) => v + (head[j] - v) * k) as [number, number, number]
-    const wallAt: [number, number, number] = [at[0] + .045, at[1] - .045, .03]
-    rod(o, [at[0], at[1] - .012, at[2]], [wallAt[0], wallAt[1], at[2]], .007, rail, 8)
-    rod(o, [wallAt[0], wallAt[1], at[2]], wallAt, .007, rail, 8)
-    rod(o, wallAt, [wallAt[0], wallAt[1], .045], .025, rail, 12)
-  }
-  rod(o, [-.46, 1.8, .2], [.16, 2.02, .12], .03, '#a9a28c')
-  rod(o, [-.46, 1.87, .19], [.1, 2.05, .12], .011, '#77705e')
-  for (let i = 0; i < 26; i++) box(o, [-.12 + spoil() * .09, 1.92 + spoil() * .09 - (i % 4) * .02, .17 + spoil() * .04], [.012 + spoil() * .03, .006 + spoil() * .014, .006], ['#8c8170', '#6a2e20', '#3a332a'][i % 3]).rotation.z = spoil() * 3
-  for (const [x, len] of [[-.1, .2], [-.04, .13]]) wire(o, [[x, 1.93, .19], [x + .02, 1.93 - len * .5, .2], [x - .01, 1.93 - len, .19]], .003, '#5a5244')
-  wire(o, [[-.3, 2.12, .1], [-.2, 1.9, .2], [-.27, 1.82, .2], [-.18, 1.73, .18]], .004, '#2a1c14')
-  wire(o, [[-.46, 1.86, .2], [-.14, 1.94, .17], [.2, 2.08, .1]], .006, '#4a4034')
 }
 
 // The barred opening across from the folding gate (moma96, left edge), with the grime where it meets the paving.
@@ -954,6 +856,11 @@ export function laneSurfaces(g: T.Group) {
     // The approach leaves its plain door out behind each relief, so this sits on the wall itself.
     o.position.set(s.wall.x + out * .004, 0, s.z)
     o.rotation.y = out * Math.PI / 2 + s.wall.yaw
+    if (name === 'threshold') {
+      // Match the approach shear exactly at both jambs. Local -Z runs into the building.
+      o.matrixAutoUpdate = false
+      o.matrix.set(Math.tan(lean), 0, -1, s.wall.x, 0, 1, 0, 0, 1, 0, 0, s.z, 0, 0, 0, 1)
+    }
     g.add(tag(o, surfaceIds[name as keyof typeof surfaceSpots]))
   }
 }
