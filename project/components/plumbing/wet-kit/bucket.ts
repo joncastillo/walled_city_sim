@@ -2,7 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { asWater } from '../../../materials/water'
+import { dipper, pailWater } from './dipper'
 
 // The colours moulded pails come in. 'wall' and 'rim' are what the water mirrors of each.
 const red = { body: '#b8402c', inner: '#b0432f', trim: '#a8382a', wall: '#a8382a', rim: '#c4503c' }
@@ -121,14 +121,6 @@ function wetFloor() {
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
 }
 
-// The clear water the modelled pails carry, so it mirrors the lamp and the rim from any side. The one disc is
-// copied into every pail of its colour.
-function stillWater(tone: Plastic) {
-  const disc = new T.Mesh(new T.CircleGeometry(.1452, 40).rotateX(-Math.PI / 2))
-  asWater(disc, { depth: .2, freeboard: .08, wall: tone.wall, rim: tone.rim })
-  return disc
-}
-
 // Drops left standing on the top of the rim, all one shape. None where the scoop's handle lies.
 function rimDrops() {
   const r = random(33)
@@ -141,7 +133,6 @@ function rimDrops() {
 const fittings = () => ({
   wet: wetFloor(), drops: rimDrops(),
   drop: new T.MeshStandardMaterial({ color: '#d8c8c0', roughness: .03, transparent: true, opacity: .4, depthWrite: false }),
-  scoop: new T.MeshStandardMaterial({ color: '#3c6c9c', roughness: .3, side: T.DoubleSide, userData: { fresh: true } }),
   steel: new T.MeshStandardMaterial({ color: '#77736a', roughness: .46, metalness: .75 }),
   grip: new T.MeshStandardMaterial({ color: '#cfc5aa', roughness: .5 }),
 })
@@ -150,7 +141,7 @@ let made: ReturnType<typeof fittings> | undefined
 const finishes = (tone: Plastic) => ({
   outer: skin(tone, false), inner: skin(tone, true),
   trim: new T.MeshStandardMaterial({ color: tone.trim, roughness: .32, name: 'pail-plastic', userData: { fresh: true } }),
-  water: stillWater(tone),
+  water: pailWater(tone.wall, tone.rim, 0),
 })
 const coloured = new Map<Plastic, ReturnType<typeof finishes>>()
 
@@ -165,11 +156,11 @@ function turned(g: T.Object3D, profile: [number, number][], material: T.Material
 }
 
 // A plastic bucket of stored water with a long handled scoop resting in it. [x, y, z] is its foot. It reaches
-// 0.182 m out towards -x, 0.195 m towards +x (the scoop's handle) and 0.172 m towards -z.
+// 0.182 m out towards -x, 0.19 m towards +x (the scoop's handle) and 0.172 m towards -z.
 // immersion sinks the scoop further, in metres.
 export function bucketAndScoop(g: T.Object3D, x: number, y: number, z: number, immersion = 0) {
   made ??= fittings()
-  const { scoop, steel, grip, drop, drops } = made
+  const { steel, grip, drop, drops } = made
   // Which colour is picked by where it stands, so it is the same pail every time and neighbours differ.
   const tone = [red, faded, red, green][Math.abs(Math.round(x * 7.3 + y * 3.1 + z * 5.7)) % 4]
   let finish = coloured.get(tone)
@@ -179,66 +170,49 @@ export function bucketAndScoop(g: T.Object3D, x: number, y: number, z: number, i
   // catches them.
   turned(g, [[0, .008], [.112, .008], [.118, 0], [.126, .001], [.1285, .006], [.128, .02], [.133, .05], [.136, .054], [.135, .06],
     [.1374, .083], [.141, .086], [.1415, .091], [.1387, .095], [.1495, .197], [.153, .2], [.1535, .205], [.1508, .209],
-    [.156, .258], [.162, .263], [.161, .27], [.158, .274], [.1594, .283]], outer, x, y, z)
-  turned(g, [[0, .016], [.11, .016], [.12, .026], [.155, .298]], inner, x, y, z)
-  // The rim is turned over into a skirt with a sharp lower edge. A point given twice keeps a crease.
-  turned(g, [[.1594, .283], [.1594, .283], [.1695, .282], [.171, .2845], [.171, .2845], [.1695, .2875], [.1684, .299], [.166, .3038],
+    [.156, .258], [.162, .263], [.161, .27], [.158, .274], [.1594, .283],
+    // Continue over the rim without a separate seam. Repeated points keep the skirt creases sharp.
+    [.1594, .283], [.1695, .282], [.171, .2845], [.171, .2845], [.1695, .2875], [.1684, .299], [.166, .3038],
     [.1622, .3062], [.158, .3055], [.1555, .3022], [.155, .298]], outer, x, y, z)
+  turned(g, [[0, .016], [.11, .016], [.12, .026], [.155, .298]], inner, x, y, z)
   const wetRim = new T.Mesh(drops, drop)
   wetRim.position.set(x, y, z)
   g.add(wetRim)
-  const surface = water.clone()
-  surface.position.set(x, y + .222, z)
-  g.add(surface)
-  // A moulded ear with a hole each side, under the rim.
+  // The scoop must stay afloat with its lip clear of the surface.
+  const sink = T.MathUtils.clamp(immersion, -.02, .028)
+  const contents = new T.Group()
+  contents.position.set(x, y, z)
+  contents.add(sink ? pailWater(tone.wall, tone.rim, sink) : water.clone(), dipper(sink))
+  g.add(contents)
+  // A straight sleeve with rolled stops. The two wire ends meet it squarely.
+  const sleeve: [number, number][] = [
+    [.0036, -.046], [.009, -.046], [.011, -.045], [.011, -.042], [.009, -.04],
+    [.009, -.037], [.0097, -.036], [.0097, -.034], [.009, -.033], [.00965, 0],
+  ]
+  const other = sleeve.slice(0, -1).reverse().map(([r, h]): [number, number] => [r, -h])
+  turned(g, [...sleeve, ...other], grip, x, y + .147, z - .1543, 24).rotation.z = -Math.PI / 2
   for (const side of [-1, 1]) {
     const ear = new T.Mesh(new T.TorusGeometry(.012, .0055, 10, 24), trim)
     ear.rotation.y = Math.PI / 2
-    ear.position.set(x + side * .167, y + .268, z)
+    ear.position.set(x + side * .167, y + .264, z)
     g.add(ear)
+    const half = [
+      [.163, .264, 0], [.174, .264, 0], [.177, .261, -.004], [.176, .254, -.015],
+      [.157, .219, -.066], [.099, .17, -.128], [.063, .15, -.152], [.052, .147, -.1543], [.046, .147, -.1543],
+    ]
+    wire(g, half.map(([a, h, d]) => [x + side * a, y + h, z + d]), .0034, steel)
   }
-  // The wire bail has fallen behind, its grip resting against the wall of the pail. Each end passes out through
-  // its ear from the inside and turns down.
-  const half: [number, number, number][] = [[.165, .268, 0],[.1742, .268, 0], [.1765, .257, -.014], [.158, .219, -.066], [.099, .17, -.128]]
-  const bail: [number, number, number][] = [
-    ...half.map(([a, h, d]) => [x - a, y + h, z + d] as [number, number, number]),
-    [x, y + .147, z - .156],
-    ...half.map(([a, h, d]) => [x + a, y + h, z + d] as [number, number, number]).reverse(),
-  ]
-  wire(g, bail, .0034, steel)
-  wire(g, [[x - .045, y + .1515, z - .1506], [x, y + .147, z - .156], [x + .045, y + .1515, z - .1506]], .0098, grip)
-  for (const side of [-1, 1]) {
-    const collar = new T.Mesh(new T.TorusGeometry(.0078, .003, 8, 16), grip)
-    collar.position.set(x + side * .045, y + .1515, z - .1506)
-    collar.rotation.y = Math.PI / 2 - side * .22
-    g.add(collar)
-  }
-  // The scoop floats a little tilted, its handle propped on the rim towards the room.
-  const low = y + .19 - immersion, cx = x - .04, cz = z - .025
-  const cup = turned(g, [[0, 0], [.047, 0], [.055, .008], [.064, .072], [.068, .075], [.064, .078], [.06, .072], [.052, .012], [0, .009]], scoop, cx, low, cz, 28)
-  cup.rotation.set(.07, 0, .05)
-  const from = new T.Vector3(cx + .047, low + .07, cz + .032), rim = new T.Vector3(x + .136, y + .317, z + .092)
-  const beyond = rim.clone().add(rim.clone().sub(from).multiplyScalar(.22))
-  const along = beyond.clone().sub(from)
-  const bar = new T.Mesh(new T.CylinderGeometry(.0105, .012, along.length(), 12), scoop)
-  bar.position.copy(from).addScaledVector(along, .5)
-  bar.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), along.clone().normalize())
-  bar.scale.z = .6
-  g.add(bar)
-  const eye = new T.Mesh(new T.TorusGeometry(.014, .0055, 8, 20), scoop)
-  eye.position.copy(beyond).addScaledVector(along.normalize(), .013)
-  eye.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), along)
-  g.add(eye)
-  pailFoot(g, x, y, z)
+  pailFoot(g, x, y, z, true)
 }
 
 // The shade under a pail's foot and the slops round it. [x, y, z] is the foot, as above. Also laid under a pail
 // that is not built here.
-export function pailFoot(g: T.Object3D, x: number, y: number, z: number) {
+export function pailFoot(g: T.Object3D, x: number, y: number, z: number, ring = false) {
   made ??= fittings()
-  const floor = new T.Mesh(new T.PlaneGeometry(.36, .36), made.wet)
+  const geo = ring ? new T.RingGeometry(.12, .18, 48) : new T.PlaneGeometry(.36, .36)
+  const floor = new T.Mesh(geo, made.wet)
   floor.rotation.x = -Math.PI / 2
-  floor.position.set(x, y + .003, z)
+  floor.position.set(x, y + (ring ? .00008 : .003), z)
   // Flat on the floor and see-through: it takes no patch of the light map.
   floor.userData.excludeFromBake = true
   g.add(floor)
