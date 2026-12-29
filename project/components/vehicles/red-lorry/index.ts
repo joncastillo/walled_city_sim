@@ -5,6 +5,7 @@ import { hold } from '../../../materials/painted'
 import { drips, vehicle } from '../kit'
 import { fitHandles } from './handles'
 import { lorryMaterials, sign } from './materials'
+import { dressTyres } from './tyres'
 import full from './red-lorry.glb?url'
 import light from './red-lorry-low.glb?url'
 
@@ -31,6 +32,7 @@ export function redLorry(number = 'CK 4072') {
       const made = finish[(mesh.material as T.Material).name]
       if (made) mesh.material = made
       mesh.geometry = mesh.geometry.clone()
+      if (made === finish.tyre) dressTyres(mesh.geometry)
     })
     fitHandles(body, finish)
     v.root.add(body)

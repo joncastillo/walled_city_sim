@@ -238,7 +238,7 @@ export function lorryMaterials(): Record<string, T.Material> {
     lining: std({ color: '#4a2420', roughness: .7 }),
     under: std({ map: chassis, roughness: .82, metalness: .25 }),
     rubber: std({ color: '#262523', roughness: .86 }),
-    tyre: std({ map: mottled('#232220', '104,94,76', '10,10,9', 73), roughness: .93 }),
+    tyre: std({ map: mottled('#232220', '104,94,76', '10,10,9', 73), vertexColors: true, roughness: .86 }),
     flap: std({ map: mottled('#24231f', '110,94,68', '10,10,9', 74, 1.6), roughness: .9 }),
     gap: std({ color: '#100d0b', roughness: .9 }),
     screen: screenGlass(),
