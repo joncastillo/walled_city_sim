@@ -130,6 +130,7 @@ def listing(fresh=False):
         text = row.get('text') or ''
         item = things.get(key)
         patches.append({'id': row['id'], 'by': row.get('shown') or row.get('name') or '', 'model': row.get('model') or '', 'tokens': row.get('tokens') or 0,
+                        'pic': row.get('pic') or '', 'colour': row.get('colour') or '',
                         'at': row.get('at') or '', 'title': re.sub(r'^Improve ', '', row.get('title') or 'No task'), 'object': key,
                         'own': number('score', text), 'checked': number('checked', text), 'said': text[:3000],
                         'why': record.get(row['id'], {}).get('why') or '', 'verdict': said.get('verdict', ''),

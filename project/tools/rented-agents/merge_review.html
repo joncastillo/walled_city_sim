@@ -53,30 +53,45 @@
   .plate.small span { font-size: 17px; }
 
   main { max-width: 1320px; margin: auto; padding: 8px 20px 90px; }
-  /* An object: the original on the left, one card for each model's try on the right. */
-  .object { display: grid; grid-template-columns: minmax(220px, 340px) minmax(0, 1fr); gap: 22px; padding: 26px 0; border-bottom: 1px solid var(--line); }
-  @media (max-width: 820px) { .object { grid-template-columns: 1fr; } }
-  .record { align-self: start; display: grid; gap: 14px; position: sticky; top: 150px; }
-  .none { background: var(--panel); border-radius: 4px; aspect-ratio: 8 / 5; display: grid; place-items: center; color: var(--muted); font-size: 14px; text-align: center; padding: 8px; }
-  .note { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+  .object { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .note { margin: 0; font-size: 13px; color: var(--muted); }
   figure { margin: 0; }
-  /* The picture of a try, inside its card. */
-  .made { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 12px; }
-  .made .none { border: 1px dashed var(--line); background: none; }
-  figure a { display: block; background: var(--panel); border-radius: 4px; overflow: hidden; aspect-ratio: 8 / 5; }
-  figure img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  figure .none { height: 100%; aspect-ratio: auto; }
-  figcaption { margin-top: 6px; font-size: 13px; color: var(--muted); }
-  figcaption b { color: var(--amber); font-weight: 600; }
-  .try { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 4px; padding: 14px 16px; margin-top: 14px; background: #151515; }
+  .review-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; margin-top: 8px; }
+  .made { display: flex; gap: 8px; min-width: 0; padding: 3px; overflow-x: auto; }
+  .made figure { flex: 0 0 115px; min-width: 0; }
+  .thumbnail { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 4px; overflow: hidden;
+               aspect-ratio: 8 / 5; background: var(--panel); cursor: zoom-in; }
+  .thumbnail img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  figcaption { margin-top: 3px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .try { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 4px; padding: 10px 12px;
+         margin-top: 10px; background: #151515; }
+  .review-row .acts { margin: 0; gap: 6px; justify-content: end; }
+  .review-row .plate.small { padding-inline: 10px; }
+  .review-row .plate span { display: none; }
+  .review-person { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--person-colour, var(--line));
+                   border-radius: 999px; padding: 2px 8px 2px 2px; background: color-mix(in srgb, var(--person-colour, #888) 15%, transparent); }
+  .review-face { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; overflow: hidden;
+                 place-items: center; background: #333; color: #eee; font-size: 10px; }
+  .review-face img { width: 100%; height: 100%; object-fit: cover; }
+  .picture-dialog { max-width: min(92vw, 1000px); max-height: 92vh; background: var(--panel); color: var(--ivory);
+                    border: 1px solid var(--line); border-radius: 6px; }
+  .picture-dialog::backdrop { background: #000c; }
+  .picture-dialog form { text-align: right; margin-bottom: 8px; }
+  .picture-dialog img { display: block; width: auto; max-width: 100%; max-height: 75vh; object-fit: contain; }
+  @media (max-width: 680px) {
+    header { position: static; }
+    .totals { flex-wrap: wrap; }
+    .review-row { grid-template-columns: minmax(0, 1fr); }
+    .review-row .acts { justify-content: start; }
+  }
   .try.accept { border-left-color: #3f9f73; background: #121a16; }
-  .who { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+  .who { display: flex; flex-wrap: wrap; gap: 4px 9px; align-items: center; }
   .who b { color: var(--amber); font-weight: 600; }
   .pill { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 99px; padding: 1px 9px; color: var(--ivory); }
   .scores { margin-top: 8px; font-size: 14px; color: var(--muted); }
   .scores strong { font-size: 24px; margin: 0 3px; font-variant-numeric: tabular-nums; }
   .words { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ivory); max-width: 84ch; }
-  .words.short { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .words.short { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .link { background: none; border: 0; padding: 0; color: var(--amber); text-decoration: underline; text-underline-offset: 4px; font-size: 14px; }
   .why { margin: 10px 0 0; font-size: 13px; color: #d9a05b; }
   .acts { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; }
@@ -111,9 +126,9 @@
       <h1>Review the helpers' work</h1>
     </div>
     <div class="totals">
-      <div><strong id="n-wait">0</strong>to judge</div>
+      <div><strong id="n-wait">0</strong>needs review</div>
       <div><strong id="n-yes">0</strong>accepted</div>
-      <div><strong id="n-no">0</strong>sent back</div>
+      <div><strong id="n-no">0</strong>sent back total</div>
     </div>
     <button class="plate" id="accept-all" style="--paint:var(--green)" title="Accept every patch now shown that has no verdict yet"><span lang="zh-Hant">&#20840;&#37096;&#25509;&#21463;</span><b>Accept all shown</b></button>
     <button class="plate" id="merge" style="--paint:var(--red)" title="Check and push the accepted patches to main"><span lang="zh-Hant">&#21512;&#20341;</span><b>Merge accepted</b></button>
@@ -128,7 +143,10 @@
     <div class="merge-status" role="region" aria-labelledby="merge-status-title">
       <strong id="merge-status-title">Merge status</strong>
       <div id="loop" class="muted" role="status"></div>
-      <pre id="merge-log" tabindex="0" aria-label="Recent merge activity" hidden></pre>
+      <details id="merge-log-details" hidden>
+        <summary>Recent merge log</summary>
+        <pre id="merge-log" tabindex="0" aria-label="Recent merge activity"></pre>
+      </details>
     </div>
   </div>
 </header>
@@ -137,6 +155,10 @@
   <p id="empty" hidden></p>
 </main>
 <p id="said" role="status" hidden></p>
+<dialog id="review-picture" class="picture-dialog" aria-label="Enlarged screenshot">
+  <form method="dialog"><button class="ghost">Close</button></form>
+  <figure><img alt=""><figcaption></figcaption></figure>
+</dialog>
 
 <script>
 const TOKEN = '__TOKEN__'
@@ -145,7 +167,7 @@ const make = (tag, name, text) => { const node = document.createElement(tag); if
 const cards = new Map()      // patch id -> { patch, card }
 // The two words on the small plates, by character number so this file stays plain ASCII: "accept" and "send back".
 const ACCEPT = String.fromCharCode(25509, 21463), SEND_BACK = String.fromCharCode(36864, 22238)
-let quiet = 0, asked = false      // asked: Merge accepted was pressed and the merging is not finished
+let quiet = 0, asked = false, activeRound = false      // asked: Merge accepted was pressed and the merging is not finished
 let patches = [], conflicts = new Set()
 const sections = [['conflicted', 'Conflicted'], ['pending', 'Pending review'], ['accepted', 'Accepted']]
 const phase = patch => conflicts.has(patch.id) ? 'conflicted' : patch.verdict === 'accept' || patch.merged ? 'accepted' : 'pending'
@@ -224,39 +246,70 @@ async function compare(tries, box) {
   box.replaceChildren(make('p', shared.length ? 'why' : 'note', verdict), table, columns)
 }
 
-function pictureFrame(id, alt) {
-  const frame = make('a'), image = new Image()
-  Object.assign(image, { loading: 'lazy', alt, src: '/api/review/picture?id=' + encodeURIComponent(id) })
-  image.onerror = () => frame.replaceChildren(make('div', 'none', 'The picture could not be fetched.'))
-  Object.assign(frame, { href: image.src, target: '_blank' })
-  frame.append(image)
-  return frame
-}
-
-// One picture on record with its caption.
-function onRecord(picture, title) {
-  const figure = make('figure'), caption = make('figcaption')
-  caption.append(make('b', '', picture.original ? 'Original' : 'On record now'),
-    (picture.original ? ', before any work' : picture.stage ? ' (' + picture.stage + ')' : '') + (picture.score !== null ? ': ' + picture.score + ' of 100 by the checker.' : '.'))
-  figure.append(pictureFrame(picture.id, title + ', ' + (picture.original ? 'the original' : picture.stage)), caption)
-  return figure
-}
-
-function ownPicture(patch) {
+function pictureStrip(patch) {
   const box = make('div', 'made')
-  for (const [id, label] of [[patch.before, 'Before this try'], [patch.preview, 'Result preview']]) {
-    if (!id) continue
-    const figure = make('figure')
-    figure.append(pictureFrame(id, patch.title + ', ' + label), make('figcaption', '', label))
+  box.tabIndex = 0
+  box.setAttribute('role', 'region')
+  box.setAttribute('aria-label', 'Patch screenshots')
+  const records = patch.pictures.filter(picture => picture.original || picture.kept)
+  const pictures = records.map(picture => [picture.id, picture.original ? 'Original' : 'On record',
+    picture.score == null ? '' : ' - ' + picture.score + '%'])
+  if (patch.before && !pictures.some(([id]) => id === patch.before) && patch.before !== patch.preview) {
+    pictures.push([patch.before, 'Before this try', ''])
+  }
+  if (patch.preview) {
+    const existing = pictures.findIndex(([id]) => id === patch.preview)
+    if (existing >= 0) pictures.splice(existing, 1)
+    pictures.push([patch.preview, 'Result preview', ''])
+  }
+  for (const [id, label, score] of pictures) {
+    const figure = make('figure'), button = make('button', 'thumbnail'), image = new Image()
+    const src = '/api/review/picture?id=' + encodeURIComponent(id), alt = patch.title + ' - ' + label
+    button.type = 'button'
+    button.setAttribute('aria-label', 'Enlarge ' + label.toLowerCase())
+    Object.assign(image, { loading: 'lazy', alt: '', src })
+    image.onerror = () => {
+      figure.remove()
+      if (id === patch.preview) box.append(make('p', 'note', 'The attached result screenshot could not be opened.'))
+    }
+    button.onclick = () => {
+      const dialog = $('review-picture')
+      Object.assign(dialog.querySelector('img'), { src, alt })
+      dialog.querySelector('figcaption').textContent = alt + score
+      dialog.showModal()
+    }
+    button.append(image)
+    figure.append(button, make('figcaption', '', label + score))
     box.append(figure)
   }
-  if (!patch.preview) box.append(make('p', 'note', 'No result screenshot was attached to this patch.'))
+  if (!patch.preview) box.append(make('p', 'note', 'No result screenshot attached.'))
   return box
+}
+
+function reviewerPill(patch) {
+  const pill = make('span', 'review-person'), name = make('b', '', patch.by)
+  const face = make('span', 'review-face', patch.by.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase())
+  if (/^#[0-9a-f]{6}$/i.test(patch.colour || '')) pill.style.setProperty('--person-colour', patch.colour)
+  if (/^[0-9a-f]{32}\.(jpg|png|webp)$/.test(patch.pic || '')) {
+    const image = new Image(24, 24)
+    image.alt = ''
+    image.onload = () => face.replaceChildren(image)
+    image.src = '/api/review/picture?id=' + encodeURIComponent(patch.pic)
+  } else if (patch.pic) {
+    import('/review-faces.js').then(({ face: avatar }) => {
+      const found = avatar(patch.pic.replace(/^face:/, ''))
+      if (!patch.colour) pill.style.setProperty('--person-colour', found.colour)
+      face.innerHTML = found.svg
+    }).catch(() => {})
+  }
+  face.setAttribute('aria-hidden', 'true')
+  pill.append(face, name)
+  return pill
 }
 
 function tryCard(patch) {
   const card = make('article', 'try'), who = make('div', 'who'), scores = make('div', 'scores'), acts = make('div', 'acts')
-  who.append(make('b', '', patch.by), make('span', 'pill', modelName(patch.model)), make('span', 'muted', patch.tokens.toLocaleString() + ' tokens'), make('span', 'muted', when(patch.at)))
+  who.append(reviewerPill(patch), make('span', 'pill', modelName(patch.model)), make('span', 'muted', patch.tokens.toLocaleString() + ' tokens'), make('span', 'muted', when(patch.at)))
   if (patch.checked !== null || patch.own !== null) {
     if (patch.checked !== null) scores.append('Found it at', make('strong', '', patch.checked), patch.own !== null ? ' and left it at' : '')
     else scores.append('Its own score')
@@ -266,12 +319,14 @@ function tryCard(patch) {
   const words = make('p', 'words short', patch.said.replace(/\*\*|^#+ /gm, '') || 'The helper wrote nothing.'), more = make('button', 'link', 'Read all')
   more.type = 'button'
   more.onclick = () => { more.textContent = words.classList.toggle('short') ? 'Read all' : 'Read less' }
-  card.append(who, ownPicture(patch), scores, words)
+  const rowTop = make('div', 'review-row')
+  rowTop.append(pictureStrip(patch), acts)
+  card.append(who, rowTop, scores, words)
   if (patch.said.length > 320) card.append(more)
   if (patch.merged) card.append(make('p', 'note', 'Merged on this PC already. It is pushed to main when the checks have passed.'))
   else if (patch.why) card.append(make('p', 'why', 'Last merge round left it out: ' + patch.why))
 
-  const yes = plate(ACCEPT, 'Accept', 'green', true), no = plate(SEND_BACK, 'Send back', 'red', true), look = make('button', 'ghost', 'What it changes')
+  const yes = plate(ACCEPT, 'Accept', 'green', true), no = plate(SEND_BACK, 'Send back', 'red', true), look = make('button', 'ghost', 'Diff')
   look.type = 'button'
   const form = make('form', 'reason'), reason = make('textarea'), sure = make('button', 'ghost', 'Send it back'), not = make('button', 'link', 'Cancel')
   reason.placeholder = 'Why? The next helper reads this. For example: the shade is still a flat colour.'
@@ -308,7 +363,7 @@ function tryCard(patch) {
     card.append(shown)
   }
   acts.append(yes, no, look)
-  card.append(acts, form)
+  card.append(form)
   card.accept = yes
   return card
 }
@@ -331,7 +386,7 @@ function count() {
   $('n-yes').textContent = yes
   $('merge').disabled = asked || !patches.some(patch => patch.verdict === 'accept')
   $('merge').classList.toggle('on', asked)
-  $('merge').lastChild.textContent = asked ? 'Merge asked' : 'Merge accepted'
+  $('merge').lastChild.textContent = asked ? 'Merge queued' : activeRound ? 'Queue another merge' : 'Merge accepted'
   $('accept-all').disabled = ![...cards.values()].some(one => !one.card.hidden && phase(one.patch) === 'pending')
   $('empty').hidden = [...cards.values()].some(one => !one.card.hidden)
   $('empty').textContent = cards.size ? 'No patches match these filters.' : 'No patch waits. Helpers send more as they finish.'
@@ -350,13 +405,20 @@ function standing(found) {
     renderGroups()
   }
   asked = Boolean(found.asked)
-  $('loop').textContent = found.busy ? found.busy + (asked ? ' Your accepted patches are merged after that.' : '')
-    : asked ? 'Merging the accepted patches. Each round is checked before it is pushed.' : 'Nothing is being merged.'
+  const last = (found.last || '').replace(/^\d{2}:\d{2}:\d{2} /, '')
+  const step = last.match(/^step: (\w+)$/)?.[1]
+  const checks = { tsc: 'Checking types', modules: 'Checking modules', seams: 'Checking scene seams', build: 'Building the game' }
+  const running = found.loop && (checks[step] || (/^Checking \d+ staged commits|^contributors \(|^main ready/.test(last)
+    ? 'Preparing accepted patches' : ''))
+  activeRound = Boolean(running)
+  $('loop').textContent = found.busy ? found.busy + (asked ? ' A merge is queued.' : '')
+    : running ? running + '.' + (asked ? ' Another merge is queued.' : '')
+    : asked ? 'Merge queued. Waiting for the worker.' : last ? 'Idle. Last event: ' + last.slice(0, 180) : 'Idle. No merge has run.'
   const log = $('merge-log'), text = (found.log || (found.last ? [found.last] : [])).join('\n')
   if (log.textContent !== text) {
     const follow = log.scrollHeight - log.clientHeight - log.scrollTop <= 2
     log.textContent = text
-    log.hidden = !text
+    $('merge-log-details').hidden = !text
     if (follow && text) log.scrollTop = log.scrollHeight
   }
   count()
@@ -381,11 +443,8 @@ function renderGroups() {
 }
 
 function renderObject(title, tries, attempts) {
-  const group = make('section', 'object'), record = make('div', 'record'), side = make('div')
-  const pictures = tries[0].pictures.filter(picture => picture.original || picture.kept)
-  record.append(...pictures.map(picture => onRecord(picture, title)))
-  if (!pictures.some(picture => picture.original)) record.prepend(make('div', 'none', 'No original picture on record'))
-  side.append(make('h2', '', title))
+  const group = make('section', 'object')
+  group.append(make('h2', '', title))
   if (attempts.length > 1) {
     const button = make('button', 'ghost', 'Compare the tries side by side'), box = make('div', 'compare')
     button.type = 'button'
@@ -397,17 +456,16 @@ function renderObject(title, tries, attempts) {
       box.textContent = 'Reading the patches...'
       await compare(attempts, box)
     }
-    side.append(button, box)
+    group.append(button, box)
   }
   for (const patch of tries.sort((one, two) => (two.own || 0) - (one.own || 0))) {
     const card = tryCard(patch)
     cards.set(patch.id, { patch, card })
-    side.append(card)
+    group.append(card)
     card.classList.toggle('accept', patch.verdict === 'accept')
     card.accept.classList.toggle('on', patch.verdict === 'accept')
     if (patch.verdict === 'accept') card.accept.lastChild.textContent = 'Accepted'
   }
-  group.append(record, side)
   return group
 }
 
