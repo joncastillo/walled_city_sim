@@ -104,10 +104,18 @@ function edgeShadow() {
   return shade
 }
 
+// Height above the nominal damp line, in metres. U28 in the photo guide
+// describes damp lower plaster. Short fingers rise above broader wet areas.
+function dampRise(x: number, seed: number) {
+  const soak = fbm(x, .5, 5, 1, seed + 11) - .5
+  const wick = fbm(x, .5, 54, 1, seed + 12, 3)
+  return soak * .16 + wick ** 3 * .055
+}
+
 // Where a wall has been patched: a skin standing a few millimetres proud, with a broken edge, scales of old
 // limewash still clinging to it and a shadow. The outline is kept in userData.rim for cracks to start from.
 // 'centre' is the height of its middle above the floor, so that damp reaches only its low parts.
-export function patch(kind: PatchKind, width: number, height: number, seed: number, tint: string, centre?: number) {
+export function patch(kind: PatchKind, width: number, height: number, seed: number, tint: string, centre?: number, flush = false) {
   // Kept shallow so that handbills pasted on the same wall stay on top.
   const r = random(seed), outline = ragged(r), proud = .003
   const small = Math.max(.4, Math.min(1, Math.min(width, height) / .4))
@@ -157,11 +165,22 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   // The break slopes from the lip into the wall in two steps: the thin limewash skin, then the coarse render.
   let slope = .5
   const widths = rim.map(() => (slope = Math.min(1, Math.max(0, slope + (r() - .5) * .4)), (.004 + slope * slope * .018) * small))
-  const out = (i: number, far: number, z: number) => [rim[i].x + facing[i].x * far, rim[i].y + facing[i].y * far, z]
+  // On the passage wall keep each tooth on its own ray. Offsetting along the
+  // smoothed normal can fold the bevel back across itself in narrow notches.
+  const out = (i: number, far: number, z: number) => {
+    const p = rim[i], direction = flush ? p.clone().normalize() : facing[i]
+    return [p.x + direction.x * far, p.y + direction.y * far, z]
+  }
   const lip = rim.map(p => [p.x, p.y, level(p.x, p.y)])
   const skin = rim.map((_, i) => out(i, widths[i] * .25, proud * .55 + (r() - .5) * .0012))
-  const foot = rim.map((_, i) => out(i, widths[i] * (.9 + r() * .2), -.004))
-  const grit = rim.map(() => .8 + r() * .4)
+  const foot = rim.map((_, i) => out(i, widths[i] * (.9 + r() * .2), flush ? 0 : -.004))
+  // Carry the damp stain over the broken edge where the weathering film ends.
+  const grit = rim.map(p => {
+    const tone = .8 + r() * .4
+    if (!flush || centre === undefined || centre + p.y > .74) return tone
+    const above = centre + p.y - .55 - dampRise(p.x + width / 2, seed)
+    return tone * (.7 + .3 * smooth(-.05, .02, above))
+  })
   const add = (points: number[], tones: number[], warm: number) => {
     position.push(...points)
     normal.push(...flat(points).attributes.normal.array)
@@ -322,10 +341,12 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
 
   // The shadow lies close round the edge and falls further below it.
   const cast = foot.map((_, i) => {
-    const under = Math.max(0, -rise[i]), [x, y] = out(i, widths[i] + (.004 + under * .012) * small, 0)
+    const under = Math.max(0, -rise[i])
+    if (flush) return out(i, widths[i] * 1.1 + .002 + under * .006, -.0002)
+    const [x, y] = out(i, widths[i] + (.004 + under * .012) * small, 0)
     return [x, y - under * .012 * small, .0005]
   })
-  const start = rim.map((_, i) => out(i, widths[i] * .5, .0005))
+  const start = flush ? foot.map(([x, y]) => [x, y, -.0002]) : rim.map((_, i) => out(i, widths[i] * .5, .0005))
   band(start, cast, (ring, i) => {
     shadow.push(...(ring ? cast : start)[i])
     suv.push(.5, 1 - ring)
@@ -363,7 +384,7 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   }
   mesh.add(new T.Mesh(flat(lines), new T.MeshBasicMaterial({ color: '#1b150e', transparent: true, opacity: .6, depthWrite: false, side: T.DoubleSide })))
   mesh.add(new T.Mesh(flat(lips), new T.MeshBasicMaterial({ color: '#e6dcc4', transparent: true, opacity: .22, depthWrite: false, side: T.DoubleSide })))
-  mesh.userData.rim = rim
+  mesh.userData.rim = flush ? foot.map(([x, y]) => new T.Vector2(x, y)) : rim
   return mesh
 }
 
@@ -434,13 +455,12 @@ function weathered(seed: number, tide: number, width: number, height: number) {
     }
     const line = Math.max(0, tide) * h
     if (line < h) {
-      const phase = seed % 7
-      const edge = (x: number) => line + Math.sin(x / 31 + phase) * 11 + Math.sin(x / 11 + phase * 2) * 4
+      const edge = (x: number) => line - dampRise(x * width / w, seed) * h / height
       // The damp fills everything below its ragged line.
       c.fillStyle = 'rgba(70,50,28,.26)'
       c.beginPath()
       c.moveTo(0, h)
-      for (let x = 0; x <= w + 6; x += 6) c.lineTo(x, edge(x) + r() * 7)
+      for (let x = 0; x <= w + 2; x += 2) c.lineTo(x, edge(x))
       c.lineTo(w, h)
       c.fill()
       for (let i = 0; i < 18; i++) cloud(r() * w, line + 20 + r() * (h - line), 16 + r() * 36, '62,44,22,.2')
