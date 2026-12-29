@@ -5,10 +5,27 @@ import { age, material, texture, write } from '../../props/parts'
 
 const tiled = (map: T.Texture) => { map.wrapS = map.wrapT = T.RepeatWrapping; return map }
 
-export const japan = () => material('sm-japan', () => new T.MeshStandardMaterial({ color: '#15130f', roughness: .2, metalness: .25, map: tiled(texture(256, 256, 7, (c, r, w, h) => {
-  c.fillStyle = '#d8d4cc'; c.fillRect(0, 0, w, h)
-  age(c, r, w, h, .8)
-})) }))
+// Polished enamel with grey scuffs through the finish on the shoulders of the casting.
+export const japan = (arm?: T.Shape) => material(arm ? 'sm-arm' : 'sm-japan', () => {
+  const map = texture(512, 256, 7, (c, r, w, h) => {
+    c.fillStyle = '#292824'
+    c.fillRect(0, 0, w, h)
+    if (arm) {
+      c.beginPath()
+      for (const { x, y } of arm.getPoints(32)) c.lineTo((x + .25) * 1024, h - (y - .76) * 1024)
+      c.closePath()
+      c.strokeStyle = 'rgba(131,124,108,.24)'
+      c.lineWidth = 6
+      c.stroke()
+      c.strokeStyle = 'rgba(195,177,137,.48)'
+      c.lineWidth = 1.5
+      c.setLineDash(Array.from({ length: 80 }, (_, i) => i % 2 ? r() * 24 : 1 + r() * 5))
+      c.stroke()
+    }
+    age(c, r, w, h, .55)
+  })
+  return new T.MeshStandardMaterial({ roughness: .29, metalness: .18, map })
+})
 export const iron = () => material('sm-iron', () => new T.MeshStandardMaterial({ color: '#2b2925', roughness: .52, metalness: .55, map: tiled(texture(256, 256, 11, (c, r, w, h) => {
   c.fillStyle = '#e8e4da'; c.fillRect(0, 0, w, h)
   // Rust coming through where feet and knees have taken the paint off.

@@ -5,21 +5,7 @@ import { flat, Parts, type XYZ } from '../../props/parts'
 import { bench, print } from './finishes'
 import { head } from './head'
 import { stand } from './stand'
-
-// The cloth in work: flat on the bed under the needle, then over the front edge to hang in folds.
-function work() {
-  const shape = new T.PlaneGeometry(.3, .56, 24, 40), at = shape.attributes.position, uv = shape.attributes.uv
-  for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), y = at.getY(i), over = Math.max(0, -y - .11)
-    const rumple = .006 * Math.sin(x * 55 + y * 24) + .004 * Math.sin(y * 61 - x * 13)
-    const falls = Math.min(1, over / .08)
-    at.setXYZ(i, x * (1 + over * .35) + .012 * Math.sin(y * 30), .794 + Math.abs(rumple) * (1 - falls) - falls * over * .98 - .012 * falls,
-      .1 - y - falls * (over * .85 - .02) + Math.sin(x * 48 + 1) * .022 * falls)
-    uv.setXY(i, x / .24, y / .24)
-  }
-  shape.computeVertexNormals()
-  return shape
-}
+import { stock, work } from './cotton'
 
 export function sewingMachine(wood: T.Material | string = '#6e4527', seed = 1) {
   const p = new Parts(), r = random(seed * 331 + 7)
@@ -39,28 +25,17 @@ export function sewingMachine(wood: T.Material | string = '#6e4527', seed = 1) {
   head(p)
 
   // Shelf under the top with cut pieces folded, each pile its own cottons.
-  p.box(top, [.66, .022, .3], [0, .36, -.06], .004)
   const cottons = [print('flower', '#e6dcc2', '#b03a2c'), print('check', '#d8d4c4', '#2f5a86'), print('plain', '#9a8f70', '#5a5040'),
     print('stripe', '#cfc8b4', '#3f6a58'), print('flower', '#7f9ab0', '#e8e2d0')]
-  for (const [x, n] of [[-.2, 4], [.07, 3]] as const) {
-    let y = .372
-    for (let i = 0; i < n; i++) {
-      const cloth = cottons[(i + n + seed) % cottons.length], w = .22 - i * .012 - r() * .012, high = .022 + r() * .014
-      const at: XYZ = [x + (r() - .5) * .016, y + high / 2, -.06 + (r() - .5) * .024]
-      p.box(cloth, [w, high, .22], at, high * .45)
-      // The turned fold showing along the front.
-      p.box(cloth, [w - .012, high * .3, .012], [at[0], at[1] + high * .18, at[2] + .112], .003)
-      y += high
-    }
-  }
+  stock(p, top, cottons, seed, r)
   // Work in hand, with the seam being sewn and the pins left to reach.
   const fed = cottons[(seed + 1) % 2]
-  p.add(fed, work(), [-.2, 0, -.06])
-  for (let i = 0; i < 12; i++) p.box(flat('#efeade'), [.0016, .0006, .006], [-.186, .8, -.03 + i * .014], .0002)
+  p.add(fed, work())
+  for (let i = 0; i < 9; i++) p.box(flat('#efeade'), [.0016, .0006, .004], [-.19, .7922, .028 + i * .0075], .0002)
   for (let i = 0; i < 5; i++) {
-    const x = -.31 + r() * .06, z = .0 + i * .024
-    p.bar(steel, [x, .802, z], [x + .028, .803, z + .006], .0007, .0004, 4)
-    p.ball(flat(['#b8342a', '#d8d2c0', '#2f5a86'][i % 3], .3), [.005, .005, .005], [x, .803, z], 6)
+    const x = -.31 + r() * .06, z = -.01 + i * .022
+    p.bar(steel, [x + .0025, .7944, z], [x + .028, .7926, z + .006], .0007, .0004, 4)
+    p.ball(flat(['#b8342a', '#d8d2c0', '#2f5a86'][i % 3], .3), [.005, .005, .005], [x, .7945, z], 6)
   }
   // On the table: tailor's shears, a pincushion, a tape measure trailing over the edge and a tin of buttons.
   const black = flat('#1d1b18', .35, .4)
