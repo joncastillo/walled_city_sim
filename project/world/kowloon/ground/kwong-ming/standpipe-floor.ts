@@ -2,7 +2,8 @@ import * as T from 'three'
 import { rod, random } from '../../../../../engine/objects'
 import { tag } from '../../../../../engine/tag'
 import { hose } from '../../../../components/plumbing/rubber-hose'
-import { brokenSlab, puddle, scrap, wad } from '../../../../components/props/ground'
+import { puddle, wad } from '../../../../components/props/ground'
+import { standpipeSlab } from './standpipe-slab'
 import { canvasMap } from '../../../../materials/canvas-map'
 
 // study-14, the floor before the taps. It is where Mei walks, so everything here lies flat enough to step on.
@@ -73,54 +74,12 @@ export function standpipeFloor(g: T.Group) {
 
   // The flat slab in the foreground: cracked grey concrete with black wet patches and what has dropped on it.
   from = g.children.length
-  const slab = brokenSlab(1.3, .44, .022, 154, '#8d877a', .38, .12)
-  // Grey trowelled concrete with black water soaked into one end and along the near side.
-  const skin = canvasMap(512, 512, c => {
-    const q = random(168)
-    c.fillStyle = '#6c6a62'; c.fillRect(0, 0, 512, 512)
-    for (let i = 0; i < 130; i++) {
-      const x = q() * 512, y = q() * 512, R = 8 + q() * q() * 110, s = c.createRadialGradient(x, y, 0, x, y, R)
-      s.addColorStop(0, ['rgba(34,32,28,.6)', 'rgba(172,166,150,.32)', 'rgba(98,80,56,.3)', 'rgba(20,20,20,.45)'][i % 4]); s.addColorStop(1, 'rgba(100,96,88,0)')
-      c.fillStyle = s; c.fillRect(x - R, y - R, R * 2, R * 2)
-    }
-    for (let i = 0; i < 2400; i++) { c.fillStyle = i % 2 ? 'rgba(28,26,22,.35)' : 'rgba(196,190,176,.3)'; c.fillRect(q() * 512, q() * 512, 1 + q() * 1.6, 1 + q() * 1.6) }
-  })
-  const finish = new T.MeshStandardMaterial({ map: skin, bumpMap: skin, bumpScale: 1.2, roughness: .36, metalness: .12 })
-  // The lane's batching keeps one material a mesh, so the sides take the top's.
-  slab.traverse(o => { if (o instanceof T.Mesh && Array.isArray(o.material)) { o.material = finish; o.geometry.clearGroups() } })
-  slab.position.set(-.78, 0, -.84)
-  g.add(slab)
-  for (const [x, z, w, d, seed] of [[-.3, -.93, .42, .24, 155], [-1.2, -.78, .34, .3, 156]]) {
-    const patch = puddle(w, d, seed, .7)
-    patch.position.set(x, .0265, z)
-    g.add(patch)
+  standpipeSlab(g)
+  const lay = (piece: T.Object3D, x: number, z: number, yaw: number, y: number) => {
+    piece.position.set(x, y, z)
+    piece.rotation.y = yaw
+    g.add(piece)
   }
-  const top = .021
-  const lay = (piece: T.Object3D, x: number, z: number, yaw = 0, y = top) => { piece.position.set(x, y, z); piece.rotation.y = yaw; g.add(piece) }
-  // A screwed-up white wad of plaster and paper, with smaller crumbs round it.
-  lay(wad(.052, '#d8d3c0', 157), -1.17, -.93, .7)
-  lay(wad(.011, '#cfc9b6', 158), -.93, -1.0)
-  lay(wad(.009, '#c4bca6', 159), -.5, -.99, 1.3)
-  const r = random(160)
-  for (let i = 0; i < 34; i++) lay(wad(.0025 + r() * r() * .006, ['#b9b19c', '#8a806c', '#d6d0bd'][i % 3], i + 161), -1.38 + r() * 1.2, -1.02 + r() * .34, r() * 6)
-  lay(scrap('paper', 162), -.9, -1.06, .5, top + .003)
-  lay(scrap('card', 163), -1.28, -1.02, -.4, top + .004)
-  // A flat white splash of limewash.
-  const lime = canvasMap(128, 128, c => {
-    const q = random(164)
-    c.fillStyle = 'rgba(226,222,206,.92)'
-    c.beginPath()
-    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, k = 20 + q() * 30; c.lineTo(64 + Math.cos(a) * k, 64 + Math.sin(a) * k) }
-    c.fill()
-    for (let i = 0; i < 26; i++) { c.beginPath(); c.arc(q() * 128, q() * 128, .8 + q() * 2.6, 0, 7); c.fill() }
-  })
-  flat(.12, .1, -1.33, .028, -.9, new T.MeshStandardMaterial({ map: lime, transparent: true, depthWrite: false, roughness: .7 }))
-  // A broken piece of brown board lies along the back of the slab, and a pale rod along its near corner.
-  const board = new T.Shape([[-.31, -.05], [-.1, -.066], [.16, -.048], [.31, -.056], [.27, .042], [.04, .058], [-.18, .044], [-.3, .052]].map(([x, z]) => new T.Vector2(x, z)))
-  const tan = new T.Mesh(new T.ExtrudeGeometry(board, { depth: .008, bevelEnabled: true, bevelSize: .002, bevelThickness: .002, bevelSegments: 1 }).rotateX(-Math.PI / 2),
-    new T.MeshStandardMaterial({ color: '#76644c', roughness: .7 }))
-  lay(tan, -.55, -.69, .05, top + .003)
-  rod(g, [-.13, .0285, -1.02], [-.16, .0285, -.68], .0065, new T.MeshStandardMaterial({ color: '#cfc9b4', roughness: .5 }), 10)
   add(from, 'lane-standpipe-slab')
 
   // Black hose looped on the floor before the post, joined by a grey collar.
