@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import * as T from 'three'
-import { checkedWith, markAsScreen, standIn } from '../../engine/three-internals.ts'
+import { pointShadow } from 'three/tsl'
+import { checkedWith, markAsScreen, standIn, usePointShadowAtlas } from '../../engine/three-internals.ts'
 
 const source = readFileSync(new URL(import.meta.resolve('three')), 'utf8')
 
@@ -35,4 +36,21 @@ test('a picture is marked as a screen once', () => {
   const target = new T.WebGLRenderTarget(2, 2)
   assert.equal(markAsScreen(target), true)
   assert.equal(markAsScreen(target), false)
+})
+
+test('the first point shadow draw already has a full atlas', () => {
+  const lamp = new T.PointLight()
+  lamp.shadow.mapSize.set(256, 256)
+  const node = pointShadow(lamp)
+  usePointShadowAtlas(lamp, node)
+  assert.equal(lamp.shadow.shadowNode, node)
+  const { shadowMap, depthTexture } = node.setupRenderTarget(lamp.shadow, {
+    createRenderTarget: (width, height) => new T.RenderTarget(width, height),
+  })
+  assert.deepEqual([shadowMap.width, shadowMap.height], [1024, 512])
+  assert.deepEqual([depthTexture.image.width, depthTexture.image.height], [1024, 512])
+  let disposed = false
+  shadowMap.addEventListener('dispose', () => { disposed = true })
+  shadowMap.setSize(1024, 512)
+  assert.equal(disposed, false)
 })

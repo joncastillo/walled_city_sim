@@ -15,9 +15,11 @@ function lamp(parent, x, power = 1, fixture = 'tube') {
 function control(scene, count = 3, shadows = true) {
   const eye = new T.PerspectiveCamera()
   eye.position.set(0, 1.6, 0)
-  const update = mobileLights(scene, count, shadows)
+  const prepared = []
+  const update = mobileLights(scene, count, shadows ? lamp => prepared.push(lamp) : undefined)
   const pool = scene.children.filter(o => o.userData.pool)
   const maps = pool.filter(l => l.castShadow)
+  assert.deepEqual(prepared, maps)
   function frame() {
     update(eye)
     const changed = maps.filter(l => l.shadow.needsUpdate)
