@@ -94,7 +94,7 @@ OUTBOX, SEND_MINUTES = HOME / 'outbox', 20
 PROMPT = """You are helping the open Kowloon Walled City project, in this copy of its repository, as an outside volunteer.
 Do the task below and nothing else. Follow AGENTS.md. Read and change files only inside this folder.
 Kowloon-specific files live under project/. Shared workflows are in agentic_workflows/.
-Pictures, models and sound files are not in this copy, so do not look for them.
+The helper starts with the text and code. For visual work, follow the task's capture instructions.
 Do not use git, commit, push or open a pull request. Your changes are collected as a patch for the owner to review.
 When you finish, reply with a short summary of what you changed and anything you could not check.
 
@@ -1035,6 +1035,25 @@ def local_preview(candidate):
     return candidate.resolve().is_relative_to(COPY.resolve()) and candidate.is_file() and 0 < candidate.stat().st_size <= 8 * 2 ** 20
 
 
+def requires_result_image(task):
+    return task.get('kind') in ('rendering', 'characters', 'motion', 'map') and not (task.get('note') or task.get('reviews'))
+
+
+def result_image(candidate):
+    if not local_preview(candidate):
+        return False
+    with candidate.open('rb') as handle:
+        return handle.read(2) == b'\xff\xd8'
+
+
+def keep_uncaptured(task, patch):
+    root = HOME / 'unrendered'
+    root.mkdir(parents=True, exist_ok=True)
+    draft = root / (slug(task['id']) + '-' + uuid.uuid4().hex[:8] + '.patch')
+    draft.write_bytes(patch)
+    return draft
+
+
 def ask_feedback(me, task, stage, draft, options, preview):
     shown = draft if len(draft) <= 1600 else draft[:1320] + '\n...\n' + draft[-260:]
     fields = {'task': task['id'], 'stage': stage, 'draft': shown, 'options': json.dumps(options)}
@@ -1073,8 +1092,10 @@ def improve_with_feedback(me, task, name, path, model, args, dollars, brief, dra
     feedback = '\nAccuracy answer: ' + (accuracy or 'No answer') + '\nRequested change: ' + (change or 'Review accuracy')
     request = (brief + '\n\nRevise the draft already in this folder using the contributor feedback below. '
                'Use the project tools relevant to the task, such as Blender for a model when available. '
-               'Keep the requested scope, and update the result capture when available.\n'
+               'Keep the requested scope and capture the revised result if this task requires an image.\n'
                + 'Previous summary: ' + summary[:1500] + feedback)
+    if requires_result_image(task):
+        image.unlink(missing_ok=True)
     return agent(name, path, PROMPT.format(title=task['title'], brief=request), model, args.minutes, dollars)
 
 
@@ -1216,6 +1237,7 @@ def one(args, me, have, has):
     tell(me, task, 'files')
     base = download() if direct else fresh(branch)
     image = COPY / '.local' / 'contribution-result.jpg'
+    needs_image = requires_result_image(task)
     image.unlink(missing_ok=True)
     for preview in image.parent.glob('contribution-preview.*'):
         if preview.is_file():
@@ -1230,10 +1252,20 @@ def one(args, me, have, has):
             return 'stopped'
         brief = task['brief']
         if not (task.get('note') or task.get('reviews')):
-            brief += ('\nIf the game and capture tools are available, save a JPEG capture of your result '
-                      'to .local/contribution-result.jpg, from the same view as the original if available. '
-                      'Save it even when the result is discarded. Close with checked NN and score NN when judged. '
+            brief += ('\nClose with checked NN and score NN when judged. '
                       'Write outcome no-update on its own line if the draft brought no useful change and should be discarded.')
+        if needs_image:
+            brief += ('\nRender the changed object or scene before you finish. Use the project capture workflow '
+                      'or render the changed model in its editor. Save the actual result as a JPEG at '
+                      '.local/contribution-result.jpg, from the same view as the original when possible. '
+                      'Capture the attempted revision even if no update will be kept. The helper will hand back '
+                      'the task if the result image is absent. Report any missing render dependencies; do not '
+                      'substitute an existing image or the reference photo.')
+            if REPO.startswith(GITHUB):
+                place = REPO[len(GITHUB):].rstrip('/').removesuffix('.git')
+                origin = 'https://raw.githubusercontent.com/%s/%s/' % (place, base)
+                brief += (' If a source import needs a tracked model or texture omitted from this copy, fetch just '
+                          'that existing file from %s plus its repository path and save it at that path.' % origin)
         if task.get('interactive'):
             brief += ('\nDescribe the draft for the contributor and suggest exactly three different short change options '
                       'as option 1:, option 2:, and option 3:. If your tools can make an audio preview, '
@@ -1265,6 +1297,14 @@ def one(args, me, have, has):
     else:
         stage()
         patch = git('diff', '--cached', '--binary', 'HEAD')
+    if ok and needs_image and not result_image(image):
+        draft = keep_uncaptured(task, patch) if patch.strip() else None
+        call('POST', 'release', me['token'], {'task': task['id'], 'failed': True})
+        print('No JPEG of the rendered result was saved. The task has been handed back.')
+        if draft:
+            print('The draft patch is saved at %s.' % draft)
+        print('See %s for the render output and any missing dependencies.' % LOG)
+        return 'failed'
     # A task that checks a visitor's report, or reviews another contributor's work, ends with the agent's verdict.
     # Only the verdict fixed carries changes.
     checking, verdict, reason = bool(task.get('note') or task.get('reviews')), '', ''

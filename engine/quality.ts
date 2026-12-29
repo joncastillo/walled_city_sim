@@ -12,6 +12,7 @@ export let textureTier: Tier = 'mid'
 export const phoneDetail = () => tier === 'low' && textureTier !== 'low'
 export let desktopHigh = false
 export let lightGraphics = false
+export let multisampled = true
 // An iPhone or iPad on lighter graphics cannot hold what stands in the rooms above the street. Until storeys are
 // built on demand it gets Mei's building bare, and the flats of Kwong Wing that nobody can enter empty. ?fitted in
 // the address tries the fitted rooms there.
@@ -66,6 +67,7 @@ export function startsLow() {
 }
 
 export function configureTextures(gl: WebGL2RenderingContext, onLoss: (event: Event) => void = () => graphicsLost()) {
+  multisampled = gl.getContextAttributes?.()?.antialias !== false
   const select = document.querySelector<HTMLSelectElement>('#textures')!
   const url = new URL(location.href)
   const safe = url.searchParams.get('safe') === '1'

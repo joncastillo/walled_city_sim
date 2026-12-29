@@ -140,3 +140,11 @@ bool ReadChunkList(const FString& Json, FChunkList& Out)
 	}
 	return true;
 }
+
+bool FChunkEntry::BlocksEntry(const FVector& From, const FVector& To, const FVector& Extent) const
+{
+	const FBox Reaches = Box.ExpandBy(Extent);
+	// A chunk can straddle a doorway. Always let the player back out of its bounds.
+	if (Reaches.IsInsideOrOn(From) && !Reaches.IsInsideOrOn(To)) return false;
+	return FMath::LineBoxIntersection(Reaches, From, To, To - From);
+}

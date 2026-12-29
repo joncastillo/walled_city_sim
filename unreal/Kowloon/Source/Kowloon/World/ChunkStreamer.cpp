@@ -98,6 +98,23 @@ const FChunkObject* AChunkStreamer::ObjectAt(const FHitResult& Hit) const
 	return Chunks.Objects.IsValidIndex(Subject) && !Chunks.Objects[Subject].Id.IsEmpty() ? &Chunks.Objects[Subject] : nullptr;
 }
 
+bool AChunkStreamer::CanWalkToward(const FVector& From, const FVector& To, const FVector& Extent) const
+{
+	if (!bStartReady) return false;
+	bool bInScene = false;
+	for (int32 Index = 0; Index < States.Num(); ++Index)
+	{
+		const FChunkEntry& Chunk = Chunks.Chunks[Index];
+		if (States[Index] == EState::Here || States[Index] == EState::Dressing)
+		{
+			bInScene |= Chunk.Box.ExpandBy(Extent).IsInsideOrOn(To);
+			continue;
+		}
+		if (Chunk.BlocksEntry(From, To, Extent)) return false;
+	}
+	return bInScene;
+}
+
 bool AChunkStreamer::CanShowCastAt(const FVector& Eye, const FVector& Feet) const
 {
 	const FVector Middle = Feet + FVector(0, 0, 85);
@@ -188,10 +205,17 @@ void AChunkStreamer::Described(int32 Index, const TSharedPtr<const FGlbFile>& Fi
 	const TWeakObjectPtr<AChunkStreamer> Self(this);
 	TBitArray<> NoCollision;
 	for (const FGlbLook& Look : File->Looks) NoCollision.Add(Look.bNoCollision);
-	Surfaces::Make(this, File.ToSharedRef(), *Pictures, [Self, Index, Shape, Lamps, NoCollision = MoveTemp(NoCollision)](const TArray<UMaterialInterface*>& Made)
-	{
-		if (Self.IsValid()) Self->Stand(Index, *Shape, Lamps, NoCollision, Made);
-	});
+	Surfaces::Make(this, File.ToSharedRef(), *Pictures,
+		[this, Index, &Shape, &Lamps, &NoCollision](const TArray<UMaterialInterface*>& Made)
+		{
+			Stand(Index, *Shape, Lamps, NoCollision, Made);
+		},
+		[Self, Index]()
+		{
+			if (!Self.IsValid()) return;
+			Self->States[Index] = EState::Here;
+			Self->Coming--;
+		});
 }
 
 void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TBitArray<>& NoCollision, const TArray<UMaterialInterface*>& Surfaces)
@@ -223,8 +247,8 @@ void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSp
 		Lamp->SetWorldLocation(Spot.At);
 	}
 	Standing[Index] = Piece;
-	States[Index] = EState::Here;
-	Coming--;
+	// Her feet can use the geometry while the material instances acquire their textures.
+	States[Index] = EState::Dressing;
 }
 
 void AChunkStreamer::Drop(int32 Index)

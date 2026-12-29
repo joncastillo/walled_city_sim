@@ -1,7 +1,8 @@
 # Task: character faces are on hold for rented workers
 
-Faces are made as project/docs/textures/faces.md says: Krea for a new face, a portrait head for one with a reference picture.
-Both run on the owner's PC. The worker part of this is not set up, so this brief waits.
+Follow project/docs/textures/faces.md. Face work stays on the owner's
+PC. This includes Krea cast paintings, original P-H3-Image portraits
+and fitting a selected or supplied likeness.
 
 ## What to do
 

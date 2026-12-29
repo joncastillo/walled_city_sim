@@ -1,5 +1,7 @@
 #include "Play/KowloonWalker.h"
 #include "Kowloon.h"
+#include "World/ChunkStreamer.h"
+#include "HAL/PlatformTime.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Animation/AnimSequence.h"
@@ -230,15 +232,49 @@ bool AKowloonWalker::StepToward(const FVector2D& Point, float Seconds)
 	const FRotator Now = GetControlRotation();
 	const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
 	if (AController* Mind = GetController()) Mind->SetControlRotation(FMath::RInterpTo(Now, FRotator(Now.Pitch, Yaw, 0), Seconds, 1.5f));
-	AddMovementInput(FVector(Way.GetSafeNormal(), 0.f));
+	MoveAlong(FVector(Way.GetSafeNormal(), 0.f));
 	return false;
+}
+
+void AKowloonWalker::UseCollisionFrom(AChunkStreamer* Source)
+{
+	Streamer = Source;
+}
+
+bool AKowloonWalker::WaitingForScenery() const
+{
+	return FPlatformTime::Seconds() < SceneryWaitUntil;
+}
+
+void AKowloonWalker::MoveAlong(const FVector& Direction)
+{
+	const float Strength = FMath::Min(1.f, Direction.Size());
+	if (Strength <= KINDA_SMALL_NUMBER) return;
+	const FVector Forward = Direction.GetSafeNormal();
+	if (const AChunkStreamer* Scene = Streamer.Get())
+	{
+		UCharacterMovementComponent* Legs = GetCharacterMovement();
+		const FVector From = GetActorLocation();
+		const UCapsuleComponent* Capsule = GetCapsuleComponent();
+		const float CapsuleRadius = Capsule->GetScaledCapsuleRadius();
+		const FVector Extent(CapsuleRadius, CapsuleRadius, Capsule->GetScaledCapsuleHalfHeight() + 35.f);
+		// Reserve a little stopping distance at running speed and cover the floor below the capsule.
+		const FVector Ahead = From + Forward * FMath::Clamp(Legs->MaxWalkSpeed * .16f, 25.f, 65.f);
+		if (!Scene->CanWalkToward(From, Ahead, Extent))
+		{
+			Legs->Velocity.X = Legs->Velocity.Y = 0.;
+			ConsumeMovementInputVector();
+			SceneryWaitUntil = FPlatformTime::Seconds() + .25;
+			return;
+		}
+	}
+	AddMovementInput(Forward, Strength);
 }
 
 void AKowloonWalker::Move(const FInputActionValue& Value)
 {
 	const FVector2D Push = Value.Get<FVector2D>();
-	AddMovementInput(GetActorForwardVector(), Push.Y);
-	AddMovementInput(GetActorRightVector(), Push.X);
+	MoveAlong(GetActorForwardVector() * Push.Y + GetActorRightVector() * Push.X);
 }
 
 void AKowloonWalker::Look(const FInputActionValue& Value)

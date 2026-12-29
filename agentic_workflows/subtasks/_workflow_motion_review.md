@@ -15,7 +15,12 @@ interruption and replay. Record the same action before and after the edit.
   If ownership changes, interrupt just before and after the transfer.
   Look for duplicate props, missing items or a hand still locked in place.
 - Check speech against facial motion and body language. Listen to the mix
-  and check silent playback and captions where supported.
+  and check silent playback and captions where supported. Trigger nearby
+  dialogue during a line. Where speech is exclusive, verify that the
+  active line finishes and the next eligible line can play.
+- Watch normal and slow frames during a start, turn, stop and restart.
+  Check foot sliding and bobbing. Repeat with worn props. Where supported,
+  test a gust, still air and recovery. Check ties, hems, cuffs and straps.
 - For independent review, shuffle clips with matching camera, speed and sound.
   Replay uncertain moments slowly. Get another angle for hidden contact.
 - Record the verdict, timestamp and remaining faults. A saved video alone

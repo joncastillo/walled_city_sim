@@ -18,6 +18,7 @@ Until 2026-12-26 a first page fetched each machine's whole branch and merged it.
 It listens on this PC alone (127.0.0.1) and takes commands only from its own page.
 """
 import json, os, pathlib, re, secrets, subprocess, sys, threading, time, urllib.parse
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import manage      # /fleet: rent, start, finish and destroy machines
@@ -44,6 +45,15 @@ STOP = ('tmux -L fable kill-server 2>/dev/null; pkill -f "[c]laude -p"; [ -f /wo
         '[ -f $L ] && tail -n +$(( $(cat $L) + 1 )) /workspace/fable/out/status.txt 2>/dev/null | cut -d"|" -f1 | sed "s/^/finished: /" || echo start unknown')
 REQUEUE = HERE / 'requeue.json'      # jobs taken from stopped machines; the feeder puts them at the front of the queue
 RESUME = '[ -f /workspace/fable/ready.stopped ] && mv /workspace/fable/ready.stopped /workspace/fable/ready; [ -f /workspace/fable/ready ] && echo ready || echo NOT READY'
+
+
+@lru_cache(maxsize=1)
+def review_faces():
+    """Bundle the same avatar drawings the game uses."""
+    script = ("const { buildSync } = require('esbuild'); "
+              "process.stdout.write(buildSync({ entryPoints: ['project/apps/faces.ts'], "
+              "bundle: true, format: 'esm', write: false }).outputFiles[0].contents)")
+    return subprocess.check_output(['node', '-e', script], cwd=ROOT, stderr=subprocess.PIPE, timeout=10)
 
 
 def git(*args, raw=False):
@@ -209,6 +219,10 @@ class Page(BaseHTTPRequestHandler):
             return self.send(200, pathlib.Path(__file__).with_name('merge_review.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
         if url.path == '/machines':
             return self.send(200, pathlib.Path(__file__).with_name('machines_page.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN), 'text/html')
+        if url.path == '/review-faces.js':
+            try: return self.send(200, review_faces(), 'text/javascript')
+            except (OSError, subprocess.SubprocessError):
+                return self.send(503, {'error': 'Avatar drawings are unavailable'})
         if url.path == '/fleet-robot.js':
             return self.send(200, (TOOLS.parents[1] / 'apps/robot.ts').read_bytes(), 'text/javascript')
         if url.path == '/fleet':

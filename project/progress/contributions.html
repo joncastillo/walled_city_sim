@@ -18,18 +18,66 @@
 
       <!-- A person who is not signed in yet sees what sharing tokens means, then the sign-in box. -->
       <section id="intro" class="site-card mt-6 p-4 sm:p-5" hidden>
-        <h2 class="font-display text-2xl">Share tokens to help build the city</h2>
-        <p class="max-w-none">Use a little of your ChatGPT or Claude allowance to refine a detail in the city. You choose the task and how much to share.</p>
+        <h2 class="font-display text-2xl">Build a piece of Kowloon</h2>
+        <p class="max-w-none">Pick up where another builder left off. Use a little of your ChatGPT or Claude allowance to refine a shop sign, a doorway or another detail. You choose the task and how much to share.</p>
         <p class="max-w-none">Your work earns Contributor Tokens for avatars, speech colours and backgrounds at <a class="link underline" href="/progress/shop.html">Uncle Keung's Provision Shop</a>.</p>
         <p class="max-w-none">We credit every accepted contribution to your public display name. Private photos stay private. <a class="link underline" href="/#leaderboard">See the contributor leaderboard</a>.</p>
         <ol class="flow">
           <li><b>1. Sign in</b>With Google or a password, in the box below.</li>
           <li><b>2. Start the helper</b>A small program on your computer. Your AI login stays there.</li>
-          <li><b>3. Watch it build</b>It takes a task, your AI does it, and the result comes to us. Close the helper to stop.</li>
+          <li><b>3. Watch it build</b>Your AI works on the task and sends the result for review. Close the helper to stop.</li>
         </ol>
         <p class="max-w-none text-sm"><a class="ghost inline-flex items-center" href="./how-to-help.html">Watch how it works (1 minute, with sound)</a></p>
       </section>
       <section id="signin" class="site-card mt-6 max-w-[680px] p-4" hidden></section>
+
+      <details id="contribution-demo" class="site-card demo mt-6" aria-labelledby="demo-title">
+        <summary id="demo-title" class="font-display text-xl">See where your work shows up</summary>
+        <div class="demo-body">
+          <p class="demo-disclosure">Sample names, rankings and scores. Scene pictures are real project renders.</p>
+          <div class="demo-nav" role="group" aria-label="Contribution preview">
+            <button type="button" class="ghost" data-demo-view="demo-rank" aria-pressed="true">Leaderboard</button>
+            <button type="button" class="ghost" data-demo-view="demo-work" aria-pressed="false">Your contributions</button>
+            <button type="button" class="ghost" data-demo-view="demo-target" aria-pressed="false">In-game target</button>
+          </div>
+          <section id="demo-rank" aria-labelledby="demo-rank-title">
+            <h3 id="demo-rank-title">Example rankings</h3>
+            <ol class="demo-rank-list" data-demo-ranks></ol>
+            <a class="link" href="/#leaderboard">View the live leaderboard</a>
+          </section>
+          <section id="demo-work" aria-labelledby="demo-work-title" hidden>
+            <h3 id="demo-work-title">Mosquito net on Mei's bunk</h3>
+            <p>Compare the original and two revisions. Your contribution history keeps the renders and their scores.</p>
+            <div class="demo-generations" data-demo-generations></div>
+            <dialog class="demo-zoom" aria-label="Enlarged revision">
+              <form method="dialog"><button class="ghost">Close</button></form>
+              <figure><img alt="" /><figcaption></figcaption></figure>
+            </dialog>
+          </section>
+          <section id="demo-target" aria-labelledby="demo-target-title" hidden>
+            <h3 id="demo-target-title">Try target mode</h3>
+            <p>Select the bunk in Mei's room to inspect it.</p>
+            <div class="demo-scene">
+              <img data-demo-room loading="lazy" alt="Rendered view of Mei's room with an iron bunk beside the window" width="1200" height="676" />
+              <button type="button" class="demo-aim" aria-label="Inspect the bunk bed" aria-controls="demo-object"
+                aria-expanded="false"><span aria-hidden="true">+</span></button>
+              <section class="demo-object" id="demo-object" aria-labelledby="demo-object-title" hidden>
+                <div class="demo-object-head">
+                  <h4 id="demo-object-title">Bunk bed</h4>
+                  <button type="button" class="ghost" data-demo-close>Close</button>
+                </div>
+                <dl>
+                  <dt>Description</dt><dd>Iron bunk bed with a mosquito net tied back on the lower bunk.</dd>
+                  <dt>Narration</dt><dd>Mei describes why beds are stacked in such small rooms.</dd>
+                  <dt>Triggered narration</dt><dd>Example cue: Inspect the bunk to hear Mei talk about taking the top bed.</dd>
+                  <dt>Contributors</dt><dd class="demo-credits" data-demo-credits></dd>
+                </dl>
+              </section>
+            </div>
+            <a class="link" href="/play">Open the game and use the target icon</a>
+          </section>
+        </div>
+      </details>
 
       <div id="mine" hidden>
         <section class="site-card p-3 sm:p-4">
@@ -222,6 +270,7 @@
       </div>
     </main>
     <script type="module" src="./contributions.js"></script>
+    <script type="module" src="./contribution-demo.js"></script>
     <script type="module" src="./side-panel.js"></script>
   </body>
 </html>

@@ -9,19 +9,33 @@ Resume from the cast and review records. For a new run use
   python tools/workflow/scene.py start RUN SCENE characters
 
 Use the cast brief, photos and layout scale. Work in the owner's order,
-one person at a time. Reshape and repaint the project's rigged base head
-from pictures of the person. Reuse compatible bodies, skeletons and
-animations. Check expressions on desktop, laptop and phone. Time and
-score each try. See docs/textures/faces.md for the tools.
+one person at a time. Follow the host project's face guide and
+agentic_workflows/subtasks/_workflow_characters_people-and-animals.md.
+Keep a chosen portrait and hairstyle together. For new portrait
+candidates, start from the brief before fitting a rig. Reuse compatible
+bodies, skeletons and animations. Time and score each try.
 
 Register people as in 04_CUTOUTS_how_to_run.txt. Claim a task. Read the
-last grades and finding. Compare a dressed guide with the matched photo
-before painting. Check physical fit in the assembled room. Save separate
-assets for the model, guide, front, profile, three-quarter, full scene,
-side clearance and a blink, speech and action clip.
+last grades, finding and design_note. To pass a design choice to the
+next maker and checker, start a note with "Design " and include the
+source ID, selected view, hair and traits to preserve. Keep grades and
+private pictures out of this note. A later design note replaces it.
+
+Compare the dressed guide with the matched reference before painting.
+Check physical fit in the assembled room. Save a model and seven distinct
+assets. Use a sheet for more than one view in a slot.
+
+  guide          chosen reference and matched guide
+  front          neutral face at talking distance
+  profile        both sides, with hair and neck visible
+  three_quarter  original camera angle and a three-quarter view
+  scene          actual game views on desktop, laptop and phone
+  clearance      dressed body, props and room contact from the side
+  motion         full blink, speech, movement and settling
 
 Use python tools/workflow/scene.py with the actual asset IDs and grades.
 
+  note TASK "Design portrait set P, view 3, side part and tied hair"
   note TASK "Matched landmarks, checking collar"
   present PERSON MODEL RIG '{"guide":"A","front":"B","profile":"C","three_quarter":"D","scene":"E","clearance":"F","motion":"G"}'
 

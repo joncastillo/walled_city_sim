@@ -31,6 +31,8 @@ the scene also moves the targets. Keep the action independent of dialogue.
 4. Choose one owner for travel. For controller movement remove duplicate
    translation from the clip. For root motion let collision constrain
    the displacement. Blend clips at compatible foot and weight states.
+   Match cadence to distance travelled. Check starting, walking, running,
+   turning, slowing down and stopping at the speeds used in play.
 
 ## Fit the action to the scene
 
@@ -42,7 +44,11 @@ the scene also moves the targets. Keep the action independent of dialogue.
   grips it. On interruption keep the last valid owner. Cancel gracefully
   if the seat becomes occupied or the receiver moves away.
 - Layer gaze and speech gestures over the body without breaking contact.
-  Drive lip shapes and expressions separately from speech timing.
+  Drive lip shapes and expression accents from the playing line's clock.
+  Keep neutral rest and listening poses independent of speech.
+- If hair or clothing moves, pin the roots and attachments to the posed
+  body. Apply wind in the wearer's frame. Limit long time steps, handle
+  jumps in position and keep loose parts clear of the body and props.
 
 ## Deliver
 

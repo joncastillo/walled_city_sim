@@ -9,7 +9,7 @@ const WAVE: HandShape = { ...HAND_SHAPES.flat, index: [.04, .08, .04], middle: [
 
 export function roofPlay(scene: T.Scene, height: number, shade: T.Texture, visitor: T.Vector3) {
   const children = ['#8b9d8c', '#c59b72'].map((shirt, index) => {
-    const child = mei({shirt, shorts:index ? '#634c44' : '#344b5a', schoolbag:false})
+    const child = mei({shirt, shorts:index ? '#634c44' : '#344b5a', schoolbag:false, lead:false})
     child.model.scale.setScalar(index ? 0.91 : 0.95)
     const shadow = new T.Mesh(new T.PlaneGeometry(.81,.55),
       new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}))

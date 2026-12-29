@@ -181,6 +181,12 @@ attach its actual capture with
 `python tools/contribute/owner.py evidence CONTRIBUTION_ID RESULT.jpg`.
 The activity shows the before and result images with scores where recorded.
 
+For rendering, characters, motion and map work, the updated helper requires a
+JPEG of the actual revision, including a rendered attempt where no update is
+kept. A draft that could not be rendered stays in the helper's `unrendered`
+folder and the task goes back to the queue. Narration, reports and reviews
+can finish without a visual preview. Older submissions can lack a render.
+
 Visit [Uncle Keung's Provision Shop](https://kowloon.joncastillo.dev/progress/shop.html)
 to preview avatars, speech colours and profile backgrounds. You can browse
 before signing in. Redeeming an item requires a second click showing its
@@ -374,6 +380,12 @@ When it shows `"anonymize": 1`:
 - Do not pass it to an image or 3D model as a face or identity reference.
 
 ## Boards, medals, coins and chat
+
+The [public contribution demo](../progress/contributions.html#contribution-demo) needs no account.
+It ties together a sample ranking, three generations of one object and a target-mode card.
+The names, credits and scores are examples. The images are matched studio renders of Mei's bunk
+before the net (`d12f4dc4a`), at its introduction (`9d379a38f`) and in a later build (`8123c5ce8`).
+The room image uses the same later build. The demo never writes to the live rankings or object credits.
 
 The [contributor leaderboard](https://kowloon.joncastillo.dev/#leaderboard) ranks people and project
 helpers separately. Select a display name to open its public card. Each accepted contribution counts

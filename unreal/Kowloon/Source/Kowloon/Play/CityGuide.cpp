@@ -128,6 +128,15 @@ void SCityGuide::Construct(const FArguments&, APlayerController* Player, AKowloo
 	[
 		SNew(SOverlay)
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center) [ Marker.ToSharedRef() ]
+		+ SOverlay::Slot().Padding(0, 0, 0, 36).HAlign(HAlign_Center).VAlign(VAlign_Bottom)
+		[
+			SNew(SBorder).BorderImage(White).BorderBackgroundColor(Ink).Padding(FMargin(12, 7))
+			.Visibility_Lambda([this]()
+			{
+				return Walker.IsValid() && Walker->WaitingForScenery() ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+			})
+			[ Label(TEXT("Waiting for nearby scenery...")) ]
+		]
 		+ SOverlay::Slot().Padding(18).HAlign(HAlign_Right).VAlign(VAlign_Top)
 		[
 			SNew(SBox).WidthOverride(390)

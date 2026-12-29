@@ -1,4 +1,4 @@
-import { fetchVoice, silence, speak } from '../../../engine/voice'
+import { fetchVoice, silence, speak, voiceTurn } from '../../../engine/voice'
 import { language, subtitles, type Tongue } from '../dialogue/language'
 
 type Line = { en:string, yue?:string, tl?:string, hi?:string, de?:string, fr?:string, es?:string, expression?:string, source?:string, by?:string }
@@ -41,16 +41,21 @@ export function documentary(parent:HTMLElement) {
     try { localStorage.setItem(memory, JSON.stringify([...past])) } catch {}
   }
   let current:{id:string, index:number|string}|undefined, remaining = 0, turn = 0, quiet = 0
+  const voice = voiceTurn()
+  let heard: (() => number) | undefined
   function stop() {
     if (!current) return
     turn++
     current = undefined
+    heard = undefined
     box.hidden = true
-    silence()
+    voice.release()
   }
   // index is a number for lines, read for a sign's reading, or near0, near1... for the triggered ones.
   function play(id:string, index:number|string) {
-    stop()
+    if (!voice.take()) return false
+    if (current) silence()
+    heard = undefined
     const entry = find(id)!
     const line = typeof index === 'number' ? entry.lines[index] : index === 'read' ? entry.read! : entry.near![Number(index.slice(4))]
     current = { id, index }
@@ -61,17 +66,20 @@ export function documentary(parent:HTMLElement) {
     box.hidden = false
     // Reading time until the recording, if any, says otherwise.
     remaining = 3 + line.en.length / 16
-    if (tongue.value === 'off') return
+    if (tongue.value === 'off') return true
     const clip = (code:string) => import.meta.env.BASE_URL + 'narration/' + entry.id + '-' + index + '-' + code + '.mp3'
     // A line not yet recorded in this language is heard in English; with no recording at all, only the words show.
     void fetchVoice(clip(language())).catch(() => fetchVoice(clip('en'))).then(buffer => {
       if (ticket !== turn) return
+      heard = speak(buffer, 'thought')
       remaining = buffer.duration + .85
-      speak(buffer, 'thought')
     }).catch(() => {})
+    return true
   }
   // Each call says something else about it, in no fixed order, until everything has been said.
   function inspect(item:{id:string}|string) {
+    // Reserve the line during loading too. A rejected tap must not consume a cue.
+    if (current && tongue.value !== 'off') return
     const id = typeof item === 'string' ? item : item.id
     const entry = find(id)
     if (!entry) return
@@ -79,12 +87,13 @@ export function documentary(parent:HTMLElement) {
     if (!all.length) return
     let bag = bags.get(entry.id)
     const first = !bag
-    if (!bag?.length) bags.set(entry.id, bag = [...all])
+    if (!bag?.length) bag = [...all]
     let at = first && entry.read ? 0 : Math.floor(Math.random() * bag.length)
     if (bag.length > 1 && bag[at] === last.get(entry.id)) at = (at + 1) % bag.length
+    if (!play(entry.id, bag[at])) return
     const [index] = bag.splice(at, 1)
+    bags.set(entry.id, bag)
     last.set(entry.id, index)
-    play(entry.id, index)
   }
   // The first unheard thought or remark about any of these, nearest first. A pause follows any speech.
   // A line that has started is heard to the end, even if Mei walks away.
@@ -94,19 +103,26 @@ export function documentary(parent:HTMLElement) {
       const entry = find(id)
       const i = entry?.near?.findIndex((_, i) => !past.has(entry.id + ':' + i)) ?? -1
       if (i < 0) continue
+      if (!play(entry!.id, 'near' + i)) return false
       remember(entry!.id + ':' + i)
-      play(entry!.id, 'near' + i)
       return true
     }
     return false
   }
   tongue.addEventListener('change', () => { if (current) play(current.id, current.index) })
   return { inspect, approach, stop,
-    replay(id: string, cue: number | string) { const entry = find(id); if (entry) play(entry.id, cue) },
+    replay(id: string, cue: number | string) {
+      if (current && tongue.value !== 'off') return
+      if (find(id)) play(id, cue)
+    },
     near:(id:string) => !!find(id)?.near?.length, title:(id:string) => find(id)?.title,
     reads:(id:string) => !!find(id)?.read,
     update(dt:number) {
-      if (current) { quiet = 7; if ((remaining -= dt) <= 0) stop() }
+      if (current) {
+        quiet = 7
+        // The audio clock pauses when the browser suspends sound.
+        if (heard ? heard() >= remaining : (remaining -= dt) <= 0) stop()
+      }
       else quiet -= dt
     } }
 }

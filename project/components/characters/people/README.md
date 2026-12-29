@@ -4,7 +4,10 @@ The cast includes seven whole bodies and a seated customer's head and neck. The 
 
 skeleton.ts straightens the rig so limbs hang down at zero rotation. ../routine.ts drifts between short actions of uneven length.
 
-The people are adapted from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), used under the MIT license in LICENSE-rocketbox.md. people.py mixes heads, bodies and hair, ages Uncle Keung and gives Mei a child's proportions, her own face shape, eyes and long hair.
+The people are adapted from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox),
+used under the MIT license in LICENSE-rocketbox.md.
+people.py makes the base bodies, head shapes and hair. The game fits
+[Mei's selected portrait](../../../docs/textures/faces.md#mei) to that rig.
 
 To rebuild, put each avatar's facial FBX and textures in one folder per avatar, then run:
 
@@ -20,13 +23,26 @@ Clothes.jacket puts a loose buttoned jacket (jacket.ts) over any figure. It is m
 
 For figures seen close (finish.ts): Clothes.ownSkin paints rolled forearms, singlet skin and sandalled feet in the figure's own hand colour and presses away leftover collar and sleeve rolls; Clothes.shoes gives leather shoes. Both are opt-in, so other wearers look as before.
 
-A new face is painted with Krea; a face with a reference picture is made as a portrait head ([face guide](../../../docs/textures/faces.md)).
+See [Build a face](#build-a-face) before changing a character.
 
-Faces are repainted from the front. Add --guide <folder> to write flat guide views, paint over them, then save each result as <name>-face.webp and rebuild. align.py bends a painting that drifted, using <name>-marks.json. The current cast paintings were made with Krea and show nobody real.
+For fictional Krea cast paintings, start from the front. Add
+`--guide <folder>` to write flat guide views, paint over them, then
+save each result as `<name>-face.webp` and rebuild. `align.py` bends a
+painting that drifted using `<name>-marks.json`.
 
-A <name>-skin.webp, painted over the whole unwrapped head at low strength, is mixed half and half into the skin; every character has one, painted by .local scripts at 0.14 to 0.5 strength.
+Where present, a `<name>-skin.webp` painted over the whole unwrapped
+head at low strength is mixed half and half into the cast skin.
 
-Low uses the simplified people-phone.glb mesh. After a main cast --phone export, run python phone.py. The [build](../../../docs/textures/quality.md) limits texture sizes for each tier. See the [face guide](../../../docs/textures/faces.md) before editing.
+Low and Mid keep Mei's desktop face, eyes and hair. Low still uses smaller
+clothing textures and simplified models for the rest of the cast.
+After a main cast --phone export and python phone.py, run this from the people
+folder with the finished desktop cast. Repeat when her base head changes.
+Keep the vertex order. The fitted points, eyelids and lashes use it.
+
+    python ../../../tools/faces/own_head.py people.glb people-phone.glb mei --phone people-phone.glb
+
+The [build](../../../docs/textures/quality.md) limits texture sizes for each tier.
+See the [face guide](../../../docs/textures/faces.md) before editing.
 
 For dialogue, pass the line's expression to say(cues, clock, expression).
 The audio clock drives the mouth and brow accents. A warm line lifts
@@ -50,9 +66,12 @@ Low. Add &wrinkles=off to disable the skin shader including its fill light.
 
 ## Build a face
 
-A new face wears a stock head nobody else wears, painted with Krea. A face
-with a reference picture is made as a portrait head.
-The [face guide](../../../docs/textures/faces.md) has both.
+For a selected portrait, fit the face, hair, eyes and mouth to that
+reference. For an original selection like Mei's, start from text with
+P-H3-Image. See the [face guide](../../../docs/textures/faces.md) for the
+commands and the checks for all tiers and motion.
+
+For an invented person without a portrait, use Krea on a cast head.
 
 The example below exports a guide for the original Mum asset and paints
 a skin pass on it from the project root.

@@ -35,7 +35,7 @@ checkTree()
 const keepReport = manual && process.argv.includes('--keep-public-report')
 const reuseSeams = manual && process.argv.includes('--skip-seams')
 // Refresh the public board from the scene database on every release.
-total = 7
+total = 8
 run(reuseSeams ? 'npm --prefix .. run check:seams -- --reuse-passed' : 'npm --prefix .. run check:seams')
 if (!keepReport) run('npm --prefix .. run report')
 run('python tools/daily_board.py --release')
@@ -113,7 +113,7 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
   if (path.isDirectory()) continue
   const file = (path.parentPath + '/' + path.name).replaceAll('\\', '/').replace(/^dist\//, '')
   if (path.isFile() && file === 'home-icon.png') continue
-  if (path.isFile() && /^assets\/(?:reconstruction-study|kowloon-night-alley)-[a-zA-Z0-9_-]{8}\.webp$/.test(file)) continue
+  if (path.isFile() && /^assets\/(?:reconstruction-study|kowloon-night-alley|yamen-courtyard)-[a-zA-Z0-9_-]{8}\.webp$/.test(file)) continue
   if (path.isFile() && /^assets\/three\.(?:core|module|tsl|webgpu)-[a-zA-Z0-9_-]{8}\.js$/.test(file)) continue
   const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css)|assets\/(?:cushions|water-can|goods|produce|people|mum|crowd|vermin|rubbish|pork|dentist|sundry|room-props|home-props|trade-props|wing-(?:cistern|kettle|crt)|maker|hairdresser|mei-head|customer-head|helper-woman|clinic|child|noodle-phone|barber-props|passengers)-[a-zA-Z0-9_-]+\.glb|assets\/passengers-[a-zA-Z0-9_-]+\.webp|assets\/face-[a-zA-Z0-9_-]+\.(?:webp|bin)|assets\/art-[a-z]+-[a-zA-Z0-9_-]+\.webp|assets\/(?:welcome-banners|kowloon-passage)-[a-zA-Z0-9_-]+\.webp|assets\/prop-[a-z0-9-]+-[a-zA-Z0-9_-]+\.webp|assets\/painted-[a-z][a-z0-9]*(?:-v[1-9][0-9]*)?-(?:color|normal|rough)-[a-zA-Z0-9_-]+\.webp|assets\/style-cards-[a-zA-Z0-9_-]+\.webp|assets\/(?:late-period|overdue|calendar|cycle-calendar|dentist-atlas|dentist-chart[0-9]|dentist-papers|wahsing-atlas|wahsing-walls)-[a-zA-Z0-9_-]+\.webp|assets\/(?:pavement|probes)-[a-zA-Z0-9_-]+\.png|assets\/salon-[a-zA-Z0-9_-]+\.hdr|assets\/surface-light-[a-zA-Z0-9_-]+\.webp|assets\/(?:clinic|home|salon|landing|alley[0-9]*)-light(?:-1024)?-[a-zA-Z0-9_-]+\.(?:webp|bin)|assets\/[a-z]+-\d-(?:yue|en|tl)-[a-zA-Z0-9_-]+\.mp3)$/
   const report =
@@ -145,5 +145,7 @@ try {
 } catch {
   throw Error('Site deployed at ' + head + ' but GitHub push failed. Release baseline unchanged.')
 }
+// A successful upload can still leave the public launcher without a pack.
+run('node tools/check-ready.mjs --match-dist')
 writeFileSync(state, head + '\n')
 console.log('Published ' + head.slice(0, 7) + ' to https://kowloon.joncastillo.dev/')

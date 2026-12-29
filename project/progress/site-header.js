@@ -40,10 +40,8 @@ for (const [label, short, href, path] of links) {
 actions.setAttribute('data-header-news', '')
 
 const centre = make('div', 'site-header-helper')
-const sign = Object.assign(make('a', 'site-header-helper-link'), {
-  href: '/progress/contributions.html#helper', hidden: true,
-})
-const meters = Object.assign(make('div', 'site-header-meters'), { hidden: true })
+const sign = Object.assign(make('span', 'site-header-helper-icon'), { hidden: true })
+const meters = Object.assign(make('span', 'site-header-meters'), { hidden: true })
 const controls = Object.assign(make('div', 'site-header-controls'), { hidden: true })
 const pause = Object.assign(make('button', 'site-header-control'), { type: 'button' })
 const cancel = Object.assign(make('button', 'site-header-control helper-cancel'), { type: 'button' })
@@ -56,7 +54,10 @@ cancel.append(controlIcon('M4 4h8v8H4z', 'cancel-icon'), make('span', 'site-head
 const trouble = Object.assign(make('output', 'site-header-control-status'), { hidden: true })
 controls.append(pause, cancel, trouble)
 const readings = make('div', 'site-header-readings')
-const helperStatus = make('div', 'site-header-helper-status')
+// One link and one keyboard stop for the hammer and both allowance meters.
+const helperStatus = Object.assign(make('a', 'site-header-helper-status'), {
+  href: '/progress/contributions#helper', hidden: true,
+})
 helperStatus.append(sign, meters)
 readings.append(helperStatus, controls)
 centre.append(readings)
@@ -119,7 +120,7 @@ export function showHeaderAccount(person) {
   if (!person) {
     profile.textContent = 'Sign in'
     profile.setAttribute('aria-label', 'Sign in to contribute')
-    sign.hidden = meters.hidden = controls.hidden = true
+    helperStatus.hidden = sign.hidden = meters.hidden = controls.hidden = true
     return
   }
   const nickname = make('span', 'site-header-nickname', person.shown || person.name)
@@ -181,6 +182,9 @@ async function changeFromHeader(path, body) {
 export function showHeaderHelper(helper, change = changeFromHeader) {
   headerSign(sign, helper)
   drawMeters(helper)
+  helperStatus.hidden = sign.hidden && meters.hidden
+  helperStatus.ariaLabel = ['Open your helper', sign.hidden ? '' : sign.title,
+    ...Array.from(meters.children, meter => meters.hidden ? '' : meter.title)].filter(Boolean).join('. ')
   pauseLabel.textContent = bindHelperControls(helper, controls, pause, cancel, change, { iconOnly: true })
   pause.toggleAttribute('data-paused', Boolean(helper.paused))
 }

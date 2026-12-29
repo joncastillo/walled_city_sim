@@ -37,8 +37,11 @@ from approved public studies when neither image is private.
    It writes `phone.json`, `mid.json` and `high.json` under `project/dist/ready` and checks their files before upload.
    Use `CHROMIUM_PATH` to select a browser. See [the build guide](build.md).
 4. Check `project/.local/last-release`. The local post-commit hook attempts publication on main after two first-parent commits since the last release. If your commit is still unpublished, run `npm run release` on main.
-5. Verify that `origin/main` and the release marker match the released commit. Check all three `/ready/` manifests
-   return JSON and try **Prebuilt scenery** at Mid and Ultra. Open the [game](https://kowloon.joncastillo.dev/play) and [development log](https://kowloon.joncastillo.dev/development_log).
+5. After upload, the release checks all three public `/ready/` manifests against the exports before recording
+   the release. It makes the same HEAD request as Graphics setup, reads each manifest and checks a sample
+   piece and texture where present. Run `npm run check:ready` to test the live server without building or publishing.
+6. Verify that `origin/main` and the release marker match the released commit.
+   Try **Prebuilt scenery** at Mid and Ultra. Open the [game](https://kowloon.joncastillo.dev/play) and [development log](https://kowloon.joncastillo.dev/development_log).
 
 The build command already leaves seam checks to the release command. For a manual release,
 use `npm run release -- --skip-seams` to reuse a passing check from the same checkout.

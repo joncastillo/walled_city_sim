@@ -2,7 +2,7 @@ import * as T from 'three'
 import { docParts, subjectAt } from '../../engine/tag'
 import { language } from '../game/dialogue/language'
 import { writtenNarrations } from '../game/documentary'
-import { portrait, tint } from '../progress/portrait.js'
+import { contributorPill } from '../progress/contributor-pill'
 import './object-metadata.css'
 
 type Hit = T.Intersection<T.Object3D>
@@ -76,12 +76,7 @@ function showMetadata(body: HTMLElement, data: Metadata, offline = false, replay
   lines('Triggered narrations', data.triggered)
   const people = element('div')
   people.className = 'object-contributors'
-  for (const person of data.contributors) {
-    const pill = element('span'), colour = tint(person)
-    if (colour) pill.style.setProperty('--pill-colour', colour)
-    pill.append(portrait(person.pic, 24), element('span', person.shown))
-    people.append(pill)
-  }
+  people.append(...data.contributors.map(contributorPill))
   body.append(element('h3', 'Contributors'), people.childElementCount ? people :
     element('p', offline ? 'Contributor credits temporarily unavailable.' : 'None recorded.'))
 }

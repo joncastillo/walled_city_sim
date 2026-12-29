@@ -53,6 +53,16 @@ check('a blow: the piece jumps', jumped > .02, (jumped * 100).toFixed(1) + ' cm 
 run(w, 3)
 check('a blow: settles and stays whole', stretch(w) < .05 && finite(w) && inside(w) < .002, (stretch(w) * 100).toFixed(1) + ' % stretch')
 
+// With gravity off, only the lock's own stiffness can return it to its rest direction.
+const tied = together([lock([.5, 1.5, 0], [.5, 1.3, 0], 7, .15)])
+const bend = () => Math.abs(tied.at.at(-3) - tied.home.at(-3))
+const shape = { stiffness: 46, gravity: 0, drag: .072 }
+run(tied, 1, { ...shape, wind: [8, 0, 0] })
+const tipShift = bend()
+run(tied, 3, shape)
+check('tied hair bends and recovers', tipShift > .03 && bend() < .002 && stretch(tied) < .05,
+  (tipShift * 1000).toFixed(1) + ' mm in wind, ' + (bend() * 1000).toFixed(2) + ' mm after')
+
 // Speed: forty people at once, each with 320 hair points and a 400-point apron.
 const crowd = Array.from({ length: 40 }, person)
 for (let f = 0; f < 30; f++) for (const p of crowd) sway(p, 1 / 60, [head, chest])

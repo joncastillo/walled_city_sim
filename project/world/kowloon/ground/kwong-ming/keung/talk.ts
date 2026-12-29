@@ -3,7 +3,7 @@ import lines from './lines.json'
 import type { Person } from '../../../../../components/characters/people'
 import { spoken, type Cue } from '../../../../../components/characters/people/mouth'
 import { language, subtitles, choice } from '../../../../../game/dialogue/language'
-import { fetchVoice, speak, silence } from '../../../../../../engine/voice'
+import { fetchVoice, speak, voiceTurn } from '../../../../../../engine/voice'
 
 const names: Record<string, string> = { keeper: 'Uncle Keung', mei: 'Mei' }
 
@@ -14,16 +14,25 @@ export function talk(keung: Person, mei: () => Person | undefined, parent: HTMLE
   box.setAttribute('aria-live', 'polite')
   parent.append(box)
   let at = 0, seconds = 0, turn = 0, current: { who: string, speaker: Person | undefined } | undefined
+  const voice = voiceTurn()
+  let opening = false, audio: (() => number) | undefined
   function stop() {
+    opening = false
     if (!current) return
     turn++
     current.speaker?.hush()
     current = undefined
     box.hidden = true
-    silence()
+    audio = undefined
+    voice.release()
   }
   function say(index: number) {
-    stop()
+    if (current || !voice.take()) {
+      // The outage cue fires once. Later lines retry from the conversation.
+      if (index === 0) opening = true
+      return false
+    }
+    opening = false
     const line = lines[index], speaker = line.who === 'mei' ? mei() : keung
     const tongue = language()
     box.textContent = names[line.who] + ': ' + subtitles(line)
@@ -32,26 +41,27 @@ export function talk(keung: Person, mei: () => Person | undefined, parent: HTMLE
     at = 0
     const made = spoken(line[tongue])
     seconds = made.seconds + .9
-    let clock = () => at
-    speaker?.say(made.cues, () => clock(), line.expression)
+    speaker?.say(made.cues, () => audio ? audio() : at, line.expression)
     const ticket = ++turn
-    if (choice.value === 'off') return
+    if (choice.value === 'off') return true
     // No recording yet: the fetch fails and the words and lips stand alone.
     const url = (code: string) => import.meta.env.BASE_URL + 'narration/keung-outage-' + index + '-' + code + '.mp3'
     void fetchVoice(url(tongue)).catch(() => fetchVoice(url('en'))).then(sound => {
       if (ticket !== turn) return
       seconds = sound.duration + .7
       at = 0
-      clock = speak(sound)
+      audio = speak(sound)
     }).catch(() => {})
+    return true
   }
   return {
     say, stop,
     get speaking() { return current?.who },
     update(dt: number) {
+      if (!current && opening) say(0)
       if (!current) return
       at += dt
-      if (at >= seconds) stop()
+      if ((audio ? audio() : at) >= seconds) stop()
     },
   }
 }

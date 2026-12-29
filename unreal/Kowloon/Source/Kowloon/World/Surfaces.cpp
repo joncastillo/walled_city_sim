@@ -25,19 +25,17 @@ namespace
 	{
 		TArray<TStrongObjectPtr<UMaterialInstanceDynamic>> Made;
 		int32 Left = 1;
-		Surfaces::FMade Then;
+		TFunction<void()> Complete;
 
 		void OneDone()
 		{
-			if (--Left) return;
-			TArray<UMaterialInterface*> All;
-			for (const TStrongObjectPtr<UMaterialInstanceDynamic>& One : Made) All.Add(One.Get());
-			Then(All);
+			if (--Left == 0) Complete();
 		}
 	};
 }
 
-void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPictureStore& Pictures, FMade Then)
+void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPictureStore& Pictures,
+	FMade MaterialsCreated, TFunction<void()> PicturesReady)
 {
 	const TSharedRef<FWait> Wait = MakeShared<FWait>();
 	// The export is made at night, with every bulb and sign lit. They stay lit by day, as in the covered lanes.
@@ -48,7 +46,7 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 	// Point lights supply the spill, so the fixture glass only needs enough emission to look lit.
 	float LampGlow = 3.f;
 	FParse::Value(FCommandLine::Get(), TEXT("LampGlow="), LampGlow);
-	Wait->Then = MoveTemp(Then);
+	Wait->Complete = MoveTemp(PicturesReady);
 	for (const FGlbLook& Look : File->Looks)
 	{
 		UMaterialInstanceDynamic* Surface = UMaterialInstanceDynamic::Create(Parent(Look), Owner);
@@ -91,6 +89,10 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 			Ask(Look.BakedPicture, TEXT("BakedPicture"), TEXT("HasBakedPicture"), true);
 		}
 	}
-	// The count started at one so that pictures which arrive at once cannot finish the wait early.
+	TArray<UMaterialInterface*> Materials;
+	Materials.Reserve(Wait->Made.Num());
+	for (const TStrongObjectPtr<UMaterialInstanceDynamic>& Surface : Wait->Made) Materials.Add(Surface.Get());
+	MaterialsCreated(Materials);
+	// The extra count keeps cached pictures from completing the chunk before its mesh is registered.
 	Wait->OneDone();
 }

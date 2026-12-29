@@ -107,9 +107,26 @@ export function toddler() {
       const skin = name === 'Head' || name === 'Hands', hair = name.startsWith('child'), eye = name === 'Eyeball'
       const look = new T.MeshPhysicalMaterial({ map, roughness: eye ? .08 : skin ? .68 : hair ? .66 : .92, specularIntensity: eye ? .6 : skin ? .22 : hair ? .28 : .1 })
       look.normalMap = texture(made.normalTexture, false)
-      if (skin) look.color.set('#cdbfb6')
-      if (hair) Object.assign(look, { side: T.DoubleSide, alphaTest: .4, alphaToCoverage: true })
-      else if (/^(Jacket|Sleeve|Collar)$/.test(name)) look.side = T.DoubleSide
+      if (skin) look.color.set('#c5ced4')
+      if (name === 'Head') {
+        // This sculpt has its own UV layout. Soften the dark painted
+        // outline on both lids without tinting the eyeballs or eyebrows.
+        look.onBeforeCompile = shader => {
+          shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+            #include <map_fragment>
+            vec2 eyeUV = vec2(abs(vMapUv.x - .5) - .2, vMapUv.y - .375);
+            float lid = 1. - smoothstep(.8, 1., length(eyeUV / vec2(.125, .098)));
+            float ink = 1. - smoothstep(.015, .23, diffuseColor.r);
+            diffuseColor.rgb += lid * ink * vec3(.074, .034, .019);
+          `)
+        }
+      }
+      if (hair) {
+        // The roots are opaque. Repeating them past the tips draws a line
+        // on the forehead. Blend both layers of locks over the scalp.
+        if (map) map.wrapT = T.ClampToEdgeWrapping
+        Object.assign(look, { side: T.DoubleSide, alphaTest: .015, transparent: true, depthWrite: false, forceSinglePass: true })
+      } else if (/^(Jacket|Sleeve|Collar)$/.test(name)) look.side = T.DoubleSide
       // The soft fill the other standing figures carry, so the face reads in the dark room.
       if (skin || eye) { look.emissiveMap = map; look.emissive.copy(look.color).multiplyScalar(eye ? .05 : .065) }
       const skinned = new T.SkinnedMesh(geometry, look)

@@ -163,7 +163,10 @@ down = np.array([0, 0, face.DROP])
 opened, closed = face.narrow(opened) - down, face.narrow(closed) - down
 if keys:
     keys = {name: face.narrow(shape) - down for name, shape in keys.items()}
-face_look = material('Head', to_image('childhead', face.texture(raw), 1536), None, False, .6)
+# Krea pass registered to this sculpt's neck-to-crown grid.
+skin_map = bpy.data.images.load(str(HERE / 'childhead.webp'))
+skin_map.name = 'childhead'
+face_look = material('Head', skin_map, None, False, .6)
 make_grid('childHead', opened.reshape(raw.shape), face_look, keys, head_weights)
 eye_look = material('Eyeball', to_image('childeye', face.eye_picture(), 512), None, False, .15)
 for side, name in ((1, 'childEyeA'), (-1, 'childEyeB')):

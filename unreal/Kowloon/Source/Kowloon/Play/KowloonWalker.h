@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "KowloonWalker.generated.h"
 
+class AChunkStreamer;
 class UCameraComponent;
 class USpringArmComponent;
 class UStaticMeshComponent;
@@ -31,6 +32,8 @@ public:
 
 	// Walks and turns toward a point on the ground for one frame. Returns true once she is there.
 	bool StepToward(const FVector2D& Point, float Seconds);
+	void UseCollisionFrom(AChunkStreamer* Source);
+	bool WaitingForScenery() const;
 
 	// Only interactive play reads saved preferences. The scripted camera always starts with the supplied settings.
 	void LoadPreferences();
@@ -56,7 +59,10 @@ public:
 	float BehindHer = 190.f;
 
 private:
+	void MoveAlong(const FVector& Direction);
 	void Move(const FInputActionValue& Value);
+	TWeakObjectPtr<AChunkStreamer> Streamer;
+	double SceneryWaitUntil = 0.;
 	void Look(const FInputActionValue& Value);
 	void Run(const FInputActionValue& Value);
 	int32 Lens = 80;

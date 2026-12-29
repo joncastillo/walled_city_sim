@@ -305,10 +305,11 @@ function pinwheel() {
 }
 
 function child() {
-  const { g, self, motion, face, run } = living('boy', { top: '#c8b28a', bottom: '#3f5c78' }, childMotion as Clip, .27)
+  const { g, self, motion, face, run } = living('boy', { top: '#c8b28a', bottom: '#3f5c78', face: 'clinic-child-patient' },
+    childMotion as Clip, .27)
   const { bones } = self
   // A six-year-old's head is a larger share of the height than a grown model scaled down.
-  bones.head.scale.setScalar(1.11)
+  bones.head.scale.multiplyScalar(1.11)
   patients.push({ g, bones })
   const mouth = new T.Vector3()
   let spin = 0

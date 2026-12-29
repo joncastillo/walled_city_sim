@@ -12,13 +12,13 @@ const paper = new T.MeshStandardMaterial({ color: '#efd9d4', emissive: '#3a2c2a'
 const brass = new T.MeshStandardMaterial({ color: '#d0aa50', metalness: .8, roughness: .28 })
 
 // Black and white bands round the girl's arms down to just past the elbow, painted by how far from the shoulder
-// a point lies, over whichever of her meshes covers it. The loose top is also let out a little, so her skin stays under it.
+// a point lies, over both the shirt and the arms.
 function stripe(child: Person) {
   child.model.updateMatrixWorld(true)
   const reach = child.bones.elbowL.position.length() + .11
   child.model.traverse(o => {
     const mesh = o as T.SkinnedMesh
-    if (!mesh.isSkinnedMesh || !/(Top|Limbs|jacket)$/.test(mesh.name)) return
+    if (!mesh.isSkinnedMesh || !/(Top|Limbs)$/.test(mesh.name)) return
     const geometry = mesh.geometry.clone(), index = geometry.getAttribute('skinIndex'), weight = geometry.getAttribute('skinWeight')
     const points = geometry.getAttribute('position'), along = new Float32Array(points.count), arm = new Float32Array(points.count)
     const shoulders = (['L', 'R'] as const).map(side => mesh.worldToLocal(child.bones[`arm${side}`].getWorldPosition(new T.Vector3())))
@@ -35,8 +35,7 @@ function stripe(child: Person) {
     material.onBeforeCompile = shader => {
       shader.vertexShader = 'attribute float armed;\nattribute float along;\nvarying float vArmed;\nvarying float vAlong;\n' +
         shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-          vArmed = armed; vAlong = along;
-          transformed += normal * ${mesh.name === 'jacket' ? '.01' : '.0'};`)
+          vArmed = armed; vAlong = along;`)
       shader.fragmentShader = 'varying float vArmed;\nvarying float vAlong;\n' + shader.fragmentShader.replace('#include <map_fragment>',
         `#include <map_fragment>
           bool sleeved = vArmed > .45 && vAlong < ${reach.toFixed(3)};
@@ -44,12 +43,12 @@ function stripe(child: Person) {
         // The fill light these figures carry would grey the dark bands, so the sleeves go without it. The hands keep it.
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n          if (sleeved) totalEmissiveRadiance = vec3(0.0);')
     }
-    material.customProgramCacheKey = () => 'striped-sleeves' + reach.toFixed(3) + mesh.name.endsWith('jacket')
+    material.customProgramCacheKey = () => 'striped-sleeves' + reach.toFixed(3)
     mesh.material = material
   })
 }
 
-function figure(who: 'mum' | 'clerk', what: string, size: number, clothes: Parameters<typeof person>[1], x: number, z: number, yaw: number) {
+function figure(who: 'mei' | 'clerk', what: string, size: number, clothes: Parameters<typeof person>[1], x: number, z: number, yaw: number) {
   const g = new T.Group(), self = person(who, clothes)
   self.model.position.set(x, 0, z)
   self.model.scale.setScalar(size)
@@ -114,10 +113,9 @@ function turnedCuffs(child: Person) {
 
 export function wrappingGirl({ seat = .4, reach = .31, high = .725 } = {}) {
   const x = -.07, z = .04
-  const { g, self } = figure('mum', 'girl wrapping sweets', .84, { top: '#eeece4', jacket: '#eceae2', bottom: '#e6e4dc', shoes: '#121010', face: 'wrapping-girl' }, x, z, -Math.PI / 2)
+  const { g, self } = figure('mei', 'girl wrapping sweets', 1.01, { top: '#eeece4', bottom: '#e6e4dc', shoes: '#121010', face: 'wrapping-girl' }, x, z, -Math.PI / 2)
   const { bones } = self, { at, turn, yaw } = frame(g)
-  // A child's head is large for the body.
-  bones.head.scale.setScalar(1.09)
+  bones.head.scale.set(1.01, .99, 1)
   g.updateMatrixWorld(true)
   stripe(self)
   const ankle = bones.ankleL.getWorldPosition(new T.Vector3()).y
@@ -143,13 +141,15 @@ export function wrappingGirl({ seat = .4, reach = .31, high = .725 } = {}) {
     bones.head.rotation.set(-.3 * (1 - round), -.68 * round, -.08 * round)
     g.updateMatrixWorld(true)
     const work = Math.sin(time * 5.2) * .008, busy = Math.max(0, Math.sin(time * 1.3))
-    at(reach, high + work * busy, z - .055, L)
-    at(reach + .015, high - .007 - work * busy, z + .055, R)
+    at(reach, high + work * busy, z - .032, L)
+    at(reach + .015, high - .007 - work * busy, z + .032, R)
     hand(bones, 'L', L, turn('L', [.85, -.2, .45], [.1, -.8, .55]), .55)
     hand(bones, 'R', R, turn('R', [.85, -.2, -.45], [.1, -.8, -.55]), .7)
     self.close('L', .55)
     self.close('R', .62)
-    piece.position.copy(g.worldToLocal(L.add(R).multiplyScalar(.5))).y -= .004
+    self.tip('L', 'index', L)
+    self.tip('R', 'index', R)
+    piece.position.copy(g.worldToLocal(L.lerp(R, .5)))
     self.update(time, dt)
   })
   return g
