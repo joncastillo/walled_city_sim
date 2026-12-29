@@ -91,6 +91,7 @@ test('both street trips clear the openings, stop for Keung and come back to thei
 })
 
 test('seat, patient and fixed contacts never request a walking footstep', () => {
+  assert.deepEqual(forRole('operating-patient').map(b => b.space), ['seat', 'seat'])
   for (const { space, name } of beats) {
     if (!['chair', 'fixed', 'seat', 'breath', 'stand'].includes(space)) continue
     const spec = routes[name]

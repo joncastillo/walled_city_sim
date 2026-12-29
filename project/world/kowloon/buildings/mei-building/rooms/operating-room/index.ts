@@ -1,15 +1,15 @@
 import type { Fitting } from '../module'
 
-// A backstreet doctor's room: the examining table with leg rests under two jointed lamps, the drip, the trolley, basins and a screen.
+// The woman waits on a chair beside an empty examination bed, facing the door.
 export const operatingRoom: Fitting = {
   name: 'Operating room',
   items: [
-    ['optable', 1.35, 2.7, 'n', 0.75, 1.75, 0, 'gynotable'],
+    ['optable', 1.30, 2.7, 'w', .75, 1.8, 0, 'waitingBed'],
+    ['chair', 2.2, 2.85, 's', .43, .43],
     ['oplamp', 1.35, 2.3, 'e', 0, 0, 0, 'orlamp'],
     ['oplamp', 1.35, 3.15, 'w', 0, 0, 0, 'orlamp'],
     ['ivstand', 0.25, 1.75, 'w', 0.3, 0.3, 0, 'ordrip'],
     ['trolley', 1.05, 3.95, 'n', 0.56, 0.4, 0, 'ortrolley'],
-    ['trayforceps', 1.05, 3.95, 'n', 0, 0, 0, 'orforceps'],
     ['washstand', 0, 3.95, 'w', 0.8, 0.8],
     ['pedsink', 0, 1.2, 'w', 0.62, 0.46, 0, 'orsink'],
     ['hatchwin', 0, 1.2, 'w', 0, 0, 0, 'orshelfwindow'],
@@ -33,8 +33,9 @@ export const operatingRoom: Fitting = {
     ['tubelight', 1.8, 1.5, 'n', 0, 0],
     // West of the middle, so its batten stops short of the washroom wall.
     ['tubelight', 1.4, 4.2, 'n', 0, 0],
-    ['surgeon', 0.68, 3.0, 'w', 0.4, 0.4],
-    ['nurse', 0.82, 2.45, 'w', 0.4, 0.4],
-    ['patient', 1.35, 3.79, 'n', 0, 0],
+    ['surgeon', 0.64, 3.0, 'w', 0.4, 0.4],
+    ['nurse', 0.59, 2.24, 'w', 0.4, 0.4],
+    // Allow for her knees and shoes in the aisle without blocking the door.
+    ['patient', 2.2, 2.85, 's', .48, .96],
   ],
 }

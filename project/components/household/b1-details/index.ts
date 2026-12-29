@@ -25,28 +25,10 @@ const soft = (color: string) => {
 }
 
 const details: Record<string, (k: Kit) => void> = {
-  patient: ({ add, stain, box, mid }) => {
-    const x = box.max.x + .2, z = mid.z + .1
-    for (const [i, dx] of [0, .11].entries()) {
-      add(new T.CapsuleGeometry(.042, .14, 3, 10).rotateX(Math.PI / 2).scale(1, .62, 1), '#26242a', x + dx, .03, z + i * .04, .9).rotation.y = i * .35 - .1
-      add(new T.TorusGeometry(.03, .006, 5, 14).rotateX(Math.PI / 2), '#8c3a2c', x + dx, .056, z - .035 + i * .04, .7)
-    }
-    stain(x + .05, .005, z, .34, .28, '#0a0806')
-    for (let i = 0; i < 3; i++) add(new T.BoxGeometry(.2 - i * .012, .018, .13), i % 2 ? '#c9d2c8' : '#dcd8c8', x, .012 + i * .018, z - .34, .95)
-  },
   oplamp: ({ add, rod, box, mid }) => {
     rod([[mid.x, box.max.y - .02, mid.z], [mid.x + .07, box.max.y + .06, mid.z - .05], [mid.x + .03, box.max.y + .02, box.min.z + .06], [mid.x + .05, box.max.y + .2, box.min.z + .015]], .006, '#1c1b19')
     add(new T.CylinderGeometry(.038, .045, .03, 16).rotateX(Math.PI / 2), '#d8d2bc', mid.x + .05, box.max.y + .2, box.min.z + .015, .4)
     add(new T.TorusGeometry(.04, .006, 6, 18), '#54402e', mid.x, mid.y, box.max.z + .004, .5)
-  },
-  nurse: ({ add, rod, stain, box, mid }) => {
-    stain(mid.x, .006, mid.z, .5, .42, '#0a0806')
-    const x = box.min.x - .14, z = mid.z
-    rod([[x, 0, z], [x, .78, z]], .012, '#8f928a')
-    for (const a of [0, 2.1, 4.2]) rod([[x, .08, z], [x + Math.cos(a) * .15, .012, z + Math.sin(a) * .15]], .009, '#8f928a')
-    add(new T.CylinderGeometry(.1, .08, .035, 22, 1, true).scale(1.35, 1, .8), '#d8d6c8', x, .8, z, .3)
-    add(new T.CylinderGeometry(.08, .08, .006, 22).scale(1.35, 1, .8), '#b9bcb4', x, .785, z, .3)
-    for (const s of [-.02, .025]) rod([[x - .07, .796, z + s], [x + .08, .8, z + s * .4]], .004, '#b9bcb6')
   },
   medcab: ({ add, rod, stain, box, mid, size }) => {
     const z = box.max.z + .006
@@ -70,14 +52,6 @@ const details: Record<string, (k: Kit) => void> = {
     cloth.computeVertexNormals()
     add(cloth, '#7f9a8c', box.min.x + w / 2 + .02, top - size.y * .39, z, .95)
     rod([[box.min.x, top, z], [mid.x, top - .012, z], [box.max.x, top, z]], .004, '#8f928a')
-  },
-  gynotable: ({ add, rod, stain, box, mid, size }) => {
-    const x = box.max.x - .08, z = box.max.z + .02
-    add(new T.CylinderGeometry(.11, .085, .2, 20, 1, true), '#d8d6c8', x, .1, z, .3)
-    add(new T.CylinderGeometry(.085, .085, .008, 20), '#8d8a80', x, .012, z, .4)
-    add(new T.TorusGeometry(.11, .007, 6, 28).rotateX(Math.PI / 2), '#2f4a73', x, .2, z, .3)
-    rod([[x - .11, .19, z], [x - .04, .11, z + .12], [x + .08, .14, z + .08], [x + .11, .19, z]], .004, '#6f716a')
-    stain(mid.x, .005, mid.z, size.x * 1.4, size.z * 1.1, '#0c0a08')
   },
   examtable: ({ add, stain, box, mid, size }) => {
     const y = box.max.y + .004

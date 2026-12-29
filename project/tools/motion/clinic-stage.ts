@@ -16,7 +16,7 @@ let clock = 0
 performance.now = () => clock * 1000
 const WANTED = {
   clinic: [clinic, ['doctor', 'childpatient', 'waiting', 'examtable', 'consultdesk', 'swivelchair', 'stool']],
-  operating: [operatingRoom, ['surgeon', 'nurse', 'patient', 'optable', 'trolley', 'trayforceps']],
+  operating: [operatingRoom, ['surgeon', 'nurse', 'patient', 'chair', 'optable', 'trolley', 'oplamp', 'ivstand', 'screen']],
   brush: [brushWorkshop, ['brushtester']],
 } as const
 const BONES = ['hips', 'torso', 'neck', 'head', 'armL', 'elbowL', 'handL', 'armR', 'elbowR', 'handR',
@@ -115,6 +115,6 @@ async function open() {
       return hit ? [+hit.point.y.toFixed(3), hit.object.name] : null
     })
   }
-  Object.assign(window, { stage: { shot, probe, seek, heights } })
+  Object.assign(window, { stage: { shot, probe, seek, heights, rooms, T } })
 }
 open().catch(error => Object.assign(window, { stageError: String(error?.stack ?? error) }))

@@ -15,7 +15,7 @@ const aim = new T.Vector3(), end = new T.Vector3(), knee = new T.Vector3(), pole
 const twist = new T.Quaternion(), level = new T.Quaternion(), about = new T.Quaternion(), up = new T.Vector3(0, 1, 0)
 
 // Put an ankle on a point in the model's space, knee forward and out, and keep the sole flat.
-function plant(person: Person, side: Side, target: T.Vector3, yaw: number) {
+export function plant(person: Person, side: Side, target: T.Vector3, yaw: number, spread = .25) {
   const { bones, model } = person
   const thigh = bones[`hip${side}`], shin = bones[`knee${side}`], foot = bones[`ankle${side}`]
   const a = shin.position.length(), b = foot.position.length()
@@ -27,7 +27,7 @@ function plant(person: Person, side: Side, target: T.Vector3, yaw: number) {
   end.set(0, -a - b * Math.cos(bend), b * Math.sin(bend)).normalize()
   thigh.quaternion.setFromUnitVectors(end, aim)
   knee.copy(down).applyQuaternion(thigh.quaternion).projectOnPlane(aim).normalize()
-  pole.set(side === 'L' ? -.25 : .25, 0, ahead.z).projectOnPlane(aim).normalize()
+  pole.set(side === 'L' ? -spread : spread, 0, ahead.z).projectOnPlane(aim).normalize()
   thigh.quaternion.premultiply(twist.setFromAxisAngle(aim, Math.atan2(axis.crossVectors(knee, pole).dot(aim), knee.dot(pole))))
   shin.rotation.set(-bend, 0, 0)
   shin.updateWorldMatrix(true, false)

@@ -1,0 +1,114 @@
+[
+ {
+  "id": "room-waiting-woman",
+  "title": "Woman waiting by the bed",
+  "lines": [
+   {
+    "expression": "soft and curious",
+    "en": "The woman sits beside the bed, her hands resting on her knees.",
+    "yue": "\u500b\u5973\u4eba\u5750\u55ba\u5e8a\u908a\u5f35\u6ac8\u5ea6\uff0c\u96d9\u624b\u653e\u55ba\u819d\u982d\u4e0a\u3002",
+    "tl": "Nakaupo ang babae sa tabi ng kama, nakapatong ang mga kamay sa tuhod.",
+    "hi": "\u0935\u0939 \u0914\u0930\u0924 \u092a\u0932\u0902\u0917 \u0915\u0947 \u092a\u093e\u0938 \u0915\u0941\u0930\u094d\u0938\u0940 \u092a\u0930 \u092c\u0948\u0920\u0940 \u0939\u0948\u0964 \u0909\u0938\u0915\u0947 \u0939\u093e\u0925 \u0909\u0938\u0915\u0947 \u0918\u0941\u091f\u0928\u094b\u0902 \u092a\u0930 \u0939\u0948\u0902\u0964",
+    "de": "Die Frau sitzt neben dem Bett, die H\u00e4nde auf den Knien.",
+    "fr": "La femme est assise \u00e0 c\u00f4t\u00e9 du lit, les mains sur les genoux.",
+    "es": "La mujer est\u00e1 sentada junto a la cama, con las manos sobre las rodillas.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and thoughtful",
+    "en": "A step on the stairs, and she looks up at the door.",
+    "yue": "\u6a13\u68af\u4e00\u6709\u8173\u6b65\u8072\uff0c\u4f62\u5c31\u62ac\u982d\u671b\u5413\u9580\u53e3\u3002",
+    "tl": "May yabag sa hagdan. Napatingin siya sa pinto.",
+    "hi": "\u0938\u0940\u0922\u093c\u093f\u092f\u094b\u0902 \u092a\u0930 \u0906\u0939\u091f \u0939\u0941\u0908, \u0924\u094b \u0909\u0938\u0928\u0947 \u0926\u0930\u0935\u093e\u091c\u093c\u0947 \u0915\u0940 \u0913\u0930 \u0926\u0947\u0916\u093e\u0964",
+    "de": "Ein Schritt auf der Treppe, und sie sieht zur T\u00fcr.",
+    "fr": "Un pas dans l'escalier, et elle l\u00e8ve les yeux vers la porte.",
+    "es": "Se oye un paso en la escalera y ella mira hacia la puerta.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-waiting-doctor",
+  "title": "The doctor",
+  "lines": [
+   {
+    "expression": "soft and curious",
+    "en": "The doctor in the white coat is listening to the nurse.",
+    "yue": "\u7740\u767d\u888d\u55f0\u500b\u91ab\u751f\u807d\u7dca\u59d1\u5a18\u8b1b\u5622\u3002",
+    "tl": "Nakikinig sa nars ang doktor na nakaputi.",
+    "hi": "\u0938\u092b\u093c\u0947\u0926 \u0915\u094b\u091f \u092a\u0939\u0928\u0947 \u0921\u0949\u0915\u094d\u091f\u0930 \u0928\u0930\u094d\u0938 \u0915\u0940 \u092c\u093e\u0924 \u0938\u0941\u0928 \u0930\u0939\u0947 \u0939\u0948\u0902\u0964",
+    "de": "Der Arzt im wei\u00dfen Kittel h\u00f6rt der Krankenschwester zu.",
+    "fr": "Le m\u00e9decin en blouse blanche \u00e9coute l'infirmi\u00e8re.",
+    "es": "El m\u00e9dico de bata blanca escucha a la enfermera.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and thoughtful",
+    "en": "He always lets me finish my long stories. Even Mum interrupts sometimes.",
+    "yue": "\u6211\u8b1b\u6545\u4ed4\u5e7e\u9577\uff0c\u4f62\u90fd\u7b49\u6211\u8b1b\u5b8c\u3002\u9023\u963f\u5abd\u6709\u6642\u90fd\u6703\u63d2\u5634\u35ce\u3002",
+    "tl": "Kahit mahaba ang kuwento ko, pinatatapos niya ako. Si Nanay nga, sumasabat minsan.",
+    "hi": "\u092e\u0947\u0930\u0940 \u0915\u0939\u093e\u0928\u0940 \u0915\u093f\u0924\u0928\u0940 \u092d\u0940 \u0932\u0902\u092c\u0940 \u0939\u094b, \u0935\u094b \u092a\u0942\u0930\u0940 \u0938\u0941\u0928\u0924\u0947 \u0939\u0948\u0902\u0964 \u092e\u093e\u0901 \u092d\u0940 \u0915\u092d\u0940-\u0915\u092d\u0940 \u092c\u0940\u091a \u092e\u0947\u0902 \u092c\u094b\u0932 \u092a\u0921\u093c\u0924\u0940 \u0939\u0948\u0902\u0964",
+    "de": "Er h\u00f6rt meine langen Geschichten immer bis zum Ende an. Sogar Mama unterbricht mich manchmal.",
+    "fr": "Il me laisse toujours finir mes longues histoires. M\u00eame maman me coupe parfois la parole.",
+    "es": "Siempre me deja terminar mis historias largas. Hasta mam\u00e1 me interrumpe a veces.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-empty-bed",
+  "title": "Examination bed",
+  "lines": [
+   {
+    "expression": "soft and curious",
+    "en": "The bed is empty. There's a rolled towel at the foot.",
+    "yue": "\u5f35\u5e8a\u7a7a\u5497\uff0c\u5e8a\u5c3e\u6709\u689d\u6372\u597d\u5605\u6bdb\u5dfe\u3002",
+    "tl": "Walang nakahiga sa kama. May nakarolyong tuwalya sa paanan.",
+    "hi": "\u092a\u0932\u0902\u0917 \u0916\u093e\u0932\u0940 \u0939\u0948\u0964 \u092a\u0948\u0924\u093e\u0928\u0947 \u092a\u0930 \u090f\u0915 \u0924\u094c\u0932\u093f\u092f\u093e \u0932\u092a\u0947\u091f \u0915\u0930 \u0930\u0916\u093e \u0939\u0948\u0964",
+    "de": "Das Bett ist leer. Am Fu\u00dfende liegt ein zusammengerolltes Handtuch.",
+    "fr": "Le lit est vide. Une serviette roul\u00e9e est pos\u00e9e au pied du lit.",
+    "es": "La cama est\u00e1 vac\u00eda. Hay una toalla enrollada a los pies.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and thoughtful",
+    "en": "I always turn the pillow over. The other side is cooler.",
+    "yue": "\u6211\u6210\u65e5\u90fd\u6703\u53cd\u8f49\u500b\u6795\u982d\uff0c\u55f0\u908a\u6dbc\u5572\u3002",
+    "tl": "Lagi kong binabaligtad ang unan. Mas malamig sa kabila.",
+    "hi": "\u092e\u0948\u0902 \u0939\u092e\u0947\u0936\u093e \u0924\u0915\u093f\u092f\u093e \u092a\u0932\u091f \u0932\u0947\u0924\u0940 \u0939\u0942\u0901\u0964 \u0926\u0942\u0938\u0930\u0940 \u0924\u0930\u092b\u093c \u091c\u093c\u094d\u092f\u093e\u0926\u093e \u0920\u0902\u0921\u0915 \u0939\u094b\u0924\u0940 \u0939\u0948\u0964",
+    "de": "Ich drehe das Kissen immer um. Die andere Seite ist k\u00fchler.",
+    "fr": "Je retourne toujours l'oreiller. L'autre c\u00f4t\u00e9 est plus frais.",
+    "es": "Siempre le doy la vuelta a la almohada. El otro lado est\u00e1 m\u00e1s fresco.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "room-linen-cart",
+  "title": "Linen trolley",
+  "lines": [
+   {
+    "expression": "soft and curious",
+    "en": "Three folded towels on the trolley. The white one is in the middle.",
+    "yue": "\u8eca\u4ed4\u4e0a\u9762\u6709\u4e09\u689d\u647a\u597d\u5605\u6bdb\u5dfe\uff0c\u767d\u8272\u55f0\u689d\u55ba\u4e2d\u9593\u3002",
+    "tl": "May tatlong nakatuping tuwalya sa kariton. Nasa gitna ang puti.",
+    "hi": "\u091f\u094d\u0930\u0949\u0932\u0940 \u092a\u0930 \u0924\u0940\u0928 \u0924\u094c\u0932\u093f\u090f \u0924\u0939 \u0915\u0930\u0915\u0947 \u0930\u0916\u0947 \u0939\u0948\u0902\u0964 \u0938\u092b\u093c\u0947\u0926 \u0935\u093e\u0932\u093e \u092c\u0940\u091a \u092e\u0947\u0902 \u0939\u0948\u0964",
+    "de": "Auf dem Wagen liegen drei gefaltete Handt\u00fccher. Das wei\u00dfe liegt in der Mitte.",
+    "fr": "Trois serviettes pli\u00e9es sur le chariot. La blanche est au milieu.",
+    "es": "Hay tres toallas dobladas en el carrito. La blanca est\u00e1 en medio.",
+    "source": "view"
+   },
+   {
+    "expression": "warm and thoughtful",
+    "en": "One wheel squeaks all the way down the landing.",
+    "yue": "\u6709\u500b\u8f46\u4e00\u8def\u63a8\u904e\u6210\u689d\u8d70\u5eca\u90fd\u5431\u5431\u8072\u3002",
+    "tl": "May isang gulong na lumalangitngit hanggang sa dulo ng pasilyo.",
+    "hi": "\u090f\u0915 \u092a\u0939\u093f\u092f\u093e \u0917\u0932\u093f\u092f\u093e\u0930\u0947 \u0915\u0947 \u0906\u0916\u093c\u093f\u0930 \u0924\u0915 \u091a\u0942\u0901 \u091a\u0942\u0901 \u0915\u0930\u0924\u093e \u0930\u0939\u0924\u093e \u0939\u0948\u0964",
+    "de": "Ein Rad quietscht den ganzen Flur entlang.",
+    "fr": "Une roue grince tout le long du palier.",
+    "es": "Una rueda chirr\u00eda de un extremo al otro del pasillo.",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ }
+]

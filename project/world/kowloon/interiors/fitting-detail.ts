@@ -165,12 +165,6 @@ const fittings: Record<string, (g: T.Object3D) => void> = {
     }
     tube(g, [[.33, 1.36, .03], [.36, 1.1, .015], [.33, .7, .012], [.38, .3, .012]], .006, skin('#171614', .6))
   },
-  surgeon(g) {
-    add(g, new T.CylinderGeometry(.11, .09, .2, 18, 1, true), skin('#d8d6c8', .25), [.3, .1, -.12])
-    ring(g, .11, .006, skin('#2c4a63', .3), [.3, .2, -.12])
-    add(g, new T.CircleGeometry(.09, 16), skin('#8a8a80', .6), [.3, .012, -.12], [-Math.PI / 2, 0, 0])
-    for (let k = 0; k < 6; k++) add(g, new T.IcosahedronGeometry(.035, 0), skin(k % 3 ? '#d9d5c6' : '#8a3a30', .95), [.3 + Math.cos(k * 2.3) * .045, .15 + (k % 2) * .025, -.12 + Math.sin(k * 2.3) * .045])
-  },
   waiting(g) {
     const net = skin('#3f6a5a', .7)
     for (const [x, z] of [[0, 0], [.07, .02], [.035, .06], [.035, .025]]) ball(g, .038, skin('#d9821e', .6), [.24 + x, .038 + (x === .035 && z === .025 ? .055 : 0), -.05 + z])
