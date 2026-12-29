@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { mergeStatic } from './static-batch'
+import { mergeStatic, batchCopy } from './static-batch'
 import { bakedParts, identity, keepsParts, storedParts } from './entities'
 import { docOf, sourceParts, mergeSubjects } from './tag'
 import { tier } from './quality'
@@ -39,7 +39,7 @@ function aroundGrain(geometry: T.BufferGeometry, radius: number, length: number,
   const { uv } = geometry.attributes
   const turns = Math.max(1, Math.round(2 * Math.PI * radius / tile * 4)) / 4, shift = Math.abs(Math.sin(length * 97 + radius * 31))
   for (let i = 0; i < uv.count; i++) {
-    const [along, around] = tube ? [uv.getX(i), uv.getY(i)] : [uv.getY(i), uv.getX(i)]
+    const along = uv.getComponent(i, tube ? 0 : 1), around = uv.getComponent(i, tube ? 1 : 0)
     uv.setXY(i, along * length / tile + shift, around * turns + shift * 3)
   }
 }
@@ -48,10 +48,12 @@ function alongGrain(geometry: T.BoxGeometry, at: XYZ, size: XYZ, tile: number) {
   const { position, normal, uv } = geometry.attributes
   const shift = Math.abs(Math.sin(at[0] * 7 + at[1] * 13 + at[2] * 29))
   for (let i = 0; i < uv.count; i++) {
-    const face = [normal.getX(i), normal.getY(i), normal.getZ(i)].findIndex(v => Math.abs(v) > .5)
-    const [long, short] = [0, 1, 2].filter(axis => axis !== face).sort((a, b) => size[b] - size[a])
-    const point = [position.getX(i), position.getY(i), position.getZ(i)]
-    uv.setXY(i, point[long] / tile + shift, point[short] / tile + shift * 3)
+    // A box face has exactly two tangent axes. Keep the lower index first on a tie.
+    const a = Math.abs(normal.getX(i)) > .5 ? 1 : 0
+    const b = Math.abs(normal.getZ(i)) > .5 ? 1 : 2
+    const longer = size[a] >= size[b]
+    uv.setXY(i, position.getComponent(i, longer ? a : b) / tile + shift,
+      position.getComponent(i, longer ? b : a) / tile + shift * 3)
   }
 }
 export function rod(p: T.Object3D, from: XYZ, to: XYZ, radius: number, material: Finish, sides = 10) {
@@ -123,19 +125,20 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
   for (const o of live) { o.userData.doc ??= docOf(o); group.attach(o); group.remove(o) }
   // A shape used by several parts must be copied, or each part would move it again.
   const seen = new Set<T.BufferGeometry>(), shared = new Set<T.BufferGeometry>(), copied = new Set<T.BufferGeometry>()
-  group.traverse((obj) => {
+  if (!copies) group.traverse((obj) => {
     if (obj instanceof T.Mesh) (seen.has(obj.geometry) ? shared : seen).add(obj.geometry)
   })
   group.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return
-    const own = copies || shared.has(obj.geometry) ? obj.geometry.clone() : obj.geometry
-    const geo = own.applyMatrix4(obj.matrixWorld)
-    if (own !== obj.geometry) copied.add(geo)
+    const copy = copies || shared.has(obj.geometry)
+    const geo: T.BufferGeometry = copy ? batchCopy(obj.geometry) : obj.geometry
+    geo.applyMatrix4(obj.matrixWorld)
+    if (copy && !copies) copied.add(geo)
     let mat = obj.material
     let cell = ''
     if (spatial) {
       geo.computeBoundingBox()
-      geo.boundingBox.getCenter(center)
+      geo.boundingBox!.getCenter(center)
       // Cut each area into 16 m squares so a far corner is not drawn along with the near one.
       cell = (center.z < -25 ? 'road' : center.x < -19 ? 'upper' : center.x > 9 ? 'outside' : 'lanes') +
         Math.floor(center.x / 16) + ',' + Math.floor(center.z / 16)
@@ -145,7 +148,7 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
         const colors = new Float32Array(geo.attributes.position.count*3)
         for (let i=0; i<colors.length; i+=3) mat.color.toArray(colors,i)
         geo.setAttribute('color', new T.BufferAttribute(colors,3))
-        cell = [center.x, center.y, center.z].map(v => Math.floor((v+4)/9)).join(',')
+        cell = Math.floor((center.x+4)/9) + ',' + Math.floor((center.y+4)/9) + ',' + Math.floor((center.z+4)/9)
         mat = vertexPaint
       }
     }
@@ -189,7 +192,13 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
     group.add(merged)
     for (const g of list) {
       g.dispose()
-      if (copied.has(g)) for (const values of [g.index, ...Object.values(g.attributes)]) if (values instanceof T.BufferAttribute) free(values.array)
+      // batchCopy owns only the attributes moved by applyMatrix4.
+      if (copies || copied.delete(g)) {
+        const { position, normal, tangent } = g.attributes
+        if (position instanceof T.BufferAttribute) free(position.array)
+        if (normal instanceof T.BufferAttribute) free(normal.array)
+        if (tangent instanceof T.BufferAttribute) free(tangent.array)
+      }
     }
     list.length = 0
   }

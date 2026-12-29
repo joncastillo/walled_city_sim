@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { mergeStatic } from '../../engine/static-batch.ts'
+import { mergeStatic, batchCopy } from '../../engine/static-batch.ts'
 
 test('mixed static batches preserve tap order, normals and UVs without expanding vertices', () => {
   const box = new T.BoxGeometry(), flat = new T.PlaneGeometry().toNonIndexed()
@@ -120,4 +120,97 @@ test('a finished shape merges with a new one, and stays as it was', async () => 
   const merged = mergeStatic([done, fresh])
   assert.deepEqual([...merged.attributes.normal.array].map(v => +v.toFixed(3) + 0), [...plain, ...plain].map(v => v + 0))
   assert.ok(done.attributes.normal.array instanceof Int16Array)
+})
+
+test('a temporary batch can move normals and tangents without rebuilding or damaging its template', () => {
+  const source = new T.BoxGeometry(3, 1, .25)
+  source.computeTangents()
+  source.clone = () => assert.fail('a template must not be rebuilt')
+  const before = [...source.attributes.position.array]
+  const move = new T.Matrix4().makeRotationZ(.8).scale(new T.Vector3(2, 1, .5)).setPosition(20, 10, 2)
+  const expected = new T.BufferGeometry().copy(source).applyMatrix4(move)
+  const copy = batchCopy(source).applyMatrix4(move)
+  assert.equal(copy.index, source.index)
+  assert.equal(copy.attributes.uv, source.attributes.uv)
+  for (const name of ['position', 'normal', 'tangent']) {
+    assert.notEqual(copy.attributes[name].array.buffer, source.attributes[name].array.buffer)
+    assert.deepEqual(copy.attributes[name].array, expected.attributes[name].array)
+  }
+  const merged = mergeStatic([copy, source])
+  assert.equal(merged.attributes.uv.count, source.attributes.uv.count * 2)
+  assert.deepEqual([...source.attributes.position.array], before)
+  assert.notEqual(merged.index.array.buffer, source.index.array.buffer)
+})
+
+test('interleaved positions and normals stay together and the source stays put', () => {
+  const data = new T.InterleavedBuffer(new Float32Array([1, 2, 3, 1, 0, 0]), 6)
+  const g = new T.BufferGeometry()
+    .setAttribute('position', new T.InterleavedBufferAttribute(data, 3, 0))
+    .setAttribute('normal', new T.InterleavedBufferAttribute(data, 3, 3))
+  const { position, normal } = batchCopy(g).translate(4, 5, 6).attributes
+  assert.equal(position.data, normal.data)
+  assert.deepEqual([...position.array], [5, 7, 9, 1, 0, 0])
+  assert.deepEqual([...data.array], [1, 2, 3, 1, 0, 0])
+})
+
+test('a mixed batch retains relative morph targets and keeps the source indices', () => {
+  const a = new T.PlaneGeometry(), b = new T.PlaneGeometry().toNonIndexed()
+  for (const g of [a, b]) {
+    g.morphAttributes.position = [g.attributes.position.clone()]
+    g.morphTargetsRelative = true
+  }
+  const merged = mergeStatic([batchCopy(a), b])
+  assert.ok(a.index)
+  assert.equal(merged.morphTargetsRelative, true)
+  assert.deepEqual(merged.morphAttributes.position[0].array, merged.attributes.position.array)
+})
+
+test('street weigh-ins count shared lists, material arrays and shared images once', async () => {
+  const { sceneWeight } = await import('../../engine/debug-trail.ts')
+  const group = new T.Group(), photo = { width: 1024, height: 256 }
+  const material = new T.MeshStandardMaterial({ map: new T.Texture(photo) })
+  const second = new T.MeshBasicMaterial({ map: new T.Texture(photo) })
+  const g = new T.BufferGeometry(), data = new T.InterleavedBuffer(new Float32Array(262144), 8)
+  g.setAttribute('position', new T.InterleavedBufferAttribute(data, 3, 0))
+  g.setAttribute('normal', new T.InterleavedBufferAttribute(data, 3, 3))
+  g.setIndex(new T.BufferAttribute(new Uint32Array(262144), 1))
+  group.add(new T.Mesh(g, [material, second]), new T.Mesh(g, second))
+  assert.deepEqual(sceneWeight(group), { meshes: 2, meshMB: 2, pictureMB: 1, paintedMB: 0 })
+})
+
+test('early and late merges agree on every axis, including equal sides, UVs and tap names', async () => {
+  const { build } = await import('esbuild')
+  const { fileURLToPath } = await import('node:url')
+  const { outputFiles } = await build({ write: false, bundle: true, format: 'esm', stdin: {
+    resolveDir: fileURLToPath(new URL('../../engine/', import.meta.url)),
+    contents: "export { Group, BoxGeometry, Mesh } from 'three'; export * from './objects'; export * from './tag'; export * from './free-memory'"
+  } })
+  const { Group, Mesh, box, batch, docAt, freeAtOnce } =
+    await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'))
+  freeAtOnce()
+  const at = [2, 3, 4], shift = Math.abs(Math.sin(2 * 7 + 3 * 13 + 4 * 29))
+  for (const size of [[2, 1, 3], [1, 3, 2], [3, 2, 1], [1, 1, 1]]) {
+    const group = new Group(), piece = box(group, at, size, '#6291ad')
+    const { geometry, material } = piece, { uv, normal, position } = geometry.attributes
+    for (let i = 0; i < uv.count; i++) {
+      const axes = [0, 1, 2].filter(j => !normal.getComponent(i, j)).sort((a, b) => size[b] - size[a])
+      assert.equal(uv.getX(i), Math.fround(position.getComponent(i, axes[0]) / .8 + shift))
+      assert.equal(uv.getY(i), Math.fround(position.getComponent(i, axes[1]) / .8 + shift * 3))
+    }
+    const second = new Group()
+    const later = new Mesh(geometry, material)
+    later.position.set(...at)
+    second.add(later)
+    later.userData.doc = piece.userData.doc = 'sign'
+    batch(group, true, undefined, true)
+    assert.equal(geometry.index.array.length, 36)
+    assert.equal(uv.array.length, 48)
+    assert.equal(geometry.attributes.color, undefined)
+    batch(second, true)
+    const [early] = group.children, [late] = second.children
+    for (const key of ['position', 'normal', 'uv', 'color'])
+      assert.deepEqual(early.geometry.attributes[key].array, late.geometry.attributes[key].array)
+    assert.equal(docAt(early, 11), 'sign')
+    assert.equal(docAt(late, 11), 'sign')
+  }
 })
