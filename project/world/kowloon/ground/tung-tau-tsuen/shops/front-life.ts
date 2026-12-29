@@ -6,15 +6,15 @@ import { carton } from '../../../../../components/props/carton'
 import { basket } from '../../../../../components/props/ground'
 import { bagHeap, furledCanvas, redTin, yellowPost } from '../../../../../components/props/kerb-things'
 import { milkChurn } from '../../../../../components/props/milk-churn'
-import { bag } from '../../../../../components/props/rubbish'
 import { slatCrate } from '../../../../../components/props/slat-crate'
 import { stool } from '../../../../../components/props/stool'
 import { handcart, sackTruck } from '../../../../../components/street/handcart'
 import { poleAwning } from '../../../../../components/street/pole-awning'
 import { aged } from '../../../../../materials/oxidation'
-import { random, rod } from '../../../../../../engine/objects'
+import { rod } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
 import { laneBin } from '../../south/walk/lane-bins'
+import { pavementSacks } from './pavement-sacks'
 import { figure, type Figure, type Stand } from './front-figure'
 
 // The life on the pavement under the boards, after public/references/city4.jpg and the sharper copy of the same view,
@@ -87,21 +87,6 @@ export const figures: Figure[] = [
   ['front-a6', west - .9, 'clerk', { ...own, top: '#d9d7cf', bottom: '#27282d', rolled: true }, 'stand', { print: 'bands' }],
 ]
 
-// A heap of tied white film bags and a sack or two, as lies by the handcart and at the right edge of the photograph.
-function sacks(seed: number, wide: number, deep: number) {
-  const g = new T.Group(), r = random(seed)
-  const whites = ['#d9d7cf', '#c9c6bb', '#e3e0d6', '#b9ab8c', '#cbd0d2']
-  for (let i = 0; i < 9; i++) {
-    const made = bag(g, (['bag-0', 'bag-1', 'bag-2'] as const)[i % 3], whites[i % whites.length])
-    const s = .95 + r() * .5, up = i > 5
-    made.scale.set(s, s * (.6 + r() * .35), s)
-    made.position.set((r() - .5) * (wide - .3) * (up ? .5 : 1), up ? .2 + r() * .1 : -.005, (r() - .5) * (deep - .24) * (up ? .4 : 1))
-    made.rotation.set((r() - .5) * .5, r() * 6, (r() - .5) * .5)
-  }
-  g.add(contactShadow(wide * 1.25, deep * 1.3))
-  return g
-}
-
 // The cart of the photograph: metal cans stood on the bed, baskets heaped at the far end.
 function loadedCart() {
   const g = handcart(37)
@@ -128,8 +113,8 @@ function things(stand: Stand) {
     stand(model, id, yaw)
   }
   put(loadedCart(), 'front-cart', .04)
-  put(sacks(71, .8, .6), 'front-sacks', .2)
-  put(sacks(19, .9, .55), 'front-sacks-west', -.15)
+  put(pavementSacks(71, .8, .56), 'front-sacks')
+  put(pavementSacks(19, .9, .55), 'front-sacks-west')
   put(basinStand(), 'front-basin', .2, [.6, .6])
   const seat = stool(aged('#5c4229'), .5, .17)
   const cloth = laceCover(.19, .25)
