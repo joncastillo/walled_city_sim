@@ -7,7 +7,9 @@
 Start when the cast, references and layout scale are stable. Work alongside
 REFINE if useful. Use the [run procedure](subtasks/_workflow_shared_run.md).
 Claim the task and check the time and spending limits before generation.
-Work in the owner's order, one person at a time.
+Work in the owner's order, one person per maker. When delegating,
+follow the [portrait handoff](subtasks/_workflow_characters_portrait-handoff.md).
+Keep the design choice, shared rig and acceptance on the owner's machine.
 
 1. Read the brief, previous grades and [people and faces](subtasks/_workflow_characters_people-and-animals.md).
    Keep a chosen identity and hairstyle. For a new design, follow the host

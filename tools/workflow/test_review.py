@@ -125,7 +125,9 @@ class Review(unittest.TestCase):
             task = run("claim", lease=m)[0]
             self.assertEqual(task["likeness"], "fictional")
             self.assertEqual(task["design_note"], "Design portrait 3" if i else None)
-            self.assertTrue(task["guides"])
+            self.assertIn(
+                "agentic_workflows/subtasks/_workflow_characters_portrait-handoff.md", task["guides"]
+            )
             for guide in task["guides"]:
                 self.assertTrue((Path(__file__).resolve().parents[2] / guide).is_file())
             if i:

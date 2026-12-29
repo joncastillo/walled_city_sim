@@ -167,19 +167,41 @@ dated 2026-12-29 in `tools/contribute/migrations/` before updating the site.
 
 ## Your contributions page
 
-Choosing Interactive shows Tasks below your helper. Filter by title or description, then pick one for the helper.
+In either mode, open Tasks and pick work by title or description. Automated
+takes eligible picks in order, then a task requested by the helper, then the
+project queue by priority, category and oldest first. Interactive waits for
+your picks. Another helper can finish a task before yours starts it.
 Picked tasks can ask for a draft review. Each of the two questions gives the
 contributor five minutes. The helper shows a screenshot, audio preview, or
 short summary and uses the answers to revise its working copy. It continues
 with its draft after a timeout. The same review works for models, characters,
-audio and other rework. Stop still cancels the task.
+audio and other rework. Pause lets current work finish. Discard and cancel
+releases it without a submission.
+
+Answer both questions in time to earn 10 extra Contributor Tokens when the
+work is submitted. Keeping the draft counts. A signed-in person earns this
+once per task, even if the project keeps the original. The shop lists this
+separately from AI usage. The bonus does not change allowance or leaderboard
+counts. A timeout, cancelled draft or script-only rental earns no bonus.
+Apply `2026-12-29-interactive-bonus.sql` before deploying these account pages.
+The database records the bonus on submission before private answers are deleted.
+
+The helper download skips large binary files. From the helper's own copy,
+run `python project/tools/contribute/render_assets.py` with the exact missing
+paths before starting the capture server. Use `--cast` for the models needed
+by `loadPeople`, or `--face brush-tester` for those models and one portrait.
+The tool checks each file against the task revision, reuses a local cache
+and preserves existing edits. These files stay out of the submitted patch.
 
 A completed visual attempt with no update kept still credits its tokens.
 The helper includes `.local/contribution-result.jpg` from its working copy
 when it exists. For a run that could not make a screenshot, the owner can
 attach its actual capture with
 `python tools/contribute/owner.py evidence CONTRIBUTION_ID RESULT.jpg`.
-The activity shows the before and result images with scores where recorded.
+The helper tab keeps your four latest submitted screenshots visible as work
+moves on to new tasks. Select one to enlarge it. The contributions tab
+compares the original with your result when both are available. A reference
+photo never stands in for a missing screenshot.
 
 For rendering, characters, motion and map work, the updated helper requires a
 JPEG of the actual revision, including a rendered attempt where no update is

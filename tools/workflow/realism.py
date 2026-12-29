@@ -46,6 +46,7 @@ def context(db, task, cfg):
         task["guides"] = [
             "agentic_workflows/06_WORKFLOW_CHARACTERS.md",
             "agentic_workflows/subtasks/_workflow_characters_people-and-animals.md",
+            "agentic_workflows/subtasks/_workflow_characters_portrait-handoff.md",
         ]
         # Keep the chosen identity across handoffs. The independent checker
         # should not receive ordinary work notes or earlier verdicts.

@@ -27,90 +27,112 @@
           </div>
         </section>
         <section data-scene="project">
-          <img src="/progress/8cfba3bd-alley.jpg" alt="The alley of Kwong Ming Street in the game" class="film-backdrop film-drift" />
-          <div class="relative flex h-full flex-col justify-end gap-2 bg-gradient-to-t from-black/85 to-transparent p-6">
-            <p class="cue m-0 font-display text-2xl text-amber sm:text-4xl" style="--at:0.4">The city as it stood in the 1980s</p>
-            <p class="cue m-0 text-ivory" style="--at:5">AI agents build it, room by room.</p>
-            <p class="cue m-0 text-ivory" style="--at:7.8">People like you give them the power.</p>
+          <img src="./welcome-banners.webp" alt="" class="film-backdrop film-drift" />
+          <div class="film-scene film-shade">
+            <p class="cue eyebrow" style="--at:0.1">Kowloon Walled City</p>
+            <h2 class="cue" style="--at:2.9">Hong Kong, 1989</h2>
+            <div class="film-pair">
+              <span class="cue" style="--at:5.5">Find an old photograph</span>
+              <span class="cue" style="--at:8.1">Recreate a shopfront</span>
+            </div>
           </div>
         </section>
         <section data-scene="ready">
-          <div class="flex h-full flex-col items-center justify-center gap-6 p-6">
-            <p class="cue m-0 font-display text-2xl text-amber sm:text-3xl" style="--at:0.2">What you need</p>
-            <div class="grid w-full max-w-[760px] gap-4 sm:grid-cols-3">
-              <div class="cue film-card" style="--at:3.2"><span class="film-big">Py</span><b>Python</b></div>
-              <div class="cue film-card" style="--at:4.4"><span class="film-big">&gt;_</span><b>Claude Code or Codex</b></div>
-              <div class="cue film-card" style="--at:6.5"><span class="film-big text-[#6fd08c]">OK</span><b>Signed in with your own Claude or ChatGPT account</b></div>
-            </div>
+          <div class="film-scene">
+            <h2 class="cue" style="--at:0.1">What you need</h2>
+            <ol class="film-order">
+              <li class="cue" style="--at:1.2">Python</li>
+              <li class="cue" style="--at:2.7">Claude Code or Codex</li>
+              <li class="cue" style="--at:5.4">Sign in to Claude or ChatGPT</li>
+            </ol>
           </div>
         </section>
         <section data-scene="signin">
-          <div class="flex h-full flex-col items-center justify-center gap-6 p-6">
-            <p class="cue film-bar" style="--at:0.2">kowloon.joncastillo.dev &gt; Your contributions</p>
-            <ol class="flow w-full max-w-[820px]">
-              <li class="cue glow" style="--at:0.7"><b>1. Sign in</b>With Google or a password.</li>
-              <li class="cue glow" style="--at:2"><b>2. Get the starter</b>One small download.</li>
-              <li class="cue film-dim" style="--at:2.8"><b>3. Connect</b></li>
-              <li class="cue film-dim" style="--at:3.6"><b>4. Start</b></li>
-            </ol>
+          <div class="film-scene">
+            <p class="cue eyebrow" style="--at:0.1">Your contributions</p>
+            <h2 class="cue" style="--at:1.5">Sign in</h2>
+            <span class="cue film-pick glow" style="--at:2.6">Your helper</span>
+            <div class="film-pair">
+              <span class="cue" style="--at:4"><b>Windows</b>Download the starter</span>
+              <span class="cue" style="--at:7"><b>Mac</b>Open Terminal</span>
+            </div>
           </div>
         </section>
         <section data-scene="connect">
-          <div class="flex h-full flex-col items-center justify-center gap-5 p-6">
-            <span class="cue glow action" style="--at:0.3">Connect this computer</span>
-            <code class="cue block max-w-full truncate px-3 py-2 text-sm" style="--at:2.2">your-private-key</code>
-            <div class="cue film-terminal" style="--at:4.4"><span class="text-muted">The starter, after a double-click:</span><br /><span class="cue" style="--at:5.4">Paste the key here, then press Enter: <span class="text-[#6fd08c]">your-private-key</span></span><br /><span class="cue text-muted" style="--at:7.1">Helper started. Waiting for a task...</span></div>
-            <p class="cue m-0 text-center text-ivory" style="--at:7.8">Your AI login stays on your computer.</p>
+          <div class="film-scene">
+            <span class="cue film-pick glow" style="--at:0.2">Connect this computer</span>
+            <div class="film-pair">
+              <span class="cue" style="--at:2.6"><b>Windows</b>Open the starter<span class="cue film-code" style="--at:4.6">Paste your key</span></span>
+              <span class="cue" style="--at:6.6"><b>Mac</b>In Terminal<span class="cue film-code" style="--at:7.9">Paste the command</span></span>
+            </div>
+            <p class="cue" style="--at:10">Press <kbd>Enter</kbd></p>
           </div>
         </section>
         <section data-scene="watch">
-          <div class="flex h-full flex-col items-center justify-center gap-5 p-6">
-            <div class="cue w-full max-w-[720px] rounded border border-line p-5" style="--at:0.2">
-              <div class="flex items-center gap-3"><span class="h-4 w-4 animate-pulse rounded-full bg-[#6fd08c]"></span><b class="font-display text-xl">Your helper</b></div>
-              <p class="cue mt-2 mb-0 text-ivory" style="--at:1.6">Working on: the rice shop sign</p>
-              <div class="mt-4 flex flex-wrap gap-x-10 gap-y-3">
-                <div class="cue" style="--at:3.2"><div class="eyebrow">Tokens shared</div><div class="font-display text-3xl tabular-nums">128,400</div></div>
-                <div class="cue" style="--at:5"><div class="eyebrow">Sent so far</div><div class="font-display text-3xl tabular-nums">3 tasks</div></div>
-              </div>
-            </div>
+          <div class="film-scene">
+            <div class="cue flex items-center gap-3" style="--at:0.1"><span id="film-hammer"></span><h2>Your helper</h2></div>
+            <div class="cue film-work" style="--at:1.1"><img src="/help-film/shelf-2.jpg" alt="A shop shelf in progress" /><span><b>Working now</b>Stock the shop shelf</span></div>
+            <span class="cue film-pick glow" style="--at:3.6">Tasks</span>
+          </div>
+        </section>
+        <section data-scene="automated">
+          <div class="film-scene">
+            <div class="cue film-modes" style="--at:0.1"><strong>Automated</strong><span>Interactive</span></div>
+            <span class="cue film-pick glow" style="--at:1.7">Do this one next</span>
+            <ol class="film-order">
+              <li class="cue" style="--at:4.1">Your available picks, in order</li>
+              <li class="cue" style="--at:7.2">Any task requested by your helper</li>
+              <li class="cue" style="--at:8.6"><span>Project priority, then category<small class="cue" style="--at:11.7">Oldest first within each group</small></span></li>
+            </ol>
           </div>
         </section>
         <section data-scene="pick">
-          <div class="flex h-full flex-col items-center justify-center gap-4 p-6">
-            <div class="grid w-full max-w-[720px] gap-3 sm:grid-cols-2">
-              <div class="cue rounded border-2 border-line p-3 opacity-60" style="--at:0.2"><b class="font-display text-lg">Take tasks by itself</b></div>
-              <div class="cue glow rounded border-2 border-amber bg-panel p-3" style="--at:1.3"><b class="font-display text-lg text-amber">I pick the tasks</b></div>
+          <div class="film-scene">
+            <div class="cue film-modes" style="--at:0.1"><span>Automated</span><strong>Interactive</strong></div>
+            <h2 class="cue" style="--at:0.8">Waiting for your picks</h2>
+            <div class="cue film-work" style="--at:2.4"><img src="/help-film/shelf-1.jpg" alt="Shop shelf before refinement" /><span><b>Stock the shop shelf</b><span class="cue film-pick glow" style="--at:4">Do this one</span></span></div>
+            <p class="cue" style="--at:5.7">Review your picks in either mode.</p>
+          </div>
+        </section>
+        <section data-scene="feedback">
+          <div class="film-scene">
+            <div class="cue film-work" style="--at:0.1"><img src="/help-film/shelf-2.jpg" alt="Draft shelf with labelled jars" /><span><b>Do you think this is accurate?</b><span class="cue film-option" style="--at:1.1">Looks accurate</span></span></div>
+            <h2 class="cue" style="--at:2.5">What should change?</h2>
+            <div class="film-options">
+              <span class="cue film-option" style="--at:4.1">Refine the materials</span>
+              <span class="cue film-option" style="--at:5.7">Something else</span>
+              <span class="cue film-option" style="--at:7.3">Keep current draft</span>
             </div>
-            <ol class="frame w-full max-w-[720px] text-left">
-              <li class="cue px-4 py-2 text-ivory" style="--at:3.3">1. The bus stop pole</li>
-              <li class="cue px-4 py-2 text-ivory" style="--at:4.1">2. The landing, west wall</li>
-              <li class="cue px-4 py-2 text-ivory" style="--at:4.9">3. The sink in the alley</li>
-            </ol>
-            <p class="cue m-0 text-sm" style="--at:5.6">Your picked tasks</p>
+            <p class="cue" style="--at:8.9">Five minutes per question</p>
+          </div>
+        </section>
+        <section data-scene="bonus">
+          <img src="./yamen-courtyard.webp" alt="" class="film-backdrop film-drift" />
+          <div class="film-scene film-shade">
+            <p class="cue eyebrow" style="--at:0.1">Both answers sent</p>
+            <h2 class="cue" style="--at:1.6"><span class="film-amount">+10</span> Contributor Tokens</h2>
+            <p class="cue" style="--at:3.3">Once per task, when your helper submits it.</p>
           </div>
         </section>
         <section data-scene="stop">
-          <div class="flex h-full flex-col items-center justify-center gap-5 p-6">
-            <span class="cue glow action" style="--at:0.7">Stop</span>
-            <p class="cue m-0 flex items-center gap-3 text-ivory" style="--at:2"><span class="h-4 w-4 rounded-full bg-amber"></span>Stopped. The task in hand is dropped.</p>
-            <p class="cue m-0 text-ivory" style="--at:3.4">Or close the helper window. Pause takes no new tasks.</p>
-            <p class="cue m-0 rounded-full border border-line px-4 py-1 text-sm text-ivory" style="--at:5.8">Weekly limit: yours to set</p>
+          <div class="film-scene">
+            <h2 class="cue" style="--at:0.1">Your helper controls</h2>
+            <dl class="film-controls">
+              <div class="cue" style="--at:0.2"><dt>Pause</dt><dd>Finish this task first.</dd></div>
+              <div class="cue" style="--at:2.4"><dt>Discard and cancel</dt><dd>Stop and discard unfinished work.</dd></div>
+              <div class="cue" style="--at:8.1"><dt>Stop helper</dt><dd>Stop while idle.</dd></div>
+            </dl>
           </div>
         </section>
         <section data-scene="ending">
-          <!-- One real object of the game in the three versions the helpers made of it, each with the score it was given. -->
-          <img src="/progress/8cfba3bd-alley.jpg" alt="" class="film-backdrop opacity-25" />
-          <div class="relative flex h-full flex-col items-center justify-center gap-3 p-4">
-            <p class="cue film-bar" style="--at:1.8">One shop shelf, three tries</p>
-            <ol class="m-0 flex w-full max-w-[860px] list-none items-end gap-2 p-0 sm:gap-3">
-              <li class="cue film-card min-w-0 flex-1 gap-1 p-2" style="--at:3.9"><img src="/help-film/shelf-1.jpg" alt="The shelf at first: plain coloured blocks on bare boards" class="w-full rounded" /><span>First try</span><b class="font-display text-xl text-amber sm:text-3xl">12<span class="text-sm text-muted"> / 100</span></b></li>
-              <li class="cue film-card min-w-0 flex-1 gap-1 p-2" style="--at:5.9"><img src="/help-film/shelf-2.jpg" alt="The same shelf after another try: tins and jars with labels" class="w-full rounded" /><span>A better one</span><b class="font-display text-xl text-amber sm:text-3xl">70<span class="text-sm text-muted"> / 100</span></b></li>
-              <li class="cue film-card min-w-0 flex-1 gap-1 p-2" style="--at:7.7"><img src="/help-film/shelf-3.jpg" alt="The same shelf after one more try: fuller, with a scale on the counter" class="w-full rounded" /><span>Better again</span><b class="font-display text-xl text-amber sm:text-3xl">80<span class="text-sm text-muted"> / 100</span></b></li>
+          <div class="film-scene">
+            <p class="cue eyebrow" style="--at:0.2">One shop shelf, three drafts</p>
+            <ol class="film-shelves">
+              <li class="cue" style="--at:2.5"><img src="/help-film/shelf-1.jpg" alt="Plain blocks on bare boards" />Blocks</li>
+              <li class="cue" style="--at:4.5"><img src="/help-film/shelf-2.jpg" alt="Jars with labels on the shelf" />Jars</li>
+              <li class="cue" style="--at:6.9"><img src="/help-film/shelf-3.jpg" alt="The shelf with a scale on the counter" />Scale</li>
             </ol>
-            <div class="cue rounded bg-black/75 px-5 py-2 text-center" style="--at:9.7">
-              <p class="m-0 font-display text-xl text-amber sm:text-3xl">Every small contribution helps.</p>
-              <p class="mt-1 mb-0 text-ivory">Thank you for bringing the city back.</p>
-            </div>
+            <h2 class="cue" style="--at:10.1">Let's rebuild Kowloon together.</h2>
           </div>
         </section>
       </div>
@@ -118,7 +140,7 @@
       <div class="mt-2 flex flex-wrap items-center gap-3">
         <button id="play" type="button" class="action min-w-28 justify-center">Play</button>
         <button id="again" type="button" class="ghost">Start again</button>
-        <div id="dots" class="flex flex-wrap gap-2" role="group" aria-label="Scenes"></div>
+        <div id="dots" class="flex flex-wrap justify-center" role="group" aria-label="Scenes"></div>
         <a class="link ml-auto" href="/progress/contributions#helper">Let's rebuild Kowloon together</a>
       </div>
     </main>

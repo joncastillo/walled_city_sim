@@ -88,6 +88,24 @@ CREATE TABLE IF NOT EXISTS contributions(id TEXT PRIMARY KEY, contributor TEXT N
 CREATE INDEX IF NOT EXISTS contributions_person ON contributions(contributor, state, at);
 CREATE INDEX IF NOT EXISTS contributions_state ON contributions(state, at);
 
+-- Award the review when the work arrives, before the private draft and answers are removed.
+-- Both submission paths insert a contribution. Retries and repeated passes earn no second bonus.
+CREATE TABLE IF NOT EXISTS interactive_rewards(
+  contributor TEXT NOT NULL REFERENCES contributors, task TEXT NOT NULL REFERENCES tasks,
+  contribution TEXT NOT NULL UNIQUE REFERENCES contributions, tokens INTEGER NOT NULL,
+  PRIMARY KEY(contributor,task)
+);
+CREATE TRIGGER IF NOT EXISTS reward_interactive_review AFTER INSERT ON contributions
+WHEN NEW.kind='token' AND NEW.task IS NOT NULL AND NEW.tokens>0
+BEGIN
+  INSERT INTO interactive_rewards(contributor,task,contribution,tokens)
+    SELECT NEW.contributor,NEW.task,NEW.id,10
+    WHERE EXISTS(SELECT 1 FROM contributors WHERE id=NEW.contributor AND user_id IS NOT NULL)
+      AND 2=(SELECT count(*) FROM helper_questions WHERE task=NEW.task AND contributor=NEW.contributor
+             AND stage IN ('accuracy','changes') AND answer IS NOT NULL)
+    ON CONFLICT(contributor,task) DO NOTHING;
+END;
+
 -- One row per contributor and period: day:2026-12-23, week:2026-W52, month:2026-12, year:2026 or all.
 CREATE TABLE IF NOT EXISTS totals(period TEXT NOT NULL, contributor TEXT NOT NULL REFERENCES contributors,
   tokens INTEGER NOT NULL DEFAULT 0, tasks INTEGER NOT NULL DEFAULT 0, photos INTEGER NOT NULL DEFAULT 0,

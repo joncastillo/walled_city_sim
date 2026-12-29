@@ -281,9 +281,40 @@ head.
 | Likeness and age | front, photo angle | gaunt, painted creases, another person |
 
 ## Rented workers
-Rented workers do no face work for now. The brief
-[characters-template.md](../../tools/rented-agents/tasks/characters-template.md)
-tells them to wait. Faces are painted on this PC.
+
+The owner chooses each fictional portrait and hairstyle **here**. Follow
+the [portrait handoff](../../../agentic_workflows/subtasks/_workflow_characters_portrait-handoff.md).
+Run H3 and Krea locally. Keep Mei, Keung, the noodle family, the shop
+girl with the cheek mole, personal photos and shared rig edits here.
+Respect the [building assignments](../scene-workflow.md#splitting-work-across-rented-agents).
+A different worker can fit another person only when parallel work is requested.
+
+1. Claim the person. Record the approved source ID, age, hairstyle and
+   traits in the design note. Confirm the person owns a separate face.
+   Verify the worker can read the chosen revision on main. From `project/`,
+   prepare one private [draft](../../tools/rented-agents/character_task.py).
+   This example assumes a locally approved fictional portrait.
+
+       python tools/rented-agents/character_task.py prepare family-home-reader --approved-fictional .local/chosen.png \
+         --choice h3-A-3 --age 8 --keep "Side part and cheek mole" --fix "Check lid closure" --minutes 30
+
+2. Inspect `.local/character-tasks/ID/portrait.zip` and its `batch.json`.
+   They contain the selected pixels, task details and transfer instructions.
+   Preparation sends nothing. Confirm the claim, design, budget and worker
+   before placing that single batch in the private feeder queue. Never
+   post the packet to the public task board. Keep only one active fit per ID.
+3. The [brief](../../tools/rented-agents/tasks/characters-template.md)
+   requires a detached worktree. Only the person's existing face files can
+   come back. Collect the private archive with `fleet.py collect` under
+   `latest/out/shots/portraits/ID.zip`. A stopped fit needs local reissue.
+   Collect the results before the machine retires.
+4. Match `revision.json` to the sent packet and current design. Inspect
+   the changed paths and run `git apply --check` on `candidate.patch`
+   in an isolated checkout. Compare the seven sheets and repeat the
+   [game checks](#check-in-the-game-before-replacing) here. Add the
+   original to the guide locally. Record a missing view or stale base
+   as pending. Submit with `present` and have an independent checker
+   use `judge` before merging. Only passing rigs go to motion.
 
 ## What to change
 

@@ -23,6 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import manage      # /fleet: rent, start, finish and destroy machines
 import codex_device
+import character_task
 from fleet_status import FleetStatus
 import review      # /review: the owner accepts single patches or sends them back
 
@@ -95,6 +96,8 @@ def hand_on(mid, finished, unsure):
     left = [key for key in job['keys'] if key not in finished]
     if not left:
         return ', its job was finished'
+    if any(key.startswith(character_task.PREFIX) for key in left):
+        return ', character fit held for local review and reissue'
     # The brief it worked from goes on as it is, with a note on top about what is done already.
     note = ('Another machine began this job and was stopped by the owner. ' +
             ('Finished already, skip these: %s. ' % ', '.join(sorted(finished)) if finished else '') +

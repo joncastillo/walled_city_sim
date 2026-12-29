@@ -10,6 +10,9 @@ import json, pathlib, subprocess, sys, time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = ROOT.parent / '.local' / 'fable-fleet'   # private state: queue, assignments, task texts
 TOOLS = ROOT / 'tools' / 'rented-agents'
+sys.path.insert(0, str(TOOLS))
+import character_task
+
 sys.argv = ['fleet', 'none']
 exec((TOOLS / 'fleet.py').read_text().rsplit('cmd = sys.argv', 1)[0])   # machines(), ssh(), start()
 MOST_ON_FABLE = 1
@@ -55,9 +58,12 @@ def renew(machine):
 def give(machine, batch):
     # This direct feeder runs Claude. Shared tasks in the contributor service also run on Codex.
     mid, model = str(machine['id']), 'sonnet' if batch['model'] == 'any' else batch['model']
-    # A batch may name its own brief, and files the machine needs first (the motion model, 760 MB, sent once a machine).
+    character_task.check_batch(ROOT.parent, batch)
     for local, remote in batch.get('files', []):
-        print(time.strftime('%H:%M:%S'), mid, remote, send(machine, str(ROOT / local) if not pathlib.Path(local).is_absolute() else local, remote), flush=True)
+        result = send(machine, str(ROOT / local), remote)
+        print(time.strftime('%H:%M:%S'), mid, remote, result, flush=True)
+        if batch.get('template') == character_task.TEMPLATE and result not in ('sent', 'there'):
+            raise RuntimeError('Portrait transfer failed. Hold the fit for a local retry.')
     brief = batch.get('template') or ('fable-refine-template.md' if model == 'fable' else 'sonnet-template.md')
     text = (TOOLS / 'tasks' / brief).read_text(encoding='utf-8').replace('__OBJECTS__', '\n'.join(batch['lines']))
     task = HERE / ('feed-%s-%s.md' % (mid, time.strftime('%H%M')))

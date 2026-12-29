@@ -57,7 +57,8 @@ identity marked fictional even when it has a portrait.
 - For an invented face with no portrait, use the host's cast method, such
   as painting flat guides of a rigged head with Krea.
 
-Work in the owner's order, one person at a time. Aim for a first scored
+For an assigned fit, use the [portrait handoff](_workflow_characters_portrait-handoff.md).
+Work in the owner's order, one person per maker. Aim for a first scored
 head within 30 minutes. Record the time taken.
 
 1. Use a sharp, neutral front view in soft even light. Keep the original

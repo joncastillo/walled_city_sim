@@ -16,7 +16,39 @@
 import type { Plugin } from 'vite'
 
 const tabs = (count: number) => '\t'.repeat(count)
+const drawLists = `if ( this.opaque === true && opaqueObjects.length > 0 ) this._renderObjects( opaqueObjects, camera, sceneRef, lightsNode );
+${tabs(2)}if ( this.transparent === true && transparentObjects.length > 0 ) this._renderTransparents( transparentObjects, transparentDoublePassObjects, camera, sceneRef, lightsNode );`
+const restore = `// restore render tree
+
+${tabs(2)}nodeFrame.renderId = previousRenderId;
+
+${tabs(2)}this._currentRenderContext = previousRenderContext;
+${tabs(2)}this._currentRenderObjectFunction = previousRenderObjectFunction;
+${tabs(2)}this._compilationPromises = previousCompilationPromises;
+
+${tabs(2)}this._handleObjectFunction = this._renderObjectDirect;`
 const edits = [{
+  why: 'Let the page yield between groups in compileAsync, without projecting the whole scene again.',
+  find: drawLists + '\n\n' + tabs(2) + restore,
+  put: `try {
+      if ( this.prepareDrawList ) {
+        const twice = new Set( transparentDoublePassObjects );
+        const draw = ( transparent, first, end ) => {
+          if ( transparent ) {
+            const list = transparentObjects.slice( first, end );
+            this._renderTransparents( list, twice.size ? list.filter( item => twice.has( item ) ) : [], camera, sceneRef, lightsNode );
+          } else {
+            this._renderObjects( opaqueObjects.slice( first, end ), camera, sceneRef, lightsNode );
+          }
+        };
+        await this.prepareDrawList( this.opaque === true ? opaqueObjects.length : 0, this.transparent === true ? transparentObjects.length : 0, draw, compilationPromises );
+      } else {
+        ${drawLists}
+      }
+    } finally {
+      ${restore}
+    }`,
+}, {
   why: 'Take the picture of now before a list is sent.',
   find: '_init( bindGroup ) {\n\n' + tabs(2) + 'for ( const binding of bindGroup.bindings ) {\n',
   put: '_init( bindGroup ) {\n\n' + tabs(2) + 'for ( const binding of bindGroup.bindings ) {\n\n' +

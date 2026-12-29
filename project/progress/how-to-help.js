@@ -1,61 +1,78 @@
-// The short film for new contributors: plays the scenes of how-to-help.html in turn, each with Mei's line.
-// A scene is on while its line plays. The pictures move with CSS (the "film" part of style.css), timed from the
-// moment the scene starts, so pausing the voice pauses them too.
+// The scenes in how-to-help.html use Mei's recorded lines as the clock for their cues.
 import { $, make } from './contributor.js'
+import { helperArt } from './helper-sign.js'
 import SCENES from './how-to-help.json'
-import { crossfade } from './view-transition.js'
 
 const GAP_MS = 700
 const film = $('film'), voice = new Audio(), parts = Object.fromEntries([...film.children].map(part => [part.dataset.scene, part]))
-let at = -1, playing = false, started = false, waiting = 0
+const requested = Number(new URLSearchParams(location.search).get('scene'))
+const opening = Number.isInteger(requested) && requested >= 1 && requested <= SCENES.length ? requested - 1 : 0
+let at = opening, playing = false, started = false, waiting = 0, attempt = 0, failed = false
+$('film-hammer').append(helperArt({ online: true, doing: true }, 48))
 
 function draw() {
-  $('play').textContent = playing ? 'Pause' : started ? 'Resume' : 'Play'
-  // Before Play is pressed the opening scene moves by itself, without sound.
-  film.classList.toggle('paused', started && !playing)
+  const last = at + 1 === SCENES.length
+  $('play').textContent = playing ? 'Pause' : !started ? 'Play' : failed || voice.ended ? last ? 'Replay' : 'Next' : 'Resume'
+  film.classList.toggle('silent', failed)
+  film.classList.toggle('paused', started && (!playing || voice.paused || voice.readyState < 3))
   for (const [index, dot] of [...$('dots').children].entries()) dot.setAttribute('aria-current', String(index === at))
 }
 
-// Show one scene from its start and read its line.
+function play() {
+  const current = ++attempt
+  playing = true
+  voice.play().catch(error => {
+    if (current !== attempt) return
+    playing = false
+    failed = error.name !== 'NotAllowedError'
+    if (failed) $('caption').textContent = SCENES[at].say + ' (Audio unavailable.)'
+    draw()
+  })
+  draw()
+}
+
 function show(index) {
   clearTimeout(waiting)
   at = index
   started = true
+  failed = false
   const scene = SCENES[index]
   for (const [id, part] of Object.entries(parts)) part.classList.toggle('on', id === scene.id)
-  // The pictures of a scene start over when it is shown again.
   for (const moving of parts[scene.id].getAnimations({ subtree: true })) moving.currentTime = 0
   $('caption').textContent = scene.say
-  voice.src = '/help-film/' + scene.id + '.mp3'
-  playing = true
-  voice.play().catch(() => { playing = false; draw() })
-  draw()
+  voice.src = '/help-film/' + scene.id + '.mp3?v=20261229'
+  play()
 }
 
-const changeScene = index => crossfade(() => show(index))
-
-// After a line ends the next scene follows. The last scene stays on the screen.
+// Keep long network waits out of the animation, including the first audio request.
+voice.onwaiting = () => film.classList.add('paused')
+voice.onplaying = () => {
+  if (!playing) return
+  for (const moving of parts[SCENES[at].id].getAnimations({ subtree: true })) moving.currentTime = voice.currentTime * 1000
+  draw()
+}
 voice.onended = () => {
-  if (at + 1 < SCENES.length) waiting = setTimeout(() => changeScene(at + 1), GAP_MS)
+  if (!playing || !voice.ended) return
+  if (at + 1 < SCENES.length) waiting = setTimeout(() => show(at + 1), GAP_MS)
   else { playing = false; draw() }
 }
 
 $('play').onclick = () => {
   if (!started) return show(opening)
-  if (!playing && voice.ended) return changeScene(at + 1 < SCENES.length ? at + 1 : 0)
-  playing = !playing
-  if (playing) voice.play()
-  else { voice.pause(); clearTimeout(waiting) }
+  if (!playing && (failed || voice.ended)) return show((at + 1) % SCENES.length)
+  if (!playing) return play()
+  playing = false
+  attempt++
+  voice.pause()
+  clearTimeout(waiting)
   draw()
 }
-$('again').onclick = () => changeScene(0)
+$('again').onclick = () => show(0)
 $('dots').replaceChildren(...SCENES.map((scene, index) => {
   const dot = make('button', 'film-dot')
-  Object.assign(dot, { type: 'button', ariaLabel: 'Scene ' + (index + 1) + ' of ' + SCENES.length, title: scene.say, onclick: () => changeScene(index) })
+  Object.assign(dot, { type: 'button', ariaLabel: 'Scene ' + (index + 1) + ' of ' + SCENES.length, title: scene.say, onclick: () => show(index) })
   return dot
 }))
-// Before Play is pressed the opening scene shows. A link can name another scene to open at: how-to-help.html?scene=4.
-const opening = Math.min(SCENES.length, Math.max(1, Number(new URLSearchParams(location.search).get('scene')) || 1)) - 1
 parts[SCENES[opening].id].classList.add('on')
 $('caption').textContent = opening ? SCENES[opening].say : 'Press Play. The film has sound.'
 draw()

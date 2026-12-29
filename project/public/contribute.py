@@ -500,7 +500,7 @@ def fetch(address, wants=None):
 
 
 def listing(place):
-    """What GitHub holds at the tip of main: the commit, and every text and code file with its content hash."""
+    """The source revision, text files to download and hashes for optional render assets."""
     refs = fetch(GITHUB + place + '.git/info/refs?service=git-upload-pack')
     at = refs.find(b' refs/heads/main\n')
     if at < 40:
@@ -511,7 +511,7 @@ def listing(place):
     try:
         kept = json.loads(saved.read_text(encoding='utf-8'))
         if kept['commit'] == commit:
-            return commit, kept['files']
+            return commit, kept['files'], kept['art']
     except (OSError, ValueError, KeyError):
         pass
     tree = json.loads(fetch('https://api.github.com/repos/%s/git/trees/%s?recursive=1' % (place, commit), 'application/vnd.github+json'))
@@ -519,10 +519,12 @@ def listing(place):
         stop('The project has grown too large to download in one go.', 'Run it again later, or ask the owner for help.')
     files = {item['path']: item['sha'] for item in tree['tree']
              if item['type'] == 'blob' and item['mode'] != '120000' and item['path'].rsplit('.', 1)[-1].lower() not in HEAVY}
+    art = {item['path']: item['sha'] for item in tree['tree']
+           if item['mode'] == '100644' and item['path'].rsplit('.', 1)[-1].lower() in HEAVY}
     part = saved.with_name('listing-%s.part' % os.getpid())
-    part.write_text(json.dumps({'commit': commit, 'files': files}), encoding='utf-8')
+    part.write_text(json.dumps({'commit': commit, 'files': files, 'art': art}), encoding='utf-8')
     os.replace(str(part), str(saved))
-    return commit, files
+    return commit, files, art
 
 
 def download():
@@ -532,7 +534,7 @@ def download():
         stop('Check the project address (CONTRIBUTE_REPO), then run again.')
     place = REPO[len(GITHUB):].rstrip('/')
     place = place[:-4] if place.endswith('.git') else place
-    commit, files = listing(place)
+    commit, files, art = listing(place)
     index = KEPT / '.listing.json'
     try:
         held = json.loads(index.read_text(encoding='utf-8'))
@@ -573,6 +575,10 @@ def download():
     index.write_text(json.dumps(files), encoding='utf-8')
     shutil.rmtree(str(COPY), ignore_errors=True)
     shutil.copytree(str(KEPT), str(COPY), ignore=shutil.ignore_patterns('.listing.json'))
+    # Each slot keeps its own revision when another slot refreshes the shared listing.
+    source = COPY / '.local/contribution-source.json'
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text(json.dumps({'repo': place, 'commit': commit, 'art': art}), encoding='utf-8')
     return commit
 
 
@@ -1267,7 +1273,7 @@ def one(args, me, have, has):
                       'Capture the attempted revision even if no update will be kept. The helper will hand back '
                       'the task if the result image is absent. Report any missing render dependencies; do not '
                       'substitute an existing image or the reference photo.')
-            if REPO.startswith(GITHUB):
+            if 'render_assets.py' not in brief and REPO.startswith(GITHUB):
                 place = REPO[len(GITHUB):].rstrip('/').removesuffix('.git')
                 origin = 'https://raw.githubusercontent.com/%s/%s/' % (place, base)
                 brief += (' If a source import needs a tracked model or texture omitted from this copy, fetch just '

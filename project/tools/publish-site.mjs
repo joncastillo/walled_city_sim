@@ -18,12 +18,13 @@ run('python tools/daily_board.py --release')
 run('node tools/public-board.mjs --site')
 copyFileSync('public/contribute.py', '.local/site-dist/contribute.py')
 
-const tracked = execFileSync('git', ['ls-files', '-z', 'public/progress'], { encoding: 'utf8' }).split('\0')
+const tracked = execFileSync('git', ['ls-files', '-z', 'public/progress', 'public/help-film'], { encoding: 'utf8' }).split('\0')
 const textures = /^public\/progress\/textures\/[a-z0-9-]+\.webp$/
 const comparison = /^public\/progress\/renderer-comparison\/(night-alley-side-by-side|webgl-night-walkthrough|unreal-night-walkthrough)\.(mp4|webp)$/
 const streaming = /^public\/progress\/renderer-comparison\/streaming-(blocks|rendered)\.webp$/
+const guide = /^public\/help-film\/[a-z0-9-]+\.(mp3|jpg)$/
 const videoSizes = {}
-for (const file of tracked.filter(file => textures.test(file) || comparison.test(file) || streaming.test(file))) {
+for (const file of tracked.filter(file => textures.test(file) || comparison.test(file) || streaming.test(file) || guide.test(file))) {
   const output = '.local/site-dist/' + file.slice('public/'.length)
   mkdirSync(dirname(output), { recursive: true })
   copyFileSync(file, output)
