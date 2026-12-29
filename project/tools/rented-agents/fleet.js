@@ -95,7 +95,41 @@ function status(m) {
   return ['Ready to start', 'attention', 'Start helper', 'play', 'start']
 }
 
-function machineRow(m, state) {
+// CPU work runs alongside the model. A waiting model says nothing about its CPU.
+// The controller returns its last snapshot immediately while probing the rentals.
+function cpuStatus(m) {
+  if (!m.cpu || !m.helper || m.state !== 'running') return null
+  if (!online || !m.checked || Date.now() / 1000 - m.checked > 45) {
+    return { label: online ? 'Refreshing CPU status' : 'CPU status unavailable', stale: true }
+  }
+  const { state, recipe, name, attempt } = m.cpu
+  const job = recipe === 'bake-walk' ? 'check' : 'motion'
+  const active = state === 'running'
+  const labels = {
+    running: 'CPU ' + job, finished: 'Finished CPU ' + job, release: 'Returned CPU ' + job,
+    measuring: 'Measuring spare CPU', capacity: 'Reserving CPU for helper', 'no-fit': 'Waiting for compatible CPU work',
+    empty: 'CPU queue checked', retry: 'Retrying CPU queue', error: 'CPU job needs a retry',
+    'weekly-reserve': 'CPU on reserve', paused: 'CPU paused', runtime: 'Waiting for CPU tools', inactive: 'CPU waiting for helper'
+  }
+  const named = typeof name === 'string' && name && (active || state === 'finished' || state === 'release')
+  const title = named ? ' / ' + name.replaceAll('-', ' ') : ''
+  const take = active && attempt && job === 'motion' ? ' / take ' + attempt : ''
+  return { label: (labels[state] || 'CPU ready') + title + take, active, job }
+}
+
+function cpuSummary() {
+  const entries = machines.map(cpuStatus).filter(Boolean), summary = $('cpu-summary')
+  if (!summary) return
+  summary.hidden = !entries.length
+  const count = job => entries.filter(item => item.active && item.job === job).length
+  const stale = entries.filter(item => item.stale).length
+  const running = count('motion') + ' generating / ' + count('check') + ' checking'
+  const pending = online ? 'refreshing' : 'unavailable'
+  summary.textContent = 'Spare CPUs   ' + (stale === entries.length ? 'Status ' + pending :
+    running + (stale ? ' / ' + stale + ' ' + pending : ''))
+}
+
+function machineRow(m, state, cpu) {
   const [label, tone, text, symbol, action] = state
   const row = node('article', 'row machine')
   row.dataset.id = m.id
@@ -106,9 +140,9 @@ function machineRow(m, state) {
   const sent = Number.isInteger(m.submitted) ? ' / ' + m.submitted + ' sent' : ''
   const subtitle = node('div', 'sub', '#' + m.id + sent)
   if (m.task) row.title = m.task
-  if (m.cpu?.state === 'running') subtitle.textContent += m.cpu.recipe === 'bake-walk' ? ' / CPU check' : ' / CPU motion'
   subtitle.dataset.meta = [m.card, m.place.split(',').at(-1).trim(), rateLabel(m)].filter(Boolean).join(' / ')
   identity.append(title, subtitle)
+  if (cpu) identity.append(node('div', cpu.active ? 'processor busy' : 'processor', cpu.label))
   who.append(photo, identity)
   const hardware = node('div', 'hardware', m.card || 'GPU pending')
   hardware.append(node('div', 'sub', m.place))
@@ -131,11 +165,12 @@ function renderList() {
   let visible = 0
   for (const m of machines) {
     const state = status(m)
-    const key = JSON.stringify([m.nick, m.place, m.card, m.price, m.submitted, m.task, m.state, state, m.cpu?.state, m.cpu?.recipe])
+    const cpu = cpuStatus(m)
+    const key = JSON.stringify([m.nick, m.place, m.card, m.price, m.submitted, m.task, m.state, state, cpu])
     let row = existing.get(m.id)
     existing.delete(m.id)
     if (row?.dataset.key !== key) {
-      const change = machineRow(m, state)
+      const change = machineRow(m, state, cpu)
       change.dataset.key = key
       if (row) {
         const focus = row.contains(document.activeElement)
@@ -144,7 +179,7 @@ function renderList() {
       } else box.append(change)
       row = change
     }
-    row.hidden = ![m.nick, m.place, m.card, '#' + m.id, state[0]].join(' ').toLowerCase().includes(query)
+    row.hidden = ![m.nick, m.place, m.card, '#' + m.id, state[0], cpu?.label, m.cpu?.name].join(' ').toLowerCase().includes(query)
     if (!row.hidden) visible++
   }
   for (const old of existing.values()) old.remove()
@@ -291,6 +326,7 @@ function display(data) {
   $('sync').textContent = data.error ? 'Waiting for Vast' : !inventory ? 'Checking Vast...' :
     checking ? 'Checking ' + amount(checking, 'machine') + '...' : data.refreshing ? 'Refreshing...' : 'Updated ' + time(inventory)
   $('refresh').firstElementChild.classList.toggle('spinning', data.refreshing || checking > 0)
+  cpuSummary()
   renderList()
   controls()
   activity()
@@ -315,6 +351,9 @@ async function refresh(force = false) {
     $('warning').hidden = false
     $('warning').textContent = 'The local controller is unavailable. Reconnecting automatically.'
     $('sync').textContent = inventory ? 'Last check ' + time(inventory) : 'Waiting for the controller'
+    cpuSummary()
+    renderList()
+    if ($('details').open) showDetails()
     controls()
   } finally {
     fetching = false
@@ -497,10 +536,12 @@ function showDetails() {
     m.helper ? 'The helper is running.' : m.ready ? 'The helper has not started yet.' : 'Installing tools and preparing the project.'
   const sent = Number.isInteger(m.submitted) ? ' ' + m.submitted + ' sent for review on this rental.' : ''
   $('detail-note').textContent = note + sent + (m.reached && m.activity !== 'reserve' ? ' ' + idleLimit(m) : '')
-  if (m.cpu) {
+  const processor = cpuStatus(m)
+  if (processor?.stale) $('detail-note').textContent += ' ' + processor.label + '.'
+  else if (processor) {
     const cpu = m.cpu
     const activity = {
-      measuring: 'Measuring spare CPU capacity.', empty: 'No CPU tasks waiting.', 'no-fit': 'Waiting for compatible CPU work.',
+      measuring: 'Measuring spare CPU capacity.', empty: 'No CPU work at the last check.', 'no-fit': 'Waiting for compatible CPU work.',
       'weekly-reserve': 'CPU work paused at the weekly reserve.', inactive: 'CPU work is waiting for the helper.',
       paused: 'CPU work is paused.', capacity: 'Keeping resources free for the helper.', retry: 'Retrying the CPU queue.',
       error: 'The last CPU task needs another attempt.', release: 'CPU task returned to the queue.',
@@ -510,7 +551,9 @@ function showDetails() {
       'Refining ' + cpu.name + ' (CPU only). Take ' + cpu.attempt + ', ' + cpu.misses + ' of ' + cpu.tries + ' without improvement.'
     const capacity = Number.isFinite(cpu.used) ?
       ' Using ' + cpu.used + ' of ' + cpu.quota + ' CPU cores, with ' + cpu.free + ' GiB RAM free.' : ''
-    $('detail-note').textContent += ' ' + (cpu.state === 'running' ? work : activity[cpu.state] || 'CPU worker ready.') + capacity
+    const last = cpu.name && ['finished', 'release'].includes(cpu.state) ? ' Last job ' + cpu.name + '.' : ''
+    const note = cpu.state === 'running' ? work : activity[cpu.state] || 'CPU worker ready.'
+    $('detail-note').textContent += ' ' + note + last + capacity + ' Checked at ' + time(m.checked) + '.'
   }
   $('detail-log').textContent = (m.line || m.message || '').trim()
   $('detail-log').hidden = !$('detail-log').textContent
