@@ -29,11 +29,21 @@ namespace
 	const float WalkRecorded = 130.f, RunRecorded = 340.f;
 	const TCHAR* MeiFolder = TEXT("/Game/People/Mei/mei/SkeletalMeshes/");
 	const TCHAR* MeiParts[] = { TEXT("meiBottom"), TEXT("meiTop"), TEXT("meiLimbs"), TEXT("meiHead"), TEXT("meiEyes"), TEXT("meiMouth"),
-		TEXT("meiStrands") };
+		TEXT("upperLashes"), TEXT("sweptHair"), TEXT("ponytail") };
 
 	template <class T> T* MeiFile(const TCHAR* Name)
 	{
 		return LoadObject<T>(nullptr, *FString::Printf(TEXT("%s%s.%s"), MeiFolder, Name, Name));
+	}
+
+	UAnimSequence* MeiClip(const TCHAR* Name, const USkeletalMeshComponent& Mesh)
+	{
+		const USkeletalMesh* Model = Mesh.GetSkeletalMeshAsset();
+		if (!Model) return nullptr;
+		for (const TCHAR* Suffix : { TEXT(""), TEXT("1") })
+			if (UAnimSequence* Clip = MeiFile<UAnimSequence>(*(FString(Name) + Suffix)))
+				if (Clip->GetSkeleton() == Model->GetSkeleton()) return Clip;
+		return nullptr;
 	}
 
 	void Bind(UInputMappingContext* Keys, UInputAction* Action, FKey Key, bool bAlongY = false, bool bReversed = false)
@@ -78,10 +88,17 @@ AKowloonWalker::AKowloonWalker()
 		Part->SetSkeletalMesh(MeiFile<USkeletalMesh>(Name));
 		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Parts.Add(Part);
+		if (FCString::Strcmp(Name, TEXT("ponytail")) == 0) Ponytail = Part;
 	}
-	IdleClip = MeiFile<UAnimSequence>(TEXT("meiIdle"));
-	WalkClip = MeiFile<UAnimSequence>(TEXT("meiWalk"));
-	RunClip = MeiFile<UAnimSequence>(TEXT("meiRun"));
+	IdleClip = MeiClip(TEXT("meiIdle"), *GetMesh());
+	WalkClip = MeiClip(TEXT("meiWalk"), *GetMesh());
+	RunClip = MeiClip(TEXT("meiRun"), *GetMesh());
+	if (Ponytail)
+	{
+		TailIdle = MeiClip(TEXT("meiIdle"), *Ponytail);
+		TailWalk = MeiClip(TEXT("meiWalk"), *Ponytail);
+		TailRun = MeiClip(TEXT("meiRun"), *Ponytail);
+	}
 }
 
 void AKowloonWalker::LoadPreferences()
@@ -144,10 +161,17 @@ void AKowloonWalker::Tick(float Seconds)
 	const float Speed = GetVelocity().Size2D();
 	UAnimSequence* Wanted = Speed < 10.f ? IdleClip : Speed < (WalkSpeed + RunSpeed) / 2 ? WalkClip : RunClip;
 	if (!Wanted) return;
-	if (Wanted != Playing) GetMesh()->PlayAnimation(Playing = Wanted, true);
+	if (Wanted != Playing)
+	{
+		GetMesh()->PlayAnimation(Playing = Wanted, true);
+		UAnimSequence* TailClip = Wanted == WalkClip ? TailWalk : Wanted == RunClip ? TailRun : TailIdle;
+		if (Ponytail && TailClip) Ponytail->PlayAnimation(TailClip, true);
+	}
 	// The clip keeps step with the ground, so her feet slide as little as a recorded walk allows.
 	const float Recorded = Wanted == WalkClip ? WalkRecorded : Wanted == RunClip ? RunRecorded : 0.f;
-	GetMesh()->SetPlayRate(Recorded > 0.f ? FMath::Clamp(Speed / Recorded, .6f, 1.5f) : 1.f);
+	const float Rate = Recorded > 0.f ? FMath::Clamp(Speed / Recorded, .6f, 1.5f) : 1.f;
+	GetMesh()->SetPlayRate(Rate);
+	if (Ponytail) Ponytail->SetPlayRate(Rate);
 }
 
 void AKowloonWalker::BeginPlay()
@@ -161,7 +185,7 @@ void AKowloonWalker::BeginPlay()
 	const bool bInScene = !FParse::Value(FCommandLine::Get(), TEXT("Walkthrough="), Route);
 	for (USkeletalMeshComponent* Part : Parts)
 	{
-		if (Part != GetMesh()) Part->SetLeaderPoseComponent(GetMesh());
+		if (Part != GetMesh() && Part != Ponytail) Part->SetLeaderPoseComponent(GetMesh());
 		Part->SetCastShadow(true);
 		Part->SetCastHiddenShadow(bInScene);
 	}
