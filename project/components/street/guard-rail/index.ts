@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { rail } from './rail'
+import { litter } from './scraps'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -21,104 +23,83 @@ export function guardRail(west: number, east: number, z: number, seed: number, {
     parent.add(mesh)
     return mesh
   }
-  const posts: { x: number, lean: number, tip: number }[] = []
+  const joint = city ? .043 : .034, halfHeight = city ? .034 : .026
+  // The road notes describe a curved end. Use the long tubular runs for
+  // this return, keeping the original end post centres and clear path.
+  const radius = city ? 0 : Math.min(.16, bay * .24)
+  const scraps = ['#8d8062', '#6e5a34', '#b9b29c', '#4c5230', '#d8d2c0'].map(c => plain(c, .9, 0))
+  for (const material of scraps) material.side = T.DoubleSide
+  const debris = random(374 + seed * 31)
   for (let i = 0; i <= bays; i++) {
     const x = west + bay * i, one = new T.Group()
-    // No post is quite plumb.
-    const lean = (r() - .5) * .022, tip = (r() - .5) * .03
-    posts.push({ x, lean, tip })
     one.position.set(x, ground, z)
-    one.rotation.set(tip, 0, lean)
     g.add(one)
-    const shaft = city ? new RoundedBoxGeometry(post, top, post, 2, .007) : new T.CylinderGeometry(post / 2, post / 2, top, 14)
-    add(metres(shaft, r()), paint, 0, top / 2, 0, one)
-    add(metres(new T.SphereGeometry(post * .68, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .65, 1), r()), worn, 0, top, 0, one)
-    if (city) add(metres(new RoundedBoxGeometry(post + .014, .012, post + .014, 1, .004), r()), paint, 0, top - .004, 0, one)
-    // A bed of grout, the bolted foot plate on it, and the rust that creeps up from the weld.
-    add(new T.CylinderGeometry(.082, .096, .012, 14), grout, 0, .004, 0, one)
-    add(metres(new RoundedBoxGeometry(.125, .012, .125, 1, .003), r()), rust, 0, .015, 0, one)
-    add(new T.CylinderGeometry(post * .62, post * .86, .05, city ? 4 : 14, 1, true).rotateY(city ? Math.PI / 4 : 0), rust, 0, .045, 0, one)
+    // Stack the grout, plate, flared socket and upright without burying
+    // the post in any of them. Millimetre reveals separate closed faces.
+    add(new T.CylinderGeometry(.082, .096, .01, 16), grout, 0, .0055, 0, one)
+    add(metres(new RoundedBoxGeometry(.125, .012, .125, 1, .003), r()), rust, 0, .017, 0, one)
+    const socket = new T.CylinderGeometry(post * .73, post * .95, .042, city ? 4 : 16, 1, false, city ? Math.PI / 4 : 0)
+    add(metres(socket, r()), rust, 0, .0445, 0, one)
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      add(new T.CylinderGeometry(.011, .011, .009, 6), steel, sx * .044, .025, sz * .044, one)
-      add(new T.CylinderGeometry(.005, .005, .016, 6), steel, sx * .044, .033, sz * .044, one)
+      add(new T.CylinderGeometry(.013, .013, .002, 12), steel, sx * .044, .0245, sz * .044, one)
+      add(new T.CylinderGeometry(.011, .011, .009, 6), rust, sx * .044, .0305, sz * .044, one)
+      add(new T.CylinderGeometry(.005, .005, .005, 10), steel, sx * .044, .038, sz * .044, one)
+    }
+    let bottom = .066
+    const upright = (end: number) => {
+      const height = end - bottom
+      const shaft = city ? new RoundedBoxGeometry(post, height, post, 2, .004)
+        : new T.CylinderGeometry(post / 2, post / 2, height, 16)
+      add(metres(shaft, r()), paint, 0, bottom + height / 2, 0, one)
+    }
+    const terminal = !city && (i === 0 || i === bays)
+    for (const h of heights) {
+      if (terminal && h === heights[1]) {
+        upright(h - radius - .0005)
+        const elbow = new T.TorusGeometry(radius, post / 2, 16, 16, Math.PI / 2)
+        if (!i) elbow.rotateZ(Math.PI / 2)
+        add(metres(elbow, r()), paint, i ? -radius : radius, h - radius, 0, one)
+        continue
+      }
+      upright(h - halfHeight - .0005)
+      const depth = city ? .036 : .024
+      const collar = new RoundedBoxGeometry(joint * 2, halfHeight * 2, depth * 2, 2, .003)
+      add(metres(collar, r()), paint, 0, h, 0, one)
+      for (const side of [-1, 1]) {
+        const washer = new T.CylinderGeometry(.012, .012, .002, 14).rotateX(Math.PI / 2)
+        const head = new T.CylinderGeometry(.008, .009, .006, 6).rotateY(r()).rotateX(side * Math.PI / 2)
+        add(washer, rust, 0, h, side * (depth + .0015), one)
+        add(head, steel, 0, h, side * (depth + .006), one)
+      }
+      bottom = h + halfHeight + .0005
+    }
+    if (!terminal) {
+      const cap = new RoundedBoxGeometry(post + .02, .011, post + .02, 2, .003)
+      const y = Math.max(top, bottom + .0055)
+      add(metres(cap, r()), paint, 0, y, 0, one)
+      const dome = new T.SphereGeometry(post * .62, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .65, 1)
+      add(metres(dome, r()), worn, 0, y + .006, 0, one)
     }
     stain(g, x, ground, z, .2 + r() * .1, r)
+    litter(g, x, ground, z, scraps, debris)
   }
-  // The rails run from post to post. One that has been backed into stays bowed toward the road or the walk.
   const struck = Math.floor(r() * bays)
   for (let i = 0; i < bays; i++) {
-    const from = west + bay * i, x = from + bay / 2
+    const from = west + bay * i
     for (const [level, h] of heights.entries()) {
-      const bow = i === struck && level === 1 ? (city ? .05 : .065) * (r() < .5 ? -1 : 1) : (r() - .5) * .008
-      const sag = i === struck && level === 1 ? -.022 : -.002
-      add(rail(bay - post * .6, city ? .022 : .017, city, bow, sag, r()), paint, x, ground + h, z)
-      if (level === 1 && city) {
-        // The capping strip, its paint rubbed thin by hands and elbows.
-        add(rail(bay - post, .034, true, bow, sag, r(), .008), worn, x, ground + h + .026, z)
-      }
-      for (const end of [-1, 1]) {
-        const at = x + end * (bay - post) / 2
-        // Cleat at each joint with a bolt head on both faces; rust weeps below it.
-        add(new RoundedBoxGeometry(.018, city ? .066 : .048, city ? .056 : .044, 1, .003), r() < .35 ? rust : paint, at, ground + h, z)
-        for (const s of [-1, 1]) add(new T.SphereGeometry(.008, 8, 5), steel, at, ground + h, z + s * (city ? .03 : .023))
-      }
+      const upper = level === 1, bent = i === struck && upper
+      const bow = bent ? (city ? .05 : .065) * (r() < .5 ? -1 : 1) : (r() - .5) * .008
+      const left = from + (!city && upper && !i ? radius : joint) + .0005
+      const right = from + bay - (!city && upper && i === bays - 1 ? radius : joint) - .0005
+      const span = rail(right - left, city, upper, bow, bent ? -.022 : -.002, r())
+      add(span, upper && city ? worn : paint, (left + right) / 2, ground + h, z)
     }
-    if (boards && i % 3 !== 2) board(g, x, ground, z, bay - post - .05, (seed + i) % 3, r)
-  }
-  // Litter blown against the feet: torn paper, leaves and cigarette ends.
-  const scraps = ['#8d8062', '#6e5a34', '#b9b29c', '#4c5230', '#d8d2c0'].map(c => plain(c, .9, 0))
-  for (const { x } of posts) for (let k = 0; k < 8; k++) {
-    const end = k < 2
-    const bit = add(end ? new T.CylinderGeometry(.004, .004, .025 + r() * .015, 6).rotateZ(Math.PI / 2) : new T.BoxGeometry(.012 + r() * .03, .002, .008 + r() * .02),
-      scraps[end ? 4 : Math.floor(r() * 4)], x + (r() - .5) * .34, ground + (end ? .006 : .003 + r() * .003), z + (r() - .5) * .2)
-    bit.rotation.set(end ? 0 : (r() - .5) * .3, r() * 3, end ? 0 : (r() - .5) * .3)
-  }
-  // Twine left tied to a post: a turn round it and two ends hanging.
-  const tied = posts[1 + Math.floor(r() * Math.max(1, bays - 1))], twine = plain('#8c3a2c', .95, 0)
-  const wrap = add(new T.TorusGeometry(post * .72, .004, 5, 16), twine, tied.x, ground + .74, z)
-  wrap.rotation.x = Math.PI / 2
-  for (const [dx, drop] of [[-.012, .13], [.01, .09]]) {
-    const path = new T.CatmullRomCurve3([[0, 0, 0], [dx, -drop * .5, .006], [dx * 2.2, -drop, -.002]].map(p => new T.Vector3(...p)))
-    add(new T.TubeGeometry(path, 8, .0028, 5), twine, tied.x, ground + .74, z + post * .72)
+    if (boards && i % 3 !== 2) board(g, from + bay / 2, ground, z, bay - post - .05, (seed + i) % 3, r)
   }
   return g
 }
 
-// A length of rail along X: square with eased arrises or round tube, bowed (z) and sagged (y) at its middle.
-function rail(length: number, half: number, square: boolean, bow: number, sag: number, shift: number, high = half * 2) {
-  const geometry = square ? new RoundedBoxGeometry(length, high, half * 2, 3, Math.min(.006, high / 3))
-    : new T.CylinderGeometry(half, half, length, 12, 14).rotateZ(Math.PI / 2)
-  // The rounded box has no divisions along its length, so split its long triangles before bending it.
-  const bent = square ? divided(geometry, length) : geometry
-  const at = bent.attributes.position
-  for (let i = 0; i < at.count; i++) {
-    const k = Math.cos(T.MathUtils.clamp(at.getX(i) / length, -.5, .5) * Math.PI)
-    at.setXYZ(i, at.getX(i), at.getY(i) + sag * k, at.getZ(i) + bow * k)
-  }
-  bent.computeVertexNormals()
-  return metres(bent, shift)
-}
-
-function divided(source: T.BufferGeometry, length: number) {
-  let flat = source.index ? source.toNonIndexed() : source
-  for (let pass = 0; pass < 5; pass++) {
-    const from = flat.attributes.position.array, out: number[] = []
-    for (let i = 0; i < from.length; i += 9) {
-      const p = [0, 3, 6].map(k => [from[i + k], from[i + k + 1], from[i + k + 2]])
-      const spans = [0, 1, 2].map(k => Math.abs(p[k][0] - p[(k + 1) % 3][0]))
-      const long = spans.indexOf(Math.max(...spans))
-      if (spans[long] <= length / 12) { out.push(...p.flat()); continue }
-      const a = p[long], b = p[(long + 1) % 3], c = p[(long + 2) % 3], mid = a.map((v, k) => (v + b[k]) / 2)
-      out.push(...a, ...mid, ...c, ...mid, ...b, ...c)
-    }
-    flat = new T.BufferGeometry()
-    flat.setAttribute('position', new T.Float32BufferAttribute(out, 3))
-  }
-  flat.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(flat.attributes.position.count * 2), 2))
-  return flat
-}
-
-// Lay the paint at true scale: one tile is 0.5 m, whichever way a face points.
+// Lay the paint at true scale: one tile is 1.2 m by 0.6 m, whichever way a face points.
 function metres(geometry: T.BufferGeometry, shift: number) {
   const flat = geometry.index ? geometry.toNonIndexed() : geometry
   const at = flat.attributes.position, uv = flat.attributes.uv
@@ -130,7 +111,7 @@ function metres(geometry: T.BufferGeometry, shift: number) {
     const n = b.cross(c).toArray().map(Math.abs), face = n.indexOf(Math.max(...n))
     for (let k = i; k < i + 3; k++) {
       const u = face === 0 ? at.getZ(k) : at.getX(k), v = face === 1 ? at.getZ(k) : at.getY(k)
-      uv.setXY(k, u / .5 + shift, v / .5 + shift * 3.7)
+      uv.setXY(k, u / 1.2 + shift, v / .6 + shift * 3.7)
     }
   }
   return flat
@@ -151,30 +132,30 @@ function plain(color: string, roughness: number, metalness: number) {
   return material
 }
 
-const coats = { green: '#2f5142', greenWorn: '#667d6c', grey: '#8b918d', greyWorn: '#a3a49d' }
+const coats = { green: '#2f5142', greenWorn: '#405f4e', grey: '#8b918d', greyWorn: '#a3a49d' }
 const painted = new Map<string, T.MeshStandardMaterial>()
 // Old gloss paint: faded in patches, chipped to red primer and rust, with runs and road dust.
 function paintwork(name: keyof typeof coats) {
   let material = painted.get(name)
   if (material) return material
-  const size = 512, bare = name.endsWith('Worn')
+  const size = 512, width = 1024, bare = name.endsWith('Worn')
   const chips = (colour: CanvasRenderingContext2D, rough: CanvasRenderingContext2D) => {
     const q = random(911 + name.length)
     colour.fillStyle = coats[name]
-    colour.fillRect(0, 0, size, size)
+    colour.fillRect(0, 0, width, size)
     rough.fillStyle = bare ? '#6a6a6a' : '#8a8a8a'
-    rough.fillRect(0, 0, size, size)
-    for (let i = 0; i < 150; i++) {
-      const x = q() * size, y = q() * size, wide = 12 + q() * 60
+    rough.fillRect(0, 0, width, size)
+    for (let i = 0; i < 280; i++) {
+      const x = q() * width, y = q() * size, wide = 12 + q() * 60
       const soft = colour.createRadialGradient(x, y, 0, x, y, wide)
       soft.addColorStop(0, q() < .55 ? 'rgba(190,200,180,.13)' : 'rgba(8,16,10,.2)')
       soft.addColorStop(1, 'rgba(60,70,60,0)')
       colour.fillStyle = soft
       colour.fillRect(x - wide, y - wide, wide * 2, wide * 2)
     }
-    for (let i = 0; i < 3200; i++) {
+    for (let i = 0; i < 6400; i++) {
       colour.fillStyle = q() < .5 ? 'rgba(214,206,184,.2)' : 'rgba(20,18,12,.22)'
-      colour.fillRect(q() * size, q() * size, 1 + q() * 2, 1 + q() * 2)
+      colour.fillRect(q() * width, q() * size, 1 + q() * 2, 1 + q() * 2)
     }
     const blob = (c: CanvasRenderingContext2D, x: number, y: number, radius: number, fill: string, turn: number) => {
       const w = random(turn)
@@ -186,9 +167,9 @@ function paintwork(name: keyof typeof coats) {
       }
       c.fill()
     }
-    for (let i = 0; i < (bare ? 130 : 55); i++) {
-      const x = q() * size, y = q() * size, radius = 1.5 + q() * q() * (bare ? 15 : 11), turn = 40 + i
-      blob(colour, x, y, radius * 1.5, 'rgba(176,184,160,.45)', turn)
+    for (let i = 0; i < (bare ? 210 : 95); i++) {
+      const x = q() * width, y = q() * size, radius = 1 + q() ** 2 * (bare ? 10 : 8), turn = 40 + i
+      blob(colour, x, y, radius * 1.23, 'rgba(176,184,160,.34)', turn)
       blob(colour, x, y, radius, q() < .5 ? '#7a3a24' : '#56331f', turn)
       blob(colour, x + 1, y + 1, radius * .45, bare && q() < .6 ? '#8d8a80' : '#341f14', turn + 7)
       blob(rough, x, y, radius, '#e6e6e6', turn)
@@ -203,11 +184,12 @@ function paintwork(name: keyof typeof coats) {
     }
   }
   const rough = document.createElement('canvas')
-  rough.width = rough.height = size
-  const map = canvasMap(size, size, c => chips(c, rough.getContext('2d')!))
+  rough.width = width
+  rough.height = size
+  const map = canvasMap(width, size, c => chips(c, rough.getContext('2d')!))
   const roughnessMap = new T.CanvasTexture(rough)
   roughnessMap.wrapS = roughnessMap.wrapT = T.RepeatWrapping
-  material = new T.MeshStandardMaterial({ map, roughnessMap, bumpMap: roughnessMap, bumpScale: -.6, roughness: 1, metalness: .15 })
+  material = new T.MeshStandardMaterial({ map, roughnessMap, bumpMap: roughnessMap, bumpScale: -.0008, roughness: 1, metalness: .15 })
   painted.set(name, material)
   return material
 }
@@ -295,23 +277,24 @@ function sheetFace(variant: number) {
 }
 
 function board(g: T.Group, x: number, ground: number, z: number, width: number, variant: number, r: () => number) {
-  const high = .41, middle = .085 + high / 2, sheet = new T.PlaneGeometry(width, high, 20, 8)
+  const high = .386, middle = .085 + high / 2
+  const sheet = new T.PlaneGeometry(width - .019, high - .019, 32, 16)
   const dents = [0, 1].map(() => ({ x: (r() - .5) * width * .7, y: (r() - .5) * high * .6, deep: (r() - .5) * .022 }))
   const at = sheet.attributes.position
   for (let i = 0; i < at.count; i++) {
     let dent = 0
     for (const d of dents) dent += d.deep * Math.exp(-((at.getX(i) - d.x) ** 2 + (at.getY(i) - d.y) ** 2) / .008)
-    at.setZ(i, dent)
+    // Keep the sheet flat at the fasteners and where it meets the frame.
+    const margin = Math.min(width / 2 - Math.abs(at.getX(i)), high / 2 - Math.abs(at.getY(i)))
+    at.setZ(i, dent * T.MathUtils.smoothstep(margin, .09, .15))
   }
   sheet.computeVertexNormals()
   // Both faces follow the same dents.
   for (const s of [-1, 1]) {
     const face = sheet.clone()
     if (s < 0) {
-      const p = face.attributes.position, index = face.index!.array as Uint16Array
-      for (let i = 0; i < p.count; i++) p.setZ(i, -p.getZ(i))
-      face.rotateY(Math.PI)
-      for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i), p.getY(i), -p.getZ(i))
+      const index = face.index!.array, uv = face.attributes.uv
+      for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i))
       for (let i = 0; i < index.length; i += 3) [index[i], index[i + 1]] = [index[i + 1], index[i]]
       face.computeVertexNormals()
     }
@@ -327,13 +310,16 @@ function board(g: T.Group, x: number, ground: number, z: number, width: number, 
   }
   for (const s of [-1, 1]) {
     strip(width + .018, .018, 0, s * high / 2)
-    strip(.018, high, s * width / 2, 0)
+    strip(.018, high - .019, s * width / 2, 0)
     // Lugs that tie the frame to the posts.
-    for (const up of [-1, 1]) strip(.04, .022, s * (width / 2 + .025), up * high * .34)
+    for (const up of [-1, 1]) strip(.015, .022, s * (width / 2 + .017), up * high * .34)
   }
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const s of [-1, 1]) {
-    const head = new T.Mesh(new T.SphereGeometry(.01, 8, 5), bolt)
-    head.position.set(x + sx * (width / 2 - .04), ground + middle + sy * (high / 2 - .045), z + s * .009)
+    const head = new T.Mesh(new T.CylinderGeometry(.007, .01, .005, 8).rotateX(s * Math.PI / 2), bolt)
+    // Match the rust trails painted at the sheet's bolt centres.
+    const dx = (width - .019) * (.5 - 26 / 512)
+    const dy = (high - .019) * (.5 - (sy > 0 ? 30 : 34) / 256)
+    head.position.set(x + sx * dx, ground + middle + sy * dy, z + s * .007)
     g.add(head)
   }
 }
@@ -355,8 +341,14 @@ function stain(g: T.Group, x: number, ground: number, z: number, size: number, r
     }),
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
   })
-  const mesh = new T.Mesh(new T.PlaneGeometry(size * 2, size * 1.2), blot)
+  const ring = new T.RingGeometry(.097, size, 32)
+  const points = ring.attributes.position
+  for (let i = 0; i < points.count; i++) {
+    if (i >= 33) points.setY(i, points.getY(i) * .6)
+    ring.attributes.uv.setXY(i, .5 + points.getX(i) / (size * 2), .5 + points.getY(i) / (size * 1.2))
+  }
+  const mesh = new T.Mesh(ring, blot)
   mesh.rotation.set(-Math.PI / 2, 0, r() * .6 - .3)
-  mesh.position.set(x, ground + .002, z)
+  mesh.position.set(x, ground + .00025, z)
   g.add(mesh)
 }
