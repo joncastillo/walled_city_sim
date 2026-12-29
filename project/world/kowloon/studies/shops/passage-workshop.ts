@@ -2,6 +2,7 @@
 // a tall dark cupboard with bundles on top, a ribbed iron shutter, a worker in yellow on a stool with their back
 // to the passage, and the small things round them. Shallow, as only the doorway shows it. The plan is inferred.
 import { T, box, rod, place, plaster, random, bag, wire } from './kit'
+import { workshopCupboard } from './workshop-cupboard'
 import { door } from './rice-passage'
 import { RIGHT, LEFT, FAR } from './packing-room'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -120,32 +121,6 @@ function room(g: T.Group) {
   wire(g, [[-.8, 2.04, END + .03], [-.72, 2.1, END + .016], [-.4, 2.2, END + .014], [east - .004, 2.16, END + .02]], .004, '#14120e')
 }
 
-// Tall two-door cupboard in dark olive-brown, knobs at the meeting stiles, with stacked things on top.
-function cupboard(g: T.Group) {
-  const at = place(g, new T.Group(), -.48, 0, END + .17)
-  const body = glossy({ color: '#342c18' }, .25), face = glossy({ color: '#453a20' }, .3), knob = aged('#8a7a52')
-  soft(at, .38, 1.57, .3, body, 0, .845, 0)
-  for (const x of [-.165, .165]) for (const z of [-.125, .125]) box(at, [x, .032, z], [.04, .064, .04], body)
-  soft(at, .404, .032, .322, body, 0, 1.643, 0, .008)
-  for (const s of [-1, 1]) {
-    soft(at, .172, 1.47, .016, face, s * .089, .845, .156, .005)
-    soft(at, .12, .56, .008, body, s * .089, 1.17, .167, .003)
-    soft(at, .12, .56, .008, body, s * .089, .49, .167, .003)
-    place(at, new T.Mesh(new T.SphereGeometry(.014, 12, 8), knob), s * .022, .9, .176)
-  }
-  // Two shallow trays stacked, and a tied bundle of cloth.
-  const tin = aged('#38322a')
-  soft(at, .2, .042, .19, tin, -.06, 1.681, -.01)
-  soft(at, .185, .04, .175, tin, -.052, 1.723, -.006).rotation.y = .12
-  const cloth = new T.SphereGeometry(.082, 20, 14), p = cloth.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + .14 * Math.sin(x * 70 + y * 31) * Math.sin(z * 53 + x * 19)
-    p.setXYZ(i, x * k * 1.05, Math.max(y, -.045) * k * .9, z * k)
-  }
-  cloth.computeVertexNormals()
-  place(at, new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#2a2630', roughness: .95 })), .1, 1.7, 0)
-}
-
 // The corrugated iron sheet that closes off the back, near black with the teal light on its ribs.
 function shutter(g: T.Group) {
   const w = .36, h = 1.98, sheet = new T.PlaneGeometry(w, h, 120, 2), at = sheet.attributes.position
@@ -192,7 +167,7 @@ export function passageWorkshop(g: T.Group, worker: T.Object3D) {
   farWall(g)
   doorway(g)
   room(g)
-  cupboard(g)
+  place(g, workshopCupboard(), -.48, 0, END + .17)
   shutter(g)
   const x = -.2, z = FAR - .47
   things(g, x, z)
