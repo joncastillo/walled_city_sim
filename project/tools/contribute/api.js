@@ -767,6 +767,10 @@ async function taskCounts(env, now) {
   return json({ day, done: counts.done, pending: counts.pending }, 200, 'public, max-age=60')
 }
 
+function publicTaskCounts(request, env, now) {
+  return shared(request, 'task-counts/' + now.slice(0, 10), () => taskCounts(env, now))
+}
+
 // One shared answer a minute. Cloudflare keeps the answer at its edge, so the database is read about once a minute
 // however many open games ask. Without that store (tests, a workers.dev address) every ask is worked out afresh.
 async function shared(request, keyName, make) {
@@ -1783,9 +1787,11 @@ export async function websiteContributor(request, env, now = new Date().toISOStr
   const respond = websiteRoutes.get(route), admin = ownerRoutes.get(route)
   const path = new URL(request.url).pathname
   const recollection = path === '/api/contribute/recollections' || path.startsWith('/api/contribute/recollections/')
-  if (!respond && !admin && !recollection) return null
+  const counts = route === 'GET /api/contribute/task-counts'
+  if (!respond && !admin && !recollection && !counts) return null
   try {
     if (!env.DB) fail(503, 'Contributions are unavailable')
+    if (counts) return await publicTaskCounts(request, env, now)
     if (recollection) {
       const action = path.slice('/api/contribute/recollections'.length)
       const worker = action.startsWith('/worker/')
@@ -1822,7 +1828,7 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'GET info') return json({ give: give(env), google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) }, 200, 'public, max-age=300')
     if (route === 'POST gifts') return owner(request, env), await gift(request, env, now)
     if (route === 'GET working') return await shared(request, 'working', () => working(env, now))
-    if (route === 'GET task-counts') return await shared(request, 'task-counts/' + now.slice(0, 10), () => taskCounts(env, now))
+    if (route === 'GET task-counts') return await publicTaskCounts(request, env, now)
     if (route === 'POST working') return owner(request, env), await report(request, env, now)
     if (route === 'POST evidence') return owner(request, env), await attachEvidence(request, env)
     if (route === 'POST review') return owner(request, env), await review(request, env, now)

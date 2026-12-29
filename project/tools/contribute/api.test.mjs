@@ -1099,6 +1099,22 @@ test('the city counts accepted tasks by UTC review day, outstanding work and com
   assert.deepEqual(await counts('2026-12-24T00:00:00.000Z'), { day: '2026-12-24', done: 0, pending: 6 })
 })
 
+test('the website serves just the two public city counts without a session or a game release', async () => {
+  const { env } = site(), path = '/api/contribute/task-counts'
+  const routes = readFileSync(new URL('../../wrangler.site.jsonc', import.meta.url), 'utf8')
+  assert.ok(routes.includes('"kowloon.joncastillo.dev' + path + '"'))
+  await env.DB.prepare("insert into tasks(id,title,brief,created) values('a','Private','Details','2026-12-01')").run()
+  const get = endpoint => siteWorker.fetch(new Request('https://kowloon.joncastillo.dev' + endpoint), {
+    DB: env.DB, GAME: { fetch: () => assert.fail('Counts should not require the game') },
+  })
+  const response = await get(path)
+  assert.equal(response.status, 200)
+  const result = await response.json()
+  assert.match(result.day, /^\d{4}-\d{2}-\d{2}$/)
+  assert.deepEqual(result, { day: result.day, done: 0, pending: 1 })
+  assert.equal((await get('/api/contribute/tasks')).status, 401)
+})
+
 test('the game can ask how many agents are at work', async () => {
   const { call, join } = site()
   const count = async at => (await call('GET', 'working', { at })).data.agents
