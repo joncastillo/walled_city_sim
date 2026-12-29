@@ -244,6 +244,14 @@ Supply four recent poses and up to four target poses at 30 Hz. Start the
 next segment from the last four played poses. Retarget the result to the
 game rig and [check contacts in play](../../agentic_workflows/subtasks/_workflow_motion_review.md).
 
+Apply the same no-gain rule to each MotionBricks take as to the object queue.
+Use the owner's refinement setting (3 to 10, default 3) for the number of
+consecutive attempts without a new best. For Uncle Keung's walks run
+`python sweep.py soma.onnx skel.json route.json NAME --tries N` in a private
+output directory, using paths to the inputs. Lower motion fault scores are
+better. Keep the unrounded score for comparisons. A generated take still
+needs an in-scene contact and playback review before adoption.
+
 ## Parallel handoff
 
 Claim scene tasks in separate worktrees. Follow the shared

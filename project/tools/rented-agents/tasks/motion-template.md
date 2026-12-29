@@ -23,6 +23,8 @@ intent survives, and commit.
 - The project's scripts are in project/tools/motion/ and project/tools/keung-motion/ (generate.py, bake.py, sweep.py),
   project/tools/gestures.py and project/tools/mum-motion.py. Each says at its top how to run it. Start from the script
   and the plan file that made the character's present movement and change those; write a new script only when none fits.
+- Refine each generated motion until the configured number of consecutive valid tries bring no improvement.
+  Keep the best, reset the count on any gain and ignore failed tries. Follow the project's motion review rules.
 - MotionBricks gives 30 body joints with two hand joints a side. It does NOT move fingers. Fingers, grips and the
   thing in the hand are posed in the game: project/components/characters/people/index.ts (grip, close, reach),
   skeleton.ts (grip, tips, ends, thumb joints) and pose.ts (handTurn, palmRound).
