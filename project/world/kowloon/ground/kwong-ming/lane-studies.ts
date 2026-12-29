@@ -11,7 +11,7 @@ import { selfLight } from '../../../../components/architecture/self-light'
 import { frostedCasement } from '../../../../components/architecture/frosted-casement'
 import { letterBoxes as letterBoxParts } from '../../../../components/architecture/letter-boxes'
 import { flush } from './lane-surfaces'
-import { acrylicFace, crackAndTape, leadIn, panelFixings } from './shop-panel-fittings'
+import { acrylicFace, crackAndTape, leadIn, panelBack, panelFixings } from './shop-panel-fittings'
 import { laneDetails } from './lane-details'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
 import { wallShrine } from '../../../../components/household/shrine/wall'
@@ -333,14 +333,16 @@ function shopPanel(o: T.Group) {
     panelMap.colorSpace = T.SRGBColorSpace
     panelMap.anisotropy = 8
   }
-  box(o, [0, 0, .015], [.44, 1.02, .03], '#2a130a')
+  box(o, [0, 0, .015], [.427, 1.007, .03], '#2a130a')
   // Acrylic over two tubes, cracked and taped.
   o.add(acrylicFace(panelMap))
   crackAndTape(o)
   // The lead leaves by the back, clears the window head and climbs the wall above through a joint box.
   // It is shallow enough for the hood to stand within the sign's 8 cm, so flush() leaves its fixings on the posts.
+  box(o, [.13, .479, -.009], [.021, .02, .017], '#29251f')
   lightboxCase(o, .44, 1.02, .034, { worn: true,
-    lead: [[.13, .49, -.006], [.14, .56, -.006], [.168, .6, -.022], [.17, .63, -.052], [.17, .662, -.06]] })
+    lead: [[.13, .49, -.009], [.14, .56, -.01], [.168, .6, -.035],
+      [.17, .63, -.068], [.17, .645, -.073], [.17, .6585, -.073]] })
   panelFixings(o)
   leadIn(o)
 }
@@ -448,7 +450,7 @@ export const studySpots = {
   notice1: { side: -1, face: 1.5, y: 1.62, z: warningZ, build: ratBait },
   notice2: { side: 1, face: .8, y: 1.58, z: 2.115, build: noTrespass },
   // It hangs on the window posts, clear of their iron corner straps.
-  shopPanel: { side: 1, face: .904, y: 1.7, z: -.3, build: shopPanel, proud: .08 },
+  shopPanel: { side: 1, face: panelBack + .004, y: 1.7, z: -.3, build: shopPanel, proud: .08 },
   boxes: { side: 1, face: .96, y: 1.5, z: -10.5, build: letterBoxes, proud: .09 },
   advert: { side: -1, face: .88, y: 1.55, z: -1.965, build: (o: T.Group) => { wallAdvert(o); o.scale.set(.9, .9, 1) } },
   window1: { side: -1, face: 1.5, y: 1.55, z: -13.4, build: alleyWindow('barred', 11), wall: true, lift: .12 },
