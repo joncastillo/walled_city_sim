@@ -5,6 +5,8 @@ import { cotton } from './cotton'
 import { dull, enamel, glass, lifted, porcelain, rubber, rust, steel } from './finishes'
 import { bottle } from './instruments'
 
+export { pedestalSink } from './pedestal-sink'
+
 export function screen() {
   const p = new Parts()
   // Three leaves folded up like a concertina, as it is put away between patients.
@@ -35,27 +37,6 @@ export function screen() {
   return p.group()
 }
 
-// A white porcelain bowl: rounded rectangle outside, hollow within, rim rolled.
-function bowl(p: Parts, [x, y, z]: XYZ, w: number, d: number, deep: number) {
-  const ring = (sx: number, sz: number, h: number) => Array.from({ length: 48 }, (_, i) => {
-    const a = i / 48 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a)
-    // A superellipse: flat sides with round corners.
-    return [x + Math.sign(c) * Math.abs(c) ** .5 * w / 2 * sx, y + h, z + Math.sign(s) * Math.abs(s) ** .5 * d / 2 * sz]
-  })
-  const rings = [ring(.05, .05, -deep - .045), ring(.55, .55, -deep - .04), ring(.93, .93, -deep * .35), ring(1, 1, 0), ring(.96, .95, .014), ring(.86, .82, .012), ring(.8, .74, -deep * .35), ring(.62, .55, -deep), ring(.08, .08, -deep - .008)]
-  const points: number[] = [], uv: number[] = [], index: number[] = []
-  for (const [k, row] of rings.entries()) for (let i = 0; i <= 48; i++) { points.push(...row[i % 48]); uv.push(i / 48 * 2, k / rings.length) }
-  for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < 48; i++) {
-    const a = k * 49 + i, b = a + 1, c = a + 49, e = c + 1
-    index.push(a, c, b, b, c, e)
-  }
-  const shape = new T.BufferGeometry()
-  shape.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  shape.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  shape.setIndex(index)
-  shape.computeVertexNormals()
-  p.add(porcelain(), shape)
-}
 function tap(p: Parts, [x, y, z]: XYZ) {
   const brass = flat('#9a8350', .32, .8)
   p.add(brass, new T.CylinderGeometry(.022, .024, .012, 16).rotateX(Math.PI / 2), [x, y, z + .006])
@@ -63,27 +44,6 @@ function tap(p: Parts, [x, y, z]: XYZ) {
   p.bar(brass, [x, y, z + .04], [x, y + .04, z + .04], .008)
   for (const a of [0, Math.PI / 2]) p.bar(brass, [x - Math.cos(a) * .028, y + .042, z + .04 - Math.sin(a) * .028], [x + Math.cos(a) * .028, y + .042, z + .04 + Math.sin(a) * .028], .0045)
   p.ball(porcelain(), [.016, .009, .016], [x, y + .048, z + .04], 8)
-}
-
-export function pedestalSink() {
-  const p = new Parts(), rim = .82
-  bowl(p, [0, rim, .235], .56, .42, .13)
-  // Shelf behind the bowl, and the splashback.
-  p.box(porcelain(), [.56, .03, .07], [0, rim, .03], .012)
-  p.box(porcelain(), [.56, .17, .022], [0, rim + .09, .012], .01)
-  for (const x of [-.15, .15]) tap(p, [x, rim + .08, .022])
-  // Pedestal, waisted, with a moulded foot.
-  p.turned(porcelain(), [[0, 0], [.125, 0], [.122, .035], [.085, .07], [.062, .2], [.058, .45], [.072, .6], [.1, .66], [0, .66]], [0, 0, .2], 28)
-  // Drain, plug on its chain, soap, and the lead trap behind the pedestal.
-  p.add(dull(), new T.CircleGeometry(.028, 20).rotateX(-Math.PI / 2), [0, rim - .132, .235])
-  p.add(rubber(), new T.CircleGeometry(.014, 16).rotateX(-Math.PI / 2), [0, rim - .1305, .235])
-  p.turned(rubber(), [[0, 0], [.022, 0], [.018, .012], [0, .012]], [.21, rim + .016, .05])
-  for (let i = 0; i < 14; i++) p.ball(steel(), [.006, .006, .006], [.03 + i * .013, rim + .02 + Math.sin(i / 13 * Math.PI) * -.012 + (i > 9 ? 0 : -.004), .045 + Math.sin(i * .3) * .006], 6)
-  p.box(flat('#b08a2c', .35), [.075, .026, .048], [-.215, rim + .029, .04], .012)
-  p.cord(flat('#73766e', .55, .6), [[0, rim - .17, .23], [0, .45, .2], [0, .36, .1], [.02, .42, .06], [0, .5, .02], [0, .5, 0]], .022)
-  // Where the taps have dripped for years.
-  for (const x of [-.15, .15]) p.add(rust(), new T.PlaneGeometry(.008, .07), [x, rim + .045, .0238])
-  return p.group()
 }
 
 // A small round basin on an iron bracket, its towel on a rail beside it.
