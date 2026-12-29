@@ -2,6 +2,12 @@ import * as T from 'three'
 import { forgetLamps } from './mobile-lights'
 import { people } from './entities'
 
+declare module 'three' {
+  interface Object3DEventMap {
+    'kowloon-evict': object
+  }
+}
+
 // Takes a finished part of the world out again and gives its memory back. It has to be built anew to return.
 // Its materials stay, as other places may use them and their shaders are ready for when it comes back. A picture goes
 // off the graphics card only if nothing else in the scene shows it and the page can send it again. Finding that out means
@@ -19,6 +25,10 @@ export function letGo(root: T.Object3D, counted = false) {
     const mesh = one as T.SkinnedMesh
     mesh.geometry?.dispose()
     if (mesh.isSkinnedMesh) mesh.skeleton.dispose()
+    if (mesh instanceof T.InstancedMesh) mesh.dispose()
+    // WebGPU keeps render objects on the material, which may still belong to another area.
+    // Release this object's entries after Three has disposed its geometry buffers.
+    if (mesh.geometry) mesh.dispatchEvent({ type: 'kowloon-evict' })
   })
 }
 

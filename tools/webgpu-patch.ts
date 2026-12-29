@@ -26,6 +26,20 @@ const edits = [{
   find: 'const onDispose = () => {\n\n' + tabs(3) + 'this._texture = null;\n',
   put: 'const onDispose = () => {\n\n' + tabs(3) + 'if ( this._texture !== value ) return;\n' + tabs(3) + 'this._texture = null;\n',
 }, {
+  why: 'Release the render object of a permanently evicted mesh, even while its material stays in use.',
+  find: tabs(2) + "this.material.addEventListener( 'dispose', this.onMaterialDispose );\n" +
+    tabs(2) + "this.geometry.addEventListener( 'dispose', this.onGeometryDispose );",
+  put: tabs(2) + "this.material.addEventListener( 'dispose', this.onMaterialDispose );\n" +
+    tabs(2) + "this.geometry.addEventListener( 'dispose', this.onGeometryDispose );\n" +
+    tabs(2) + "this.object.addEventListener( 'kowloon-evict', this.onMaterialDispose );",
+}, {
+  why: 'Remove the mesh listener along with the shared material listener.',
+  find: tabs(2) + "this.material.removeEventListener( 'dispose', this.onMaterialDispose );\n" +
+    tabs(2) + "this.geometry.removeEventListener( 'dispose', this.onGeometryDispose );",
+  put: tabs(2) + "this.material.removeEventListener( 'dispose', this.onMaterialDispose );\n" +
+    tabs(2) + "this.geometry.removeEventListener( 'dispose', this.onGeometryDispose );\n" +
+    tabs(2) + "this.object.removeEventListener( 'kowloon-evict', this.onMaterialDispose );",
+}, {
   why: 'The size on the card is that of the largest ready-made size.',
   find: 'let image = texture.images ? texture.images[ 0 ] : texture.image;\n',
   put: 'let image = texture.images ? texture.images[ 0 ] : texture.image;\n' +
