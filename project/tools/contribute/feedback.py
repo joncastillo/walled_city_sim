@@ -38,6 +38,9 @@ def described(report):
 def pull():
     found = call('GET', 'filing')
     for report in found['new']:
+        # Older services can still list creative suggestions among reports.
+        if report['category'] in ('moment', 'narration'):
+            continue
         task = 'feedback-' + report['id'][:12]
         if scene('put', 'tasks', json.dumps({'id': task, 'scene': SCENE, 'workflow': 'feedback', 'description': described(report)})) is None:
             continue
