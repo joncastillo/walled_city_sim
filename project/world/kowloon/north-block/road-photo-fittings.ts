@@ -88,7 +88,7 @@ export const photoPeople: [string, number, number, number, PersonName, Clothes, 
   ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers', ownSkin: true }, 'squat'],
   ['road-man-at-shop', 27.4, road.kerb + 2.9, Math.PI + .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true, ownSkin: true, shoes: '#17120f' }, 'stand'],
   ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'mum', { top: '#2f3138', bottom: '#35363b', jacket: '#1d2029' }, true],
-  ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: true, ownSkin: true, shoes: '#24170f' }, false],
+  ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: 'fitted', ownSkin: true, shoes: '#24170f' }, false],
 ]
 
 // Build one of them. Call settle once the holder stands in the scene, so the pose is taken where the figure is.
@@ -98,7 +98,7 @@ export function photoPerson(name: string) {
   const body = person(who, { ...clothes, ...lookFor(who, seed), face: name.replace('road-', 'street-') }), holder = new T.Group()
   holder.add(body.model)
   body.model.scale.set(...buildFor(who, seed))
-  accessorise(body, who, seed)
+  accessorise(body, who, seed, name === 'road-man-white-shirt')
   weather(body, seed)
   const bones = body.bones
   if (bag === 'squat') {

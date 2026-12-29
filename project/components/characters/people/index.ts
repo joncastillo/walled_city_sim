@@ -25,7 +25,7 @@ import { fingersOf } from './hand'
 export { HAND_SHAPES, mixShapes, rod, block, either, within, type FingerName, type HandShape, type HandShapeName, type Solid } from './hand'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder' | 'patient' | 'nurse' | 'boy' | 'surgeon'
-export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean, jacket?: string, stringVest?: boolean,
+export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean | 'fitted', jacket?: string, stringVest?: boolean,
   /** Bare forearms in the figure's own hand colour, and leather shoes of this colour. */
   ownSkin?: boolean, shoes?: string,
   /** This one person's face, by the id it was made under (tools/faces/pack.py). */
@@ -179,7 +179,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       if (clothes.ownSkin && clothes.vest && part.material.name.startsWith('Top'))
         geometry = barePressed(geometry, joints, rest)
       if (clothes.rolled && look instanceof T.MeshPhysicalMaterial && part.material.name.startsWith('Top'))
-        geometry = rolledSleeves(part.geometry, look, joints, rest, skinTone)
+        geometry = rolledSleeves(part.geometry, look, joints, rest, skinTone, clothes.rolled === 'fitted')
       if (clothes.shoes && look instanceof T.MeshPhysicalMaterial && /^(Limbs|Bottom|Top)/.test(part.material.name))
         leatherShoes(look, clothes.shoes)
       const skin = new T.SkinnedMesh(geometry, look)
@@ -232,7 +232,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     jacket(model, bones, clothes.jacket)
     for (const part of [...model.children]) if (part.name.endsWith('Top')) model.remove(part)
   }
-  if (clothes.rolled) sleeveCuffs(bones, clothes.top ?? '#d8d0bd')
+  if (clothes.rolled) sleeveCuffs(bones, clothes.top ?? '#d8d0bd', clothes.rolled === 'fitted')
   if (clothes.vest && !clothes.boots) sandals(bones, inverse, clothes.vest === 'shorts', skinTone)
   const gesture = speechGesture(bones, name)
   const fingers = fingersOf(bones, curl)
