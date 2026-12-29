@@ -167,15 +167,11 @@ const cells: [string, number, number, Draw][] = [
     }
   }],
   ['seam', 1024, 96, (c, w, h, r) => {
-    let y = h / 2
-    for (let x = 12; x < w - 12; x += 14) {
-      const next = Math.max(24, Math.min(h - 24, y + (r() - .5) * 16)), end = Math.min(1, Math.min(x - 8, w - x - 8) / 90)
-      c.lineCap = 'round'
-      c.strokeStyle = rgba('9,8,7', .88); c.lineWidth = (5 + r() * 9) * end
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + 14, next); c.stroke()
-      if (r() < .1) blot(c, x, y, 8 + r() * 14, 6 + r() * 9, '9,8,7', .85, .6)
-      y = next
-    }
+    // The mesh supplies the wandering outline. Dust and grit interrupt the bitumen.
+    c.fillStyle = '#211e1a'
+    c.fillRect(0, 0, w, h)
+    specks(c, r, 0, 0, w, h, 3500, ['rgba(144,131,112,.4)', 'rgba(8,7,6,.65)'], 1, 4)
+    for (let i = 0; i < 52; i++) blot(c, r() * w, r() * h, 3 + r() * 17, 4 + r() * 26, '115,104,90', .22)
   }],
   ['oil', 512, 288, (c, w, h, r) => {
     blot(c, w * .5, h * .5, 190, 100, '12,10,7', .42)
