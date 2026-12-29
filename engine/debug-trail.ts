@@ -79,8 +79,13 @@ function listen() {
 
 function said(words: string) {
   const visit = notes.visit
-  if (!visit || visit.said.length >= MOST_SAID) return
-  visit.said.push(Math.round(performance.now()) + ' ' + words.slice(0, 200))
+  if (!visit) return
+  const message = ' ' + words.slice(0, 200)
+  if (visit.said.at(-1)?.endsWith(message)) return
+  // Keep early setup messages and the most recent warnings. Otherwise a
+  // noisy asset can fill every slot long before the graphics device fails.
+  if (visit.said.length >= MOST_SAID) visit.said.splice(Math.floor(MOST_SAID / 3), 1)
+  visit.said.push(Math.round(performance.now()) + message)
   keep(THIS_VISIT, visit)
 }
 

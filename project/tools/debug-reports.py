@@ -44,6 +44,9 @@ def inbox(key, method, name=''):
 
 def stopped_visit(report):
     """The visit a report is about: the last one if the phone or browser stopped it, else the one that sent it."""
+    current = report.get('visit') or {}
+    if (current.get('device') or {}).get('graphicsLoss'):
+        return current, 'graphics interrupted at: '
     earlier = report.get('earlier') or []
     if earlier and not earlier[0].get('closed') and (earlier[0].get('steps') or [{}])[-1].get('step') != 'page hidden':
         return earlier[0], 'last visit stopped at: '
@@ -52,11 +55,13 @@ def stopped_visit(report):
 
 def summary(report):
     visit, lead = stopped_visit(report)
-    device = (report.get('visit') or {}).get('device') or {}
+    device = visit.get('device') or {}
     steps = visit.get('steps') or [{}]
-    words = [device.get('platform'), device.get('card'), device.get('screen'), 'graphics ' + str(device.get('graphics')),
+    loss = device.get('graphicsLoss') or {}
+    stage = loss.get('stage') if isinstance(loss, dict) else None
+    words = [device.get('platform'), device.get('renderer'), device.get('card'), device.get('screen'), 'graphics ' + str(device.get('graphics')),
              'lighter' if device.get('lighterGraphics') else None]
-    return ', '.join(str(word) for word in words if word), str(device.get('build') or ''), lead + str(steps[-1].get('step') or 'unknown')
+    return ', '.join(str(word) for word in words if word), str(device.get('build') or ''), lead + str(stage or steps[-1].get('step') or 'unknown')
 
 
 def collect(key):
@@ -105,11 +110,11 @@ def show(ident):
     report = json.loads(service.download(rows[0][0]).decode())
     visits = [('This visit', report.get('visit') or {})] + [('Visit before', visit) for visit in report.get('earlier') or []]
     print('Sent', report.get('sent'))
-    for name, value in sorted(((report.get('visit') or {}).get('device') or {}).items()):
-        print('  %-16s %s' % (name, value))
     for title, visit in visits:
         ended = 'closed or left by the person' if visit.get('closed') else 'not closed'
         print('\n%s, began %s, %s, notes took %s ms\n  %s' % (title, visit.get('began'), ended, visit.get('costMs'), visit.get('address')))
+        for name, value in sorted((visit.get('device') or {}).items()):
+            print('  %-16s %s' % (name, value))
         for line in lines(visit):
             print(line)
         for said in visit.get('said') or []:

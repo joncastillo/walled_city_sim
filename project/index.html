@@ -94,8 +94,9 @@
                 Renderer
               </span>
               <select name="engine">
-                <option value="webgl">WebGL</option>
+                <option value="auto">Auto</option>
                 <option value="webgpu">WebGPU</option>
+                <option value="webgl">WebGL</option>
               </select>
             </label>
             <label>
@@ -183,6 +184,7 @@
               <b>Preload nearby</b><span>Load more first. Wait at entry.</span>
             </label>
           </fieldset>
+          <p data-renderer-message role="status" hidden></p>
           <p data-graphics-message role="status"></p>
           <button type="submit" class="graphics-primary">
             Enter the city
