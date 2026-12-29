@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../../../engine/objects'
 import { tracedRun, snaggedCloth } from '../../../../components/plumbing/canopy/traced'
+import { cableSheath } from '../../../../materials/service-finishes'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { tag } from '../../../../../engine/tag'
@@ -23,7 +24,7 @@ export type Trace = {
 export const spots = { p22: -2.6, p23: 3.8, p37: 7.6 }
 export const openSpans: [number, number][] = [[-3, -6.6], [2.6, -.4], [6.6, 4.4]]
 
-export function tracer(g: T.Group, { eye, focal, centre, near = 1 }: Trace) {
+export function tracer(g: T.Group, { eye, focal, centre, near = 1 }: Trace, jacket?: (color: string) => T.Material) {
   const free = ([u, v, d]: P): XYZ => [eye[0] + (u - centre[0]) * d * near / focal, eye[1] + (centre[1] - v) * d * near / focal, eye[2] - d * near]
   // Overhead runs never dip into the headroom.
   const at = (p: P): XYZ => { const [x, y, z] = free(p); return [x, Math.max(2.04, y), z] }
@@ -38,7 +39,7 @@ export function tracer(g: T.Group, { eye, focal, centre, near = 1 }: Trace) {
     },
     // A slack line.
     line(points: P[], r: number, color = '#14120f') {
-      wire(g, points.map(at), Math.max(.0035, size(r, mean(points))), color)
+      wire(g, points.map(at), Math.max(.0035, size(r, mean(points))), jacket?.(color) ?? color)
     },
     // A fitting: a short fat band across a run from one point to another.
     band(a: P, b: P, r: number, color = '#4b443c') {
@@ -52,11 +53,26 @@ export function tracer(g: T.Group, { eye, focal, centre, near = 1 }: Trace) {
 
 const galv = '#6f6b62', dull = '#4c473f', dark = '#2e2924', rust = '#553727', cream = '#7f775f'
 
+// The shared jacket expects vertex colours. These traced wires have plain tube geometry.
+const jackets = new Map<string, T.MeshStandardMaterial>()
+function p22Jacket(color: string) {
+  const tint = new T.Color(color)
+  const base = tint.r < .025 ? '#302d29' : tint.r < .1 ? '#574839' : tint.r < .25 ? '#95876d' : '#c4b99e'
+  let material = jackets.get(base)
+  if (!material) {
+    material = cableSheath(base).clone()
+    material.vertexColors = false
+    material.roughness = tint.r < .1 ? .39 : .78
+    jackets.set(base, material)
+  }
+  return material
+}
+
 // P22: a level rack out of the left wall, a swan neck over a bundle of risers, two crossing rails and a red beam.
 export function canopyP22(eye: XYZ) {
   const g = new T.Group()
   // Trace pixels are those of the photo at 1400 wide. The lens is 72 degrees tall.
-  const t = tracer(g, { eye, focal: 1440, centre: [733, 1047], near: .66 })
+  const t = tracer(g, { eye, focal: 1440, centre: [733, 1047], near: .66 }, p22Jacket)
   // The level rack, out of the left wall and into the risers.
   const rows: [number, number, number, number, string][] = [
     [290, 290, 10, 450, dark], [335, 345, 11, 470, dull], [378, 382, 12, 500, dark], [402, 404, 8, 600, dull],
@@ -85,9 +101,19 @@ export function canopyP22(eye: XYZ) {
   t.pipe([[765, -60, 3.35], [800, 200, 3.35], [805, 420, 3.35], [830, 520, 3.6]], 15, dull)
   t.pipe([[858, -40, 3.15], [852, 90, 3.15], [890, 260, 3.2], [903, 400, 3.3], [870, 520, 3.6], [800, 700, 4.4]], 19, dull, 40)
   t.pipe([[655, 170, 3.3], [662, 330, 3.3], [668, 470, 3.4], [700, 640, 3.9], [720, 900, 5]], 17, galv)
-  t.pipe([[480, -40, 3.6], [492, 130, 3.6], [520, 290, 3.7], [575, 480, 4.0], [640, 700, 4.7], [700, 900, 5.6]], 22, dark, 60)
-  t.pipe([[535, -40, 3.8], [545, 200, 3.8], [600, 430, 4.1], [665, 650, 4.6]], 18, dark)
-  t.pipe([[430, -40, 3.9], [440, 180, 3.9], [488, 380, 4], [520, 600, 4.4], [560, 800, 5.2]], 16, dark)
+  // Inferred offsets behind the rack. The dark elbows cross in the trace at separate depths.
+  t.pipe([
+    [480, -40, 4.45], [488, 142, 4.45], [566, 226, 4.45], [578, 446, 4.45],
+    [624, 525, 4.55], [645, 702, 4.85], [700, 900, 5.6],
+  ], 27, '#39332c', 78)
+  t.pipe([
+    [535, -40, 4.8], [542, 166, 4.8], [510, 258, 4.8], [520, 386, 4.8],
+    [644, 468, 4.8], [665, 650, 5.09],
+  ], 23, '#43382e', 66)
+  t.pipe([
+    [430, -40, 5.15], [442, 220, 5.15], [493, 304, 5.15], [498, 550, 5.15],
+    [550, 620, 5.25], [560, 800, 5.6],
+  ], 20, dark, 58)
   t.pipe([[598, -40, 3.5], [610, 130, 3.5], [640, 240, 3.45], [700, 360, 3.5], [730, 520, 3.9], [745, 700, 4.6]], 15, rust)
   t.pipe([[500, 110, 3.3], [492, 145, 3.3], [505, 215, 3.3], [515, 260, 3.35], [524, 430, 3.55], [545, 640, 4.1]], 19, cream)
   t.pipe([[640, 370, 3.15], [668, 450, 3.15], [672, 560, 3.5], [690, 640, 4]], 16, '#6f7178')
@@ -184,12 +210,18 @@ export function canopyP22(eye: XYZ) {
     t.line([[u, v, d], [(u * 2 + to) / 3, v + (low - v) * .6 + s() * 40, d + .1], [(u + to * 2) / 3, low + s() * 60, d + .2], [to, low - 60 - s() * 90, d + .3]],
       1.2 + s() * s() * 4.5, ['#0e0d0c', '#1c1612', '#4a3d30', '#8d8570'][Math.floor(s() * 4)])
   }
-  // Falls of cable down the dark side of the bundle and down the lane.
+  // Leave a channel for flex between each pair of bends. Let the tails fall away down the lane.
   const r = random(22)
-  for (let i = 0; i < 46; i++) {
-    const u = 380 + r() * 520, d = 3.3 + r() * 1.3, end = 640 + (u - 380) * .25 + r() * 260, lean = (733 - u) * .25
-    t.line([[u + (r() - .5) * 60, -50, d], [u + (r() - .5) * 60 + lean * .3, end * .35, d + r() * .2], [u + (r() - .5) * 90 + lean * .7, end * .7, d + .4], [u + lean + (r() - .5) * 50, end, d + .9 + r()]],
-      1.4 + r() * r() * 6, ['#141210', '#221b16', '#3a2e24', '#55493a', '#7a6d55', '#8d8570'][Math.floor(r() * 6)])
+  const sheaths = ['#221b16', '#3a2e24', '#55493a', '#7a6d55', '#8d8570']
+  for (const d of [4.32, 4.62, 4.97, 5.34]) {
+    for (let i = 0; i < 11; i++) {
+      const u = 422 + i * 42 + r() * 18, lean = (733 - u) * .25
+      const end = 680 + r() * 210, bow = (r() - .5) * 26
+      t.line([
+        [u, -50, d], [u + bow, 290, d], [u + lean * .5, 530, d + .04],
+        [u + lean, end, d + .28 + r() * .19],
+      ], 1.4 + r() * r() * 4, sheaths[Math.floor(r() * sheaths.length)])
+    }
   }
   return tag(g, 'pipe')
 }
