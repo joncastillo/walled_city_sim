@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -104,6 +105,32 @@ export function enamel(tint: string, streaked = false) {
   return made
 }
 
+// The wide rails overhang the case. Keep the rubber pads nearer the middle
+// so both ends bear on the flat top of the fan below, even when turned.
+const rail = new RoundedBoxGeometry(.036, .006, .19, 1, .0025)
+const pad = new RoundedBoxGeometry(.031, .0034, .041, 1, .0012)
+let rubber: T.MeshStandardMaterial | undefined
+
+function rubberFoot(g: T.Group, x: number) {
+  rubber ??= new T.MeshStandardMaterial({ roughness: .82, map: canvasMap(128, 64, c => {
+    const r = random(312)
+    c.fillStyle = '#292822'
+    c.fillRect(0, 0, 128, 64)
+    for (let i = 0; i < 560; i++) {
+      c.fillStyle = i % 3 ? 'rgba(9,8,6,.3)' : 'rgba(176,153,116,.25)'
+      c.fillRect(r() * 128, r() * 64, 1 + r() * 2, 1)
+    }
+  }) })
+  const bar = new T.Mesh(rail, rubber)
+  bar.position.set(x, .0068, 0)
+  g.add(bar)
+  for (const z of [-.023, .023]) {
+    const sole = new T.Mesh(pad, rubber)
+    sole.position.set(x, .00195, z)
+    g.add(sole)
+  }
+}
+
 // A square pressing with rounded corners and a round mouth, standing on y = 0 and centred on z = 0.
 export function casing(g: T.Group, size: number, mouth: number, finish: T.Material) {
   const half = size / 2, r = size * .075, foot = .01
@@ -130,7 +157,7 @@ export function casing(g: T.Group, size: number, mouth: number, finish: T.Materi
     uv.setXY(i, (side && !across ? p.getZ(i) : p.getX(i)) / size + .5, (side && across ? p.getZ(i) + half : p.getY(i)) / size)
   }
   g.add(new T.Mesh(geo, finish))
-  for (const x of [-half + r + .012, half - r - .012]) box(g, [x, .006, 0], [.036, .012, .19], '#1b1a18')
+  for (const x of [-half + r + .012, half - r - .012]) rubberFoot(g, x)
   // A grip pressed into the top, flush so another fan can stand on it.
   box(g, [0, size - .0012, 0], [size * .3, .003, .042], '#191814')
   // Screws in the top corners; the dials cover the lower pair's holes.

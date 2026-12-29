@@ -134,7 +134,8 @@ export function boxFan(size = .5, tint = '#8a9477', handle = true, streaked = fa
   rotor.position.y = half
   g.add(rotor)
   blades(rotor, mouth * .93)
-  rod(rotor, [0, 0, -.004], [0, 0, .044], size * .058, '#3a3b35', 20)
+  rod(rotor, [0, 0, -.0119], [0, 0, -.0041], .005, chrome, 12)
+  rod(rotor, [0, 0, -.004], [0, 0, .044], size * .058, '#3a3b35', 40)
   rod(rotor, [0, 0, .044], [0, 0, .056], size * .032, chrome, 16)
   makerPlate(g, size, half, shell)
   // The speed switch in one free corner, the timer in the other.

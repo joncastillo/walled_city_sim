@@ -7,18 +7,25 @@ const bead = new T.MeshStandardMaterial({ color: '#d0d4cc', roughness: .3, metal
 let skin: T.MeshStandardMaterial | undefined
 // Pale painted aluminium, so the blades still read in a dim corner: dust on the leading edge, grease by the hub.
 function bladeSkin() {
-  return skin ??= new T.MeshStandardMaterial({ roughness: .4, metalness: .28, side: T.DoubleSide, map: canvasMap(256, 256, c => {
+  return skin ??= new T.MeshStandardMaterial({ roughness: .46, metalness: .14, map: canvasMap(256, 256, c => {
     const r = random(631)
-    c.fillStyle = '#a9c1c2'
+    c.fillStyle = '#bed2cf'
     c.fillRect(0, 0, 256, 256)
     for (let i = 0; i < 2600; i++) {
       c.fillStyle = r() < .5 ? 'rgba(255,255,245,.1)' : 'rgba(46,44,32,.1)'
       c.fillRect(r() * 256, r() * 256, 2, 2)
     }
+    // The rotor turns clockwise. The lower edge of each unturned blade leads.
+    const dirt = c.createLinearGradient(0, 218, 0, 256)
+    dirt.addColorStop(0, 'rgba(72,58,32,0)')
+    dirt.addColorStop(.8, 'rgba(72,58,32,.38)')
+    dirt.addColorStop(1, 'rgba(72,58,32,.68)')
+    c.fillStyle = dirt
+    c.fillRect(0, 218, 256, 38)
     for (let i = 0; i < 700; i++) {
       // The dust clings in a fuzzy band where the edge cuts the air.
       c.fillStyle = `rgba(92,78,54,${.12 + r() * .3})`
-      c.fillRect(r() * 256, 46 + (r() - .5) * r() * 70, 2 + r() * 4, 1 + r() * 3)
+      c.fillRect(r() * 256, 253 - r() ** 2 * 34, 2 + r() * 4, 1 + r() * 3)
     }
     const hub = c.createLinearGradient(0, 0, 110, 0)
     hub.addColorStop(0, 'rgba(66,48,24,.55)')
@@ -28,40 +35,55 @@ function bladeSkin() {
   }) })
 }
 
-// One broad paddle blade with its root inside the hub, twisted more at the root than at the tip.
+// Each row follows the chord of a pressed blade. Keep the root on the hub
+// and pull the tip corners back inside the swept circle.
 function bladeParts(length: number) {
-  const s = new T.Shape()
-  s.moveTo(length * .12, -length * .07)
-  s.bezierCurveTo(length * .45, -length * .36, length * .95, -length * .34, length, -length * .02)
-  s.bezierCurveTo(length * 1.01, length * .36, length * .6, length * .46, length * .12, length * .08)
-  const outline = s.getPoints(14)
-  outline.push(new T.Vector2(length * .12, 0))
-  const lift = (x: number, y: number) => y * (.55 - .3 * x / length)
-  // Rings from the middle of the blade out to its outline, so the twist curves smoothly.
-  const middle = new T.Vector2(length * .56, length * .02), rings = 5, n = outline.length
-  const at: number[] = [], uv: number[] = [], index: number[] = []
-  const add = (x: number, y: number) => {
-    at.push(x, y, lift(x, y))
-    uv.push(x / length, y / length + .5)
-  }
-  add(middle.x, middle.y)
-  for (let k = 1; k <= rings; k++) for (const p of outline) add(middle.x + (p.x - middle.x) * k / rings, middle.y + (p.y - middle.y) * k / rings)
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n
-    index.push(0, 1 + i, 1 + j)
-    for (let k = 1; k < rings; k++) {
-      const a = 1 + (k - 1) * n, b = 1 + k * n
-      index.push(a + i, b + i, b + j, a + i, b + j, a + j)
+  const rows = 16, cols = 12, stride = cols + 1
+  const at: number[] = [], uv: number[] = [], faces: number[] = [], rim: number[] = []
+  const back = (rows + 1) * stride
+  for (const side of [1, -1]) {
+    for (let i = 0; i <= rows; i++) {
+      const u = i / rows
+      const spread = .42 + .09 * Math.sin(Math.PI * u)
+      const sweep = .065 * u
+      for (let j = 0; j <= cols; j++) {
+        const v = 2 * j / cols - 1
+        const r = length * (.1455 + u * (.8545 - .11 * v ** 4))
+        const angle = sweep + spread * v
+        const pitch = (.49 - .25 * u) * v
+        const crown = .095 * (1 - v * v)
+        const z = r * spread * (pitch + crown)
+        at.push(r * Math.cos(angle), r * Math.sin(angle), z + side * .00065)
+        uv.push(.01 + .98 * u, .5 + .49 * v)
+        if (i === rows || j === cols) continue
+        const a = i * stride + j, b = a + stride
+        if (side > 0) faces.push(a, b, b + 1, a, b + 1, a + 1)
+        else faces.push(back + a, back + b + 1, back + b, back + a, back + a + 1, back + b + 1)
+      }
     }
   }
-  const sheet = new T.BufferGeometry()
-  sheet.setAttribute('position', new T.Float32BufferAttribute(at, 3))
-  sheet.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  sheet.setIndex(index)
-  sheet.computeVertexNormals()
-  // The rolled edge catches what light there is.
-  const curve = new T.CatmullRomCurve3(outline.map(p => new T.Vector3(p.x, p.y, lift(p.x, p.y))), true, 'centripetal')
-  return { sheet, edge: new T.TubeGeometry(curve, 64, .0013, 5, true) }
+  // Join the two skins with a bright cut edge. Separate normals keep the
+  // narrow edge highlight from spreading across the painted face.
+  function join(a: number, b: number) {
+    rim.push(a, a + back, b + back, a, b + back, b)
+  }
+  for (let i = 0; i < rows; i++) {
+    join(i * stride, (i + 1) * stride)
+    join((i + 1) * stride + cols, i * stride + cols)
+  }
+  for (let j = 0; j < cols; j++) {
+    join(rows * stride + j, rows * stride + j + 1)
+    join(j + 1, j)
+  }
+  function surface(indices: number[]) {
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(at, 3))
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    geo.setIndex(indices)
+    geo.computeVertexNormals()
+    return geo
+  }
+  return { sheet: surface(faces), edge: surface(rim) }
 }
 
 export function blades(rotor: T.Group, length: number) {
