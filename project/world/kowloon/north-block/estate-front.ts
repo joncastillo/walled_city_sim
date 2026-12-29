@@ -78,26 +78,6 @@ export function slabFront(lengths: Length[], front: number, walls: T.BufferGeome
   return flats.build(concrete('#cfc7ae'))
 }
 
-/**
- * The pierced concrete screens that light the stairs: to each storey a grid of bars standing out over the dark of
- * the stair, on a sill.
- */
-export function screenBlocks(screens: [number, number, number, number, number][], tall: number) {
-  const bars: T.BufferGeometry[] = [], holes: T.BufferGeometry[] = []
-  for (const [x0, x1, foot, storeys, z] of screens) for (let f = 0; f < storeys; f++) {
-    // The picture's screen runs from 14 to 114 of its 128 pixels down each storey.
-    const y0 = foot + f * tall + tall * 14 / 128, y1 = foot + f * tall + tall * 114 / 128
-    holes.push(new T.PlaneGeometry(x1 - x0, y1 - y0).translate((x0 + x1) / 2, (y0 + y1) / 2, z + .004))
-    for (let i = 0; i <= 6; i++) { const x = x0 + (x1 - x0) * i / 6; bars.push(slab(x - .03, x + .03, y0, y1, z - .01, z + .09, 3, 3)) }
-    for (let j = 0; j <= 10; j++) { const y = y0 + (y1 - y0) * j / 10; bars.push(slab(x0 + .032, x1 - .032, y - .028, y + .028, z - .01, z + .075, 3, 3)) }
-    bars.push(slab(x0 - .12, x1 + .12, y0 - .12, y0 - .032, z - .01, z + .16, 3, 3))
-  }
-  const g = new T.Group()
-  // The stair's shade behind the blocks.
-  g.add(new T.Mesh(merge(holes), new T.MeshBasicMaterial({ color: '#23261f' })), new T.Mesh(merge(bars), concrete('#b9bda6')))
-  return g
-}
-
 /** The flats over the shops, bay by bay, in front of the wall the piers stand on. */
 export function podiumFront(west: number, east: number, step: number, front: number, walls: T.BufferGeometry[]) {
   const flats = estateFlats(1987), r = flats.random, thick = .56, high = 2.9

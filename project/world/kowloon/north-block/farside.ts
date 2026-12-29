@@ -6,7 +6,8 @@ import { tier } from '../../../../engine/quality'
 import { concrete, concreteGrain, estateRelief } from './estate-relief'
 import { podiumShops, SHOP_DEPTH } from '../../../components/architecture/podium-shops'
 import { shopUnits } from './estate-units'
-import { podiumFront, podiumWallTile, screenBlocks, slabFront, slabWallTile } from './estate-front'
+import { podiumFront, podiumWallTile, slabFront, slabWallTile } from './estate-front'
+import { stairScreens } from './estate-screens'
 import { estate as wholeEstate, estateShops as allShops, road } from './road-plan'
 
 // The far side of Tung Tau Tsuen Road: Mei Tung House of Mei Tung Estate, a Housing Authority slab on a podium of shops,
@@ -239,7 +240,7 @@ function towerTile(seed: number) {
 }
 
 // One storey of a blank end bay: cream wall, with a panel of pierced screen blocks painted on for the light path. The
-// rest build the screens (estate-front.ts).
+// rest build the screens (estate-screens.ts).
 function coreTile(seed: number, painted: boolean) {
   const r = random(seed)
   return wide(128, 128, (c, k) => {
@@ -389,25 +390,33 @@ export function farSide(parent: T.Object3D, range?: { from: number, to: number, 
   }
   // Where two lengths meet, a recessed core of screen blocks rises between the slabs; the shop bay under it is the way
   // through to the stair.
+  const screens = stairScreens()
+  function stair(x0: number, x1: number, top: number, rear: number, z: number) {
+    const deck = x0 >= step ? podiumTop + upper : podiumTop
+    const foot = low ? podiumTop : deck + .032
+    const shell = face(x0, x1, foot, top + .9, rear, z, x1 - x0, storey)
+    if (!low) {
+      // The recessed screen and its surround own the entire road face.
+      const indices = Array.from(shell.index!.array)
+      shell.setIndex(indices.filter(i => shell.attributes.normal.getZ(i) < .5))
+      screens.bay(x0, x1, podiumTop, top, storey, z, foot)
+    }
+    cores.push(shell)
+  }
   const joints = estate.slice(1).map(([x0, , floors], k) => {
     const from = estate[k][1], top = podiumTop + (floors - 2) * storey
-    cores.push(face(from, x0, podiumTop, top + .9, front - deckBack - 9, front - deckBack - 1.6, 2, storey))
+    stair(from, x0, top, front - deckBack - 9, front - deckBack - 1.6)
     return (from + x0) / 2
   })
   root.add(podiumShops({ units: shopUnits(west, east, bay, joints, estateShops), front, low }))
   // Canvas awnings over some of the shops, clear of the lamps on the pavement.
   for (let k = 0, cx = west + bay / 2; cx + bay / 2 <= east; cx += bay, k++) if (k * 7 % 5 < 2 && !estateShops.some(([x]) => Math.abs(x - cx) < bay / 2))
     awnings.push(new T.BoxGeometry(bay - .7, .03, 1).rotateX(.35).translate(cx, 2.28, front + .47))
-  // Where the pierced screen blocks of the end bays stand: [x0, x1, foot, storeys, face].
-  const screens: [number, number, number, number, number][] = []
   for (const [x0, x1, floors, back0] of estate) {
     const top = podiumTop + (floors - 2) * storey, z = front - deckBack - back0, end = 2.4
     towerFace.push(face(x0 + end, x1 - end, podiumTop, top, z - 10, low ? z : z - 1, 12.8, storey * 4))
     // A blank end bay at each end of a length, with a column of pierced screen blocks lighting the stair.
-    for (const ex of [x0, x1 - end]) {
-      cores.push(face(ex, ex + end, podiumTop, top + .9, z - 10.3, z + .3, end, storey))
-      if (!low) screens.push([ex + end * 34 / 128, ex + end * 94 / 128, podiumTop, floors - 2, z + .3])
-    }
+    for (const ex of [x0, x1 - end]) stair(ex, ex + end, top, z - 10.3, z + .3)
     trim.push(slab(x0 + end, x1 - end, top, top + .6, z - .2, z, 6.4, 6))
     trim.push(slab(x0 + end, x1 - end, top - .01, top + .03, z - 10.02, z - .2, 6.4, 6))
     // Lift and tank houses on the roof.
@@ -424,7 +433,7 @@ export function farSide(parent: T.Object3D, range?: { from: number, to: number, 
   // Tung Tau Estate's taller towers behind, toward the east end.
   if (!range?.blockOnly) for (let bx = 40; bx < 120; bx += 24 + r() * 8) back.push(slab(bx, bx + 14 + r() * 6, 0, 52 + r() * 8, -92, -80, 6.4, 5.5))
 
-  if (screens.length) root.add(screenBlocks(screens, storey))
+  if (!low) root.add(screens.build(concrete('#ffffff')))
   if (!low) root.add(podiumFront(west, east, step, front, flatsFace), slabFront(estate, front, towerFace))
 
   // On the light path, window coolers on iron brackets and washing on poles stand out from the flats, so the front
