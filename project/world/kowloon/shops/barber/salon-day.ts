@@ -16,6 +16,7 @@ import spread from './prints/magazine.webp'
 import { box, random, rod, paint } from '../../../../../engine/objects'
 import { salonPlaces as places } from './salon-places'
 import { faceOf } from './salon-manner'
+import { rollerMist, squeeze } from './salon-mist'
 import { salonTalk } from './salon-talk'
 import { stepsAt, type Step } from './salon-steps'
 import { footfalls } from './salon-footfalls'
@@ -55,7 +56,7 @@ function tools() {
     bottle.rotation.y = Math.PI / 2
     g.add(bottle, puff)
   })
-  // A burst of fine droplets, thick at the nozzle and thinning as it spreads.
+  // The two puffs he gives himself on the walk back to the counter.
   const q = random(631), drops = new Float32Array(420 * 3)
   for (let i = 0; i < 420; i++) {
     const along = q() ** 1.4, round = q() * Math.PI * 2, out = Math.sqrt(q()) * (.004 + .06 * along)
@@ -102,7 +103,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const rack = shop.getObjectByName('salon-spray'), laidComb = shop.getObjectByName('salon-comb'), stowed = shop.getObjectByName('salon-broom')
   if (!rack || !laidComb || !stowed) throw Error('The salon is missing its spray bottle, comb or broom')
   const make = tools()
+  const misting = rollerMist()
   const held = { comb: make.comb(), scissors: make.scissors(), spray: make.spray(), curler: make.curler(), tea: make.tea() }
+  held.spray.add(misting.puff)
   const inHand = held
   const face = faceOf(model)
   // His own glass of tea, within reach of where he stands at the counter.
@@ -142,6 +145,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   // The customer's head with its rollers as an egg. az runs from the back of the head (0) round to the side he
   // stands on (1.57) and the face; el from ear level (0) to the crown (1.57); off is how far out from the hair.
   const RADII = v(.108, .118, .11), MIDDLE = v(0, .15, .005)
+  const rollerCentre = head(MIDDLE.x, MIDDLE.y, MIDDLE.z)
   const out = (az: number, el: number) => v(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az))
   const scalp = (az: number, el: number, off = 0): Spot => {
     const n = out(az, el)
@@ -575,9 +579,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     wave(t, pose, w) {
       // Squeeze in short bursts and pull the wrist back after each one, but not while he talks.
       const chat = ease((t - 3.4) / .4) * ease((5.6 - t) / .4)
-      const squeeze = Math.max(0, Math.sin(t * 6.5)) ** 3 * w * (1 - chat)
-      pose.gripR += .35 * squeeze
-      shake('R', pose, .007 * squeeze, .004 * squeeze, 0)
+      const press = squeeze(t) * w
+      pose.gripR += .35 * press
+      shake('R', pose, .007 * press, .004 * press, 0)
       pose.gasp += .55 * chat * Math.max(0, Math.sin(t * 12.5)) * (.6 + .4 * Math.sin(t * 4.1))
       pose.hip += .016 * chat * Math.sin(t * 4)
     },
@@ -1209,7 +1213,8 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     wound.visible = i > windBeat || i === windBeat && t >= 7.6
     const puff = held.spray.getObjectByName('puff') as T.Points<T.BufferGeometry, T.PointsMaterial>
     const scent = beat.name === 'walk home to counter' && toolR === 'spray' && t > .55 && t < 1.45 ? .75 * Math.max(0, Math.sin((t - .55) * 13)) : 0
-    puff.material.opacity = beat.name === 'mist the rollers' ? T.MathUtils.clamp((pose.gripR - .68) * 2.6, 0, .75) : scent
+    misting.seek(beat.name === 'mist the rollers' && toolR === 'spray' ? t : -1, rollerCentre, RADII.y)
+    puff.material.opacity = scent
     puff.scale.setScalar(scent ? 1.9 : 1)
     puff.visible = puff.material.opacity > .01
     sweeping.visible = !!broomNow && (toolR === 'broom' || beat.name === 'take the broom' && t >= 1.05)
@@ -1680,13 +1685,13 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       work.held = draw
     }
     if (beat.name === 'mist the rollers') {
-      // A flinch at the first cold puffs, then eyes screwed up until he has done.
-      const cold = during(1.3, 2.3), wet = during(1.3, 5.9)
-      work.pitch = -.16 * cold - .05 * wet - .03 * wet * Math.max(0, Math.sin(t * 6.5))
+      // She flinches at the first spray and opens her eyes between passes.
+      const cold = during(.96, 1.96), wet = during(.7, 3.75) + during(6.5, 8.6)
+      work.pitch = -.16 * cold - .05 * wet - .03 * wet * squeeze(t)
       work.roll = .1 * wet * Math.sin(t * 1.7)
       work.shut = wet
       work.lift = .03 * cold + .012 * wet
-      work.held = during(1, 5.8)
+      work.held = wet
     }
     if (beat.name === 'trim the nape') {
       // She holds still for the blades, giving a little as the comb lifts her hair.
