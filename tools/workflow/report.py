@@ -35,7 +35,7 @@ def counts(db, scene, run=None):
         db,
         """select count(*) photos,coalesce(sum(inspected),0) inspected,
  coalesce(sum(applicable),0) applicable,coalesce(sum(saturated),0) saturated
- from photos where scene=? and origin='research'""",
+ from photos where scene=? and origin='research' and purpose!='resident-recollection'""",
         (scene,),
     )
     result.update(

@@ -5,6 +5,14 @@ import realism
 from hashlib import sha256
 
 
+RECOLLECTION = 'resident-recollection'
+RECOLLECTION_GUIDANCE = (
+    ' / AI resident recollection (weight 0.35; historical photo 1.0). '
+    'Use details only when remembered or corroborated. Use historical evidence if it conflicts. '
+    'Leave uncertain details unresolved.'
+)
+
+
 def identity(scene, workflow, kind, target):
     return (
         "auto-"
@@ -82,7 +90,7 @@ class Scan:
         unfinished = 0
         target = cfg["quality_target"]
         for c in self.db.execute(
-            """select c.*,s.maker,g.minimum,
+            """select c.*,p.purpose,s.maker,g.minimum,
             (select count(*) from escalations where cutout=c.id) escalations,a.status crop_status,a.version,pfile.version source_version,
             pfile.status original_status,exists(select 1 from refinement_views v where v.cutout=c.id) linked
             from cutouts c join photos p on c.photo=p.id left join assets a on a.id=c.asset
@@ -176,7 +184,7 @@ class Scan:
             self.item(
                 "cutout",
                 c["id"],
-                phase.capitalize() + " / " + c["description"],
+                phase.capitalize() + " / " + c["description"] + (RECOLLECTION_GUIDANCE if c["purpose"] == RECOLLECTION else ""),
                 phase=phase,
                 status=state,
                 reason=reason,
@@ -240,6 +248,8 @@ class Scan:
             join assets a on p.asset=a.id where p.scene=? and p.origin='research'""",
             (self.scene,),
         ):
+            if research and p["purpose"] == RECOLLECTION:
+                continue
             ready = p["file_status"] == "ready"
             if research:
                 ready = (
@@ -257,14 +267,14 @@ class Scan:
                 p["id"],
                 ("Source and index" if research else "Inspect and saturate")
                 + " / "
-                + p["description"],
+                + p["description"] + (RECOLLECTION_GUIDANCE if p["purpose"] == RECOLLECTION else ""),
                 status="done" if ready else "open",
                 photo=p["id"],
                 revision=[p["asset"], p["version"]],
             )
         if not research:
             for c in self.db.execute(
-                """select c.*,a.status file_status,a.version,
+                """select c.*,p.purpose,a.status file_status,a.version,
                 exists(select 1 from refinement_views v where v.cutout=c.id) linked
                 from cutouts c join photos p on p.id=c.photo left join assets a on a.id=c.asset
                 where p.scene=? and p.origin='research'""",
@@ -286,7 +296,7 @@ class Scan:
                 self.item(
                     "crop",
                     c["id"],
-                    "Check crop, link and index / " + c["description"],
+                    "Check crop, link and index / " + c["description"] + (RECOLLECTION_GUIDANCE if c["purpose"] == RECOLLECTION else ""),
                     status="done" if ready else "open",
                     photo=c["photo"],
                     revision=[c["asset"], c["version"]],

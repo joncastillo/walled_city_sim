@@ -208,6 +208,13 @@
             </button>
             <p id="tip-album" role="tooltip">Even a blurry family photograph can tell us how people dressed, what shops sold or where a doorway stood. Please use real photographs. You decide whether to share them publicly.</p>
           </div>
+          <div class="tip">
+            <button type="button" class="street-action" data-opens="recollection" aria-haspopup="dialog" aria-describedby="tip-recollection">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12H3Zm6 0v-7h6v7M8 10h.01M16 10h.01"/></svg>
+              <b>Did you live in Kowloon?</b>
+            </button>
+            <p id="tip-recollection" role="tooltip">Tell us what you remember. Create a picture of a place, the goods people sold, or the equipment they used, and refine it before sharing.</p>
+          </div>
           <div class="tip support-tip" tabindex="0" role="group" aria-label="Server support" aria-describedby="tip-give">
             <button type="button" id="plate-give" class="street-action" data-opens="give" aria-haspopup="dialog" aria-describedby="tip-give" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5c-2-2-6-2-8 1-2-3-6-3-8-1s-2 5 0 8l8 8 8-8c2-3 2-6 0-8Z"/></svg>
@@ -379,6 +386,47 @@
         <p role="status" class="m-0 max-w-none text-sm text-amber empty:hidden"></p>
         <button type="submit" class="action justify-center sm:self-end">Send photo</button>
       </form>
+    </dialog>
+    <dialog id="recollection" class="pop" aria-labelledby="recollection-title">
+      <div class="flex items-start gap-3">
+        <h2 id="recollection-title" class="flex-1 font-display text-2xl">Did you live in Kowloon?</h2>
+        <button type="button" class="ghost shrink-0" data-close>Close</button>
+      </div>
+      <p class="max-w-none text-sm">Describe something you remember and review the picture it creates. You can change it as often as needed before sharing it. Historical photos carry more weight in the reconstruction.</p>
+      <p class="max-w-none text-sm text-amber" data-signin hidden><a class="link underline" href="/progress/contributions.html">Sign in on Your contributions</a> to save your drafts.</p>
+      <label id="recollection-history" class="grid gap-1 text-sm" hidden>Saved drafts
+        <select id="recollection-drafts" class="min-h-11 rounded border border-line bg-ink p-2"></select>
+      </label>
+      <form id="recollection-start" class="grid gap-3">
+        <label class="grid gap-1 text-sm">Category
+          <select name="category" class="min-h-11 rounded border border-line bg-ink p-2">
+            <option value="scene">Scene</option><option value="products">Products</option><option value="equipment">Equipment</option>
+          </select>
+        </label>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="grid gap-1 text-sm">Place <input name="place" placeholder="Street, building or shop" required maxlength="120" class="min-h-11 min-w-0 rounded border border-line bg-ink p-2 text-base"></label>
+          <label class="grid gap-1 text-sm">Years you remember <input name="period" placeholder="Around 1986 to 1989" required maxlength="80" class="min-h-11 min-w-0 rounded border border-line bg-ink p-2 text-base"></label>
+        </div>
+        <label class="grid gap-1 text-sm"><span id="recollection-question">What did the place look like?</span>
+          <textarea name="memory" required minlength="20" maxlength="2000" rows="3" class="rounded border border-line bg-ink p-2 text-base"></textarea>
+        </label>
+        <button type="submit" class="action justify-center sm:justify-self-end">Create a first draft</button>
+      </form>
+      <section id="recollection-review" class="mt-3 grid gap-3" hidden>
+        <img id="recollection-image" alt="AI illustration based on the resident's recollection" class="max-h-72 w-full rounded border border-line bg-ink object-contain" hidden>
+        <p id="recollection-caption" class="m-0 max-w-none text-sm text-muted">AI illustration from a resident's recollection</p>
+        <form id="recollection-refine" class="grid gap-2">
+          <label class="grid gap-1 text-sm">What should change?
+            <textarea name="correction" required minlength="3" maxlength="1000" rows="2" placeholder="Tell us what to correct or remove" class="rounded border border-line bg-ink p-2 text-base"></textarea>
+          </label>
+          <button type="submit" class="ghost justify-center sm:justify-self-end">Generate a revision</button>
+        </form>
+        <form id="recollection-submit" class="grid gap-2">
+          <label class="flex items-start gap-2 text-sm"><input type="checkbox" required class="mt-1">Share this illustration, description and cutouts for reconstruction review.</label>
+          <button type="submit" class="action justify-center sm:justify-self-end">Submit recollection</button>
+        </form>
+      </section>
+      <p id="recollection-status" role="status" class="max-w-none text-sm text-amber empty:hidden"></p>
     </dialog>
     <dialog id="give" class="pop" aria-labelledby="give-title">
       <div class="flex items-start gap-3"><h2 id="give-title" class="flex-1 font-display text-2xl">Keep the servers running</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>

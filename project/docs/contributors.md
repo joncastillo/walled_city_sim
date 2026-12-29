@@ -513,3 +513,28 @@ The helper reads Claude Code's `/usage` page (it costs no tokens) before each ta
 
 Add the columns once with `migrations/2026-12-27-ai-limits.sql`. Rented machines follow the box of the account marked
 `owner` (`update contributors set owner=1 where name='...'`, set once by hand).
+
+### Resident recollections
+
+The welcome page offers "Did you live in Kowloon?" for scenes, products and
+equipment. A signed-in resident can create a draft with P-H3-Image, describe
+corrections, and submit the chosen version. Drafts stay with that account and
+the owner worker. The chosen illustration and its description are registered
+for cutout review after the resident consents.
+
+The intake worker records the illustration as a resident recollection, with
+an evidence weight of 0.35 against 1.0 for a historical photo. Its cutouts
+inherit that guidance. Use resident-confirmed details as supporting evidence.
+Use historical photographs when the two disagree. The illustration does not
+count toward the historical photo requirement.
+
+Before making the welcome flow available, apply
+`tools/contribute/migrations/2026-12-29-resident-recollections.sql` to the
+contributor D1 database. Deploy the website worker and run this from the repo
+root with the owner API key and scene login already configured.
+
+    python project/tools/contribute/recollection_worker.py --scene SCENE_ID
+
+Use the existing scene ID. The worker uses the local P-H3-Image ComfyUI setup
+at port 8188 or the address in KOWLOON_COMFY_URL. The existing cutouts workflow
+discovers submitted illustrations after import. Use --once to process one pass.
