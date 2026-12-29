@@ -8,45 +8,43 @@ import { hairMaterial, locks, type Locks } from '../people/hair-locks'
 function temples(batch: Locks) {
   const rand = random(389)
   const moving = []
+  const loose = random(42515)
   for (const side of [-1, 1]) {
     const start = batch.count()
-    for (let i = 0; i < 49; i++) {
-      const deep = rand(), off = 2 * rand() - 1, end = side < 0 ? 1116 + rand() * 67 : 1131 + rand() * 52
-      const fly = i > (side < 0 ? 15 : 20)
-      const high = side > 0 ? 4 : 1, bow = 2.7 * Math.cos(i * 1.71) + (side < 0 ? 1.2 : -3.5)
+    for (let i = 0; i < 74; i++) {
+      const deep = rand(), off = 2 * rand() - 1, high = side > 0 ? 5 : 0
+      const fine = i > (side > 0 ? 29 : 20)
+      const end = (side < 0 ? 1149 : 1147) + 56 * rand()
+      const bow = 2.33 * Math.cos(i * 1.71) + (side < 0 ? 1.4 : -2.5)
       const path = [
-        [-9 * side, 1280, -36], [35, 1257 + high + 11 * off, -37 + off * 4], [52, 1234 + high + off * 10, -21 + off * 8],
-        [60 + deep * 8 + bow, 1216, -11 + off * 9], [59 + deep * 7 + bow, 1194, -3 + off * 8],
-        [56 + deep * 7 + bow * .5, (end + 1194) / 2, 2 + off * 10], [55 + deep * 5 - bow, end, 11 + off * 15],
-      ].map(([x, y, z]) => new T.Vector3(side * (x + 2.3 * off), y, z))
-      const r = fly ? .062 + rand() * .074 : .26 + rand() * .8
-      batch.lock(path, t => r * (1 - t) ** 1.07, 24, fly ? 3 : 5, 1.26 + rand() * .73, .56, 1)
+        [-7 * side, 1280, -29], [33, 1254 + high + 7 * off, -36 + off * 5], [49, 1239 + high + off * 10, -22 + off * 6],
+        [60 + deep * 7 + bow, 1219, -14 + off * 6], [58 + deep * 7 + bow, 1196, -5 + off * 9],
+        [55 + deep * 6 + bow * .6, (end + 1196) / 2, -1 + off * 8], [54 + deep * 6 - bow, end, 8 + off * 13],
+      ].map(([x, y, z]) => new T.Vector3(side * (x + 2 * off), y, z))
+      const r = fine ? .065 + rand() * .084 : .39 + rand() * (side > 0 ? 1.13 : .83)
+      batch.lock(path, t => r * (1 - t ** 1.6) ** 1.43, 24, fine ? 3 : 5, 1.03 + rand() * .65, .62, 1)
+    }
+    // Loose lengths slip from above one ear to the nape.
+    if (side < 0) for (let i = 0; i < 66; i++) {
+      const q = loose(), f = loose() - .5, tip = 1089 + 74 * loose()
+      const path = [[18,1282,-29], [44,1262,-35], [62,1236,-16], [70,1217,3],
+        [74,1215 + f * 6,24], [76,1211 + f * 10,43], [77,1196 + f * 13,63],
+        [78,1170,76], [75,1141 + 11 * f,85], [61 + 17 * f,tip,107]].map(([x,y,z], j) => {
+        const part = T.MathUtils.smoothstep(j, 1, 6)
+        return new T.Vector3(side * (x + (q - .48) * part * 6), y, z + part * 18 * f)
+      })
+      const radius = i < 13 ? .45 + .64 * loose() : .055 + .075 * loose()
+      batch.lock(path, t => radius * (1 - t ** 2) ** 1.38, 26, 3, .96 + loose() * .72, .77, 1)
     }
     moving.push({ start, end: batch.count() })
-    // The longer sweep crosses the temple and tucks behind the ear.
-    for (let i = 0; i < 45; i++) {
-      const f = rand(), d = (f - .52) * 10 + (side > 0 ? 6 : 0), edge = i > 7
-      const path = [[-10 * side,1272,-36], [21,1263 + d,-42], [45,1241 + 1.46 * d,-29],
-        [60,1221 + 1.2 * d,-13], [65,1196 + d,7], [66,1185,16], [61,1153,21]]
-        .map(([x,y,z]) => new T.Vector3(side * (x + f * 2), y, z + rand() * 3))
-      const r = edge ? .056 : .11 + rand() * .16
-      batch.lock(path, t => r * Math.sin(t * Math.PI) ** .6, 24, edge ? 3 : 5, 1.2 + rand() * .82)
-    }
-    // Curves at different heights overlap the hairline and meet just
-    // in front of the ear, with finer, shorter strands along the edge.
-    for (let i = 0; i < 44; i++) {
-      const t = i / 43, f = rand() - .5, w = 2 * Math.sin(t * 6) + f * 3
-      const lift = (1 - t) ** 1.45 * 22 + (side > 0 ? 2 : 0)
-      const root = side > 0 ? -9 : 10
-      const lock = [
-        [root,1272 + lift * .43 + f * 4,-34], [20,1256 + lift * .72 + w,-41 + 5.2 * f],
-        [38,1240 + lift * 1.2 + w,-34 + 5 * f], [53,1224 + lift + w,-21 + 3 * f],
-        [62 + w * .5,1223 + w + lift * .75,-5 + w], [67 + w,1216 + lift * .78,11 + 4 * f],
-        [72 + w * .55,1217 + lift * .68,27 + 6 * f], [74.8 + w * .37,1223 + lift * .42,42 + w],
-        [69,1221 + lift * .43,57 + w], [62,1225,76],
-      ].map(([x,y,z]) => new T.Vector3(side * x, y, z))
-      const radius = i < 28 ? .24 + .73 * rand() : .06 + .063 * rand()
-      batch.lock(lock, u => radius * Math.sin(u * Math.PI) ** .66, 30, i < 28 ? 4 : 3, 1 + rand() * .94)
+    // Fine hair gathers between the temple and the front of the ear.
+    for (let i = 0; i < 56; i++) {
+      const f = rand(), d = (f - .45) * 14 + (side > 0 ? 4 : 0)
+      const path = [[-10 * side,1272,-30], [22,1258 + d,-40], [44,1239 + d,-30],
+        [55,1220 + d,-16], [59,1205 + d,1], [60,1192 + d,7], [59 + rand() * 6,1167 + rand() * 26,10 + d]]
+        .map(([x,y,z]) => new T.Vector3(side * (x + f * 6), y, z + 3 * rand()))
+      const r = i > 14 ? .076 : .28 + rand() * .42
+      batch.lock(path, t => r * Math.sin(t * Math.PI) ** .93, 23, 3, .99 + rand() * .43)
     }
   }
   return moving
@@ -73,7 +71,10 @@ function ponytail(batch: Locks, centre: number[][]) {
       const t = j / (centre.length - 1)
       const angle = a + 1.25 * Math.sin(6 * t) + 1.95 * t + .55 * Math.cos(t * 9 + a) + t ** 3 * Math.sin(2 * a)
       const r = spread * T.MathUtils.smoothstep(t, 0, .45) * (1 + .17 * Math.sin(t * 4) - .28 * T.MathUtils.smoothstep(t, .715, 1))
-      return new T.Vector3(x + Math.sin(angle) * r + curl * T.MathUtils.smoothstep(t, .68, 1),
+      // Brush some of the upper length to one side, leaving the centre
+      // of the swinging mass aligned with the elastic.
+      const sweep = 11.5 * Math.exp(-(((j - 4.56) / 1.51) ** 2))
+      return new T.Vector3(x - sweep + Math.sin(angle) * r + curl * T.MathUtils.smoothstep(t, .68, 1),
         y + length * t * t, z + r * Math.cos(angle) * .75)
     })
     const size = i ? (fly ? .066 + rand() * .135 : 5 + rand() * 8.6) : 26
@@ -102,9 +103,9 @@ export function hair(model: T.Object3D, bones: Bones, bag: T.Group | null) {
   root.position.setFromMatrixPosition(head.skeleton.boneInverses[head.skeleton.bones.indexOf(bones.head)])
   bones.head.add(root)
   const cap = locks(), tail = locks(), look = hairMaterial()
-  look.roughness = .484
-  look.bumpScale = .092
-  look.specularIntensity = .207
+  look.roughness = .495
+  look.bumpScale = .143
+  look.specularIntensity = .188
   look.anisotropy = .65
   crown(cap)
   const templesBySide = temples(cap)

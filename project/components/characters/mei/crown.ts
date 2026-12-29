@@ -37,9 +37,15 @@ function panel(side: number) {
     new T.CatmullRomCurve3(rows.map(row => row.getPoint(j / 36)), false, 'catmullrom'))
   const core = new T.Vector3(0, 1218, 38), n = new T.Vector3(), shape = new T.Vector3(1.3, .8, 1)
   return (u: number, j: number, lift = 0) => {
-    const p = columns[j].getPoint(T.MathUtils.clamp(u, 0, 1))
+    // The part turns into a downsweep behind each temple. Walk across
+    // the guides as the hair curves around the head toward the knot.
     const t = j / 36
-    if (j < 5 && u > .15 && u < .53) p.z -= 3 * Math.sin(j * Math.PI / 5) * Math.sin((u - .15) * Math.PI / .38)
+    const row = u
+    const bendAt = T.MathUtils.smoothstep(u, .111, .24) * (1 - T.MathUtils.smoothstep(u, .25, .96))
+    const curve = Math.sin(Math.PI * .5 * Math.min(1, j / 10)) * (1 - T.MathUtils.smoothstep(j, 10, 34))
+    u += bendAt * curve * (side < 0 ? .264 : .206)
+    const p = columns[j].getPoint(T.MathUtils.clamp(u, 0, 1))
+    if (j < 5 && u > .15 && u < .53) p.z -= 1.96 * Math.sin(j * Math.PI / 5) * Math.sin((u - .15) * Math.PI / .38)
     // Soften the change of direction where the high crown meets the part.
     const round = T.MathUtils.smoothstep(p.y, 1224, 1298)
       * T.MathUtils.smoothstep(p.z, -25, 22) * (1 - T.MathUtils.smoothstep(p.z, 76, 114))
@@ -52,11 +58,14 @@ function panel(side: number) {
     p.x -= side * 9 * ear
     // Vary the line of growth, including the transition to the sideburn.
     const atRoot = 1 - T.MathUtils.smoothstep(t, 0, .18)
-    const edge = (.43 * Math.sin(73 * u) + .38 * Math.cos(141 * u + side) + .21 * Math.sin(225 * u)) * atRoot
+    const edge = (.74 * Math.sin(73 * u) + .38 * Math.cos(141 * u + side) + .21 * Math.sin(225 * u)) * atRoot
     // A soft stagger breaks the straight seam seen from above.
     const part = (1 - T.MathUtils.smoothstep(u, .23, .3)) * atRoot
-    p.x += edge * (.9 + .5 * side) + part * (1.25 * Math.cos(53 * u) + .26 * Math.sin(137 * u) - side * .4)
+    p.x += edge * (.9 + .5 * side) + part * (2.1 * Math.cos(47 * u) + .54 * Math.sin(137 * u) - side * .4)
     p.y += edge * .52
+    const bend = T.MathUtils.smoothstep(u, .04, .2)
+    p.x -= (2.4 + 6 * (1 - T.MathUtils.smoothstep(u, .14, .221))) * bend * part
+    p.y += 2 * Math.exp(-(((u - .243) / .073) ** 2)) * atRoot
     const brow = Math.exp(-(((u - .305) / .17) ** 2)) * atRoot
     p.y += 4.4 * brow
     p.z += .9 * brow
@@ -70,30 +79,67 @@ function panel(side: number) {
     p.y += 19 * Math.exp(-(((u - .657) / .044) ** 2)) * atRoot
     p.x += side * 4 * Math.exp(-(((u - .66) / .056) ** 2)) * atRoot
     p.z -= 1.6 * Math.exp(-(((u - .7) / .058) ** 2)) * atRoot
+    // Guide the edge of the sweep across the top of the ear.
+    const sideburn = T.MathUtils.smoothstep(u, .35, .52) * (1 - T.MathUtils.smoothstep(u, .58, .726))
+    const band = sideburn * (1 - T.MathUtils.smoothstep(p.z, 37, 90))
+    p.y -= band * (side < 0 ? 23.5 : 16)
+    const fold = T.MathUtils.smoothstep(Math.abs(p.x), 56, 70)
+    p.x += side * band * (4.3 - 4.7 * fold)
+    const alongEar = Math.exp(-(((p.z - 34) / 26) ** 2 + ((p.y - 1206) / 20) ** 2))
+    p.x += side * 2.75 * alongEar * fold
+    p.z -= band * 3
+    const outer = Math.exp(-(((p.y - 1274) / 30) ** 2 + ((p.z + 9) / 39) ** 2))
+    p.x += side * 1.8 * outer * T.MathUtils.smoothstep(Math.abs(p.x), 38, 59)
+    // The short visible part turns toward the ear before the roots
+    // disappear under the crown. Rotate around the centre of the head.
+    const partTurn = .167 * T.MathUtils.smoothstep(row, .075, .149)
+      * (1 - T.MathUtils.smoothstep(row, .152, .225)) * (1 - T.MathUtils.smoothstep(j, 1, 11))
+    const x = p.x, y = p.y - 1217
+    p.x = x * Math.cos(partTurn) - y * Math.sin(partTurn)
+    p.y = 1217 + y * Math.cos(partTurn) + x * Math.sin(partTurn)
     n.subVectors(p, core).multiply(shape).normalize()
-    const turn = side + Math.sin(u * 31 + t * 3)
-    const ridge = .48 * Math.sin(58 * u + turn) + .14 * Math.sin(135 * u + turn) + .074 * Math.sin(292 * u - turn)
+    const turn = side + Math.sin(row * 31 + t * 3)
+    const ridge = .29 * Math.sin(58 * row + turn) + .097 * Math.sin(135 * row + turn)
     return p.addScaledVector(n, (lift + ridge) * Math.sin(Math.PI * t) ** .64)
   }
 }
 
+// Fair the guides into one continuous surface between the part and the
+// tie. The silhouette and roots stay in place at the ends of each row.
+function smooth(points: T.Vector3[][]) {
+  const q = new T.Vector3()
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 1; i < points.length - 1; i++) {
+      const row = points[i]
+      for (let j = 1; j < row.length - 1; j++) {
+        q.addVectors(row[j - 1], row[j + 1]).add(points[i - 1][j]).add(points[i + 1][j])
+        row[j].lerp(q.multiplyScalar(.25), .54)
+      }
+    }
+  }
+}
+
 export function crown(batch: Locks) {
-  const rand = random(18442), rows = 104
+  const rand = random(18442), fringe = random(8521), rows = 104
   const left = panel(-1), right = panel(1)
   // Both panels start on the same line until they split at the brow.
   const part = Array.from({ length: rows / 4 + 1 }, (_, i) =>
     left(i / rows, 0).lerp(right(i / rows, 0), .5))
   for (const side of [-1, 1]) {
     const surface = side < 0 ? left : right, start = batch.count()
+    const grid = Array.from({ length: rows + 1 }, (_, i) =>
+      Array.from({ length: 37 }, (_, j) => j === 0 && i < part.length ? part[i] : surface(i / rows, j)))
+    smooth(grid)
     for (let i = 0; i <= rows; i++) {
       const u = i / rows
       const shade = .94 + .22 * Math.sin(84 * u + side) + .10 * Math.sin(219 * u)
-      const root = .023 * (1 - T.MathUtils.smoothstep(u, .086, .197))
-        + .0256 * (1 - T.MathUtils.smoothstep(u, .238, .294))
+      const root = .024 * (1 - T.MathUtils.smoothstep(u, .123, .187))
+        + .01845 * (1 - T.MathUtils.smoothstep(u, .191, .289))
       for (let j = 0; j <= 36; j++) {
         const trail = u * 1.87 + .147 * side + .003 * Math.sin(40 * u + .21 * j)
-        const p = j === 0 && i < part.length ? part[i] : surface(u, j)
-        batch.point(p, trail, .91 * j / 36 + root, shade)
+        const p = grid[i][j]
+        const arc = T.MathUtils.smoothstep(j, 0, 1.65) * (1 - T.MathUtils.smoothstep(j, 2, 13))
+        batch.point(p, trail, .91 * j / 36 + root + .023 * arc, shade)
       }
     }
     batch.connect(start, rows, 36, side < 0)
@@ -109,9 +155,24 @@ export function crown(batch: Locks) {
       const r = .046 + rand() * .093
       batch.lock(hair, t => r * Math.sin(Math.PI * t) ** .65, 7, 3, 2.3 + rand() * 2.1)
     }
+    // Short soft hairs sit ahead of the thicker roots and soften the
+    // line against the skin while the larger lengths turn back.
+    for (let i = 0; i < 88; i++) {
+      const u = .18 + fringe() * .38
+      const line = Array.from({ length: 6 }, (_, j) => surface(u, j, .1))
+      const stretch = 1.5 + 7.5 * fringe()
+      for (let j = 0; j < 5; j++) {
+        const w = (5 - j) / 5
+        line[j].x -= side * (.6 + stretch * .39) * w
+        line[j].y -= stretch * w
+        line[j].z -= w * 3.9
+      }
+      const r = .046 + fringe() * .076
+      batch.lock(line, t => r * Math.sin(t * Math.PI) ** .51, 6, 3, 1.44 + fringe() * 1.81)
+    }
     // Fine curved hairs just above the brushed surface, rooted at different depths.
-    for (let i = 0; i < 62; i++) {
-      const u = .032 + rand() * .925, lift = .37 + rand() ** 3 * 2.55, arc = rand() * .01
+    for (let i = 0; i < 73; i++) {
+      const u = .032 + rand() * .925, lift = .56 + rand() ** 2.7 * 4.65, arc = rand() * .01
       const hair = Array.from({ length: 16 }, (_, j) => surface(u + arc * Math.sin(j / 4), 2 + j * 2, lift))
       const r = .045 + rand() * .08
       batch.lock(hair, t => r * Math.sin(Math.PI * t) ** .45, 25, 3, .84 + rand() * 1.1)
