@@ -2,7 +2,7 @@
 // column (nt-) and the dark boarding and tin awning (nv-). Bay 7. The households' cages stand in front of the wall
 // here, so things hang from their fronts. From the second floor up study5-front.ts builds these cells.
 import * as T from 'three'
-import { box, rod, wire, type XYZ } from '../../../../../../../engine/objects'
+import { box, rod, wire } from '../../../../../../../engine/objects'
 import { corrugatedSheet } from '../../../../../../components/architecture/corrugated-sheet'
 import { bars, type Finishes } from './kit'
 
@@ -10,22 +10,41 @@ const wall = .29
 // The fronts of the arched cage (7:1), of its pot shelf and of the cage below it.
 const arched = -.28, shelf = -.46, lower = -.272
 
-export function rightTower(o: T.Group, f: Finishes) {
-  // nr-aerial: a white fan of rods on the bent pole's end.
-  const root: XYZ = [9.02, 7.96, -.48]
-  rod(o, [root[0], 7.86, root[2]], [root[0], 8.14, root[2]], .009, f.white, 6)
-  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
-    const tip: XYZ = [root[0] + s * (.15 - k * .012), 8.0 + k * .09, root[2] - .012]
-    rod(o, [root[0], 7.95 + k * .06, root[2] - .006], tip, .006, f.white, 5)
-    rod(o, [tip[0], tip[1] - .035, tip[2]], [tip[0], tip[1] + .035, tip[2]], .006, f.white, 5)
+// nr-aerial: the white fan on a bent pole. Its socket on the column and the joints are inferred.
+function aerial(o: T.Group, f: Finishes, columnX: number, top: number, columnZ: number) {
+  const x = 9.02, z = -.48, foot = columnX + .015
+  box(o, [foot, top + .0045, columnZ], [.078, .008, .049], f.dark)
+  for (const side of [-1, 1]) {
+    const bolt = foot + side * .029
+    rod(o, [bolt, top + .009, columnZ], [bolt, top + .015, columnZ], .005, f.greyTin, 6)
   }
+  rod(o, [foot, top + .009, columnZ], [foot, top + .043, columnZ], .016, f.greyTin)
+  wire(o, [
+    [foot, top + .0435, columnZ], [foot, top + .066, columnZ],
+    [x, 7.905, z], [x, 7.9365, z],
+  ], .009, f.white)
 
+  // Break the mast at each clamp. Allow for the tilted end faces of the spokes at both joints.
+  for (let k = 0; k < 3; k++) {
+    const y = 7.95 + k * .06
+    box(o, [x, y, z], [.03, .026, .024], f.greyTin)
+    rod(o, [x, y + .0135, z], [x, y + (k === 2 ? .07 : .0465), z], .009, f.white)
+    rod(o, [x, y, z - .0125], [x, y, z - .017], .005, f.dark, 6)
+    for (const side of [-1, 1]) {
+      const tip = x + side * (.15 - k * .012), high = 8 + k * .09
+      const slope = (high - y) / Math.abs(tip - x)
+      const clearance = .0004 + .0045 * slope / Math.hypot(1, slope)
+      const start = .015 + clearance, end = .006 + clearance
+      rod(o, [x + side * start, y + start * slope, z], [tip - side * end, high - end * slope, z], .0045, f.white)
+      rod(o, [tip, high - .035, z], [tip, high + .035, z], .006, f.white)
+    }
+  }
+}
+
+export function rightTower(o: T.Group, f: Finishes) {
   // nr-dark-slope: a black sheet pitched out from under the floor band, over the cage below, stayed to its head.
   o.add(corrugatedSheet(8.55, 9.02, 8.575, wall - .006, -.44, .22, f.blackTin.clone(), { pitch: .11, rise: .012, seed: 961 }))
   for (const x of [8.6, 8.97]) rod(o, [x, 8.362, -.4], [x, 8.334, -.3], .008, f.dark, 6)
-
-  // Its stay back to the cage.
-  rod(o, [root[0], 7.87, root[2]], [9, 7.878, arched + .006], .007, f.dark, 6)
 
   // nt-rail-frame: a white tube frame and rail, stood off the cage clear of its shelf of pots.
   const z = shelf - .1
@@ -39,8 +58,10 @@ export function rightTower(o: T.Group, f: Finishes) {
   rod(o, [9.25, 7.45, z + .022], [9.76, 6.8, z + .022], .012, f.white, 8)
 
   // nt-pale-column: a grey sheet-metal box column behind that rail, strapped to it.
-  box(o, [8.98, 7.33, z + .062], [.12, .93, .06], f.greyTin)
-  for (const y of [6.8, 7.14]) box(o, [8.98, y, z + .012], [.05, .03, .05], f.dark)
+  const columnX = 8.98, columnY = 7.33, columnZ = z + .062, height = .93
+  box(o, [columnX, columnY, columnZ], [.12, height, .06], f.greyTin)
+  aerial(o, f, columnX, columnY + height / 2, columnZ)
+  for (const y of [6.8, 7.14]) box(o, [columnX, y, z + .012], [.05, .03, .05], f.dark)
 
   // nv-dark-wall: brown-black ribbed boarding wired flat on the lower cage, narrow enough to pass between the name
   // boards' irons.
