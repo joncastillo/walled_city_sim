@@ -2,6 +2,8 @@ import * as T from 'three'
 import { tag } from '../../../../../engine/tag'
 import { box, random, rod } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { angleIron } from '../../../../components/props/angle-iron'
+import { surfaceSpots } from './lane-surfaces'
 import { serviceCanopy } from '../../../../components/electrical/service-canopy'
 import { ajarDoor } from '../../../../components/architecture/ajar-door'
 import { snackWrapper } from '../../../../components/street/snack-wrapper'
@@ -78,9 +80,19 @@ export function laneDrift(g: T.Group, rest: (x: number, z: number) => number) {
   for (const s of [-1, 1]) rod(tin, [s * .056, .033, 0], [s * .061, .033, 0], .035, '#8d8f8a', 18)
   litter(tin, .62, -26.55, .9)
   heap(g, at(.8, -25.35), r)
-  // A length of rusty angle iron fallen out from the right hand wall.
-  const a = at(-.98, -26.15), b = at(-.35, -27.5)
-  tag(rod(g, [a[0], a[1] + .46, a[2]], [b[0], b[1] + .014, b[2]], .016, '#4a2e1f', 6), 'lane-drift-litter')
+
+  // city3: lean on solid render between the opening and the broken patch on the jamb.
+  // Match the grille's 4 mm wall offset and 160 mm render face in lane-surfaces.
+  const { wall, z } = surfaceSpots.stairGrille
+  const head = new T.Vector3(.32, .46, .162)
+    .applyAxisAngle(new T.Vector3(0, 1, 0), Math.PI / 2 + wall.yaw)
+    .add(new T.Vector3(wall.x + .004, 0, z))
+  const foot = new T.Vector3(...at(-.35, -27.5))
+  const bar = angleIron(foot.distanceTo(head))
+  bar.name = 'leaning-bar'
+  bar.position.copy(foot)
+  bar.lookAt(head)
+  g.add(tag(bar, 'lane-drift-litter'))
 }
 
 // Flattened cartons and sacking leant on the wall, a dull red cloth thrown over the top.
