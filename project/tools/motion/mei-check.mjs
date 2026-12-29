@@ -108,6 +108,32 @@ function gust() {
   }
 }
 
+// Measure the skinned hair in the bouncing bag's own frame. A clear
+// centreline alone can hide the tips of the outer locks inside the flap.
+function satchelClearance() {
+  const { mei, T } = window.stage
+  const { model, animate } = mei({ schoolbag: true })
+  const bag = model.getObjectByName('schoolbag'), tail = model.getObjectByName('ponytail')
+  const hair = tail.geometry.attributes.position
+  const local = new T.Matrix4(), at = new T.Vector3()
+  let nearest = Infinity
+  for (let frame = 0; frame < 270; frame++) {
+    const speed = frame < 60 ? 0 : frame < 120 ? 1.35 : frame < 195 ? 3.37 : 0
+    model.position.z -= speed / 60
+    animate(frame / 60, 1 / 60, speed, frame >= 200 ? [9, 0, -7] : [0, 0, 0])
+    if (frame % 5) continue
+    model.updateMatrixWorld(true)
+    local.copy(bag.matrixWorld).invert().multiply(tail.matrixWorld)
+    for (let i = 0; i < hair.count; i++) {
+      at.fromBufferAttribute(hair, i)
+      tail.applyBoneTransform(i, at).applyMatrix4(local)
+      if (Math.abs(at.x) < .085 && at.y > .23 && at.y < .32) nearest = Math.min(nearest, at.z)
+    }
+  }
+  // The flap extends from 201 mm to roughly 227 mm at its centre.
+  return nearest
+}
+
 const { page, close, errors } = await stage('', 'mei-stage.html')
 try {
   const wind = await page.evaluate(gust)
@@ -117,6 +143,9 @@ try {
   assert.ok(wind.separation > .003 && wind.separation < .055)
   assert.ok(wind.shirt > .003 && wind.denim > .002)
   assert.ok(wind.recovery < .008 && wind.clothRecovery < .0005)
+  const distance = await page.evaluate(satchelClearance)
+  console.log('Ponytail over satchel (local z)', distance)
+  assert.ok(distance > .225 && distance < .28)
   const rows = []
   for (const rate of [15, 30, 60, 120]) rows.push(...await page.evaluate(measure, rate))
   for (const row of rows) {

@@ -40,7 +40,6 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true, lead = true 
   const { model, bones } = self
   const { hips: body, torso, neck, head } = bones
   childBuild(model, bones)
-  const groom = lead ? hair(model, bones, schoolbag) : undefined
   const drape = lead ? outfit(model) : undefined
   const leg = bones.hipL.scale.y, thigh = bones.kneeL.position.length() * leg, shin = bones.ankleL.position.length() * leg
   const stand = body.position.y + .004
@@ -50,7 +49,9 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true, lead = true 
   if (schoolbag) {
     const back = joint(torso, 0, body.position.y - model.worldToLocal(torso.getWorldPosition(new T.Vector3())).y, .018)
     pack = satchel(back)
+    pack.name = 'schoolbag'
   }
+  const groom = lead ? hair(model, bones, pack) : undefined
   const limbs = [-1, 1].map(s => {
     const side = s < 0 ? 'L' as const : 'R' as const
     const arm = bones[`arm${side}`]

@@ -6,13 +6,13 @@ import type { Locks } from '../people/hair-locks'
 // The tied mass and the fine outer locks share the elastic and a single draw.
 // The outer ends lag the tie further on turns and settle at a different rate.
 export function hangingHair(root: T.Group, bones: Bones, batch: Locks, path: number[][],
-  material: T.Material, bag: boolean, outer: number) {
+  material: T.Material, bag: T.Group | null, firstLoose: number) {
   const rest = new T.CatmullRomCurve3(path.map(p => new T.Vector3().fromArray(p).multiplyScalar(.001))).getSpacedPoints(9)
   const n = rest.length, last = n - 1, geometry = batch.finish()
   const joints: number[] = [], weights: number[] = []
   batch.along.forEach((t, vertex) => {
     const i = Math.min(last - 1, Math.floor(t * last)), mix = t * last - i
-    const loose = vertex >= outer ? .63 * T.MathUtils.smoothstep(t, .25, .93) : 0
+    const loose = vertex >= firstLoose ? .63 * T.MathUtils.smoothstep(t, .25, .93) : 0
     joints.push(i, i + 1, n + i, n + i + 1)
     weights.push((1 - mix) * (1 - loose), mix * (1 - loose), (1 - mix) * loose, mix * loose)
   })
@@ -36,7 +36,8 @@ export function hangingHair(root: T.Group, bones: Bones, batch: Locks, path: num
   // alternate directions as a loose lock settles under gravity.
   const links = rest.slice(1).flatMap((_, i) => i ? [i, i + 1, i - 1, i + 1] : [i, i + 1])
   const reaches = rest.map((_, i) => i < 2 ? 0 : .16 * ((i - 1) / (last - 1)) ** 1.4)
-  const body: Capsule[] = [bar(.096), bar(bag ? .144 : .107)]
+  const body = [bar(.096), bar(.12), bar(.118)]
+  if (bag) body.push(bar(.085), bar(.084))
   const target = new Float32Array(n * 3)
   const layers: Weather[] = [
     { drag: .072, carried: .9, gravity: -6.8, stiffness: 46 },
@@ -44,6 +45,9 @@ export function hangingHair(root: T.Group, bones: Bones, batch: Locks, path: num
   ]
   const pieces: Worn[] = []
   const inverse = new T.Matrix3(), v = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3()
+  function across(segment: Capsule, part: T.Object3D, extent: number, y: number, z: number) {
+    set(segment, a.set(-extent, y, z).applyMatrix4(part.matrixWorld), b.set(extent, y, z).applyMatrix4(part.matrixWorld))
+  }
   const tip = new T.Vector3()
   const step = 1 / 60
   let elapsed = 0
@@ -52,6 +56,14 @@ export function hangingHair(root: T.Group, bones: Bones, batch: Locks, path: num
     for (let i = 0; i < n; i++) v.copy(rest[i]).applyMatrix4(root.matrixWorld).toArray(target, i * 3)
     set(body[0], a.set(0, 1.2, .042).applyMatrix4(root.matrixWorld), b.set(0, 1.234, .042).applyMatrix4(root.matrixWorld))
     set(body[1], bones.neck.getWorldPosition(a), bones.torso.getWorldPosition(b))
+    // The shoulder line and the two edges of the bag move with the
+    // wearer. The satchel can lag or bob relative to the back.
+    across(body[2], bones.torso, .114, .219, .029)
+    if (bag) {
+      bag.updateWorldMatrix(true, false)
+      across(body[3], bag, .092, .317, .167)
+      across(body[4], bag, .098, .235, .175)
+    }
     for (let i = 0; i < layers.length; i++) {
       pieces[i] ??= worn(target, reaches, links)
       layers[i].wind = wind
@@ -65,6 +77,11 @@ export function hangingHair(root: T.Group, bones: Bones, batch: Locks, path: num
         for (let k = 0; k < target.length; k++) piece.home[k] += (target[k] - piece.home[k]) * step / elapsed
         sway(piece, step, body, layers[i])
       }
+      // Neighbouring fibres pull on one another as the locks separate.
+      // The two pinned joints already coincide. Couple the loose lengths
+      // once per fixed step so faster devices see the same spring.
+      const [core, outer] = pieces
+      for (let k = 6; k < outer.at.length; k++) outer.at[k] += (core.at[k] - outer.at[k]) * .009
       elapsed -= step
     }
     inverse.setFromMatrix4(root.matrixWorld).invert()
