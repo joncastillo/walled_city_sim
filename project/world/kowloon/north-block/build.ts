@@ -512,6 +512,7 @@ export function northBlock(fittings: Promise<void>[]) {
   // Plank and sheet doors with frames and steps, and hoses, along both walls of alley B (fittings.ts).
   alleyFittings(soup, alley, alleyWidth, (x, z) => z < 10.2 || distToLine([x, z], cross) < 1.9 || abreast(x, z, .9, 2.4), low)
   // The cable mat, painted numbers, notices and wet ground of the lane photographs (lane-dressing.ts).
+  const pavementTop = .09
   const lane = alleyGround(alley, alleyWidth, 41)
   lane.children[0].name = 'Alley B paving'
   root.add(lane) // Before the dressing, which rests things on it.
@@ -699,8 +700,8 @@ export function northBlock(fittings: Promise<void>[]) {
     ;(root.userData.rooms ??= []).push(room)
     if (s.kind === 'barber') barberSalon(root, room, { ...s, side: barberSide(s), claim: claimOpening })
     if (s.kind === 'store' || s.kind === 'dentist') {
-      fittings.push(originalShop(room, s.kind, low, repaint))
-      shopThreshold(room, s.width)
+      fittings.push(originalShop(room, s.kind, low, repaint, 'provided'))
+      shopThreshold(room, s.width, s.kind, lane.children[0] as T.Mesh, pavementTop)
     }
     if (s.kind === 'provisions') keungShop(root, room, s, low)
     if (s.kind === 'noodle' || s.kind === 'repair') laneWorkshop(room, s, low)
@@ -762,6 +763,6 @@ export function northBlock(fittings: Promise<void>[]) {
   asphalt.color.set('#8a8a86')
   slabs.color.set('#8b877f')
   box(root, [0, -.11, (road.kerb + road.farKerb) / 2 + .1], [300, .14, road.kerb - road.farKerb + .2], asphalt)
-  box(root, [0, .02, -.7], [300, .14, 3.8], slabs)
+  box(root, [0, pavementTop - .07, -.7], [300, .14, 3.8], slabs)
   return root
 }
