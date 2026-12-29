@@ -10,11 +10,18 @@
 
 void SCityGuide::CheckShortcuts()
 {
-	if (Page != EPage::Closed || !Controller.IsValid()) return;
+	if ((Page != EPage::Closed && Page != EPage::Inspect) || !Controller.IsValid()) return;
 	const auto Pressed = [this](FKey Key) { return Controller->WasInputKeyJustPressed(Key); };
-	if (Pressed(EKeys::Tab) || Pressed(EKeys::Escape) || Pressed(EKeys::Gamepad_Special_Right)) Show(EPage::Settings);
+	if (Page == EPage::Inspect && Pressed(EKeys::Escape)) Show(EPage::Closed);
+	else if (Pressed(EKeys::Tab) || Pressed(EKeys::Escape) || Pressed(EKeys::Gamepad_Special_Right)) Show(EPage::Settings);
 	else if (Pressed(EKeys::N) || Pressed(EKeys::Gamepad_Special_Left)) Show(EPage::News);
-	else if (Pressed(EKeys::F) || Pressed(EKeys::LeftMouseButton) || Pressed(EKeys::Gamepad_RightTrigger)) Show(EPage::Inspect);
+	else if (Pressed(EKeys::F) || Pressed(EKeys::Gamepad_RightTrigger)) Show(EPage::Inspect);
+	else if (Pressed(EKeys::LeftMouseButton) || Pressed(EKeys::Gamepad_FaceButton_Bottom))
+	{
+		++Request;
+		if (Page == EPage::Inspect) Inspect();
+		else Interact();
+	}
 }
 
 FReply SCityGuide::OnMouseButtonDown(const FGeometry&, const FPointerEvent&)
@@ -67,7 +74,13 @@ FReply SCityGuide::Show(EPage Target)
 	APlayerController* Player = Controller.Get();
 	AKowloonWalker* Pawn = Walker.Get();
 	if (!Player || !Pawn || !Sky.IsValid() || !Streamer.IsValid()) return FReply::Unhandled();
-	if (Page == EPage::Closed)
+	if (Target == EPage::Inspect)
+	{
+		Player->FlushPressedKeys();
+		Player->SetShowMouseCursor(false);
+		Player->SetInputMode(FInputModeGameOnly());
+	}
+	else
 	{
 		Player->FlushPressedKeys();
 		Pawn->OpenControls();
@@ -76,21 +89,25 @@ FReply SCityGuide::Show(EPage Target)
 
 	Page = Target;
 	++Request;
-	Panel->SetVisibility(EVisibility::Visible);
+	Panel->SetVisibility(Page == EPage::Inspect ? EVisibility::HitTestInvisible : EVisibility::Visible);
 	Settings->SetVisibility(Page == EPage::Settings ? EVisibility::Visible : EVisibility::Collapsed);
 	Foot->SetVisibility(Page == EPage::News ? EVisibility::Visible : EVisibility::Collapsed);
 	Reports->SetVisibility(Page == EPage::News ? EVisibility::Visible : EVisibility::Collapsed);
 	Marker->SetVisibility(Page == EPage::Inspect ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
 	Pawn->Inspect(Page == EPage::Inspect);
 	Scroll->ScrollToStart();
-	if (Page == EPage::Inspect) Inspect();
+	if (Page == EPage::Inspect)
+	{
+		Article(TEXT("Target mode"), TEXT("Aim the crosshair at an object and click to inspect it. Press F again to exit."));
+		return FReply::Handled();
+	}
 	if (Page == EPage::News) ReadNews();
 	if (Page == EPage::Settings)
 	{
 		UpdateSettings();
 		Article(TEXT("Settings"),
 			TEXT("Walk with WASD, run with Shift and jump with Space. Press V to switch views.\n\n")
-			TEXT("Aim at an object and press F, click or use the right trigger to look closer. Press N for news."));
+			TEXT("Click to interact. Press F or the right trigger to toggle target mode. Press N for news."));
 	}
 	FInputModeUIOnly Menu;
 	Menu.SetWidgetToFocus(Resume).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
