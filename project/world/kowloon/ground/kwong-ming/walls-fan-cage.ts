@@ -163,12 +163,24 @@ export function fanCage() {
   const R = 163 * S, cx = X(808), cy = Y(432), cz = D - .016 - fanCoverDepth
   const cover = fanCover(R, rusty)
   cover.position.set(cx, cy, cz); o.add(cover)
-  for (const dx of [-.15, .15]) box(o, [cx + dx, .019, cz + .004], [.06, .034, .05], painted('barecement', '#8a8070', .5))
-  wire(o, [[cx - .03, cy + R - .012, cz + .03], [cx, Y(198) - .02, cz + .08], [cx + .01, Y(198), D + .004]], .003, rusty)
+  // The inside corners of the blocks come closest to the curved rim.
+  const offset = .15, width = .06, foot = .001
+  const seat = cy - Math.sqrt(R * R - (offset - width / 2) ** 2) - .0005
+  const cement = painted('barecement', '#8a8070', .5)
+  for (const dx of [-offset, offset]) {
+    box(o, [cx + dx, (seat + foot) / 2, cz + .004], [width, seat - foot, .05], cement)
+  }
+  wire(o, [[cx - .03, cy + R - .012, cz + .023], [cx, Y(198) - .02, cz + .08], [cx + .01, Y(198), D]], .003, rusty)
   // The shade the cover throws on the wall behind it.
   const shade = canvasMap(64, 64, c => { const g = c.createRadialGradient(32, 32, 20, 32, 32, 32); g.addColorStop(0, 'rgba(2,8,8,.75)'); g.addColorStop(1, 'rgba(2,8,8,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64) })
-  const behind = new T.Mesh(new T.PlaneGeometry(R * 2.7, R * 2.7), new T.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false }))
-  behind.position.set(cx, cy - .06, .128); o.add(behind)
+  // Crop the soft shadow at the slab without stretching it.
+  const span = R * 2.7, height = cy - .06 + span / 2 - foot
+  shade.repeat.y = height / span
+  shade.offset.y = 1 - shade.repeat.y
+  const shadow = new T.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false })
+  const behind = new T.Mesh(new T.PlaneGeometry(span, height), shadow)
+  behind.position.set(cx, foot + height / 2, .128)
+  o.add(behind)
   // Rust where the rails cross the posts and bleeds from under them: ragged patches, no two alike.
   const blot = (color: string, seed: number) => ({ geometry: ragged(seed), material: new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .12, roughness: 1 }) })
   const flakes = [blot('#6e3e22', 1), blot('#83502c', 2), blot('#4e2c1c', 3)]
