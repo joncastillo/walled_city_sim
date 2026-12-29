@@ -48,20 +48,22 @@ export function priceCard(name: string, price: string, width = .11, stick = .08)
 }
 
 // A painted carton card with real thickness and a plain back, gripped in the split top of a bamboo stick.
-type Picture = 'cardgamngau'
+type Picture = 'cardgamngau' | 'cardhagon'
 const pictured = new Map<Picture, T.Material[]>()
 
 // The front, the dark pulp seen at the cut edge and the back. All three follow the outline of the painted picture.
-function cartonLayers(picture: Picture) {
+export function cartonLayers(picture: Picture) {
   let made = pictured.get(picture)
   if (made) return made
   let drawFront!: CanvasRenderingContext2D, drawBack!: CanvasRenderingContext2D
   const front = canvasMap(512, 256, c => { drawFront = c; c.fillStyle = '#eadfbe'; c.fillRect(0, 0, 512, 256) }, true)
   const back = canvasMap(256, 128, c => { drawBack = c; c.fillStyle = '#a98a60'; c.fillRect(0, 0, 256, 128) }, true)
   onceLoaded(picture, image => {
-    const r = random(5209)
+    const solid = picture === 'cardhagon'
+    const r = random(solid ? 7123 : 5209)
     const c = drawFront
-    c.clearRect(0, 0, 512, 256)
+    // The solid card has its own cut outline. Keep paper under any gaps in the artwork.
+    if (!solid) c.clearRect(0, 0, 512, 256)
     c.drawImage(image, 0, 0, 512, 256)
     // Wear stays on the card: nothing is painted outside its outline.
     c.globalCompositeOperation = 'source-atop'
@@ -99,8 +101,10 @@ function cartonLayers(picture: Picture) {
     front.needsUpdate = true
 
     const b = drawBack
-    b.clearRect(0, 0, 256, 128)
-    b.drawImage(image, 0, 0, 256, 128)
+    if (!solid) {
+      b.clearRect(0, 0, 256, 128)
+      b.drawImage(image, 0, 0, 256, 128)
+    }
     b.globalCompositeOperation = 'source-in'
     b.fillStyle = '#a98a60'
     b.fillRect(0, 0, 256, 128)
