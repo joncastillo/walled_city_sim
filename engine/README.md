@@ -126,6 +126,7 @@ Light
 - actor-shadows.ts: projects moving people and rats from the active lamps into both desktop lenses.
 - preload-draws.ts: prepares decoded pictures, actors and the opening walk on the WebGPU loading screen.
 - webgpu-arrivals.ts: on WebGPU, builds the shader of what comes into view meanwhile, and fades it in when it is ready.
+- webgpu-compile.ts: prepares WebGPU draw lists in timed groups and limits simultaneous pipeline work during loading.
 - webgpu-vertices.ts: aligns narrow vertex attributes for WebGPU without changing their values.
 - floor-light.ts, scene-floor-light.ts: a floor's baked light picture, small first and in full when near.
 - lighting/day-sources.ts: wrap window lights and unlit panes in fromSky(), then call daySources(scene) after
