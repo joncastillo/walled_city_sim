@@ -41,3 +41,28 @@ root. Set `KOWLOON_CHROMIUM` to a Chromium executable if the default Playwright
 browser is unavailable. Tests use local fixtures, including a delayed post
 change, a carousel arrow, unrelated comments, a different author, saved
 history and an exported set. They make no requests to Instagram.
+
+## Archive a completed capture
+
+Keep the export and any review notes private. To validate an export without
+contacting the scene database, run the following from the repository root.
+
+    python project/tools/kowloon-finder/archive_capture.py .local/links.json
+
+To include observations, add `--reviews .local/observations.json`. Use a JSON
+array with one entry per photograph you checked yourself. Record the post
+URL in `post`, the slide number in `number`, a verified capture year from
+1987 to 1992 in `year`, your own notes in `observation` and set
+`visually_checked` to true. Leave uncertain frames as leads. Use
+`--date YYYY-MM-DD` if the capture was made on another date.
+
+After preview, add `--save` to save the private research index using the
+[scene database](../../docs/scene-database.md). The workflow dependencies
+and database login must be available. Existing library photos are linked
+by post and slide. No new photograph is imported. The archive record under
+`research/gregforaday/` points to the verified JSON file and includes the
+reviewed observations. Each identical capture resolves to the same key.
+A changed scan is a new snapshot.
+
+Run `python project/tools/kowloon-finder/test_archive_capture.py` to exercise
+the storage and verification path in memory without a login.
