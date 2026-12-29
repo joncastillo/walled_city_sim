@@ -79,7 +79,7 @@ function tools() {
 export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low: boolean, post: number[]) {
   const walks = plannedWalks()
   const at = (a: number, y: number, b: number) => v(origin.x + a, y, origin.z + b)
-  const self = person('barber', { top: '#e6dfcf', bottom: '#37353a', rolled: true }, hairdresser.head)
+  const self = person('barber', { top: '#e6dfcf', bottom: '#37353a', rolled: true, face: 'salon-barber' }, hairdresser.head)
   const { model, bones } = self
   model.name = 'salon-barber'
   model.updateMatrixWorld(true)

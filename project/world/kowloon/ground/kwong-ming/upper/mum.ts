@@ -1,6 +1,6 @@
 import { tag } from '../../../../../../engine/tag'
 import * as T from 'three'
-import { person } from '../../../../../components/characters/people'
+import { ownHeads, person } from '../../../../../components/characters/people'
 import { hand, handTurn, holdOf, palmRound, plant } from '../../../../../components/characters/people/pose'
 import type { Side } from '../../../../../components/characters/people/skeleton'
 import { homeY, tvSeats } from './plan'
@@ -31,7 +31,7 @@ function follower(stiff: number) {
 }
 
 export function readingMum(scene: T.Scene) {
-  const mum = person('mum', { top: '#9aa59f', bottom: '#3f4047', face: 'mei-mum' })
+  const mum = person('mum', { top: '#9aa59f', bottom: '#3f4047', face: 'mei-mum' }, ownHeads.mum)
   const { model, bones } = mum
   const [a,b,c,d] = tvSeats[0]
   model.position.set((a+b)/2, homeY, (c+d)/2)
