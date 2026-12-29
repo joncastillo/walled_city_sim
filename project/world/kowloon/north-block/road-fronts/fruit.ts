@@ -7,6 +7,7 @@ import { heap, type Produce } from '../../../../components/retail/produce'
 import { priceCard } from '../../../../components/retail/price-card'
 import { bananas } from '../../../../components/street/market-stall/extras'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
+import { packedTray, paperBed } from './fruit-trays'
 import { blind, board, floor, iron, lettered, steel, tone, type Kit } from './parts'
 
 // A fruit stall under a striped blind (photo guide U04). Its name, stock and prices are invented. Needs loadProduce().
@@ -14,12 +15,20 @@ import { blind, board, floor, iron, lettered, steel, tone, type Kit } from './pa
 // An open slatted crate: corner posts, two boards a side with daylight between them.
 function crate(k: Kit, x: number, y: number, z: number, w: number, h: number, d: number, seed: number) {
   const r = random(seed * 31 + 4), a = reclaimed(seed), b = reclaimed(seed + 1)
-  for (let i = 0; i < 4; i++) k.box(b, x - w / 2 + (i + .5) * w / 4, y + .006, z, w / 4 - .006, .012, d - .02)
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(b, x + sx * (w / 2 - .019), y + h / 2, z + sz * (d / 2 - .019), .022, h, .022)
+  const step = (w - .018) / 4
+  for (let i = 0; i < 4; i++) k.box(b, x + (i - 1.5) * step, y + .00625, z, step - .005, .0115, d - .02)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    k.box(b, x + sx * (w / 2 - .0205), y + (h + .0125) / 2, z + sz * (d / 2 - .0205), .022, h - .0125, .022)
+  }
   for (const [i, at] of [.22, .78].entries()) for (const s of [-1, 1]) {
-    k.box(i ? a : b, x + (r() - .5) * .006, y + h * at, z + s * (d / 2 - .004), w, h * .38, .009).rotation.z = (r() - .5) * .02
-    k.box(i ? b : a, x + s * (w / 2 - .004), y + h * at, z, .009, h * .38, d - .016)
-    for (const e of [-1, 1]) k.add(new T.CircleGeometry(.0045, 7), iron(), x + e * (w / 2 - .019), y + h * at, z + d / 2 + .0008)
+    const tilt = (r() - .5) * .02
+    k.box(i ? a : b, x, y + h * at, z + s * (d / 2 - .0045), w, h * .38, .009).rotation.z = tilt
+    k.box(i ? b : a, x + s * (w / 2 - .0045), y + h * at, z, .009, h * .38, d - .019)
+    for (const e of [-1, 1]) {
+      const dx = e * (w / 2 - .0205)
+      k.add(new T.CircleGeometry(.0045, 7), iron(), x + dx, y + h * at + dx * tilt, z + s * (d / 2 + .0004))
+        .rotation.y = s < 0 ? Math.PI : 0
+    }
   }
 }
 
@@ -57,7 +66,7 @@ function oranges(k: Kit, x: number, y: number, z: number, w: number, d: number, 
 // The baked fruit heaped as one mesh a material, so a full crate draws once.
 function baked(k: Kit, kind: Produce, x: number, y: number, z: number, w: number, d: number, layers: number, seed: number) {
   const loose = new T.Group(), parts = new Map<T.Material, T.BufferGeometry[]>()
-  heap(loose, kind, [x, y, z], [w, d], layers, random(seed), kind === 'pear' ? .76 : kind === 'lychee' ? 1.3 : 1)
+  heap(loose, kind, [x, y, z], [w, d], layers, random(seed))
   for (const piece of loose.children as T.Mesh[]) {
     piece.updateMatrix()
     const m = piece.material as T.Material
@@ -99,18 +108,17 @@ export function fruit(k: Kit, w: number) {
     for (const s of [-1, 1]) k.box(timber, mid + s * (long / 2 - .03), floor + high * .35, z, .025, .045, .26)
     k.box(timber, mid, floor + high * .5, z - .14, long - .06, .05, .018)
   }
+  news.side = T.DoubleSide
   let at = 0
   for (const [row, [z, y]] of ([[.78, .2], [.4, .56]] as const).entries()) for (let i = 0; i < n; i++, at++) {
     const x = from + i * .55, [kind, name, price] = stock[at % stock.length], base = floor + y
     crate(k, x, base, z, .5, .17, .33, at)
-    // Fruit bedded on crumpled newsprint that stands a little proud of the boards.
-    k.box(news, x, base + .06, z, .47, .09, .3)
-    const flap = k.add(new T.PlaneGeometry(.2, .09), news, x + (at % 2 ? .1 : -.08), base + .15, z + .173)
-    flap.rotation.set(.5, 0, (at % 3 - 1) * .12)
+    paperBed(k.group, news, x, base, z, at)
     if (kind === 'orange') oranges(k, x, base + .105, z, .45, .29, at * 7 + 1)
+    else if (kind === 'pear' || kind === 'lychee') packedTray(k.group, kind, x, base + .105, z, at * 7 + row)
     else baked(k, kind, x, base + .105, z, .43, .27, 3, at * 7 + row)
     const card = priceCard(name, price, .12, .08)
-    card.position.set(x + .1, base + .15, z + .175)
+    card.position.set(x + .1, base + .15, z + .1682)
     card.rotation.z = (at % 3 - 1) * .06
     k.group.add(card)
   }

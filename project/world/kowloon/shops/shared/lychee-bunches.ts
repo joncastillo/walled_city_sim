@@ -86,6 +86,16 @@ function rind() {
     emissive: '#5c1016', emissiveIntensity: .16 })
 }
 
+// A unit fruit for instancing. The caller owns the transform, the cached rind stays unchanged.
+function lycheeGeometry(upper: boolean, pick: number) {
+  const index = pick > .92 ? 5 + (pick > .96 ? 1 : 0) : Math.floor(pick / .92 * 5)
+  return shaped(upper)[index]
+}
+
+export function lycheeModel(upper: boolean, pick: number) {
+  return new T.Mesh(lycheeGeometry(upper, pick), rind())
+}
+
 // Puts a modelled lychee in the place of each scanned one, at the same size and lie, with stalk stubs on the upper fruit.
 export function lycheeSkins(fruit: T.Object3D[]) {
   const r = random(2903), meshes = fruit.filter((piece): piece is T.Mesh => piece instanceof T.Mesh)
@@ -97,7 +107,7 @@ export function lycheeSkins(fruit: T.Object3D[]) {
     const upper = piece.position.y > floor + .012, pick = r()
     piece.geometry.dispose()
     // Most are red; one in a dozen has browned.
-    piece.geometry = shaped(upper)[pick > .92 ? 5 + (pick > .96 ? 1 : 0) : Math.floor(pick / .92 * 5)]
+    piece.geometry = lycheeGeometry(upper, pick)
     piece.material = rind()
     piece.scale.multiply(size)
     if (upper) {
