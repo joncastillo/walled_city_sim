@@ -160,6 +160,9 @@ The default batch reads the existing Uncle Keung routes and the salon's
 station plan. It sends coordinates, facing directions and timings. The
 salon uses a different playback table. Apply its own foot planting and
 narrow-passage arm adjustments to the winning joint data before preview.
+Download each motion and its matching validation result with `cpu-result`.
+From `project/`, run `python tools/motion/salon-walks.py --cpu ../.local/motion-results world/kowloon/shops/barber/salon-places.json ../.local/salon-preview.json`.
+Use a separate folder for each version of the route plan.
 
 The service records the owner's current refinement count when each route
 is published. A lower unrounded fault score is a gain. The baseline does
