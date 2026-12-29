@@ -185,11 +185,20 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
         vec3 cavity = texture2D(poreMap, vNormalMapUv*8. + vec2(.31,.47)).rgb;
         vec2 large = cavity.rg * 2. - 1.;
         float zone = poreDepth * (cheek + nose + .52 * forehead);
-        // A fitted texture has a lash line on the moving rim. Fade the rest of the lid.
+        // The lash line is painted onto the rim of the open eye. Blend only
+        // the strip of skin above it, which stretches as the eyelid drops.
         float lid = 1. - smoothstep(.55,1.,length((p-vec2(83.,194.))/vec2(45.,25.)));
         vec2 skinSample = vec2(vMapUv.x, (140. + 173. + .14*(p.y-194.))/1200.);
         vec3 lidTone = texture2D(map, skinSample, 2.).rgb * diffuse;
-        diffuseColor.rgb = mix(diffuseColor.rgb,lidTone,${fitted ? '.26' : '.88'} * lidClosure * lid);
+        ${fitted ? `
+        float fold = 1. - smoothstep(.69, 1., length((p - vec2(82.,181.)) / vec2(44.,17.)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, lidTone, .84 * lidClosure * fold);
+        // Keep the thin shadow where the upper and lower rims meet.
+        float corner = abs(p.x - 81.) / 32.;
+        float edge = abs(p.y - 200.) + 6.4 * corner * corner;
+        float lash = 1. - smoothstep(11.4, 18.3, edge);
+        diffuseColor.rgb *= 1. - lidClosure * lash * .561 * (1. - smoothstep(.64, 1., corner));
+        ` : 'diffuseColor.rgb = mix(diffuseColor.rgb, lidTone, .88 * lidClosure * lid);'}
         diffuseColor.rgb *= 1. - .58 * texture2D(roughnessMap,vRoughnessMapUv).r * (1.-lidClosure*lid);
         slope += (grain * 1.3 + large * 1.2) * zone;
         diffuseColor.rgb *= 1. - zone * (.28 * length(large) + .76 * cavity.b);

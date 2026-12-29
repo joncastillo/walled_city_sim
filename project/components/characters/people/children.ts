@@ -8,7 +8,6 @@ import { jersey } from './jersey'
 // The three boys share one rig. The girls use Mei's.
 type Child = {
   cut?: Cut
-  swept?: boolean
   height: number
   headWidth: number
   waist: number
@@ -32,23 +31,23 @@ const profiles: Record<string, Child> = {
     tone: [1.156, 1.17, 1.378],
   },
   'family-home-reader': {
-    portrait: { grain: .161, closure: 1.265, iris: [1.073, 1.082, .933] }, height: 1.15, headWidth: 1.03, waist: .12,
+    portrait: { grain: .161, closure: 1.207, iris: [1.028, 1.026, .93344] }, height: 1.15, headWidth: 1.03, waist: .12,
     cut: 'part',
     tone: [1.105, 1.14, 1.13], mole: [.599, .368],
   },
   'clinic-child-patient': {
-    portrait: { grain: .15, closure: 1.25, iris: [1.073, 1.128, .933] }, height: 1.15, headWidth: 1.045, waist: -.055,
+    portrait: { grain: .15, closure: 1.19, iris: [1.033, 1.052, .9335] }, height: 1.15, headWidth: 1.045, waist: -.055,
     cut: 'fringe',
     tone: [1.14, 1.165, 1.2], freckles: true,
   },
   'street-front-b5': {
-    portrait: { grain: .18, closure: 1.19, iris: [1.048, 1.11, .933] }, height: 1.15, headWidth: 1.012, waist: 0,
+    portrait: { grain: .18, closure: 1.161, iris: [1.02, 1.044, .9336] }, height: 1.15, headWidth: 1.012, waist: 0,
     cut: 'crop',
     tone: [.97, .96, .925],
   },
   'wrapping-girl': {
-    portrait: { grain: .165, closure: 1.086, iris: [1.052, 1.022, .933] }, height: 1.31, headWidth: 1, waist: 0,
-    swept: true,
+    portrait: { grain: .165, closure: .906, iris: [1.017, .98, .93369] }, height: 1.31, headWidth: 1, waist: 0,
+    cut: 'sweep',
     tone: [1.2, 1.193, 1.27],
   },
   'tobacco-child': {
@@ -67,31 +66,21 @@ const smooth = T.MathUtils.smoothstep
 // Shape the shirt and waistband together in the rest pose. Keeping the
 // skeleton at its original size preserves reach, foot placement and grip.
 export function childBuild(head: T.Mesh, profile: Child) {
-  if (head instanceof T.SkinnedMesh && head.name === 'boyHead') {
+  if (head instanceof T.SkinnedMesh && profile.cut) {
     const skull = head.skeleton.bones.find((bone: T.Bone) => bone.name === 'head')
     if (skull) {
       skull.scale.x *= profile.headWidth
-      if (profile.cut) shortHair(head, skull, profile.cut)
+      shortHair(head, skull, profile.cut)
     }
-    smileTargets(head)
+    if (head.name === 'boyHead') smileTargets(head)
   }
   const tone = new T.Color(...profile.tone)
   for (const mesh of head.parent!.children) {
-    if (mesh instanceof T.Mesh && profile.swept && mesh.name === 'meiFringe') {
-      mesh.geometry = mesh.geometry.clone()
-      const p = mesh.geometry.attributes.position
-      for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i), y = p.getY(i)
-        const tip = 1 - smooth(y, 1.229, 1.275)
-        p.setX(i, x + .009 * tip)
-        p.setY(i, y + .016 * tip * smooth(x, -.038, .037))
-      }
-    }
     if (!(mesh instanceof T.SkinnedMesh)) continue
     if (mesh === head) {
       mesh.material.color.multiply(tone)
       mesh.material.normalScale.setScalar(profile.portrait ? .14 : .4)
-      if (profile.portrait) mesh.material.specularIntensity = profile === profiles.mei ? .48 : .28
+      if (profile.portrait) mesh.material.specularIntensity = profile === profiles.mei ? .48 : .36
     }
     if (mesh.name === 'boyTop' && mesh.material.map) {
       mesh.material.map = jersey(mesh.material.map)

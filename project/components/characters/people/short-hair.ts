@@ -2,7 +2,7 @@ import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { hairMaterial, locks } from './hair-locks'
 
-export type Cut = 'part' | 'fringe' | 'crop'
+export type Cut = 'part' | 'fringe' | 'crop' | 'sweep'
 const { smoothstep, lerp } = T.MathUtils
 const tau = Math.PI * 2
 
@@ -37,13 +37,49 @@ function guides(cut: Cut) {
   }
 }
 
+// A shorter fringe in front of the sweet wrapper's tied hair. Tuck the
+// sides into the scalp above the ears, leaving her back and tie in place.
+function fringe(angle: number, t: number, lift = 0, tip = 0) {
+  const end = 1248 + 9 * Math.sin(angle * 2.65) - 22 * smoothstep(Math.abs(angle), .65, 1.39)
+  const drop = t * Math.acos((end - 1220) / 95)
+  const angleAt = angle * (1 + .27 * (1 - t) ** 2) + .34 * Math.sin(Math.PI * t) * (1 - smoothstep(Math.abs(angle), .51, 1.53))
+  const side = smoothstep(Math.abs(angle) + .025 * Math.cos(angle * 46), 1.03, 1.68)
+  const swell = Math.sin(drop) * (1 - .18 * side ** 2)
+  const x = 3 * (1 - t) ** 2 + (73 + lift) * swell * Math.sin(angleAt)
+  const y = 1220 + (85 + 10 * smoothstep(t, .09, .39) + lift - 6 * side ** 2) * Math.cos(drop) - tip * smoothstep(t, .76, 1)
+  const z = 34 - (85 + lift) * swell * Math.cos(angleAt)
+  return new T.Vector3(x, y, z)
+}
+
+function temples(batch: ReturnType<typeof locks>, rand: () => number) {
+  // Comb the outside locks over the junction with the knot.
+  for (const side of [-1, 1]) for (let i = 0; i < 54; i++) {
+    const t = rand(), edge = (rand() - .35) * 2.5
+    const path = [[11,1308,27], [37,1300,20 + t * 30], [55 + 2 * t,1280,14 + t * 32],
+      [65 + t * 3,1251,23 + t * 37], [68 - t * 4,1236,43 + t * 33], [60 - t * 7,1232,83 + t * 15],
+      [43 - t * 8,1232,106 + t * 5], [14,1240,114]].map(([x,y,z]) => new T.Vector3(side * (x + edge), y + edge, z))
+    const radius = i < 24 ? .57 + rand() * .78 : .1
+    batch.lock(path, v => radius * Math.sin(v * Math.PI) ** .61, 18, 4, .63 + .57 * rand())
+  }
+  for (const side of [-1, 1]) for (let i = 0; i < 39; i++) {
+    const lift = rand() * 4.2, off = 9 * rand() - 4.5, end = 1134 + 62 * rand()
+    const path = [[28,1275,-16], [50,1242,-10], [59,1216,0], [61.5,1191,7],
+      [62,(end + 1191) / 2,10], [56 + lift,end,15 + off * 1.6]].map(([x,y,z]) => new T.Vector3(side * (x + lift), y, z + off))
+    const radius = i < 12 ? .55 + rand() * .56 : .064 + rand() * .12
+    batch.lock(path, t => radius * (1 - t ** 1.35), 16, 4, .95 + rand() * .45)
+  }
+}
+
 export function shortHair(head: T.SkinnedMesh, bone: T.Bone, cut: Cut) {
-  head.parent!.getObjectByName('boyStrands')?.removeFromParent()
-  const rand = random(cut === 'part' ? 4321 : cut === 'fringe' ? 4424 : 4527)
-  const batch = locks(), point = guides(cut)
+  const swept = cut === 'sweep'
+  for (const name of swept ? ['meiFringe', 'meiLocks'] : ['boyStrands'])
+    head.parent!.getObjectByName(name)?.removeFromParent()
+  const rand = random({ part: 4321, fringe: 4424, crop: 4527, sweep: 4630 }[cut])
+  const batch = locks(), point = swept ? fringe : guides(cut)
+  const arc = (u: number) => swept ? (2 * u - 1) * 1.71 : tau * u
   const rows = 22, columns = 160
   for (let j = 0; j <= rows; j++) for (let k = 0; k <= columns; k++) {
-    const angle = tau * k / columns, t = j / rows
+    const angle = arc(k / columns), t = j / rows
     const ridge = .60 * Math.sin(angle * 18 + t) + .32 * Math.sin(angle * 31 - 2 * t)
     const dip = 6.2 * smoothstep(t, .855, 1)
     const p = point(angle, t, ridge * t - dip, .64 * Math.cos(angle * 43))
@@ -55,11 +91,11 @@ export function shortHair(head: T.SkinnedMesh, bone: T.Bone, cut: Cut) {
   const short = cut === 'crop'
   for (let i = 0; i < 414; i++) {
     const fine = i >= 143
-    const angle = fine ? (rand() * 2 - 1) * 1.64 : tau * (i + .53 * rand()) / 143
+    const angle = fine ? (rand() * 2 - 1) * 1.64 : arc((i + .53 * rand()) / 143)
     const front = smoothstep(Math.cos(angle), .24, .96)
     const at = .12 + rand() * .38
     const width = fine ? .0017 + rand() ** 2 * .005 : .034 + rand() * .037
-    const tip = (short ? 3.7 : 5.8) * rand() ** 1.5 * (.43 + front) + (fine ? rand() * 5.7 + 2.1 : .97)
+    const tip = (short || swept ? 3.7 : 5.8) * rand() ** 1.5 * (.43 + front) + (fine ? rand() * 5.7 + 2.1 : .97)
     const bend = (rand() - .5) * .12 + (cut === 'part' ? -.16 : .021)
     const lift = rand() * (fine ? 4.5 : 2.31) + .55
     const shade = (fine ? 1.03 : .79) + rand() * .39
@@ -80,7 +116,7 @@ export function shortHair(head: T.SkinnedMesh, bone: T.Bone, cut: Cut) {
   }
   // Small irregular groups break the clean curve at the crown and temples.
   for (let i = 0; i < 110; i++) {
-    const a = rand() * tau, start = .06 + rand() * .68
+    const a = arc(rand()), start = .06 + rand() * .68
     const lean = rand() * .23 - .13, rise = (short ? 6 : 2) + rand() * 4
     const end = Math.min(1.02, start + .24 + .27 * rand())
     const r = rand() * .087 + .061
@@ -90,8 +126,9 @@ export function shortHair(head: T.SkinnedMesh, bone: T.Bone, cut: Cut) {
     })
     batch.lock(path, t => r * (1 - t ** 1.86), 9, 3, 1 + rand() * .53)
   }
+  if (swept) temples(batch, rand)
   const hair = new T.Mesh(batch.finish(), hairMaterial(true))
-  hair.name = 'boyHair'
+  hair.name = swept ? 'meiFringe' : 'boyHair'
   hair.position.setFromMatrixPosition(head.skeleton.boneInverses[head.skeleton.bones.indexOf(bone)])
   bone.add(hair)
 }
