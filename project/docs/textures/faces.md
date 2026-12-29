@@ -124,9 +124,13 @@ in the [cast notes](../../components/characters/people/README.md).
 The [lead rig](../../components/characters/mei/README.md) builds the
 swept hair, loose strands and moving ponytail in the game.
 
-The sweet wrapper uses a separate fictional H3 portrait. Her original
-was generated from text, then a neutral view was fitted to the cast.
-Keep her short side part, full cheeks and small group of freckles.
+The girl at the candy bench has her own H3 set. The owner chose number
+8 (seed 873501), including the hair. It was generated from text. Fit
+the neutral view and keep the deep side part, loose temple strands,
+low tie and full cheeks. Her number 3 (fitBhigh5day) is reserved for a
+different girl. Its fitted head and hair are at f58e2293b. Do not use
+that spare for Mei or the girl at the bench.
+
 Her texture loads at 3072 px on High. The reader, clinic child and
 street boy still use separate 2048 px Krea portraits. All four load on
 first close view and use 1024 px on Mid and Low. Their rigs are

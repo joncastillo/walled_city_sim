@@ -12,6 +12,7 @@ type Child = {
   headWidth: number
   waist: number
   tone: [number, number, number]
+  fill?: number
   mole?: [number, number]
   freckles?: boolean
 } & ({ portrait: PortraitFit, firstBlink: number } | {
@@ -72,12 +73,11 @@ const profiles: Record<string, Child> = {
   'wrapping-girl': {
     firstBlink: 2.97,
     portrait: {
-      grain: .18, warmth: 1.04, closure: .948, tuck: .00038, iris: [.883, .814, .93203],
-      lid: { lower: [22.55, 1199.88, 1.17, 3.02], upper: [8.33, .97, 4.55, 1.68] },
+      grain: .18, warmth: 1.04, closure: .948, tuck: .00038, iris: [.89, .824, .93208, .0001],
+      lid: { lower: [23.25, 1200.22, .51, 3.07], upper: [8.43, .31, 4.6, 1.46] },
     },
     height: 1.31, headWidth: 1, waist: 0,
-    cut: 'sweep',
-    tone: [.92, .996, 1.026],
+    tone: [1.128, 1.101, 1.138], fill: .118,
   },
   'tobacco-child': {
     lidLift: .04, eye: 1.206, restWeight: .68, height: 1.31, headWidth: 1, waist: .065,
@@ -109,6 +109,11 @@ export function childBuild(head: T.Mesh, profile: Child) {
     if (mesh === head) {
       if (profile.portrait?.krea) mesh.material.emissive.multiplyScalar(.42)
       mesh.material.color.multiply(tone)
+      // The seated child shares the player's rig but stays under the shop's overhead light.
+      if (profile.fill) {
+        mesh.material.emissiveMap = mesh.material.map
+        mesh.material.emissive.copy(mesh.material.color).multiplyScalar(profile.fill)
+      }
       mesh.material.normalScale.setScalar(profile.portrait ? .14 : .4)
       if (profile.portrait) mesh.material.specularIntensity = .48
     }

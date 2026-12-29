@@ -11,7 +11,7 @@ export type PortraitFit = {
   }
   grain: number
   closure: number
-  iris: [width: number, height: number, centreY: number]
+  iris: [width: number, height: number, centreY: number, inset?: number]
 }
 
 // The back of the neck is a separate UV island on the 5,371 point
@@ -27,12 +27,12 @@ export const nape = [
 export function fitSurface(mesh: T.Mesh, geometry: T.BufferGeometry, fit: PortraitFit) {
   const { position, normal, uv } = geometry.attributes
   if (mesh.name.endsWith('Eyes')) {
-    const [width, height, centreY] = fit.iris
+    const [width, height, centreY, inset = .0018] = fit.iris
     // Both UV islands read in the same direction across the face.
     for (let i = 0; i < uv.count; i++) {
       // Keep the iris round when the opening changes height.
       const side = Math.sign(position.getX(i))
-      uv.setX(i, .263 + (uv.getX(i) - .263) * width - side * .0018)
+      uv.setX(i, .263 + (uv.getX(i) - .263) * width - side * inset)
       uv.setY(i, centreY + (uv.getY(i) - .933) * height)
     }
     return
