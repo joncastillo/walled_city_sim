@@ -47,20 +47,28 @@ function ring(halfW: number, halfD: number, r: number) {
     for (let k = 0; k < 8; k++) points.push(at(k))
     const [nx, ny] = corners[(i + 1) % 4], here = at(7), turn = (i + 1) * Math.PI / 2
     const there = [nx + r * Math.cos(turn), ny + r * Math.sin(turn)]
-    const along = i % 2 ? 36 : 8
+    const along = i % 2 ? 36 : 26
     if (!(i % 2)) broad.push(Array.from({ length: along + 1 }, (_, k) => points.length - 1 + k))
-    for (let k = 1; k < along; k++) points.push([here[0] + (there[0] - here[0]) * k / along, here[1] + (there[1] - here[1]) * k / along])
+    for (let k = 1; k < along; k++) {
+      // Keep the parting bead narrow, with samples at both roots.
+      const across = k - along / 2
+      const t = !(i % 2) && Math.abs(across) === 1 ? .5 + across * .013 : k / along
+      points.push([T.MathUtils.lerp(here[0], there[0], t), T.MathUtils.lerp(here[1], there[1], t)])
+    }
   })
   return { points, broad }
 }
 
 // Two flutes on each end and the mould's parting line.
-function moulded([x, y]: Point, h: number, flat: boolean): Point {
+function moulded([x, y]: Point, h: number): Point {
   if (Math.abs(x) > .12 && h > .04 && h < .265) {
-    const flute = Math.max(0, 1 - ((Math.abs(y) - .032) / .012) ** 2)
+    const flute = 1 - smooth(0, .012, Math.abs(Math.abs(y) - .032))
     x -= Math.sign(x) * .004 * flute * smooth(.06, .08, h) * (1 - smooth(.22, .24, h))
   }
-  if (!flat && Math.abs(y) < .0022) x += Math.sign(x) * .0016
+  if (Math.abs(y) < .00001) {
+    const bead = smooth(.004, .014, h) * (1 - smooth(.291, .305, h))
+    x += Math.sign(x) * .00065 * bead
+  }
   return [x, y]
 }
 
@@ -125,8 +133,7 @@ function build() {
   for (const h of HEIGHTS) {
     const [halfW, halfD, r] = section(h), { points } = ring(halfW, halfD, r)
     for (let i = 0; i <= count; i++) {
-      const flat = base.broad.some(run => run.includes(i % count))
-      const [x, y] = moulded(points[i % count], h, flat)
+      const [x, y] = moulded(points[i % count], h)
       position.push(x, h, -y)
       uv.push(u[i], v(h))
     }
@@ -229,12 +236,27 @@ function build() {
 let tank: T.BufferGeometry | undefined
 export const tankGeometry = () => tank ??= build()
 
-// The neck, open into the can, so a filling can shows a mouth. The lip stops just under the cap's seat.
+// The Blender cap and grip use tank coordinates. The mouth sits below the end of the falling stream.
+export const mouth = { x: .082, height: .3346, radius: .022, sides: 96 }
+
 export function neckGeometry() {
-  const profile = [[.034, .322], [.033, .336], [.027, .340], [.027, .352], [.030, .353], [.030, .3562],
-    [.0292, .3566], [.0232, .3566], [.022, .3555], [.022, .322]]
-  const lathe = new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 48)
+  const profile = [[.032, .334], [.031, .336], [.027, .340], [.027, .352], [.030, .353], [.030, .3562],
+    [.0292, .3566], [.0232, .3566], [mouth.radius, .3555], [mouth.radius, mouth.height]]
+  const lathe = new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), mouth.sides)
+  lathe.translate(mouth.x, 0, 0)
   const at = lathe.attributes.position, uv = lathe.attributes.uv
-  for (let i = 0; i < at.count; i++) uv.setY(i, 1 - at.getY(i) / .4)
+
+  // Fit the skirt to the sloping shoulder once at load time. A level ring would float on the outer side.
+  const body = new T.Mesh(tankGeometry(), new T.MeshBasicMaterial())
+  const down = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0))
+  for (let i = 0; i < at.count; i++) {
+    if (i % profile.length === 0) {
+      down.ray.origin.set(at.getX(i), .4, at.getZ(i))
+      const [hit] = down.intersectObject(body, false)
+      at.setY(i, hit.point.y + .00035)
+    }
+    uv.setY(i, 1 - at.getY(i) / .4)
+  }
+  body.material.dispose()
   return mergeVertices(toCreasedNormals(lathe, Math.PI * 35 / 180))
 }
