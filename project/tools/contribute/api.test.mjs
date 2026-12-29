@@ -537,7 +537,9 @@ test('helpers are offered the unfinished objects of the work board that name the
   const { call, join, env } = site(), token = await join('Object_Helper')
   env.BACKUP_KEY = 'tx2-key'
   const note = 'Scene tag lane-kettle. At 1, 1, 2. Drawn by ground/kwong-ming/frontages.ts frontages.'
-  const item = (key, more = {}) => ({ key, title: 'Thing ' + key, group: 'Shops and alley', status: 'Processing', note, shots: [{ id: 'ab'.repeat(32), at: '2026-12-22T08:00:00Z', score: 61.5, pick: 'best', issues: 'flat lid' }], ...more })
+  const item = (key, more = {}) => ({ key, title: 'Thing ' + key, group: 'Shops and alley', status: 'Processing', note, shots: [
+    { id: 'cd'.repeat(32), at: '2026-12-22T07:00:00Z', score: 98, pick: 'rejected' },
+    { id: 'ab'.repeat(32), at: '2026-12-22T08:00:00Z', score: 61.5, pick: 'best', issues: 'flat lid' }], ...more })
   // Left out: a finished object, one being worked on, one with a new picture, one a rented machine holds.
   // Building 2 is Astra's and the stretch beyond the chalk line is Claude Fable's: each is offered to that model alone.
   // One with no code named is offered too, after the ones that name theirs.
@@ -584,7 +586,8 @@ test('helpers are offered the unfinished objects of the work board that name the
   const wallNext = (await call('POST', 'claim', { token: await join('Wall_Helper'), body: { tools: ['claude'] } })).data
   assert.equal(wallNext.title, "Improve Mei's building / 4/F Landing: south wall")
   assert.match(wallNext.brief, /REFERENCES ON RECORD\nNone is on record for this object/)
-  assert.match(got.brief, /Drawn by ground\/kwong-ming\/frontages\.ts frontages\.\n\nHOW IT SCORES NOW\nThe project's checker gave its kept picture 61\.5 of 100\. It found: flat lid/)
+  assert.match(got.brief, /Drawn by ground\/kwong-ming\/frontages\.ts frontages\.\n\nOBSERVATIONS\nflat lid/)
+  assert.doesNotMatch(got.brief, /61\.5/)
   assert.equal(got.previous, '/api/contribute/shot/' + 'ab'.repeat(32))
   // The project's agents can ask which objects helpers hold. The same board again offers nothing twice.
   assert.deepEqual((await call('GET', 'work/taken', { token: 'tx2-key' })).data, { keys: ['kettle'], tasks: ['lane/wall/meis-building/4f-landing/south'] })

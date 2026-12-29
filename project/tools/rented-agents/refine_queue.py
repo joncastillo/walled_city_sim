@@ -163,9 +163,8 @@ def batches(record, busy):
         lines = [intro.replace('__ZONE__', zone).replace('__TRIES__', str(TRIES_WITHOUT_GAIN)).replace('__ASSIGNMENT__', assignment)]
         for key in keys:
             item, last = record[key], record[key]['tries'][-1]
-            checks = [t['checked'] for t in item['tries'] if t['checked'] is not None]
-            lines.append('- %s (%s): try %d. Last own score %s; check scores so far %s. Weakest named: %s. Last change: %s' % (
-                key, item['title'], len(item['tries']) + 1, last['own'] if last['own'] is not None else 'none', checks or 'none yet', last['weakest'], last['changed'][:200]))
+            change = re.sub(r'\s*\|\s*checked.*$', '', last['changed'])[:200]
+            lines.append('- %s (%s). Weakest named: %s. Last change: %s' % (key, item['title'], last['weakest'], change))
         made.append({'model': model, 'keys': keys, 'lines': lines, 'titles': {key: record[key]['title'] for key in keys}, 'refine': name})
     rank = lambda batch: next((n for n, starts in enumerate(ORDER) if batch['keys'][0].startswith(starts)), len(ORDER)) + (10 if batch['model'] == 'fable' else 0)
     return sorted(made, key=rank)

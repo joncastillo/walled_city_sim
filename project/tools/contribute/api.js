@@ -545,7 +545,17 @@ async function claim(request, env, who, now) {
 // A running copy of the older helper can send a screenshot too. It gets
 // updated capture instructions on its next task, without interrupting this one.
 function assignment(task, interactive) {
+  // Previously queued briefs showed the old number before the helper made its own check.
+  if (task.source) task.brief = task.brief.replace(
+    /HOW IT SCORES NOW\n(?:The project's checker gave its kept picture [\d.]+ of 100\.|It has no score yet\.)/,
+    'OBSERVATIONS\n'
+  )
   const visual = ['rendering', 'characters', 'motion', 'map'].includes(task.kind) && !task.note && !task.reviews
+  if (task.kind === 'characters' || task.kind === 'motion') {
+    task.brief += '\nRead the approved character profile before work. Keep disability none for this edition. ' +
+      'Use the role, individual habits and goal to choose an available prop. Test grip, use, interruption and release. ' +
+      'Keep unspecified traits unknown. Never infer gender or sexuality from appearance or use them as a movement preset.'
+  }
   const brief = visual ? task.brief + '\nCapture the actual work for the contributor. Save a JPEG at .local/contribution-result.jpg before finishing, even for a revision you decide not to keep. For motion, show the changed pose or a short sequence of frames. A reference photo or an old render cannot substitute for this result.' : task.brief
   const capture = visual ? '\nThis copy omits large assets. For missing imports run python project/tools/contribute/render_assets.py with the exact model or texture paths. Use --cast for loadPeople or --face ID for the cast with a specific face. Start the capture server afterwards.' : ''
   return json({ ...task, ...taskProfile(task), brief: brief + capture + (task.source ? "\n" + reviewGuide : ""), interactive })
@@ -1132,7 +1142,7 @@ const OBJECT = `Improve one part of the game: {TITLE}.
 WHERE IT IS
 {NOTE}
 
-HOW IT SCORES NOW
+OBSERVATIONS
 {SCORE}
 
 REFERENCES ON RECORD
@@ -1218,8 +1228,10 @@ async function offer(env, board, now) {
   const needs = JSON.stringify(requirements('rendering'))
   // Rebuild a changed assignment's instructions too, so new helpers see the current model and file rules.
   function instructions(source, item, tag) {
-    const scored = (item.shots || []).filter(shot => shot.score !== null && shot.score !== undefined), best = scored.find(shot => shot.pick) || scored.at(-1)
-    const score = (best ? "The project's checker gave its kept picture " + best.score + ' of 100.' + (best.issues ? ' It found: ' + best.issues : '') : 'It has no score yet.') + (ownerSaid.has(source) ? ' ' + ownerSaid.get(source) : '')
+    const scored = (item.shots || []).filter(shot => Number.isFinite(shot.score) && shot.pick !== 'rejected')
+    const best = scored.find(shot => shot.pick === 'accepted') || scored.find(shot => shot.pick === 'best') ||
+      scored.sort((a, b) => b.score - a.score)[0]
+    const score = [best?.issues, ownerSaid.get(source)].filter(Boolean).join(' ') || 'Check the reference and the placed object.'
     const brief = OBJECT.replace('{TITLE}', () => item.title).replace('{MODEL}', tag.model ? 'This task is for ' + MODEL_NAMES[tag.model] + ' only.' : 'Any helper can refine this object.').replace('{ZONE}', tag.zone).replace('{NOTE}', () => item.note).replace('{SCORE}', () => score).replace('{REFS}', () => refsOf(item))
     return { brief: clean(brief, 6000), previous: best ? '/api/contribute/shot/' + best.id : null }
   }

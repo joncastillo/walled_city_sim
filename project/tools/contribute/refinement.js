@@ -27,7 +27,9 @@ export function progress(rows, floor) {
 export const reviewGuide = `Review the current version before editing. Record every score from 0 to 100. There is no pass mark.
 Compare the same view at walking distance, at 30 cm in side light and while moving.
 Check shape, joins, contact, texture scale, relief, roughness, reflections and wear against the reference.
-Describe the lighting separately, including shadows, bounce and occlusion. Check whether the room looks inhabited.
+Where visible, record lighting and whole-scene realism separately from the object score, each out of 100.
+Name the shadow, reflection or contact that gives it away. Say unscored for any missing view.
+A new best must hold up in motion. Check whether a resident could actually use the object.
 Report the largest visible defect and the evidence used. Discard a tie or loss with outcome no-update.
 End every attempt, including discarded versions, with two lines. Substitute numbers for NN.
 checked NN
