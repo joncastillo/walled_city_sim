@@ -4,63 +4,38 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { basket, basketLid } from '../../../../components/props/steamer/baskets'
 import { priceCard } from '../../../../components/retail/price-card'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
-import { weather } from '../road-grime'
+import { bakeryDrum } from './bakery-drum'
 import { blind, board, floor, iron, lettered, steam, steel, tone, wood, type Kit } from './parts'
 
 // A cake shop's front (photo guide U22: oil drum stoves with bamboo steamers out on the pavement). The name, the case
 // and what is in it are invented.
 
-function drumPaint(seed: number) {
-  return new T.MeshStandardMaterial({ roughness: .62, metalness: .35, map: canvasMap(512, 256, c => {
-    const r = random(seed)
-    c.fillStyle = seed % 2 ? '#41453f' : '#4a433b'; c.fillRect(0, 0, 512, 256)
-    // Scale and soot climbing from the fire mouth, rust at both chimes.
-    for (let i = 0; i < 90; i++) {
-      const x = r() * 512, y = r() < .5 ? r() * 40 : 190 + r() * 66, s = 8 + r() * 34, g = c.createRadialGradient(x, y, 0, x, y, s)
-      g.addColorStop(0, i % 3 ? 'rgba(128,66,28,.6)' : 'rgba(150,120,90,.3)'); g.addColorStop(1, 'rgba(128,66,28,0)')
-      c.fillStyle = g; c.fillRect(x - s, y - s, s * 2, s * 2)
-    }
-    const soot = c.createRadialGradient(256, 235, 10, 256, 215, 120)
-    soot.addColorStop(0, 'rgba(8,7,6,.92)'); soot.addColorStop(1, 'rgba(8,7,6,0)')
-    c.fillStyle = soot; c.fillRect(0, 0, 512, 256)
-    weather(c, 512, 256, seed, .7)
-  }) })
-}
-
 // An oil drum cut down to a stove, a wide aluminium boiler on top and baskets stacked over the steam.
 function stove(k: Kit, x: number, z: number, baskets: number, seed: number) {
-  const skin = drumPaint(seed), y = floor, tin = tone('#a9aba4', .38)
-  // The open lathe seam faces the wall; the soot in the middle of the skin faces the street.
-  const body = k.tube(skin, x, y + .34, z, .29, .29, .68, true)
-  body.rotation.y = Math.PI
-  for (const [h, t] of [[.012, .014], [.23, .011], [.46, .011], [.668, .016]]) k.add(new T.TorusGeometry(.292, t, 6, 36).rotateX(Math.PI / 2), skin, x, y + h, z)
-  // Fire mouth: a hole with a ragged cut lip, embers inside and ash spilled below.
-  const mouth = k.add(new T.CylinderGeometry(.2925, .2925, .17, 14, 1, true, -.36, .72), tone('#0c0907', 1), x, y + .14, z)
-  mouth.renderOrder = 1
-  const glow = new T.MeshBasicMaterial({ color: '#ff7a24' }), ash = tone('#8d8880', 1, 3), coal = tone('#1d1a17', .9)
+  bakeryDrum(k, x, z, seed)
   const r = random(seed * 9)
-  for (let i = 0; i < 16; i++) k.add(new T.IcosahedronGeometry(.008 + r() * .014, 0), i % 3 ? glow : coal, x + (r() - .5) * .15, y + .072 + r() * .022, z + .287)
-  k.box(iron(), x, y + .232, z + .29, .23, .014, .014)
-  for (const s of [-1, 1]) k.box(iron(), x + s * .11, y + .14, z + .29, .012, .19, .012)
-  for (let i = 0; i < 26; i++) k.add(new T.IcosahedronGeometry(.006 + r() * .016, 0).scale(1, .4, 1), i % 4 ? ash : coal, x + (r() - .5) * .28, y + .006, z + .31 + r() * r() * .12)
-  // Boiler with a rolled rim.
-  k.tube(tin, x, y + .72, z, .325, .29, .08, true)
-  k.add(new T.TorusGeometry(.323, .012, 6, 36).rotateX(Math.PI / 2), tin, x, y + .762, z)
-  let top = y + .765
+  // Roll the boiler edge back into its seat in one profile.
+  const boiler = lathe([
+    [0, .681], [.286, .681], [.296, .687], [.323, .744], [.323, .75],
+    [.332, .755], [.333, .763], [.327, .769], [.316, .769], [.312, .765], [0, .765],
+  ], 48)
+  k.add(boiler, tone('#999b96', .38, 3), x, floor, z)
+  // The shared hoops stop 4.6 mm above and 3.8 mm below the nominal ends.
+  let top = floor + .761
   for (let i = 0; i < baskets; i++) {
     const b = basket(.3, .105, seed + i * 1.7)
-    b.position.set(x + (r() - .5) * .014, top, z + (r() - .5) * .014)
-    k.add(new T.CylinderGeometry(.296, .296, .004, 36), tone('#2a1c0c', 1), x, top + .006, z)
+    b.position.set(x + (r() - .5) * .002, top, z + (r() - .5) * .002)
+    k.add(new T.CylinderGeometry(.289, .289, .097, 36), tone('#2a1c0c', 1), x, top + .053, z)
     k.group.add(b)
-    top += .106
+    top += .0975
   }
   const lid = basketLid(.308)
-  lid.position.set(x, top - .004, z)
+  lid.position.set(x, top + .006, z)
   lid.rotation.y = seed
   k.group.add(lid)
-  steam(k, x + .1, top - .02, z + .2, .2, seed)
-  steam(k, x - .2, y + .78 + (seed % 2) * .2, z + .24, .14, seed * 2)
-  const shade = contactShadow(.9, .8, floor + .003)
+  steam(k, x + .12, top + .005, z + .301, .2, seed)
+  steam(k, x - .2, floor + .766 + (seed % 2) * .195, z + .26, .14, seed * 2)
+  const shade = contactShadow(.69, .72, floor + .0006)
   shade.position.x = x; shade.position.z = z
   k.group.add(shade)
 }
@@ -168,7 +143,7 @@ export function bakery(k: Kit, w: number) {
   stove(k, -w / 2 + 1.12, .46, 2, 2)
   // A spare lid leans against the far drum, out of the way of the fire.
   const lid = basketLid(.27)
-  lid.position.set(-w / 2 + .14, floor + .263, .87)
+  lid.position.set(-w / 2 + .14, floor + .27, .87)
   lid.rotation.set(1.3, -.55, 0, 'YXZ')
   k.group.add(lid)
   cabinet(k, w / 2 - 1.14, .5)
