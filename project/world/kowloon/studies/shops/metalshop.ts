@@ -9,7 +9,7 @@ import { ceilingFan } from '../../../../components/household/ceiling-fan'
 import { fuseBox } from '../../../../components/electrical/fuse-box'
 import { shirtShape } from '../../../../components/household/crowded-wall'
 import { weave } from '../../../../components/household/cloth'
-import { offcutTub, hungTool, sHook, bail } from './metalshop-parts'
+import { offcutTub, nestedPails, hungTool, sHook, bail } from './metalshop-parts'
 
 // Half the thickness of the hauling rope.
 const ROPE = .012
@@ -115,12 +115,17 @@ export function metalShop(): Shop {
 
   // Tubs of offcuts, nested pails, rolled stock and a folding horse along the floor.
   for (const [i, [x, z]] of ([[-1.55, -1.5], [-1.1, -1.95], [1.62, -.95]] as const).entries()) offcutTub(g, x, z, i + 1, .2, .3)
-  for (let i = 0; i < 6; i++) spun(-1.66, i * .07, -.75, 1.25, pail)
-  for (let i = 0; i < 4; i++) spun(-1.34, i * .055, -.5, 1, pail)
+  const pailStacks = nestedPails(g, r)
   for (let i = 0; i < 6; i++) rod(g, [1.66 + r() * .16, 0, back + .2 + i * .09], [1.8, 1.0 + r() * .5, back + .2 + i * .09], .02 + r() * .025, i % 2 ? zinc : dull, 14)
   for (const s of [-1, 1]) for (const e of [-.17, .17]) rod(g, [-.96 + e + s * .03, 0, -1.55 + s * .12], [-.96 + e, .52, -1.55], .018, iron, 6)
   for (let i = 0; i < 4; i++) box(g, [-.96, .54 + i * .03, -1.55], [.46 - i * .05, .022, .22], i % 2 ? zinc : wood)
-  for (let i = 0; i < 90; i++) box(g, [-1.8 + r() * 3.6, .005, back + .3 + r() * 2.0], [.01 + r() * .08, .003, .006 + r() * .03], i % 4 ? dull : zinc).rotation.y = r() * 3
+  for (let i = 0; i < 90; i++) {
+    const x = -1.8 + r() * 3.6, z = back + .3 + r() * 2
+    const width = .01 + r() * .08, depth = .006 + r() * .03, yaw = r() * 3
+    // Leave the two pail feet clear, including the longest scrap's half diagonal.
+    if (x < -1.27 && z > -.37) continue
+    box(g, [x, .005, z], [width, .003, depth], i % 4 ? dull : zinc).rotation.y = yaw
+  }
   // Goods hung for sale from the loft edge.
   for (let i = 0; i < 9; i++) {
     const x = .05 + i * .2, y = 1.58 - r() * .09, z = back + 1.49
@@ -256,5 +261,10 @@ export function metalShop(): Shop {
   light(g, [-1.0, 2.4, -.6], '#ffd8a8', 2.2, 4)
   light(g, [.2, 1.6, .5], '#ffe6c8', 1.4, 3.5)
   light(g, [1.0, 2.6, -1.4], '#d8e0d0', .9, 2.5)
-  return { group: g, footprint: { width: 4.04, depth: 2.52 }, solids: [[-1.82, -.9, -2.2, -.35], [-.6, 1.9, -2.4, -1.1]] }
+  const solids: Shop['solids'] = [[-1.82, -.9, -2.2, -.35], [-.6, 1.9, -2.4, -1.1]]
+  for (const stack of pailStacks) {
+    const { min, max } = new T.Box3().setFromObject(stack, true)
+    solids.push([min.x, max.x, min.z, max.z])
+  }
+  return { group: g, footprint: { width: 4.04, depth: 2.52 }, solids }
 }
