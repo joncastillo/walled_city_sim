@@ -22,6 +22,7 @@ import { salonTalk } from './salon-talk'
 import { stepsAt, type Step } from './salon-steps'
 import { footfalls } from './salon-footfalls'
 import { hairdresser } from './hairdresser'
+import { fitSleeves } from './salon-sleeves'
 import { between, ease, hand, handTurn, holdOf, keyed, palmOf, palmRound, plant, swing, type Key, type Pose, type Spot, type Tool, type Turn } from '../../../../components/characters/people/pose'
 import walkData from './salon-walks.json'
 
@@ -81,9 +82,10 @@ function tools() {
 export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low: boolean, post: number[]) {
   const walks = plannedWalks()
   const at = (a: number, y: number, b: number) => v(origin.x + a, y, origin.z + b)
-  const self = person('barber', { top: '#e6dfcf', bottom: '#37353a', rolled: true }, hairdresser.head)
+  const self = person('barber', { top: '#e6dfcf', bottom: '#37353a' }, hairdresser.head)
   const { model, bones } = self
   model.name = 'salon-barber'
+  fitSleeves(self)
   model.updateMatrixWorld(true)
   const hipHeight = bones.hips.position.y - .012
   bones.hips.position.y = hipHeight
