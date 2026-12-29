@@ -25,6 +25,9 @@ async function exercise(rate) {
   const shop = keung(scene, new T.Texture(), () => girl, { burning() {} })
   const open = (x, z) => (inAlley(x, z, .21) || outsideAt(x, z, .21)) && shop.clear(x, z)
   const { start } = trip
+  // Use the scaled rigs. A nominal adult eye height can hide the whole
+  // lower half of Mei's head behind the second line of a caption.
+  const chins = [person.bones.chin, scene.getObjectByName('chin')]
   scene.add(model)
   const direction = new T.Vector3(), move = travel(model), pos = model.position
   model.rotation.y = start.yaw
@@ -34,7 +37,7 @@ async function exercise(rate) {
   const ankles = [person.bones.ankleL, person.bones.ankleR]
   const cameras = [390 / 844, 16 / 9].map(aspect => new T.PerspectiveCamera(68, aspect, .035, 70))
   const eye = new T.Vector3()
-  let outside = 0, frames = 0
+  let outside = 0, frames = 0, lowest = 1, highest = -1
   const lines = [], states = [trip.state]
   let walk = 0, speed = 0, maxSlide = 0, error = 0, blocked = 0, nearest = Infinity, seconds = 0, chatter = ''
   let clear = true, pause = 0, pending = 0
@@ -77,7 +80,10 @@ async function exercise(rate) {
         camera.updateMatrixWorld(true)
         // The door remains open from the lens to both faces.
         const origin = camera.position
-        for (const [x, y, z] of [[pos.x, 1.35, pos.z], [counter.x, 1.55, counter.z]]) {
+        for (const chin of chins) {
+          const { x, y, z } = chin.getWorldPosition(eye)
+          lowest = Math.min(lowest, eye.set(x, y - .035, z).project(camera).y)
+          highest = Math.max(highest, eye.set(x, y + .203, z).project(camera).y)
           const point = eye.set(x, y, z).project(camera)
           if (Math.abs(point.x) > .88 || Math.abs(point.y) > .8 || Math.abs(point.z) > 1) outside++
           for (let j = 0; j < 10; j++) {
@@ -107,7 +113,7 @@ async function exercise(rate) {
   const stopped = manual.guide(person, dt, shop.conversation()) === undefined && !manual.active()
   main.remove()
   return { rate, walk, seconds, end: Math.hypot(pos.x - start.x, pos.z - start.z), nearest, clear, maxSlide, error,
-    states, lines, pause, pending, stopped, speed, blocked, frames, outside }
+    states, lines, pause, pending, stopped, speed, blocked, frames, outside, lowest, highest }
 }
 
 const { page, close, errors } = await stage('', 'mei-stage.html')
@@ -120,7 +126,7 @@ try {
     assert.ok(row.pause > row.pending && row.pending > 5 && row.pause < 39 && row.clear && row.stopped)
     assert.ok(row.walk > 65 && row.walk < 72 && row.end < .016 && row.nearest > .42 && !row.blocked)
     assert.ok(row.error < .0015 && row.maxSlide < .0001 && row.speed < 1.1)
-    assert.ok(row.frames > 200 && !row.outside)
+    assert.ok(row.frames > 200 && !row.outside && row.lowest > -.21 && row.highest < .82)
   }
   assert.deepEqual(errors, [])
 } finally {

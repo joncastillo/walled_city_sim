@@ -92,14 +92,14 @@ export function visit() {
     if (!active() || attention < .002) return
     const mix = smoothstep(attention, .012, .98)
     const wide = smoothstep(camera.aspect, .48, 1.22)
-    eye.set(.65 + .47 * wide, p.y + 1.53, .59 + .17 * wide)
+    eye.set(.65 + .38 * wide, p.y + 1.27, .59 + .17 * wide)
     const left = atan2(p.z - eye.z, p.x - eye.x)
     const right = atan2(keeper.z - eye.z, keeper.x - eye.x)
     const bearing = left + (right - left) * (.52 - .06 * answer * wide)
     from.copy(camera.position)
     startTurn.copy(camera.quaternion)
     camera.position.copy(eye)
-    camera.lookAt(eye.x + cos(bearing), eye.y - .24, eye.z + sin(bearing))
+    camera.lookAt(eye.x + cos(bearing), eye.y - .205, eye.z + sin(bearing))
     camera.position.lerp(from, 1 - mix)
     camera.quaternion.slerp(startTurn, 1 - mix)
   }
