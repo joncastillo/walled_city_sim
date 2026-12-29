@@ -13,6 +13,7 @@ declare module '../../engine/scene-notes' {
     dry?: boolean
     // world/kowloon/ground/kwong-ming/keung writes this while developing. Capture tools ask what he is doing.
     keung?: () => string
+    shopVisit?: () => { state: string, x: number, z: number, speaking?: string, complete: boolean }
 
     // world/kowloon/ground/tung-tau-tsuen/fable-zone writes this. It builds one more of the zone's objects and
     // returns how many are left. apps/main.ts calls it on the loading screen.
