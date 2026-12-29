@@ -152,6 +152,13 @@ last 24 hours of checks and failures. Expired leases count as waiting.
 The model filter and manual picks apply only to contributor tasks.
 A checked motion still needs a review on its character in the scene.
 
+On the local Fleet page, AI working counts the model tasks. Spare CPUs
+counts the machines generating or checking motion at the last probe.
+Each row lists the CPU job separately, even while the model waits.
+Search by clip name. A returned job keeps its best saved take and goes
+back to the queue. Open the machine details for capacity and sample time.
+After 45 seconds without a new probe the page marks that CPU as stale.
+
 The installation uses the private SOMA v6 FP32 model under
 `.local/motionbricks/motionbricks/assets/onnx/soma/` and skeleton at
 `.local/fable-fleet/motion/skel.json`. Set `SOMA_MODEL` and `SOMA_SKEL`
