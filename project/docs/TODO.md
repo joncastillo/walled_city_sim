@@ -1,35 +1,95 @@
 # Realism TODO
 
-## First session - one barbershop interaction
+## 1. Set measurable targets
 
-- [ ] Start in the original scene at `?area=lane`. Walk from Kwong Ming
-  Street into the barbershop. Record 30 seconds at walking height and a
-  close-up of one tool in use. Note the device, render tier and camera.
-- [ ] Review the grip frame by frame. Pick one visible fault, such as
-  fingers passing through the handle or the tool sliding during a turn.
-- [ ] Check the tool against a period photo. Cite the crop and mark any
-  dimensions the photo cannot establish as provisional.
-- [ ] Trace the action in [salon-day.ts](../world/kowloon/shops/barber/salon-day.ts).
-  Check the [shared code guide](../../docs/shared-code.md) before changing
-  the grip or tool placement. Keep reusable motion separate from shop layout.
-- [ ] Repeat both shots. Verify contact through the whole action from two
-  angles, then check that Mei can still enter and leave the shop.
-- [ ] Follow the [scene workflow](scene-workflow.md). Save every scored
-  attempt to the scene database on a 0-100 scale, including failed attempts.
-  Exclude lighting and exposure from original lane scores and pass decisions.
+- [ ] Agree on the proposed targets below. They are goals on a 0-100 scale.
+- [ ] Establish a baseline for each category using repeatable tests. Record
+  the route, camera, device and render tier. Leave untested categories unscored.
+- [ ] Compare like experiences. Test whether a visitor can stop between
+  viewpoints, step around a prop and enter a doorway. Record Ancient Egypt
+  and AlUla separately.
 
-## Compare exploration fairly
+| Category | Proposed target |
+| --- | ---: |
+| Photorealism | 98 |
+| Textures and materials | 98 |
+| Lighting | 98 |
+| Architecture | 98 |
+| Historical accuracy | 99 |
+| Character appearance | 98 |
+| Motion | 98 |
+| Object interaction | 98 |
+| Living population | 98 |
+| Exploration | 99 |
 
-- [ ] Try [Discovery Tour Ancient Egypt](https://www.ubisoft.com/en-gb/game/assassins-creed/discovery-tour)
-  on PC or through Origins. Record AlUla separately. For each experience,
-  test whether you can stop between viewpoints, step sideways around a prop
-  and enter a doorway of your choice.
-- [ ] Compare the same actions in Kowloon. Record what the player can do,
-  what residents do and whether objects change state. Leave untested
-  features unscored. Keep comparison estimates separate from asset reviews.
+## 2. Develop six core systems
 
-## Next motion test
+Follow the [project goals](plan.md#project-goals). Check each change up close,
+in motion and in the assembled scene. Cite period evidence for visible details.
+Keep uncertain dimensions and layouts provisional. Check the
+[shared code guide](../../docs/shared-code.md) before adding a new component.
 
-- [ ] Move the tool before the barber reaches for it. Check that the barber
-  reaches its new position or pauses if it is out of reach. Verify that the
-  tool stays put until contact and remains where the barber sets it down.
+- [ ] Materials - compare photogrammetry and displacement against period
+  references. Check surface depth, roughness, small flaws and wear from use.
+- [ ] Lighting - test indirect light, contact shadows, fluorescent lights,
+  humidity and reflections in a separate lighting pass.
+- [ ] Human appearance - check anatomy, skin, hair, clothing, facial
+  expressions and eye movement at conversation distance.
+- [ ] Motion - combine captured movement with inverse kinematics. Verify
+  balance, weight transfer, foot placement and hand contact from two angles.
+- [ ] Resident decisions - use roles, personalities, relationships, memories
+  and schedules to choose actions. Test how residents handle interruptions.
+- [ ] World simulation - preserve object states across visits. Test how
+  weather, commerce, sanitation and electricity affect daily routines.
+
+## 3. Give every character a life
+
+- [ ] Generate a persistent profile for each resident with a role, goals,
+  skills, relationships, routine and individual movement traits.
+- [ ] Store gender and sexuality as profile details. Use explicit physical
+  traits and preferences to guide motion. Default disability to none for now.
+- [ ] Test a proposed barber routine against period evidence before treating
+  it as historical fact. Start with the [existing salon sequence](../world/kowloon/shops/barber/salon-day.ts).
+  - [ ] Arrive at 7:30 AM, unlock the shop, raise the shutter and turn on the lights.
+  - [ ] Clean the tools, read while waiting and recognize a returning customer.
+  - [ ] Adjust the chair to the customer, pick up the scissors and cut hair.
+  - [ ] Collect payment, sweep the floor and visit a food stall for lunch.
+- [ ] Move the scissors before the barber reaches for them. Verify that the
+  barber finds them or pauses to search, then resumes the task when possible.
+
+## 4. Make every object functional
+
+- [ ] Define reusable actions, contact points, physical limits and state
+  changes on each object. Let different residents use the same definitions.
+- [ ] Chair - sit, move, rotate and support weight.
+- [ ] Cup - grip, fill, drink, spill and break.
+- [ ] Door - open, close, lock and knock. Check that a locked door blocks entry.
+- [ ] Fan - switch on, oscillate and move nearby fabric.
+- [ ] Newspaper - pick up, unfold, read and discard.
+- [ ] Scissors - grip, open, close and cut.
+- [ ] Noodle bowl - fill, carry, eat from and wash.
+- [ ] Repeat each interaction with two residents of different heights.
+  Check for sliding, clipping and objects moving before contact. Leave and
+  return to verify that the resulting state persists.
+
+## 5. Upgrade automated improvement workflows
+
+Review each [scene workflow](scene-workflow.md) separately.
+
+- [ ] Geometry - verify dimensions, silhouette and construction.
+- [ ] Materials - verify roughness, bumps, displacement and weathering.
+- [ ] Lighting - check shadows, bounce and reflections separately. Exclude
+  lighting and exposure from original lane scores and pass decisions.
+- [ ] Character - check anatomy, skin, clothes and expressions.
+- [ ] Motion - check timing, balance, weight and natural variation.
+- [ ] Interaction - check grip, contact, clipping and object response.
+- [ ] Behaviour - check whether each decision fits the resident and situation.
+- [ ] Historical accuracy - compare visible details with cited photos and records.
+- [ ] Scene - review a continuous walk at eye level for overall believability.
+- [ ] Verify that every score uses 0-100 and is saved in the scene database
+  with its attempt and evidence, including rejected and tied results.
+- [ ] Retain the best result. Test the default stop after three consecutive
+  attempts without improvement and contributor settings through ten.
+  Verify that a new best resets the count and a tie does not.
+- [ ] Periodically run blind human reviews with matched renders and historical
+  photographs. Record which details gave the render away and retest those details.
