@@ -43,11 +43,14 @@ function fibres(tips: boolean) {
 let roots: T.DataTexture | undefined, ends: T.DataTexture | undefined
 export function hairMaterial(tips = false) {
   const map = tips ? (ends ??= fibres(true)) : (roots ??= fibres(false))
+  // The UVs converge at a fine tip. Inferring a reflection direction
+  // from them can blow out a whole patch of hair in the Ultra lens.
+  // Let the curved lock and the fine ridges carry the highlight.
   const material = new T.MeshPhysicalMaterial({
-    map, vertexColors: true, roughness: .49, specularIntensity: .245, anisotropy: .56,
+    map, vertexColors: true, roughness: .515, specularIntensity: .18,
     alphaTest: multisampled ? .35 : .012, alphaToCoverage: multisampled,
     transparent: !multisampled, forceSinglePass: true,
-    bumpMap: map, bumpScale: .17, anisotropyRotation: Math.PI * .5, side: T.DoubleSide,
+    bumpMap: map, bumpScale: .17, side: T.DoubleSide,
   })
   // At walking distance a single strand projects to a fraction of a
   // pixel. Keep the whole silhouette, and draw the individual hairs only

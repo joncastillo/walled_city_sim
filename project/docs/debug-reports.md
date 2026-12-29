@@ -1,17 +1,19 @@
 # Debug reports
 
 A phone ends a page that uses too much memory without any error. The game
-keeps notes on what it was doing, so the next visit can show where the last
-one stopped and send the notes to the owner.
+keeps the last steps on the device so the owner can diagnose interrupted visits.
 
-## What the player sees
+## Who sees the controls
 
-- When the last visit was stopped by the phone or browser, the loading
-  screen lists its last steps with a **Send debug info** button. The same
-  list shows on the screen that asks to try lighter graphics again.
-- A screen where the game has stopped has the button too: a load that failed
-  ("... Retry"), no WebGL 2, and the screen that asks before trying again.
-- After sending, the button shows a short report name such as `7f3a9c21`.
+Everyone gets the normal recovery message and retry options. Only the
+signed-in `joncastillo` administrator sees the last visit's steps and
+**Send debug info**. The button also appears for that account after a
+load failure or graphics loss. [Debug controls](../apps/debug-controls.ts)
+check the server session without delaying startup. A nickname is not proof
+of identity. If the account check fails, both controls stay hidden.
+
+Reports are sent only on a click. The button then shows a short report
+name such as `7f3a9c21`.
 
 ## What a report holds
 

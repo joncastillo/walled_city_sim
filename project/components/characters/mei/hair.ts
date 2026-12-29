@@ -102,10 +102,7 @@ export function hair(model: T.Object3D, bones: Bones, bag: T.Group | null) {
   root.position.setFromMatrixPosition(head.skeleton.boneInverses[head.skeleton.bones.indexOf(bones.head)])
   bones.head.add(root)
   const cap = locks(), tail = locks(), look = hairMaterial()
-  look.roughness = .481
   look.bumpScale = .225
-  look.specularIntensity = .165
-  look.anisotropy = .38
   crown(cap)
   temples(cap)
   const path = bag ? overBag : tailPath

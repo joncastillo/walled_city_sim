@@ -1,3 +1,4 @@
+import type { WaitingGame } from './index'
 import { night } from './night'
 import { barrel, duel, middle, type Event } from './duel'
 
@@ -5,7 +6,7 @@ import { barrel, duel, middle, type Event } from './duel'
 // It gets faster with every point (duel.ts).
 const wide = 300, high = 190, ground = 160, swipe = 14
 
-export function cowboy(box: HTMLElement, say: (words: string) => void, over: (words: string) => void) {
+export const cowboy: WaitingGame = (box, say, over, onInput) => {
   const stage = document.createElement('canvas'), pen = stage.getContext('2d')!
   stage.width = wide * 2
   stage.height = high * 2
@@ -24,7 +25,10 @@ export function cowboy(box: HTMLElement, say: (words: string) => void, over: (wo
     else if (event !== 'jump') say('Score ' + state.score + '   Best ' + state.best + '   Lives ' + state.lives)
   })
 
-  const down = (event: PointerEvent) => { from = { x: event.clientX, y: event.clientY } }
+  const down = (event: PointerEvent) => {
+    onInput?.()
+    from = { x: event.clientX, y: event.clientY }
+  }
   // A swipe counts as soon as it is long enough, and a touch that ends without one is a shot.
   const move = (event: PointerEvent) => {
     if (!from || Math.hypot(event.clientX - from.x, event.clientY - from.y) < swipe) return
@@ -39,6 +43,7 @@ export function cowboy(box: HTMLElement, say: (words: string) => void, over: (wo
   const key = (event: KeyboardEvent) => {
     if (!/^(Arrow(Up|Left|Right)| )$/.test(event.key)) return
     event.preventDefault()
+    onInput?.()
     if (event.key === ' ') fire()
     else if (!event.repeat) jump()
   }

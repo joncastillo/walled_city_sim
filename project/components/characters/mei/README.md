@@ -30,6 +30,9 @@ model's height change, without sampling individual treads.
 with the salon's MotionBricks SOMA v6 model and Kimodo skeleton. The
 browser only reads the baked tracks. Run `node tools/motion/mei-check.mjs`
 to check the gait, garment motion and ponytail with and without the bag.
+The same check measures hair highlights from ten angles under the Ultra
+lens. Check the hair above the ear and the ends of the ponytail in the
+noodle shop as well. A single bright strand can spread into a white spot.
 
 `hands.ts` opens the fingers on the back swing and curls them into loose
 fists for the run. It also holds the poses for touching taps, knobs, cans

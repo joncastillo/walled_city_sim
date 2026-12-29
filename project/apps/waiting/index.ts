@@ -10,7 +10,7 @@ import { mixed } from './mixed'
 // To add a game, write a function like these and put it in the list. It fills 'box', says how it goes with 'say', calls
 // 'over' with its last words when it is lost or finished, and returns a function that stops it. Take a touch at
 // 'pointerdown': a click comes late while the page is busy.
-export type WaitingGame = (box: HTMLElement, say: (words: string) => void, over: (words: string) => void) => () => void
+export type WaitingGame = (box: HTMLElement, say: (words: string) => void, over: (words: string) => void, onInput?: () => void) => () => void
 export const games: Record<string, WaitingGame> = { postman, cards, pong, cowboy }
 // Time to read the last words.
 const pause = 2600
@@ -23,12 +23,19 @@ export function waitingGame(root: HTMLElement) {
   const panel = document.createElement('div'), note = document.createElement('p')
   panel.className = 'waiting-panel'
   note.className = 'waiting-note'
-  note.textContent = 'The city takes a while to load. Play a quick game while you wait.'
+  note.textContent = 'Loading the city into GPU memory takes time. Play a quick game while you wait.'
   words.className = 'waiting-words'
   panel.append(note, box, words)
   root.append(panel)
   let stop = () => {}, turn = 0, timer = 0
   const say = (text: string) => { words.textContent = text }
+  // Keep the space above the controls so the game stays under the player's finger.
+  let played = false
+  function onInput() {
+    if (played) return
+    played = true
+    note.classList.add('played')
+  }
   function play() {
     const name = order[turn++ % order.length]
     let ended = false
@@ -40,7 +47,7 @@ export function waitingGame(root: HTMLElement) {
       ended = true
       say(text + ' Next game coming up...')
       timer = window.setTimeout(play, pause)
-    })
+    }, onInput)
   }
   play()
   // The game ends when the street opens, or when the screen shows an error instead.

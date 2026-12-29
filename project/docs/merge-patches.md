@@ -47,7 +47,7 @@ To start the controller directly, run:
 
     python project\tools\rented-agents\merge_page.py
 
-That is enough. When you press **Merge accepted** and no loop runs, the
+That is enough. When you press **Check and merge approved patches** and no loop runs, the
 page starts the loop itself, in the background. Started this way the loop
 merges only what you accepted, and its lines go to
 `.local\fable-fleet\push.log`.
@@ -70,13 +70,12 @@ one folder.
    they are available.
 3. Press **Accept**, or **Send back** with a reason. Send back tells the
    service at once and offers the object to a helper again.
-4. Press **Merge accepted**.
-   The loop tries all accepted patches in one round. If the seam check stops the round,
-   it retries smaller groups. Every patch keeps its own commit with the contributor's
-   nickname and the UTC submission time.
-   **Send all conflicted back**, to its right, sends back in one go every
-   patch the merge left out because it clashes with newer work or does not
-   compile. It is grey when there is none.
+4. Press **Check and merge approved patches**.
+   The loop applies approved patches in a separate checkout and publishes only after
+   all checks pass. A failed manual round keeps the staged work and its approvals.
+   Each patch keeps its own commit with the contributor's nickname and submission time.
+   **Bulk review actions** contains the separate **Send all conflicted back** action.
+   Use it only to close those submissions and reopen their tasks.
 5. Watch the loop window or scroll through the page's Merge status. Within 20 seconds a
    round prints, in this order:
    - `main ready ...`: the pulled commit
@@ -87,6 +86,11 @@ one folder.
    about 11 minutes, because it loads the whole game.
 
 The same lines go to `.local\fable-fleet\push.log`.
+
+If the scene check runs out of startup time, the page offers **Retry checks**.
+The retry uses the same review decisions and starts from the latest main.
+The worker allows up to 15 minutes for the test browser to start the game.
+**Open check output** shows the full error when a check reports a real failure.
 
 ## Rules while a round runs
 
@@ -214,6 +218,6 @@ that machine from the active hourly rate. [Vast still charges for storage](https
 The local **Stop helper** control only ends the helper process. The idle
 cleanup policy can then wipe and destroy the rental.
 
-Kwong Wing patches from Astra's Building 2 board tasks go through **Merge accepted** after you
+Kwong Wing patches from Astra's Building 2 board tasks go through **Check and merge approved patches** after you
 review them. The patch must stay inside the Kwong Wing folder. Reviewed patches that the previous
 blanket rule blocked are eligible on the next merge.

@@ -147,6 +147,7 @@ function helperCard(helper) {
     : doing ? 'Working on: ' + doing.title + (doing.step ? ' (' + doing.step + ')' : '')
     : !online ? 'Not running. Start it with the steps below.'
     : paused ? 'Paused.'
+    : helper.shortfall ? 'Waiting for a task that fits. ' + helper.shortfall + '.'
     : mode === 'manual' ? 'Running. Pick a task below.' : 'Running, waiting for a task.'
   const pause = $('helper-pause')
   pause.textContent = bindHelperControls(helper, $('helper-controls'), pause, $('helper-stop'), change)
@@ -175,7 +176,7 @@ function helperCard(helper) {
 
 function taskCard(task, mode) {
   // A task for another model than the helper is set to is dimmed and cannot be picked.
-  const can = task.fits && task.yours !== false
+  const can = task.picked || (task.fits && task.yours !== false)
   const box = make('article', 'flex flex-col gap-2 rounded border p-4 ' + (task.picked ? 'border-amber' : 'border-line') + (can ? '' : ' opacity-50'))
   const more = make('details', 'm-0 text-sm text-muted'), button = make('button', task.picked ? 'ghost self-start' : 'action self-start',
     task.picked ? 'On your list. Remove' : mode === 'manual' ? 'Do this one' : 'Do this one next')
@@ -192,7 +193,7 @@ function taskCard(task, mode) {
       ' / ' + need.ram + ' GiB RAM / ' + need.disk + ' GiB disk / ' + card + tools))
   }
   if (task.yours === false) box.append(make('p', 'mt-0 text-xs text-muted', 'Your helper is set to another model.'))
-  if (!task.fits) box.append(make('p', 'mt-0 text-xs text-muted', 'Needs more than your computer has.'))
+  if (!task.fits) box.append(make('p', 'mt-0 text-xs text-muted', task.shortfall ? task.shortfall + '.' : 'Check the task requirements against your helper computer.'))
   box.append(more, button)
   return box
 }
@@ -270,6 +271,8 @@ async function refresh(animate = false) {
     return
   }
   view.helper.limit = (view.limited || []).find(one => one.yours)
+  const eligible = view.open.filter(task => task.yours !== false && (view.helper.mode !== 'manual' || task.picked))
+  if (!eligible.some(task => task.fits)) view.helper.shortfall = eligible[0]?.shortfall
   const draw = () => {
     helperCard(view.helper)
     showHeaderHelper(view.helper, change)

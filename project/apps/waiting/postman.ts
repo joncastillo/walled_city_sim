@@ -1,3 +1,4 @@
+import type { WaitingGame } from './index'
 import { night } from './night'
 import { reach, roofs, tank, type Event, type Roof } from './roofs'
 
@@ -5,7 +6,7 @@ import { reach, roofs, tank, type Event, type Roof } from './roofs'
 const wide = 300, high = 210, base = 142, his = 78, swipe = 14
 const walls = ['#3c3a33', '#443329', '#2f3b3a', '#40382b'], lamps = ['#ffc56e', '#ffdf9c', '#9fd8c4', '#ffae5c']
 
-export function postman(box: HTMLElement, say: (words: string) => void, over: (words: string) => void) {
+export const postman: WaitingGame = (box, say, over, onInput) => {
   const stage = document.createElement('canvas'), pen = stage.getContext('2d')!
   stage.width = wide * 2
   stage.height = high * 2
@@ -25,7 +26,10 @@ export function postman(box: HTMLElement, say: (words: string) => void, over: (w
     else if (event !== 'leap' && event !== 'duck') say('Score ' + state.score + '   Best ' + state.best + '   Lives ' + state.lives)
   })
 
-  const down = (event: PointerEvent) => { from = { x: event.clientX, y: event.clientY } }
+  const down = (event: PointerEvent) => {
+    onInput?.()
+    from = { x: event.clientX, y: event.clientY }
+  }
   // A swipe counts as soon as it is long enough, and a touch that ends without one is a letter.
   const move = (event: PointerEvent) => {
     if (!from || Math.hypot(event.clientX - from.x, event.clientY - from.y) < swipe) return
@@ -42,6 +46,7 @@ export function postman(box: HTMLElement, say: (words: string) => void, over: (w
   const key = (event: KeyboardEvent) => {
     if (!/^(ArrowUp|ArrowDown| )$/.test(event.key)) return
     event.preventDefault()
+    onInput?.()
     if (event.repeat) return
     if (event.key === 'ArrowUp') leap()
     else if (event.key === 'ArrowDown') duck(true)

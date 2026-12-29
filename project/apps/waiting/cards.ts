@@ -8,7 +8,7 @@ const shops = [
 ]
 const lines = [[0,1,2,3], [4,5,6,7], [8,9,10,11], [0,4,8], [1,5,9], [2,6,10], [3,7,11]]
 
-export const cards: WaitingGame = (box, say, over) => {
+export const cards: WaitingGame = (box, say, over, onInput) => {
   const deck = mixed([...shops.keys(), ...shops.keys()])
   const lit = new Set<number>()
   const meter = document.createElement('div')
@@ -45,6 +45,7 @@ export const cards: WaitingGame = (box, say, over) => {
     if (ended || lit.has(i)) return
     if (open.length === 2) close()
     if (open.includes(i)) return
+    onInput?.()
     open.push(i)
     show(i, true)
     if (open.length < 2) return
