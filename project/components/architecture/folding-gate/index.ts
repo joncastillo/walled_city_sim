@@ -189,23 +189,36 @@ function rolled(span: number, height: number, roll: number, columns: number, hol
       const corner = Math.atan2(ROW / 2, half)
       const angles = [corner, Math.PI - corner, Math.PI + corner, Math.PI * 2 - corner, ...Array.from({ length: 12 }, (_, k) => k * Math.PI / 6)].sort((a, b) => a - b)
       const choked = q() < .1
+      const wear = random(seed + 313 * (1 + holes.indexOf(h)))
+      const phase = wear() * Math.PI * 2, depth = .0017 + wear() * .0005
       const loops = angles.map(a => {
-        const c = Math.cos(a), s = Math.sin(a), out = Math.min(half / Math.max(1e-9, Math.abs(c)), ROW / 2 / Math.max(1e-9, Math.abs(s)))
-        const oval = (k: number, proud: number, tone: number[], lean: number) => vertex(h.u + c * h.rx * k / span, h.y + s * h.ry * k, proud, tone, [c * lean, s * lean])
+        const c = Math.cos(a), s = Math.sin(a)
+        const out = Math.min(half / Math.max(1e-9, Math.abs(c)), ROW / 2 / Math.max(1e-9, Math.abs(s)))
+        // A pointed die narrows towards both tips. Keep the shoulder inside its cell.
+        const taper = h.ry > h.rx ? 1 / (Math.hypot(c, s / 2) + Math.abs(s) / 2) : 1
+        const dx = h.rx * c * taper, dy = h.ry * s * taper
+        const length = Math.hypot(dx, dy)
+        const nx = dx / length, ny = dy / length
+        // Paint survives in arcs. Water collects on the lower return of the punch.
+        const rust = T.MathUtils.clamp(.24 - .36 * s + .32 * Math.sin(2 * a + phase) + wear() * .2, 0, 1)
+        const rise = depth * (1 - .46 * rust)
+        const rim = (k: number, z: number, tone: number[], lean: number) =>
+          vertex(h.u + dx * k / span, h.y + dy * k, z, tone, [nx * lean, ny * lean])
         return [
           vertex(h.u + c * out / span, h.y + s * out),
-          oval(1.38, 0, [1, 1, 1], 0),
-          oval(1.12, .0022, [1.35, 1.35, 1.4], 0),
-          oval(1, .0008, [.8, .62, .5], -.9),
-          oval(.9, -.0035, [.3, .2, .15], -1.4),
+          rim(1.38, 0, [1, 1, 1], 0),
+          rim(1.22, rise * .64, [1, 1 - .43 * rust, 1 - .65 * rust], .65),
+          rim(1.1, rise, [1.46 - .66 * rust, 1.46 - 1.1 * rust, 1.5 - 1.32 * rust], 0),
+          rim(1, .0006, [.8, .68 - .39 * rust, .58 - .46 * rust], -.9),
+          rim(.9, -.0035, [.3, .2, .15], -1.4),
           // A few holes are choked with rust and soot.
           ...(choked ? [vertex(h.u, h.y, -.0035, [.34, .2, .13])] : []),
         ]
       })
       loops.forEach((one, i) => {
         const next = loops[(i + 1) % loops.length]
-        for (let k = 0; k < 4; k++) index.push(one[k + 1], one[k], next[k], one[k + 1], next[k], next[k + 1])
-        if (choked) index.push(one[4], next[4], one[5])
+        for (let k = 0; k < 5; k++) index.push(one[k + 1], one[k], next[k], one[k + 1], next[k], next[k + 1])
+        if (choked) index.push(one[5], next[5], one[6])
       })
     }
   }
