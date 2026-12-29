@@ -20,35 +20,70 @@ function carrier(color: string) {
   return g
 }
 
+// Keep both soles at their standing height. The shin angle sets how far a foot
+// tucks back under the stool. The thigh takes up the rest of the pelvis drop.
+function sit(man: Person, seed: number, tuck: number) {
+  const { bones, model } = man
+  const drop = .42
+  bones.hips.position.y -= drop
+  for (const side of ['L', 'R'] as const) {
+    const knee = bones[`knee${side}`], ankle = bones[`ankle${side}`]
+    const shin = side === 'L' ? -.06 - tuck : .04 + tuck * .4
+    const rise = drop - ankle.position.length() * (1 - Math.cos(shin))
+    const thigh = Math.acos(T.MathUtils.clamp(1 - rise / knee.position.length(), -1, 1))
+    bones[`hip${side}`].rotation.x = thigh
+    knee.rotation.x = shin - thigh
+    ankle.rotation.x = -shin
+  }
+
+  // Fit the stool to the underside of the posed trousers over its centre.
+  model.updateMatrixWorld(true)
+  const point = new T.Vector3()
+  let height = Infinity
+  for (const part of model.children) {
+    if (!(part instanceof T.SkinnedMesh) || !part.name.endsWith('Bottom')) continue
+    part.skeleton.update()
+    for (let i = 0; i < part.geometry.attributes.position.count; i++) {
+      part.getVertexPosition(i, point)
+      const radius = Math.hypot(point.x * model.scale.x, point.z * model.scale.z)
+      if (radius <= .152) height = Math.min(height, point.y)
+    }
+  }
+  const seat = stool(seed)
+  seat.position.copy(model.position)
+  // The worn patch sits 0.4265 m above the feet on the unscaled stool.
+  seat.scale.y = model.scale.y * (Number.isFinite(height) ? (height - .001) / .4265 : 1.12)
+  model.parent!.add(seat)
+}
+
 export function pose(man: Person, doing: Pose, seed: number) {
   const { bones, model } = man, r = random(seed * 61 + 5)
   const spot = (x: number, y: number, z: number) => model.localToWorld(new T.Vector3(x, y, z))
   model.updateMatrixWorld(true)
-  // Hang something from a hand, upright whatever the wrist is doing.
-  const hold = (side: 'L' | 'R', thing: T.Object3D) => {
-    const hand = bones[`hand${side}`]
-    hand.updateWorldMatrix(true, false)
-    thing.quaternion.copy(hand.getWorldQuaternion(new T.Quaternion()).invert())
-    thing.position.set(0, -.075, 0)
-    hand.add(thing)
-  }
   bones.head.rotation.set((r() - .5) * .15, (r() - .5) * .5, 0)
   if (doing === 'sit') {
-    bones.hips.position.y -= .42
-    for (const side of ['L', 'R'] as const) { bones[`hip${side}`].rotation.x = 1.48; bones[`knee${side}`].rotation.x = -1.42 }
-    bones.torso.rotation.x = -.14
-    model.updateMatrixWorld(true)
-    man.reach('L', spot(-.13, .62, -.3)); man.reach('R', spot(.13, .62, -.3))
-    const seat = stool(seed)
-    seat.position.copy(model.position)
-    seat.scale.y = 1.12 * model.scale.y
-    model.parent!.add(seat)
+    bones.torso.rotation.set(-.1 - .09 * r(), (r() - .5) * .18, 0)
+    sit(man, seed, .15 * r())
+    const stagger = .08 * (r() - .5)
+    man.reach('L', spot(-.13, .62, -.3 + stagger))
+    man.reach('R', spot(.13, .62, -.3 - stagger))
+    man.shape('L', 'rest', .55)
+    man.shape('R', 'rest', .7)
   } else if (doing === 'bag') {
-    man.reach('R', spot(.27, .84, -.06))
-    man.reach('L', spot(-.24, .86, .02))
-    model.updateMatrixWorld(true)
-    hold('R', carrier(['#c22a22', '#d8d4c4', '#3b6f9a'][seed % 3]))
-    man.close('R', .8)
+    // Let the loaded arm hang longer than the free one. Turn the narrow
+    // side of the bag toward the leg and gather its handles in the fingers.
+    const forward = .06 + r() * .11
+    man.reach('R', spot(.305, .82, -forward))
+    man.reach('L', spot(-.25, .86 + r() * .06, forward - .12))
+    man.shape('L', 'rest')
+    const axis = spot(0, 0, 1).sub(spot(0, 0, 0))
+    const grip = man.grip('R', axis, new T.Vector3())
+    man.shape('R', 'wrapThin')
+    const bag = carrier(['#c22a22', '#d8d4c4', '#3b6f9a'][seed % 3])
+    bag.position.copy(model.worldToLocal(grip))
+    bag.rotation.y = Math.PI / 2
+    model.add(bag)
+    bones.handR.attach(bag)
   } else if (doing === 'carry') {
     // A sack on the right shoulder, held up by that hand.
     man.reach('L', spot(-.26, .9, -.05))
@@ -60,14 +95,18 @@ export function pose(man: Person, doing: Pose, seed: number) {
     model.add(sack)
     model.updateMatrixWorld(true)
     man.reach('R', spot(.265, 1.49, -.17), spot(.7, 1.05, -.25).sub(spot(0, 1.4, 0)))
-    man.close('R', .85)
+    man.shape('R', 'wrapThick')
+    man.shape('L', 'rest')
     bones.head.rotation.z = .12
   } else if (doing === 'reach') {
-    bones.torso.rotation.x = -.12
+    const across = .08 + .1 * r()
+    bones.torso.rotation.set(-.1 - .06 * r(), .12, 0)
     model.updateMatrixWorld(true)
-    man.reach('R', spot(.14, 1.02, -.5))
-    man.reach('L', spot(-.22, .95, -.2))
-    bones.head.rotation.x = -.3
+    man.reach('R', spot(across, 1.02, -.5))
+    man.reach('L', spot(-.24, .94 + .08 * r(), -.18))
+    man.shape('R', 'bowl', .65)
+    man.shape('L', 'rest')
+    bones.head.rotation.set(-.3, -Math.atan2(across, .5) - bones.torso.rotation.y, 0)
   } else if (doing === 'hips') {
     man.reach('R', spot(.17, 1.0, .02), new T.Vector3(1, -.2, .2).applyQuaternion(model.quaternion))
     man.reach('L', spot(-.17, 1.0, .02), new T.Vector3(-1, -.2, .2).applyQuaternion(model.quaternion))
