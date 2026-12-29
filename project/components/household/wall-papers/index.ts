@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { glossy, laneReflection } from '../../../materials/shop-reflection'
+import { fukSheet, paperBack, paperShadow, pinCentres, pinSeat } from './fuk-sheet'
 import { frameBrass, mouldedFrame } from './frame'
 import { knotTassel, silkCord } from './tassel'
 import fukPicture from './fuk.webp?url'
@@ -56,40 +57,12 @@ function shadow(g: T.Object3D, w: number, h: number, drop: number, turn = 0) {
   g.add(m)
 }
 
-// The height of the fuk paper off the wall at a point of its own square (u, v from -.5 to .5): cockled by the paste,
-// with a ridge where it was folded in the shop it came from.
-const fukHeight = (u: number, v: number) => .0018 + .0007 * Math.sin(u * 19 + v * 7 + 1) * Math.sin(v * 13 - u * 4)
-  + .00022 * Math.sin(u * 61 - v * 23) * Math.sin(v * 47 + 2) + .0011 * Math.exp(-(((u - v * .06) / .022) ** 2))
-
-// The square itself, cut a little unevenly, its lowest corner unstuck and rolled forward.
-function fukSheet(side: number) {
-  const shape = new T.PlaneGeometry(side, side, 48, 48), at = shape.attributes.position
-  const fold = .052, roll = .0175
-  for (let i = 0; i < at.count; i++) {
-    const u = at.getX(i) / side, v = at.getY(i) / side
-    // Knife cuts wander slowly; they are not torn.
-    let x = u * side, y = v * side, z = fukHeight(u, v)
-    if (Math.abs(u) > .499) x += .0007 * Math.sin(v * 11 + u * 9) + .00025 * Math.sin(v * 43)
-    if (Math.abs(v) > .499) y += .0007 * Math.sin(u * 13 + v * 5) + .00025 * Math.sin(u * 37)
-    // Past the fold line the corner (-.5, -.5) wraps round a small roller, so its pale back shows.
-    const past = fold - (u + v + 1) * side * Math.SQRT1_2
-    if (past > 0) {
-      const turn = past / roll, back = (past - roll * Math.sin(turn)) * Math.SQRT1_2
-      x += back
-      y += back
-      z += roll * (1 - Math.cos(turn))
-    }
-    at.setXYZ(i, x, y, z)
-  }
-  shape.computeVertexNormals()
-  return shape
-}
-
 // Age on the red paper: dye faded by the tube, smoke from the incense, a damp tide, fly specks and the fold rubbed
 // pale. Drawn upright as the diamond is seen, then turned into the square's own axes.
-let worn: { front: T.Material, age: T.Material, back: T.Material, stain: T.Material, brass: T.Material } | undefined
-function fukMaterials() {
-  if (worn) return worn
+const worn = new Map<number, { front: T.Material, age: T.Material, back: T.Material, brass: T.Material }>()
+function fukMaterials(side: number) {
+  const cached = worn.get(side)
+  if (cached) return cached
   const front = printed(fukPicture).clone()
   front.side = T.FrontSide
   const age = new T.MeshStandardMaterial({ roughness: .9, transparent: true, depthWrite: false, map: canvasMap(512, 512, c => {
@@ -140,6 +113,17 @@ function fukMaterials() {
       c.arc((r() - .5) * half * 1.7, (r() - .5) * half * 1.7, .7 + r() ** 3 * 2.6, 0, 6.3)
       c.fill()
     }
+    // Bleed into the fibres, following the surface right up to the cut edge.
+    const scale = 512 / side
+    for (const [px, py] of pinCentres(side)) {
+      const x = px * scale, y = -py * scale
+      blot(x, y + .001 * scale, .009 * scale, '#220c02cc')
+      for (let i = 0; i < 36; i++) {
+        const angle = r() * Math.PI * 2, radius = (.004 + r() * .003) * scale
+        blot(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius + r() * .003 * scale,
+          (.0006 + r() * .003) * scale, i % 4 ? '#53200555' : '#32140670')
+      }
+    }
     // The fold (the square's own middle line, u near 0) has lost its dye in broken dashes.
     c.rotate(-Math.PI / 4)
     for (let y = -250; y < 250; y += 5 + r() * 16) {
@@ -158,18 +142,6 @@ function fukMaterials() {
         c.fillRect(r() * 128, r() * 128, 1 + r() * 5, 1 + r() * 2)
       }
     }) })
-  // Rust and damp bled into the paper round a pin, ragged and uneven.
-  const stain = new T.MeshStandardMaterial({ roughness: .9, transparent: true, depthWrite: false, map: canvasMap(64, 64, c => {
-    const r = random(46)
-    for (let i = 0; i < 40; i++) {
-      const x = 32 + (r() - .5) * 20, y = 34 + (r() - .5) * 20 + r() * 8, reach = 3 + r() * 9
-      const fill = c.createRadialGradient(x, y, 0, x, y, reach)
-      fill.addColorStop(0, 'rgba(48,20,4,.3)')
-      fill.addColorStop(1, 'rgba(48,20,4,0)')
-      c.fillStyle = fill
-      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
-    }
-  }) })
   // Pressed brass gone dull, with brown tarnish and a little green.
   const brass = glossy({ map: canvasMap(64, 64, c => {
     const r = random(47)
@@ -182,14 +154,17 @@ function fukMaterials() {
   }) }, .1)
   brass.shininess = 35
   brass.specular.set('#4a4234')
-  return worn = { front, age, back, stain, brass }
+  const paints = { front, age, back, brass }
+  worn.set(side, paints)
+  return paints
 }
 
 // A square of red paper pasted up on its corner; `side` is the square's edge. The lowest corner has come unstuck.
 export function fukPaper(side = .19) {
-  const g = new T.Group(), diagonal = side * Math.SQRT2, paint = fukMaterials()
+  const g = new T.Group(), diagonal = side * Math.SQRT2, paint = fukMaterials(side)
   const shape = fukSheet(side), at = shape.attributes.position, map = shape.attributes.uv
   // The age layer keeps the square's own UVs; the print shows the diamond in the middle of its picture.
+  const backing = paperBack(shape)
   const ageShape = shape.clone(), lifted = ageShape.attributes.position, out = ageShape.attributes.normal
   for (let i = 0; i < lifted.count; i++) lifted.setXYZ(i, lifted.getX(i) + out.getX(i) * .00035,
     lifted.getY(i) + out.getY(i) * .00035, lifted.getZ(i) + out.getZ(i) * .00035)
@@ -197,27 +172,20 @@ export function fukPaper(side = .19) {
     const u = map.getX(i) - .5, v = map.getY(i) - .5
     map.setXY(i, .5 + (u - v) * Math.SQRT1_2 * side / diagonal, .5 + (u + v) * Math.SQRT1_2 * side / diagonal)
   }
-  for (const [geometry, material] of [[shape, paint.front], [shape, paint.back], [ageShape, paint.age]] as const) {
+  for (const [geometry, material] of [[shape, paint.front], [backing, paint.back], [ageShape, paint.age]] as const) {
     const m = new T.Mesh(geometry, material)
     m.rotation.z = Math.PI / 4
     g.add(m)
   }
-  shadow(g, side, side, .009, Math.PI / 4)
+  g.add(paperShadow(shape, side))
   // Brass drawing pins hold the other three corners: a shallow pressed cap with a rolled rim, about 12 mm across.
-  const head = new T.LatheGeometry([[.0049, 0], [.0062, .0003], [.0064, .0009], [.0057, .0012], [.0051, .0009],
+  const head = new T.LatheGeometry([[0, 0], [.0049, 0], [.0062, .0003], [.0064, .0009], [.0057, .0012], [.0051, .0009],
     [.0045, .0012], [.003, .0019], [0, .0022]].map(([r, y]) => new T.Vector2(r, y)), 24).rotateX(Math.PI / 2)
-  const mark = new T.PlaneGeometry(.021, .023)
-  for (const [x, y, tipX, tipY] of [[0, 1, .1, -.06], [-1, 0, -.05, -.17], [1, 0, .13, .1]]) {
-    const px = x * (diagonal / 2 - .012), py = y * (diagonal / 2 - .012)
-    // The same point in the square's own axes, to sit on the paper's surface there.
-    const z = fukHeight((px + py) * Math.SQRT1_2 / side, (py - px) * Math.SQRT1_2 / side)
-    const stain = new T.Mesh(mark, paint.stain)
-    stain.position.set(px + .0006, py - .0022, z + .0008)
+  for (const [x, y] of pinCentres(side)) {
     const pin = new T.Mesh(head, paint.brass)
-    pin.position.set(px, py, z + .0012)
-    // None was pushed in quite square.
-    pin.rotation.set(tipX, tipY, 0)
-    g.add(stain, pin)
+    pin.position.set(x, y, pinSeat + .00045)
+    pin.rotation.z = (x + y * .5) * 23
+    g.add(pin)
   }
   return g
 }
