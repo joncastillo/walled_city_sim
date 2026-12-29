@@ -26,7 +26,7 @@ function include(root: T.Object3D) {
   })
 }
 
-export function fixtureShadows(scene: T.Scene, pool: T.PointLight[]) {
+export function fixtureShadows(scene: T.Scene, pool: T.PointLight[], prepare: (lamp: T.PointLight) => void) {
   const slots = pool.slice(0, 2).map(lamp => {
     lamp.castShadow = true
     const shadow = lamp.shadow
@@ -39,6 +39,7 @@ export function fixtureShadows(scene: T.Scene, pool: T.PointLight[]) {
     shadow.bias = -.001
     shadow.normalBias = .008
     shadow.radius = 3
+    prepare(lamp)
     return { shadow, source: undefined as T.PointLight | undefined, point: new T.Vector3(), dirty: false }
   })
   include(scene)

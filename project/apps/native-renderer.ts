@@ -1,5 +1,6 @@
 import { Line, Material, Mesh, Points } from 'three'
-import type { MeshStandardMaterial, PerspectiveCamera, Scene, ShaderMaterial, WebGLRenderer } from 'three'
+import type { MeshStandardMaterial, PerspectiveCamera, PointLight, Scene, ShaderMaterial, WebGLRenderer } from 'three'
+import { pointShadow } from 'three/tsl'
 import { ACESFilmicToneMapping, PCFShadowMap, WebGPURenderer, type MeshStandardNodeMaterial, type NodeMaterial } from 'three/webgpu'
 import { nativeStandIn } from './native-ready'
 import { nativeClouds } from './native-clouds'
@@ -10,6 +11,7 @@ import { preloadDraws, preloadPictures } from '../../engine/preload-draws'
 import { webgpuArrivals } from '../../engine/webgpu-arrivals'
 import { webgpuVertices } from '../../engine/webgpu-vertices'
 import { compileInTurns, type CompileProgress } from '../../engine/webgpu-compile'
+import { usePointShadowAtlas } from '../../engine/three-internals'
 
 export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boolean, lost: (reason: string) => void) {
   if (!navigator.gpu) throw Error('This browser does not expose WebGPU.')
@@ -88,7 +90,8 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
       for (const material of hidden) material.visible = true
     }
   }
-  return { gpu, omitted, untranslated, compile, prepareWaterFilms, arrivals }
+  const fixtureShadow = (light: PointLight) => usePointShadowAtlas(light, pointShadow(light))
+  return { gpu, omitted, untranslated, compile, prepareWaterFilms, arrivals, fixtureShadow }
 }
 
 function sceneMaterials(scene: Scene, align?: ReturnType<typeof webgpuVertices>) {
