@@ -1,6 +1,9 @@
 // Welcome page dialogs for Unreal downloads, reports, photos and gifts.
 // The side panel with the notes, the work in progress and the chat is side-panel.js. See docs/contributors.md.
 import { $, call, make, post, whoami } from './contributor.js'
+import { sectionScroll } from './section-scroll.js'
+
+sectionScroll(document.querySelector('.city-page'), document.querySelector('[data-site-header]'))
 
 let me = null, methods = null
 

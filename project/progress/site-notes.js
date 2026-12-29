@@ -8,7 +8,7 @@ export const NOTES = [
     words: 'An iPhone 14 Pro Max test reached Tung Tau Tsuen Road while tuning visual quality and performance. ' +
       'The desktop WebGPU build now shows temporary shapes while nearby geometry loads and sharpens textures as the full versions arrive. ' +
       '<a class="link" href="/development_log#developer-notes/2026-12-28">See the streaming screenshots and Unreal comparison</a>. ' +
-      '<a class="link" href="/#help">See how to help</a>.' },
+      '<a class="link" href="/#help">Find a way to join in</a>.' },
   { id: 'status', title: 'Status, 29 December 2026',
     words: "We've moved beyond WebGL to WebGPU in the browser and Unreal Engine on desktop. " +
       'Both versions continuously stream updated streets, rooms and textures as you explore. ' +
