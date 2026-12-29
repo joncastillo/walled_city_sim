@@ -1,4 +1,5 @@
-import { mesh, sackShape } from '../../ground/south/walk/lane-goods-kit'
+import { mesh } from '../../ground/south/walk/lane-goods-kit'
+import { pavementSacks, paperSlip } from './spill-cloth'
 import { loadPeople, person } from '../../../../components/characters/people'
 import { bag, canvasMap, random, T, box, rod, glow, type Shop } from './kit'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
@@ -130,14 +131,14 @@ export function goodsSpill() {
     for (const s of [-1, 1]) rod(g, [x, y + .13, z], [x + s * .032, y + .163 + r() * .012, z + s * .008], .005, film, 5)
   }
   // A broom stuck in a small basket.
-  box(g, [.12, .1, .5], [.3, .2, .26], skin('#4f4234', 60))
-  hamper(.12, .2, .5, .16, .26, .5)
-  broom(g, [.1, .25, .5], [.21, .96, .37], 5)
+  box(g, [.06, .18, .516], [.226, .35, .174], skin('#4f4234', 60))
+  hamper(.06, .356, .516, .13, .24, .5)
+  broom(g, [.06, .37, .516], [.07, .96, .5], 5)
   // A tall bale behind, under a faded green tarpaulin.
-  bale(g, skin('#5f6a58', 8, woven => {
+  const cordEnd = bale(g, skin('#5f6a58', 8, woven => {
     for (let i = 0; i < 70; i++) { woven.fillStyle = i % 2 ? '#d8d4b81c' : '#1c201822'; woven.fillRect(i * 37 % 256, 0, 2 + i % 5, 256) }
   }), .3, .02, .17, 1.3)
-  box(g, [.52, .98, .26], [.2, .52, .03], skin('#d3c6bc', 9)).rotation.z = .04
+  paperSlip(g, cordEnd, skin('#d3c6bc', 9))
   // Baskets heaped one in another, none of them square to the next.
   hamper(.72, 0, .42, .21, .26, .1)
   hamper(.77, .22, .4, .19, .23, 1.3).rotation.z = .12
@@ -145,16 +146,11 @@ export function goodsSpill() {
   dryHeap(g, 'peanut', .69, .59, .42, .2, .07, 23)
   hamper(.55, 0, .57, .15, .17, .7)
   dryHeap(g, 'date', .55, .13, .57, .135, .05, 31)
-  // Loose sacks on the pavement.
-  for (const [i, [x, y, z, turn]] of ([[.36, .07, .6, .3], [-.06, .06, .62, -.4], [.4, .18, .56, -.15]] as const).entries()) {
-    const sack = mesh(g, sackShape(.36, .14, .24, 90 + i), i === 1 ? salt : jute, x, y, z)
-    sack.rotation.y = turn
-  }
-  // Odds and ends between the big things: a blue tub, bottles in a crate, a paper sack on its side.
+  pavementSacks(g)
+  // A blue tub and bottles in a crate.
   mesh(g, new T.CylinderGeometry(.15, .12, .24, 20), skin('#2d5b86', 91, rusty), -.68, .14, .6)
   for (const y of [.06, .258]) mesh(g, new T.TorusGeometry(y > .1 ? .151 : .128, .008, 6, 28), skin('#24486a', 92), -.68, y, .6).rotation.x = Math.PI / 2
   dryHeap(g, 'beancurd', -.68, .25, .6, .13, .07, 37)
-  mesh(g, sackShape(.42, .15, .26, 97), salt, -.3, .08, .62).rotation.y = .2
   const glassy = new T.MeshStandardMaterial({ color: '#35482e', roughness: .14, metalness: .2 })
   const wrap = skin('#d8c58e', 41), cork = skin('#a8321f', 42)
   for (const s of [-1, 1]) {
