@@ -65,7 +65,7 @@ photo-match score and exact placement open until direct evidence appears.
 | Surface | Make it with |
 | --- | --- |
 | Posters, lettering, logos, framed portraits, calendars, printed cloth, bedding | P-H3-Image. Check lettering against the photo. |
-| A person's face | [Faces](textures/faces.md): Krea for a new face, a portrait head for one with a reference picture. |
+| A person's face | [Faces](textures/faces.md). Fit a portrait when supplied or selected. Use Krea for an unreferenced cast face. |
 | Walls, floors, ceilings, plain paint, metal, regular repeats | An existing material in `public/surfaces`, or code |
 | Doors | Both: code for the leaf, P-H3-Image for printed or painted marks |
 | Not sure | Make both. A fresh checker picks blind. Do not ask the owner. |
@@ -232,9 +232,12 @@ The commands need the owner key and the scene database login.
 
 ## Character likeness
 
-In [CHARACTERS](../../agentic_workflows/06_WORKFLOW_CHARACTERS.md), [build and check faces](textures/faces.md) from the
-cast identity and photo references. Try Blender first and use P-H3-Image
-only where the skin needs more detail. Keep the existing expression channels.
+In [CHARACTERS](../../agentic_workflows/06_WORKFLOW_CHARACTERS.md), [build and check faces](textures/faces.md)
+from the cast identity and references. For an original portrait selection
+like [Mei's](textures/faces.md#mei), use P-H3-Image from text alone on
+the owner's PC. Record the choice with the task. Fit the neutral head
+and hairstyle to the selection. Keep the existing expression channels.
+Check the moving character on all tiers.
 A contributor photo marked [anonymize](contributors.md#review) is never a likeness reference: do not model a character on a person in it.
 
 ## Character motion
