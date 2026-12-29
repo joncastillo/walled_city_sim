@@ -160,6 +160,7 @@ function helperCard(helper) {
   // The steps to start one show while none runs, or when the person asks for them.
   helperSettings(helper)
   drawEvidence(online || lost ? doing : null)
+  drawRenders(helper.renders || [], online && doing)
   $('helper-live').hidden = !online || stopping
   $('show-steps-line').hidden = !online
   if (stopping || !online) began = null
@@ -292,6 +293,18 @@ async function flags() {
   marks = mine.counts
 }
 
+function drawRenders(shots, doing) {
+  const box = $('helper-renders-box'), strip = $('helper-renders')
+  const visual = ['rendering', 'characters', 'motion', 'map'].includes(doing?.kind)
+  box.hidden = !shots.length && !visual
+  $('helper-capture-note').hidden = !visual
+  const key = JSON.stringify(shots)
+  if (strip.dataset.shots === key) return
+  strip.dataset.shots = key
+  strip.hidden = !shots.length
+  strip.replaceChildren(...shots.map(shot => shotCard(shot, {})))
+}
+
 function drawEvidence(item) {
   const versions = item?.versions || [], references = item?.references || []
   const box = $('helper-versions-box'), strip = $('helper-versions'), photos = $('helper-references')
@@ -342,7 +355,7 @@ function referenceCard(ref) {
 
 function shotCard(shot, item) {
   const box = make('figure', 'w-44 shrink-0'), bad = marked.has(shot.id)
-  const label = shot.before ? 'Original' : { accepted: 'Accepted', best: 'Best so far', rejected: 'Not kept' }[shot.pick] || ''
+  const label = shot.before ? 'Original' : { pending: 'In review', accepted: 'Accepted', best: 'Best so far', rejected: 'Not kept' }[shot.pick] || ''
   const words = [shot.stage, shot.view].filter(Boolean).join(' / ') || 'Revision'
   const desc = [item.title, words, grade(shot.score), label].filter(Boolean).join(' / ')
   // Older Workers returned the board shot's ID without its URL.

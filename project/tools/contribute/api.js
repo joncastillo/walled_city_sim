@@ -8,7 +8,7 @@ import { AVATAR_PRICE_UNIT, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
 import { isSiteAdmin, accounts, signedIn } from './accounts.js'
 import { clearQuestions, questionRoute } from './questions.js'
 import creatures from '../rented-agents/creatures.json' with { type: 'json' }
-import { objectEvidence } from './evidence.js'
+import { objectEvidence, recentRenders } from './evidence.js'
 
 const json = (body, status = 200, cache = 'no-store') => Response.json(body, { status, headers: { 'cache-control': cache } })
 const fail = (status, error) => { throw Object.assign(new Error(error), { status }) }
@@ -482,7 +482,7 @@ async function claim(request, env, who, now) {
   // Agents working side by side each claim under their own slot, so each holds its own task.
   const slot = Math.max(0, Math.min(16, Math.floor(Number(body.slot) || 0)))
   const held = await env.DB.prepare("select id,title,brief,needs,model,kind,previous,lease_until,note,reviews,requires from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
-  if (held) return json({ ...held, ...taskProfile(held), interactive: (await picked(env, who)).includes(held.id) })
+  if (held) return assignment(held, (await picked(env, who)).includes(held.id))
   if (who.paused === 1) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   if (await atWeeklyReserve(env, who, tools, now)) {
     // A queue-empty response would end older helpers and trigger their idle destruction timer.
@@ -505,7 +505,7 @@ async function claim(request, env, who, now) {
     if (task) {
       const interactive = mine.includes(task.id)
       if (interactive) await clearQuestions(env, task.id, who.id).catch(() => {})
-      return json({ ...task, ...taskProfile(task), interactive })
+      return assignment(task, interactive)
     }
   }
   if (choices.length && !able.length) {
@@ -523,7 +523,15 @@ async function claim(request, env, who, now) {
   return json({ error: results.length ? 'Another helper just took the available work' : 'No task is waiting right now', waiting: results.length }, 404)
 }
 
-// The kinds of task, in the order they are handed out: rendering comes first. The page lists tasks under these.
+// A running copy of the older helper can send a screenshot too. It gets
+// updated capture instructions on its next task, without interrupting this one.
+function assignment(task, interactive) {
+  const visual = ['rendering', 'characters', 'motion', 'map'].includes(task.kind) && !task.note && !task.reviews
+  const brief = visual ? task.brief + '\nCapture the actual work for the contributor. Save a JPEG at .local/contribution-result.jpg before finishing, even for a revision you decide not to keep. For motion, show the changed pose or a short sequence of frames. A reference photo or an old render cannot substitute for this result.' : task.brief
+  return json({ ...task, ...taskProfile(task), brief, interactive })
+}
+
+// The kinds of task, in the order they are handed out. The page lists tasks under these.
 function taskProfile(row) {
   const kind = KINDS.includes(row.kind) ? row.kind : 'other'
   return { kind, requires: requirements(kind, read(row.requires)) }
@@ -892,10 +900,11 @@ async function dashboard(env, who, now) {
   const has = machine(read(who.hardware))
   // A picked task that is no longer waiting or being worked on was done or closed, so it leaves the list.
   await env.DB.prepare("delete from picks where contributor=? and task not in (select id from tasks where state in ('open','claimed'))").bind(who.id).run()
-  const [open, busy, picks] = await Promise.all([
+  const [open, busy, picks, renders] = await Promise.all([
     waiting(env, who, now, ['claude', 'codex'], true),
     env.DB.prepare('select t.id, t.title, t.kind, t.requires, t.model, t.source, t.object_key, t.previous, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by (t.contributor=?) desc, t.step_at desc limit 30").bind(now, who.id).all(),
     env.DB.prepare('select t.id, t.title, t.kind, t.requires, t.model, t.contributor, t.state, t.lease_until, ' + WHO + ' from picks p join tasks t on t.id=p.task left join contributors c on c.id=t.contributor where p.contributor=? order by p.at, p.rowid').bind(who.id).all(),
+    recentRenders(env, who.id, mark),
   ])
   const chosen = new Set(picks.results.map(row => row.id)), held = row => row.state === 'claimed' && row.lease_until > now
   const mine = busy.results.find(row => row.contributor === who.id)
@@ -914,7 +923,7 @@ async function dashboard(env, who, now) {
   const { results: stopped } = await env.DB.prepare('select ' + WHO + ', c.id, c.limit_kind kind, c.limit_until until from contributors c where c.limit_until>? and (c.id=? or (?=1 and c.trusted=1)) limit 30')
     .bind(now, who.id, who.owner ? 1 : 0).all().catch(missing({ results: [] }))
   return json({
-    helper: { mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
+    helper: { renders, mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
       lost, keeps: lost ? keeps : 0,
       stopping: who.paused === STOP_REQUESTED && Boolean(who.session_at),
       stopped: who.paused === STOP_REQUESTED && !who.session_at,

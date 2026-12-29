@@ -200,6 +200,11 @@ test('token work follows claim, submit and review, within the weekly cap', async
   assert.equal((await call('POST', 'submit', { token: other, form: fields(work) })).status, 404)
   assert.equal((await call('POST', 'submit', { token, form: fields({ ...work, link: 'http://evil' }) })).status, 400)
   assert.equal((await call('POST', 'submit', { token, form: fields(work) })).status, 201)
+  const renders = (await call('GET', 'queue', { token })).data.helper.renders
+  assert.equal(renders.length, 1)
+  assert.equal(renders[0].pick, 'pending')
+  assert.match(renders[0].src, /^\/api\/contribute\/file\/[a-f0-9]{32}\.png$/)
+  assert.deepEqual((await call('GET', 'queue', { token: other })).data.helper.renders, [])
   assert.equal((await call('POST', 'claim', { token, body: { tools: ['claude', 'codex'] } })).status, 409)
   assert.equal((await call('POST', 'claim', { token, body: { tools: ['codex'] }, at: '2026-12-28T00:00:00.000Z' })).data.title, 'Codex only')
   const [row] = (await call('GET', 'pending', { token: 'owner-key' })).data
@@ -847,7 +852,10 @@ test('busy memory reports the shortfall and a later claim can take the same task
   const tasks = (await call('GET', 'queue', { token })).data.open
   assert.match(tasks.find(task => task.title === 'Review').shortfall, /3 GiB free/)
   assert.match(tasks.find(task => task.title === 'Local only').shortfall, /blender/)
-  assert.equal((await claim(4, 0)).data.title, 'Review')
+  const claimed = (await claim(4, 0)).data
+  assert.equal(claimed.title, 'Review')
+  assert.match(claimed.brief, /\.local\/contribution-result\.jpg/)
+  assert.equal((await claim(4, 0)).data.brief, claimed.brief)
 })
 
 test('only the selected task can block interactive mode on VRAM', async () => {
@@ -1218,6 +1226,10 @@ test('completed attempts retain evidence, scores and credit after a submission r
   assert.deepEqual([result.previous, result.before_score, result.result_score, result.no_update], ['/before.jpg', 50, 53.6, true])
   assert.match(result.current, /^[0-9a-f]{32}\.png$/)
   assert.equal(data.earned_tokens.left, 500)
+  const [recent] = (await call('GET', 'queue', { token })).data.helper.renders
+  assert.equal(recent.src, '/api/contribute/file/' + result.current)
+  assert.equal(recent.pick, 'rejected')
+  assert.equal(recent.score, 53.6)
   assert.equal((await call('GET', 'file/' + result.current, { token })).status, 200)
   assert.equal((await call('GET', 'file/' + result.current)).status, 401)
 })

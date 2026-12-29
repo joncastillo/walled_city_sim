@@ -23,6 +23,19 @@ function safeReference(ref) {
   }
 }
 
+// Keep the sender's recent results on the helper tab after it moves to another
+// task. A reference, an earlier version or somebody else's work is not a result.
+export async function recentRenders(env, contributor, mark) {
+  const { results } = await env.DB.prepare(`select x.id,x.current,x.at,x.state,x.outcome,x.review_by,x.text,t.title
+    from contributions x join tasks t on t.id=x.task
+    where x.contributor=? and x.kind='token' and x.current is not null
+    order by x.at desc, x.rowid desc limit 4`).bind(contributor).all()
+  return results.filter(row => upload.test(row.current)).map(row => ({
+    id: row.id, at: row.at, stage: row.title, src: image(row.current), score: mark(row.text, 'score'),
+    pick: row.outcome === 'no-update' || row.state === 'rejected' || row.review_by === 'not merged' ? 'rejected' : row.state,
+  }))
+}
+
 export async function objectEvidence(env, task, contributor, mark) {
   const snapshot = task.source || task.object_key ? await env.FILES.get('work/board.json') : null
   const board = snapshot ? await new Response(snapshot.body).json() : {}

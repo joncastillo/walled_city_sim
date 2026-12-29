@@ -98,8 +98,9 @@ function workDetail(item) {
   const token = item.kind === 'token', result = item.current || item.completed
   const shots = []
   if (token) {
-    shots.push(picture('Original', item.previous, item.before_score, false, true),
-      picture('Revision 1', result, item.result_score, item.no_update, true))
+    if (item.previous) shots.push(picture('Original', item.previous, item.before_score, false, true))
+    if (result) shots.push(picture('Your result', result, item.result_score, item.no_update, true))
+    else body.append(make('p', 'mt-0 mb-3 text-sm text-muted', 'The helper submitted this attempt without a screenshot.'))
     if (item.current && item.completed && item.completed !== item.current) shots.push(picture('Final', item.completed))
   } else if (item.image) shots.push(picture('Photo', item.image))
   if (shots.length) {

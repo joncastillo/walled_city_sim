@@ -179,7 +179,10 @@ The helper includes `.local/contribution-result.jpg` from its working copy
 when it exists. For a run that could not make a screenshot, the owner can
 attach its actual capture with
 `python tools/contribute/owner.py evidence CONTRIBUTION_ID RESULT.jpg`.
-The activity shows the before and result images with scores where recorded.
+The helper tab keeps your four latest submitted screenshots visible as work
+moves on to new tasks. Select one to enlarge it. The contributions tab
+compares the original with your result when both are available. A reference
+photo never stands in for a missing screenshot.
 
 For rendering, characters, motion and map work, the updated helper requires a
 JPEG of the actual revision, including a rendered attempt where no update is
