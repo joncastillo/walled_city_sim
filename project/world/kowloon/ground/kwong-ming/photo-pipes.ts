@@ -361,13 +361,49 @@ export function canopyP37(eye: XYZ) {
   // Return legs of the hairpins at the foot of the fan.
   for (const [u, v, to, up, d] of [[640, 395, 560, 180, 3.05], [575, 500, 500, 300, 3.2], [600, 440, 540, 250, 3.02], [690, 455, 612, 290, 3.1]])
     t.pipe([[u, v, d], [u + 4, v + 46, d + .05], [u - 36, v + 40, d + .1], [to, up, d + .5]], 9, steel, 26)
-  for (const [a, b] of [[[655, 415, 2.98], [690, 458, 3]], [[565, 405, 2.88], [595, 445, 2.9]], [[825, 450, 2.77], [805, 500, 2.8]]] as [P, P][]) t.band(a, b, 22, '#8d8b84')
-  // More thin runs in the fan and along the level rails, so it reads as packed as the print.
-  const q = random(371)
-  for (let i = 0; i < 16; i++) {
-    const u = 260 + q() * 420, v = -40 + q() * 200, d = 3.05 + q() * .5, len = .55 + q() * .45
-    t.pipe(seated([[u, v - 260, d - .02], [u + 290 * len, v + 380 * len, d + .15]]), 5 + q() * 6, q() < .4 ? zinc : q() < .5 ? steel : soot)
+  // Inferred routes in front of the trace. Each bundle has its own depth so the
+  // steep drops can cross the high bank. The last plug stops shy of x = 1.5 m.
+  function bundle(depth: number, fall: number, path: [number, number][], strands: [number, number, string][]) {
+    const wall = 700 + 1.49 / t.size(1, depth)
+    const shift = path[1][0] < path[0][0] ? .45 : -.7
+    for (const [offset, radius, finish] of strands) {
+      const points: P[] = path.map(([u, v]) => [u + shift * offset, v + offset, depth])
+      const start = points[points.length - 1]
+      const end: P = [wall, start[1] + fall, depth]
+      points.push(end)
+      t.pipe(points, radius, finish, 52)
+      if (radius < 8) continue
+      const a = new T.Vector3(...t.at(start)), b = new T.Vector3(...t.at(end))
+      const sleeve = new T.LatheGeometry([
+        [1.03, -2], [1.32, -1.88], [1.32, -1.54], [1.2, -1.46],
+        [1.2, 1.46], [1.32, 1.54], [1.32, 1.88], [1.03, 2],
+      ].map(([r, y]) => new T.Vector2(r, y)), 16)
+      const socket = new T.Mesh(sleeve, aged(finish === soot ? '#493727' : '#675244'))
+      socket.scale.setScalar(t.size(radius, depth))
+      socket.position.lerpVectors(a, b, .13 + offset / 390)
+      socket.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.sub(a).normalize())
+      g.add(socket)
+    }
   }
+  bundle(2.51, 81, [[302, -320], [398, 120], [599, 466], [682, 506]], [
+    [0, 8, steel], [29, 5, zinc], [76, 9, soot],
+  ])
+  bundle(2.45, -44, [[310, -280], [528, 186], [734, 408], [846, 427]], [
+    [0, 6, soot], [22, 7, steel], [57, 9, zinc],
+  ])
+  bundle(2.39, 172, [[462, -340], [595, 105], [768, 326], [948, 365]], [
+    [0, 9, steel], [26, 5, zinc],
+  ])
+  bundle(2.33, 35, [[594, -350], [715, 162], [785, 244], [922, 275]], [
+    [0, 7, zinc], [25, 6, soot], [67, 8, steel],
+  ])
+  bundle(2.27, -112, [[1060, -330], [980, 36], [927, 111], [1060, 167]], [
+    [0, 8, steel], [32, 6, soot], [69, 9, zinc],
+  ])
+  bundle(2.21, 96, [[772, -320], [814, 72], [892, 143], [1120, 160]], [
+    [0, 10, soot], [36, 7, steel],
+  ])
+  const q = random(3875012927) // Preserve the lower rails and rear risers after replacing the random fan.
   for (let i = 0; i < 8; i++) {
     const v = 540 + i * 36 + q() * 16, d = 3.5 + q() * .3
     t.pipe(seated([[330 + q() * 120, v, d], [1000, v + 30 + q() * 25, d]]), 4 + q() * 4, i % 3 ? steel : soot)
@@ -384,11 +420,11 @@ export function canopyP37(eye: XYZ) {
   // The photograph's dark background is not an object: a dark panel stood here across the lane, 3 m wide, from head
   // height up, beside the wash basin (owner, 2026-12-25). The lane's own walls and roof are the background now.
   // The flanged cast main at the left, with its elbow into the wall.
-  const main = '#4d4a46'
-  t.pipe([[125, -40, 2.7], [135, 300, 2.7], [140, 640, 2.7], [105, 735, 2.7], [-80, 780, 2.7]], 46, main, 80)
-  for (const v of [480, 640]) t.band([139, v - 18, 2.68], [140, v + 18, 2.68], 66, '#57534e')
-  t.band([80, 563, 2.6], [58, 563, 2.6], 44, '#4a4743')
-  t.band([200, 565, 2.64], [185, 565, 2.64], 36, '#4a4743')
+  const depth = 2.15, axis = 211
+  const left = 700 - 1.49 / t.size(1, depth)
+  t.pipe([[axis, -380, depth], [axis, 224, depth], [axis, 684, depth], [148, 760, depth],
+    [-420, 793, depth], [left, 806, depth]], 46, '#4d4a46', 94)
+  for (const v of [463, 596]) castJoint(g, t.at([axis, v, depth]), t.size(1, depth))
   t.pipe([[200, -40, 3.2], [218, 500, 3.2], [225, 700, 3.2]], 13, soot)
   // Dark timber post on the right.
   t.block(1022, 500, 2.9, 68, 1150, .08, aged('#2a221d'))
@@ -398,4 +434,28 @@ export function canopyP37(eye: XYZ) {
     t.line([[u, v, d], [u + du * .3, v + dv * .45, d + .1], [u + du * .7, v + dv * .8 + 30, d + .2], [u + du, v + dv, d + .3]], .8 + s() * s() * 3.5, ['#131210', '#2a2521', '#6d665a'][Math.floor(s() * 3)])
   }
   return tag(g, 'pipe')
+}
+
+// P37 main. The bolt count and stepped casting profile are inferred.
+function castJoint(parent: T.Group, centre: XYZ, unit: number) {
+  const joint = new T.Group()
+  joint.position.set(...centre)
+  joint.scale.setScalar(unit)
+  parent.add(joint)
+  const iron = aged('#57534e'), oxide = aged('#593d2e')
+  // Open bore just outside the 46 pixel pipe. Recess the gasket between the lips.
+  const profile = [
+    [46.4, -34], [50, -33], [54, -18], [68, -18], [70, -16], [70, -4], [68, -2],
+    [55, -2], [55, 2], [68, 2], [70, 4], [70, 16], [68, 18], [54, 18], [50, 33], [46.4, 34],
+  ]
+  const shape = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 32)
+  joint.add(new T.Mesh(shape, iron))
+  for (let i = 0; i < 8; i++) {
+    const angle = (i + .5) * Math.PI / 4
+    const x = 62 * Math.cos(angle), z = 62 * Math.sin(angle)
+    const finish = i % 3 ? oxide : aged('#39342e')
+    rod(joint, [x, -25, z], [x, -18.1, z], 5.8, finish, 6)
+    rod(joint, [x, 18.1, z], [x, 24, z], 5.8, finish, 6)
+    rod(joint, [x, -1.9, z], [x, 1.9, z], 3.5, finish, 8)
+  }
 }
