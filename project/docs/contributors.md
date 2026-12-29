@@ -375,6 +375,12 @@ When it shows `"anonymize": 1`:
 
 ## Boards, medals, coins and chat
 
+The [public contribution demo](../progress/contributions.html#contribution-demo) needs no account.
+It ties together a sample ranking, three generations of one object and a target-mode card.
+The names, credits and scores are examples. The images are matched studio renders of Mei's bunk
+before the net (`d12f4dc4a`), at its introduction (`9d379a38f`) and in a later build (`8123c5ce8`).
+The room image uses the same later build. The demo never writes to the live rankings or object credits.
+
 The [contributor leaderboard](https://kowloon.joncastillo.dev/#leaderboard) ranks people and project
 helpers separately. Select a display name to open its public card. Each accepted contribution counts
 toward the totals. A private photo and its description stay private.
