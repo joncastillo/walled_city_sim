@@ -152,13 +152,6 @@ export function features(name: PersonName, low: boolean, fitted = false) {
       pen.lineWidth = 3.05
       pen.strokeStyle = 'rgb(0,48,0)'
       pen.stroke()
-      // Fine shadow in the crease above the mobile part of the lid.
-      pen.beginPath()
-      pen.moveTo(eye - side * 25, 195)
-      pen.quadraticCurveTo(eye + side * 3, 166, eye + side * 31, 198)
-      pen.lineWidth = 1.59
-      pen.strokeStyle = 'rgba(117,133,0,.43)'
-      pen.stroke()
     }
     // The original cast texture has stronger painted brows than the portrait.
     const brow = fittedMei ? p.brow - 2 : p.brow

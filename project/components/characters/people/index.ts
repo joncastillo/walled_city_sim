@@ -149,8 +149,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       look.map.userData.tierSized = true
     if (part.material.name.startsWith('Head') &&
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
-      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', oldPortrait ? 'boy' : name,
-        child?.portrait?.grain, !!child?.portrait)
+      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', oldPortrait ? 'boy' : name, child?.portrait)
     if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
       // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')

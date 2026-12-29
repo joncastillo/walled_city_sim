@@ -1,6 +1,8 @@
 import * as T from 'three'
 
 import { features, portrait } from './portrait'
+import { fittedLid, lidCoordinates } from './lid-shape'
+import type { PortraitFit } from './fit-surface'
 import type { PersonName } from './index'
 
 // Resting lines, expression response and pore depth.
@@ -129,7 +131,9 @@ function skinLight(fragment: string) {
 }
 
 export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name: PersonName,
-  grain = profiles[name][2], fitted = false) {
+  fit?: PortraitFit) {
+  const fitted = !!fit
+  const grain = fit?.grain ?? profiles[name][2]
   const [rest, motion] = profiles[name]
   const strength = new T.Vector3()
   const blink = {value:0}
@@ -152,7 +156,10 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
     else bounce.value.set(.34, .78, .44)
   }
   material.onBeforeCompile = shader => {
-    if (fitted) shader.fragmentShader = skinLight(shader.fragmentShader)
+    if (fit) {
+      shader.fragmentShader = skinLight(shader.fragmentShader)
+      lidCoordinates(shader, fit.lid)
+    }
     shader.uniforms.lidClosure = blink
     shader.uniforms.shopBounce = bounce
     shader.uniforms.poreDepth = { value: grain }
@@ -185,20 +192,12 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
         vec3 cavity = texture2D(poreMap, vNormalMapUv*8. + vec2(.31,.47)).rgb;
         vec2 large = cavity.rg * 2. - 1.;
         float zone = poreDepth * (cheek + nose + .52 * forehead);
-        // The lash line is painted onto the rim of the open eye. Blend only
-        // the strip of skin above it, which stretches as the eyelid drops.
         float lid = 1. - smoothstep(.55,1.,length((p-vec2(83.,194.))/vec2(45.,25.)));
+        ${fitted ? fittedLid : `
         vec2 skinSample = vec2(vMapUv.x, (140. + 173. + .14*(p.y-194.))/1200.);
         vec3 lidTone = texture2D(map, skinSample, 2.).rgb * diffuse;
-        ${fitted ? `
-        float fold = 1. - smoothstep(.69, 1., length((p - vec2(82.,181.)) / vec2(44.,17.)));
-        diffuseColor.rgb = mix(diffuseColor.rgb, lidTone, .84 * lidClosure * fold);
-        // Keep the thin shadow where the upper and lower rims meet.
-        float corner = abs(p.x - 81.) / 32.;
-        float edge = abs(p.y - 200.) + 6.4 * corner * corner;
-        float lash = 1. - smoothstep(11.4, 18.3, edge);
-        diffuseColor.rgb *= 1. - lidClosure * lash * .561 * (1. - smoothstep(.64, 1., corner));
-        ` : 'diffuseColor.rgb = mix(diffuseColor.rgb, lidTone, .88 * lidClosure * lid);'}
+        diffuseColor.rgb = mix(diffuseColor.rgb, lidTone, .88 * lidClosure * lid);
+        `}
         diffuseColor.rgb *= 1. - .58 * texture2D(roughnessMap,vRoughnessMapUv).r * (1.-lidClosure*lid);
         slope += (grain * 1.3 + large * 1.2) * zone;
         diffuseColor.rgb *= 1. - zone * (.28 * length(large) + .76 * cavity.b);

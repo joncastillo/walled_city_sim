@@ -29,30 +29,50 @@ type Child = {
 const profiles: Record<string, Child> = {
   'mei': {
     firstBlink: 3.25,
-    portrait: { grain: .196, closure: .876, iris: [.891, .786, .93463] }, height: 1.31, headWidth: 1, waist: 0,
+    portrait: {
+      grain: .196, closure: .876, iris: [.891, .786, .93463],
+      lid: { lower: [24.63, 1200.39, .92, 2.65], upper: [6.96, 1.12, 3.8, 2.55] },
+    },
+    height: 1.31, headWidth: 1, waist: 0,
     tone: [1.156, 1.17, 1.378],
   },
   'family-home-reader': {
     firstBlink: 1.74,
-    portrait: { grain: .161, closure: 1.207, iris: [1.028, 1.026, .93344] }, height: 1.15, headWidth: 1.03, waist: .12,
+    portrait: {
+      grain: .161, closure: 1.207, iris: [1.028, 1.026, .93344],
+      lid: { lower: [23.88, 1054.78, .51, 3.79], upper: [7.28, .38, 4.92, .85] },
+    },
+    height: 1.15, headWidth: 1.03, waist: .12,
     cut: 'part',
     tone: [1.105, 1.14, 1.13], mole: [.599, .368],
   },
   'clinic-child-patient': {
     firstBlink: 2.38,
-    portrait: { grain: .15, closure: 1.19, iris: [1.033, 1.052, .9335] }, height: 1.15, headWidth: 1.045, waist: -.055,
+    portrait: {
+      grain: .15, closure: 1.19, tuck: .00051, iris: [1.033, 1.052, .9335],
+      lid: { lower: [24, 1054.67, .33, 3.95], upper: [7.18, .09, 4.61, 1.25] },
+    },
+    height: 1.15, headWidth: 1.045, waist: -.055,
     cut: 'fringe',
     tone: [1.14, 1.165, 1.2], freckles: true,
   },
   'street-front-b5': {
     firstBlink: 3.91,
-    portrait: { grain: .18, closure: 1.161, iris: [1.02, 1.044, .9336] }, height: 1.15, headWidth: 1.012, waist: 0,
+    portrait: {
+      grain: .18, closure: 1.161, iris: [1.02, 1.044, .9336],
+      lid: { lower: [23.75, 1054.27, .47, 4.13], upper: [7.14, .41, 4.22, .55] },
+    },
+    height: 1.15, headWidth: 1.012, waist: 0,
     cut: 'crop',
     tone: [.97, .96, .925],
   },
   'wrapping-girl': {
     firstBlink: 2.97,
-    portrait: { grain: .165, closure: .906, iris: [1.017, .98, .93369] }, height: 1.31, headWidth: 1, waist: 0,
+    portrait: {
+      grain: .165, closure: .906, iris: [1.017, .98, .93369],
+      lid: { lower: [23.88, 1200.15, .98, 2.85], upper: [7.34, 1.34, 4.51, 1.68] },
+    },
+    height: 1.31, headWidth: 1, waist: 0,
     cut: 'sweep',
     tone: [1.2, 1.193, 1.27],
   },

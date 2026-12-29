@@ -1,6 +1,9 @@
 import * as T from 'three'
+import { closeLid, type LidShape } from './lid-shape'
 
 export type PortraitFit = {
+  lid: LidShape
+  tuck?: number
   grain: number
   closure: number
   iris: [width: number, height: number, centreY: number]
@@ -36,8 +39,11 @@ export function fitSurface(mesh: T.Mesh, geometry: T.BufferGeometry, fit: Portra
     normal.setXYZ(i, v.x, v.y, v.z)
     if (lid && lid.getY(i) < 0) {
       const cover = T.MathUtils.smoothstep(-lid.getY(i), .0001, .006)
-      lid.setY(i, lid.getY(i) * fit.closure)
-      lid.setZ(i, lid.getZ(i) - .0012 * cover)
+      const travel = lid.getY(i) * fit.closure
+      lid.setY(i, closeLid(fit.lid, position.getX(i) + lid.getX(i), position.getY(i), travel))
+      // A slight inward turn brings the outer corner against the lower rim.
+      const tuck = (fit.tuck ?? 0) * T.MathUtils.smoothstep(-lid.getY(i), .00004, .0021)
+      lid.setZ(i, lid.getZ(i) - .0012 * cover + tuck)
     }
   }
 }

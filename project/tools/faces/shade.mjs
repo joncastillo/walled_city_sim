@@ -9,7 +9,7 @@ const check = process.argv.includes('--check')
 const { page, errors, close } = await stage('', 'mei-stage.html')
 try {
   for (const id of ['mei', 'family-home-reader', 'clinic-child-patient', 'street-front-b5', 'wrapping-girl']) {
-    const { receiver, neighbours, centre } = await page.evaluate(async ({ id, check }) => {
+    const { receiver, neighbours, centre, views } = await page.evaluate(async ({ id, check }) => {
       const { girl, T } = window.stage
       const { person, loadClinicCast } = await import('/components/characters/people/index.ts')
       const rig = id === 'mei' || id === 'wrapping-girl' ? 'mei' : 'boy'
@@ -34,13 +34,14 @@ try {
       }
       // Look at the eyes with and without the eyeball meshes. A closed lid
       // must hide the whole surface, even in the last few degrees of profile.
+      let views = 0
       if (check) {
         const { childProfile } = await import('/components/characters/people/children.ts')
         const { firstBlink } = childProfile(id)
         const eyes = find(rig + 'Eyes'), blink = face.morphTargetDictionary.blink
         if (blink == null || eyes.material.map !== face.material.map) throw Error('Check the eye rig for ' + id)
-        const size = 512, canvas = new T.WebGLRenderer({ antialias: true })
-        const gl = canvas.getContext(), camera = new T.PerspectiveCamera(12, 1, .01, 5)
+        const size = 704, canvas = new T.WebGLRenderer({ antialias: true })
+        const gl = canvas.getContext(), camera = new T.PerspectiveCamera(9, 1, .01, 5)
         const scene = new T.Scene()
         scene.add(model, new T.HemisphereLight(0xffffff, 0xffefdd, 2.5))
         scene.updateMatrixWorld(true)
@@ -58,12 +59,20 @@ try {
           return on.some((value, i) => Math.abs(value - off[i]) > 3)
         }
         try {
-          for (const angle of [0, .2, .45, .55, .72, .8, .95, 1.05, 1.1, 1.17, 1.27, 1.38]) {
-            for (const side of angle ? [-1, 1] : [1]) {
-              camera.position.set(side * Math.sin(angle), .01, -Math.cos(angle)).add(at)
-              camera.lookAt(at)
-              if (!angle && !exposed(0)) throw Error('No open eye for ' + id)
-              if (exposed(1)) throw Error(id + ' shows through a closed lid at ' + side * angle + ' radians')
+          function inspect(angle, slope) {
+            camera.position.set(Math.sin(angle), slope, -Math.cos(angle)).add(at)
+            camera.lookAt(at)
+            if (!angle && !exposed(0)) throw Error('No open eye for ' + id)
+            if (exposed(1)) throw Error(id + ' shows through a closed lid at ' + angle + ' radians and slope ' + slope)
+            views++
+          }
+          inspect(0, .01)
+          for (const side of [-1, 1]) {
+            for (const angle of [.2, .45, .55, .72, .8, .88, .89, .9, .95, 1.05, 1.1, 1.17, 1.27, 1.38])
+              inspect(side * angle, .01)
+            for (const angle of [.2, .72, .89, 1.24]) {
+              inspect(side * angle, -.45)
+              inspect(side * angle, .6)
             }
           }
         } finally {
@@ -76,6 +85,7 @@ try {
         triangles: Array.from(geometry.index.array),
       })
       return {
+        views,
         receiver: { ...collect(face), normals: Array.from(face.geometry.attributes.normal.array) },
         neighbours: [rig + 'Eyes', rig + 'Top', 'sweptHair', 'boyHair', 'meiFringe'].map(find).filter(Boolean).map(collect),
         centre: rig === 'mei' ? [0, 1.201, .03] : [0, 1.049, -.01],
@@ -86,7 +96,7 @@ try {
     if (check) {
       if (!readFileSync(file).equals(mask)) throw Error('Rebuild ' + file)
     } else writeFileSync(file, mask)
-    console.log(id, mask.length, 'vertices', check ? 'and 23 blinks checked' : '')
+    console.log(id, mask.length, 'vertices', check ? `and closed lids checked from ${views} angles` : '')
   }
   if (errors.length) throw Error(errors.join('\n'))
 } finally {
