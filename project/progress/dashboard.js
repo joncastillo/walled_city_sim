@@ -152,9 +152,9 @@ function helperCard(helper) {
   const pause = $('helper-pause')
   pause.textContent = bindHelperControls(helper, $('helper-controls'), pause, $('helper-stop'), change)
   $('helper-mode').replaceChildren(
-    choice('Automated', 'Your helper picks tasks from the queue.', mode === 'auto',
+    choice('Automated', 'Your picks come first. Then the helper follows the project queue.', mode === 'auto',
       () => change('helper', { mode: 'auto' }, true)),
-    choice('Interactive', 'Pick tasks and guide revisions.', mode === 'manual',
+    choice('Interactive', 'Your helper waits for you to pick each task.', mode === 'manual',
       () => change('helper', { mode: 'manual' }, true)))
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
@@ -217,7 +217,7 @@ function picksList(picks, mode) {
   $('picks').hidden = !picks.length
   $('picks').replaceChildren(...picks.map((task, index) => pickLine(task, index + 1)))
   $('picks-hint').textContent = !picks.length ? 'Nothing picked yet. Open a group under Tasks waiting and press "Do this one".'
-    : (mode === 'manual' ? 'Your helper does these in this order.' : 'Your helper does these first, in this order.') + ' A task that is finished, by you or by anyone else, leaves the list by itself.'
+    : (mode === 'manual' ? 'Your helper works through your available picks in order.' : 'Your available picks come first, in this order.') + ' A task that is finished, by you or by anyone else, leaves the list by itself.'
 }
 
 // What the service last said, so that typing in the filter box draws the list again without asking anew.

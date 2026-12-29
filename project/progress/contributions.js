@@ -82,7 +82,8 @@ function card(item) {
     note: 'Report on ' + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
   const head = make('summary', 'cursor-pointer px-4 py-2 text-amber hover:bg-panel', item.at.slice(0, 10) + ' - ' + what)
   head.append(make('span', 'ml-3 text-sm ' + tone, state))
-  if (item.kind === 'token') head.append(make('span', 'ml-3 text-sm text-muted tabular-nums', count(item.tokens) + ' tokens'))
+  if (item.kind === 'token') head.append(make('span', 'ml-3 text-sm text-muted tabular-nums', count(item.tokens) + ' AI tokens'))
+  if (item.interactive_bonus) head.append(make('span', 'ml-3 text-sm text-amber', '+' + count(item.interactive_bonus) + ' Contributor Tokens for your review'))
   box.dataset.search = [head.textContent, item.model, item.text].filter(Boolean).join(' ').toLowerCase()
   box.append(head)
   box.ontoggle = () => {
@@ -100,7 +101,9 @@ function workDetail(item) {
   if (token) {
     if (item.previous) shots.push(picture('Original', item.previous, item.before_score, false, true))
     if (result) shots.push(picture('Your result', result, item.result_score, item.no_update, true))
-    else body.append(make('p', 'mt-0 mb-3 text-sm text-muted', 'The helper submitted this attempt without a screenshot.'))
+    else if (['rendering', 'motion', 'characters', 'map'].includes(item.task_kind)) {
+      body.append(make('p', 'mt-0 mb-3 text-sm text-muted', 'The helper submitted this attempt without a screenshot.'))
+    }
     if (item.current && item.completed && item.completed !== item.current) shots.push(picture('Final', item.completed))
   } else if (item.image) shots.push(picture('Photo', item.image))
   if (shots.length) {

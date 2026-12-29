@@ -66,7 +66,8 @@ export function helperFeedback(report) {
     actions.append(Object.assign(make('button', 'action w-fit', 'Send feedback'), { type: 'submit' }))
     if (!accuracy) actions.append(Object.assign(make('button', 'ghost', 'Keep current draft'), { type: 'button', onclick: () => send('skip') }))
     form.append(buttons, other, actions)
-    card.replaceChildren(bar, make('p', 'mt-1 text-sm text-amber', question.title))
+    card.replaceChildren(bar, make('p', 'mt-1 text-sm text-amber', question.title),
+      make('p', 'mt-1 text-sm text-muted', 'Answer both questions within five minutes each for 10 extra Contributor Tokens on submission. You can keep the draft.'))
     if (question.preview && question.media?.startsWith('audio/')) {
       card.append(Object.assign(make('audio', 'mt-2 w-full'), { src: question.preview, controls: true, preload: 'metadata' }))
     } else if (question.preview) {

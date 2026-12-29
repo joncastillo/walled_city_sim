@@ -297,8 +297,9 @@ const start = url => Math.max(0, Math.min(100000, Math.floor(Number(url.searchPa
 async function sentBy(env, who, from = 0) {
   const { results } = await env.DB.prepare(`select x.id,x.kind,x.state,x.at,x.model,x.tokens,x.cost,x.cents,x.text,x.place,x.category,
     x.image,coalesce(x.previous,t.previous) previous,x.current,x.completed,x.outcome,x.private,x.anonymize,
-    x.triage,x.triage_note,x.review_note,x.review_by,x.commit_sha,t.title
-    from contributions x left join tasks t on t.id=x.task where x.contributor=? order by x.at desc limit ? offset ?`)
+    x.triage,x.triage_note,x.review_note,x.review_by,x.commit_sha,t.title,t.kind task_kind,coalesce(r.tokens,0) interactive_bonus
+    from contributions x left join tasks t on t.id=x.task left join interactive_rewards r on r.contribution=x.id
+    where x.contributor=? order by x.at desc limit ? offset ?`)
     .bind(who.id, PAGE + 1, from).all()
   const rows = results.slice(0, PAGE)
   const missing = rows.some(row => row.kind === 'token' && mark(row.text, 'checked') === null && row.previous?.startsWith('/api/contribute/shot/'))
@@ -353,24 +354,25 @@ async function purse(env, who) {
 
 const AVATAR_OWNED = "(item like 'face:%' or item like 'colour:%' or item like 'background:%')"
 const AVATAR_EARNED = "select " + AVATAR_TOKENS + " from contributions where contributor=? and kind='token'"
+const INTERACTIVE_EARNED = 'select coalesce(sum(tokens),0) from interactive_rewards where contributor=?'
 // A signed-up person gets one basic avatar's worth of tokens. Rented machines use script-only accounts.
 const welcomeTokens = who => who.user_id != null ? AVATAR_WELCOME_TOKENS : 0
 
 async function avatarPurse(env, who) {
   const [earned, owned] = await Promise.all([
-    env.DB.prepare("select (" + AVATAR_EARNED + ") n").bind(who.id).first(),
+    env.DB.prepare(`select (${AVATAR_EARNED}) n, (${INTERACTIVE_EARNED}) interactive`).bind(who.id, who.id).first(),
     env.DB.prepare('select item,price from owned where contributor=? and ' + AVATAR_OWNED).bind(who.id).all(),
   ])
   const spent = owned.results.reduce((sum, item) => sum + item.price, 0) / AVATAR_PRICE_UNIT
-  const welcome = welcomeTokens(who), total = earned.n + welcome
-  return { earned: total, spent, left: Math.max(0, total - spent), welcome, owned: owned.results.map(item => item.item) }
+  const welcome = welcomeTokens(who), total = earned.n + welcome + earned.interactive
+  return { earned: total, interactive: earned.interactive, spent, left: Math.max(0, total - spent), welcome, owned: owned.results.map(item => item.item) }
 }
 
 async function buyAvatar(env, who, now, name, item) {
   const done = await env.DB.prepare(`insert into owned(contributor,item,price,at)
-    select ?,?,?,? where (${AVATAR_EARNED}) + ? -
+    select ?,?,?,? where (${AVATAR_EARNED}) + (${INTERACTIVE_EARNED}) + ? -
     coalesce((select sum(price) from owned where contributor=? and ${AVATAR_OWNED}),0) / ${AVATAR_PRICE_UNIT}.0 >= ?
-    on conflict(contributor,item) do nothing`).bind(who.id, name, item.price * AVATAR_PRICE_UNIT, now, who.id, welcomeTokens(who), who.id, item.price).run()
+    on conflict(contributor,item) do nothing`).bind(who.id, name, item.price * AVATAR_PRICE_UNIT, now, who.id, who.id, welcomeTokens(who), who.id, item.price).run()
   const balance = await avatarPurse(env, who)
   if (!done.meta.changes && !balance.owned.includes(name)) fail(402, 'Not enough Contributor Tokens yet')
   return json(balance, 201)
@@ -504,7 +506,8 @@ async function claim(request, env, who, now) {
       .bind(who.id, until, slot, now, row.id, now, row.model, row.needs, who.id, run).first()
     if (task) {
       const interactive = mine.includes(task.id)
-      if (interactive) await clearQuestions(env, task.id, who.id).catch(() => {})
+      // A fresh claim can follow an abandoned review, even if the new claim is automatic.
+      await clearQuestions(env, task.id, who.id)
       return assignment(task, interactive)
     }
   }
@@ -1712,6 +1715,8 @@ const websiteRoutes = new Map([
   ['GET /api/contribute/me', async (request, env, who, now) => json({
     ...await account(env, who, now), admin: !bearer(request) && isSiteAdmin(env, who.user_id),
   })],
+  ['GET /api/contribute/mine', (request, env, who, now) => mine(env, who, now, new URL(request.url).searchParams.get('summary') === '1')],
+  ['GET /api/contribute/mine/work', async (request, env, who) => json(await sentBy(env, who, start(new URL(request.url))))],
   ['POST /api/contribute/buy', buy],
   ['POST /api/contribute/profile', profile],
   ['POST /api/contribute/cancel', cancelTask],
