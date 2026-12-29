@@ -265,10 +265,14 @@ The premium stills use P-H3-Image, guided by the project's night WebGL
 capture. The rainy alley used seed 4903 at 0:13. The rooftop used seed 6921
 at 3:04. Their silent MiniMax H3 loops use seeds 91573 and 28312.
 
-The in-game target button lets players inspect scene objects or report a bug about the selected object. Publish the
-public description and narration fields from the private scene database with
-`python tools/contribute/publish_objects.py` after the Worker is
-deployed. Use `--dry` to check the number of lookup entries. Set
+Use the target button to inspect an object or report a problem with it.
+From the repository root, run `python project/tools/contribute/publish_objects.py`
+after the Worker is deployed and whenever the public words or tags change.
+Use `--dry` to check the entry count and upload size. The publisher combines
+public scene descriptions and audio records with the text used by both clients.
+The first tap line introduces an object when it lacks a separate description.
+Keep short descriptions for silent tags in `project/tools/contribute/inspector_notes.json`.
+New scene descriptions and dialogue take precedence. Set
 `--object OBJECT_ID` when creating a standalone owner task to link its
 contributors to an object. Board tasks keep their existing links.
 

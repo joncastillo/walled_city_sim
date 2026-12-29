@@ -941,9 +941,14 @@ async function publicObject(env, part, url) {
     if (!/no such column:\s*(?:t\.)?object_key/i.test(String(error.message))) throw error
     return credits(pendingSource, versions)
   })
-  const spoken = row?.languages?.[language] || row?.languages?.en || []
-  return json({ title: row?.title || null, description: row?.description || null,
-    narrations: spoken.filter(item => !item.trigger), triggered: spoken.filter(item => item.trigger),
+  const local = row?.languages?.[language]
+  const spoken = Array.isArray(local) ? local : row?.languages?.en || []
+  const narrations = spoken.filter(item => !item.trigger)
+  // The opening tap line introduces the object. Keep approach and reading cues separate.
+  // Only remove a line from the fresh response array, never from the cached catalogue.
+  const description = row?.description || narrations.shift()?.text || null
+  return json({ title: row?.title || null, description,
+    narrations, triggered: spoken.filter(item => item.trigger),
     contributors: contributors.map(({ shown, pic, colour }) => ({ shown, pic, colour })) }, 200, 'public, max-age=60')
 }
 
@@ -1810,15 +1815,17 @@ const ownerRoutes = new Map([
 
 // The website can update these contributor actions independently of the game release.
 export async function websiteContributor(request, env, now = new Date().toISOString()) {
-  const route = request.method + ' ' + new URL(request.url).pathname
+  const url = new URL(request.url), path = url.pathname
+  const route = request.method + ' ' + path
   const respond = websiteRoutes.get(route), admin = ownerRoutes.get(route)
-  const path = new URL(request.url).pathname
   const recollection = path === '/api/contribute/recollections' || path.startsWith('/api/contribute/recollections/')
   const counts = route === 'GET /api/contribute/task-counts'
   const board = route === 'PUT /api/contribute/work/board'
-  if (!respond && !admin && !recollection && !board && !counts) return null
+  const inspect = route.startsWith('GET /api/contribute/object/')
+  if (!respond && !admin && !recollection && !board && !counts && !inspect) return null
   try {
     if (!env.DB) fail(503, 'Contributions are unavailable')
+    if (inspect) return await publicObject(env, path.slice('/api/contribute/object/'.length), url)
     if (counts) return await publicTaskCounts(request, env, now)
     if (board) {
       if (env.BACKUP_KEY || env.CONTRIBUTE_ADMIN_KEY || !env.GAME) boardSender(request, env)
@@ -1856,7 +1863,6 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     const signing = await accounts(request, env, path, now)
     if (signing) return signing
     if (route === 'POST join') fail(410, 'Sign in on the website first. Then press Connect this computer on your contributions page and run the line it shows')
-    if (request.method === 'GET' && path.startsWith('object/')) return await publicObject(env, path.slice(7), url)
     if (route === 'PUT object-catalogue') return owner(request, env), await publishObjects(request, env)
     if (route === 'GET board') return await board(url, env, now)
     if (route === 'GET chat') return await chat(request, env)

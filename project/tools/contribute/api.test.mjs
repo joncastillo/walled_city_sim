@@ -1397,6 +1397,25 @@ test('the interactive migration can run twice and a repeated task can earn only 
   }
 })
 
+test('the website serves translated object details before a game update, without dropping repeated visits', async () => {
+  const { call, env } = site()
+  const words = { title: 'Mirror', languages: {
+    en: [{ text: 'A wall mirror.' }, { text: 'The barber uses it.' }],
+    fr: [{ text: 'En entrant.', trigger: 'On approach' }, { text: 'Un miroir.' }, { text: 'Le salon.' }],
+  } }
+  await call('PUT', 'object-catalogue', { token: 'owner-key', body: { 'shop/mirror': words } })
+  const read = path => siteWorker.fetch(new Request('https://x/api/contribute/object/' + path), env)
+  for (let i = 0; i < 2; i++) {
+    const response = await read('shop%2Fmirror?language=fr')
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { title: 'Mirror', description: 'Un miroir.',
+      narrations: [{ text: 'Le salon.' }], triggered: [{ text: 'En entrant.', trigger: 'On approach' }], contributors: [] })
+  }
+  assert.equal((await (await read('shop%2Fmirror?language=yue')).json()).description, 'A wall mirror.')
+  assert.equal((await (await read('unknown')).json()).description, null)
+  assert.equal((await read('bad%20key')).status, 400)
+})
+
 test('the public object card lists translated lines and credited profile colours', async () => {
   const { call, env, join } = site(), token = await join('Object_Tester')
   await call('POST', 'profile', { token, body: { face: 'f7', colour: '#ffb347' } })
