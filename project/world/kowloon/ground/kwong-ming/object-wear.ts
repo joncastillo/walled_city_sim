@@ -2,6 +2,7 @@ import * as T from 'three'
 import { random } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { windowWashing } from './window-washing'
+import { pearScraps } from './pear-scraps'
 import { paintHeadLeak } from './head-leak'
 
 // Small decals that seat one object each: contact shade under and behind it, runs below it, wet at its foot
@@ -34,7 +35,6 @@ export const objectMarks: Record<string, Mark[]> = {
   'shop-mung-beans': [['floor', 3.17, 0.00012, 0.53, 0.36, 0.32]],
   'shop-net-balls': [['wall', 3.3, 2.15, 2.436, 0.75, 0.8, 3.1416]],
   'shop-open-set': [['floor', 3.32, 0.8535, -6.68, 0.52, 0.38], ['bits', 3.35, 0.855, -6.62, 0.55, 0.36]],
-  'shop-pears': [['bits', 5.8, 0.007, 1.22, 0.45, 0.3]],
   'shop-phone-desk': [['floor', 15.6, 0.004, 11.19, 1.1, 1.2], ['bits', 15.5, 0.006, 11.3, 0.8, 0.7]],
   'shop-provisions-shutter': [['runs', 0.966, 2.6, 0.7, 1.1, 0.45, -1.5708]],
   'shop-radio-cassette': [['floor', 21.73, 0.004, 23.02, 0.8, 0.95]],
@@ -122,6 +122,11 @@ export function markMaterial(kind: Kind) {
 // Solid pieces added where a flat mark was not enough. Each is tagged with the object it belongs to.
 type Extra = (put: (geo: T.BufferGeometry, finish: string | T.Material, x: number, y: number, z: number) => T.Mesh) => void
 const extras: Record<string, Extra> = {
+  'shop-pears': put => {
+    const { scraps, finish, shade } = pearScraps()
+    put(scraps, finish, 5.8, 0, 1.22)
+    put(new T.PlaneGeometry(.32, .16).rotateX(-Math.PI / 2), shade, 5.8, .0006, 1.22)
+  },
   'lane-wall-patched': put => {
     // Trowelled repairs with ragged edges, no two the same size or mix, so the wall stops reading as a grid.
     const r = random(6173)

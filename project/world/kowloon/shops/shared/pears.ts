@@ -2,6 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random, rod } from '../../../../../engine/objects'
 import { lightGraphics } from '../../../../../engine/quality'
+import { snowPear } from './pear-skin'
 import { canvasMap } from '../../../../materials/canvas-map'
 
 // The snow pear tray: the scanned pears stacked so they rest on each other, each in a foam net.
@@ -111,51 +112,20 @@ export function stackPears(g: T.Group, fruit: T.Object3D[], [x, floor, z]: [numb
   return placed
 }
 
-let skins: T.MeshStandardMaterial[] | undefined
-
-// Snow pears are pale straw yellow, freckled with russet pores, some still green and some bruised.
-function snowPear() {
-  return skins ??= ['#dcc66e', '#cfc26a', '#d9b45c'].map((ground, n) => {
-    const r = random(311 + n)
-    const map = canvasMap(256, 256, c => {
-      c.fillStyle = ground
-      c.fillRect(0, 0, 256, 256)
-      // Soft patches and freckles, wrapped so the picture tiles.
-      const spot = (x: number, y: number, size: number, colour: string, soft: boolean) => {
-        for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) {
-          if (soft) {
-            const g = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, size)
-            g.addColorStop(0, colour); g.addColorStop(1, colour.slice(0, 7) + '00')
-            c.fillStyle = g
-          } else c.fillStyle = colour
-          c.beginPath(); c.arc(x + dx, y + dy, size, 0, 7); c.fill()
-        }
-      }
-      for (let i = 0; i < 14; i++) spot(r() * 256, r() * 256, 24 + r() * 40, ['#eede9080', '#a8b05060', '#c8904a50'][i % 3], true)
-      for (let i = 0; i < 1500; i++) spot(r() * 256, r() * 256, .6 + r() * r() * 1.9, '#8a5a2ab0', false)
-      for (let i = 0; i < 2; i++) spot(r() * 256, r() * 256, 7 + r() * 8, '#6a421ec0', true)
-    })
-    map.wrapS = map.wrapT = T.RepeatWrapping
-    return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .5, vertexColors: true, roughness: .5,
-      envMapIntensity: .4, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .06 })
-  })
-}
-
 // Wrap the picture round the pear, and darken the stalk, the russet hollow it stands in and the eye underneath.
 function skinned(source: T.BufferGeometry, shape: Shape) {
   const geometry = source.index ? source.toNonIndexed() : source
   const at = geometry.attributes.position, uv = new Float32Array(at.count * 2), colour = new Float32Array(at.count * 3)
   const white = new T.Color('#ffffff'), russet = new T.Color('#85582c'), eye = new T.Color('#5a4024'), tint = new T.Color()
-  // Whole turns of the picture round the belly, about .11 m to one.
-  const turns = 2, clamp = T.MathUtils.clamp
+  const clamp = T.MathUtils.clamp
   for (let i = 0; i < at.count; i += 3) {
     const u = [0, 1, 2].map(k => Math.atan2(at.getZ(i + k), at.getX(i + k)) / (Math.PI * 2))
     // A face across the back of the pear must not run the picture backwards.
     if (Math.max(...u) - Math.min(...u) > .5) u.forEach((value, k) => { if (value < 0) u[k] = value + 1 })
     for (let k = 0; k < 3; k++) {
       const x = at.getX(i + k), y = at.getY(i + k), z = at.getZ(i + k)
-      uv.set([u[k] * turns, y / .11], (i + k) * 2)
       const t = (y - shape.low) / (shape.high - shape.low), out = Math.hypot(x, z) / shape.wide
+      uv.set([u[k], t], (i + k) * 2)
       tint.copy(white).lerp(russet, clamp((t - .76) / .1, 0, 1) * clamp((.45 - out) / .22, 0, 1))
       tint.lerp(eye, clamp((.09 - t) / .06, 0, 1) * clamp((.3 - out) / .15, 0, 1))
       tint.toArray(colour, (i + k) * 3)
