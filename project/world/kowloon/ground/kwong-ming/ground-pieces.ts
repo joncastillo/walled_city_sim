@@ -237,7 +237,10 @@ export function groundPieces(shell: T.Group) {
   const far = crossings[0].at.z + halfWidth
   put(ground.washFloor(2.2, .8, 12, [.6, -.19], [-.34, 1.1]), 'lane-arrival-floor', 0, .001, far - .45)
   put(ground.drainMat(.72, .44), 'lane-arrival-floor', -.74, .004, far - 1.34, .04)
-  put(ground.wetMat(1, .52), 'lane-arrival-floor', .45, .002, far - 1.17, -.06)
+  // Stand just above the pavement glaze (up to .0076 m), clear of the wash kerb.
+  // The three wet patches belong to the rubber between the studs.
+  const mat = ground.wetMat(1, .52, 14, [[-.11, .037, .34, .2], [.236, .096, .22, .28], [.047, -.053, .4, .12]])
+  put(mat, 'lane-arrival-floor', .45, .0078, far - 1.21, -.06)
   // The concrete round the taps stays soaked and dark, so the setts and mats do not sit on a dry pale floor.
   for (const [i, [x, z, wide, long]] of [[-.55, -1.25, 1.3, .9], [.55, -1.15, 1.5, 1], [0, -.8, 2.3, .7], [.95, -.55, .9, .9]].entries())
     {
@@ -267,22 +270,16 @@ export function groundPieces(shell: T.Group) {
   // Just clear of the front of the wash floor's kerb.
   rod(beside, [.02, .045, -.928], [1.02, .045, -.95], .019, new T.MeshStandardMaterial({ color: '#8f948e', roughness: .25, metalness: .6 }))
   const paper = ground.wad(.045, '#d9d8cf', 812)
-  paper.position.set(.2, .045, -1.22)
+  paper.position.set(.14, .026, -1.22)
   beside.add(paper)
   const brown = new T.MeshStandardMaterial({ color: '#4a3020', roughness: .42 })
   const sole = new T.Mesh(new T.CapsuleGeometry(.047, .15, 4, 14).rotateX(Math.PI / 2).scale(1, .24, 1), brown)
-  sole.position.set(.27, .034, -1.08)
+  sole.position.set(.27, .034, -1.115)
   sole.rotation.y = -.5
   const strap = new T.Mesh(new T.TorusGeometry(.043, .011, 6, 18, Math.PI), brown)
   strap.position.set(0, .006, .035)
   sole.add(strap)
   beside.add(sole)
-  // Water standing on the mat (P26).
-  for (const [i, [x, z, wide, long]] of [[.34, -1.18, .34, .2], [.68, -1.1, .22, .28], [.5, -1.26, .4, .12]].entries()) {
-    const film = ground.puddle(wide, long, 830 + i, .7)
-    film.position.set(x, .032 + i * .0005, z)
-    beside.add(film)
-  }
   put(beside, 'lane-arrival-floor', 0, 0, far)
 
   // Instanced pieces are marked live, so that batching leaves their instances alone.
