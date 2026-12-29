@@ -110,8 +110,6 @@ export function yard() {
         if (r() < .2) continue
         const y = f * storey + 1.25
         casement(soup, { at, yaw, u, y, seed: seed * 53 + f * 7 + Math.round(u * 10), dark, bars })
-        const [x, z] = at(u, .12)
-        soup.box('#777667', x, y - .6, z, 1.4, .07, .22, yaw)
         if (r() < .1) { const [cx, cz] = at(u + .1, .3); soup.box('#b9b6a8', cx, y + .2, cz, .8, .5, .4, yaw) }
       }
     }

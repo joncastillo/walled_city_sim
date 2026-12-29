@@ -309,14 +309,16 @@ export function northBlock(fittings: Promise<void>[]) {
               }
             }
           }
-          if (!fittedCooler) casement(soup, { at, yaw, u, y, seed, dark: open ? '#0d0f10' : dark, bars })
+          if (!fittedCooler) casement(soup, { at, yaw, u, y, seed, cage, dark: open ? '#0d0f10' : dark, bars })
           // Tin hoods over some road windows, in whatever paint each household had. A separate draw, so nothing else moves.
           if (street) {
             const h = random(li * 613 + i * 97 + f * 29 + Math.round(u * 10))
             if (h() < .3 && !(at(u, 0)[0] > -22 && at(u, 0)[0] < 1)) { const [hx, hz] = at(u, .22); soup.box(['#5f8f72', '#9a5a41', '#b8ad8e', '#4d7f8c'][Math.floor(h() * 4)], hx, y + .66, hz, 1.45, .05, .42, yaw) }
           }
-          const [sx, sz] = at(u, .12)
-          soup.box('#777667', sx, y - .6, sz, 1.4, .07, .22, yaw)
+          if (fittedCooler) {
+            const [sx, sz] = at(u, .12)
+            soup.box('#777667', sx, y - .6, sz, 1.4, .07, .22, yaw)
+          }
           // Caged balconies with hanging laundry on the road faces (blue1, study-12).
           if (cage) {
             // A walk-out cage 0.75 m deep: slab floor and roof, a grille on three sides, a clothes pole and things to see (blue1, study-12, study-11).

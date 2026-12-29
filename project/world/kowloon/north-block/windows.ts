@@ -2,6 +2,7 @@
 // Ground floor: a rendered reveal and sill, a timber casement of dim panes and close iron bars.
 // Upper floors: double casements, hinged at the sides and swinging forward, some open, some closed.
 // Everything goes into the block's one merged mesh, so this adds no draw calls.
+import { dryingPoles, sill, type WindowParts } from './window-sill'
 import * as T from 'three'
 import { ironBars, part, surround, type Soup } from './lane-window-parts'
 import { claimed, claimOpening } from './wall-claims'
@@ -50,28 +51,28 @@ export function groundWindow(soup: Soup, o: WindowSpot) {
   ironBars(f, y, w, h, .065, .11, bars)
 }
 
-export function casement(soup: Soup, o: WindowSpot & { dark: string }) {
+export function casement(soup: WindowParts, o: WindowSpot & { cage?: boolean }) {
   const { at, yaw, u, y, seed, dark } = o
   const w = 1.15, h = 1.1, leaf = .55, frame = frames[Math.floor(hash(seed, 1) * frames.length)]
   const open = hash(seed, 2) < .32
-  const [rx, rz] = at(u, .035)
-  soup.box(open || hash(seed, 3) < .12 ? '#0d0f10' : dark, rx, y, rz, w, h, .08, yaw)
+  const [rx, rz] = at(u, .038)
+  soup.box(open || hash(seed, 3) < .12 ? '#0d0f10' : dark, rx, y, rz, w, h, .072, yaw)
   const f = { soup, yaw, at: (v: number, out: number) => at(u + v, out) }
-  part(f, '#6f6a5e', 0, y - h / 2 - .04, .07, w + .2, .07, .14)
-  part(f, '#5e594e', 0, y + h / 2 + .035, .06, w + .12, .07, .12)
-  const pane = glass[Math.floor(hash(seed, 4) * glass.length)]
-  // Some flats push bamboo drying poles out from the sill, with washing over them.
-  if (hash(seed, 30) < .24) {
-    for (const s of [-1, 1]) part(f, '#8c7440', s * .36, y - h / 2 + .02, .52, .032, .032, .86)
-    for (let k = 0; k < 3; k++) if (hash(seed, 31 + k) < .7) {
-      const long = .28 + hash(seed, 34 + k) * .34
-      part(f, cloth[Math.floor(hash(seed, 37 + k) * cloth.length)], -.24 + k * .25, y - h / 2 + .03 - long / 2, .42 + k * .2, .2, long, .012)
-    }
+  const bottom = y - h / 2
+  if (!o.cage) {
+    const render = ['#918976', '#777667', '#857d70', '#a09986']
+    sill(soup, f.at, yaw, bottom, render[Math.floor(hash(seed, 29) * render.length)])
+    if (hash(seed, 30) < .24) dryingPoles(soup, f.at, yaw, bottom, key => hash(seed, key), cloth)
   }
+  part(f, '#5e594e', 0, y + h / 2 + .036, .061, w + .12, .07, .118)
+  const pane = glass[Math.floor(hash(seed, 4) * glass.length)]
   if (!open) {
     // Closed: a frame, two leaves of three lights each and a centre post.
-    part(f, frame, 0, y, .08, w - .06, h - .06, .03)
-    for (const s of [-1, 1]) for (const j of [-1, 0, 1]) part(f, hash(seed, 20 + s * 4 + j) < .12 ? '#8fa79a' : pane, s * .27, y + j * .3, .1, .46, .27, .02)
+    part(f, frame, 0, y, .083, w - .06, h - .06, .016)
+    for (const s of [-1, 1]) for (const j of [-1, 0, 1]) {
+      const tint = hash(seed, 20 + s * 4 + j) < .12 ? '#8fa79a' : pane
+      part(f, tint, s * .27, y + j * .3, .096, .46, .27, .008)
+    }
     if (hash(seed, 15) < .35) ironBars(f, y, w, h, .14, .14, o.bars)
     return
   }
@@ -79,15 +80,16 @@ export function casement(soup: Soup, o: WindowSpot & { dark: string }) {
   const a = (.9 + hash(seed, 5) * .6) * (hash(seed, 6) < .3 ? .4 : 1)
   const turn = [a, hash(seed, 7) < .5 ? a : a * (.4 + hash(seed, 8) * .5)]
   ;[-1, 1].forEach((s, i) => {
-    const t = turn[i], hx = s * (w / 2 - .02), cx = hx - s * Math.cos(t) * leaf / 2, co = .09 + Math.sin(t) * leaf / 2
+    const t = turn[i], hx = s * (w / 2 - .02), cx = hx - s * Math.cos(t) * leaf / 2, co = .097 + Math.sin(t) * leaf / 2
     const [x, z] = at(u + cx, co)
     soup.box(frame, x, y, z, leaf, h - .08, .03, yaw + s * t)
-    soup.box(pane, x, y + .01, z, leaf - .12, h - .22, .036, yaw + s * t)
-    for (const v of [-.14, .16]) soup.box(frame, x, y + v, z, leaf - .1, .025, .042, yaw + s * t)
+    const angle = yaw + s * t
+    const px = x + Math.sin(angle) * .02, pz = z + Math.cos(angle) * .02
+    for (const j of [-1, 0, 1]) soup.box(pane, px, y + j * .3, pz, leaf - .12, .27, .008, angle)
   })
-  // Curtain or laundry inside some open windows.
+  // Hang cloth inside the reveal, clear of the sill and swinging leaves.
   const c = hash(seed, 9)
-  const [kx, kz] = at(u + (hash(seed, 10) - .5) * .5, .06)
-  if (c < .35) soup.box(cloth[Math.floor(hash(seed, 11) * cloth.length)], kx, y + .08, kz, .5 + hash(seed, 12) * .35, h - .2, .02, yaw)
-  else if (c < .5) { const [lx, lz] = at(u + (hash(seed, 13) - .5) * .5, .2); soup.box(cloth[Math.floor(hash(seed, 14) * cloth.length)], lx, y - .45, lz, .4, .6, .015, yaw) }
+  const [kx, kz] = at(u + (hash(seed, 10) - .5) * .26, .078)
+  if (c < .35) soup.box(cloth[Math.floor(hash(seed, 11) * cloth.length)], kx, y + .08, kz, .5 + hash(seed, 12) * .35, h - .2, .005, yaw)
+  else if (c < .5) soup.box(cloth[Math.floor(hash(seed, 14) * cloth.length)], kx, y - .23, kz, .4, .6, .005, yaw)
 }
