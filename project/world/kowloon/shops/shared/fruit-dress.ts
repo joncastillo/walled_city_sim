@@ -8,6 +8,7 @@ import { priceCard } from '../../../../components/retail/price-card'
 import { collars, skins, woodWool } from '../../../../components/retail/fruit-packing'
 import { rod, wire } from '../../../../../engine/objects'
 import { appleStalks } from './apple-stalks'
+import { arrangeApples } from './apples'
 import { bambooSieve, SIEVE_FLOOR } from '../../../../components/retail/bamboo-sieve'
 
 const cards: Partial<Record<Produce, [string, string]>> = {
@@ -19,8 +20,8 @@ const cards: Partial<Record<Produce, [string, string]>> = {
 export function fruitDress(g: T.Group, kind: Produce, at: [number, number, number], fruit: T.Object3D[], random: () => number) {
   const [x, y, z] = at, size: [number, number] = [.37, .29]
   if (kind === 'apple') {
-    ripen(fruit)
-    woodWool(g, [x, y, z], size, random)
+    arrangeApples(fruit, at)
+    woodWool(g, [x, y, z], [.27, .19], random)
     collars(g, fruit, random, { color: '#d9a8a0', radius: .037, height: .032, every: 2 })
     appleStalks(g, fruit, at)
   }
@@ -68,28 +69,6 @@ function flakes(g: T.Group, x: number, floor: number, front: number, random: () 
     flake.rotation.y = (random() - .5) * .8
     g.add(flake)
   }
-}
-
-// No two apples ripen alike: some stay yellow at the shoulder, some are dark, one has been knocked brown.
-// They also settle at their own tilts. The picks come from each apple's place in the heap.
-const tints = ['#ffffff', '#ffffff', '#f4e6a8', '#c99a92', '#ffffff', '#e8d2b4']
-const ripened = new Map<string, T.Material>()
-function ripen(fruit: T.Object3D[]) {
-  fruit.forEach((piece, i) => {
-    if (!(piece instanceof T.Mesh)) return
-    const tint = i === 3 ? '#8f6a48' : tints[(i * 5 + 1) % tints.length]
-    const source = piece.material as T.MeshStandardMaterial, key = source.uuid + tint
-    if (!ripened.has(key)) {
-      const made = source.clone()
-      made.color.multiply(new T.Color(tint))
-      // Waxed skin, rubbed to a dull shine; the bruise is flat.
-      made.roughness = i === 3 ? 1 : .85
-      ripened.set(key, made)
-    }
-    piece.material = ripened.get(key)!
-    piece.rotation.x += Math.sin(i * 7.3) * .35
-    piece.rotation.z += Math.cos(i * 4.1) * .35
-  })
 }
 
 let ginger: T.Material | undefined
