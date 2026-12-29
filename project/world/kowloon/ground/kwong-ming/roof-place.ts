@@ -32,7 +32,8 @@ export function roofScenery(put: Put) {
   on(washingLine(), 9, 4.95)
   // P60: a dentist's name on the front edge of a tall roof, read from across the road. Which roof it stood on is
   // not known; the photograph is of another side of the City.
-  on(rooftopSign('\u7259\u91ab\u9673\u570b\u7965', { lift: .9, braced: false }), 3, .34, Math.PI)
+  const sign = rooftopSign('\u7259\u91ab\u9673\u570b\u7965', { lift: .9, braced: false })
+  put(sign, 'road-roof-shed', roofAt(3).x, roofTop(3), gate.z + .34, Math.PI)
   on(sized(roofHut(), .55), 8, 2.6, Math.PI)
   on(sized(pergola(70), .48), 4, 2.95)
   // South of the pots, west of the cushion. The rear slab ends 10 mm below roofTop.
