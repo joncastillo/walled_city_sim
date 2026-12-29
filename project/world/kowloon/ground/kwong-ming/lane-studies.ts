@@ -1,4 +1,4 @@
-import { chalkStroke } from '../../../../components/signs/chalk-writing'
+import { chalkNumber } from './chalk-number'
 import { loosen, turnCorner } from '../../../../components/signs/pasted-paper'
 import { warningZ, westRecess } from './plan'
 import { tag } from '../../../../../engine/tag'
@@ -275,98 +275,6 @@ function redNotice(o: T.Group) {
   paint.position.z = .005
   o.add(under, paint)
   o.scale.set(.76, .76, 1) // fits the pier beside the toilet doorway
-}
-
-// Cut a ragged, chipped outline into a painted canvas.
-function tornEdge(c: CanvasRenderingContext2D, w: number, h: number, bite: number, seed: number) {
-  const r = random(seed)
-  c.globalCompositeOperation = 'destination-out'
-  for (const [length, at] of [[w, (t: number) => [t, 0]], [w, (t: number) => [t, h]], [h, (t: number) => [0, t]], [h, (t: number) => [w, t]]] as const)
-    for (let t = 0; t < length; t += 3) {
-      const [x, y] = at(t)
-      c.beginPath(); c.arc(x, y, 1 + bite * (.25 + r() * .5 + (r() < .04 ? r() * 2 : 0)), 0, 7); c.fill()
-    }
-  for (let i = 0; i < 90; i++) { c.beginPath(); c.arc(r() * w, r() * h, r() * r() * 4, 0, 7); c.fill() }
-  c.globalCompositeOperation = 'source-over'
-}
-// Thin a painted canvas out along its edges in the dry streaks a wide brush leaves.
-function brushedEdge(c: CanvasRenderingContext2D, w: number, h: number, seed: number) {
-  const r = random(seed)
-  c.globalCompositeOperation = 'destination-out'
-  for (let i = 0; i < 1100; i++) {
-    // Overlapping bites of uneven depth, longer the way the brush travelled across the top and foot.
-    const side = i % 4, across = side < 2, at = r() * (across ? w : h), deep = r() ** 2.2 * (across ? 13 : 10)
-    const x = across ? at : side === 2 ? 0 : w, y = across ? (side === 0 ? 0 : h) : at
-    c.fillStyle = 'rgba(0,0,0,' + (.5 + r() * .5) + ')'
-    c.beginPath(); c.ellipse(x, y, across ? 3 + r() ** 2 * 26 : 1 + deep, across ? 1 + deep : 2 + r() * 8, 0, 0, 7); c.fill()
-  }
-  c.globalCompositeOperation = 'source-over'
-}
-// A chalked lot number on a brushed blue-grey patch, drawn in the cutout's 580 by 360 pixels.
-function chalkNumber(o: T.Group) {
-  const map = canvasMap(580, 360, c => {
-    const r = random(95)
-    c.fillStyle = '#69728a'; c.fillRect(0, 0, 580, 360)
-    for (let i = 0; i < 80; i++) { const x = r() * 580, y = r() * 360, R = 20 + r() * 70, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? 'rgba(48,58,84,.22)' : 'rgba(140,148,166,.2)'); g.addColorStop(1, 'rgba(100,110,132,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-    speckle(c, 580, 360, 1100, 96, 'rgba(150,164,186,.1)')
-    // Scrapes and old brush marks in the paint.
-    for (let i = 0; i < 260; i++) { const x = r() * 580, y = r() * 360, up = r() < .8; c.strokeStyle = r() < .6 ? 'rgba(160,176,200,.22)' : 'rgba(22,28,46,.3)'; c.lineWidth = .5 + r() * 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (up ? (r() - .5) * 4 : 6 + r() * 26), y + (up ? 6 + r() * 34 : (r() - .5) * 8)); c.stroke() }
-    // Thin faded runs: soft, broken and each its own length.
-    c.filter = 'blur(1.8px)'
-    for (const [x, end, w, a] of [[8, 360, 7, .28], [163, 345, 5, .36], [303, 180, 6, .34], [344, 58, 4, .28], [404, 44, 6, .2], [548, 52, 7, .26], [236, 70, 2, .14], [462, 130, 2, .12]]) {
-      let px = x
-      for (let y = 0; y < end; y += 9) {
-        const nx = x + (r() - .5) * 2.5
-        c.strokeStyle = 'rgba(20,28,48,' + a * (.55 + r() * .8) * (1 - y / end * .5) + ')'; c.lineWidth = w * (.45 + r() * .9)
-        c.beginPath(); c.moveTo(px, y); c.lineTo(nx, Math.min(end, y + 9)); c.stroke(); px = nx
-      }
-    }
-    // Chalk strokes traced as points on the cutout three times its size.
-    const stroke = (p: number[], w = 7) => chalkStroke(c, p.map((v, i) => (i % 2 ? 150 : 40) + v / 3), w, r)
-    stroke([182, 142, 125, 212, 80, 274], 10)
-    stroke([128, 192, 190, 142, 265, 124, 312, 146, 298, 182, 235, 207, 190, 215], 7)
-    stroke([190, 215, 262, 225, 310, 255, 308, 297, 265, 320, 200, 314, 132, 298], 7)
-    stroke([442, 176, 485, 176, 516, 204, 505, 246, 455, 280, 398, 302, 450, 304, 502, 298], 8)
-    stroke([620, 195, 668, 214, 690, 250, 668, 286, 620, 316, 688, 345, 752, 356], 8)
-    stroke([898, 342, 842, 420, 778, 496], 4)
-    stroke([1006, 204, 955, 290, 908, 384], 10)
-    stroke([928, 382, 948, 430, 992, 418, 1050, 362, 1072, 314, 1030, 308, 955, 362], 7)
-    stroke([1168, 322, 1225, 312, 1276, 355, 1278, 402, 1238, 424, 1108, 428, 1190, 438, 1295, 466], 7)
-    stroke([1542, 428, 1515, 384, 1448, 374, 1388, 408, 1376, 452, 1425, 470, 1505, 462, 1540, 432, 1500, 408, 1450, 420], 8)
-    stroke([1425, 462, 1365, 495, 1350, 542], 9)
-    stroke([1495, 478, 1535, 500, 1546, 555], 4)
-    c.filter = 'none'
-    speckle(c, 580, 360, 500, 97, 'rgba(78,90,118,.6)')
-    speckle(c, 580, 360, 60, 98, 'rgba(214,212,200,.25)')
-    // A brushed patch, not a plate: the plaster shows where the coat has flaked and where the brush ran dry.
-    for (let i = 0; i < 34; i++) {
-      const x = r() * 580, y = r() < .5 ? r() * 90 : r() * 360
-      c.fillStyle = i % 2 ? 'rgba(128,124,108,.45)' : 'rgba(34,34,34,.4)'
-      c.beginPath()
-      for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, d = (2 + r() * r() * 13) * (.5 + r()); c.lineTo(x + Math.cos(a) * d * .7, y + Math.sin(a) * d) }
-      c.fill()
-    }
-    brushedEdge(c, 580, 360, 131)
-  })
-  sheet(o, map, .36, .225, 0, 0, .006)
-  // Brush ridges and chalk stand proud of the plaster.
-  const patch = (o.children[o.children.length - 1] as T.Mesh).material as T.MeshStandardMaterial
-  patch.bumpMap = map; patch.bumpScale = 2.5
-  // What is left of a pasted slip under the patch: its print washed out, its corners torn away. The wording is invented.
-  const slip = canvasMap(468, 120, c => {
-    const r = random(132)
-    c.fillStyle = '#b9b29a'; c.fillRect(0, 0, 468, 120)
-    for (let i = 0; i < 70; i++) { const x = r() * 468, y = r() * 120, R = 8 + r() * 40, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(104,84,48,.3)' : 'rgba(226,222,206,.4)'); g.addColorStop(1, 'rgba(150,140,110,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-    c.fillStyle = 'rgba(96,36,24,.5)'; c.textAlign = 'center'; c.font = 'bold 54px ' + han
-    c.fillText('\u{6c34}\u{96fb}\u{7dad}\u{4fee}', 222, 72)
-    c.font = '26px Arial'; c.fillStyle = 'rgba(40,36,30,.55)'; c.fillText('3-82 6174', 236, 104)
-    speckle(c, 468, 120, 700, 133, 'rgba(70,58,36,.35)')
-    speckle(c, 468, 120, 260, 134, 'rgba(232,228,214,.5)')
-    tornEdge(c, 468, 120, 14, 135)
-  })
-  const paper = new T.Group()
-  paper.position.set(.063, -.117, .009); paper.rotation.z = -.035; o.add(paper)
-  sheet(paper, slip, .234, .06, 0, 0, 0)
 }
 
 // The finish of the wall a study sits on, found by looking, so a window takes its colour wherever it is put.
