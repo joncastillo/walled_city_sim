@@ -47,9 +47,9 @@ export function toilet({ kit, n, bay, y, ceiling }: Room) {
     // U15: a raised pan, ribbed foot rests and two high vent grilles.
     const pan = new T.Group()
     let plinth = 0
-    if (n === 1 && bay === 0) {
+    if (n === 1 && (bay === 0 || bay === 1)) {
       // The moulded pan includes its own bedding joint.
-      pan.add(mouldedPan())
+      pan.add(mouldedPan(bay === 1 ? '1B' : '1A'))
     } else if (n === 1) {
       plinth = .002
       span(west + .207, west + .743, north + .176, north + .724, y, y + plinth, '#514b41')

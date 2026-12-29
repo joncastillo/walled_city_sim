@@ -3,7 +3,7 @@ import { panFinish } from './pan-finish'
 
 // U15 is a room analogue. The mould profile and wear are estimates.
 // Work in millimetres so the narrow fillets and the bedding joint stay legible.
-export function mouldedPan() {
+export function mouldedPan(unit: '1A' | '1B' = '1A') {
   const positions: number[] = [], colours: number[] = [], uv: number[] = [], faces: number[] = []
   function point(x: number, y: number, z: number, tone: number) {
     const i = positions.length / 3
@@ -97,7 +97,7 @@ export function mouldedPan() {
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geometry.setIndex(faces)
   geometry.computeVertexNormals()
-  const pan = new T.Mesh(geometry, panFinish())
+  const pan = new T.Mesh(geometry, panFinish(unit))
   pan.name = 'Squat pan'
   return pan
 }
