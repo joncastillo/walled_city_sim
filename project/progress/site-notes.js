@@ -14,7 +14,7 @@ export const NOTES = [
       'Both versions continuously stream updated streets, rooms and textures as you explore. ' +
       "We're testing and refining performance and visual quality across devices." },
   { id: 'priority', title: 'Current priority',
-    words: "Our priority is to bring the city closer to real life. For now, we're focusing on a short stretch of Kwong Ming Street " +
-      'around Kwong Wing. We compare details like worn shop signs and the light in the alleys with historical photographs. ' +
-      "A few fictional shops give a sense of daily life. As we expand, we'll move them to follow the street layout shown on historical maps." },
+    words: "We want to bring the city closer to real life, even on a phone. That means getting the light, movement and sounds right, " +
+      "from a shop sign swaying in the breeze to the clack of mahjong tiles. We're starting on Kwong Ming Street near Kwong Wing. " +
+      "As we expand, we'll move the fictional shops to match historical street maps more closely." },
 ]
