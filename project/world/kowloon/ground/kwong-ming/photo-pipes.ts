@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../../../engine/objects'
-import { tracedRun, snaggedCloth } from '../../../../components/plumbing/canopy/traced'
+import { tracedRun, snaggedCloth, wallRun } from '../../../../components/plumbing/canopy/traced'
 import { cableSheath } from '../../../../materials/service-finishes'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -77,13 +77,23 @@ export function canopyP22(eye: XYZ) {
   const rows: [number, number, number, number, string][] = [
     [290, 290, 10, 450, dark], [335, 345, 11, 470, dull], [378, 382, 12, 500, dark], [402, 404, 8, 600, dull],
     [545, 575, 14, 680, galv], [590, 602, 9, 690, dull], [620, 618, 12, 420, dark], [660, 690, 9, 330, dull],
-    [718, 735, 13, 345, galv], [758, 795, 14, 720, dark], [785, 822, 12, 560, dull], [816, 858, 13, 748, galv],
-    [830, 915, 10, 640, galv],
   ]
   rows.forEach(([v0, v1, r, end, color], i) => {
     const d = 3.45 + (i % 3) * .14
     t.pipe([[-260, v0 - (v1 - v0) * .2, d], [end, v1, d + .12]], r, color)
     if (i % 3 === 1) t.band([120 + i * 17, v0 + (v1 - v0) * .28, d], [142 + i * 17, v0 + (v1 - v0) * .3, d], r * 1.16)
+  })
+  // Fit sockets to the lower P22 runs and stop them at the west wall.
+  const lower: [number, number, number, number, string, number, number][] = [
+    [718, 735, 13, 345, galv, 3.7, .57], [758, 795, 14, 720, dark, 3.45, .39],
+    [785, 822, 12, 560, dull, 3.59, .85], [816, 858, 13, 748, galv, 3.7, .68],
+    [830, 915, 10, 640, galv, 3.45, .95],
+  ]
+  lower.forEach(([v0, v1, r, end, color, d, joint], i) => {
+    const a = t.at([-260, v0 - (v1 - v0) * .2, d]), b = t.at([end, v1, d + .02])
+    const wall = T.MathUtils.clamp((-1.495 - a[0]) / (b[0] - a[0]), 0, .99)
+    const start = new T.Vector3(...a).lerp(new T.Vector3(...b), wall)
+    wallRun(g, start.toArray(), b, t.size(r, d + .01), color, joint, 221 + i)
   })
   for (const [v0, v1, r] of [[312, 330, 7], [360, 372, 6], [425, 470, 8], [470, 505, 7], [640, 668, 8], [685, 712, 7], [740, 790, 9], [806, 838, 8]])
     t.pipe([[-260, v0 - 8, 4.05], [640, v1, 4.15]], r, dark)
