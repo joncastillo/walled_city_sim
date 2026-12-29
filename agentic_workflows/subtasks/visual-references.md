@@ -1,0 +1,50 @@
+# Secondary visual references
+
+Use these comparisons for a new cutout baseline when the primary evidence
+leaves a material, finish or construction detail unresolved. Direct evidence
+wins conflicts. Keep the original object's place, dimensions and likeness
+separate from plausible details borrowed from elsewhere.
+
+## Before refinement
+
+1. Inspect the object close up, in motion and in context. Record the locked
+   cameras and the primary photo or physical reference. Identify one gap.
+2. Search the shared library, then public archives for the same kind of
+   component in a similar use and condition. For this edition use Hong Kong
+   photos taken in 1985-1993. Verify the year, location, source and visible
+   feature. Label the photo as a comparison. Skip uncertain dates.
+3. If useful, make a generated guide from the fixed baseline view. Keep
+   openings, silhouettes, joins, object count and camera fixed. Ask for
+   plausible surface detail. Reject invented fittings, changed lettering,
+   baked shadows and geometry that fails in the second view. Keep the model,
+   prompt, seed and input IDs with the guide. Follow local privacy rules.
+4. Register the chosen files as supporting assets with scene.py asset.
+   Record their IDs and use in the capture note. Never add them to the list
+   of original scene photos. Hold the guide fixed through all attempts.
+5. Check the playable render independently before consulting either guide.
+   Record the defect, evidence used and remaining uncertainty. Apply the
+   host project's lighting exclusions. Never score a guide as the output.
+
+## Weights per criterion
+
+| Evidence available | Direct review | Period comparison | Generated guide |
+| --- | ---: | ---: | ---: |
+| Direct only | 100% | 0% | 0% |
+| Period photo | 70% | 30% | 0% |
+| Generated guide | 80% | 0% | 20% |
+| Both | 60% | 30% | 10% |
+
+The direct review judges observed quality against the primary evidence
+and real physical behaviour. Each secondary score measures how well the
+render matches a relevant feature of the supporting reference. Omit any
+unsupported secondary criterion. Missing references incur no penalty.
+
+Period comparisons can inform construction, materials, wear, color and
+reflections. Generated guides can inform only the last four. Neither can
+establish scale, location, identity, historical confidence or likeness.
+Leave unknown facts pending. Never use a secondary image to fill a missing
+required primary grade. Do not change an established baseline.
+
+Use the [checker input example](../../docs/SCORING_how_to_review.txt).
+The weighted input applies to scene.py score with configured cutout criteria.
+Other review paths keep their current scoring. Do not weight a result twice.

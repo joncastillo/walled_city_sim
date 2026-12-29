@@ -74,6 +74,23 @@ Keep uncertain dimensions and layouts provisional. Check the
 
 ## 5. Upgrade automated improvement workflows
 
+### Secondary reference pilot
+
+- [x] Register and inspect [two Hong Kong period photos](research/hong-kong-period.md).
+- [x] Test weighted cutout scores, saved inputs, rejected attempts and old baselines in isolation.
+- [ ] Choose a new sign or window AC cutout with a matching component. Check the
+  primary evidence and save a walking view, close-up and control angle.
+- [ ] Prepare a labeled H3 or Krea material guide for one missing detail. Reject
+  altered geometry. Register the selected guide and save the settings.
+- [ ] Run one live independent review. Check the saved weights, raw grades,
+  resulting score and next claim. Confirm the improvement holds in motion.
+- [ ] Compare the result with a blind human review before expanding the pilot.
+- [ ] Add structured reference inputs to single-score contributor and rented
+  worker jobs before enabling weighted reviews there. Test restart and streak limits.
+- [ ] Merge the tested workflow and confirm workers have the matching version.
+
+### Workflow checks
+
 Review each [scene workflow](scene-workflow.md) separately.
 
 - [ ] Geometry - verify dimensions, silhouette and construction.

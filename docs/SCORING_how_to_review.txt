@@ -24,6 +24,32 @@ The default command is
 
   python tools/workflow/scene.py score CUTOUT '{"scale":96,"construction":80,"materials":91,"wear":84,"reflections":80,"likeness":92,"color":95,"consistency":82}' RENDER_ID "model and defect"
 
+Optional secondary comparisons for new cutout baselines
+
+Use the following JSON in place of GRADES_JSON for scene.py score.
+Replace the asset IDs and supply only relevant comparisons. Use all
+configured criteria for observed. Keep individual scores on 0-100.
+
+{
+  "observed": {"scale":96,"construction":80,"materials":91,"wear":80,"reflections":80,"likeness":92,"color":95,"consistency":82},
+  "period_reference": "PERIOD_ASSET_ID",
+  "source": "https://commons.wikimedia.org/wiki/File:HK_Nathan_Road_1991.jpg",
+  "year": 1991,
+  "period": {"construction":60,"wear":60},
+  "generated_reference": "GUIDE_ASSET_ID",
+  "generated": {"wear":20}
+}
+
+Construction becomes 74 (70% direct, 30% period). Wear becomes 68
+(60% direct, 30% period, 10% generated). Omit period_reference, source,
+year and period together for generated-only comparisons (80% direct,
+20% generated). Omit both generated fields for period-only comparisons.
+Use ordinary grades for direct-only reviews and existing unweighted runs.
+Keep the same references and criterion sets returned in visual_reference.
+The database keeps the raw inputs and weights in the score detail and the
+combined ratings in checker_grades. Do not include scores in capture notes.
+See agentic_workflows/subtasks/visual-references.md for eligibility.
+
 Grade color against the likely base finish across photos. Grade
 consistency in a shared wide view under common lighting. Preserve real
 variation. A crop alone cannot establish consistency.

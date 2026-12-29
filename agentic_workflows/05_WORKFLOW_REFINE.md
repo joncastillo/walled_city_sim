@@ -6,6 +6,10 @@
 
 Compare the same surface while moving. Check thickness, wear, pattern scale, contact and whether highlights follow the relief.
 
+Before a new baseline, check for gaps in the source photos. Prepare
+[secondary visual references](subtasks/visual-references.md) where useful.
+Reuse the references returned with later claims.
+
 Start with classified drafts and locked views. Save cameras before the
 baseline. Read the latest checker finding and grades before each edit.
 Use scan RUN. Follow the project's object loop. Keep the target crop,
