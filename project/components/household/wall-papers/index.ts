@@ -3,12 +3,13 @@
 // files beside this module (guide.mjs draws the flat guides).
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { box, random, rod, wire } from '../../../../engine/objects'
+import { box, random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { glossy, laneReflection } from '../../../materials/shop-reflection'
 import { fukSheet, paperBack, paperShadow, pinCentres, pinSeat } from './fuk-sheet'
 import { frameBrass, mouldedFrame } from './frame'
 import { knotTassel, silkCord } from './tassel'
+import { height, nail, rodZ, shaft, slipNail, slipPaper, suspension, width } from './slip'
 import fukPicture from './fuk.webp?url'
 import blessingPicture from './blessing.webp?url'
 import slipsPicture from './ink-slips.webp?url'
@@ -45,14 +46,14 @@ function sheet(w: number, h: number, seed: number, lift: (u: number, v: number) 
 
 // The soft shade a sheet or frame throws on the wall just below it.
 let shade: T.MeshBasicMaterial | undefined
-function shadow(g: T.Object3D, w: number, h: number, drop: number, turn = 0) {
+function shadow(g: T.Object3D, w: number, h: number, drop: number, turn = 0, depth = .0002) {
   shade ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasMap(64, 64, c => {
     c.filter = 'blur(4px)'
     c.fillStyle = 'rgba(0,0,0,.5)'
     c.fillRect(8, 8, 48, 48)
   }) })
   const m = new T.Mesh(new T.PlaneGeometry(w * 64 / 48, h * 64 / 48), shade)
-  m.position.set(.003, -drop, .0002)
+  m.position.set(.003, -drop, depth)
   m.rotation.z = turn
   g.add(m)
 }
@@ -550,8 +551,8 @@ export function blessingCard() {
 let turned: { shape: T.BufferGeometry, wood: T.Material } | undefined
 function slipRod() {
   if (!turned) {
-    const end = [[0, .079], [.0045, .0778], [.0072, .0752], [.0074, .0728], [.0058, .0704], [.0038, .0692], [.0072, .0678],
-      [.0072, .0656], [.0055, .0644]]
+    const end = [[0, .079], [.0045, .0778], [.0072, .0752], [.0074, .0728], [.0058, .071], [.0038, .0704],
+      [.0072, .07], [.0072, .0694], [shaft, .0691]]
     const profile = [...end.map(([r, y]) => new T.Vector2(r, -y)), ...end.map(([r, y]) => new T.Vector2(r, y)).reverse()]
     const map = canvasMap(128, 256, c => {
       const r = random(53)
@@ -602,22 +603,13 @@ function rustMark() {
 // The paper is pasted round both rods, and each slip hangs a little out of level from its own nail.
 let fibre: { hemp: T.Material, iron: T.Material } | undefined
 export function inkSlip(n: 0 | 1 | 2) {
-  const g = new T.Group(), w = .13, h = .28, nail = h / 2 + .06, rodZ = .0075, wrap = .0068
+  const g = new T.Group()
   const { hemp, iron } = fibre ??= { hemp: new T.MeshStandardMaterial({ color: '#a58c60', roughness: 1 }),
     iron: glossy({ color: '#4a3020' }, .2) }
   const print = printed(slipsPicture, .9, .08)
-  // The paper hangs a little slack between the rods, comes forward to pass round them and its long edges curl.
-  const paper = sheet(w, h, 43 + n * 2, (u, v) => .006 * (1 - 4 * v * v) * (.4 + .2 * n) + .012 * Math.max(0, Math.abs(u) - .36) * (1 - 2 * Math.abs(v))
-    + (rodZ + wrap - .0034) * Math.max(0, (Math.abs(v) - .38) / .12) ** 2)
-  // A small tear in one long edge, at a different height and side on each slip.
-  const at = paper.attributes.position, uv = paper.attributes.uv, side = n === 1 ? -1 : 1, tear = [-.052, .031, -.008][n]
-  for (let i = 0; i < at.count; i++) {
-    let x = at.getX(i)
-    if (x * side > w * .49) x -= side * .007 * Math.max(0, 1 - Math.abs(at.getY(i) - tear) / .018)
-    at.setX(i, x)
-    uv.setX(i, (n + T.MathUtils.clamp(x / w + .5, 0, 1)) / 3)
-  }
-  paper.computeVertexNormals()
+  print.vertexColors = true
+  print.bumpMap = paperTooth()
+  print.bumpScale = .35
 
   // Everything below the nail swings about it. Its parts keep the slip's own coordinates.
   const swing = new T.Group(), hung = new T.Group()
@@ -626,48 +618,17 @@ export function inkSlip(n: 0 | 1 | 2) {
   hung.position.y = -nail
   swing.add(hung)
   g.add(swing)
-  const front = new T.Mesh(paper, print)
-  front.position.z = .002
-  hung.add(front)
-  shadow(hung, w, h, .012)
+  hung.add(new T.Mesh(slipPaper(n), print))
+  shadow(hung, width, height, .012)
   for (const e of [-1, 1]) {
-    const y = e * h / 2
+    const y = e * height / 2
     const bar = slipRod()
     bar.position.set(0, y, rodZ)
     hung.add(bar)
-    shadow(hung, .15, .013, .008 - y)
-    // The end of the paper, turned over the rod and pasted down behind it.
-    const hem = new T.CylinderGeometry(wrap, wrap, w - .002, 14, 1, true, e > 0 ? -.3 : -Math.PI, Math.PI + .3)
-    hem.rotateZ(Math.PI / 2)
-    const p = hem.attributes.position, m = hem.attributes.uv
-    for (let i = 0; i < p.count; i++) m.setXY(i, (n + p.getX(i) / w + .5) / 3, (e > 0 ? .955 : .005) + m.getX(i) * .04)
-    const sleeve = new T.Mesh(hem, print)
-    sleeve.position.set(0, y, rodZ)
-    hung.add(sleeve)
+    shadow(hung, .15, .013, .008 - y, 0, .0003)
   }
-  // Twine tied twice round the top rod just outside the paper, and drawn taut up to the nail.
-  const tie = .0668, top = h / 2
-  const turn = new T.TorusGeometry(.0058, .0011, 5, 14).rotateY(Math.PI / 2)
-  for (const s of [-1, 1]) {
-    for (const d of [-.0011, .0011]) {
-      const loop = new T.Mesh(turn, hemp)
-      loop.position.set(s * tie + d, top, rodZ)
-      hung.add(loop)
-    }
-    rod(hung, [s * tie, top + .0058, rodZ], [s * .0026, nail + .0022, .009], .001, hemp, 5)
-    const knot = new T.Mesh(new T.DodecahedronGeometry(.0024), hemp)
-    knot.position.set(s * tie, top + .006, rodZ + .002)
-    hung.add(knot)
-  }
-  const over = new T.Mesh(new T.TorusGeometry(.0034, .001, 5, 12, Math.PI), hemp)
-  over.position.set(0, nail, .009)
-  hung.add(over)
-  // The loose tail of one knot hangs down past the rod.
-  const end = n === 1 ? -tie : tie
-  wire(hung, [[end, top + .006, rodZ + .003], [end + .003, top - .004, rodZ + .009], [end + .001, top - .022 - n * .005, rodZ + .006]], .0007, hemp)
-  // A rusty nail driven in slightly downwards, its flat head standing proud of the twine.
-  rod(g, [0, nail - .001, -.002], [0, nail + .0015, .0125], .0022, iron, 7)
-  rod(g, [0, nail + .0014, .012], [0, nail + .0017, .0138], .0044, iron, 10)
+  suspension(hung, n, hemp)
+  g.add(slipNail(iron))
   const mark = rustMark()
   mark.position.y += nail
   g.add(mark)
