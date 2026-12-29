@@ -1,0 +1,115 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { BackSide, DoubleSide, FrontSide } from 'three'
+import { compileInTurns } from '../../engine/webgpu-compile.ts'
+import { webgpuPictures } from '../../tools/webgpu-patch.ts'
+
+// Run the actual compile loop and glass passes from the installed, transformed Three.js.
+const file = new URL(import.meta.resolve('three/webgpu'))
+const code = webgpuPictures().transform(readFileSync(file, 'utf8'), file.pathname).code
+function method(signature) {
+  const at = code.indexOf('\n\t' + signature)
+  assert.notEqual(at, -1)
+  return code.slice(at, code.indexOf('\n\t}\n', at) + 3)
+}
+const methods = new Function('BackSide', 'DoubleSide', 'FrontSide',
+  'return {' + method('async compileAsync( scene,') + ',' + method('_renderTransparents( renderList,') + '}'
+)(BackSide, DoubleSide, FrontSide)
+
+function renderer(walls, glass, pipeline = () => Promise.resolve()) {
+  const each = n => Array.from({ length: n }, (_, id) => ({ id, material: { side: FrontSide } }))
+  const opaque = each(walls), transparent = each(glass)
+  const transparentDoublePass = transparent.filter(item => item.id % 3 === 0)
+  for (const item of transparentDoublePass) item.material.side = DoubleSide
+  const list = { opaque, transparent, transparentDoublePass, begin() {}, finish() {} }
+  const context = { clippingContext: { updateGlobal() {} } }
+  const frame = { renderId: 123, update() {} }
+  const sent = []
+  const scene = { isScene: true, onBeforeRender() {} }
+  const gpu = { ...methods, opaque: true, transparent: true, _renderTarget: null,
+    _currentRenderContext: 'previous context', _compilationPromises: null, _currentRenderObjectFunction: 'previous draw',
+    _nodes: { nodeFrame: frame }, _renderContexts: { get: () => context }, _renderLists: { get: () => list },
+    _background: { update() {} }, projections: 0, _projectObject() { this.projections++ },
+    _renderObjectDirect() {},
+    _renderObjects(items, camera, current, lights, pass) {
+      assert.equal(current, scene)
+      for (const item of items) {
+        const glass = transparent.includes(item)
+        sent.push([glass ? 'glass' : 'wall', item.id, pass ?? 'front', item.material.side])
+        this._compilationPromises.push(pipeline())
+      }
+    },
+  }
+  const compile = () => gpu.compileAsync(scene, {})
+  function restored() {
+    assert.equal(gpu.projections, 1)
+    assert.equal(frame.renderId, 123)
+    assert.equal(gpu._compilationPromises, null)
+    assert.equal(gpu._currentRenderContext, 'previous context')
+    assert.equal(gpu._currentRenderObjectFunction, 'previous draw')
+    assert.equal(gpu._handleObjectFunction, gpu._renderObjectDirect)
+    assert.ok(!('prepareDrawList' in gpu))
+    for (const { material } of transparentDoublePass) assert.equal(material.side, DoubleSide)
+  }
+  return { gpu, compile, sent, restored }
+}
+
+test('time slices prepare the same surfaces and both passes of glass, with one projection', async t => {
+  let time = 0, yields = 0
+  t.mock.method(performance, 'now', () => time)
+  const before = renderer(127, 53)
+  await before.compile()
+  const after = renderer(127, 53, () => {
+    time += 3.2
+    return Promise.resolve()
+  })
+  const updates = []
+  await compileInTurns(after.gpu, after.compile, (...counts) => updates.push(counts), () => {}, async () => { yields++ })
+  for (const pass of ['front', 'backSide']) {
+    const sent = row => row[2] === pass
+    assert.deepEqual(after.sent.filter(sent), before.sent.filter(sent))
+  }
+  assert.ok(yields > 5)
+  assert.deepEqual(updates[0], [0, 180, 0])
+  assert.deepEqual(updates.at(-1), [180, 180, 0])
+  assert.ok(updates.every(([count, total], i) => total === 180 && count >= (updates[i - 1]?.[0] ?? 0)))
+  after.restored()
+})
+
+test('driver work is bounded and the final pipeline finishes before compile returns', async () => {
+  let active = 0, peak = 0
+  const { gpu, compile, restored, sent } = renderer(240, 0, () => {
+    active++
+    peak = Math.max(active, peak)
+    return new Promise(resolve => setImmediate(() => { active--; resolve() }))
+  })
+  await compileInTurns(gpu, compile, () => {}, () => {})
+  assert.equal(sent.length, 240)
+  assert.ok(peak <= 48, 'all pipeline creation requests went out together')
+  assert.equal(active, 0)
+  restored()
+})
+
+test('device loss and pipeline errors restore renderer state and remove the temporary hook', async () => {
+  for (const lost of [true, false]) {
+    const { gpu, compile, restored } = renderer(150, 3, () => lost ? Promise.resolve() : Promise.reject(Error('bad pipeline')))
+    const check = () => { if (lost) throw Error('device lost') }
+    await assert.rejects(compileInTurns(gpu, compile, () => {}, check), lost ? /device lost/ : /bad pipeline/)
+    restored()
+  }
+})
+
+test('empty and disabled draw lists finish without fake work', async () => {
+  for (const opaque of [true, false]) {
+    const { gpu, compile, restored, sent } = renderer(1, 8)
+    gpu.opaque = opaque
+    gpu.transparent = false
+    const updates = []
+    await compileInTurns(gpu, compile, (...counts) => updates.push(counts), () => {})
+    const expected = opaque ? 1 : 0
+    assert.equal(sent.length, expected)
+    assert.deepEqual(updates.at(-1), [expected, expected, 0])
+    restored()
+  }
+})

@@ -855,6 +855,7 @@ test('busy memory reports the shortfall and a later claim can take the same task
   const claimed = (await claim(4, 0)).data
   assert.equal(claimed.title, 'Review')
   assert.match(claimed.brief, /\.local\/contribution-result\.jpg/)
+  assert.match(claimed.brief, /render_assets\.py.*--cast.*--face ID/)
   assert.equal((await claim(4, 0)).data.brief, claimed.brief)
 })
 

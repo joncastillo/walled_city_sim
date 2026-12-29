@@ -9,6 +9,7 @@ import { isPatched, untranslated, wearPatch } from '../../engine/gpu-shaders'
 import { preloadDraws, preloadPictures } from '../../engine/preload-draws'
 import { webgpuArrivals } from '../../engine/webgpu-arrivals'
 import { webgpuVertices } from '../../engine/webgpu-vertices'
+import { compileInTurns, type CompileProgress } from '../../engine/webgpu-compile'
 
 export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boolean, lost: (reason: string) => void) {
   if (!navigator.gpu) throw Error('This browser does not expose WebGPU.')
@@ -57,20 +58,17 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
       throw Error(`WebGPU draw failed for ${name} (${material.name || material.type}): ${String(error)}`, { cause: error })
     }
   })
-  async function compile(scene: Scene, camera: PerspectiveCamera, progress?: (sent: number, total: number) => void) {
+  async function compile(scene: Scene, camera: PerspectiveCamera, progress: CompileProgress = () => {}, preload = false) {
     check()
-    scene.traverse(object => {
-      if (object instanceof Mesh || object instanceof Line || object instanceof Points) alignVertices(object.geometry)
-    })
     const hidden: Material[] = []
-    const materials = sceneMaterials(scene)
+    const materials = sceneMaterials(scene, alignVertices)
     for (const material of materials) {
       if (supported(material) || !material.visible) continue
       hidden.push(material)
       material.visible = false
     }
     try {
-      if (progress) {
+      if (preload) {
         await preloadPictures(materials, picture => {
           check()
           gpu.initTexture(picture)
@@ -81,10 +79,10 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
           await gpu.compileAsync(scene, camera)
           check()
           gpu.render(scene, camera)
-        }, progress)
+        }, (done, total) => progress(done, total, 0))
         check()
         await gpu.waitForGPU()
-      } else await gpu.compileAsync(scene, camera)
+      } else await compileInTurns(gpu, () => gpu.compileAsync(scene, camera), progress, check)
       check()
     } finally {
       for (const material of hidden) material.visible = true
@@ -93,9 +91,10 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
   return { gpu, omitted, untranslated, compile, prepareWaterFilms, arrivals }
 }
 
-function sceneMaterials(scene: Scene) {
+function sceneMaterials(scene: Scene, align?: ReturnType<typeof webgpuVertices>) {
   const materials = new Set<Material>()
   scene.traverse(object => {
+    if (align && (object instanceof Mesh || object instanceof Line || object instanceof Points)) align(object.geometry)
     if (!('material' in object)) return
     const material = object.material
     if (Array.isArray(material)) material.forEach(item => materials.add(item))
