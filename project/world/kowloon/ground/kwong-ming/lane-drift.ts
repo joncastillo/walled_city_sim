@@ -51,7 +51,7 @@ export function laneDrift(g: T.Group, rest: (x: number, z: number) => number) {
     return new T.Mesh(shape.rotateX(-Math.PI / 2), material)
   }
   const film = (color: string) => new T.MeshStandardMaterial({ color, roughness: .34, side: T.DoubleSide, flatShading: true })
-  litter(snackWrapper(), .72, near + .25, .5)
+  litter(snackWrapper(), .72, near + .17, .5)
   litter(crumpled(film('#cfcdc4'), .2, .3, .09), .28, near + .45, -.6)
   // Keep the old 8 by 7 sheet draws so the wrappers and scraps stay put.
   for (let i = 0; i < 56; i++) r()
