@@ -439,6 +439,8 @@ const news = part('news', 'News and Messages')
 news.body.append(noteFilters, restoreNotes, noNotes, notes)
 const work = workPart(), chat = chatPart()
 show(open)
+// A docked desktop panel would cover the page after a resize. Keep its desktop preference.
+wide.addEventListener('change', () => show(wide.matches && kept.get('closed') !== '1'))
 setInterval(work.refresh, WORK_MS)
 setInterval(chat.refresh, CHAT_MS)
 document.addEventListener('visibilitychange', () => { work.refresh(); chat.refresh() })

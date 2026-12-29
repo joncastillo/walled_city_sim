@@ -71,30 +71,50 @@
   .film > section { @apply absolute inset-0 hidden; }
   .film > section.on { @apply block; }
   .film-backdrop { @apply absolute inset-0 h-full w-full object-cover; }
-  .film-card { @apply flex flex-col items-center gap-2 rounded border border-line bg-ink p-4 text-center text-sm text-ivory; }
-  .film-big { @apply font-display text-4xl text-amber; }
-  .film-bar { @apply m-0 rounded-full border border-line bg-ink px-4 py-1 text-sm text-ivory; }
-  .film-terminal { @apply w-full max-w-[640px] rounded border border-line bg-black p-4 font-mono text-sm text-ivory; }
-  .film-dot { @apply size-3 rounded-full bg-line hover:bg-muted; }
-  .film-dot[aria-current="true"] { @apply bg-amber; }
-  /* A phone is too narrow for a wide frame: the scene gets a taller one, so that nothing is cut off at the top or
-     bottom. The steps sit two by two there, without arrows. */
+  .film-scene { @apply relative flex h-full flex-col items-center justify-center gap-3 px-4 text-center sm:gap-5 sm:px-8; font-size: clamp(0.9rem, 1.7vw, 1.25rem); }
+  .film-scene h2 { @apply m-0 font-display text-amber; font-size: clamp(1.4rem, 3.5vw, 2.8rem); line-height: 1.1; }
+  .film-scene p { @apply m-0; }
+  .film-shade { background: linear-gradient(#0b090848, #0b0908dd 55%, #0b0908a8); }
+  .film-pair, .film-modes { @apply flex w-full max-w-[38rem] justify-center gap-2 sm:gap-6; }
+  .film-pair > span { @apply flex flex-1 flex-col justify-center rounded bg-ink/80 p-2 sm:p-4; }
+  .film-pair b, .film-controls dt { @apply text-amber; }
+  .film-code { @apply mt-2 block font-mono text-xs text-[#9fddbd] sm:text-base; }
+  .film-scene kbd, .film-option { @apply inline-block rounded border border-line bg-ink px-2 py-1 text-sm sm:px-4 sm:text-base; }
+  .film-pick { @apply inline-block rounded-full bg-amber px-4 py-2 text-sm font-bold text-ink sm:text-base; }
+  .film-modes > * { @apply m-0 flex-1 border-b-2 border-line pb-2 font-display text-base text-muted sm:text-xl; }
+  .film-modes strong { @apply border-amber font-bold text-amber; }
+  .film-order, .film-controls { @apply m-0 grid w-full max-w-[34rem] list-none gap-2 p-0 text-left sm:gap-3; }
+  .film-order { counter-reset: step; }
+  .film-order li { @apply flex items-center gap-3; counter-increment: step; }
+  .film-order li::before { @apply grid size-8 shrink-0 place-items-center rounded-full border border-line text-amber; content: counter(step); }
+  .film-order small { @apply block text-muted; }
+  .film-work { @apply flex items-center gap-3 text-left sm:gap-6; }
+  .film-work b { @apply mb-1 block; }
+  .film-work img { @apply w-[32%] max-w-48 rounded; }
+  .film-options { @apply flex flex-wrap justify-center gap-2; }
+  .film-amount { @apply mb-2 block; font-size: 2em; }
+  .film-controls div { @apply grid items-baseline gap-1 border-b border-line pb-2 sm:grid-cols-[42%_1fr]; }
+  .film-controls dd { @apply m-0; }
+  .film-shelves { @apply m-0 flex w-full max-w-[54rem] list-none gap-2 p-0 sm:gap-4; }
+  .film-shelves li { @apply min-w-0 flex-1; }
+  .film-shelves img { @apply mb-2 w-full rounded; }
+  .film-dot { @apply grid size-6 place-items-center rounded-full; }
+  .film-dot::after { @apply size-2.5 rounded-full bg-line; content: ""; }
+  .film-dot:hover::after { @apply bg-muted; }
+  .film-dot[aria-current="true"]::after { @apply bg-amber; }
   @media (max-width: 40rem) {
-    .film { aspect-ratio: 3 / 4; }
+    .film { aspect-ratio: 3 / 4; min-height: 23rem; max-height: 29rem; }
   }
-  @media (max-width: 64rem) {
-    .film .flow { @apply mt-0 grid grid-cols-2 gap-2; }
-    .film .flow > li::before { display: none; }
+  @media (min-width: 40rem) {
+    .film { min-height: 22rem; }
   }
   .film .cue { opacity: 0; }
   .film .on .cue { animation: film-in 0.6s ease-out calc(var(--at) * 1s) forwards; }
-  .film .on .cue.film-dim { animation-name: film-in-dim; }
-  .film .on .cue.film-slow { animation-duration: 2.4s; }
+  .film.silent .on .cue { animation: none; opacity: 1; }
   .film .on .glow { animation: film-in 0.6s ease-out calc(var(--at) * 1s) forwards, film-glow 1.4s ease-in-out calc(var(--at) * 1s + 0.6s) 3; }
   .film .on .film-drift { animation: film-drift 12s ease-out forwards; }
   .film.paused * { animation-play-state: paused !important; }
   @keyframes film-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  @keyframes film-in-dim { from { opacity: 0; } to { opacity: 0.5; } }
   @keyframes film-glow { 50% { box-shadow: 0 0 0 6px #f2f2f255; } }
   @keyframes film-drift { from { transform: scale(1); } to { transform: scale(1.12); } }
   @media (prefers-reduced-motion: reduce) { .film .on .cue, .film .on .glow { animation-duration: 0.01s; } .film .on .film-drift { animation: none; } }

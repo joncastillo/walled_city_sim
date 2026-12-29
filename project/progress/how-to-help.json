@@ -7,41 +7,56 @@
   {
     "id": "project",
     "expression": "warm and proud",
-    "say": "We are rebuilding Kowloon Walled City as it stood in the nineteen eighties, room by room. AI agents do the building, and people like you give them the power."
+    "say": "We're rebuilding Kowloon Walled City as it stood in nineteen eighty-nine. One person finds an old photo. Another recreates the shopfront."
   },
   {
     "id": "ready",
     "expression": "friendly and clear",
-    "say": "Here is how to help with your spare AI tokens. You need Python, and Claude Code or Codex, signed in with your own Claude or ChatGPT account."
+    "say": "On your computer, you'll need Python and either Claude Code or Codex. Sign in with your Claude or ChatGPT account."
   },
   {
     "id": "signin",
     "expression": "friendly and clear",
-    "say": "Open Your contributions and sign in. Then download the starter."
+    "say": "Open Your Contributions, sign in, and choose Your helper. On Windows, download the starter. On a Mac, open Terminal."
   },
   {
     "id": "connect",
     "expression": "friendly and clear",
-    "say": "Press Connect this computer, and copy the key it shows. Then double-click the starter and paste the key. That is all. Your AI login stays on your computer."
+    "say": "Choose Connect this computer. On Windows, open the starter and paste your key. On a Mac, paste the command into Terminal. Press Enter."
   },
   {
     "id": "watch",
     "expression": "warm and curious",
-    "say": "Now your page shows the helper at work: the task it is doing, the tokens you have given, and everything it has sent."
+    "say": "Click the hammer to see what your helper is working on. Open Tasks to choose what comes next."
+  },
+  {
+    "id": "automated",
+    "expression": "friendly and clear",
+    "say": "In Automated mode, choose Do this one next. Your available picks come first, in order. Then your helper follows project priority and category, oldest first within each group."
   },
   {
     "id": "pick",
-    "expression": "playful",
-    "say": "Want to choose? Press I pick the tasks, then pick the ones you like. They wait in your own list."
+    "expression": "friendly and clear",
+    "say": "Interactive mode waits for your picks. Choose a task and press Do this one. You can review drafts for tasks you pick in either mode."
+  },
+  {
+    "id": "feedback",
+    "expression": "warm and curious",
+    "say": "Does the draft look accurate? Then, what would you change? Pick a suggestion, write your own, or keep the draft. You have five minutes for each question."
+  },
+  {
+    "id": "bonus",
+    "expression": "warm and encouraging",
+    "say": "Answer both questions to earn extra Contributor Tokens when your helper submits the task."
   },
   {
     "id": "stop",
     "expression": "calm and reassuring",
-    "say": "To stop, press Stop on your page, or just close the helper window. You are always in charge, and you can set a weekly limit."
+    "say": "Pause lets current work finish. Discard and cancel stops the helper and discards unfinished work. When it's idle, choose Stop helper."
   },
   {
     "id": "ending",
-    "expression": "warm and grateful",
-    "say": "Every small contribution helps. Look at this shop shelf: a rough first try, then a better one, then better again. Thank you for bringing the city back."
+    "expression": "warm and proud",
+    "say": "Watch this shop shelf take shape. First, plain blocks. Then, jars with labels. Finally, a scale on the counter. That's how we rebuild Kowloon together."
   }
 ]

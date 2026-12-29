@@ -18,6 +18,7 @@
     { "pattern": "kowloon.joncastillo.dev/development_log*", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/progress", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/progress/*", "zone_name": "joncastillo.dev" },
+    { "pattern": "kowloon.joncastillo.dev/help-film/*", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/site-assets/*", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/unreal-scene/*", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/me", "zone_name": "joncastillo.dev" },
