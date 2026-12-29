@@ -9,6 +9,7 @@ import { random } from '../../../../engine/objects'
 // the middle of the surface it is screwed to, its face toward +Z. Leave a hair of clearance behind it.
 
 const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
+const WEAR_OFFSET = .00015
 const WIDE = .36, HIGH = .2, CORNER = .014
 const SCREWS = [[-.158, .078, .5], [.158, .078, -.9], [-.158, -.078, 1.9], [.158, -.078, .15]]
 
@@ -38,13 +39,35 @@ function outline(a: number, b: number, radius: number) {
 // Join rows of points, given from the middle outward.
 function loft(rows: [number, number, number][][], uv: (x: number, y: number, along: number, across: number) => [number, number]) {
   const position: number[] = [], coords: number[] = [], index: number[] = [], n = rows[0].length
-  rows.forEach((row, j) => row.forEach((p, i) => {
-    position.push(...p)
-    coords.push(...uv(p[0], p[1], i / (n - 1), j / (rows.length - 1)))
-  }))
+  // The inner corners collapse to points and the centre row doubles back on itself.
+  // Share their normals, but keep the two UVs at the join in the rolled edge.
+  const vertices = new Map<string, number>(), ids: number[] = []
+  rows.forEach((row, j) => {
+    const distance = [0]
+    for (let i = 1; i < n; i++) {
+      const [x, y] = row[i], [px, py] = row[i - 1]
+      distance.push(distance[i - 1] + Math.hypot(x - px, y - py))
+    }
+    row.forEach((p, i) => {
+      const texel = uv(p[0], p[1], distance[i] / distance[n - 1], j / (rows.length - 1))
+      const key = [...p, ...texel].map(Math.fround).join(',')
+      let id = vertices.get(key)
+      if (id === undefined) {
+        id = position.length / 3
+        vertices.set(key, id)
+        position.push(...p)
+        coords.push(...texel)
+      }
+      ids.push(id)
+    })
+  })
+  function triangle(a: number, b: number, c: number) {
+    if (a !== b && b !== c && a !== c) index.push(a, b, c)
+  }
   for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < n - 1; i++) {
     const a = j * n + i, b = a + n
-    index.push(a, b, b + 1, a, b + 1, a + 1)
+    triangle(ids[a], ids[b], ids[b + 1])
+    triangle(ids[a], ids[b + 1], ids[a + 1])
   }
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3))
@@ -105,8 +128,10 @@ function damage(relief: boolean) {
       }
     }
     // Chips at the four screws first, then where bottles and crates have caught the edge.
-    const screws = SCREWS.map(([x, y]) => [(x / WIDE + .5) * 1080, (.5 - y / HIGH) * 600, 31])
+    const screws = SCREWS.map(([x, y], i) => [(x / WIDE + .5) * 1080, (.5 - y / HIGH) * 600, [22, 29, 34, 26][i]])
     const knocks = [[566, 594, 30], [602, 588, 15], [1068, 214, 24], [8, 330, 19], [398, 6, 13], [300, 560, 8], [884, 596, 20], [150, 10, 7]]
+    // Keep the fracture outlines identical even when only colour gets streaks and grit.
+    const fracture = random(6173)
     for (const [x, y, size] of [...screws, ...knocks]) {
       if (!relief) {
         // Thin crooked runs of rust, each its own length.
@@ -128,15 +153,25 @@ function damage(relief: boolean) {
         // The broken glass shows as a thin pale lip.
         blot(c, r, x, y, size * .98, size * .84, 'rgba(214,200,170,.7)')
       }
-      blot(c, r, x, y, size * .84, size * .72, relief ? '#606060' : '#2b1c14')
-      blot(c, r, x + size * .1, y + size * .08, size * .58, size * .48, relief ? '#4c4c4c' : '#6a371a')
+      blot(c, fracture, x, y, size * .84, size * .72, relief ? '#606060' : '#2b1c14')
+      blot(c, fracture, x + size * .1, y + size * .08, size * .58, size * .48, relief ? '#4c4c4c' : '#6a371a')
       if (!relief) for (let i = 0; i < size * 5; i++) {
         const a = r() * 6.3, d = Math.sqrt(r()) * size * .7
         c.fillStyle = ['#8d4c20', '#3a2012', '#a8652c', '#54301a'][i % 4]
         c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d * .85, .8 + r() * 2, .8 + r() * 2)
       }
     }
+    if (!relief) for (const [x, y] of screws) {
+      // The washer radius is 22 pixels. Dirt collects just outside its lower lip.
+      const ring = c.createRadialGradient(x, y + 1, 19, x, y + 1, 28)
+      ring.addColorStop(0, 'rgba(27,16,8,.84)')
+      ring.addColorStop(.45, 'rgba(46,27,12,.48)')
+      ring.addColorStop(1, 'rgba(76,43,20,0)')
+      c.fillStyle = ring
+      c.fillRect(x - 29, y - 29, 58, 60)
+    }
   }, false)
+  map.wrapS = map.wrapT = T.ClampToEdgeWrapping
   if (relief) map.colorSpace = T.NoColorSpace
   return map
 }
@@ -177,9 +212,12 @@ let made: Parts | undefined
 function materials(): Parts {
   if (made) return made
   const plate = bakedMap(maps, 'ice-cold-plate', true)
+  const relief = damage(true)
   return made = {
-    face: glossy({ map: plate, emissive: '#ffffff', emissiveMap: plate, emissiveIntensity: .07, shininess: 90, specular: '#6a645a' }, .08),
-    chips: new T.MeshPhongMaterial({ map: damage(false), bumpMap: damage(true), bumpScale: .9, shininess: 6, specular: '#141210',
+    face: glossy({
+      map: plate, specularMap: relief, bumpMap: relief, bumpScale: .00035,
+      emissive: '#ffffff', emissiveMap: plate, emissiveIntensity: .07, shininess: 90, specular: '#6a645a' }, .08),
+    chips: new T.MeshPhongMaterial({ map: damage(false), bumpMap: relief, bumpScale: .00035, shininess: 6, specular: '#141210',
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }),
     edge: glossy({ map: edgePaint(), shininess: 60 }, .08),
     shade: new T.MeshBasicMaterial({ map: shadeMap(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }),
@@ -200,19 +238,42 @@ export function iceColdSign() {
   add(new T.PlaneGeometry(WIDE + SPREAD * 2, HIGH + SPREAD * 2), m.shade, 0, -DROP, .0002)
   const sheet = faceSheet()
   add(sheet, m.face)
-  add(sheet, m.chips, 0, 0, .0003)
+  add(sheet, m.chips, 0, 0, WEAR_OFFSET)
   add(rolledEdge(), m.edge)
   // Each half of a screw head, so the slot between them is a real groove.
   const half = new T.Shape()
   half.absarc(0, 0, .0044, .12, Math.PI - .12, false)
-  const head = new T.ExtrudeGeometry(half, { depth: .0007, bevelEnabled: true, bevelThickness: .0007, bevelSize: .0005, bevelOffset: -.0005, bevelSegments: 2, curveSegments: 8 })
-  const washer = new T.CylinderGeometry(.0068, .0074, .0012, 24).rotateX(Math.PI / 2)
-  const floor = new T.CircleGeometry(.0038, 12)
+  const head = new T.ExtrudeGeometry(half, {
+    depth: .0007, bevelEnabled: true, bevelThickness: .0007, bevelSize: .0005,
+    bevelOffset: -.0005, bevelSegments: 3, curveSegments: 8,
+  })
+  // A punched washer with a rounded outer lip. Its back is at local Z zero.
+  const profile = [
+    [.0026, 0], [.0071, 0], [.00735, .00012], [.0074, .00035],
+    [.0073, .00093], [.0071, .00113], [.0068, .0012], [.0026, .0012], [.0026, 0],
+  ]
+  const washer = new T.LatheGeometry(profile.map(([r, z]) => new T.Vector2(r, z)), 32).rotateX(Math.PI / 2)
+  const floor = new T.CircleGeometry(.0038, 24)
+  const surface = (x: number, y: number) => height(x, y, Math.min(WIDE / 2 - Math.abs(x), HIGH / 2 - Math.abs(y)))
   for (const [x, y, turn] of SCREWS) {
-    const z = height(x, y, Math.min(WIDE / 2 - Math.abs(x), HIGH / 2 - Math.abs(y)))
-    add(washer, m.washer, x, y, z + .0007)
-    add(floor, m.slot, x, y, z + .0015)
-    for (const side of [0, Math.PI]) add(head, m.screw, x, y, z + .002).rotation.z = turn + side
+    // Tilt the whole fixing to the local slope of the pressed steel.
+    const dx = surface(x + .001, y) - surface(x - .001, y)
+    const dy = surface(x, y + .001) - surface(x, y - .001)
+    const fixing = new T.Group()
+    fixing.position.set(x, y, surface(x, y) + WEAR_OFFSET + .00012)
+    fixing.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(-dx, -dy, .002).normalize())
+    fixing.rotateZ(turn)
+    fixing.add(new T.Mesh(washer, m.washer))
+    const slot = new T.Mesh(floor, m.slot)
+    slot.position.z = .00125
+    fixing.add(slot)
+    for (const side of [0, Math.PI]) {
+      const cheek = new T.Mesh(head, m.screw)
+      cheek.position.z = .002
+      cheek.rotation.z = side
+      fixing.add(cheek)
+    }
+    g.add(fixing)
   }
   return g
 }
