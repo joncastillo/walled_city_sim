@@ -3,6 +3,7 @@
 import { canvasMap } from '../../../../materials/canvas-map'
 import { T, random } from './kit'
 import { artMaterial } from './art'
+import { endFolds, lidCut } from './tobacco-wrapper'
 
 type Brand = { name: string, body: string, band: string, ink: string }
 const brand = (name: string, body: string, band: string, ink = band): Brand => ({ name, body, band, ink })
@@ -27,8 +28,9 @@ function smallPrint(c: CanvasRenderingContext2D, x: number, y: number, w: number
 
 // A narrow side of a flip-top pack, `front` being the canvas edge that meets the face.
 function side(b: Brand, seed: number, front: 'left' | 'right') {
-  return canvasMap(64, 236, c => {
+  return canvasMap(64, lidCut.panel, c => {
     c.fillStyle = b.body; c.fillRect(0, 0, 64, 236)
+    if (!b.name) return
     c.fillStyle = b.band; c.fillRect(0, 196, 64, 12)
     if (front === 'left') {
       c.save(); c.translate(32, 132); c.rotate(Math.PI / 2)
@@ -36,15 +38,15 @@ function side(b: Brand, seed: number, front: 'left' | 'right') {
       c.fillText(b.name, 0, 0, 112)
       c.restore()
     } else smallPrint(c, 9, 92, 46, 22, b.ink + 'b0', seed)
-    // The cut of the flip-top lid, slanting down towards the face: a shadow with the card edge lit above it.
-    const [a, z] = front === 'left' ? [62, 40] : [40, 62]
-    for (const [dy, colour, width] of [[0, '#00000080', 2.5], [-2.5, '#ffffff70', 1.5]] as const) {
-      c.strokeStyle = colour; c.lineWidth = width
-      c.beginPath(); c.moveTo(0, a + dy); c.lineTo(64, z + dy); c.stroke()
-    }
-    // Card corners catch the light, and the cellophane wrinkles along them.
-    c.fillStyle = '#ffffff45'; c.fillRect(0, 0, 3, 236); c.fillRect(61, 0, 3, 236)
-    c.fillStyle = '#00000030'; c.fillRect(3, 0, 2, 236); c.fillRect(0, 230, 64, 6)
+    // A hairline of exposed paper along the recessed lid cut.
+    const { front: high, back: low } = lidCut
+    c.strokeStyle = '#f4e7cf99'
+    c.beginPath()
+    c.moveTo(0, (front === 'left' ? high : low) - 1)
+    c.lineTo(64, (front === 'left' ? low : high) - 1)
+    c.stroke()
+    c.fillStyle = '#00000020'
+    c.fillRect(0, 231, 64, 5)
     c.fillStyle = '#c9a44e'; c.fillRect(0, 20, 64, 3)
   })
 }
@@ -52,16 +54,10 @@ function side(b: Brand, seed: number, front: 'left' | 'right') {
 function lid(b: Brand) {
   return canvasMap(128, 64, c => {
     c.fillStyle = b.body; c.fillRect(0, 0, 128, 64)
+    if (!b.name) return
     c.fillStyle = b.band; c.fillRect(20, 14, 88, 32)
     c.fillStyle = b.body; c.font = 'bold 19px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
     c.fillText(b.name, 64, 30, 78)
-    // The gilt tear strip and the envelope folds of the cellophane at each end.
-    c.fillStyle = '#c9a44e'; c.fillRect(0, 51, 128, 3)
-    c.strokeStyle = '#ffffff80'; c.lineWidth = 1.5
-    c.beginPath()
-    c.moveTo(0, 0); c.lineTo(20, 24); c.lineTo(20, 40); c.lineTo(0, 64)
-    c.moveTo(128, 0); c.lineTo(108, 24); c.lineTo(108, 40); c.lineTo(128, 64)
-    c.stroke()
   })
 }
 
@@ -70,11 +66,16 @@ const sheets = new Map<string, T.Material[]>()
 // Sides, lid, foot, face and back of one brand, in box order. The cellophane makes them glossier than bare card.
 export function packFinish(name: string) {
   if (!sheets.has(name)) {
-    const b = brands[name], seed = name.length * 31 + name.charCodeAt(0)
+    // The last top-row pack is unidentified in the study.
+    const b = name === 'plain' ? brand('', '#dfe2e6', '#dfe2e6') : brands[name]
+    const seed = name.length * 31 + name.charCodeAt(0)
     const card = (map: T.Texture) => new T.MeshStandardMaterial({ map, roughness: .28 })
-    const face = artMaterial('pack-' + name).clone()
+    const face = b.name ? artMaterial('pack-' + name).clone() : new T.MeshStandardMaterial({ color: b.body })
     face.roughness = .27
     const top = card(lid(b))
+    top.bumpMap = top.roughnessMap = endFolds()
+    top.bumpScale = .38
+    top.roughness = .52
     sheets.set(name, [card(side(b, seed, 'left')), card(side(b, seed + 1, 'right')), top, top, face, face])
   }
   return sheets.get(name)!
