@@ -3,6 +3,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { lightGraphics } from '../../../../engine/quality'
 import { drips, plate, vehicle } from '../kit'
 import { finishFor, paintFinish, paintUV, type Body } from './surfaces'
+import { joinRoof, lowerHeader } from './roof'
+import { tyreUV } from './tyre'
 import fullURL from './saloon.glb?url'
 import lowURL from './saloon-low.glb?url'
 
@@ -18,16 +20,18 @@ export function loadSaloon() {
   return loading ??= new GLTFLoader().loadAsync(lightGraphics ? lowURL : fullURL).then(({ scene }) => {
     scene.traverse(o => {
       const mesh = o as T.Mesh
-      if (mesh.isMesh) prepare(mesh)
+      if (mesh.isMesh) prepare(mesh, mesh.parent?.name === 'saloon')
     })
     models = scene
   })
 }
 
 // Flat-view coordinates for the pictures, by each triangle's own facing so that none is smeared across a corner.
-function prepare(mesh: T.Mesh) {
+function prepare(mesh: T.Mesh, sedan: boolean) {
   const name = (mesh.material as T.Material).name
   const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry
+  if (sedan && name === 'paint') joinRoof(g, lightGraphics)
+  if (sedan && name === 'trim') lowerHeader(g)
   const p = g.attributes.position, uv = new Float32Array(p.count * 2)
   const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3()
   for (let i = 0; i < p.count; i += 3) {
@@ -36,6 +40,7 @@ function prepare(mesh: T.Mesh) {
     for (const [k, q] of [a, b, c].entries()) {
       let at: [number, number] = [0, 0]
       if (name === 'paint') at = paintUV(q.x, q.y, q.z, n.x, n.y)
+      else if (sedan && name === 'tyre' && Math.abs(a.z + b.z + c.z) > 3 * .703) at = tyreUV(q, bodies.saloon)
       else if (name === 'dust') at = [q.z / 1.4 + .5, (q.y - .92) / .46]
       else if (name === 'lens') at = [q.z * 2.4, q.y]
       else if (name === 'seat') at = [(q.x + q.z) * 4, q.y * 4]
