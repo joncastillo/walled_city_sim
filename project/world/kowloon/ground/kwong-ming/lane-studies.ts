@@ -371,9 +371,15 @@ const wallAdvert = (o: T.Group) => board(o, .62, .66, 615, 233, (c, W, H, r) => 
 // Two hooded steel letter boxes beside a gate post (P10).
 function letterBoxes(o: T.Group) {
   // The dark rough jamb they are fixed to, then the gate frame to the right.
+  // Trace each break once in texture pixels for both the exposed brick and the recessed surface.
+  const chips = [[58, 1330, 34], [300, 1560, 46], [86, 1665, 26], [40, 90, 22]]
+  const radius = (angle: number, x: number, size: number) =>
+    size * (.92 + .14 * Math.sin(3 * angle + x) + .11 * Math.sin(7 * angle - x) + .08 * Math.cos(11 * angle))
+  const set = new T.Group()
+  set.scale.x = 1.25
   const jamb = canvasMap(384, 1792, c => {
     const r = random(74)
-    c.fillStyle = '#46434a'; c.fillRect(0, 0, 384, 1792)
+    c.fillStyle = '#635f59'; c.fillRect(0, 0, 384, 1792)
     // A ragged patch: a cloud of small flecks, thick in the middle and breaking up at the edge.
     const patch = (x: number, y: number, R: number, fill: string, count: number) => {
       c.fillStyle = fill
@@ -385,11 +391,14 @@ function letterBoxes(o: T.Group) {
     for (let i = 0; i < 150; i++) patch(r() * 384, r() * 1792, 10 + r() * r() * 60, ['rgba(16,14,16,.2)', 'rgba(132,126,122,.13)', 'rgba(72,60,46,.18)'][i % 3], 260)
     for (let i = 0; i < 26000; i++) { c.fillStyle = i % 3 ? 'rgba(12,10,12,.5)' : 'rgba(168,162,156,.3)'; c.fillRect(r() * 384, r() * 1792, 1 + r() * r() * 2.5, 1 + r() * r() * 2.5) }
     // Where the render has dropped off: old red brick and its mortar, with the broken lip shading the top edge.
-    for (const [x, y, R] of [[58, 1330, 34], [300, 1560, 46], [86, 1665, 26], [40, 90, 22]]) {
-      patch(x, y - 5, R, 'rgba(8,6,8,.85)', R * 26)
-      // Brick courses, seen only through the ragged hole: a clip with a crooked outline.
-      c.save(); c.beginPath()
-      for (let k = 0; k < 17; k++) { const a = k / 17 * Math.PI * 2, far = R * (.65 + r() * .5); c.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far * 1.25) }
+    for (const [x, y, R] of chips) {
+      patch(x, y - 5, R, 'rgba(8,6,8,.65)', R * 26)
+      c.save()
+      c.beginPath()
+      for (let k = 0; k < 48; k++) {
+        const a = k / 48 * Math.PI * 2, far = radius(a, x, R)
+        c.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far * 1.25)
+      }
       c.clip()
       c.fillStyle = '#5f574d'; c.fillRect(x - R * 1.6, y - R * 2, R * 3.2, R * 4)
       for (let row = 0, top = y - R * 2; top < y + R * 2; row++, top += 27) for (let left = x - R * 1.6 - (row % 2) * 34; left < x + R * 1.6; left += 68) {
@@ -413,9 +422,16 @@ function letterBoxes(o: T.Group) {
     for (let i = 0; i < 40; i++) patch(50 + r() * r() * 150, 320 + r() * 300, 14 + r() * 30, 'rgba(172,166,164,.09)', 150)
     // Splash and filth rising from the floor.
     const foot = c.createLinearGradient(0, 1350, 0, 1792); foot.addColorStop(0, 'rgba(30,24,16,0)'); foot.addColorStop(1, 'rgba(30,24,16,.65)'); c.fillStyle = foot; c.fillRect(0, 1350, 384, 442)
+    // Paint contact shade and rust directly onto the uneven plaster.
+    c.save()
+    c.scale(384 / .334, 1792 / 1.7)
+    c.translate(.192, .85)
+    c.scale(set.scale.x, 1)
+    letterBoxParts(set, { backing: c, label: '17\u{865f}' })
+    c.restore()
   })
   // Old render over brick: it lies uneven, never proud of the fixings, and its edge toward the lane is broken.
-  const render = new T.BoxGeometry(.37, 1.7, .012, 36, 160, 1), at = render.attributes.position, q = random(75)
+  const render = new T.BoxGeometry(.334, 1.7, .006, 36, 160, 1), at = render.attributes.position, q = random(75)
   // Unevenness at two sizes, read between the points of a random grid, so no hollow has a round outline.
   const grid = Array.from({ length: 4096 }, () => q())
   const rough = (x: number, y: number) => {
@@ -425,14 +441,28 @@ function letterBoxes(o: T.Group) {
   }
   for (let i = 0; i < at.count; i++) {
     const x = at.getX(i), y = at.getY(i)
-    if (x < -.18) at.setX(i, x + Math.max(0, Math.sin(y * 23) * Math.sin(y * 7.3 + 1)) * .018 + Math.abs(Math.sin(y * 91)) * .004)
-    if (at.getZ(i) > 0) at.setZ(i, at.getZ(i) - rough(x * 17 + 9, y * 11 + 17) * .0035 - rough(x * 63 + 31, y * 55 + 53) * .0017)
+    // Ease the damage across several columns so the edge cannot double back on itself.
+    const broken = .014 * rough(4, y * 19) + .004 * rough(7, y * 76)
+    at.setX(i, x + broken * (1 - T.MathUtils.smoothstep(x, -.167, -.122)))
+    if (at.getZ(i) < 0) continue
+    const u = (x / .334 + .5) * 384, v = (.5 - y / 1.7) * 1792
+    let depth = .0013 * rough(x * 17 + 9, y * 11 + 17) + .0008 * rough(x * 63 + 31, y * 55 + 53)
+    for (const [cx, cy, size] of chips) {
+      const dx = u - cx, dy = (v - cy) / 1.25
+      const inside = radius(Math.atan2(dy, dx), cx, size) - Math.hypot(dx, dy)
+      depth += .0035 * T.MathUtils.smoothstep(inside, -6, 5)
+    }
+    at.setZ(i, at.getZ(i) - depth)
   }
   render.computeVertexNormals()
-  const back = new T.Mesh(render, new T.MeshStandardMaterial({ map: jamb, bumpMap: jamb, bumpScale: 2.2, roughness: .86, emissive: '#ffffff', emissiveMap: jamb, emissiveIntensity: .05 }))
-  back.position.set(.03, 0, -.006); o.add(back)
-  const set = new T.Group(); set.scale.x = 1.25; o.add(set)
-  letterBoxParts(set, { label: '17\u{865f}' })
+  jamb.wrapS = jamb.wrapT = T.ClampToEdgeWrapping
+  const back = new T.Mesh(render, new T.MeshStandardMaterial({
+    map: jamb, bumpMap: jamb, bumpScale: .35, roughness: .9, emissive: '#ffffff', emissiveMap: jamb, emissiveIntensity: .05
+  }))
+  // Stop just short of the gate at x = .1155 * 1.25. The rear stays clear of the lane wall after flush().
+  back.position.set(-.025, 0, -.003)
+  o.add(back)
+  o.add(set)
   // No chalk figure on this jamb.
   set.children.filter(part => part.position.y > .45 && part.position.x < 0).forEach(part => set.remove(part))
   // Years of soot on the steel.
@@ -488,7 +518,7 @@ export function laneStudies(g: T.Group, scene: T.Scene) {
     } else {
       s.build(relief)
       flush(relief, 'proud' in s ? s.proud : undefined)
-      if (name === 'boxes') weather(relief)
+      if (name === 'boxes') weather(relief, { grime: .46, wet: .28 })
     }
     // Pasted paper is never dead flat: cockle it, lift a corner and shade it.
     if (name === 'notice1' || name === 'notice2' || name === 'calendar') {

@@ -30,6 +30,8 @@ export function dentedHood(seed: number, lift: number) {
     return new T.Vector3(x, up + dy, Math.max(0, d + dz))
   }
 
+  const n = fold.length - 1
+  // The last 16 pixels wrap around the turned edge.
   const map = canvasMap(512, 256, c => {
     const q = random(seed + 5)
     c.fillStyle = '#5f6566'; c.fillRect(0, 0, 512, 256)
@@ -52,7 +54,9 @@ export function dentedHood(seed: number, lift: number) {
     for (let i = 0; i < 8; i++) rust(i % 2 ? 4 + q() * 20 : 508 - q() * 20, q() * 256, 4 + q() * 12)
     for (let i = 0; i < 5; i++) rust(q() * 512, 30 + q() * 180, 3 + q() * q() * 18)
     for (const [cx, cd, R] of dents) {
-      const x = (cx / half / 2 + .5) * 512, y = cd / reach * 205
+      const row = fold.findIndex(point => point.x >= cd)
+      const fraction = (cd - fold[row - 1].x) / (fold[row].x - fold[row - 1].x)
+      const x = (cx / half / 2 + .5) * 512, y = (row - 1 + fraction) / n * 240
       rust(x + (q() - .5) * 18, y, R * 260)
       c.strokeStyle = 'rgba(190,192,188,.55)'; c.lineWidth = 1.5
       for (let i = 0; i < 5; i++) { const sx = x + (q() - .5) * 60, sy = y + (q() - .5) * 30; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 8 + q() * 26, sy + (q() - .5) * 10); c.stroke() }
@@ -66,11 +70,17 @@ export function dentedHood(seed: number, lift: number) {
     const dust = c.createLinearGradient(0, 0, 0, 120); dust.addColorStop(0, 'rgba(150,136,108,.75)'); dust.addColorStop(1, 'rgba(150,136,108,0)')
     c.fillStyle = dust; c.fillRect(0, 0, 512, 120)
     for (let i = 0; i < 3200; i++) { const y = q() * q() * 256; c.fillStyle = i % 3 ? 'rgba(40,32,22,.6)' : 'rgba(194,182,152,.5)'; c.fillRect(q() * 512, y, 1 + q() * 2, 1 + q() * 2) }
+    // Broken streaks where hands have rubbed the high point of the roll.
+    for (const start of [65 + q() * 90, 270 + q() * 95]) {
+      for (let i = 0; i < 85; i++) {
+        c.fillStyle = i % 3 ? 'rgba(186,180,166,.38)' : 'rgba(90,85,74,.5)'
+        c.fillRect(start + q() * 64, 249 + (q() - .5) * q() * 6, 2 + q() * 12, .8)
+      }
+    }
   })
+  map.wrapT = T.ClampToEdgeWrapping
   const skin = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: .56, metalness: .3, side: T.DoubleSide,
     emissive: '#ffffff', emissiveMap: map, emissiveIntensity: lift })
-  const hem = new T.MeshStandardMaterial({ color: '#77756e', roughness: .4, metalness: .6, emissive: '#77756e', emissiveIntensity: lift * .5 })
-
   // A grid of points in rows, joined into one surface.
   const surface = (rows: number, cols: number, at: (i: number, j: number) => [T.Vector3, number, number]) => {
     const p: number[] = [], uv: number[] = [], index: number[] = []
@@ -86,20 +96,27 @@ export function dentedHood(seed: number, lift: number) {
     return g
   }
   const hood = new T.Group()
-  const n = fold.length - 1
-  hood.add(new T.Mesh(surface(n, 40, (i, j) => [bend((i / 40 - .5) * 2 * half, fold[j].x, fold[j].y), i / 40, 1 - j / n]), skin))
-  for (const s of [-1, 1]) hood.add(new T.Mesh(surface(1, n, (i, j) => {
-    const { x: d, y: up } = fold[i], low = -.02 + .006 * d / reach
-    return [bend(s * half, d, j ? Math.min(low, up) : up), s < 0 ? .02 + d : .98 - d, j ? .2 : .6]
-  }), skin))
+  // Roll the sheet outward from the last row. The radius tightens at the knocked corner.
   const lip = fold[n]
-  const edge = new T.CatmullRomCurve3(Array.from({ length: 25 }, (_, i) => bend((i / 24 - .5) * 2 * half, lip.x, lip.y)))
-  hood.add(new T.Mesh(new T.TubeGeometry(edge, 48, .0036, 6), skin))
-  // Hands reaching for the post have rubbed two short lengths of the hem to bare steel.
-  for (let k = 0; k < 2; k++) {
-    const from = .12 + k * .42 + r() * .2, long = .07 + r() * .1
-    const part = new T.CatmullRomCurve3(Array.from({ length: 6 }, (_, i) => edge.getPoint(from + long * i / 5)))
-    hood.add(new T.Mesh(new T.TubeGeometry(part, 10, .0038, 6), hem))
+  hood.add(new T.Mesh(surface(n + 9, 40, (i, j) => {
+    const x = (i / 40 - .5) * 2 * half
+    if (j <= n) return [bend(x, fold[j].x, fold[j].y), i / 40, 1 - j / n * 240 / 256]
+    const edge = bend(x, lip.x, lip.y)
+    const t = (j - n) / 9, angle = t * Math.PI * 1.55
+    const radius = .0036 - .0014 * T.MathUtils.smoothstep(x * side, .065, half)
+    edge.z += radius * (1 - Math.cos(angle))
+    edge.y -= radius * Math.sin(angle)
+    return [edge, i / 40, (1 - t) * 16 / 256]
+  }), skin))
+  // Fan each cheek from the bottom rear corner to the exact roof vertices.
+  for (const s of [-1, 1]) {
+    const points = [bend(s * half, 0, -.021), ...fold.map(p => bend(s * half, p.x, p.y))]
+    const cheek = new T.BufferGeometry().setFromPoints(points)
+    const uv = points.flatMap(p => [s < 0 ? .02 + p.z : .98 - p.z, .3 + p.y * 6])
+    cheek.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    cheek.setIndex(fold.slice(1).flatMap((_, i) => [0, i + 1, i + 2]))
+    cheek.computeVertexNormals()
+    hood.add(new T.Mesh(cheek, skin))
   }
   // Where a fixing sits on the front of the hood.
   return { hood, at: (x: number) => bend(x, .1505, -.001) }
