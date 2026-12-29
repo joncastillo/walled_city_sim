@@ -38,27 +38,33 @@ void SCityGuide::ReadNews()
 	}, ReadTimeout);
 }
 
+const FChunkObject* SCityGuide::PointedObject(FHitResult& Hit, bool bUsePointer) const
+{
+	if (!Controller.IsValid() || !Streamer.IsValid()) return nullptr;
+	FVector Eye;
+	FRotator Aim;
+	Controller->GetPlayerViewPoint(Eye, Aim);
+	FVector Direction = Aim.Vector();
+	if (bUsePointer && !Controller->DeprojectMousePositionToWorld(Eye, Direction)) return nullptr;
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(KowloonInspect), true, Walker.Get());
+	Query.bReturnFaceIndex = true;
+	const FVector End = Eye + Direction * 800;
+	return Controller->GetWorld()->LineTraceSingleByChannel(Hit, Eye, End, ECC_Visibility, Query)
+		? Streamer->ObjectAt(Hit) : nullptr;
+}
+
 void SCityGuide::Inspect(bool bUsePointer)
 {
 	++Request;
 	InspectedId.Reset();
-	if (!Controller.IsValid() || !Streamer.IsValid()) return;
-	FVector Eye;
-	FRotator Aim;
-	Controller->GetPlayerViewPoint(Eye, Aim);
 	FHitResult Hit;
-	FCollisionQueryParams Query(SCENE_QUERY_STAT(KowloonInspect), true, Walker.Get());
-	Query.bReturnFaceIndex = true;
-	FVector Direction = Aim.Vector();
-	if (bUsePointer && !Controller->DeprojectMousePositionToWorld(Eye, Direction)) return;
-	const FVector End = Eye + Direction * 800;
-	if (!Controller->GetWorld()->LineTraceSingleByChannel(Hit, Eye, End, ECC_Visibility, Query))
+	const FChunkObject* Found = PointedObject(Hit, bUsePointer);
+	if (!Hit.bBlockingHit)
 	{
 		Article(TEXT("Look closer"), TEXT("Click an object within eight metres to see its details. Press F to return to the city."));
 		return;
 	}
 	const FString Distance = FString::Printf(TEXT("%.1f m from the camera"), Hit.Distance / 100.f);
-	const FChunkObject* Found = Streamer->ObjectAt(Hit);
 	if (!Found)
 	{
 		Article(TEXT("Close-up"), Distance + TEXT("\n\nThis part of the scene has no recorded details yet."));

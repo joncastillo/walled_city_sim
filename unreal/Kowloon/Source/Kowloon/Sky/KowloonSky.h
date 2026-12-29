@@ -6,6 +6,7 @@
 #include "KowloonSky.generated.h"
 
 struct FChunkList;
+class UAudioComponent;
 class UDirectionalLightComponent;
 class USkyAtmosphereComponent;
 class ULineBatchComponent;
@@ -67,7 +68,10 @@ public:
 
 private:
 	bool bNightTime = false;
+	bool bFixedExposure = false;
 	float RainAmount = 0.f;
+	float RainVolume = 0.f;
+	float RainOpenness = 0.f;
 	float BaseExposure = 0.f;
 	float ExposureOffset = 0.f;
 	float AlleyStops = 0.f;
@@ -84,6 +88,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<ULineBatchComponent> RainLines;
+
+	UPROPERTY()
+	TObjectPtr<UAudioComponent> RainAudio;
 
 	UPROPERTY()
 	TObjectPtr<UDirectionalLightComponent> Sun;
