@@ -27,10 +27,26 @@ export function groundWindow(soup: Soup, o: WindowSpot) {
   const seed = Math.round((at(u, 0)[0] + at(u, 0)[1]) * 10)
   const wood = ['#4a3a28', '#5d6a5e', '#8a8470'][Math.floor(hash(seed, 1) * 3)]
   surround(f, y, w, h, ['#6e6758', '#77756a', '#8a8373'][Math.floor(hash(seed, 2) * 3)])
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++)
-    part(f, lights[Math.floor(hash(seed, 3 + i * 3 + j) * lights.length)], (i - 1.5) * w / 4, y + (j - 1) * h / 3, .012, w / 4, h / 3, .012)
-  for (let i = -2; i <= 2; i++) part(f, wood, i * w / 4, y, .026, i % 2 ? .02 : .038, h, .02)
-  for (let j = 0; j <= 3; j++) part(f, wood, 0, y - h / 2 + j * h / 3, .028, w, .024, .02)
+  // Fit the lights between continuous stiles. The wider bottom rail stands proud of the glass.
+  const stile = (i: number) => i % 2 ? .020 : .038
+  const pitch = (w - stile(0) - .002) / 4
+  const rails = [-h / 2 + .025, -h / 6, h / 6, h / 2 - .017]
+  const widths = [.048, .022, .022, .032]
+  for (let i = 0; i <= 4; i++) {
+    const left = (i - 2) * pitch
+    part(f, wood, left, y, .021, stile(i), h - .002, .038)
+    if (i === 4) break
+    const start = left + stile(i) / 2
+    const span = pitch - (stile(i) + stile(i + 1)) / 2 - .002
+    const centre = start + .001 + span / 2
+    for (let j = 0; j < rails.length; j++) {
+      part(f, wood, centre, y + rails[j], .020, span, widths[j], .036)
+      if (j === 3) break
+      const foot = rails[j] + widths[j] / 2, head = rails[j + 1] - widths[j + 1] / 2
+      const pane = lights[Math.floor(hash(seed, 3 + i * 3 + j) * lights.length)]
+      part(f, pane, centre, y + (foot + head) / 2, .010, span, head - foot - .002, .012)
+    }
+  }
   ironBars(f, y, w, h, .065, .11, bars)
 }
 
