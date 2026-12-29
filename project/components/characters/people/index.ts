@@ -16,6 +16,7 @@ import clinic from './clinic.glb?url'
 import { eyes, glance } from './eyes'
 import { closableLids } from './lids'
 import { childProfile } from './children'
+import { tiedHair } from './tied-hair'
 import { prepareMei, wearFace } from './faces'
 import { performanceFor } from './expression'
 import { mouthAt, type Cue } from './mouth'
@@ -219,9 +220,11 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     if (head.normalMap) head.normalMap.userData.inView = true
     if (head.roughnessMap) head.roughnessMap.userData.inView = true
   }
+  let moveHair: ReturnType<typeof tiedHair> | undefined
   if (clothes.face) {
     const worn = (slot: string) => model.getObjectByName(name + slot) as T.Mesh
     wearFace(clothes.face, { Head: worn('Head'), Eyes: worn('Eyes'), Mouth: worn('Mouth') })
+    if (clothes.face === 'wrapping-girl') moveHair = tiedHair(worn('Head') as T.SkinnedMesh, bones)
   }
   // Scale the head as a unit so the hair, ears and moving lids stay aligned.
   if (name === 'mei') bones.head.scale.set(.934, .989, .975)
@@ -286,6 +289,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     hush() { cues = null },
     update(time: number, dt: number, smile = 0) {
       wind.value = time
+      moveHair?.(time, dt)
       gesture.update(dt, cues ? clock() : null)
       for (const key in now) goal[key] = 0
       if (cues) {

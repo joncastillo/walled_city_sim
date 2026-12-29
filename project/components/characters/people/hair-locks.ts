@@ -135,3 +135,16 @@ export function locks() {
   return { point, count, connect, lock, finish, along }
 }
 export type Locks = ReturnType<typeof locks>
+
+// Use on the person's own head geometry, before fitting the new hair.
+export function removeTie(geo: T.BufferGeometry) {
+  const { position, uv } = geo.attributes
+  // Only the two UV islands behind the occiput belong to the old tied hair.
+  const indices = geo.index!.array, scalp: number[] = []
+  for (let i = 0; i < indices.length; i += 3) {
+    const k = indices[i]
+    if (position.getZ(k) > .105 && uv.getX(k) > .55 && uv.getY(k) > .63) continue
+    scalp.push(k, indices[i + 1], indices[i + 2])
+  }
+  geo.setIndex(scalp)
+}
