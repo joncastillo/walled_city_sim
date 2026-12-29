@@ -1,29 +1,33 @@
 import * as T from 'three'
-import { random, rod, wire, type XYZ } from '../../../../engine/objects'
-import { tier } from '../../../../engine/quality'
+import { random, rod, wire } from '../../../../engine/objects'
+import { crook } from './crook'
 import { canvasMap } from '../../../materials/canvas-map'
 import { contactShadow } from '../../vehicles/contact-shadow'
 import { chipped, lacquer, plain, softBox } from '../worn-kit'
-import { canopy, girth, ribTips, strapAt } from './canopy'
+import { canopy, capHeight, girth, ribTips, strapAt } from './canopy'
 
 // Several hung close along one batten, leaning every way, as in the drawing. Origin at the middle of the batten,
 // with the wall 7 cm behind it.
 export function umbrellaRow(count = 5) {
   const g = new T.Group(), span = count * .09
-  const batten = new T.Mesh(new T.BoxGeometry(span, .04, .03), plain('#4e331f', .65))
-  batten.position.set(0, -.02, -.04)
-  g.add(batten)
+  const iron = chipped('#6d665a')
+  softBox(g, [0, -.02, -.054], [span, .04, .03], grip('#67412b'), .003, .21)
   const colors = ['#41444f', '#8e3138', '#3b5578', '#43454a', '#6e6648']
   for (let i = 0; i < count; i++) {
     const one = umbrella(colors[i % colors.length], .67 + (i * 37 % 5) * .041, i)
-    one.position.set(-span / 2 + .045 + i * .09, 0, (i % 2) * .04)
+    const x = -span / 2 + .045 + i * .09, z = (i % 2) * .04
     // Splayed, the points further apart than the crooks.
     one.rotation.z = (i - (count - 1) / 2) * .15 + ((i * 53 % 7) - 3) * .02
+    // Rotate about the centre of the bend, leaving the crown resting on the nail.
+    one.position.set(-.028, .023, 0).applyQuaternion(one.quaternion)
+    one.position.add(new T.Vector3(x, -.023, z))
+    rod(g, [x, -.01, -.0389], [x, -.01, z + .014], .003, iron, 10)
+    rod(g, [x, -.01, z + .0141], [x, -.01, z + .0165], .005, iron, 12)
     g.add(one)
   }
   const shade = contactShadow(span * 2, .8)
   shade.rotation.x = 0
-  shade.position.set(.02, -.4, -.068)
+  shade.position.set(.02, -.4, -.0695)
   g.add(shade)
   return g
 }
@@ -51,47 +55,44 @@ const grip = (colour: string) => keep('grip' + colour, () => new T.MeshStandardM
 }) }))
 const webbing = (colour: string) => keep('strap' + colour, () => new T.MeshStandardMaterial({ color: colour, roughness: .7, side: T.DoubleSide }))
 
-// A furled umbrella hung by its crook. The origin is the nail it hangs on.
+// A furled umbrella hung by its crook. The nail is 28 mm to the right of the shaft.
 export function umbrella(color = '#2e3038', length = .78, variant = 0) {
   const g = new T.Group(), steel = chipped('#8a877c'), tip = plain('#24211d', .45), brass = plain('#b39a5c', .3, .8)
   const handle = grip(['#8a5a2a', '#2e2620', '#a8764a', '#46403a'][variant % 4])
-  const crook: XYZ[] = [[.056, -.082, 0], [.056, -.038, 0], [.047, -.008, 0], [.028, .005, 0], [.009, -.008, 0], [0, -.04, 0], [0, -.112, 0]]
-  const low = tier === 'low'
-  const bent = new T.CatmullRomCurve3(crook.map(p => new T.Vector3(...p)))
-  g.add(new T.Mesh(new T.TubeGeometry(bent, low ? 21 : 56, .0115, low ? 6 : 16), handle))
-  const end = new T.Mesh(new T.SphereGeometry(.0118, 14, 10), handle)
-  end.position.set(...crook[0])
-  g.add(end)
+  g.add(new T.Mesh(crook(variant), handle))
   // The collar where the handle takes the shaft, and the spring catch below it.
   rod(g, [0, -.128, 0], [0, -.108, 0], .0125, brass, 16)
-  rod(g, [0, -.131, 0], [0, -.128, 0], .0085, brass, 16)
-  rod(g, [0, -.154, .0055], [0, -.142, .0064], .0017, brass, 6)
+  rod(g, [0, -.131, 0], [0, -.1281, 0], .0085, brass, 16)
+  rod(g, [0, -.154, .007], [0, -.142, .0077], .0017, brass, 6)
   const top = -.165, long = length * .7, foot = top - long
-  rod(g, [0, foot, 0], [0, -.128, 0], .0052, steel, 8)
+  rod(g, [0, foot + capHeight, 0], [0, -.1311, 0], .0052, steel, 8)
   const { mesh, size } = canopy(color, long, variant)
   mesh.position.y = top
   g.add(mesh)
   // The rib ends lie close along the shaft and stand just past the edge of the cloth, each with its bead.
   for (const { angle, radius } of ribTips(variant)) {
-    const x = Math.cos(angle), z = Math.sin(angle), out = radius + .0006
-    rod(g, [x * out, top - .022, z * out], [x * out * 1.04, top + .011, z * out * 1.04], .0018, steel, 5)
+    const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius
+    rod(g, [x, top + .0002, z], [x, top + .0071, z], .0018, steel, 5)
     const bead = new T.Mesh(new T.SphereGeometry(.0034, 8, 6), tip)
-    bead.position.set(x * out * 1.04, top + .012, z * out * 1.04)
+    bead.position.set(x, top + .012, z)
     bead.scale.y = 1.4
     g.add(bead)
   }
   // The strap wound round to hold it shut, its loose end lapped over and snapped at the front.
-  const strap = top - long * strapAt, round = girth(strapAt) * size
+  const strap = top - (long - capHeight) * strapAt, round = girth(strapAt) * size
   const colour = ['#2a282b', '#a8876a', '#283a4a'][variant % 3]
   const band = new T.Mesh(new T.CylinderGeometry(round * 1.01, round * .985, .017, 40, 1, true), webbing(colour))
   band.position.y = strap
   const lap = new T.Mesh(new T.CylinderGeometry(round + .0014, round + .001, .015, 12, 1, true, -.7, .95), webbing(colour))
   lap.position.y = strap - .001
   g.add(band, lap)
-  rod(g, [0, strap, round], [0, strap, round + .0045], .0055, plain('#c4a268', .3, .7), 14)
+  rod(g, [0, strap, round + .0015], [0, strap, round + .0045], .0055, plain('#c4a268', .3, .7), 14)
   // The cloth is gathered under a small cap, and the ferrule tapers to a worn point.
   rod(g, [0, foot - .006, 0], [0, foot + .012, 0], .0088 * size, tip, 12)
-  const ferrule = [[0, -length], [.003, -length + .002], [.0047, -length + .012], [.0062, -length + .03], [.0082, -length + .034], [.0075, foot - .004]]
+  const ferrule = [
+    [0, -length], [.003, -length + .002], [.0047, -length + .012],
+    [.0062, -length + .03], [.0082, -length + .034], [.0075, foot - .0061],
+  ]
   g.add(new T.Mesh(new T.LatheGeometry(ferrule.map(([r, y]) => new T.Vector2(r, y)), 14), steel))
   return g
 }
