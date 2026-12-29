@@ -1,5 +1,6 @@
 """Walk the salon barber between his work places with NVIDIA MotionBricks SOMA on the CPU.
 Run python tools/motion/salon-walks.py soma.onnx KIMODO_FOLDER routes.json walks.json
+Or python tools/motion/salon-walks.py --cpu RESULT_FOLDER routes.json walks.json to preview checked joint data.
 The Kimodo checkout only supplies the SOMA rest pose (NumPy, SciPy, PyTorch and ONNX Runtime are needed).
 Each frame is [a, b, yaw, bob, left a, left b, left lift, right a, right b, right lift] in salon metres,
 then the model's upper body (see upper): four arm directions and five trunk angles.
@@ -12,7 +13,6 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import onnxruntime as ort
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation
 
@@ -209,10 +209,17 @@ def upper(joints, yaw):
     return gaussian_filter1d(np.concatenate([arms, trunk], axis=1), 1, axis=0, mode='nearest')
 
 
-def bake(model, body, stations, name, via, tuck=False):
+def stances(stations, name):
     a, b = name.split('-')
-    start, end = [(np.array(stations[k]['at'], float), np.array(stations[k]['face'], float) / np.linalg.norm(stations[k]['face'])) for k in (a, b)]
-    joints = walk(model, body, start, end, via)
+    return [(np.array(stations[k]['at'], float), np.array(stations[k]['face'], float) / np.linalg.norm(stations[k]['face'])) for k in (a, b)]
+
+
+def bake(model, body, stations, name, via, tuck=False):
+    start, end = stances(stations, name)
+    return bake_joints(walk(model, body, start, end, via), start, end, name, tuck)
+
+
+def bake_joints(joints, start, end, name, tuck):
     n = len(joints)
     root = gaussian_filter1d(joints[:, 0], 2, axis=0, mode='nearest')
     heading = gaussian_filter1d(np.unwrap(heading_of(joints)), 2.5, mode='nearest')
@@ -245,8 +252,40 @@ def bake(model, body, stations, name, via, tuck=False):
     return np.round(table, 3).tolist()
 
 
-if __name__ == '__main__':
-    path, kimodo, routes, out = map(Path, sys.argv[1:5])
+def checked_walks(folder, plan):
+    """Use the salon's 27 playback values, not the generic 23 used for scoring."""
+    found = {}
+    for file in folder.glob('*.json'):
+        check = json.loads(file.read_text(encoding='utf-8'))
+        if not isinstance(check, dict) or not check.get('name', '').startswith('salon-') or 'source' not in check:
+            continue
+        name = check['name'][6:]
+        if name not in plan['routes']:
+            continue
+        source = check['source']
+        if len(source) != 64 or any(c not in '0123456789abcdef' for c in source):
+            raise ValueError('Invalid motion ID for ' + name)
+        if name in found:
+            raise ValueError('Use one checked result per route for ' + name)
+        take = json.loads((folder / (source + '.json')).read_text(encoding='utf-8'))
+        joints = np.array(take['clip']['joints'], float)
+        if (take['name'] != check['name'] or not np.isclose(take['total'], check['total'], rtol=0, atol=1e-8)
+                or joints.shape != (len(check['table']), 30, 3) or not np.isfinite(joints).all()):
+            raise ValueError('Motion and check disagree for ' + name)
+        start, end = stances(plan['stations'], name)
+        for station, pose in ((start, take['spec']['from']), (end, take['spec']['keys'][-1]['at'])):
+            at, face = station
+            if not np.allclose(pose, [*at, np.arctan2(*face)], rtol=0, atol=1e-7):
+                raise ValueError('Station changed for ' + name)
+        found[name] = bake_joints(joints, start, end, name, plan['routes'][name].get('tuck', False))
+    if not found:
+        raise ValueError('No checked salon walks in ' + str(folder))
+    return {name: found[name] for name in plan['routes'] if name in found}
+
+
+def generate(path, kimodo, plan):
+    import onnxruntime as ort
+
     body = skeleton(kimodo)
     with path.open('rb') as f:
         if hashlib.file_digest(f, 'sha256').hexdigest() != MODEL:
@@ -254,9 +293,15 @@ if __name__ == '__main__':
     options = ort.SessionOptions()
     options.enable_cpu_mem_arena = False
     model = ort.InferenceSession(str(path), options, providers=['CPUExecutionProvider'])
-    plan = json.loads(routes.read_text())
     walks = {}
     for name, route in plan['routes'].items():
         walks[name] = bake(model, body, plan['stations'], name, route['via'], route.get('tuck', False))
         print(name, len(walks[name]), 'frames', flush=True)
+    return walks
+
+
+if __name__ == '__main__':
+    path, source, routes, out = map(Path, sys.argv[1:5])
+    plan = json.loads(routes.read_text(encoding='utf-8'))
+    walks = checked_walks(source, plan) if sys.argv[1] == '--cpu' else generate(path, source, plan)
     out.write_text(json.dumps(walks, separators=(',', ':')) + '\n')

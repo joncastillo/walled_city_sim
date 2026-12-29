@@ -2,65 +2,110 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { sectionScroll } from '../progress/section-scroll.js'
 
-function pageAt(t, position, inside = false) {
-  let at = position, now = 100
-  const events = {}, moves = []
-  const hear = (event, listener) => { events[event] = listener }
-  const sections = [90, 1050, 2250].map(y => ({ getBoundingClientRect: () => ({ top: y - at }) }))
-  const page = {
-    contains: node => node === page, closest: () => null, querySelectorAll: () => sections,
-    clientHeight: 600, scrollHeight: inside ? 2800 : 600, clientTop: 0,
-    getBoundingClientRect: () => ({ top: 90 }), get scrollTop() { return inside ? at : 0 },
-    scrollBy: move => { moves.push('panel'); at += move.top },
+function page(t, hash = '') {
+  const events = {}
+  const hear = (event, fn) => { events[event] = fn }
+  const target = { closest: () => null }
+  const cards = [600, 1050, 600].map(scrollHeight => ({
+    ...target, scrollHeight, clientHeight: 600, scrollTop: 0,
+    contains(element) { return element === this },
+    focus() { document.activeElement = this },
+  }))
+  const links = ['#city', '#help', '#leaderboard'].map(hash => ({
+    ...target, hash, addEventListener() {},
+    setAttribute(name, value) { this[name] = value }, removeAttribute(name) { delete this[name] },
+  }))
+  const frame = {
+    dataset: {}, addEventListener: hear, querySelector: () => null,
+    contains: node => cards.includes(node) || links.includes(node),
+    querySelectorAll: selector => selector.endsWith('section') ? cards : links,
   }
-  const view = { addEventListener: hear, get scrollY() { return inside ? 0 : at },
-    scrollBy: move => { moves.push('page'); at += move.top } }
-  const globals = { document: { addEventListener: hear }, window: view, innerHeight: 690, matchMedia: () => ({ matches: true }) }
+  let now = 0
+  const globals = {
+    document: { addEventListener: hear, body: target }, window: { addEventListener: hear },
+    location: { hash }, history: { replaceState: (_, __, hash) => { location.hash = hash } },
+    performance: { now: () => now }, matchMedia: () => ({ matches: true }),
+  }
   for (const [key, value] of Object.entries(globals)) {
     const saved = Object.getOwnPropertyDescriptor(globalThis, key)
     Object.defineProperty(globalThis, key, { value, configurable: true })
     t.after(() => saved ? Object.defineProperty(globalThis, key, saved) : delete globalThis[key])
   }
-  sectionScroll(page, { getBoundingClientRect: () => ({ bottom: 65 }) })
-  function wheel(deltaY, extra = {}) {
+  sectionScroll(frame, { '#memory': 'memory' })
+  const active = () => cards.find(card => !card.hidden)
+  function wheel(deltaY, extra) {
     let stopped = false
-    events.wheel({ target: page, deltaY, deltaMode: 0, deltaX: 0, timeStamp: now, ...extra,
+    events.wheel({ target: active(), deltaY, deltaMode: 0, deltaX: 0, ...extra,
       preventDefault() { stopped = true } })
     now += 200
-    if (!stopped) at = Math.max(0, at + deltaY)
-    return at
+    return stopped
   }
-  return { wheel, moves }
+  return { cards, links, events, wheel, active }
 }
 
-for (const panel of [true, false]) test('two wheel steps move down and back up on the ' + (panel ? 'panel' : 'page'), t => {
-  const { wheel, moves } = pageAt(t, 500, panel)
-  assert.equal(wheel(100), 600)
-  const help = panel ? 960 : 973
-  assert.equal(wheel(100), help)
-  assert.equal(wheel(-100), help - 100)
-  assert.equal(wheel(-100), 0)
-  assert.deepEqual(moves, panel ? ['panel', 'panel'] : ['page', 'page'])
+test('two steps turn a card either way, only after already reaching the edge', t => {
+  const { cards, links, wheel, active } = page(t)
+  assert.equal(wheel(-110), false)
+  assert.equal(wheel(110), true)
+  assert.equal(links[1]['data-next'], '')
+  assert.equal(active(), cards[0])
+  wheel(110)
+  assert.equal(location.hash, '#help')
+  assert.equal(links[1]['aria-current'], 'location')
+  assert.equal(links[1]['data-next'], undefined)
+  assert.equal(wheel(110), false)
+  cards[1].scrollTop = 450
+  wheel(110)
+  assert.equal(active(), cards[1])
+  wheel(110)
+  assert.equal(active(), cards[2])
+  assert.equal(wheel(110), false)
+  wheel(-110)
+  wheel(-110)
+  assert.equal(active(), cards[1])
+  assert.equal(cards[1].scrollTop, 0)
+  wheel(-110)
+  wheel(-110)
+  assert.equal(active(), cards[0])
 })
 
-test('a tall section scrolls normally until its top is visible', t => {
-  const { wheel, moves } = pageAt(t, 1300, true)
-  for (const expected of [1200, 1100, 1000, 900, 800, 0]) assert.equal(wheel(-100), expected)
-  assert.equal(moves.length, 1)
+test('direction changes, small movements, controls and the side panel clear the hint', t => {
+  const { cards, wheel, active } = page(t, '#help')
+  for (const event of [{ ctrlKey: true }, { deltaX: 180 }, { deltaY: -3 }, { deltaY: 90 },
+    { target: { closest: () => true } }, { target: { closest: () => null } }]) {
+    wheel(-100)
+    assert.equal(wheel(-100, event), false)
+    assert.equal(active(), cards[1])
+  }
+  wheel(-2, { deltaMode: 1 })
+  assert.equal(active(), cards[1])
+  wheel(-2, { deltaMode: 1 })
+  assert.equal(active(), cards[0])
 })
 
-test('the first reverse step can push the leaderboard just out of view', t => {
-  const { wheel } = pageAt(t, 1570, true)
-  assert.equal(wheel(-100), 1470)
-  assert.equal(wheel(-100), 960)
+test('deep links, navigation history and Page Up move focus out of the outgoing card', t => {
+  const { cards, links, events, active } = page(t, '#memory')
+  assert.equal(active(), cards[1])
+  document.activeElement = cards[1]
+  location.hash = '#leaderboard'
+  events.hashchange()
+  assert.equal(document.activeElement, cards[2])
+  events.keydown({ key: 'PageUp', target: cards[2], preventDefault() {} })
+  assert.equal(document.activeElement, cards[1])
+  assert.equal(cards[2].inert, true)
+  assert.equal(links[2]['aria-current'], undefined)
+  assert.equal(links[1]['aria-current'], 'location')
 })
 
-test('changing direction or using a modifier cancels the previous step', t => {
-  const { wheel, moves } = pageAt(t, 960, true)
-  wheel(-100)
-  wheel(100)
-  wheel(-100)
-  wheel(-100, { ctrlKey: true })
-  wheel(-100)
-  assert.deepEqual(moves, [])
+test('a swipe that only reaches the edge does not also switch cards', t => {
+  const { cards, events, active } = page(t, '#help')
+  const swipe = () => {
+    events.touchstart({ touches: [{ clientX: 100, clientY: 220 }], target: active() })
+    cards[1].scrollTop = 450
+    events.touchend({ touches: [], changedTouches: [{ clientX: 120, clientY: 40 }] })
+  }
+  swipe()
+  assert.equal(active(), cards[1])
+  swipe()
+  assert.equal(active(), cards[2])
 })
