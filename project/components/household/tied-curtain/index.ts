@@ -9,7 +9,7 @@ import { weave } from '../cloth'
 // rests on a short bamboo upright lashed to the bed frame, so nothing crosses the wall above the bed.
 
 const top = 1.93, hem = .34, waist = 1.02, wireAt = 1.962, left = -.54, span = 1.07, rings = 9
-const tie = { x: .33, width: .15 }
+const tie = { x: .33, width: .15, rx: .087, rz: .052, radius: .0065 }
 
 // The whole drop painted once: the print, a band above a turned hem, sun fading, splashes and a patch.
 const print = (c: CanvasRenderingContext2D) => {
@@ -97,16 +97,25 @@ const smooth = (a: number, b: number, v: number) => {
 // up toward the tie and open again below it.
 function place(u: number, y: number): XYZ {
   const flat = left + u * span, tied = tie.x + (u - .5) * tie.width
-  const above = y >= waist, s = above ? (top - y) / (top - waist) : (waist - y) / (waist - hem)
-  const x = above ? flat + (tied - flat) * s ** 1.7 : tied + (tie.x - .05 + (u - .5) * .56 - tied) * s ** .65
-  const pull = above ? s ** 1.7 : 1 - s ** .65
+  const above = y >= waist
+  // Keep the bundle inside the sloping cord. The outer pleats flatten at the narrow ends of the oval.
+  const distance = Math.abs(y - waist)
+  const open = smooth(.03, .13, distance)
+  const reach = above ? top - waist : waist - hem
+  const spread = Math.max(0, distance - .026) / (reach - .026)
+  const s = above ? 1 - spread : spread
+  const x = above ? flat + (tied - flat) * s ** 1.7 : tied + (tie.x - .05 + (u - .5) * .56 - tied) * s ** .8
+  const pull = above ? s ** 1.7 : 1 - s ** .8
   // The far side of the cloth sags in a swag on its way to the cord.
   const swag = above ? -.11 * (1 - u) ** 1.3 * Math.sin(Math.PI * Math.min(1, s)) * s : -.035 * (1 - u) * s
   const scallop = -.02 * Math.abs(Math.sin(u * (rings - 1) * Math.PI)) * smooth(top - .2, top, y)
   const phase = u * Math.PI * 2 * 9 + 1.7 * Math.sin(u * 9) + .6 * Math.sin(u * 23 + 1)
   const depth = (.022 + .016 * pull + .01 * (above ? 0 : s)) * (.75 + .25 * Math.sin(u * 17 + y * 2))
-  const z = Math.sin(phase + .5 * Math.sin(y * 3 + u * 5)) * depth + .004 * Math.sin(y * 23 + u * 31) * pull
-  return [x, y + swag + scallop, z]
+  const edge = (tied - tie.x) / (tie.rx - tie.radius - .002)
+  const room = (tie.rz - tie.radius - .002) * Math.sqrt(1 - edge * edge)
+  const fold = Math.sin(phase + .5 * Math.sin(y * 3 + u * 5)) * depth + .004 * Math.sin(y * 23 + u * 31) * pull
+  const z = fold * T.MathUtils.lerp(room / .043, 1, open)
+  return [x, y + swag * open + scallop, z]
 }
 
 // The upright stands at x, behind the cloth at z = back, and its foot is at the given height on the frame.
@@ -131,16 +140,37 @@ function upright(g: T.Group, { x, back, foot }: Stay) {
   for (const lift of [-.022, -.009]) ring(head + lift, .0132, .0024, twine)
 }
 
+// Both panels end on the same row of pleats and use the full curtain's print coordinates.
+function panel(high: number, low: number, rows: number) {
+  const geometry = new T.PlaneGeometry(1, 1, 144, rows)
+  const { position, uv } = geometry.attributes
+  const colour = []
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i), y = T.MathUtils.lerp(low, high, uv.getY(i))
+    const [x, py, z] = place(u, y)
+    position.setXYZ(i, x, py, z)
+    uv.setY(i, (y - hem) / (top - hem))
+    // Less light reaches the compressed cotton and the valleys between folds.
+    const gather = 1 - smooth(.01, .15, Math.abs(y - waist))
+    const shade = T.MathUtils.clamp(.87 + z * 5 - .24 * gather, .42, 1)
+    colour.push(shade, shade, shade)
+  }
+  geometry.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
+  geometry.computeVertexNormals()
+  return geometry
+}
+
 export function tiedCurtain(stay: Stay) {
   const g = new T.Group()
-  cotton ??= weave(new T.MeshStandardMaterial({ map: canvasMap(512, 768, print), side: T.DoubleSide }), span * 1.3, top - hem)
+  cotton ??= weave(new T.MeshStandardMaterial({
+    map: canvasMap(512, 768, print), vertexColors: true, side: T.DoubleSide
+  }), span * 1.3, top - hem)
   const steel = new T.MeshStandardMaterial({ color: '#8b8c84', roughness: .4, metalness: .6 })
-  const geometry = new T.PlaneGeometry(1, 1, 144, 64), at = geometry.attributes.position, uv = geometry.attributes.uv
-  for (let i = 0; i < at.count; i++) at.setXYZ(i, ...place(uv.getX(i), hem + uv.getY(i) * (top - hem)))
-  geometry.computeVertexNormals()
-  const fall = new T.Mesh(geometry, cotton)
+  // The cord is tethered to the frame. Only the skirt below the tie and its tassels can swing freely.
+  g.add(new T.Mesh(panel(top, waist, 38), cotton))
+  const fall = new T.Mesh(panel(waist, hem, 26), cotton)
   g.add(fall)
-  suspend(fall, span, top - hem, .05, .003, 1.5)
+  suspend(fall, .56, waist - hem, .18, .003, 1.5)
 
   // The wire sags a little between a wall eye at the left and the upright at the right.
   wire(g, [[-.63, wireAt + .004, 0], [-.2, wireAt - .006, 0], [.25, wireAt - .006, 0], [stay.x, wireAt + .004, 0]], .0045, steel)
@@ -156,12 +186,12 @@ export function tiedCurtain(stay: Stay) {
   }
 
   // The cord round the bundle, its tail back to the bed frame, and its tassel.
-  const rx = tie.width / 2 + .012, rz = .052
+  const { rx, rz } = tie
   const loop: XYZ[] = Array.from({ length: 17 }, (_, i) => {
     const a = i / 16 * Math.PI * 2
     return [tie.x + Math.cos(a) * rx, waist + Math.sin(a) * .006 + Math.cos(a) * .014, Math.sin(a) * rz]
   })
-  wire(g, loop, .0065, '#c49a3e')
+  wire(g, loop, tie.radius, '#c49a3e')
   wire(g, [[tie.x + rx, waist + .014, 0], [tie.x + rx + .05, waist + .03, -.05], [.5, waist + .07, -.13]], .0045, '#c49a3e')
   const knot: XYZ = [tie.x + .03, waist, rz + .004]
   const ball = new T.Mesh(new T.SphereGeometry(.012, 10, 8), new T.MeshLambertMaterial({ color: '#b48a32' }))
