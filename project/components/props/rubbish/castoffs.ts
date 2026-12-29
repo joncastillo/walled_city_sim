@@ -2,7 +2,6 @@ import { contact } from './contact'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { rod, wire } from '../../../../engine/objects'
-import { canvasMap } from '../../../materials/canvas-map'
 
 // Bigger things on a tip that a passer-by would name: a tied bag neck, a shoe, a foam meal box,
 // a rolled mattress. Metres, resting on y = 0. r() gives 0 to 1.
@@ -140,61 +139,4 @@ export function mealBox(g: T.Object3D, r: Rand) {
   rod(g, [-.012, .019, .014], [.075, .026, .045], .004, '#cfcabb', 6)
   contact(g, .3, .24)
   contact(g, .26, .2).position.z = -.13
-}
-
-let ticking: T.Material | undefined
-// A thin cotton mattress rolled and tied, its spiral ends showing, sagging under its own weight.
-export function mattressRoll(g: T.Object3D, r: Rand) {
-  ticking ??= new T.MeshStandardMaterial({ roughness: .95, side: T.DoubleSide, map: canvasMap(256, 256, c => {
-    c.fillStyle = '#9c927c'
-    c.fillRect(0, 0, 256, 256)
-    c.fillStyle = '#4c5668'
-    for (let x = 6; x < 256; x += 32) { c.fillRect(x, 0, 7, 256); c.fillRect(x + 11, 0, 2, 256) }
-    for (let i = 0; i < 90; i++) {
-      c.fillStyle = `rgba(70,48,22,${.07 + r() * .2})`
-      c.beginPath(); c.arc(r() * 256, r() * 256, 2 + r() * r() * 34, 0, 7); c.fill()
-    }
-  }) })
-  // A spiral ribbon with thickness, drawn as one outline and pushed along the roll.
-  const turns = 2.6, steps = 90, spiral = (k: number, inset: number) => {
-    const a = k * turns * Math.PI * 2, far = .035 + k * .095 - inset
-    return new T.Vector2(Math.cos(a) * far, Math.sin(a) * far)
-  }
-  const outline = [...Array.from({ length: steps + 1 }, (_, i) => spiral(i / steps, 0)),
-    ...Array.from({ length: steps + 1 }, (_, i) => spiral(1 - i / steps, .026))]
-  const roll = new T.ExtrudeGeometry(new T.Shape(outline), { depth: .58, steps: 14, bevelEnabled: false })
-  roll.translate(0, 0, -.29).rotateY(Math.PI / 2)
-  const at = roll.attributes.position, uv = roll.attributes.uv
-  for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), y = at.getY(i), z = at.getZ(i)
-    uv.setXY(i, x * 2.2, (Math.atan2(y, z) / 6.283 + Math.hypot(y, z) * 3))
-    const waist = 1 - .13 * Math.exp(-(((Math.abs(x) - .17) / .03) ** 2))
-    at.setXYZ(i, x + .012 * Math.sin(y * 40 + z * 23), y * waist * .82 * (1 + .05 * Math.sin(x * 21)), z * waist * 1.06)
-  }
-  roll.computeVertexNormals()
-  add(g, roll.translate(0, .105, 0), ticking)
-  // Piped edges round both spiral ends, stuffing bursting from a split, and the weight on the ground.
-  for (const end of [-.29, .29]) {
-    const edge = Array.from({ length: 48 }, (_, i) => spiral(i / 47, 0))
-    const cord = new T.CatmullRomCurve3(edge.map(p => new T.Vector3(end, .105 + p.y * .83, -p.x * 1.06)))
-    add(g, new T.TubeGeometry(cord, 90, .0055, 5), finish('#39404e', .9))
-  }
-  for (let i = 0; i < 7; i++) {
-    const tuft = add(g, new T.IcosahedronGeometry(.012 + r() * .012, 1).scale(1.4, .7, 1), finish('#cfc7b0', 1))
-    tuft.position.set(.06 + r() * .07, .17 + r() * .02, .07 + r() * .03)
-    tuft.rotation.set(r(), r() * 6, r())
-  }
-  contact(g, .72, .4)
-  // The end that stood in the gutter has drunk brown water, and a loop of spare twine lies by it.
-  const soak = new T.MeshStandardMaterial({ color: '#3a2a16', roughness: .5, transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
-  const stain = add(g, new T.CylinderGeometry(1, 1, .13, 30, 1, true, Math.PI * 1.05, Math.PI * .9).rotateZ(Math.PI / 2), soak)
-  stain.scale.set(1, .114, .139)
-  stain.position.set(.22, .106, 0)
-  wire(g, [[-.17, .03, .14], [-.25, .006, .2], [-.34, .006, .16], [-.3, .006, .24], [-.2, .006, .27]], .0035, '#6a5636')
-  for (const x of [-.17, .17]) {
-    const tie = add(g, new T.TorusGeometry(1, .03, 5, 40).rotateY(Math.PI / 2), finish('#6a5636', .9))
-    tie.scale.set(.14, .091, .12)
-    tie.position.set(x, .106, 0)
-    wire(g, [[x, .198, .01], [x + .03, .17, .09], [x + .02, .07, .15]], .0035, '#6a5636')
-  }
 }
