@@ -4,7 +4,7 @@ import { paintGeometry, paintedCells } from './painted-geometry'
 import { box } from '../../../../engine/objects'
 import { batch, glow, grime, random } from '../../../../engine/objects'
 import { wallFinish } from '../../../materials/wall-finish'
-import { rubbishPile } from '../../../components/props/rubbish'
+import { wallLitter } from './castoffs'
 import { enamel } from '../../../components/signs/enamel'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 import { extensions, Plain, distToLine } from './extensions'
@@ -159,7 +159,7 @@ export function northBlock(fittings: Promise<void>[]) {
   const r = random(7001), low = tier === 'low'
   const alley = alleyBMetres
   const cross = crossLane.map(fromPlan)
-  const litter = random(515)
+  const litter = wallLitter(random(515))
   const finishes = [0, 1, 2, 3].map(i => wallFinish(i % 2 ? 'exterior' : 'cement', 31 + i, ['#8c8576', '#77776f', '#968d7b', '#6b6a62'][i], .9))
   // Blocks on the road were painted, and the paint is stained and patchy (city4, the panorama). Behind them stays bare grey.
   const painted = ['#c4b595', '#b39388', '#8fa58c', '#c9bda0', '#94a0a6', '#b59c70'].map((tint, i) => wallFinish(i % 2 ? 'exterior' : 'cement', 41 + i, tint, .95))
@@ -445,11 +445,10 @@ export function northBlock(fittings: Promise<void>[]) {
         // Rubbish lies scattered and lined along the wall foot in low, thin strips, never heaped (study-0, blue5).
         if (L > 2.5 && distToLine(mid, cross) < 3.4) for (let u = -L / 2 + .8; u < L / 2 - .8; u += 2.4 + r() * 2.2) {
           if (r() < (low ? .6 : .35)) continue
-          const pile = rubbishPile(.6 + r() * .5, .22 + r() * .08, litter, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(r() * 4)])
+          const pile = litter.pile(.6 + r() * .5, .22 + r() * .08, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(r() * 4)])
           const [x, z] = at(u, 0)
           pile.position.set(x, 0, z)
           pile.rotation.y = Math.atan2(-n[1], n[0])
-          pile.scale.y = .55
           piles.push(pile)
         }
       }
@@ -516,7 +515,8 @@ export function northBlock(fittings: Promise<void>[]) {
   const lane = alleyGround(alley, alleyWidth, 41)
   lane.children[0].name = 'Alley B paving'
   root.add(lane) // Before the dressing, which rests things on it.
-  root.add(alleyGround(cross, alleyWidth * .9, 43))
+  const crossFloor = alleyGround(cross, alleyWidth * .9, 43)
+  root.add(crossFloor)
   // The other alley mouths on the road front. Only their first 12 m are built: the plots behind are not traced.
   for (const [i, x] of frontMouths.entries()) {
     const floor = alleyGround([[x, .6], [x, 13.5]], alleyWidth, 60 + i)
@@ -534,11 +534,10 @@ export function northBlock(fittings: Promise<void>[]) {
         if (rr() < (low ? .55 : .25)) continue
         const side = rr() < .5 ? -1 : 1, px = ax + dx * u, pz = az + dz * u
         if (pz < 6 || distToLine([px, pz], cross) < 1.7 || abreast(px, pz, .6, 2.4)) continue
-        const pile = rubbishPile(.5 + rr() * .5, .2 + rr() * .08, litter, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(rr() * 4)])
+        const pile = litter.pile(.5 + rr() * .5, .2 + rr() * .08, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(rr() * 4)])
         const face = alleyWidth / 2 - .03
         pile.position.set(px + nx * side * face, 0, pz + nz * side * face)
         pile.rotation.y = Math.atan2(nz * side, -nx * side)
-        pile.scale.y = .55
         piles.push(pile)
       }
     }
@@ -726,6 +725,7 @@ export function northBlock(fittings: Promise<void>[]) {
     }
   }
   // Everything small and still is merged by material so a phone draws a few hundred meshes, not a thousand.
+  litter.seat(lane.children[0] as T.Mesh, crossFloor.children[0] as T.Mesh)
   detail.add(...decals.filter(d => d.isMesh), ...piles, ...tubes)
   shareMaterials(detail)
   batch(detail)
