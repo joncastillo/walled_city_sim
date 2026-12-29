@@ -124,6 +124,7 @@ Light
   `changes.ts` tells when they changed, and
   `parts.ts` and `index.ts` put the parts where Three.js builds its own shader.
 - actor-shadows.ts: projects moving people and rats from the active lamps into both desktop lenses.
+- fixture-shadows.ts caches WebGPU shadow maps for fixed lamps and refreshes them when nearby geometry changes.
 - preload-draws.ts: prepares decoded pictures, actors and the opening walk on the WebGPU loading screen.
 - webgpu-arrivals.ts: on WebGPU, builds the shader of what comes into view meanwhile, and fades it in when it is ready.
 - webgpu-compile.ts: prepares WebGPU draw lists in timed groups and limits simultaneous pipeline work during loading.
