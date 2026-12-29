@@ -6,6 +6,8 @@
 class AKowloonWalker;
 class AChunkStreamer;
 class AKowloonSky;
+class UAudioComponent;
+struct FChunkObject;
 class SButton;
 class SScrollBox;
 class STextBlock;
@@ -32,6 +34,9 @@ private:
 	FReply Handle(EControl Action);
 	void ReadNews();
 	void Inspect();
+	void Interact();
+	const FChunkObject* PointedObject(FHitResult& Hit) const;
+	void ReadVoice(const FString& Id, bool bReading);
 	void Article(const FString& Title, const FString& Text);
 	void UpdateSettings();
 
@@ -39,6 +44,7 @@ private:
 	TWeakObjectPtr<AKowloonWalker> Walker;
 	TWeakObjectPtr<AChunkStreamer> Streamer;
 	TWeakObjectPtr<AKowloonSky> Sky;
+	TWeakObjectPtr<UAudioComponent> Voice;
 	TSharedPtr<SWidget> Panel;
 	TSharedPtr<SWidget> Settings;
 	TSharedPtr<SWidget> Foot;

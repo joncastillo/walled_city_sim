@@ -11,5 +11,6 @@ public class Kowloon : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[] {
 			"HTTP", "Json", "MeshDescription", "StaticMeshDescription", "ImageCore", "PhysicsCore", "RenderCore", "RHI", "Slate", "SlateCore"
 		});
+		AddEngineThirdPartyPrivateStaticDependencies(Target, "dr_libs");
 	}
 }
