@@ -3,6 +3,7 @@
 //<rice-price
 //<pears
 import { repaint } from '../../../../materials/painted'
+import { crateLeaf } from './crate-leaf'
 import { potatoHeap } from './potatoes'
 import { dressPears, stackPears } from './pears'
 //pears>
@@ -74,13 +75,13 @@ export function freshStock(g:T.Group,wood:T.Material){
   for(let tier=0;tier<3;tier++){
     // Each tier steps back a little. The top one still stands clear of the back wall at z 1.66.
     const y=.19+tier*.32, z=1.456+tier*.014
-    // Two market trays a tier on a pair of bearers, which ride on a rail nailed into the posts at each end.
-    for(const side of [-1,1]) box(g,[5.575,y-.0064,z+side*.13],[.852,.022,.03],wood)
-    for(const x of [5.152,5.998]) box(g,[x,y-.0308,1.486],[.018,.026,.334],wood)
+    // Rails run against the inner faces of the posts. The bearers span the clear width between them.
+    for(const side of [-1,1]) box(g,[5.575,y-.0064,z+side*.13],[.814,.022,.03],wood)
+    for(const x of [5.1764,5.9736]) box(g,[x,y-.0308,1.486],[.018,.026,.334],wood)
     for(let i=0;i<2;i++){
-      const tray=trayCrate(.398,.325,tier*2+i+1)
+      const slot=tier*2+i
+      const tray=trayCrate(.398,.325,slot+1,trays[slot]==='choi'?crateLeaf():undefined)
       tray.position.set(5.372+i*.405,y+.017,z)
-      tray.rotation.y=(i?-1:1)*.012*(tier-1)
       g.add(tray)
     }
     for(let i=0;i<2;i++){
@@ -123,7 +124,7 @@ export function freshStock(g:T.Group,wood:T.Material){
   for(const x of [5.152,5.998])for(const z of [1.334,1.638]) {
     // The front post by the onions runs on up to carry their peg.
     const high=x>5.5&&z<1.5?1.17:1
-    box(g,[x,high/2,z],[.03,high,.034],wood)
+    box(g,[x,(high+.0004)/2,z],[.03,high-.0004,.034],wood)
     const foot=contactShadow(.07,.036,.004)
     foot.position.x=x;foot.position.z=z
     g.add(foot)
@@ -134,7 +135,7 @@ export function freshStock(g:T.Group,wood:T.Material){
     const inner=post+out*.0184, outer=post+out*.0247
     for(const [x,lean] of [[inner,-slope],[outer,slope]]) box(g,[x,.49,1.486],[.006,.024,span],wood).rotation.x=lean
     for(const [x,y,z] of [[inner,.08,1.34],[inner,.9,1.632],[outer,.08,1.632],[outer,.9,1.34],[outer,.49,1.486]])
-      rod(g,[x+out*.003,y,z],[x+out*.0046,y,z],.0032,iron,7)
+      rod(g,[x+out*.0031,y,z],[x+out*.0046,y,z],.0032,iron,7)
   }
   // The shade under the bottom tray, earth that has sifted through its floor and leaves trodden beside it.
   const under=contactShadow(.94,.46,.003)

@@ -12,19 +12,26 @@ function softwood() {
     const map = canvasMap(512, 64, c => {
       c.fillStyle = ['#a88a62', '#977b58', '#8b7a62'][tone]
       c.fillRect(0, 0, 512, 64)
+      const knots = Array.from({ length: 3 }, () => ({ x: 36 + r() * 440, y: 9 + r() * 46, radius: 3 + r() * 5 }))
       for (let i = 0; i < 70; i++) {
         const y = r() * 64, sway = r() * 6
         c.strokeStyle = i % 3 ? 'rgba(78,52,28,.42)' : 'rgba(224,200,158,.35)'
         c.lineWidth = .5 + r() * 1.6
         c.beginPath()
-        for (let x = 0; x <= 512; x += 32) c.lineTo(x, y + Math.sin(x / 90 + sway) * 2.2)
+        for (let x = 0; x <= 512; x += 4) {
+          let line = y + Math.sin(x / 90 + sway) * 2.2
+          for (const knot of knots) {
+            const dy = line - knot.y, dx = (x - knot.x) / knot.radius
+            line += Math.sign(dy) * knot.radius * .85 * Math.exp(-dx * dx / 9 - dy * dy / 100)
+          }
+          c.lineTo(x, line)
+        }
         c.stroke()
       }
       // Knots, sap stains, rubbed edges and the black that handling leaves.
-      for (let i = 0; i < 3; i++) {
-        const x = r() * 512, y = 8 + r() * 48
+      for (const { x, y, radius } of knots) {
         c.fillStyle = 'rgba(58,35,18,.75)'
-        c.beginPath(); c.ellipse(x, y, 3 + r() * 6, 2 + r() * 3, 0, 0, 7); c.fill()
+        c.beginPath(); c.ellipse(x, y, radius, radius * .55, 0, 0, 7); c.fill()
       }
       for (let i = 0; i < 22; i++) {
         const x = r() * 512, y = r() * 64, size = 8 + r() * 36
@@ -48,24 +55,37 @@ function softwood() {
 // and the underside stays flat on what carries it.
 function sawn(parent: T.Object3D, at: [number, number, number], size: [number, number, number], material: T.Material, r: () => number) {
   const [w, h, d] = size
-  const parts = (length: number) => Math.max(2, Math.round(length / .022))
-  const geometry = new T.BoxGeometry(w, h, d, parts(w), parts(h), parts(d))
-  const p = geometry.attributes.position, colour = new Float32Array(p.count * 3)
-  // The longest side is the way the grain runs; the wider of the other two is where the saw wandered.
-  const [long, broad] = [0, 1, 2].sort((a, b) => size[b] - size[a])
+  const [long, broad, thin] = [0, 1, 2].sort((a, b) => size[b] - size[a])
+  const parts = size.map((length, axis) => axis === long ? Math.max(3, Math.round(length / .022)) : 4)
+  const geometry = new T.BoxGeometry(w, h, d, ...parts)
+  const { position: p, normal, uv } = geometry.attributes
+  const colour = new Float32Array(p.count * 3)
   const phase = r() * 6.3, chip = r() < .35 ? (r() < .5 ? -1 : 1) : 0
   for (let i = 0; i < p.count; i++) {
-    const v = [p.getX(i), p.getY(i), p.getZ(i)], along = v[long], across = v[broad] / size[broad]
-    const edge = Math.abs(across) > .49
+    const v = [p.getX(i), p.getY(i), p.getZ(i)], along = v[long]
     const end = T.MathUtils.smoothstep(Math.abs(along), size[long] / 2 - .045, size[long] / 2)
-    if (edge && !(broad === 1 && across < 0)) {
-      let bite = .0017 * Math.max(0, Math.sin(along * 83 + phase + across * 3) * Math.sin(along * 37 + phase * 2))
-      if (chip && across > 0 && along * chip > size[long] / 2 - .024) bite += .0045
-      v[broad] -= Math.sign(across) * bite
-      p.setXYZ(i, v[0], v[1], v[2])
+    // Leave a narrow bevel on the four long edges. Worn corners catch a strip of light.
+    const bevel = .0009 + .00035 * Math.sin(phase + along * 57)
+    const corner = Math.abs(v[broad]) > .49 * size[broad] && Math.abs(v[thin]) > .49 * size[thin]
+    for (const axis of [broad, thin]) {
+      const half = size[axis] / 2
+      const inset = corner ? bevel * .6 : Math.abs(v[axis]) < half * .99 ? bevel * 2 : 0
+      v[axis] = Math.sign(v[axis]) * (half - inset)
     }
+    const across = v[broad] / size[broad]
+    if (!(broad === 1 && across < 0)) {
+      const wave = Math.sin(along * 83 + phase + Math.sign(across) * 1.5) * Math.sin(along * 37 + phase * 2)
+      const broken = chip && across > 0 && along * chip > size[long] / 2 - .024
+      v[broad] -= across * 2 * (.0017 * Math.max(0, wave) + (broken ? .0045 : 0))
+    }
+    p.setXYZ(i, v[0], v[1], v[2])
+    // Keep the fibres lengthwise on narrow edges and uprights too.
+    const face = [normal.getX(i), normal.getY(i), normal.getZ(i)].findIndex(n => Math.abs(n) > .5)
+    const u = face === long ? broad : long, t = face === thin ? broad : thin
+    uv.setXY(i, v[u] / .42 + phase, v[t] / .055 + phase * .7)
     const up = v[1] / h
-    const shade = (1 - .26 * end) * (up < -.4 ? .82 : up > .4 ? 1.1 : 1) * (1 + .09 * Math.sin(along * 29 + phase) * Math.sin(v[1] * 140 + phase))
+    const wear = corner && up > 0 ? 1.22 : up < -.4 ? .82 : up > .4 ? 1.1 : 1
+    const shade = (1 - .26 * end) * wear * (1 + .09 * Math.sin(along * 29 + phase) * Math.sin(v[1] * 140 + phase))
     colour.set([shade, shade * .99, shade * .97], i * 3)
   }
   geometry.setAttribute('color', new T.BufferAttribute(colour, 3))
@@ -94,34 +114,41 @@ function stencil(seed: number) {
   return made
 }
 
-export function trayCrate(width: number, depth: number, seed: number) {
+// Optional loose packing sits on the centre of the lower front slat, at its outer edge.
+export function trayCrate(width: number, depth: number, seed: number, packing?: T.Object3D) {
   const g = new T.Group(), r = random(seed * 331 + 7), wood = softwood(), iron = aged('#4a3a2c')
   const pick = () => wood[Math.floor(r() * wood.length)]
   const slat = .011, post = .024, floor = .012
   // Floor slats run front to back, with gaps a finger wide.
-  const boards = 5, across = (width - .006) / boards
+  const gap = .007, boards = 5, across = (width - 2 * slat - .001 + gap) / boards
   for (let i = 0; i < boards; i++) {
-    const m = sawn(g, [-width / 2 + .003 + (i + .5) * across, -floor / 2, (r() - .5) * .004], [across - .007, floor, depth - .006], pick(), r)
-    // Turn the grain to run along the board.
-    const uv = m.geometry.attributes.uv
-    for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getY(k), uv.getX(k))
+    const x = (i - (boards - 1) / 2) * across
+    sawn(g, [x, -floor / 2, (r() - .5) * .001], [across - gap, floor, depth - 2 * slat - .002], pick(), r)
   }
+  const cornerX = width / 2 - slat - post / 2 - .0004, cornerZ = depth / 2 - slat - post / 2 - .0004
   for (const x of [-1, 1]) for (const z of [-1, 1])
-    sawn(g, [x * (width / 2 - slat - post / 2), .053, z * (depth / 2 - slat - post / 2)], [post, .13, post], pick(), r)
+    sawn(g, [x * cornerX, .0592, z * cornerZ], [post, .118, post], pick(), r)
   const nail = (x: number, y: number, z: number, dx: number, dz: number) =>
-    rod(g, [x, y, z], [x + dx * .0022, y, z + dz * .0022], .0036, iron, 7)
+    rod(g, [x + dx * .0001, y, z + dz * .0001], [x + dx * .0022, y, z + dz * .0022], .0036, iron, 7)
   for (const [row, y] of [.014, .092].entries()) {
     for (const s of [-1, 1]) {
       // One front top slat in three has sprung at an end.
       const sprung = row === 1 && s === -1 && seed % 3 === 1
-      const long = sawn(g, [(r() - .5) * .005, y - (sprung ? .006 : 0), s * (depth / 2 - slat / 2)], [width, .04 + r() * .004, slat], pick(), r)
+      const offset = (r() - .5) * .002, height = .04 + r() * .004
+      const long = sawn(g, [offset, y - (sprung ? .006 : 0), s * (depth / 2 - slat / 2)], [width, height, slat], pick(), r)
       long.rotation.z = sprung ? -.04 : (r() - .5) * .018
-      const end = sawn(g, [s * (width / 2 - slat / 2), y + (r() - .5) * .004, 0], [depth - 2 * slat, .04, slat], pick(), r)
+      if (packing && !row && s === -1) {
+        packing.position.set(0, height / 2, -slat / 2).applyQuaternion(long.quaternion).add(long.position)
+        packing.rotation.z = long.rotation.z
+        g.add(packing)
+      }
+      const endSize: [number, number, number] = [depth - 2 * slat - .0008, .04, slat]
+      const end = sawn(g, [s * (width / 2 - slat / 2), y + (r() - .5) * .004, 0], endSize, pick(), r)
       end.rotation.y = Math.PI / 2
       for (const e of [-1, 1]) {
-        const x = e * (width / 2 - slat - post / 2)
+        const x = e * cornerX
         if (!(sprung && e === 1)) for (const dy of [-.009, .009]) nail(x, y + dy, s * (depth / 2), 0, s)
-        nail(s * (width / 2), y, e * (depth / 2 - slat - post / 2), s, 0)
+        nail(s * (width / 2), y, e * cornerZ, s, 0)
       }
     }
   }
