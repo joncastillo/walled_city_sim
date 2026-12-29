@@ -1,7 +1,10 @@
 """Paint an image with P-H3-Image through the local ComfyUI.
 
 python tools/textures/h3.py guide.png --prompt "Edit <Picture 1>. ..." [--reference photo.png]
-Refer to the guide as <Picture 1> and the reference as <Picture 2> in the prompt."""
+Refer to the guide as <Picture 1> and the reference as <Picture 2> in the prompt.
+For an original portrait, omit both images:
+python tools/textures/h3.py --text-only --prompt "..." --seed 702019 --size 1216 1344
+"""
 import argparse
 import json
 import shutil
@@ -72,9 +75,11 @@ def paint(base, paths, prompt, size, seed, wait=1800):
     raise SystemExit("Timed out waiting for the ComfyUI queue")
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("guide", type=Path, help="Image or UV guide to paint")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("guide", nargs="?", type=Path, help="Image or UV guide to paint")
+    mode.add_argument("--text-only", action="store_true", help="Create an original image without a guide")
     parser.add_argument("--reference", type=Path, help="Photo showing the material")
     parser.add_argument("--prompt", required=True)
     parser.add_argument("--source", default="", help="Photo credit or URL")
@@ -82,16 +87,29 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--out", type=Path, default=Path(".local/h3"))
     parser.add_argument("--port", type=int, default=8188)
-    args = parser.parse_args()
-    with Image.open(args.guide) as im:
-        size = fit(args.size or im.size)
+    args = parser.parse_args(argv)
+    if args.text_only:
+        if args.reference:
+            parser.error("--reference needs a guide. Remove both image inputs for --text-only.")
+        size = fit(args.size or (1216, 1344))
+        label = "text"
+    else:
+        with Image.open(args.guide) as im:
+            size = fit(args.size or im.size)
+        label = args.guide.stem
     pictures = [p for p in (args.guide, args.reference) if p]
     data = paint(f"http://127.0.0.1:{args.port}", pictures, args.prompt, size, args.seed)
-    folder = args.out / f"{args.guide.stem}-{time.strftime('%Y%m%d-%H%M%S')}-{args.seed}"
+    folder = args.out / f"{label}-{time.strftime('%Y%m%d-%H%M%S')}-{args.seed}"
     folder.mkdir(parents=True)
     (folder / "output.png").write_bytes(data)
     for name, path in zip(("guide", "reference"), pictures):
         shutil.copyfile(path, folder / (name + path.suffix))
     (folder / "settings.json").write_text(json.dumps(dict(
         model="p-h3-image_w4a8", prompt=args.prompt, seed=args.seed, size=size, source=args.source), indent=2))
+    if args.text_only:
+        (folder / "workflow.json").write_text(json.dumps(graph([], args.prompt, size, args.seed), indent=2))
     print(folder / "output.png")
+
+
+if __name__ == "__main__":
+    main()
