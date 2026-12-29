@@ -1074,6 +1074,31 @@ test('an active Astra rental gets its robot on the next claim without changing i
   assert.equal((await call('GET', 'me', { token })).status, 200)
 })
 
+test('the city counts accepted tasks by UTC review day, outstanding work and completed CPU jobs once', async () => {
+  const { call, join, env } = site()
+  const counts = async at => (await call('GET', 'task-counts', { at })).data
+  const today = '2026-12-23T00:00:00.000Z', before = '2026-12-22T23:59:59.999Z'
+  assert.deepEqual(await counts(), { day: '2026-12-23', done: 0, pending: 0 })
+  await join('Task_Counter')
+  const run = (sql, ...args) => env.DB.prepare(sql).bind(...args).run()
+  for (const state of ['open', 'claimed', 'submitted', 'stuck', 'accepted', 'closed']) {
+    await run("insert into tasks(id,title,brief,state,created) values(?,'Private task','Private brief',?,?)", state, state, before)
+  }
+  // A retry, an old acceptance, and a rejected attempt must not inflate today's total.
+  await run("insert into tasks(id,title,brief,state,created) values('old','Earlier','Details','accepted',?)", before)
+  for (const [id, task, state, reviewed] of [['first', 'accepted', 'accepted', today], ['again', 'accepted', 'accepted', today],
+    ['yesterday', 'old', 'accepted', before], ['retry', 'open', 'rejected', today], ['waiting', 'submitted', 'pending', null]]) {
+    await run(`insert into contributions(id,contributor,kind,at,task,state,reviewed)
+      select ?,id,'token',?,?,?,? from contributors limit 1`, id, before, task, state, reviewed)
+  }
+  for (const state of ['open', 'claimed', 'done', 'failed']) {
+    await run(`insert into cpu_tasks(id,name,kind,recipe,requires,input,state,patience,attempts,created,updated)
+      values(?,'Private','motion','motion','{}','{}',?,3,9,?,?)`, state, state, before, today)
+  }
+  assert.deepEqual(await counts(), { day: '2026-12-23', done: 2, pending: 6 })
+  assert.deepEqual(await counts('2026-12-24T00:00:00.000Z'), { day: '2026-12-24', done: 0, pending: 6 })
+})
+
 test('the game can ask how many agents are at work', async () => {
   const { call, join } = site()
   const count = async at => (await call('GET', 'working', { at })).data.agents

@@ -751,12 +751,28 @@ async function working(env, now) {
   return json({ agents: count.agents, who, reports }, 200, 'public, max-age=60')
 }
 
+// The public front page needs counts only. Match the UTC day used on the leaderboard.
+// Each task counts once, even if a submission was retried or a motion took many passes.
+async function taskCounts(env, now) {
+  const day = now.slice(0, 10), start = day + 'T00:00:00.000Z'
+  const counts = await env.DB.prepare(`
+    select
+      (select count(distinct c.task) from contributions c join tasks t on t.id=c.task
+        where c.kind='token' and c.state='accepted' and t.state='accepted'
+        and c.reviewed between ? and ?) +
+      (select count(*) from cpu_tasks where state='done' and updated between ? and ?) as done,
+      (select count(*) from tasks where state in ('open','claimed','submitted','stuck')) +
+      (select count(*) from cpu_tasks where state in ('open','claimed')) as pending
+  `).bind(start, now, start, now).first()
+  return json({ day, done: counts.done, pending: counts.pending }, 200, 'public, max-age=60')
+}
+
 // One shared answer a minute. Cloudflare keeps the answer at its edge, so the database is read about once a minute
 // however many open games ask. Without that store (tests, a workers.dev address) every ask is worked out afresh.
-async function shared(request, make) {
+async function shared(request, keyName, make) {
   const store = globalThis.caches?.default
   if (!store) return make()
-  const key = new Request(new URL(request.url).origin + '/api/contribute/working')
+  const key = new Request(new URL(request.url).origin + '/api/contribute/' + keyName)
   const kept = await store.match(key)
   // The store rewrites how long a browser may keep its copy (four hours on this site), so the minute is set again.
   if (kept) return new Response(kept.body, { status: kept.status, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } })
@@ -1805,7 +1821,8 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (request.method === 'GET' && path.startsWith('file/')) return await fileOf(path.slice(5), request, env, now)
     if (route === 'GET info') return json({ give: give(env), google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) }, 200, 'public, max-age=300')
     if (route === 'POST gifts') return owner(request, env), await gift(request, env, now)
-    if (route === 'GET working') return await shared(request, () => working(env, now))
+    if (route === 'GET working') return await shared(request, 'working', () => working(env, now))
+    if (route === 'GET task-counts') return await shared(request, 'task-counts/' + now.slice(0, 10), () => taskCounts(env, now))
     if (route === 'POST working') return owner(request, env), await report(request, env, now)
     if (route === 'POST evidence') return owner(request, env), await attachEvidence(request, env)
     if (route === 'POST review') return owner(request, env), await review(request, env, now)

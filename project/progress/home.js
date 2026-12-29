@@ -1,6 +1,6 @@
 // Welcome page dialogs for downloads, memories, reports, photos and gifts.
 // The side panel with the notes, the work in progress and the chat is side-panel.js. See docs/contributors.md.
-import { $, call, make, post, whoami } from './contributor.js'
+import { $, call, count, make, post, whoami } from './contributor.js'
 import { residentRecollections } from './recollections.js'
 import { sectionScroll } from './section-scroll.js'
 
@@ -16,6 +16,28 @@ const cards = {
 }
 sectionScroll(document.querySelector('.home-frame'), cards)
 $('illustration-guide').hidden = !$('illustrate-memory')
+
+// Refresh only while The City is in view. Missing data must never read as zero work.
+const progress = $('city-tasks')
+let checking = false
+async function refreshTasks() {
+  if (checking || document.hidden || $('city').inert) return
+  checking = true
+  try {
+    const { done, pending } = await call('task-counts')
+    const valid = n => Number.isSafeInteger(n) && n >= 0
+    progress.hidden = !valid(done) || !valid(pending)
+    if (progress.hidden) return
+    $('tasks-done').textContent = count(done)
+    $('tasks-label').textContent = done === 1 ? 'task done today' : 'tasks done today'
+    $('tasks-pending').textContent = count(pending)
+  } catch { progress.hidden = true }
+  finally { checking = false }
+}
+void refreshTasks()
+setInterval(refreshTasks, 60000)
+document.addEventListener('visibilitychange', refreshTasks)
+new MutationObserver(refreshTasks).observe($('city'), { attributes: true, attributeFilter: ['inert'] })
 
 function openDialog(id, options = {}) {
   if (id === 'idea') prepareIdea(options.idea || 'moment')

@@ -83,6 +83,12 @@ Visitors can enter via Web or download the Unreal client. The opening image
 website. Keep its credit visible. The walk video below it shows the simulation.
 Keep the status in the news panel in step with the Kowloon card on joncastillo.dev.
 
+The City reads `GET /api/contribute/task-counts` once a minute while visible.
+The first figure counts distinct accepted tasks by UTC approval day, plus CPU
+tasks completed that day. The second counts open, claimed, submitted and stuck
+tasks and open or claimed CPU work. A retry or a motion pass adds no new task.
+Closed and failed tasks are excluded. Only the date and counts are public.
+
 The game opens at `/play`, and at `/` when the address names a place or an option, such as `/?area=lane`, so older links into the game keep working. The Worker does this in [feedback-worker.js](../tools/feedback-worker.js), and `run_worker_first` in `wrangler.jsonc` hands it the bare address. The pages under `progress/` use the colours of joncastillo.dev, set once in [style.css](../progress/style.css).
 
 ## Lending an agent
