@@ -5,10 +5,16 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { stage } from '../motion/open.mjs'
 import { occlusion } from '../../../tools/occlusion.mjs'
 
-const check = process.argv.includes('--check')
+const ids = ['mei', 'family-home-reader', 'clinic-child-patient', 'street-front-b5', 'wrapping-girl']
+const args = process.argv.slice(2)
+const check = args.includes('--check')
+const select = args.filter(arg => arg !== '--check')
+// A portrait worker may only write its assigned face. Validate the id before starting the renderer.
+if (select.length && (select.length !== 2 || select[0] !== '--face' || !ids.includes(select[1])))
+  throw Error('Usage: node tools/faces/shade.mjs [--check] [--face ' + ids.join('|') + ']')
 const { page, errors, close } = await stage('', 'mei-stage.html')
 try {
-  for (const id of ['mei', 'family-home-reader', 'clinic-child-patient', 'street-front-b5', 'wrapping-girl']) {
+  for (const id of select.length ? [select[1]] : ids) {
     const { receiver, neighbours, centre, views } = await page.evaluate(async ({ id, check }) => {
       const { girl, T } = window.stage
       const { person, loadClinicCast } = await import('/components/characters/people/index.ts')

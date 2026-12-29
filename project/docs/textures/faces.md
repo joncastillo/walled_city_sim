@@ -143,8 +143,10 @@ After changing any of these five heads, hairlines or collars, run
 `node tools/faces/shade.mjs` from `project/` to bake the five
 `shade-*.bin` files. Run `node tools/faces/shade.mjs --check` to verify
 the stored shading, neck joins at three turns and closed lids from
-45 angles per character. Also inspect the face at rest, in speech
-and under the room lights.
+45 angles per character. For an individual assignment, add
+`--face wrapping-girl` (or the assigned ID) to both commands. This
+keeps the bake and the checks inside that character's files. Also
+inspect the face at rest, in speech and under the room lights.
 
 #### Earlier cast head, 2026-12-27
 
