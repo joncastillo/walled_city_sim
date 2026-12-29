@@ -2,7 +2,7 @@ import { foldedGate } from './night-gate'
 import { person } from '../../../../components/characters/people'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 import { box, rod, random, canvasMap, T, type Shop } from './kit'
-import { idle } from '../../../../components/characters/people/holds'
+import { streetHands } from './street-hands'
 
 // P61: a run of lit ground floor fronts at the south-west corner, seen across the road at night. The layout is read
 // from the photograph; what stands inside each opening is inferred.
@@ -229,7 +229,7 @@ export function nightFrontStudy(): Shop {
   // A passer-by crossing the lit doorway.
   const passer = person('barber', { top: '#27403e', bottom: '#1c2222' })
   const { model, bones } = passer
-  for (const side of ['L', 'R'] as const) idle(passer, side, 14)
+  streetHands(passer, 'nightFront')
   bones.head.rotation.x = .12
   model.position.set(px(440), 0, .42)
   model.rotation.y = Math.PI / 2 - .3
