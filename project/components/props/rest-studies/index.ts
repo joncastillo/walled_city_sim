@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, rod, wire, random, type XYZ } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { scan } from '../../../materials/scans'
-import { hanging } from './wash-line'
+import { oldConcrete, oldTimber, paintedSteel } from './finish'
 
 export { bambooWash } from './bamboo-wash'
 export { cageRack } from './cage-rack'
@@ -35,7 +35,6 @@ function fabric(color: string, seed: number, print?: (c: CanvasRenderingContext2
   }) })
 }
 const metal = (color: string) => new T.MeshStandardMaterial({ ...scan('rusty_metal_02'), color, roughness: .8, metalness: .2 })
-const concrete = (color: string) => new T.MeshStandardMaterial({ ...scan('concrete_floor_worn_001'), color, roughness: .95 })
 function add(g: T.Object3D, geo: T.BufferGeometry, material: T.Material, at: XYZ) {
   const mesh = new T.Mesh(geo, material)
   mesh.position.set(...at)
@@ -95,52 +94,141 @@ function courtRooms(r: () => number) {
   })
 }
 
+// A short return behind the rail, a half turn over it and a longer, creased front.
+function railTowel(g: T.Group, x: number, y: number, w: number, h: number, tone: string) {
+  const z = .119
+  const cloth = fabric(tone, Math.round(x * 100) + 700)
+  cloth.emissive.set(tone)
+  cloth.emissiveIntensity = .1
+  const shape = new T.PlaneGeometry(w, h, 24, 16)
+  const { position, uv } = shape.attributes
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i), row = Math.round((1 - uv.getY(i)) * 16)
+    const angle = Math.max(0, Math.min(1, (row - 3) / 6)) * Math.PI
+    const fall = row < 3 ? (3 - row) * .32 / 3 : Math.max(0, row - 9) / 7
+    const fold = Math.sin(19 * u + x + fall * .8) + .4 * Math.sin(33 * u - x)
+    const drop = fall * (h + .008 * fold + .018 * (u - .5))
+    position.setXYZ(i, (u - .5) * w, .014 * Math.sin(angle) - drop, -.014 * Math.cos(angle) + fall * .009 * fold)
+    uv.setY(i, 1 - (row < 3 ? .32 - fall : .32 + angle * .014 / h + fall) / (1.32 + Math.PI * .014 / h))
+  }
+  shape.computeVertexNormals()
+  add(g, shape, cloth, [x, y, z])
+}
+
 // P30: the barred windows that ring the court, lit green from the tubes inside.
 export function barredWindowBand(width = 3.6, height = 1.15) {
   const g = new T.Group(), r = random(30)
-  // Iron and concrete take a little of the green that spills from the glass, so they read in the dark court.
-  const lift = (m: T.MeshStandardMaterial, tone: string, amount: number) => { m.emissive = new T.Color(tone); m.emissiveIntensity = amount; return m }
-  const iron = lift(metal('#2c332d'), '#2a4a2e', .05), frame = lift(concrete('#6b7162'), '#2c4a32', .08)
-  add(g, new T.PlaneGeometry(width, height), new T.MeshBasicMaterial({ map: courtRooms(r), color: '#d8d8d8' }), [0, height / 2, 0])
-  // Timber sashes behind the bars, each light framed, and two casements swung out into the court.
-  const timber = lift(concrete('#52604a'), '#2a4a2e', .06)
-  for (let i = 0; i <= 10; i++) box(g, [-width / 2 + i * width / 10, height / 2, .012], [.035, height, .022], timber)
-  // The rails are a hair thinner than the uprights, so the two never share a face.
-  for (const y of [.02, height * .68, height - .02]) box(g, [0, y, .012], [width, .035, .018], timber)
-  const glass = new T.MeshStandardMaterial({ color: '#4c6a54', transparent: true, opacity: .45, roughness: .15, metalness: .3, emissive: '#1c3a24', depthWrite: false, side: T.DoubleSide })
-  for (const [x, turn] of [[-width * .1, -.7], [width * .3, -.45]] as const) {
-    const leaf = new T.Group(); leaf.position.set(x, 0, .11); leaf.rotation.y = turn; g.add(leaf)
-    const w = width / 10 - .03, high = height * .66
-    for (const dx of [0, w]) box(leaf, [dx, high / 2 + .03, 0], [.026, high, .022], timber)
-    for (const y of [.04, high / 2, high]) box(leaf, [w / 2, y, 0], [w, .026, .022], timber)
-    add(leaf, new T.PlaneGeometry(w, high - .04), glass, [w / 2, high / 2 + .02, 0])
+  const finish = (source: T.MeshStandardMaterial, grain: number, spill: number) => {
+    const m = source.clone()
+    m.userData.grain = grain
+    m.emissive.set('#315338')
+    m.emissiveIntensity = spill
+    return m
   }
-  for (let x = -width / 2; x <= width / 2 + .001; x += width / 30) rod(g, [x, 0, .06], [x, height, .06], .009, iron, 6)
-  for (const y of [.02, height * .36, height * .72, height - .02]) box(g, [0, y, .06], [width, .022, .022], iron)
-  for (const x of [-width / 2, -width * .3, width * .08, width / 2]) box(g, [x, height / 2, .065], [.05, height, .03], iron)
-  for (let x = -width * .47; x < -width * .31; x += .06) rod(g, [x, .1, .085], [x, height - .1, .085], .007, iron, 5)
-  for (const y of [.1, height * .5, height - .1]) box(g, [-width * .39, y, .085], [width * .17, .025, .02], iron)
-  // Rust where the rails cross the bars.
-  const rust = lift(metal('#8a4c2a'), '#3a2414', .2)
-  for (let x = -width / 2; x <= width / 2 + .001; x += width / 30) for (const y of [.02, height * .36, height * .72]) if (r() < .45) box(g, [x, y, .073], [.018 + r() * .012, .024 + r() * .02, .004], rust)
-  // Cloths and a towel thrown over the middle rail to dry.
-  for (const [x, w, h, color] of [[-.95, .3, .34, '#8a8c80'], [-.55, .18, .26, '#7c4a40'], [.55, .34, .46, '#9aa090'], [1.45, .22, .3, '#48586c']] as const) {
-    const cloth = hanging('towel', w, h, lift(fabric(color, Math.round(x * 100) + 700) as T.MeshStandardMaterial, color, .1), x * 7)
-    cloth.position.set(x, height * .72 + .012, .1); g.add(cloth)
-    rod(g, [x - w * .5, height * .72 + .014, .086], [x + w * .5, height * .72 + .014, .086], .012, '#3a3c34', 6)
+  const iron = finish(paintedSteel('#384037', 1.4, 30), .46, .06)
+  const frame = finish(oldConcrete('#777968', 30), .78, .1)
+  const timber = finish(oldTimber('#52604a', 30), .55, .06)
+  const room = new T.MeshBasicMaterial({ map: courtRooms(r), color: '#d8d8d8' })
+  add(g, new T.PlaneGeometry(width, height), room, [0, height / 2, 0])
+
+  // The concrete returns start 20 mm outside the picture. Leave a reveal beside each end post.
+  const half = width / 2, jamb = half + .02, postWidth = .05
+  const jambWidth = .13, span = 2 * (jamb + jambWidth)
+  const outer = jamb - .01 - postWidth / 2
+  const posts = [-outer, -width * .3, width * .08, outer]
+  box(g, [0, -.09, .09], [span, .18, .24], frame)
+  box(g, [0, height + .14, .12], [span, .28, .3], frame)
+  for (const side of [-1, 1]) {
+    box(g, [side * (jamb + jambWidth / 2), height / 2, .08], [jambWidth, height - .006, .2], frame)
   }
-  box(g, [0, -.09, .09], [width + .3, .18, .24], frame)
-  for (let i = 0; i < 40; i++) box(g, [(r() - .5) * width, .01 + r() * .02, .15 + r() * .06], [.04 + r() * .09, .01 + r() * .03, .03], i % 3 ? '#4a4b3c' : '#8b8a74')
-  // Tins of spring onion and an enamel basin kept on the sill.
-  for (const [x, rad, h, color] of [[-1.5, .055, .13, '#8a3c30'], [-1.36, .045, .1, '#8c8a78'], [.12, .11, .05, '#b0b4a4'], [1.02, .06, .12, '#3c5a68']] as const) {
-    rod(g, [x, 0, .17], [x, h, .17], rad, lift(metal(color), color, .12), 14)
-    if (rad < .1) for (let k = 0; k < 9; k++) rod(g, [x + (r() - .5) * rad, h, .17 + (r() - .5) * rad], [x + (r() - .5) * .12, h + .08 + r() * .16, .17 + (r() - .5) * .08], .004, '#3f6a34', 4)
+
+  // Rain darkens the lip and leaves tapering trails down the face of the sill.
+  const stains = canvasMap(1024, 64, c => {
+    const fade = c.createLinearGradient(0, 0, 0, 64)
+    fade.addColorStop(0, 'rgba(24,31,17,.48)')
+    fade.addColorStop(1, 'rgba(24,31,17,0)')
+    c.fillStyle = fade
+    c.fillRect(0, 0, 1024, 64)
+    for (let i = 0; i < 60; i++) {
+      const x = r() * 1024, w = 1 + r() * 6, length = 8 + r() * 56
+      const trail = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+      trail.addColorStop(0, 'rgba(17,25,12,.46)')
+      trail.addColorStop(1, 'rgba(17,25,12,0)')
+      c.save()
+      c.translate(x, 0)
+      c.scale(w, length)
+      c.fillStyle = trail
+      c.fillRect(-1, 0, 2, 1)
+      c.restore()
+    }
+  })
+  const damp = new T.MeshBasicMaterial({ map: stains, transparent: true, depthWrite: false })
+  add(g, new T.PlaneGeometry(span, .178), damp, [0, -.09, .212])
+
+  // Separate the sash, vertical ironwork and cross rails in depth.
+  const bay = width / 10
+  for (let i = 0; i <= 10; i++) box(g, [i * bay - half, height / 2, .013], [.035, height - .006, .02], timber)
+  for (const y of [.022, height * .68, height - .022]) box(g, [0, y, .032], [width, .035, .014], timber)
+  for (const x of posts) box(g, [x, height / 2, .052], [postWidth, height - .008, .02], iron)
+  for (let i = 1; i < 30; i++) {
+    const x = width * (i / 30 - .5)
+    if (posts.some(post => Math.abs(x - post) < postWidth / 2 + .012)) continue
+    rod(g, [x, .01, .052], [x, height - .01, .052], .009, iron, 8)
   }
-  box(g, [0, height + .14, .12], [width + .3, .28, .3], frame)
-  for (const s of [-1, 1]) box(g, [s * (width / 2 + .1), height / 2, .08], [.16, height, .2], frame)
-  // Damp has run down from the sill and the head in dark tongues.
-  const runs = new T.MeshStandardMaterial({ color: '#141c14', roughness: .5 })
-  for (let i = 0; i < 26; i++) { const long = .03 + r() * r() * .15; box(g, [(r() - .5) * width, -long / 2 - .002, .211], [.012 + r() * .05, long, .002], runs) }
+  // The narrower bars in the left light sit halfway between the main bars.
+  for (let i = 0; i < 6; i++) {
+    const x = -half + (i + .5) * width / 30
+    rod(g, [x, .1, .052], [x, height - .1, .052], .007, iron, 6)
+  }
+  for (const y of [.1, height * .5, height - .1]) {
+    box(g, [(posts[0] + posts[1]) / 2, y, .074], [posts[1] - posts[0], .018, .02], iron)
+  }
+  const railY = height * .72
+  for (const y of [.02, height * .36, railY, height - .02]) box(g, [0, y, .074], [width, .022, .02], iron)
+
+  const glass = new T.MeshStandardMaterial({
+    color: '#4c6a54', transparent: true, opacity: .45, roughness: .15, metalness: .3,
+    emissive: '#1c3a24', depthWrite: false, side: T.DoubleSide
+  })
+  for (const [x, turn] of [[-bay, -.7], [3 * bay, -.45]]) {
+    const leaf = new T.Group()
+    leaf.position.set(x, .04, .108)
+    leaf.rotation.y = turn
+    g.add(leaf)
+    const w = bay - .03, high = height * .66
+    for (const dx of [0, w]) box(leaf, [dx, high / 2, 0], [.026, high, .022], timber)
+    for (const y of [.013, high / 2, high - .013]) box(leaf, [w / 2, y, 0], [w - .03, .026, .022], timber)
+    for (const y of [high / 4 + .0065, high * .75 - .0065]) {
+      add(leaf, new T.PlaneGeometry(w - .03, high / 2 - .043), glass, [w / 2, y, 0])
+    }
+  }
+
+  for (const [x, w, h, tone] of [
+    [-.95, .3, .34, '#8a8c80'], [-.55, .18, .26, '#7c4a40'], [.55, .34, .46, '#9aa090'], [1.52, .22, .3, '#48586c']
+  ] as const) {
+    const end = w / 2 + .015
+    for (const dx of [-end, end]) box(g, [x + dx, railY, .096], [.016, .021, .02], iron)
+    rod(g, [x - end, railY, .119], [x + end, railY, .119], .011, iron)
+    railTowel(g, x, railY, w, h, tone)
+  }
+
+  // Keep the tins and shallow basin inside the sill edge and clear of the open leaves.
+  const green = new T.MeshStandardMaterial({ color: '#506c38', roughness: .68 })
+  for (const [x, radius, h, tone] of [
+    [-1.5, .051, .13, '#8a3c30'], [-1.36, .045, .1, '#8c8a78'], [.12, .058, .05, '#b0b4a4'], [.92, .054, .12, '#3c5a68']
+  ] as const) {
+    const tin = finish(paintedSteel(tone, .5), .24, .12)
+    const profile = [[0, .002], [radius * .82, .002], [radius, h - .005], [radius, h], [radius - .004, h],
+      [radius - .004, h - .005], [radius * .76, .012], [0, .012]]
+    add(g, new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b)), 20), tin, [x, 0, .147])
+    if (h < .08) continue
+    rod(g, [x, .015, .147], [x, h - .012, .147], radius * .72, '#392e22', 18)
+    for (let k = 0; k < 9; k++) {
+      const a = k * Math.PI * 2 / 9, dx = Math.cos(a), dz = Math.sin(a)
+      const reach = .04 + r() * .018
+      rod(g, [x + dx * .02, h - .01, .147 + dz * .02], [x + dx * reach, h + .08 + r() * .16, .147 + dz * reach], .004, green, 5)
+    }
+  }
   return g
 }
 
