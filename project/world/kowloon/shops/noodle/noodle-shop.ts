@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { noodleWorks } from '../../studies/shops/noodle'
+import { noodleWorks, workshopHeight } from '../../studies/shops/noodle'
 import { box } from '../../../../../engine/objects'
 import { tag } from '../../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
@@ -74,8 +74,9 @@ export function noodleShop(g: T.Group, scene: T.Scene, low: boolean) {
   const tray = new T.Group()
   noodleTray(tray)
   tray.position.set(-.46, .415, .1)
-  // The tray hangs over the desk on four wires.
-  hangTray(tray.children[0])
+  // Measure from the tray floor, including the offset of its parent.
+  const basket = tray.children[0]
+  hangTray(basket, workshopHeight - tray.position.y - basket.position.y)
   scene.add(tag(tray, 'shop-noodle-nests'))
 
   // The repair stall: ceiling, back and north walls, and the upper strip above the workshop's lower side wall.

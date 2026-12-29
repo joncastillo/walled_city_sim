@@ -432,9 +432,11 @@ function concrete(seed: number, tone: string) {
   return new T.MeshStandardMaterial({ map, roughness: .92 })
 }
 
+export const workshopHeight = 2.7
+
 export function noodleWorks(): Shop {
   const g = new T.Group(), r = random(808), wood = reclaimed(2), dim = plaster('#8c8a62', 75, 2.8), iron = aged('#3b372e')
-  const W = 4.0, D = 5.2, H = 2.7
+  const W = 4.0, D = 5.2, H = workshopHeight
   const said = sections(g)
   shell(g, W, D, H, dim)
   const floor = place(g, new T.Mesh(new T.PlaneGeometry(W, D), flourFloor()), 0, .002, -D / 2)
