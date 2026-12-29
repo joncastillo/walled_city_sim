@@ -4,8 +4,8 @@ import * as T from 'three'
 import { living } from './live'
 import { breathe, during, hands, soft, type Way } from './hands'
 import { brushHead, dough, fibre, wood } from './things'
-import { HAND_SHAPES, mixShapes } from '../people/hand'
-import { POSES, barHold, barPoint, fingering, shaped } from './finger-shapes'
+import { mixShapes } from '../people/hand'
+import { POSES, barHold, barPoint, fingering, pinching } from './finger-shapes'
 import type { Clip } from '../people/clip'
 import motionData from './tester-motion.json'
 import plan from './tester-plan.json'
@@ -56,9 +56,22 @@ export function brushTester() {
     bones[`hand${hand}`].worldToLocal(g.localToWorld(handleB))
     return holding[hand](handleA, handleB, .013)
   }
-  // Drawing a tuft out between the thumb and first two fingers to try whether it holds.
-  const plucking = shaped([.55, .65, .35], [.65, .75, .4], [1.0, 1.1, .6], [1.1, 1.2, .6], [.95, .1, .25, .4])
-  const tips = self.jointsIn('R', 'thumb', plucking)[3].clone().add(self.jointsIn('R', 'index', plucking)[3]).multiplyScalar(.5), axisR = new T.Vector3(), axisL = new T.Vector3()
+  const axisR = new T.Vector3(), axisL = new T.Vector3()
+  // The outside bundle on the row nearest the hands. Keep its root fixed in the wooden back.
+  const tuft = head.children.filter(o => o.position.z < 0)
+    .reduce((a, b) => a.position.x > b.position.x ? a : b) as T.Mesh<T.CylinderGeometry>
+  const { height, radiusTop } = tuft.geometry.parameters
+  const restAngle = tuft.rotation.z
+  const root = up.clone().multiplyScalar(-height / 2).applyQuaternion(tuft.quaternion).add(tuft.position)
+  const tuftTip = new T.Vector3(), reach = new T.Vector3(), normal = new T.Vector3()
+  const pinch = pinching(self, 'R', radiusTop * head.scale.x)
+  // Align the gap between the pads across the tuft, with the wrist beyond the bristle ends.
+  const wristOut = pinch.at.clone().negate().projectOnPlane(pinch.apart).normalize()
+  const fromPads = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(
+    pinch.apart, wristOut, new T.Vector3().crossVectors(pinch.apart, wristOut),
+  )).invert()
+  const padTurn = new T.Quaternion(), padAxis = new T.Vector3()
+  const ready = mixShapes(POSES.open, pinch.shape, .65)
   const wrists = [new T.Quaternion(), new T.Quaternion()], free = [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()]
   // Fingers wrapped round the handle, thumb towards the head of the broom, the wrist in line with the forearm.
   const grasp = new T.Vector3()
@@ -181,12 +194,28 @@ export function brushTester() {
       h.place('R', brow, [.9, .35, -.1], [.05, -.15, 1], wipe)
       bones.head.rotateX(.1 * wipe)
     }
-    // Looking it over, the right hand leaves the handle to draw its fingers along the tufts and back.
+    // Close before pulling. Let the tuft spring back faster than the hand draws it out.
     const testing = beat === 'look' ? during(t, now.travel * .7, stop, 1, 1.1) : 0
+    const squeeze = during(held, .65, 1.95, .32, .24) + during(held, 2.25, 3.65, .38, .3)
+    const pull = testing * (during(held, 1.05, 1.85, .48, .18) + .7 * during(held, 2.7, 3.5, .4, .16))
+    if (tuft.rotation.z !== restAngle - .14 * pull) {
+      tuft.rotation.z = restAngle - .14 * pull
+      tuft.position.copy(up).multiplyScalar(height / 2).applyQuaternion(tuft.quaternion).add(root)
+    }
+    const testPose = testing > 0 ? mixShapes(ready, pinch.shape, squeeze) : ready
     if (testing > 0) {
-      brow.copy(head.position).addScaledVector(across, .1 * Math.sin(held * 2.8)).addScaledVector(bristle, .125 + .015 * Math.max(0, Math.sin(held * 5.6)))
-      h.place('R', brow, asWay(q.copy(bristle).negate().setZ(q.z + .5)), asWay(across), testing, tips)
-      // Eyes on the tufts.
+      // Follow the moving tips on both sides of the pinch, lifting clear between tries.
+      tuftTip.copy(up).multiplyScalar(height / 2).applyQuaternion(tuft.quaternion).add(tuft.position)
+      tuftTip.multiply(head.scale).applyQuaternion(head.quaternion).add(head.position)
+      tuftTip.addScaledVector(bristle, .028 * (1 - squeeze))
+      const pads = self.jointsIn('R', 'thumb', testPose)[3].lerp(self.jointsIn('R', 'index', testPose)[3], .5)
+      padAxis.set(0, 0, -1).applyQuaternion(tuft.quaternion).applyQuaternion(head.quaternion)
+      reach.copy(bristle).addScaledVector(across, .55).projectOnPlane(padAxis).normalize()
+      normal.crossVectors(padAxis, reach)
+      padTurn.setFromRotationMatrix(basis.makeBasis(padAxis, reach, normal)).multiply(fromPads)
+      fore.set(0, -1, 0).applyQuaternion(padTurn)
+      palmWay.copy(h.palm('R')).applyQuaternion(padTurn)
+      h.place('R', tuftTip, asWay(fore), asWay(palmWay), testing, pads)
       bones.head.rotateX(-.3 * testing)
     }
     // Nor can the free arm: the solver may swap the elbow from one side to the other on the way to the hip.
@@ -197,11 +226,12 @@ export function brushTester() {
     fingers('L', onHandle('L'), time, dt, 0, 14)
     // The right hand opens to leave the handle or turn over on it, and closes on it again.
     const right = regrip > .35 ? POSES.open
-      : testing > .9 ? mixShapes(plucking, HAND_SHAPES.pinch, .6 * Math.max(0, Math.sin(held * 5.6)))
-      : testing > .05 ? POSES.open
+      : testing > .05 ? mixShapes(POSES.open, testPose, soft((testing - .2) / .7))
       : wipe > .3 ? POSES.loose
       : off > .9 ? POSES.laid : off > .08 ? POSES.open : onHandle('R')
-    fingers('R', right, time, dt, right === POSES.loose || right === POSES.laid ? 1 : 0, 12)
+    // The pinch already eases in and out. Keep the pads in time with the bending fibres.
+    const stir = right === POSES.loose || right === POSES.laid ? 1 : 0
+    fingers('R', right, time, dt, stir, testing === 1 ? 60 : 12)
   })
   return g
 }
