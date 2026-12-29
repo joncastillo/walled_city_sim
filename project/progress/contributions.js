@@ -78,8 +78,9 @@ const CHECKED = { fixed: 'An AI agent checked this and sent a fix. The fix waits
 function card(item) {
   const box = Object.assign(make('details'), { id: 'sent-' + item.id })
   const [state, tone] = item.no_update ? ['No update kept', 'text-[#ff8a80]'] : STATES[item.state] || [item.state, 'text-muted']
+  const note = { moment: 'Scene idea for ', narration: 'Narration for ' }[item.category] || 'Report on '
   const what = { token: item.title || 'Agent task', photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? '' : ', faces may be used for the scene'),
-    note: 'Report on ' + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
+    note: note + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
   const head = make('summary', 'cursor-pointer px-4 py-2 text-amber hover:bg-panel', item.at.slice(0, 10) + ' - ' + what)
   head.append(make('span', 'ml-3 text-sm ' + tone, state))
   if (item.kind === 'token') head.append(make('span', 'ml-3 text-sm text-muted tabular-nums', count(item.tokens) + ' AI tokens'))

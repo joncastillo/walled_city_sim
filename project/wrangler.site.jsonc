@@ -24,6 +24,7 @@
     { "pattern": "kowloon.joncastillo.dev/api/contribute/recollections*", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/me", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/mine*", "zone_name": "joncastillo.dev" },
+    { "pattern": "kowloon.joncastillo.dev/api/contribute/ideas", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/buy", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/profile", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/cancel", "zone_name": "joncastillo.dev" },

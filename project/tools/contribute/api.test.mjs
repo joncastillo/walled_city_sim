@@ -161,6 +161,23 @@ test('a photo keeps its faces from the public, and lends them to characters only
   assert.equal((await call('GET', 'mine', { token })).data.work.filter(row => row.anonymize).length, 1)
 })
 
+test('original scenes and lines for Mei stay separate from fact checks', async () => {
+  const { call, join, env } = site(), token = await join('Storyteller'), owner = { token: 'owner-key' }
+  const body = { category: 'moment', place: 'Shop', when: 'Mei walks in', text: 'The shutters rattle.' }
+  assert.equal((await call('POST', 'ideas', { body })).status, 401)
+  for (const invalid of [{ category: 'scene' }, { text: '  ' }, { when: '' }, { place: '' }])
+    assert.equal((await call('POST', 'ideas', { token, body: { ...body, ...invalid } })).status, 400)
+  for (const category of ['moment', 'narration'])
+    assert.equal((await call('POST', 'ideas', { token, body: { ...body, category, basis: 'lived' } })).status, 201)
+  const pending = (await call('GET', 'pending', owner)).data
+  assert.deepEqual(pending.map(row => row.category).sort(), ['moment', 'narration'])
+  assert.ok(pending.every(row => !row.basis && row.text === 'When Mei walks in\nThe shutters rattle.'))
+  assert.deepEqual((await call('GET', 'filing', owner)).data.new, [])
+  assert.equal((await env.DB.prepare('select count(*) n from tasks').first()).n, 0)
+  const work = (await call('GET', 'mine', { token })).data.work
+  assert.deepEqual(work.map(row => row.category).sort(), ['moment', 'narration'])
+})
+
 test('a note states how the writer knows the place', async () => {
   const { call, join } = site(), token = await join('Resident')
   const note = { place: 'Mei building 2F', text: 'The stair landing had a shared tap on the left wall.', source: 'Lived on 3F from 1979 to 1986' }

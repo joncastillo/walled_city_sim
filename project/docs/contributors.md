@@ -50,8 +50,8 @@ flowchart LR
 ### The welcome page and the side panel
 
 The welcome page shows one section at a time. The outer panel holds the links
-to The City, Rebuild together and Leaderboard. The grey section card scrolls
-inside it. The dark panels inside each card stack on narrow screens. At the
+to The City, Rebuild together, Memories, Create, More ways and Leaderboard.
+The grey section scrolls inside it. Dark panels stack on narrow screens. At the
 top or bottom of the card, use two wheel steps, a swipe or Page Up or Page
 Down to change section. The news and chat panel scrolls separately.
 
@@ -60,8 +60,10 @@ with the keyboard shows more detail (`.tip` in `progress/style.css`).
 
 - **Share tokens** opens the helper tab in Your contributions. New users can sign up there and continue setting up their helper.
 - **No photos but lived there?** (`/#memory`) opens a form for a place, an approximate year and a memory. Sign-in opens in another tab so the draft stays on the page. The form submits a scene note with `basis: lived` for review.
-- **Contribute on GitHub** opens the public repository.
-- **Report a mistake** and **Upload photos** open a form (`progress/home.js`).
+- **Memories** (`/#memories`) also holds historical photos (`/#photos`), research (`/#research`) and corrections (`/#feedback`). Photo uploads keep their privacy choices. The research form asks for a source.
+- **Create** (`/#create`) welcomes writers, musicians, animators and developers. **Describe a moment** and **Write a line for the scene** send original writing to `POST /api/contribute/ideas`. These are pending notes with category `moment` or `narration`. The owner can review them with `owner.py pending`. They stay out of fact checks and scene database corrections.
+- **Contribute on GitHub** opens the public repository from Create.
+- **More ways** (`/#other-ways`) includes testing, sharing a link, the shop and hosting costs. The bug form (`/#bug`) does not require historical evidence.
 - **Keep the servers running** is greyed out until the owner has set a way to pay. Then it opens a popup too.
 - The old "Ways to help" page (`/progress/contribute.html`) is gone. The Worker sends its address to the welcome page, and `#feedback`, `#photos` and `#give` open the matching popup.
 

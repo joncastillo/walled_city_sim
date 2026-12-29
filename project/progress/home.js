@@ -6,19 +6,29 @@ import { sectionScroll } from './section-scroll.js'
 
 let me = null, methods = null
 
-// ---- Popups. A plate that names a popup opens it. The Close button and a click on the dark area around it close it.
-for (const plate of document.querySelectorAll('[data-opens]')) plate.onclick = () => $(plate.dataset.opens).showModal()
+const dialogs = {
+  '#memory': 'memory', '#photos': 'album', '#research': 'report', '#feedback': 'report',
+  '#moment': 'idea', '#narration': 'idea', '#bug': 'report', '#give': 'give',
+}
+const cards = {
+  '#memory': '#memories', '#photos': '#memories', '#research': '#memories', '#feedback': '#memories',
+  '#moment': '#create', '#narration': '#create', '#bug': '#other-ways', '#give': '#other-ways',
+}
+sectionScroll(document.querySelector('.home-frame'), cards)
+$('illustration-guide').hidden = !$('illustrate-memory')
+
+function openDialog(id, options = {}) {
+  if (id === 'idea') prepareIdea(options.idea || 'moment')
+  if (id === 'report') prepareNote(options.basis || 'lived')
+  $(id).showModal()
+}
+for (const plate of document.querySelectorAll('[data-opens]'))
+  plate.onclick = () => openDialog(plate.dataset.opens, plate.dataset)
 for (const box of document.querySelectorAll('dialog.pop')) {
   box.querySelector('[data-close]').onclick = () => box.close()
   box.onclick = event => { if (event.target === box) box.close() }
-}
-
-const dialogs = { '#memory': 'memory', '#feedback': 'report', '#photos': 'album', '#give': 'give' }
-sectionScroll(document.querySelector('.home-frame'), dialogs)
-// A shared link opens a dialog once. Re-entering the card should leave it closed.
-for (const [hash, id] of Object.entries(dialogs)) {
-  $(id).addEventListener('close', () => {
-    if (location.hash === hash) history.replaceState(history.state, '', '#help')
+  box.addEventListener('close', () => {
+    if (dialogs[location.hash] === box.id) history.replaceState(history.state, '', cards[location.hash])
   })
 }
 
@@ -26,13 +36,22 @@ for (const [hash, id] of Object.entries(dialogs)) {
 async function send(form, deliver, thanks) {
   const status = form.querySelector('[role=status]')
   if (!me) return void (status.textContent = 'Sign in first, on Your contributions.')
+  if (form.hasAttribute('aria-busy')) return
+  form.setAttribute('aria-busy', 'true')
+  const button = form.querySelector('[type=submit]')
+  button.disabled = true
+  status.textContent = 'Sending...'
   try {
     await deliver()
     form.reset()
     status.textContent = thanks
+    return true
   } catch (error) {
     status.textContent = error.message
     if (error.status === 401) await account()
+  } finally {
+    form.removeAttribute('aria-busy')
+    button.disabled = !me
   }
 }
 const memory = $('memory-form')
@@ -56,9 +75,96 @@ window.addEventListener('focus', () => {
   if (!me && ($('memory').open || $('recollection').open)) void account().then(refreshRecollection)
 })
 
-$('note').onsubmit = event => {
+// Editors share a small form, but each type of writing keeps its own unsent draft.
+const idea = $('idea-form'), submitIdea = idea.querySelector('[type=submit]')
+const drafts = new Map()
+let kind, sendingIdea = false
+function prepareIdea(category) {
+  kind = category
+  const line = kind === 'narration'
+  $('idea-title').textContent = line ? 'Write a line for the scene' : 'Describe a moment'
+  $('idea-question').textContent = line ? 'Who speaks and what do they say?' : 'What happens next?'
+  idea.elements.text.placeholder = line ? 'Mei: "I can tell which shop is opening just by the sound of the shutter."' :
+    'The shopkeeper props open the shutter, sees Mei and waves her over.'
+  const draft = drafts.get(kind)
+  for (const field of ['place', 'when', 'text']) idea.elements[field].value = draft?.[field] || ''
+  idea.querySelector('[role=status]').textContent = ''
+}
+idea.oninput = () => {
+  drafts.set(kind, Object.fromEntries(new FormData(idea)))
+  idea.querySelector('[role=status]').textContent = ''
+}
+idea.onsubmit = async event => {
   event.preventDefault()
-  send(event.target, () => post('notes', Object.fromEntries(new FormData(event.target))), 'Report sent. Thank you. It counts after review.')
+  if (submitIdea.disabled) return
+  const category = kind, values = Object.fromEntries(new FormData(idea))
+  sendingIdea = submitIdea.disabled = true
+  const status = idea.querySelector('[role=status]')
+  status.textContent = 'Sending...'
+  try {
+    await post('ideas', { ...values, category })
+    drafts.delete(category)
+    if (category === kind) {
+      idea.reset()
+      status.textContent = 'Thank you. You can follow your idea in Your contributions.'
+    }
+  } catch (error) {
+    if (category === kind) status.textContent = error.message
+    if (error.status === 401) await account()
+  } finally {
+    sendingIdea = false
+    submitIdea.disabled = !me
+  }
+}
+window.addEventListener('focus', () => {
+  if (!me && document.querySelector(':is(#idea, #report, #album, #give)[open]')) void account()
+})
+
+$('copy-city').onclick = async () => {
+  const message = $('copy-message'), address = new URL('/', location.href).href
+  try {
+    await navigator.clipboard.writeText(address)
+    message.textContent = 'Link copied.'
+  } catch {
+    message.textContent = 'Copy this address ' + address
+  }
+  message.hidden = false
+}
+
+const note = $('note'), reports = new Map()
+let reportType
+function prepareNote(basis, opening = true) {
+  if (opening) {
+    reportType = basis
+    const draft = reports.get(reportType)
+    for (const field of ['place', 'text', 'source']) note.elements[field].value = draft?.[field] || ''
+    basis = draft?.basis || basis
+  }
+  note.elements.basis.value = basis
+  const research = basis === 'researched', bug = basis === 'bug'
+  $('report-title').textContent = research ? 'Share a research finding' : bug ? 'Report a bug' : 'Flag an inaccurate detail'
+  $('report-intro').textContent = research ? 'Name the place, describe what your source shows and give a reference we can check.' :
+    bug ? 'Include your device, the version you used and what happened just before the problem.' :
+    'Describe what looks wrong and how it should look. In the web simulation you can also select Feedback and bugs, Inaccurate scene and Point at it to mark the exact detail.'
+  note.elements.text.placeholder = research ? 'What did you find?' : bug ? 'What happened?' : 'What should change?'
+  note.elements.text.setAttribute('aria-label', note.elements.text.placeholder)
+  note.elements.source.required = !bug
+  note.elements.source.placeholder = research ? 'Source, page or link' : bug ? 'Device and browser (optional)' : 'When were you there?'
+  note.querySelector('[role=status]').textContent = ''
+  note.querySelector('button[type=submit]').textContent = research ? 'Send finding' : 'Send report'
+}
+note.elements.basis.onchange = () => prepareNote(note.elements.basis.value, false)
+note.oninput = () => {
+  reports.set(reportType, Object.fromEntries(new FormData(note)))
+  note.querySelector('[role=status]').textContent = ''
+}
+note.onsubmit = async event => {
+  event.preventDefault()
+  const type = reportType, fields = Object.fromEntries(new FormData(note))
+  if (await send(note, () => post('notes', fields), 'Thank you. Your contribution is waiting for review.')) {
+    reports.delete(type)
+    note.elements.basis.value = fields.basis
+  }
 }
 $('photo').onsubmit = event => {
   event.preventDefault()
@@ -112,6 +218,8 @@ async function account() {
   me = await whoami().catch(() => null)
   for (const line of document.querySelectorAll('[data-signin]')) line.hidden = Boolean(me)
   shareMemory.disabled = !me
+  submitIdea.disabled = !me || sendingIdea
+  for (const form of [note, $('photo')]) form.querySelector('[type=submit]').disabled = !me || form.hasAttribute('aria-busy')
   give()
 }
 
@@ -119,7 +227,10 @@ async function account() {
 function oldLink() {
   const popup = dialogs[location.hash]
   if (['#tokens', '#account'].includes(location.hash)) location.replace('/progress/contributions.html')
-  else if (popup && !document.querySelector('[data-opens=' + popup + ']').disabled) $(popup).showModal()
+  else if (popup && !document.querySelector('[data-opens=' + popup + ']').disabled) {
+    const basis = { '#research': 'researched', '#bug': 'bug' }[location.hash]
+    openDialog(popup, { basis, idea: location.hash.slice(1) })
+  }
 }
 
 const refreshRecollection = residentRecollections(() => me)

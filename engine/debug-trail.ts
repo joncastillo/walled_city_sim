@@ -153,15 +153,22 @@ export function sceneWeight(...roots: T.Object3D[]) {
     if (!mesh.geometry) return
     meshes++
     shapes.add(mesh.geometry)
-    for (const skin of [mesh.material].flat()) if (skin) skins.add(skin)
+    const material = mesh.material
+    if (Array.isArray(material)) {
+      for (const skin of material) if (skin) skins.add(skin)
+    } else if (material) skins.add(material)
   })
   const lists = new Set<ArrayBufferLike>()
   let meshBytes = 0
-  for (const shape of shapes) for (const list of [...Object.values(shape.attributes), shape.index]) {
-    const numbers = (list as T.BufferAttribute | null)?.array ?? (list as T.InterleavedBufferAttribute | null)?.data?.array
-    if (!numbers?.buffer || lists.has(numbers.buffer)) continue
-    lists.add(numbers.buffer)
-    meshBytes += numbers.buffer.byteLength
+  function count(list: T.BufferAttribute | T.InterleavedBufferAttribute | null) {
+    const buffer = list?.array?.buffer
+    if (!buffer || lists.has(buffer)) return
+    lists.add(buffer)
+    meshBytes += buffer.byteLength
+  }
+  for (const shape of shapes) {
+    for (const name in shape.attributes) count(shape.attributes[name])
+    count(shape.index)
   }
   const pictures = new Set<unknown>()
   let pictureBytes = 0, paintedBytes = 0

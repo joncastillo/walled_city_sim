@@ -71,7 +71,8 @@ CREATE TABLE IF NOT EXISTS working(source TEXT PRIMARY KEY, agents INTEGER NOT N
 -- image, current and patch are stored file names. A private photo is never shown.
 -- Faces are hidden before any photo is shown. anonymize 1 also means that no game character is modelled on the people in it. It is 0
 -- only when the sender ticked "Use faces for the scene".
--- A note has a category: bug, scene or dialog. A scene note has a basis: lived, visited or researched.
+-- Reports are bug, scene or dialog. A scene note has a basis of lived, visited or researched.
+-- A proposed moment or narration is creative writing and stays out of the historical review queue.
 -- place is the name of the spot. x, y, z are metres in the game world and facing is degrees, from where Mei stood.
 -- tx, ty, tz is the point the person clicked to show the thing they mean, and target is that thing's name.
 -- triage is the verdict of the agent that checked a note: fixed, right, wrong or unsure. triage_note is its reason.
