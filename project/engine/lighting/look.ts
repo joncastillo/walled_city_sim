@@ -8,9 +8,9 @@ export const look = {
 }
 export const poolGain = liveUniform('pool-gain', .15)
 
-// One stop below the previous camera setting, matching the change from +0.15 to -0.85 EV in Unreal.
+// Match the change from +0.15 to -1.65 stops in Unreal.
 // Apply it to linear light once, before the lens curve. Leave fixture power and shadow detail intact.
-export const exposureGain = .5
+export const exposureGain = 2 ** -1.8
 
 export function viewExposure(night: boolean, open: number) {
   const inside = night ? 2.9 * look.nightExposure : 2.1

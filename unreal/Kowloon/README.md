@@ -62,7 +62,7 @@ Streaming the full cast into packaged clients is still pending. Ubuntu 22.04 is 
 | `-LampsOff` | Switches every lamp and sign off |
 | `-LampLight=CANDELA` | Sets the spill from fixtures without an authored light (10 if left out) |
 | `-LampGlow=TIMES` | Sets how bright the lamp glass appears (3 if left out) |
-| `-Exposure=STOPS` | Sets the starting exposure bias in stops. The default is -0.85. The in-app control adjusts it by up to two stops either way. |
+| `-Exposure=STOPS` | Sets the starting exposure bias in stops. The default is -1.65. The in-app control adjusts it by up to two stops either way. |
 | `-Turn=DEGREES` | Faces another way at the start |
 | `-Walk=X,Z;X,Z` | Walks her along these points, logs the frame times, then quits |
 | `-Shot=FILE -ShotAfter=SECONDS` | Saves a picture after arriving, then quits |
