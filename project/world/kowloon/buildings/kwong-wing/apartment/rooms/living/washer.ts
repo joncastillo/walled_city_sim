@@ -5,7 +5,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { glossEnamel } from '../../../../../../../materials/enamel'
 import { lightGraphics } from '../../../../../../../../engine/quality'
-import { cotton } from '../../layouts/bedding'
+import { laundry } from './washer-laundry'
 import { washerControls } from './washer-controls'
 
 // Flat 1B, in metres. Keep the shared top loader's footprint, colours and dial centres.
@@ -61,36 +61,6 @@ function deck(seal = false) {
   return geo
 }
 
-// A single continuous piece of checked cotton with gathered folds and a tucked edge.
-function load() {
-  const geo = new T.BufferGeometry()
-  const rows = lightGraphics ? 18 : 42
-  const points = [], uv = [], indices = []
-  for (let j = 0; j <= rows + 1; j++) {
-    const t = Math.min(j / rows, 1)
-    for (let i = 0; i < segments; i++) {
-      const angle = i * 2 * Math.PI / segments
-      const r = j > rows ? .155 : .152 * t
-      const x = r * Math.cos(angle)
-      const z = r * Math.sin(angle)
-      const bend = x + .029 * Math.sin(31 * z + x * 6)
-      const crest = Math.sin(95 * bend + 2 * Math.cos(44 * z))
-      const y = .797 + .012 * Math.sin(33 * x + 18 * z) - .017 * crest ** 4 - .013 * t ** 6
-      points.push(x, j > rows ? .753 : y, z)
-      uv.push(.5 + bend * 3, .5 + z * 3)
-      if (!j) continue
-      const a = j * segments + i, b = j * segments + (i + 1) % segments
-      indices.push(a - segments, b, a)
-      if (j > 1) indices.push(a - segments, b - segments, b)
-    }
-  }
-  geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  geo.setIndex(indices)
-  geo.computeVertexNormals()
-  return geo
-}
-
 export function washer1B(machine: T.Object3D) {
   machine.clear()
   const rubber = new T.MeshStandardMaterial({ color: '#343b37', roughness: .79 })
@@ -122,7 +92,7 @@ export function washer1B(machine: T.Object3D) {
 
   // Profiles in mm, running up the outside and back down the bore.
   turned([[0, 749], [165, 749], [166, 821], [164, 825], [159, 825], [157, 822], [157, 752], [0, 752]], steel)
-  part(load(), cotton('checkBlue'), 0, 0, tubZ)
+  laundry(machine, tubZ)
   turned([[187, 834], [188, 837], [185, 840], [154, 840], [153, 836], [154, 827], [165, 827],
     [167, 831], [168, 834], [187, 834]], rubber)
   turned([[183, 841], [188, 844], [188, 853], [184, 859], [178, 861], [153, 861],
