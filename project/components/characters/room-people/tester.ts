@@ -75,6 +75,30 @@ export function brushTester() {
   const wrists = [new T.Quaternion(), new T.Quaternion()], free = [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()]
   // Fingers wrapped round the handle, thumb towards the head of the broom, the wrist in line with the forearm.
   const grasp = new T.Vector3()
+  const pivot = new T.Vector3(), knuckles = new T.Vector3(), shaft = new T.Vector3(), cross = new T.Vector3()
+  const swivel = new T.Quaternion(), toShoulder = new T.Matrix4()
+  // Swing the elbow about the shoulder-to-grip line. This leaves the grip in place and keeps
+  // the wrist bend the arm solver allowed. Work in the shoulder parent's frame.
+  function alignGrip(hand: 'L' | 'R', weight: number) {
+    if (weight <= 0) return
+    const arm = bones[`arm${hand}`], wrist = bones[`hand${hand}`], parent = arm.parent!
+    wrist.updateWorldMatrix(true, false)
+    toShoulder.copy(parent.matrixWorld).invert()
+    shaft.copy(way).transformDirection(g.matrixWorld).transformDirection(toShoulder)
+    toShoulder.multiply(wrist.matrixWorld)
+    pivot.copy(inFist[hand]).applyMatrix4(toShoulder).sub(arm.position).normalize()
+    knuckles.copy(self.curl[hand]).transformDirection(toShoulder)
+
+    // Follow the nearer direction of the shaft. Fade the correction during a turnover
+    // and when the shaft points along the arm, where swivelling has little effect.
+    const match = knuckles.dot(shaft)
+    knuckles.projectOnPlane(pivot)
+    shaft.projectOnPlane(pivot)
+    const sine = cross.crossVectors(knuckles, shaft).dot(pivot)
+    const cosine = knuckles.dot(shaft)
+    const angle = Math.atan2(sine * match, Math.max(.12, cosine * match))
+    arm.quaternion.premultiply(swivel.setFromAxisAngle(pivot, weight * .35 * Math.tanh(angle / .35)))
+  }
   let from = 'sight', to = 'sight', turned_ = 1
   function hold(hand: 'L' | 'R', axis: T.Vector3, weight: number) {
     const side = hand === 'L' ? 0 : 1
@@ -223,6 +247,8 @@ export function brushTester() {
       if (dt < .2) joint.quaternion.copy(free[i].rotateTowards(joint.quaternion, [5, 6, 9][i] * dt))
       else free[i].copy(joint.quaternion)
     }
+    alignGrip('L', 1)
+    alignGrip('R', 1 - ease(Math.max(regrip / .35, testing / .05, off / .08)))
     fingers('L', onHandle('L'), time, dt, 0, 14)
     // The right hand opens to leave the handle or turn over on it, and closes on it again.
     const right = regrip > .35 ? POSES.open
