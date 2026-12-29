@@ -2,7 +2,7 @@ import * as T from 'three'
 import { random } from '../../../../../../../../engine/objects'
 import { fbm, hash } from '../../../../../../../materials/lattice-noise'
 import { canvasMap } from '../../../../../../../materials/canvas-map'
-import { cotton } from '../bedding'
+import { towel } from './towel'
 import { dipper } from './dipper'
 
 // Keep the rim, water and scoop on matching angular divisions, even on low graphics.
@@ -112,38 +112,6 @@ function water() {
   }))
   surface.name = 'Bath water'
   return surface
-}
-
-function towel() {
-  // Cross-section from the outer hem over the lip to the shorter wet end.
-  // The third value allows the loose ends to gather more than the supported fold.
-  const rows = [
-    [.325, .145, 1], [.326, .149, 1], [.324, .156, .95], [.334, .209, .8],
-    [.348, .254, .55], [.364, .283, .25], [.365, .299, .18], [.363, .305, .12],
-    [.358, .309, .08], [.35, .3095, .08], [.337, .309, .08], [.329, .308, .1],
-    [.325, .304, .12], [.322, .295, .2], [.315, .27, .4], [.304, .231, .55],
-    [.299, .219, .6], [.298, .215, .6],
-  ]
-  const geo = new T.PlaneGeometry(1, 1, 36, rows.length - 1)
-  const { position, uv } = geo.attributes
-  let length = 0
-  for (const [j, [r, y, slack]] of rows.entries()) {
-    if (j) length += Math.hypot(r - rows[j - 1][0], y - rows[j - 1][1])
-    for (let k = 0; k <= 36; k++) {
-      const u = k / 36, a = (u - .5) * .53 - .43
-      const fold = Math.cos(23 * u + slack) + .44 * Math.sin(39 * u)
-      const radius = r + .006 * slack * fold
-      const height = y + slack ** 2 * (.012 * (u - .5) + .002 * fold)
-      position.setXYZ(j * 37 + k, Math.sin(a) * radius, height, -Math.cos(a) * radius)
-      uv.setXY(j * 37 + k, u * .44, length * 2.4)
-    }
-  }
-  geo.computeVertexNormals()
-  const cloth = cotton('checks').clone()
-  cloth.side = T.DoubleSide
-  const mesh = new T.Mesh(geo, cloth)
-  mesh.name = 'Checked bath towel'
-  return mesh
 }
 
 export function bathTub(prop: T.Object3D) {
