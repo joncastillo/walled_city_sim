@@ -21,12 +21,13 @@ const deep = .016
 function blot(face: Face, list: Ellipse[], a: number, b: number, seed: number) {
   let most = -9
   for (const [x, y, rx, ry] of list) most = Math.max(most, 1 - Math.hypot((a - x) / rx, (b - y) / ry))
-  if (most < -.9) return most
+  if (most < -1.4) return most
   const s = face.s + a
   most += (fbm(s / 2, b / 2, 17, 17, seed, 4) - .5) * 2.1
   // Arrises and the edges of openings hold, so no break is cut off straight.
   let edge = Math.min(a, face.w - a, b * 3, face.h - b)
   for (const [x0, x1, y0, y1] of face.holes) edge = Math.min(edge, Math.hypot(Math.max(x0 - a, a - x1, 0), Math.max(y0 - b, b - y1, 0)))
+  if (edge < .012) return -9
   return most - Math.max(0, 1 - edge / .09) * 2.5
 }
 
@@ -36,33 +37,43 @@ function paintWall(faces: Face[], long: number, high: number, seed: number, tone
   const map = canvasMap(wide, tall, c => {
     const image = c.createImageData(wide, tall)
     for (let x = 0; x < wide; x++) {
-      const s = (x + .5) / per, face = faces.filter(f => f.s <= s).pop() ?? faces[0], a = s - face.s
+      const s = (x + .5) * long / wide, face = faces.filter(f => f.s <= s).pop() ?? faces[0], a = s - face.s
       // Each run off the top has its own length; damp climbs to its own height.
       const reach = .25 + Math.max(0, fbm(s / 4, .3, 23, 1, seed + 5, 3) - .3) * 5
       const climb = .12 + fbm(s / 4, .7, 11, 1, seed + 6, 3) * .55
       for (let y = 0; y < tall; y++) {
-        const b = (tall - y - .5) / per, at = y * wide + x, grain = hash(x, y, seed) - .5
+        const b = (tall - y - .5) * high / tall, at = y * wide + x, grain = hash(x, y, seed) - .5
         const mottle = fbm(s / 2, b / 2, 13, 13, seed + 1, 4) - .5
         const fine = fbm(s / 2, b / 2, 70, 70, seed + 3, 2) - .5
         let colour = tone.map(v => v + mottle * 46 + fine * 30 + grain * 16), height = 170 + fine * 90 + grain * 40
         const patch = blot(face, face.patches, a, b, seed + 9)
-        if (patch > 0) {
-          colour = mix(colour, [150 + fine * 40, 147 + fine * 40, 136 + fine * 40], smooth(patch, 0, .35) * .5 + .2)
-          height += 22
-        } else if (patch > -.06) colour = colour.map(v => v * (.88 + grain * .2))
+        if (patch > -.3) {
+          // Thin passes of the trowel leave old render visible through the margins.
+          const stroke = fbm(s / 2, (b + s * .17) / 2, 9, 84, seed + 10, 2) - .5
+          const cover = smooth(-.26, .34, patch + fine * .25 + grain * .12)
+          const cement = 145 + stroke * 32 + mottle * 35 + fine * 21 + grain * 14
+          colour = mix(colour, [cement, cement - 3, cement - 10], cover * .8)
+          height += cover * (16 + stroke * 50 - fine * 45)
+        }
         const broken = blot(face, face.breaks, a, b, seed + 2)
-        if (broken > 0) {
+        if (broken > -.32) {
+          const sand = 158 + grain * 58 + fine * 46
+          const lip = smooth(-.32, .02, broken + grain * .15)
+          colour = mix(colour, [sand, sand - 9, sand - 24], lip * .68)
+          height -= lip * 32
+        }
+        if (broken > -.08) {
           const row = Math.floor(b / .072), shifted = s + (row & 1) * .115 + hash(row, 3, seed) * .03
           const col = Math.floor(shifted / .23), kind = hash(col, row, seed + 4)
-          const joint = Math.min(((shifted / .23) % 1) * .23, ((b / .072) % 1) * .072) + fine * .006
+          const joint = Math.min(shifted - col * .23, b - row * .072) + fine * .006
+          const mortar = 1 - smooth(.006, .015, joint + grain * .004)
           const brick = mix([108, 66, 50], [134, 100, 76], kind).map(v => v * (kind > .86 ? .62 : 1) + mottle * 50 + fine * 60 + grain * 24)
-          colour = joint < .011 ? [126 + fine * 70, 118 + fine * 70, 102 + fine * 60] : brick
-          // Old bedding mortar and dust still cling to the face of the brick.
-          colour = mix(colour, [120, 114, 100], smooth(fbm(s / 2, b / 2, 40, 40, seed + 8, 3), .48, .7) * .75)
-          height = (joint < .011 ? 40 : 90) + fine * 90 + grain * 40
-        } else if (broken > -.22) {
-          // The snapped edge of the render shows its pale, sandy body.
-          colour = mix(colour, [168 + grain * 60, 160 + grain * 60, 142 + grain * 50], smooth(broken, -.22, -.02) * .65)
+          const bed = mix(brick, [126 + fine * 70, 118 + fine * 70, 102 + fine * 60], mortar)
+          // More of the old bedding clings under the broken lip.
+          const dust = smooth(.4, .75, fbm(s / 2, b / 2, 40, 40, seed + 8, 3))
+          const exposed = smooth(-.08, .22, broken + grain * .14)
+          colour = mix(colour, mix(bed, [120, 114, 100], dust * .7), exposed)
+          height += exposed * (90 - mortar * 48 + dust * 28 + fine * 78 + grain * 38 - height)
         }
         const column = fbm(s / 4 + mottle * .004, b / 24, 75, 5, seed + 2, 3)
         // Runs break and fade on their way down.
@@ -75,8 +86,8 @@ function paintWall(faces: Face[], long: number, high: number, seed: number, tone
         const damp = smooth(top + .04, top - .2, b)
         colour = mix(colour, [38 + fine * 60, 45 + fine * 70, 32 + fine * 50], damp * (.55 + soot * .35))
         // The tide line where the water stops and leaves its salts.
-        const tide = 1 - smooth(Math.abs(b - top - .02), 0, .022)
-        colour = mix(colour, [158, 154, 136], tide * smooth(fine, -.1, .2) * .5)
+        const tide = 1 - smooth(0, .022, Math.abs(b - top - .02))
+        colour = mix(colour, [158, 154, 136], tide * smooth(-.1, .2, fine) * .5)
         image.data.set([...colour, 255], at * 4)
         relief[at] = height
       }
@@ -110,68 +121,64 @@ function paintWall(faces: Face[], long: number, high: number, seed: number, tone
     for (let i = 0; i < relief.length; i++) image.data.set([relief[i], relief[i], relief[i], 255], i * 4)
     c.putImageData(image, 0, 0)
   })
+  map.wrapT = bump.wrapT = T.ClampToEdgeWrapping
   bump.colorSpace = T.NoColorSpace
   return new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 2.2, roughness: .93, vertexColors: true })
 }
 
-// Cuts one face into cells and follows the edge of every break across them (marching squares).
+// Keep one continuous skin. The ragged bevel sinks into the brick bed and shallow
+// trowel hollows fade back to the original wall plane without crossing fittings.
+function recess(face: Face, a: number, b: number, seed: number) {
+  const broken = blot(face, face.breaks, a, b, seed + 2)
+  const patch = blot(face, face.patches, a, b, seed + 9)
+  if (broken <= -.32 && patch <= -.26) return 0
+  const grit = fbm((face.s + a) / 2, b / 2, 63, 63, seed + 11, 2)
+  const loss = smooth(-.32, .2, broken)
+  const hollow = smooth(-.26, .15, patch) * (.001 + grit * .002)
+  return hollow * (1 - loss) + loss * (deep + (grit - .5) * .004)
+}
+
 function relieve(face: Face, seed: number, long: number, high: number, position: number[], uv: number[], shade: number[]) {
-  const cell = tier === 'low' ? .07 : .034
+  const cell = tier === 'low' ? .05 : .022
   const marks = (end: number, extra: number[]) => {
     const n = Math.max(1, Math.ceil(end / cell))
-    return [...new Set([...Array.from({ length: n + 1 }, (_, i) => end * i / n), ...extra])].sort((p, q) => p - q)
+    const grid = Array.from({ length: n - 1 }, (_, i) => end * (i + 1) / n)
+    const inside = grid.filter(v => extra.every(edge => Math.abs(edge - v) > .001))
+    return [0, ...inside, ...extra, end].sort((p, q) => p - q)
   }
   const xs = marks(face.w, face.holes.flatMap(h => [h[0], h[1]])), ys = marks(face.h, face.holes.flatMap(h => [h[2], h[3]]))
-  const field = ys.map(b => xs.map(a => blot(face, face.breaks, a, b, seed + 2)))
   const [rx, ry, rz] = face.right, [ux, uy, uz] = face.up
   const normal = [ry * uz - rz * uy, rz * ux - rx * uz, rx * uy - ry * ux]
-  type P = { a: number, b: number, cut?: boolean }
-  const push = (p: P, back: number, light = 1) => {
+  const push = (i: number, j: number, back: number) => {
+    const light = 1 - back * 13
     shade.push(light, light, light)
-    position.push(...face.at.map((v, k) => v + face.right[k] * p.a + face.up[k] * p.b - normal[k] * back))
-    uv.push((face.s + p.a) / long, p.b / high)
+    position.push(...face.at.map((v, k) => v + face.right[k] * xs[i] + face.up[k] * ys[j] - normal[k] * back))
+    uv.push((face.s + xs[i]) / long, ys[j] / high)
   }
-  const fan = (points: P[], back: number) => {
-    for (let i = 2; i < points.length; i++) for (const p of [points[0], points[i - 1], points[i]]) push(p, back)
-  }
+  const row = (b: number) => xs.map(a => recess(face, a, b, seed))
+  let lower = row(0)
   for (let j = 0; j + 1 < ys.length; j++) {
-    // Whole cells side by side are laid as one strip.
-    let from = -1, kind = false
-    const flush = (i: number) => {
-      if (from >= 0) fan([{ a: xs[from], b: ys[j] }, { a: xs[i], b: ys[j] }, { a: xs[i], b: ys[j + 1] }, { a: xs[from], b: ys[j + 1] }], kind ? deep : 0)
-      from = -1
-    }
-    for (let i = 0; i + 1 < xs.length; i++) {
-      const mid = (xs[i] + xs[i + 1]) / 2, level = (ys[j] + ys[j + 1]) / 2
-      if (face.holes.some(([x0, x1, y0, y1]) => mid > x0 && mid < x1 && level > y0 && level < y1)) { flush(i); continue }
-      const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([p, q]) => ({ a: xs[p], b: ys[q], f: field[q][p] }))
-      const out = corners.map(p => p.f > 0)
-      if (out.every(o => o === out[0])) {
-        if (from >= 0 && kind !== out[0]) flush(i)
-        if (from < 0) { from = i; kind = out[0] }
-        continue
+    const upper = row(ys[j + 1])
+    const level = (ys[j] + ys[j + 1]) / 2
+    const holes = face.holes.filter(([, , y0, y1]) => level > y0 && level < y1)
+    const open = (i: number) => holes.some(([x0, x1]) => xs[i] >= x0 && xs[i + 1] <= x1)
+    const flat = (i: number) => lower[i] === 0 && upper[i] === 0
+    for (let i = 0; i + 1 < xs.length;) {
+      if (open(i)) { i++; continue }
+      // Join only undamaged cells. Both rows share the exact same depth at each edge.
+      let end = i + 1
+      if (flat(i) && flat(end)) {
+        while (end + 1 < xs.length && !open(end) && flat(end + 1)) end++
       }
-      flush(i)
-      const sound: P[] = [], bare: P[] = []
-      corners.forEach((p, k) => {
-        const q = corners[(k + 1) % 4]
-        ;(out[k] ? bare : sound).push(p)
-        if (out[k] === out[(k + 1) % 4]) return
-        const t = p.f / (p.f - q.f), cross = { a: p.a + (q.a - p.a) * t, b: p.b + (q.b - p.b) * t }
-        sound.push({ ...cross, cut: !out[k] }); bare.push(cross)
-      })
-      fan(sound, 0)
-      fan(bare, deep)
-      // The broken edge, from the face of the render back to the brick.
-      sound.forEach((p, k) => {
-        if (!p.cut) return
-        const q = sound[(k + 1) % sound.length]
-        // It is in its own shade, deepest against the brick.
-        push(p, 0, .5); push(p, deep, .25); push(q, deep, .25)
-        push(p, 0, .5); push(q, deep, .25); push(q, 0, .5)
-      })
+      push(i, j, lower[i])
+      push(end, j, lower[end])
+      push(end, j + 1, upper[end])
+      push(i, j, lower[i])
+      push(end, j + 1, upper[end])
+      push(i, j + 1, upper[i])
+      i = end
     }
-    flush(xs.length - 1)
+    lower = upper
   }
 }
 
