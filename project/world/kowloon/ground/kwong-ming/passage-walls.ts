@@ -82,14 +82,19 @@ function bill(sheet: number) {
     for (let x = 16; x < 250; x += 8) c.lineTo(x, 4 + r() * 4)
     c.lineTo(250, 8)
     for (let y = 20; y < low; y += 9) c.lineTo(248 + r() * 4, y)
-    for (let x = 250; x > 8; x -= 7) c.lineTo(x, low - r() * (low < 350 ? 22 : 7))
+    const foot: number[] = []
+    for (let x = 250; x > 8; x -= 7) {
+      const y = low - r() * (low < 350 ? 22 : 7)
+      if (drains) foot.push(y)
+      c.lineTo(x, y)
+    }
     c.closePath()
     c.fillStyle = paper
     c.fill()
     // Pale torn fibres round the edge.
     c.strokeStyle = 'rgba(248,240,214,.45)'
-    c.lineWidth = 2.4
-    c.setLineDash([13, 6, 3, 9, 22, 4])
+    c.lineWidth = drains ? .6 : 2.4
+    if (!drains) c.setLineDash([13, 6, 3, 9, 22, 4])
     c.stroke()
     c.setLineDash([])
     c.save()
@@ -164,7 +169,9 @@ function bill(sheet: number) {
       c.strokeStyle = 'rgba(245,228,190,.4)'
       c.lineWidth = .55
       for (let i = 0; i < 320; i++) {
-        const x = r() * 256, y = low - r() * 7
+        // Start each fibre on the actual tear, interpolating between the torn edge vertices.
+        const t = r() * (foot.length - 1), j = Math.floor(t)
+        const x = 250 - t * 7, y = foot[j] + (foot[j + 1] - foot[j]) * (t - j) - r() * .6
         c.beginPath()
         c.moveTo(x, y)
         c.lineTo(x + r() * 3 - 1.5, y - r() * 5)
