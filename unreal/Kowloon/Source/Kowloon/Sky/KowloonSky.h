@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Sky/StreetExposure.h"
 #include "KowloonSky.generated.h"
 
 struct FChunkList;
@@ -56,6 +57,8 @@ private:
 	float RainAmount = 0.f;
 	float BaseExposure = 0.f;
 	float ExposureOffset = 0.f;
+	float OutdoorStops = 0.f;
+	FStreetExposure StreetExposure;
 	struct FRainDrop
 	{
 		FVector Ground, Drift;
