@@ -1,6 +1,6 @@
 import { rainLight } from '../components/weather/rain'
 import { surfaceWater } from '../components/weather/rain/surface-water'
-import { look } from '../engine/lighting/look'
+import { look, viewExposure } from '../engine/lighting/look'
 import { lampLevel, lampLights } from '../components/street/lamp-post'
 import { rainFilm } from '../materials/pools'
 import * as T from 'three'
@@ -100,7 +100,7 @@ export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
     // Leaks and run-off stop when the city is baked dry.
     scene.userData.dry = hot
     fill.intensity = (hot && !night ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * ((night ? look.nightFill * (1 - lane) : 1.35) + lightning * 2)
-    const level = night ? T.MathUtils.lerp(2.9, 2.05, open) * look.nightExposure : T.MathUtils.lerp(2.1, .95 * look.dayExposure, open)
+    const level = viewExposure(night, open)
     exposure = exposure ? T.MathUtils.damp(exposure, level, 1.4, Math.max(0, time-previous)) : level
     scene.userData.exposure = exposure
     rainLight.value = night ? T.MathUtils.lerp(.045, .12, open) + lightning * .5 : T.MathUtils.lerp(.14, .8, open)
