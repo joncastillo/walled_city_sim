@@ -76,6 +76,10 @@ Keep uncertain dimensions and layouts provisional. Check the
 
 ### Compact shop route
 
+- [x] Map [shop evidence](research/shop-map.html) separately from the playable route.
+- [ ] Check the [address leads](research/shop-addresses.md) against 1987-1990 directories
+  before reassigning doors or upstairs rooms.
+
 - [x] Check the existing ground plan from the current south junction past bicycle
   repair to South Street. The sampled route reaches the street at about 17 m,
   the pork shop frontage at 21 m and the clinic frontage at 24 m. These are
