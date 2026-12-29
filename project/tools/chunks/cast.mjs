@@ -20,7 +20,10 @@ if (resume) for (const line of (await readFile(progress, 'utf8')).split('\n')) {
 const url = new URL('/', origin), seconds = 10
 if (!['localhost', '127.0.0.1'].includes(url.hostname)) throw Error('Use a local server')
 // Keep the painted texture canvases until glTF has written them. Normal play frees them after GPU upload.
-url.search = new URLSearchParams({ time: 'night', textures, story: 'off', loading: 'full', copies: 'keep', start: 'alley' })
+url.search = new URLSearchParams({
+  graphics: 'play', engine: 'webgl', time: 'night', textures, story: 'off',
+  loading: 'full', copies: 'keep', start: 'alley',
+})
 // The alley and the rooms along it, up to the first floors. The player starts at the alley's south end.
 const box = all ? null : { min: [-9, -1, -24], max: [8, 16, 8] }, player = [-.19, 4.15]
 const card = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist']
