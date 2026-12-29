@@ -403,6 +403,18 @@ sleep 20; bash /root/wipe.sh || exit 1
 curl -s -X DELETE -H "Authorization: Bearer $KEY" https://console.vast.ai/api/v0/instances/$ID/
 '''
 
+def prepare_spare(iid):
+    """Stage private CPU tools after sign-in without delaying the helper or rotating its key."""
+    try:
+        STATE.mkdir(parents=True, exist_ok=True)
+        with (STATE / 'cpu-install.log').open('ab') as log:
+            subprocess.Popen([sys.executable, str(HERE / 'spare_install.py'), str(int(iid))],
+                             stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=HERE,
+                             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    except OSError as exc:
+        print(iid, 'spare CPU setup unavailable:', type(exc).__name__)
+
+
 def helper(iid, switch='on', model='sonnet', on_limit='destroy'):
     """Run the contributor helper on one machine in place of the feeder's batches. 'off' gives it back to the feeder."""
     i = next(m for m in machines() if str(m['id']) == str(iid))
@@ -416,6 +428,8 @@ def helper(iid, switch='on', model='sonnet', on_limit='destroy'):
     if not check.returncode:
         running = b'helper' in check.stdout.splitlines()
         print(iid, 'already running' if running else 'busy with a batch, not started')
+        if running:
+            prepare_spare(iid)
         return running
     if astra and ssh(i, CODEX_SIGNED_IN, timeout=20).returncode:
         print(iid, 'GPT Astra needs a ChatGPT sign-in on this rental.')
@@ -454,7 +468,10 @@ def helper(iid, switch='on', model='sonnet', on_limit='destroy'):
     data = made['key'] + '\n' if astra else token + '\n' + made['key'] + '\n'
     result = ssh(i, cmd, data.encode(), 120)
     say(result)
-    return result.returncode == 0 and any(line.startswith((b'started as ', b'already running')) for line in result.stdout.splitlines())
+    started = result.returncode == 0 and any(line.startswith((b'started as ', b'already running')) for line in result.stdout.splitlines())
+    if started:
+        prepare_spare(iid)
+    return started
 
 cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
 {'status': status, 'setup': setup, 'collect': lambda: collect(*sys.argv[2:]), 'keep': lambda: run_all(KEEP, 60), 'update': lambda: run_all(UPDATE, 900), 'start': lambda: start(*sys.argv[2:5]), 'tx2': lambda: tx2(*sys.argv[2:]), 'helper': lambda: helper(*sys.argv[2:4])}[cmd]()

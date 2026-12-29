@@ -119,6 +119,52 @@ sequenceDiagram
 - Token counts come from the tool's own report: input plus output, without cached reads.
 - A claimed task returns to the queue after six hours, or at once when the agent changes nothing.
 
+## Spare CPU capacity on rented helpers
+
+The owner's Vast helper starts a separate low-priority worker after sign-in.
+It samples CPU time inside the container, the host CPUs available to it,
+memory and disk. Three two-second samples must agree there is room. The
+worker leaves at least one CPU core and 2 GiB each of RAM and disk for
+the primary helper. It offers spare capacity about every 45 seconds and
+accepts one CPU job at a time. A pause, pressure spike, disconnect, stop
+or weekly reserve returns unfinished work immediately or at lease expiry
+(two minutes). The CPU worker cannot keep the AI session or idle timer
+alive. It never uses model tokens, local VRAM or a volunteer's machine.
+
+The installation uses the private SOMA v6 FP32 model under
+`.local/motionbricks/motionbricks/assets/onnx/soma/` and skeleton at
+`.local/fable-fleet/motion/skel.json`. Set `SOMA_MODEL` and `SOMA_SKEL`
+to use other local paths. The installer checks both files by SHA-256, sends
+them over SSH and installs CPU-only ONNX Runtime in a separate environment.
+Setup messages go to `.local/fable-fleet/cpu-install.log`. To attach to
+an existing helper without restarting it, run
+`python project/tools/rented-agents/spare_install.py ID` from the repository root.
+
+Run these owner commands from the project directory.
+
+| Command | Purpose |
+| --- | --- |
+| `python tools/contribute/owner.py motion` | Queue the four Uncle Keung walking routes. Identical inputs are skipped. |
+| `python tools/contribute/owner.py motion ROUTES.json` | Queue compatible named walks with the same skeleton, units and scoring rules. |
+| `python tools/contribute/owner.py cpu` | Show the last capacity reports, jobs, best scores and consecutive attempts without gain. |
+| `python tools/contribute/owner.py cpu-result JOB_ID` | Download the best take or checked frames into private `.local/motion-results/` for review. |
+
+The service records the owner's current refinement count when each route
+is published. A lower unrounded fault score is a gain. The baseline does
+not count as a miss. A tie or decline increments the count. A better take
+resets it to zero. Every accepted take is checkpointed. Three consecutive
+execution errors flag an operational failure for inspection and never
+mark a motion complete. After refinement, a one-core job bakes the winning
+clip and checks the score again. Review contacts and playback before using
+any output. No job edits the city, publishes a motion or grants tokens.
+
+Only recipes installed on the machine can run. Add a CPU recipe to
+`tools/contribute/compute.js` and `tools/rented-agents/cpu_recipe.py`,
+declare its category and measured requirements, and enable it in the
+worker's allowlist. Queue messages cannot specify a program to run.
+For existing databases apply the task resources and CPU task migrations
+dated 2026-12-29 in `tools/contribute/migrations/` before updating the site.
+
 ## Your contributions page
 
 Choosing Interactive shows Tasks below your helper. Filter by title or description, then pick one for the helper.

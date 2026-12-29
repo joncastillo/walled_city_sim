@@ -106,6 +106,7 @@ function machineRow(m, state) {
   const sent = Number.isInteger(m.submitted) ? ' / ' + m.submitted + ' sent' : ''
   const subtitle = node('div', 'sub', '#' + m.id + sent)
   if (m.task) row.title = m.task
+  if (m.cpu?.state === 'running') subtitle.textContent += m.cpu.recipe === 'bake-walk' ? ' / CPU check' : ' / Motion'
   subtitle.dataset.meta = [m.card, m.place.split(',').at(-1).trim(), rateLabel(m)].filter(Boolean).join(' / ')
   identity.append(title, subtitle)
   who.append(photo, identity)
@@ -130,7 +131,7 @@ function renderList() {
   let visible = 0
   for (const m of machines) {
     const state = status(m)
-    const key = JSON.stringify([m.nick, m.place, m.card, m.price, m.submitted, m.task, m.state, state])
+    const key = JSON.stringify([m.nick, m.place, m.card, m.price, m.submitted, m.task, m.state, state, m.cpu?.state])
     let row = existing.get(m.id)
     existing.delete(m.id)
     if (row?.dataset.key !== key) {
@@ -496,6 +497,21 @@ function showDetails() {
     m.helper ? 'The helper is running.' : m.ready ? 'The helper has not started yet.' : 'Installing tools and preparing the project.'
   const sent = Number.isInteger(m.submitted) ? ' ' + m.submitted + ' sent for review on this rental.' : ''
   $('detail-note').textContent = note + sent + (m.reached && m.activity !== 'reserve' ? ' ' + idleLimit(m) : '')
+  if (m.cpu) {
+    const cpu = m.cpu
+    const activity = {
+      measuring: 'Measuring spare CPU capacity.', empty: 'No CPU tasks waiting.', 'no-fit': 'Waiting for compatible CPU work.',
+      'weekly-reserve': 'CPU work paused at the weekly reserve.', inactive: 'CPU work is waiting for the helper.',
+      paused: 'CPU work is paused.', capacity: 'Keeping resources free for the helper.', retry: 'Retrying the CPU queue.',
+      error: 'The last CPU task needs another attempt.', release: 'CPU task returned to the queue.',
+      finished: 'Finished a CPU task.', runtime: 'Waiting for compatible CPU tools.'
+    }
+    const work = cpu.recipe === 'bake-walk' ? 'Checking ' + cpu.name + ' on the CPU.' :
+      'Refining ' + cpu.name + ' on the CPU. Take ' + cpu.attempt + ', ' + cpu.misses + ' of ' + cpu.tries + ' without improvement.'
+    const capacity = Number.isFinite(cpu.used) ?
+      ' Using ' + cpu.used + ' of ' + cpu.quota + ' CPU cores, with ' + cpu.free + ' GiB RAM free.' : ''
+    $('detail-note').textContent += ' ' + (cpu.state === 'running' ? work : activity[cpu.state] || 'CPU worker ready.') + capacity
+  }
   $('detail-log').textContent = (m.line || m.message || '').trim()
   $('detail-log').hidden = !$('detail-log').textContent
   const choices = $('detail-actions')

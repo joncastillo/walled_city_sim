@@ -8,7 +8,6 @@ import json
 import sys
 
 import numpy as np
-import onnxruntime as ort
 from scipy.spatial.transform import Rotation
 
 PARENT = [-1, 0, 1, 2, 3, 4, 5, 6, 6, 6, 3, 10, 11, 12, 13, 13, 3, 16, 17, 18, 19, 19, 0, 22, 23, 24, 0, 26, 27, 28]
@@ -152,6 +151,7 @@ def run(model, body, spec):
 
 
 def open_model(path, threads=None):
+    import onnxruntime as ort
     digest = hashlib.sha256()
     with open(path, 'rb') as f:
         while chunk := f.read(1 << 22):

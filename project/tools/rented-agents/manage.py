@@ -60,6 +60,8 @@ FINISH = ("cat > /root/lasttask.sh; [ -s /root/destroy.sh ] && [ -s /root/wipe.s
           "pgrep -f '[l]asttask.sh' >/dev/null && echo finishing || echo 'NOT finishing'")
 PROBE = (r'''tmux -L helper ls >/dev/null 2>&1 && echo helper=1; ps -o stat= -p "$(pgrep -f '[c]ontribute.py work' | head -1)" 2>/dev/null | grep -q '^T' && echo paused=1; pgrep -f "[l]asttask.sh" >/dev/null && echo finishing=1; '''
          r'''[ -f /workspace/fable/ready ] || [ -f /workspace/fable/ready.helper ] && echo ready=1; '''
+         r'''if [ -s /workspace/fable/motion/worker.pid ] && kill -0 "$(cat /workspace/fable/motion/worker.pid)" 2>/dev/null; then '''
+         r'''echo "cpu=$(head -c 768 /workspace/fable/motion/status.json 2>/dev/null)"; fi; '''
          r'''[ -f /workspace/helper/model ] && echo "model=$(cat /workspace/helper/model)"; '''
          r'''pgrep -f '^bash /root/idle_destroy[.]sh$' >/dev/null && sed -n 's/.*NOW - LAST.*-gt \([0-9][0-9]*\) .*/idle_seconds=\1/p' /root/idle_destroy.sh 2>/dev/null; '''
          r'''if [ -f /workspace/helper/helper.log ]; then '''
@@ -243,6 +245,14 @@ def check_machine(m, model):
     said = dict(line.split('=', 1) for line in answer.stdout.decode('utf-8', 'replace').splitlines() if '=' in line)
     found = dict(reached='line' in said, helper='helper' in said, finishing='finishing' in said, ready='ready' in said,
                  paused='paused' in said, line=said.get('line', ''), model=said.get('model', ''), codex_ready='codex_ready' in said)
+    if found['helper'] and said.get('cpu'):
+        try:
+            meter = json.loads(said['cpu'])
+            if isinstance(meter, dict) and abs(time.time() - float(meter.get('at', 0))) < 180:
+                found['cpu'] = {k: meter[k] for k in ('state', 'cores', 'used', 'quota', 'free', 'disk',
+                                 'recipe', 'name', 'attempt', 'tries', 'misses') if k in meter}
+        except (TypeError, ValueError):
+            pass
     if said.get('submitted', '').isdigit():
         found['submitted'] = int(said['submitted'])
         if found['helper']:
