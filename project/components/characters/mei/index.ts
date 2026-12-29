@@ -80,7 +80,9 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true, lead = true 
 
     body.position.set(at('shift') + .011 * sway, height, -.008 * lean / .13)
     body.rotation.set(0, at('yaw'), at('roll') - .02 * sway + bank * .4, 'YXZ')
-    const base = stand - .005 - (.029 + .027 * run) * weight - Math.abs(lean) * .055 + .002 * breath * rest
+    // Keep a slight knee bend on a walk. Running needs a deeper drop
+    // to accept the load, while the reach limit still keeps either foot planted.
+    const base = stand - .005 - T.MathUtils.lerp(.012, .056, run) * weight - Math.abs(lean) * .055 + .002 * breath * rest
       + (.012 + .021 * run) * at('rise')
     // Weight shifts smoothly onto the other leg as the trailing heel lifts.
     const target = T.MathUtils.damp(height, base, 26 + 34 * run, d)
