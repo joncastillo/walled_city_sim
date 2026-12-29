@@ -5,6 +5,7 @@ import * as T from 'three'
 import { tier } from '../../../../engine/quality'
 import { fitSurface } from './fit-surface'
 import { closableLids } from './lids'
+import { upperLashes } from './lashes'
 import { childBuild, childFace, childMarks, childProfile, liftLids } from './children'
 import seats from '../faces/seats.json'
 
@@ -136,6 +137,8 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
         if (child?.portrait && mask && mesh === parts.Head) shade(look, geometry, mask)
         mesh.geometry = geometry
       }
+      if (child?.portrait && blink !== undefined && parts.Head instanceof T.SkinnedMesh)
+        upperLashes(parts.Head, child.portrait.lid, blink)
     }
     const geometry = parts.Head.geometry
     // Each fitted portrait includes the skin and lash line of the closed lid.
