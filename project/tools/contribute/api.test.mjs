@@ -1399,6 +1399,9 @@ test('the interactive migration can run twice and a repeated task can earn only 
 
 test('the website serves translated object details before a game update, without dropping repeated visits', async () => {
   const { call, env } = site()
+  const routes = readFileSync(new URL('../../wrangler.site.jsonc', import.meta.url), 'utf8')
+  assert.ok(routes.includes('"kowloon.joncastillo.dev/api/contribute/object/*"'))
+  assert.ok(!routes.includes('"kowloon.joncastillo.dev/api/contribute/object*"'))
   const words = { title: 'Mirror', languages: {
     en: [{ text: 'A wall mirror.' }, { text: 'The barber uses it.' }],
     fr: [{ text: 'En entrant.', trigger: 'On approach' }, { text: 'Un miroir.' }, { text: 'Le salon.' }],
