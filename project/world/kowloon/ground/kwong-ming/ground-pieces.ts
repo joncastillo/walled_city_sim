@@ -513,13 +513,13 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
   // snapped one with a thinner piece slumped beside it. Under eight centimetres, so Mei steps over them.
   // Each row: x, z, width, length, turn, thickness, and the thinner piece's share of the width, shift and turn.
   const heaved = [
-    [.08, 5.08, .84, .72, .3, .078, .72, .1, -.16], [-.03, 3.05, .82, .8, -.2, .064, .94, -.04, .07],
+    [.02, 5.08, .98, .96, .21, .078, .65, .105, -.065], [-.03, 3.05, .82, .8, -.2, .064, .94, -.04, .07],
     [.24, 2.02, .46, .62, .5, .05, .55, .1, .3], [-.07, .32, .94, .88, .1, .072, .8, -.09, -.1],
     [.22, -.68, .4, .5, -.5, .044, 0, 0, 0], [-.08, -5.9, .6, .74, .24, .06, .7, .08, .2],
   ]
   for (const [i, [x, z, wide, long, yaw, high, share, shift, turn]] of heaved.entries()) {
     const slab = new T.Group(), r = random(610 + i)
-    slab.position.set(x, .001, z)
+    slab.position.set(x, .003, z)
     slab.rotation.y = yaw
     // The first is the thick block of P24, heaved clear of the floor along its near edge.
     const block = i === 0
@@ -551,6 +551,7 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     // Lumps of the slab knocked right off and left lying where they fell: thick, sharp, each still wearing its
     // trowelled skin. They stand clear of the slabs, of each other and of the paper that rolled off.
     const lumps: T.Mesh[] = []
+    const radii: number[] = []
     for (let c = 0; c < 40 && lumps.length < 3 + i % 3; c++) {
       const across = .07 + r() * r() * .12, deep = across * (.6 + r() * .3)
       const lump = new T.Mesh(ground.brokenPlate(across, deep, .022 + r() * .026, 320 + i * 41 + c), old)
@@ -563,12 +564,17 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
       // The lane's shop fronts stand out beyond .85 m from the middle.
       const out = Math.abs(slab.position.x + x * Math.cos(yaw) + z * Math.sin(yaw)) + reach
       if (out > .8 || cover.under(x, z, reach + .012) !== undefined || Math.hypot(x + wide * .58, z - long * .24 - .03) < reach + .05) continue
-      if (lumps.some(o => Math.hypot(x - o.position.x, z - o.position.z) < reach + .08)) continue
+      if (lumps.some((o, j) => Math.hypot(x - o.position.x, z - o.position.z) < reach + radii[j] + .012)) continue
+      radii.push(reach)
       lumps.push(lump)
       slab.add(lump)
     }
     const all = ground.footprint([...parts, ...lumps])
-    slab.add(ground.brokenBed([...parts, ...lumps], 610 + i, bed, .055))
+    // Stack water, crushed mortar and slab above the paving. The bed peaks at 5.5 mm before scaling.
+    const mortar = ground.brokenBed([...parts, ...lumps], 610 + i, bed, .055)
+    mortar.scale.y = .3
+    mortar.position.y = -.002
+    slab.add(mortar)
     const feet = parts.flatMap(part => {
       const p = part.geometry.attributes.position, found: T.Vector3[] = []
       for (let k = 0; k < p.count; k += 3) if (p.getY(k) < .004) found.push(new T.Vector3().fromBufferAttribute(p, k).applyMatrix4(part.matrix))
@@ -598,7 +604,7 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     }
     // Water lying against the low side.
     const pool = ground.puddle(wide * 1.1, long * .42, 230 + i, .5)
-    pool.position.set((r() - .5) * .2, .003, long * .46)
+    pool.position.set((r() - .5) * .2, -.0065, long * .46) // The sheet starts 4 mm above its origin.
     slab.add(pool)
     // The block stands on the lumps that broke out from under it, wedged below its raised edge.
     if (block) for (let c = 0; c < 4; c++) {
