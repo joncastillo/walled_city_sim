@@ -8,7 +8,7 @@ import { figure } from '.'
 import { handsOf, rod } from './seated'
 import { inHand, newHold, placeHand, sip as drink, wristAct, type Wrist } from './hands'
 import type { Side } from '../people/skeleton'
-import { holdOf, palmOf, palmRound } from '../people/pose'
+import { palmRound } from '../people/pose'
 import { rod as bar } from '../people/hand'
 import { HAND_SHAPES, alive, change, idle, mixShapes, opened, pinch, pinched, type HandShape } from './fingers'
 import { steel, wood, steam } from './things'
@@ -16,6 +16,7 @@ import type { Clip } from '../people/clip'
 import type { Clothes, PersonName } from '../people'
 import tableA from './table-a-motion.json'
 import tableB from './table-b-motion.json'
+import { cookBowl } from './cook-bowl'
 import stove from './stove-motion.json'
 import fold from './fold-motion.json'
 import { drinking, mug } from '../people/mug'
@@ -292,7 +293,8 @@ const still = new T.Quaternion()
 
 function cook(who: PersonName, clothes: Clothes) {
   const person = living(who, clothes, stove as Clip), { g, self, motion, run } = person
-  const handle = rod(.008, wood), scoop = new T.Mesh(new T.SphereGeometry(.032, 10, 6, 0, Math.PI * 2, Math.PI / 2), steel)
+  const radius = .0095
+  const handle = rod(radius, wood), scoop = new T.Mesh(new T.SphereGeometry(.032, 10, 6, 0, Math.PI * 2, Math.PI / 2), steel)
   // What is frying, pushed round the pan by the ladle.
   const greens = new T.MeshStandardMaterial({ color: '#6f8a34', roughness: .7 }), meat = new T.MeshStandardMaterial({ color: '#a4542c', roughness: .6 })
   const food = Array.from({ length: 22 }, (_, i) => {
@@ -301,15 +303,9 @@ function cook(who: PersonName, clothes: Clothes) {
     return bit
   })
   // The greens start in a bowl at the front corner of the range and end up there again, cooked.
-  const enamel = new T.MeshStandardMaterial({ color: '#dfe4e0', roughness: .3, side: T.DoubleSide })
-  const bowl = new T.Group()
-  const side = new T.Mesh(new T.CylinderGeometry(.068, .04, .05, 18, 1, true), enamel)
-  side.position.y = .025
-  const base = new T.Mesh(new T.CircleGeometry(.04, 18).rotateX(-Math.PI / 2), enamel)
-  base.position.y = .003
-  bowl.add(side, base)
   // A narrow stand beside the range for it.
   const corner = new T.Vector3(.34, .885, .34), inBowl = new T.Vector3()
+  const { bowl, move } = cookBowl(g, self, corner)
   const beat = (name: string) => stove.beats.find(b => b.name === name)!
   const when = (name: string) => beat(name).start + beat(name).travel
   const scoopTime = beat('serve').hold / 3
@@ -370,7 +366,6 @@ function cook(who: PersonName, clothes: Clothes) {
       if (now.beat === 'serve' && held > 0) {
         // Scoop from the pan, carry it across and turn it into the bowl, three times.
         const u = (held / scoopTime) % 1, w = ease((u - .15) / .35) * (1 - ease((u - .75) / .25)) * work
-        left.y -= .006 * Math.sin(Math.PI * ease((u - .5) / .4))
         right.lerp(q.set(-.16, 1.25 - .02 * ease((u - .55) / .15), -.25), w)
       }
     })
@@ -384,12 +379,9 @@ function cook(who: PersonName, clothes: Clothes) {
       self.bones.torso.rotateX(-.04 * Math.cos(held * 3.4) * work + .06 * toss(beat, held, now.hold))
       self.bones.head.rotateY(-.08 * Math.sin(held * 3.4) * work)
     }
-    const carried = clock >= when('pick') && clock < when('put') || clock >= when('lift') && clock < when('down')
-    if (carried) self.bones.handL.rotation.set(0, 1.3, 0)
     breathe(person, time, dt, beat)
     const earlier = stove.beats[(now.index + stove.beats.length - 1) % stove.beats.length].name
-    const free = change(freeFingers(earlier, time), freeFingers(beat, time), ease(now.t / now.travel))
-    self.shape('L', free)
+    let free = change(freeFingers(earlier, time), freeFingers(beat, time), ease(now.t / now.travel))
     g.updateMatrixWorld(true)
     // While stirring and thinking it over, the free hand holds the wok by its handle.
     const holds = (name: string) => name === 'stir' || name === 'think' || name === 'bend'
@@ -411,16 +403,19 @@ function cook(who: PersonName, clothes: Clothes) {
       bones.handL.quaternion.slerp(still, 1 - steady)
       g.updateMatrixWorld(true)
       // The wooden handle runs through the grip; the fingers stand open coming to it and then close round it.
-      if (!onWok) {
+      let grasp = onWok
+      if (!grasp) {
         const here = self.grip('L', way, tip)
         const along = way.clone().normalize().multiplyScalar(.07)
         const from = bones.handL.worldToLocal(here.clone().sub(along)), to = bones.handL.worldToLocal(here.clone().add(along))
-        const found = self.wrap('L', bar(from, to, .016), { most: 'wrapThin' })
-        if (steady > .99) onWok = found
-        self.shape('L', change(change(free, opened(found), Math.min(1, steady * 1.5)), found, ease((steady - .65) / .35)))
-      } else self.shape('L', change(change(free, opened(onWok), Math.min(1, steady * 1.5)), onWok, ease((steady - .65) / .35)))
-      g.updateMatrixWorld(true)
+        grasp = self.wrap('L', bar(from, to, .016), { most: 'wrapThin' })
+        if (steady > .99) onWok = grasp
+      }
+      const approach = change(free, opened(grasp), Math.min(1, steady * 1.5))
+      free = change(approach, grasp, ease((steady - .65) / .35))
     }
+    self.shape('L', free)
+    move(beat, earlier, now.t, now.travel, now.hold, free)
     // The ladle points down into the pan, and tips up to the lips to taste. The handle runs across the palm,
     // thumb up it, and the wrist is turned from where the ladle is to point, so it never snaps over.
     const up = tasting(beat, now.t, now.travel)
@@ -435,14 +430,14 @@ function cook(who: PersonName, clothes: Clothes) {
     scoopAt(at, tip)
     // Into model space, which faces the other way from the group.
     grip.at.set(-at.x, at.y, -at.z)
-    thumb.set(at.x - tip.x, at.y - tip.y, tip.z - at.z).normalize()
+    thumb.set(tip.x - at.x, at.y - tip.y, tip.z - at.z).normalize()
     grip.fingers.set(-.75, -.1, -.65)
     grip.fingers.addScaledVector(thumb, -grip.fingers.dot(thumb)).normalize()
     grip.palm.copy(palmRound('R', grip.fingers, thumb))
     // Raised to the lips the wrist stays as the arm carries it, the handle still through the fist.
     placeHand(self, 'R', grip, 1 - ease(up * 1.6), .5)
     g.updateMatrixWorld(true)
-    inHand(self, g, 'R', at)
+    inHand(self, g, 'R', at, .004)
     scoopAt(at, tip)
     handle.between(end.subVectors(at, tip).setLength(.06).add(at), tip)
     scoop.position.copy(tip)
@@ -450,19 +445,12 @@ function cook(who: PersonName, clothes: Clothes) {
     inPalm(end, lay).sub(inPalm(at, laid)).normalize()
     if (!fist || lay.dot(wasLaid) < .9995) {
       wasLaid.copy(lay)
-      const grip = holdOf('R')
-      fist = self.wrap('R', bar(grip.clone().addScaledVector(lay, .06), grip.clone().addScaledVector(lay, -.08), .0085))
+      const shaft = bar(laid.clone().addScaledVector(lay, .06), laid.clone().addScaledVector(lay, -.08), radius)
+      // Start with the little fingers curling first. Keep them closed even past the end of the shaft.
+      fist = self.wrap('R', shaft, { from: 'rest', free: 'wrapThin', gap: .0004 })
     }
     self.shape('R', fist)
     if (beat === 'stir') turned += dt * 1.3
-    if (carried) {
-      // Sitting on the palm, its foot just clear of the skin.
-      inHand(self, g, 'L', bowl.position, .0, .006)
-      bowl.position.y += .012
-    } else bowl.position.copy(corner)
-    // Tipped towards the pan to empty it.
-    bowl.rotation.z = beat === 'tip' ? 1.25 * ease((now.t - now.travel) / .5) * ease((now.travel + now.hold - now.t) / .3) : 0
-    bowl.updateMatrix()
     // Steam once the greens are in, thickest as they are turned.
     vapour.rise(time, pan, clock > when('tip') + 1 && clock < when('down') ? beat === 'stir' ? 1 : .7 : .3)
     food.forEach((bit, i) => {
