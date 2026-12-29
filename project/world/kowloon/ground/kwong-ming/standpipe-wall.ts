@@ -12,6 +12,7 @@ import { coatHanger } from '../../../../components/household/coat-hanger'
 import { wirePanel } from '../../../../components/props/wire-panel'
 import { rubble } from '../../../../components/props/worn-stone'
 import { grimeMap, type Pits } from './standpipe-grime'
+import { standpipeBottle } from './standpipe-bottle'
 import { crumbs } from './standpipe-crumbs'
 import { boardDepth, paintedBoard } from '../../../../components/signs/painted-board'
 import { wellColumns } from '../../../../components/signs/well-notice'
@@ -94,11 +95,16 @@ export function standpipeWall(g: T.Group) {
   g.add(across)
   from(start, 'lane-standpipe-wall')
 
-  // The boards: the furnishing company's sign, a second half behind the pipes and the weathered notice under both.
-  // They stand towards the corner, clear of the hose fall as seen from the lane.
+  // The boards: the furnishing company's sign, a narrow board beside the pipes and the weathered notice under both.
+  // Keep both upper boards between the mesh hooks, away from the pipe elbows.
+  // Their offsets are inferred. The narrow board ends just above the bottle.
   const back = face - .004 - boardDepth / 2
-  for (const [name, x, y, id] of [['wo-hing', -1.63, 2.39, 'lane-standpipe-sign'], ['side', -1.34, 2.2, 'lane-standpipe-side-sign'],
-    ['notice', -1.63, 1.155, 'lane-standpipe-notice']] as const) tag(facing(paintedBoard(name), x, y, back), id)
+  const noticeTop = 1.755
+  for (const [name, x, y, id] of [
+    ['wo-hing', -1.702, 2.435, 'lane-standpipe-sign'],
+    ['side', -1.44, 2.45, 'lane-standpipe-side-sign'],
+    ['notice', -1.635, noticeTop - .6, 'lane-standpipe-notice'],
+  ] as const) tag(facing(paintedBoard(name), x, y, back), id)
 
   // Study-14 cuts off the opening column towards the mouth. Keep its inferred position
   // on the same brush scale as the rest, just in front of the grime at x = right - .0008.
@@ -127,15 +133,12 @@ export function standpipeWall(g: T.Group) {
   start = g.children.length
   facing(wirePanel(.56, .88, { bend: .045 }), -1.62, 1.58, .818)
   facing(wirePanel(.24, .55, { pitch: .045, upright: .045 }), -1.265, .295, .842)
-  for (const [x, y] of [[-1.36, 2.01], [-1.88, 2.01]]) {
-    wire(g, [[x, y - .012, .808], [x + .006, y + .012, .808], [x - .004, y + .034, .84], [x, y + .04, face - .002]], .0022, '#57504a')
-    rod(g, [x, y + .04, face - .02], [x, y + .04, face], .004, aged('#5c4a3a'), 8)
-    for (let i = 0; i < 3; i++) {
-      const twist = new T.Mesh(new T.TorusGeometry(.009 + i * .002, .0016, 5, 12), aged('#6a645a'))
-      twist.position.set(x + (i - 1) * .006, y - .004 * i, .808)
-      twist.rotation.set(i * .5, i * .8, 0)
-      g.add(twist)
-    }
+  // Fold the wire under the top crossbar. The bent corner stands farther out.
+  for (const [x, z] of [[-1.349, .8186], [-1.887, .7725]]) {
+    wire(g, [
+      [x, 2.05, .867], [x, 2.05, z + .016], [x, 2.035, z + .009],
+      [x, 2.02, z + .0085], [x, 2.0125, z], [x, 2.02, z - .0085], [x, 2.036, z - .009],
+    ], .0022, aged('#675043'))
   }
   // A short chain at the outer corner.
   for (let i = 0; i < 6; i++) {
@@ -147,11 +150,10 @@ export function standpipeWall(g: T.Group) {
   from(start, 'lane-standpipe-mesh')
 
   // A white plastic bottle pushed in behind the mesh.
-  const bottle = new T.Mesh(new T.LatheGeometry([[0, 0], [.036, .004], [.042, .02], [.042, .13], [.03, .16], [.013, .172], [.013, .19], [0, .192]]
-    .map(([x, y]) => new T.Vector2(x, y)), 20), new T.MeshStandardMaterial({ color: '#cfccbe', roughness: .35 }))
-  bottle.scale.z = .27
-  bottle.rotation.z = -.2
-  bottle.position.set(-1.45, 1.76, .8375)
+  const bottle = standpipeBottle()
+  bottle.rotation.z = -.11
+  // The low edge of the 31 mm heel is just clear of the notice.
+  bottle.position.set(-1.496, noticeTop + .031 * Math.sin(.11) + .0006, .8465)
   g.add(tag(bottle, 'lane-standpipe-bottle'))
 
   start = g.children.length
