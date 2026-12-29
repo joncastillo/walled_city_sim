@@ -1,4 +1,4 @@
-import { T, box, rod, plaster, tube, place, random, canvasMap, light, glow, wire, type Shop } from './kit'
+import { T, box, rod, plaster, place, random, canvasMap, light, glow, wire, type Shop } from './kit'
 import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../../engine/tag'
 import { cornerStock } from './redsign-shelves'
@@ -36,6 +36,36 @@ function lit(parts: T.Object3D[], strength: number) {
     if (!(o instanceof T.Mesh)) return
     o.material = Array.isArray(o.material) ? o.material.map(glowing) : glowing(o.material)
   })
+}
+
+// Inferred fitting behind the sloping lintel, forward of the snack rail.
+// The housing hangs from the soffit at 2.16 m. Work in lane metres.
+function storeTube(g: T.Group) {
+  const lamp = place(g, new T.Group(), 2.1, 1.95, -.23)
+  lamp.scale.x = 2
+  const enamel = plaster('#c7c6ae', 2882, .55)
+  const socket = plaster('#aca78f', 2883, .35)
+  const ferrule = new T.MeshStandardMaterial({ color: '#908e82', metalness: .45, roughness: .38 })
+  const map = canvasMap(32, 256, c => {
+    const fade = c.createLinearGradient(0, 0, 0, 256)
+    for (const [stop, tone] of [[0, '#66594b'], [.035, '#bdbdaf'], [.1, '#f5fff9'],
+      [.92, '#f5fff9'], [.98, '#c4c4b7'], [1, '#827264']] as const) fade.addColorStop(stop, tone)
+    c.fillStyle = fade
+    c.fillRect(0, 0, 32, 256)
+  })
+  const glass = new T.MeshStandardMaterial({
+    map, emissive: '#dcf6ee', emissiveMap: map, emissiveIntensity: 2.4, roughness: .24,
+  })
+  box(lamp, [0, .047, 0], [.644, .034, .068], enamel)
+  rod(lamp, [-.287, 0, 0], [.287, 0, 0], .016, glass, 20)
+  for (const side of [-1, 1]) {
+    const x = side * .31
+    rod(lamp, [side * .2874, 0, 0], [side * .299, 0, 0], .0166, ferrule, 20)
+    box(lamp, [x, .004, 0], [.021, .051, .043], socket)
+    rod(lamp, [x, .014, .022], [x, .014, .023], .003, ferrule)
+    box(lamp, [side * .219, .137, 0], [.018, .145, .027], enamel)
+  }
+  light(lamp, [0, -.12, 0], '#dcf6ee', 4.4, 5)
 }
 
 export function redSign(): Shop {
@@ -154,7 +184,7 @@ export function redSign(): Shop {
   sideRack(g)
   tag(place(g, colaChest(), 1.57, 0, -.095), 'lane-heung-chai-cola')
   box(g, [1.95, .006, .16], [1.1, .012, .34], '#1f4a78')
-  tube(g, 1.92, 2.08, -.3, 1.0, 4.4, '#dcf6ee')
+  storeTube(g)
   nextFront(g)
   // The study keeps one lamp, so the store's own tube light is carried on its surfaces.
   lit(g.children.slice(storeFrom), .08)
