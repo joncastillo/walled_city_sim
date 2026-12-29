@@ -21,10 +21,13 @@ function data(map: T.CanvasTexture) {
   return map
 }
 
+export type Opening = { left: number, right: number, low: number, high: number }
+
 /** The tiled wall, `wide` by `high` metres, its foot at y = 0 and its face at z = `face`. Tiles have fallen from
  *  the top edge, the upper corners and the foot, so the outline steps; each tile is bevelled and set a little
  *  differently, with grout between. `letter` paints over the tiles in canvas pixels. */
-export function tiledWall(wide: number, high: number, face: number, deep: number, seed: number, letter: (c: Ctx, W: number, H: number) => void) {
+export function tiledWall(wide: number, high: number, face: number, deep: number, seed: number,
+  letter: (c: Ctx, W: number, H: number) => void, opening?: Opening) {
   const W = Math.round(wide * PX), H = Math.round(high * PX), step = TILE * PX
   const cols = Math.ceil(wide / TILE), rows = Math.ceil(high / TILE)
   const r = random(seed)
@@ -68,6 +71,17 @@ export function tiledWall(wide: number, high: number, face: number, deep: number
       }
     }
     letter(c, W, H)
+    // Keep the shadow on the tile bed. A separate oversized plane shrinks the whole fitted front.
+    if (opening) {
+      const { left, right, low, high } = opening
+      c.save()
+      c.shadowColor = 'rgba(32,21,12,.72)'
+      c.shadowBlur = 14
+      c.shadowOffsetY = 9
+      c.fillStyle = '#473a29'
+      c.fillRect(W / 2 + left * PX - 12, H - high * PX - 17, (right - left) * PX + 24, (high - low) * PX + 38)
+      c.restore()
+    }
     // The lettering has flaked, and the grout shows through it again.
     for (let i = 0; i < 700; i++) { c.fillStyle = 'rgba(206,198,176,.75)'; c.fillRect(q() * W, q() * H * .2, 1 + q() * q() * 5, 1 + q() * 2) }
     c.strokeStyle = 'rgba(126,114,90,.45)'; c.lineWidth = 2
@@ -140,17 +154,42 @@ export function tiledWall(wide: number, high: number, face: number, deep: number
   ]
   for (let i = cols - 2; i >= 1; i--) {
     const x1 = Math.min(half - t, -half + (i + 1) * t), x0 = -half + i * t
-    if (x1 > x0) points.push([x1, top(i)], [x0, top(i)])
+    if (x1 <= x0) continue
+    const y = top(i)
+    points.push([x1, y])
+    // A fractured tile leaves an angled edge. Keep the intact courses level.
+    if (opening && x1 - x0 > .03 && y < high && y > high - t) {
+      points.push([x1 - .012, y - r() * .009], [x0 + .016, y + r() * .013], [x0 + .006, y - .004])
+    }
+    points.push([x0, y])
   }
-  points.push([-half + t, high - t * 2], [-half + t * .4, high - t * 2], [-half + t * .4, high - t * 4], [-half, high - t * 4], [-half, t], [-half + t, t])
+  points.push([-half + t, high - t * 2], [-half + t * .4, high - t * 2], [-half + t * .4, high - t * 4], [-half, high - t * 4])
+  if (opening) {
+    // Chips along the damp bottom courses stop short of the paper.
+    points.push([-half, 3 * t], [-half + .009, 3 * t - .006], [-half + .004, 2 * t], [-half + .017, 1.4 * t])
+  }
+  points.push([-half, t], [-half + t, t])
   const shape = new T.Shape()
   points.forEach(([x, y], i) => i ? shape.lineTo(x, y) : shape.moveTo(x, y))
+  if (opening) {
+    const { left, right, low, high } = opening
+    const cut = new T.Path()
+    cut.moveTo(left, low)
+    cut.lineTo(left, high)
+    cut.lineTo(right, high)
+    cut.lineTo(right, low)
+    cut.closePath()
+    shape.holes.push(cut)
+  }
   const geometry = new T.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: false })
   geometry.translate(0, 0, face - deep)
   const at = geometry.attributes.position, uv = geometry.attributes.uv
   for (let i = 0; i < at.count; i++) {
     const inward = face - at.getZ(i)
-    uv.setXY(i, (at.getX(i) + inward + half) / wide, (at.getY(i) + inward) / high)
+    // Fold the texture inward at exposed edges so the damp foot cannot wrap onto the top.
+    const dx = opening && at.getX(i) > 0 ? -inward : inward
+    const dy = opening && at.getY(i) > high / 2 ? -inward : inward
+    uv.setXY(i, (at.getX(i) + dx + half) / wide, (at.getY(i) + dy) / high)
   }
   return new T.Mesh(geometry, new T.MeshStandardMaterial({ map: colour, bumpMap: relief, bumpScale: 2.5, roughnessMap: gloss, roughness: 1 }))
 }

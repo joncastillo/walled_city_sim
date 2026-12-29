@@ -96,7 +96,12 @@ const words = (c: CanvasRenderingContext2D, text: string, x: number, y: number, 
 
 
 function barredWindow(o: T.Group) {
-  named(fitted(o, 1.4, 2.2, .1, g => { barredFrontage(g, { compact: true }); shadeLift(g, .1) }), { door: 'lane-sign-neighbours-door' })
+  const front = fitted(o, 1.4, 2.2, .1, g => {
+    barredFrontage(g, { compact: true })
+    shadeLift(g, .1)
+  })
+  front.position.y += .001
+  named(front, { door: 'lane-sign-neighbours-door' })
 }
 
 function threshold(o: T.Group) {

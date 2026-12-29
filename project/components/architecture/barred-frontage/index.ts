@@ -5,6 +5,7 @@ import { wallShade } from '../opening-light'
 import { selfLight } from '../self-light'
 import { frontageDoor } from './door'
 import { paintedMember, pasted, tiledWall, type Sheet } from './finish'
+import { compactWindow, uprightCount } from './compact-window'
 import { officeView } from './room'
 
 // A tiled frontage with a wide barred window, its name painted over it, pasted notices below and a narrow
@@ -56,14 +57,16 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
     part.position.set(x, y, z)
     o.add(part)
   }
-  const flat = (color: string) => new T.MeshStandardMaterial({ color, roughness: .7 })
   // The tile bed is thin: a placement fits the whole front into a shallow depth, and a thick slab would use it up.
+  const left = compact ? -.664 : -.98, right = compact ? .224 : .48
+  const low = compact ? 1.04 : .76, high = compact ? 1.66 : 1.74
+  const opening = compact ? { left, right, low, high } : undefined
+  const x = (left + right) / 2, w = right - left
   o.add(tiledWall(wide, 2.1, -.02, .012, seed, (c, W, H) => {
     c.fillStyle = '#3a241c'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold ' + H * .14 + 'px ' + han
     ;[...name].forEach((t, i) => c.fillText(t, W * (compact ? .2 + i * .3 : .3 + i * .24), H * (compact ? .11 : .075)))
-  }))
-  const left = compact ? -.69 : -.98, right = compact ? .24 : .48, low = compact ? 1.04 : .76, high = compact ? 1.66 : 1.74, x = (left + right) / 2, w = right - left
-  wallShade(o, w, high - low, { x, y: (low + high) / 2, z: -.0197, strength: .5 })
+  }, opening))
+  if (!compact) wallShade(o, w, high - low, { x, y: (low + high) / 2, z: -.0197, strength: .5 })
   // Old gloss paint on the ironwork, chipped to red lead and scale, rusting hardest at the welded foot.
   const coat = canvasMap(32, 512, c => {
     const q = random(seed + 41)
@@ -77,17 +80,6 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
     for (let i = 0; i < 500; i++) { c.fillStyle = i % 2 ? 'rgba(14,12,8,.4)' : 'rgba(216,212,192,.25)'; c.fillRect(q() * 32, q() * 512, 1.5, 1 + q() * 6) }
   })
   const bars = new T.MeshStandardMaterial({ map: coat, bumpMap: coat, bumpScale: 1.5, roughness: .62, metalness: .25 })
-  for (let at = left + .03; at < right; at += compact ? .058 : .066) { rod(o, [at, low, .03], [at + (r() - .5) * .006, high, .03], compact ? .0075 : .0105, '#8c7a66'); (o.children.at(-1) as T.Mesh).material = bars }
-  for (const y of compact ? [low + .01, high - .01] : [low + .01, low + .5, high - .01]) slab(x, y, .042, w, compact ? .02 : .028, .016, bars)
-  // Sill, head and posts meet: the posts are let a hair into both, so no two faces share a plane.
-  const sillTop = low - .0083, headFoot = high + .0033
-  for (const [i, at] of (compact ? [left, right] : [left, x, right]).entries()) member(at, (sillTop + headFoot) / 2, .025, .03, headFoot - sillTop, .08, '#8f806a', 50 + i, true)
-  // Both are bedded back to the tiles, and stop short of the door's jamb.
-  member(x, sillTop - .0225, .0256, w + .05, .045, .0888, '#aea48c', 54)
-  member(x, headFoot + .0225, .0256, w + .05, .045, .0888, '#b0a690', 55)
-  // A sliding timber sash stands just behind the ironwork, one half pushed over the other.
-  for (const y of [low + .022, high - .022]) member(x, y, -.004, w, .026, .014, '#4a3a28', 56)
-  for (const [at, z] of [[left + w * .36, -.001], [left + w * .41, -.008], [left + .014, -.004], [right - .014, -.004]]) member(at, (low + high) / 2, z, .022, high - low, .01, '#4a3a28', 57, true)
   // Years of kitchen smoke and dust on the panes, silted along the bottom and in the corners, with old wipe marks.
   const film = canvasMap(512, 256, c => {
     const q = random(seed + 45)
@@ -103,19 +95,43 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
     for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(80 + q() * 350, 120 + q() * 80, 26 + q() * 40, 3.4 + q(), 5 + q()); c.stroke() }
     for (let i = 0; i < 2200; i++) { c.fillStyle = 'rgba(30,24,14,' + q() * .6 + ')'; c.fillRect(q() * 512, q() * 256, 1.5, 1.5) }
   })
-  const pane = new T.Mesh(new T.PlaneGeometry(w, high - low), new T.MeshStandardMaterial({ map: film, transparent: true, depthWrite: false, roughness: .22 }))
-  pane.position.set(x, (low + high) / 2, -.0108); o.add(pane)
+  if (opening) {
+    compactWindow(o, opening, seed, bars, film)
+  } else {
+    for (let at = left + .03; at < right; at += .066) {
+      rod(o, [at, low, .03], [at + (r() - .5) * .006, high, .03], .0105, bars)
+    }
+    for (const y of [low + .01, low + .5, high - .01]) slab(x, y, .042, w, .028, .016, bars)
+    // Sill, head and posts meet: the posts are let a hair into both, so no two faces share a plane.
+    const sillTop = low - .0083, headFoot = high + .0033
+    for (const [i, at] of [left, x, right].entries()) {
+      member(at, (sillTop + headFoot) / 2, .025, .03, headFoot - sillTop, .08, '#8f806a', 50 + i, true)
+    }
+    // Both are bedded back to the tiles, and stop short of the door's jamb.
+    member(x, sillTop - .0225, .0256, w + .05, .045, .0888, '#aea48c', 54)
+    member(x, headFoot + .0225, .0256, w + .05, .045, .0888, '#b0a690', 55)
+    // A sliding timber sash stands just behind the ironwork, one half pushed over the other.
+    for (const y of [low + .022, high - .022]) member(x, y, -.004, w, .026, .014, '#4a3a28', 56)
+    for (const [at, z] of [[left + w * .36, -.001], [left + w * .41, -.008], [left + .014, -.004], [right - .014, -.004]]) {
+      member(at, (low + high) / 2, z, .022, high - low, .01, '#4a3a28', 57, true)
+    }
+    const glass = new T.MeshStandardMaterial({ map: film, transparent: true, depthWrite: false, roughness: .22 })
+    const pane = new T.Mesh(new T.PlaneGeometry(w, high - low), glass)
+    pane.position.set(x, (low + high) / 2, -.0108); o.add(pane)
+  }
   // Where a bar passes the sill its rust has washed over the lip and down the tiles.
   const runs = canvasMap(512, 128, c => {
     const q = random(seed + 43)
-    for (let at = .03; at < w; at += compact ? .058 : .066) {
+    const pitch = compact ? w / uprightCount : .066
+    for (let at = compact ? pitch / 2 : .03; at < w; at += pitch) {
       const px = at / w * 512, long = 20 + q() * q() * 108, f = c.createLinearGradient(0, 0, 0, long)
       f.addColorStop(0, 'rgba(112,56,22,' + (.45 + q() * .4) + ')'); f.addColorStop(1, 'rgba(112,56,22,0)')
       c.fillStyle = f; c.fillRect(px - 2 - q() * 3, 0, 3 + q() * 7, long)
     }
   })
   const stain = new T.MeshStandardMaterial({ map: runs, transparent: true, depthWrite: false, roughness: .85 })
-  for (const [y, z, h] of [[low - .03, .0705, .045], [low - .1, -.0193, .095]]) {
+  const lip = compact ? [low - .019, .0705, .036] : [low - .03, .0705, .045]
+  for (const [y, z, h] of [lip, [low - (compact ? .101 : .1), -.0193, .095]]) {
     const run = new T.Mesh(new T.PlaneGeometry(w, h), stain)
     run.position.set(x, y, z); o.add(run)
   }
@@ -143,14 +159,6 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
       c.fillStyle = '#322820'; c.font = 'bold ' + W * .3 + 'px ' + han
       ;[...'\u8857\u574a\u798f\u5229\u6703'].forEach((t, k) => c.fillText(t, W / 2 + (q() - .5), H * (.54 + k * .095)))
     }))
-    const rail = low + (high - low) * .51
-    rod(o, [left, rail + (high - low) * .01, .0482], [right, rail - (high - low) * .01, .0482], .011, '#8d8a80', 8); (o.children.at(-1) as T.Mesh).material = bars
-    // A weld bead where the rail is tacked to each upright.
-    const bead = new T.SphereGeometry(.0085, 8, 6)
-    for (let bx = left + .03; bx < right; bx += .058) {
-      const weld = new T.Mesh(bead, bars)
-      weld.position.set(bx, rail + (r() - .5) * .006, .039); weld.scale.set(1, .85 + r() * .4, .75); o.add(weld)
-    }
   }
   const first = o.children.length
   frontageDoor(o, { x: .77 + shift, text: door, seed: seed + 12, paint: compact ? '#8b9180' : '#96998a', iron: bars })
@@ -159,6 +167,6 @@ export function barredFrontage(o: T.Object3D, { name = '大人街', door = '街�
   if (compact) selfLight(o, .045)
   // The office behind the glass, added last so it keeps its own tube light.
   const room = officeView(w, high - low, seed + 1)
-  room.position.set(x, (low + high) / 2, -.014)
+  room.position.set(x, (low + high) / 2, compact ? -.033 : -.014)
   o.add(room)
 }
