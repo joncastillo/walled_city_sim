@@ -350,7 +350,8 @@ export async function start() {
   stepDone('street')
   await new Promise(resolve => setTimeout(resolve, 16))
   mark('scene')
-  const fixtureShadows = !!native && !mode && tier === 'high' && !mobile && query.get('fixtureShadows') !== 'off'
+  const fixtureShadows = !mode && tier === 'high' && !mobile && query.get('fixtureShadows') !== 'off'
+    ? native?.fixtureShadow : undefined
   const relight = mobile || !mode || mode === 'block'
     ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16, fixtureShadows) : null
   const cleanTextures = tier === 'low' && !native ? releaseBitmaps(scene, renderer) : null
