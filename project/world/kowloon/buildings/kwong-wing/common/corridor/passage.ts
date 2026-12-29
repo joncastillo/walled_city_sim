@@ -54,33 +54,11 @@ export function doorTrim(bay: number) {
   return g
 }
 
-// The risers pass in front of the overhead runs. Allow 22 mm between
-// the iron sleeve and the outermost horizontal supply.
-export const riserX = lot.west + .18
-
 export function corridorHardware() {
   const g = new T.Group()
-  g.name = 'Pipe couplings and shelf brackets'
+  g.name = 'Cable hangers and shelf brackets'
   const iron = aged('#474539'), wall = lot.west
-  for (const z of [-16.4, -13.1, -9.26]) {
-    const brass = aged('#826548')
-    for (const at of [.45, 1.84]) {
-      const mid = at + .032
-      rod(g, [riserX, at, z], [riserX, at + .064, z], .036, iron, 12)
-      for (const y of [at, at + .06]) rod(g, [riserX, y, z], [riserX, y + .004, z], .039, brass, 12)
-      rod(g, [wall, mid, z], [wall + .012, mid, z], .045, iron, 12)
-      rod(g, [wall + .012, mid, z], [riserX - .034, mid, z], .01, iron, 8)
-    }
-    rod(g, [riserX, 0, z], [riserX, .025, z], .054, iron, 12)
-    rod(g, [riserX, 2.49, z], [riserX, 2.52, z], .046, iron, 12)
-  }
   g.add(cableHangers(wall))
-  for (let z = lot.north + .6; z < lot.south - .5; z += 1.4) {
-    for (const [dx, y, radius] of [[.05, 2.42, .03], [.1, 2.34, .022]]) {
-      rod(g, [wall + dx, y, z - .011], [wall + dx, y, z + .011], radius + .004, iron, 10)
-      rod(g, [wall, y, z], [wall + dx - radius, y, z], .006, iron, 6)
-    }
-  }
   for (const z of [-11.47, -10.89]) {
     box(g, [wall + .105, .89, z], [.21, .02, .025], iron)
     rod(g, [wall, .73, z], [wall + .186, .88, z], .012, iron, 8)

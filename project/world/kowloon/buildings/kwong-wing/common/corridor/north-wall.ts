@@ -4,14 +4,7 @@ import { face, type Point } from '../../../../../../components/architecture/wall
 import { mortar } from '../../../../../../components/architecture/wall-decay/finishes'
 import { spall } from '../../../../../../components/architecture/wall-decay'
 import { floorY, lot, rearWall } from '../../plan'
-
-// Offset from the inside of the tapered rear wall, height, radius and finish.
-export const pipeRuns = [
-  [.05, 2.42, .03, '#6c6f68'],
-  [.1, 2.34, .022, '#7a5a46'],
-  [.04, 2.26, .014, '#2f2f2c'],
-  [.06, .2, .025, '#6c6f68'],
-] as const
+import { pipeRuns } from './supply-pipes'
 
 // Inferred mortar packed around the four pipe ends. Keep the bore clear
 // even where the pipe axis follows the slight skew of the back wall.
