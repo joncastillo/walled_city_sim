@@ -26,7 +26,7 @@ function picture(label, value) {
 // One accepted piece of work: the day, what it was, its words and its pictures.
 function workCard(item) {
   const card = make('article', 'rounded border border-line p-4')
-  const what = { token: count(item.tokens) + ' tokens, ' + item.model, photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? '' : ', faces may be used for the scene'),
+  const what = { token: count(item.tokens) + ' AI tokens, ' + item.model, photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? '' : ', faces may be used for the scene'),
     note: 'Report on ' + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
   card.append(make('h3', 'text-amber', item.at.slice(0, 10) + ' - ' + what))
   if (item.text) card.append(make('p', 'whitespace-pre-wrap break-words', item.text))
@@ -66,7 +66,7 @@ export async function openPerson(name) {
     const data = await call('people/' + encodeURIComponent(name))
     const all = data.totals.find(item => item.period === 'all') || { tokens: 0, cents: 0 }
     who.replaceChildren(profilePortrait(data), data.shown || data.name, art(emblem(readLook(data.look).emblem, 28)), ...badges(all.tokens, all.cents))
-    if (data.models.length) row(models, ['Model', 'Tokens', 'Tasks'], 'th')
+    if (data.models.length) row(models, ['Model', 'AI tokens', 'Tasks'], 'th')
     for (const item of data.models) row(models, [item.model, count(item.tokens), count(item.tasks)])
     work.replaceChildren(...(data.work.length ? data.work.map(workCard) : [make('p', 'mt-0', 'Nothing accepted yet.')]))
   } catch (error) { work.replaceChildren(make('p', 'mt-0', error.message)) }

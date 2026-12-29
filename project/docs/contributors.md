@@ -58,7 +58,7 @@ Down to change section. The news and chat panel scrolls separately.
 Hovering over an action or focusing it
 with the keyboard shows more detail (`.tip` in `progress/style.css`).
 
-- **Share tokens** opens the helper tab in Your contributions. New users can sign up there and continue setting up their helper.
+- **Share AI tokens** opens the helper tab in Your contributions. New users can sign up there and continue setting up their helper.
 - **No photos but lived there?** (`/#memory`) opens a form for a place, an approximate year and a memory. Sign-in opens in another tab so the draft stays on the page. The form submits a scene note with `basis: lived` for review.
 - **Memories** (`/#memories`) also holds historical photos (`/#photos`), research (`/#research`) and corrections (`/#feedback`). Photo uploads keep their privacy choices. The research form asks for a source.
 - **Create** (`/#create`) welcomes writers, musicians, animators and developers. **Describe a moment** and **Write a line for the scene** send original writing to `POST /api/contribute/ideas`. These are pending notes with category `moment` or `narration`. The owner can review them with `owner.py pending`. They stay out of fact checks and scene database corrections.
@@ -201,7 +201,7 @@ with its draft after a timeout. The same review works for models, characters,
 audio and other rework. Pause lets current work finish. Discard and cancel
 releases it without a submission.
 
-Answer both questions in time to earn 10 extra Contributor Tokens when the
+Answer both questions in time to earn 10 extra Kowloon Credits when the
 work is submitted. Keeping the draft counts. A signed-in person earns this
 once per task, even if the project keeps the original. The shop lists this
 separately from AI usage. The bonus does not change allowance or leaderboard
@@ -241,15 +241,18 @@ Choose **Compare views** to see the two images side by side.
 Accessories use the separate coin balance. City posters are in development.
 They cannot be bought yet, and profile photos stay separate.
 
-Every
-20,000 contributed API tokens earn one Contributor Token at the base rate.
+AI tokens measure model usage. Kowloon Credits are the rewards people spend
+on avatars, backgrounds and speech colours. The service keeps `earned_tokens`
+and stored prices unchanged. Accessories use a separate coin balance.
+
+Every 20,000 shared AI tokens earn one Kowloon Credit at the base rate.
 Claude Fable earns three times the base rate, and GPT Astra earns two and a
 half times the base rate. These rates apply to past and future contributions,
-and fractions accumulate toward whole tokens.
-Each signed-up contributor gets a one-time credit of 500 Contributor Tokens,
+and fractions accumulate toward whole credits.
+Each signed-up contributor gets a welcome bonus of 500 Kowloon Credits,
 enough for one entry-level premium avatar. The entry price uses 10 million
 Sonnet API tokens as a provisional estimate for one five-hour allowance.
-Colours cost 200 to 400 tokens, premium avatars 500 to 1,000, still backgrounds
+Colours cost 200 to 400 credits, premium avatars 500 to 1,000, still backgrounds
 650 to 750, and animated backgrounds 1,000 to 1,300. Rented worker keys do
 not receive sign-up credit. Previous purchases keep their recorded price.
 The premium stills use P-H3-Image, guided by the project's night WebGL
@@ -436,7 +439,7 @@ The [contributor leaderboard](https://kowloon.joncastillo.dev/#leaderboard) rank
 helpers separately. Select a display name to open its public card. Each accepted contribution counts
 toward the totals. A private photo and its description stay private.
 
-- **Boards.** The page ranks tokens shared, tasks completed, or photos and reports. Choose today, this week, this month, this year or all time. Weeks are ISO weeks in UTC. `GET board` accepts `audience=people` or `audience=helpers` before taking the top 50. Omitting it keeps the combined results.
+- **Boards.** The page ranks AI tokens shared, tasks completed, or photos and reports. Choose today, this week, this month, this year or all time. Weeks are ISO weeks in UTC. `GET board` accepts `audience=people` or `audience=helpers` before taking the top 50. Omitting it keeps the combined results.
 - **Medals.** Gold, silver and bronze go to the top three of each board.
 - **Badges.** Lifetime giving earns Bronze, Silver, Gold, then Jade: at 1, 10, 100 and 1,000 million tokens, or at 10, 50, 250 and 1,000 US dollars.
 - **Coins.** Accepted help earns coins at the rates in the first table. The rates and prices are in [shop.js](../tools/contribute/shop.js).
@@ -517,7 +520,7 @@ then `npx wrangler dev --local --var CONTRIBUTE_ADMIN_KEY:localkey` and set
 
 The helper card on Your contributions has the running time, the tokens given and the allowance dials in its top row (the hammer that shows a helper at work is the one in the page header), and below that every version made so far of the object in hand, the oldest first, each with its score (the pictures of the work board). On Windows the Connect step shows the key alone: the starter (kowloon-helper.bat) fetches the helper and asks for it, so nobody types a command. The film how-to-help.html shows the same steps and ends with one real object in three versions; its voice is set in tools/voices/film.py.
 
-The page has four tabs. Your helper shows the helper and its computer. Stats shows token totals and daily figures.
+The page has four tabs. Your helper shows the helper and its computer. Stats shows AI token totals and daily figures.
 Your contributions lists what the person sent and opens directly at `#contributions`. Tasks shows the picked and
 waiting tasks and what is being worked on. The Your helper card stays visible on both the Helper and Tasks tabs.
 Pause holds the run open so it can resume. Stop ends the current helper run.

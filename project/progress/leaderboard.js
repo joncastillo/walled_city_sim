@@ -7,7 +7,7 @@ const groups = document.querySelectorAll('#leaderboard [data-audience]')
 const metric = $('leader-by'), period = $('leader-period'), rows = $('leader-rows')
 const status = $('leader-status'), retry = $('leader-retry'), more = $('leader-more')
 const measures = {
-  tokens: { value: row => row.tokens, unit: 'token' },
+  tokens: { value: row => row.tokens, unit: 'AI token' },
   tasks: { value: row => row.tasks, unit: 'task' },
   help: { value: row => row.photos + row.notes, unit: 'photo or report', plural: 'photos and reports' },
 }

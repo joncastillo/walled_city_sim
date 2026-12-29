@@ -13,7 +13,7 @@ const ART = '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">' +
   '<g class="cut" stroke="#ff6b5e" stroke-width="2.2" stroke-linecap="round"><path d="M3 9l4-4a3 3 0 014 4l-1 1M9 13l-1 1a3 3 0 01-4-4M3 3l12 12"/></g></svg>'
 
 // The words for a helper stopped by its AI's usage limit.
-export const limitWords = limit => (limit.kind === 'week' ? 'Weekly limit reached' : 'Token limit reached') + '. Resets ' +
+export const limitWords = limit => (limit.kind === 'week' ? 'Weekly limit reached' : 'AI token limit reached') + '. Resets ' +
   new Date(limit.until).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
 export function usageTools(helper) {

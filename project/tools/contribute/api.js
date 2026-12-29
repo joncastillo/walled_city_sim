@@ -388,7 +388,7 @@ async function buyAvatar(env, who, now, name, item) {
     coalesce((select sum(price) from owned where contributor=? and ${AVATAR_OWNED}),0) / ${AVATAR_PRICE_UNIT}.0 >= ?
     on conflict(contributor,item) do nothing`).bind(who.id, name, item.price * AVATAR_PRICE_UNIT, now, who.id, who.id, welcomeTokens(who), who.id, item.price).run()
   const balance = await avatarPurse(env, who)
-  if (!done.meta.changes && !balance.owned.includes(name)) fail(402, 'Not enough Contributor Tokens yet')
+  if (!done.meta.changes && !balance.owned.includes(name)) fail(402, 'Not enough Kowloon Credits')
   return json(balance, 201)
 }
 

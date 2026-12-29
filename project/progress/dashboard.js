@@ -71,7 +71,7 @@ function helperSettings(helper) {
     models.append(wrap)
   }
   const limit = helper.weekly_cap ? 'tokens' : helper.weekly_usd ? 'usd' : 'none'
-  const limits = pills('Weekly limit', [['none', 'No limit'], ['tokens', 'Tokens'], ['usd', 'Equivalent US$']], limit, kind =>
+  const limits = pills('Weekly limit', [['none', 'No limit'], ['tokens', 'AI tokens'], ['usd', 'Equivalent US$']], limit, kind =>
     set({ weekly_cap: kind === 'tokens' ? helper.weekly_cap || 1000000 : 0, weekly_usd: kind === 'usd' ? helper.weekly_usd || 5 : 0 }))
   if (limit !== 'none') {
     const amount = Object.assign(make('input', 'min-h-9 w-32 rounded border border-line bg-ink px-2 text-sm'), { type: 'number', min: 1, value: limit === 'tokens' ? helper.weekly_cap : helper.weekly_usd, ariaLabel: limit === 'tokens' ? 'Tokens each week' : 'US dollars each week' })

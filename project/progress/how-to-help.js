@@ -40,7 +40,7 @@ function show(index) {
   for (const [id, part] of Object.entries(parts)) part.classList.toggle('on', id === scene.id)
   for (const moving of parts[scene.id].getAnimations({ subtree: true })) moving.currentTime = 0
   $('caption').textContent = scene.say
-  voice.src = '/help-film/' + scene.id + '.mp3?v=20261229'
+  voice.src = '/help-film/' + scene.id + '.mp3?v=' + (scene.id === 'bonus' ? '20261229b' : '20261229')
   play()
 }
 

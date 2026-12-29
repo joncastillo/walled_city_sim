@@ -92,7 +92,7 @@ function list(heading, lines, open, pageSize) {
 function showDay(panel, date, day, usage, enlarge) {
   const head = el('h2', 'mt-5 font-display text-2xl', title(date))
   const facts = [day.done.length + ' tasks and tries finished', day.commits.length + ' commits', day.renders + ' renders']
-  if (usage) facts.push(tokenCount(usage.tokens) + ' tokens', money(usage))
+  if (usage) facts.push(tokenCount(usage.tokens) + ' AI tokens', money(usage))
   panel.replaceChildren(head, el('p', 'text-sm text-muted', facts.filter(Boolean).join(' / ')))
   if (day.shots.length) {
     const grid = el('div', 'mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4')
