@@ -71,7 +71,9 @@ export const figures: Figure[] = [
   ['front-c7', road - .15, 'clerk', { top: '#9a9c9d', bottom: '#3d3d42' }, 'serve', { print: 'stripe' }],
   ['front-c8', east + .4, 'barber', { ...own, top: '#d8d6cf', bottom: grey, rolled: true }, 'stand'],
 
-  ['front-d2', shops + .6, 'patient', { top: '#d6b8b2', bottom: white }, 'stand', { skirt: '#d5dbe0', size: .84, bag: '#e2e0da' }],
+  // The stripes are visible in the reference notes. Their colour and spacing are inferred.
+  ['front-d2', shops + .6, 'patient', { top: '#d6b8b2', bottom: white }, 'stand',
+    { skirt: '#d5dbe0', size: .84, bag: '#e2e0da', bagStripe: '#a84a43' }],
   ['front-d3', shops + .15, 'patient', { top: '#d3d0c8', bottom: black }, 'walk', { print: 'floral' }],
   ['front-d4', shops - .12, 'porter', { ...own, top: '#c3ccd2', bottom: jeans, rolled: true }, 'walk-r'],
   ['front-d5', road + .2, 'elder', { top: '#b9b4a6', bottom: dark }, 'serve'],

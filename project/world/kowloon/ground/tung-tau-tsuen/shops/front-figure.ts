@@ -3,12 +3,13 @@ import { person, type Clothes, type PersonName } from '../../../../../components
 import { brightShirt, printed, shorts, skirt, type Print } from '../../../../../components/characters/people/street-clothes'
 import { accessorise, buildFor, idle, lookFor, weather } from '../../../../../components/characters/street-people'
 import { contactShadow } from '../../../../../components/vehicles/contact-shadow'
-import { carrierBag } from '../../../../../components/household/carrier-bag'
+import { holdOf } from '../../../../../components/characters/people/pose'
+import { handCarrier } from '../../../../../components/household/carrier-bag'
 
 // One person of the pavement life (front-life.ts): dressed, posed, stood on the paving and given what they carry.
 export type Pose = 'walk' | 'walk-r' | 'stand' | 'sit' | 'push' | 'serve'
 export type Figure = [id: string, yaw: number, who: PersonName, clothes: Clothes, pose: Pose, extra?: {
-  print?: Print, shorts?: boolean, skirt?: string, size?: number, girth?: number, bag?: string, bagSize?: number,
+  print?: Print, shorts?: boolean, skirt?: string, size?: number, girth?: number, bag?: string, bagSize?: number, bagStripe?: string,
   /** A sitter bent forward over their work, by this many radians. */
   lean?: number,
   /** What the left and right hand close on, in the figure's own frame: metres right, up and forward of the feet. */
@@ -82,10 +83,10 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
   }
   let carried: T.Object3D | undefined
   if (extra.bag) {
-    carried = carrierBag({ color: extra.bag, size: extra.bagSize ?? .82, seed: n + 3 })
+    carried = handCarrier(extra.bag, extra.bagSize ?? .82, n + 3, extra.bagStripe)
     bones.armR.rotation.set(-.04, 0, .13); bones.elbowR.rotation.x = .08
     body.close('R', .85)
-    carried.position.set(0, -.075, -.008)
+    carried.position.copy(holdOf('R'))
     bones.handR.add(carried)
   }
   stand(holder, id, yaw)
