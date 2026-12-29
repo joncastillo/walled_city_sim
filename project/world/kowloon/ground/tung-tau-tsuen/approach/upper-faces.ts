@@ -1,3 +1,4 @@
+import { westLaneCages } from './west-lane-cages'
 import { about, tag } from '../../../../../../engine/tag'
 import * as T from 'three'
 import { box, glow } from '../../../../../../engine/objects'
@@ -25,6 +26,8 @@ export const passageReach = half + 3.5
 export function upperFaces(g: T.Group, length: number, run: number, wall: T.Material, iron: T.Material) {
   const count = Math.ceil(length / 3.5)
   const width = length / count
+  // The rooms behind the passage wall stop 15 mm short of the junction.
+  if (run === 1) westLaneCages(g, -half - 1.83, -.015)
   const lit = glow('#7a9282', .61)
   for (const s of [-1, 1]) {
     const x = s * half
