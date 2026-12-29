@@ -296,7 +296,15 @@ export async function start() {
     : { draw: direct ?? ((world: T.Scene) => renderer.render(world, camera)),
         warm: (world: T.Scene, told?: (ready: number, of: number, what: string) => void, wanted?: (object: T.Object3D) => boolean) =>
           shadersReady(renderer, world, camera, null, told, wanted), target: null }
-  const draw = gpuLens?.draw ?? webglDraw
+  const renderScene = gpuLens?.draw ?? webglDraw
+  // The lens and the comparison renderer already read scene.userData.exposure.
+  // Direct WebGL and the phone curve need the same outdoor change on the renderer.
+  const useRendererExposure = played && !matchedDraw && (safe ? !query.has('bright') : !native && !cinematic)
+  const baseGain = activeRenderer.toneMappingExposure
+  const draw = useRendererExposure ? (world: T.Scene) => {
+    activeRenderer.toneMappingExposure = baseGain * (world.userData.outdoorExposure ?? 1)
+    renderScene(world)
+  } : renderScene
   // A computer on High or Mid skips what walls hide. ?occlusion=off draws everything in view, to compare.
   // So does a phone on lighter graphics: looking up the lane from the barber's, everything in that direction was
   // 7,182 meshes and 775 MB on the card, and an iPhone closed the page (docs/architecture.md).

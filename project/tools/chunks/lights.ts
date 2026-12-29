@@ -35,14 +35,4 @@ export function lightsOf(root: T.Object3D) {
   return { lamps, sun }
 }
 
-export function rainOf(root: T.Object3D) {
-  const rain: object[] = [], point = new T.Vector3()
-  root.traverse(node => {
-    const area = node.userData.chunkRain
-    if (!area) return
-    const at = (x: number, z: number) => node.localToWorld(point.set(x, 0, z)).toArray().map(round)
-    rain.push({ at: at(area.west, area.north), east: at(area.east, area.north), south: at(area.west, area.south),
-      height: area.height, count: area.count, sheltered: area.sheltered })
-  })
-  return rain
-}
+export { rainOf } from '../../engine/lighting/outdoor.ts'
