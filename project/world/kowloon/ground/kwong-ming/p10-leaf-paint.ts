@@ -49,6 +49,7 @@ export function p10LeafPaint(count: number, head: number) {
   return canvasMap(Math.floor(wide * count * sharp), Math.round(high * sharp), c => {
     c.scale(sharp, sharp)
     const r = random(317)
+    const rust = random(332)
     for (let i = 0; i < count; i++) {
       const x = i * wide, tone = 80 + Math.round((r() - .5) * 24)
       c.save()
@@ -79,6 +80,13 @@ export function p10LeafPaint(count: number, head: number) {
       c.save(); c.translate(x + .1 * wide, 0); c.scale(.8 * wide / headWide, head / headHigh)
       headPaint(c, r)
       c.restore()
+      // Water collects where the panel runs into the two pressed grooves.
+      for (const t of [.34, .66]) {
+        const px = x + t * wide, length = 26 + rust() ** 2 * 145
+        patch(c, rust, px, head + 4, 2 + rust() * 3, 3, 'rgba(74,41,24,.48)')
+        run(c, rust, px, head + 4, 3 + rust() * 4, length, '88,46,24', .42)
+        run(c, rust, px, head + 5, 1.5, length * .72, '143,74,32', .55)
+      }
       // Dust lies on each pressed ledge of the head and washes off it in dirty tails.
       for (let k = 1; k <= 5; k++) for (let n = 0; n < 5; n++) {
         const px = x + wide * (.16 + r() * .68), py = head * k / 5 - 5
