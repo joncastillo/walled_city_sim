@@ -93,3 +93,10 @@ The homepage links to GitHub release `unreal-preview`. Upload
 `Kowloon-Windows-x64.zip` and `Kowloon-Linux-x64.tar.gz` there as each package
 becomes available. Verify that a package fetches the public manifest before
 linking it from the homepage.
+
+To include the animated cast, export it from the local scene with
+`node tools/chunks/cast.mjs http://127.0.0.1:5173 .local/chunks/unreal-cast high --all`
+from `project/`. Run `unreal/Kowloon/Tools/import_cast.py` with the Unreal
+Python commandlet, then pass `--with-cast` to `build-loaders.mjs`. The
+packaged cast uses the recorded animation loops. The city still streams from
+the scene server.
