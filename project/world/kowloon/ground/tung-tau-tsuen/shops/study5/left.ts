@@ -8,14 +8,46 @@ import { panel, sash, type Finishes } from './kit'
 // Front face of bay 9's lower floors (frontage.ts).
 const low = .32
 
+// ll-red-frame: the red rail and slatted floor. The round cap, bearers and wall fixings are inferred.
+function redBalcony(o: T.Group, f: Finishes) {
+  const front = -.06, posts = [16.02, 16.51, 17], halfPost = .017
+  const foot = 7.62, cap = 8.3, capRadius = .02
+  const lower = 7.66, upper = 8.12, halfRail = .016
+  for (const x of posts) {
+    const top = cap - capRadius - .0005
+    box(o, [x, (foot + top) / 2, front], [2 * halfPost, top - foot, 2 * halfPost], f.red)
+  }
+  rod(o, [16, cap, front], [17.02, cap, front], capRadius, f.red, 12)
+
+  // Fit the rails between posts and the pickets between rails, leaving a fine joint at each weld.
+  for (let i = 1; i < posts.length; i++) {
+    const start = posts[i - 1] + halfPost, span = posts[i] - halfPost - start
+    for (const y of [lower, upper]) box(o, [start + span / 2, y, front], [span - .001, 2 * halfRail, .022], f.red)
+    for (let j = 1; j <= 4; j++) {
+      const x = start + span * j / 5
+      rod(o, [x, lower + halfRail + .0005, front], [x, upper - halfRail - .0005, front], .008, f.red, 8)
+    }
+  }
+
+  // The render and its rain streaks project 10 mm from the wall (study5-upper.ts).
+  const plate = low - .02, start = front + halfPost + .0005, end = plate - .0005
+  const deck = 7.655
+  for (const x of [posts[0], posts[2]]) {
+    box(o, [x, deck - .017, (start + end) / 2], [.03, .034, end - start], f.dark)
+    rod(o, [x, 8.24, start], [x, 8.24, end], .013, f.red, 8)
+    for (const y of [deck - .017, 8.24]) {
+      box(o, [x, y, plate + .004], [.058, .11, .008], f.dark)
+      for (const dy of [-.036, .036]) rod(o, [x, y + dy, plate - .007], [x, y + dy, end], .008, f.greyTin, 6)
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    const z = start + (i + .5) * (end - start) / 5
+    box(o, [16.51, deck + .0065, z], [1.01, .012, .054], f.dark)
+  }
+}
+
 export function leftEdge(o: T.Group, f: Finishes) {
-  // ll-red-frame: the red balcony rail and its posts, floor slats behind.
-  const rz = -.06
-  for (const x of [16.02, 16.51, 17.0]) box(o, [x, 7.98, rz], [.034, .68, .034], f.red)
-  for (const y of [7.66, 8.12, 8.3]) box(o, [16.51, y, rz - .024], [1.02, .032, .014], f.red)
-  for (let x = 16.12; x < 16.96; x += .11) rod(o, [x, 7.66, rz - .004], [x, 8.12, rz - .004], .008, f.red, 6)
-  for (const x of [16.02, 17.0]) for (const y of [7.66, 8.3]) rod(o, [x, y, rz], [x, y, low], .013, f.red, 6)
-  for (let z = .02; z < low - .03; z += .08) box(o, [16.51, 7.645, z], [1.0, .012, .045], f.dark)
+  redBalcony(o, f)
 
   // left-shop-windows: dark windows above the red boards, pale bars over them, on two storeys' lines.
   for (const [y0, y1] of [[5.12, 5.92], [6.18, 6.52]]) {
