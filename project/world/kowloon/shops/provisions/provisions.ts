@@ -188,10 +188,13 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
       // Plain candles sell well when the power fails.
       if(yaw>0 && seed===1 && row===3) {
         for(let i=0;i<9;i++) {
-          const tin=coilBox(i*2+(i>>2))
-          tin.position.set(-.13+(i%3)*.036,y+.02,.12+Math.floor(i/3)*.134)
-          tin.rotation.y=-Math.PI/2+.07*(rng()-.5)
-          g.add(tin)
+          // Set the left stack behind the coil stand. Keep the middle front flush against the loose pair.
+          const stack=Math.floor(i/3), depth=i%3
+          const pack=coilBox(i*2+(i>>2))
+          pack.position.set([-.078,-.133,-.121][stack]+depth*.04,y+.0205,.076+stack*.131)
+          const skew=.05*(rng()-.5)
+          pack.rotation.y=-Math.PI/2+(i===3 ? 0 : skew)
+          g.add(pack)
         }
         //<coil-boxes
         openedCoils(g,y+.0195)
