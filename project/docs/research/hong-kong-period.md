@@ -1,4 +1,4 @@
-# Hong Kong comparisons, 1985-1993
+# Hong Kong comparisons, 1987-1992
 
 These are dated examples from outside the Walled City. Use them for
 comparable architecture, objects and finishes. They do not prove the
@@ -16,7 +16,9 @@ by rwp-roger on Flickr, CC BY 2.0. Scene library asset
 - Lower left shows joints and metal grates along the kerb.
 - Do not copy road width, sign density or brand names into the lane.
 
-## Minden Avenue, Tsim Sha Tsui, 1993
+## Background only - Minden Avenue, Tsim Sha Tsui, 1993
+
+Outside the scoring window. Retain for context and earlier baselines only.
 
 [Photo and credit](https://commons.wikimedia.org/wiki/File:Hong_Kong,_Minden_Avenue,_Februar_1993_(2).jpg)
 by vluebben, CC BY-SA 3.0 DE. Scene library asset

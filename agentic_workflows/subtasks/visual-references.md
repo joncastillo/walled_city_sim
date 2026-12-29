@@ -11,7 +11,7 @@ separate from plausible details borrowed from elsewhere.
    cameras and the primary photo or physical reference. Identify one gap.
 2. Search the shared library, then public archives for the same kind of
    component in a similar use and condition. For this edition use Hong Kong
-   photos taken in 1985-1993. Verify the year, location, source and visible
+   photos taken in 1987-1992. Verify the year, location, source and visible
    feature. Label the photo as a comparison. Skip uncertain dates.
 3. If useful, make a generated guide from the fixed baseline view. Keep
    openings, silhouettes, joins, object count and camera fixed. Ask for

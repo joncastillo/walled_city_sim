@@ -3,6 +3,7 @@
 import json
 from decimal import Decimal
 
+FIRST_YEAR, LAST_YEAR = 1987, 1992
 SURFACES = {"materials", "wear", "color", "reflections"}
 ALLOWED = {"period": SURFACES | {"construction"}, "generated": SURFACES}
 MARKER = "\nVisual reference v1: "
@@ -21,7 +22,7 @@ def baseline(db, key):
     return None
 
 
-def reference(db, kind, raw, observed, used):
+def reference(db, kind, raw, observed, used, prior):
     from realism import grade
 
     ratings = raw[kind]
@@ -39,8 +40,15 @@ def reference(db, kind, raw, observed, used):
     if kind == "period":
         year = raw.get("year")
         source = raw.get("source")
-        if type(year) is not int or not 1985 <= year <= 1993 or not isinstance(source, str) or not source.strip():
-            raise ValueError("Supply a 1985-1993 photo year and source")
+        if type(year) is not int or not isinstance(source, str) or not source.strip():
+            raise ValueError("Supply a photo year and source")
+        if not prior:
+            if not FIRST_YEAR <= year <= LAST_YEAR:
+                raise ValueError("New period comparisons require a 1987-1992 photo")
+            for metadata, in db.execute("select metadata from library where asset=? and metadata is not null", (asset,)):
+                info = json.loads(metadata)
+                if isinstance(info, dict) and info.get("kind") == "period" and info.get("year") != year:
+                    raise ValueError("Year must match the library record")
         result.update(year=year, source=source)
     return result
 
@@ -86,7 +94,7 @@ def cutout_grade(db, cutout, value, cfg, detail):
     used = {cutout["hash"]}
     basis = {"rubric": sorted(observed)}
     for kind in sorted(kinds):
-        basis[kind] = reference(db, kind, raw, observed, used)
+        basis[kind] = reference(db, kind, raw, observed, used, prior)
     combined, basis["weights"] = blend(observed, raw.get("period", {}), raw.get("generated", {}))
     if prior and prior != basis:
         raise ValueError("Keep the references and criteria from the baseline")

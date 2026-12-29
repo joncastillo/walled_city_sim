@@ -112,6 +112,23 @@ class Realism(unittest.TestCase):
         self.assertEqual([r["score"] for r in run("report", "demo")["scores"]], [75, 75])
 
 
+    def test_prior_period_is_retained_only_for_existing_baselines(self):
+        from unittest.mock import patch
+
+        self.crop()
+        self.start()
+        render, task = self.submit_view("earlier")
+        observed = dict.fromkeys(task["quality_criteria"], 80)
+        data = dict(observed=observed, period_reference=self.asset("old"), year=1993,
+                    source="Minden Avenue", period={"construction": 60})
+        with self.assertRaisesRegex(ValueError, "1987-1992"):
+            run("score", self.key, json.dumps(data), render, "sign", lease=self.checker)
+        with patch("visual_reference.LAST_YEAR", 1993):
+            run("score", self.key, json.dumps(data), render, "sign", lease=self.checker)
+        render, task = self.submit_view("continuation")
+        self.assertEqual(task["visual_reference"]["period"]["year"], 1993)
+        run("score", self.key, json.dumps(data), render, "sign", lease=self.checker)
+
     def test_period_and_generated_references(self):
         self.crop()
         self.start()
@@ -119,7 +136,7 @@ class Realism(unittest.TestCase):
         observed = dict.fromkeys(task["quality_criteria"], 80)
         weighted = dict(observed=observed, period_reference=self.asset("street"), year=1991, source="Nathan Road",
                         period={"construction": 60, "wear": 60}, generated_reference=self.asset("guide"), generated={"wear": 20})
-        for change in (dict(year=1984), dict(year=1994), dict(period={"likeness": 88}), dict(source=""),
+        for change in (dict(year=1986), dict(year=1993), dict(period={"likeness": 88}), dict(source=""),
                        dict(period_reference=weighted["generated_reference"]), dict(generated={"construction": 90})):
             with self.assertRaises(ValueError):
                 run("score", self.key, json.dumps(weighted | change), render, "sign", lease=self.checker)
