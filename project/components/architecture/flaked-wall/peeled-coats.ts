@@ -32,8 +32,11 @@ export function peeledCoats(o: T.Object3D, { wide, tall, seed }: { wide: number,
     let level = losses.get(key)
     if (level === undefined) {
       const x = (i + .5) * size, y = (j + .5) * size
-      const damp = .09 * T.MathUtils.smoothstep(-y, .3, .72) + .1 * Math.exp(-(((x + .02) / .2) ** 2 + ((y - .17) / .15) ** 2))
-      const own = (hash(i, j, 3) - .5) * .045
+      // Seepage follows the pipe, widening towards the floor.
+      const foot = T.MathUtils.smoothstep(-y, .3, .72)
+      const track = (x - .2 + .035 * (noise(9, y * 9) - .5)) / (.052 + foot * .045)
+      const damp = .09 * foot + .115 * Math.exp(-track * track) * T.MathUtils.smoothstep(-y, -.23, .04)
+      const own = (hash(i, j, 3) - .5) * .022
       level = fbm(x * 5.5 + 9, y * 4) + own - damp > .4 ? 2 : fbm(x * 6.5 + 31, y * 5 + 7) + own * .7 - damp * .7 > .31 ? 1 : 0
       losses.set(key, level)
     }
@@ -143,7 +146,7 @@ export function peeledCoats(o: T.Object3D, { wide, tall, seed }: { wide: number,
         // Scraps of the next coat up that stayed stuck when the rest came away.
         if (own && level < 2) {
           // Blended over a narrow band, so a scrap's outline is not stepped by the pixels.
-          const left = (dy: number) => T.MathUtils.smoothstep(fbm(x * 70 + level * 9, (y + dy) * 60), .66, .69)
+          const left = (dy: number) => T.MathUtils.smoothstep(fbm(x * 34 + level * 9, (y + dy) * 22), .71, .75)
           const scrap = left(0)
           if (scrap && near(px, py, level, 1) > .8) {
             tone = tone.map((v, k) => T.MathUtils.lerp(v, tones[level + 1][k], scrap))

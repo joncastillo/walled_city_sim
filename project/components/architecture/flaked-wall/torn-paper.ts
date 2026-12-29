@@ -1,9 +1,10 @@
 import * as T from 'three'
+import { cockle } from '../../signs/pasted-paper'
 import { canvasMap } from '../../../materials/canvas-map'
 import { random } from '../../../../engine/objects'
 
 // Old bills pasted over one another on the wall and torn back. Every scrap is its own sheet with a ragged outline,
-// a pale fibrous edge and a thin shadow, laid over whatever is already there, so the layers have real depth.
+// a pale fibrous edge and a lifted lip, laid over whatever is already there, so the layers have real depth.
 // Positions are metres on a wall facing +z.
 
 // Twelve stocks, four to a row in one sheet of pictures: paper colour, ink. The last row is bare backing, what is
@@ -46,9 +47,9 @@ function printed(seed: number) {
       if (!bare) for (let col = 22; col < C - 20; col += 24) for (let row = i % 3 !== 1 ? 100 : 22; row < C - 24; row += 21) if (r() > .12) glyph(X + col, Y + row, 15)
       // Ink and paper rubbed away, and the fibres that show.
       c.globalAlpha = .45; c.fillStyle = paper
-      for (let k = 0; k < 500; k++) c.fillRect(X + r() * C, Y + r() * C, 1 + r() * r() * 14, 1 + r() * 3)
+      for (let k = 0; k < 240; k++) c.fillRect(X + r() * C, Y + r() * C, 1 + r() * r() * 14, 1 + r() * 3)
       c.globalAlpha = 1
-      for (let k = 0; k < 900; k++) { c.fillStyle = k % 3 ? 'rgba(40,28,14,.16)' : 'rgba(255,248,228,.18)'; c.fillRect(X + r() * C, Y + r() * C, 1 + r() * 2, k % 9 ? 1 : 6 * r()) }
+      for (let k = 0; k < 180; k++) { c.fillStyle = k % 3 ? 'rgba(40,28,14,.16)' : 'rgba(255,248,228,.18)'; c.fillRect(X + r() * C, Y + r() * C, 1 + r() * 2, k % 9 ? 1 : 6 * r()) }
       c.restore()
     })
   })
@@ -83,75 +84,71 @@ export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: nu
   }
   const paper = { p: [] as number[], uv: [] as number[], c: [] as number[], i: [] as number[] }
   const edge = { p: [] as number[], c: [] as number[], i: [] as number[] }
-  const shade = { p: [] as number[], c: [] as number[], i: [] as number[] }
-
-  // One scrap, w by h about (cx, cy), of one stock. 'curl' lifts a lower corner clear of the wall.
+  // Keep the cut sides of a bill. Tear across the grain from below, leaving a sloping
+  // tongue. Sample the print in sheet coordinates so the tear cuts through the type.
   const sheet = (cx: number, cy: number, w: number, h: number, stock: number, curl = 0) => {
-    // Small leftovers have mostly lost their face; a few still carry print.
-    if (Math.max(w, h) < .1 && (Math.floor(Math.abs(cx * 977 + cy * 613)) % 4)) stock = 8 + stock % 4
-    const N = Math.max(6, Math.ceil(w / .011)), M = Math.max(6, Math.ceil(h / .011)), deep = Math.min(w, h) * .11
-    const [bottom, top, left, right] = [ragged(r, deep), ragged(r, deep), ragged(r, deep), ragged(r, deep)]
-    const turn = (r() - .5) * .14, cos = Math.cos(turn), sin = Math.sin(turn), side = r() < .5 ? 0 : 1, dull = .72 + r() * .28
-    const u0 = (stock % 4 + .02 + r() * .2) / 4, v0 = 1 - (Math.floor(stock / 4) + .98 - r() * .2) / 3
-    const spot: number[][] = []
-    for (let k = 0; k <= M; k++) for (let n = 0; n <= N; n++) {
-      const u = n / N, v = k / M
-      const x = T.MathUtils.lerp(-w / 2 + left(v), w / 2 - right(v), u), y = T.MathUtils.lerp(-h / 2 + bottom(u), h / 2 - top(u), v)
-      const X = cx + x * cos - y * sin, Y = cy + x * sin + y * cos
-      const corner = Math.max(0, (side ? u : 1 - u) + (1 - v) - 1.25) / .75
-      // Paste holds unevenly, so the paper cockles a little.
-      const z = reach(X, Y, .012) + STEP + .00025 * (1 + Math.sin(X * 140 + Math.sin(Y * 90) * 2)) + corner * corner * curl
-      spot.push([X, Y + corner * corner * curl * .5, z, u, v])
-    }
-    for (const [X, Y, z] of spot) reach(X, Y, .006, z)
-    const base = paper.p.length / 3
-    for (const [X, Y, z, u, v] of spot) {
-      paper.p.push(X, Y, z)
-      paper.uv.push(u0 + u * Math.min(.2, w * .9), v0 + v * Math.min(.266, h * 1.2))
-      // Damp darkens the foot of the wall.
-      const tone = dull * (1 - .5 * T.MathUtils.smoothstep(-Y, .15, .65))
-      paper.c.push(tone, tone, tone * .96)
-    }
-    for (let k = 0; k < M; k++) for (let n = 0; n < N; n++) {
-      const a = base + k * (N + 1) + n, b = a + N + 1
-      paper.i.push(a, a + 1, b + 1, a, b + 1, b)
-    }
-    // Round the outline, anticlockwise: each boundary point and its neighbour inward.
-    const ring: [number, number][] = []
-    for (let n = 0; n < N; n++) ring.push([n, n + N + 1])
-    for (let k = 0; k < M; k++) ring.push([k * (N + 1) + N, k * (N + 1) + N - 1])
-    for (let n = N; n > 0; n--) ring.push([M * (N + 1) + n, (M - 1) * (N + 1) + n])
-    for (let k = M; k > 0; k--) ring.push([k * (N + 1), k * (N + 1) + 1])
-    const fibre = edge.p.length / 3, cast = shade.p.length / 3
-    ring.forEach(([out, inward]) => {
-      const [x, y, z] = spot[out], [ix, iy, iz] = spot[inward]
-      const t = Math.min(.7, (.0002 + r() * r() * .0034) / (Math.hypot(ix - x, iy - y) || 1)), tone = .8 + r() * .2
-      const dim = 1 - .5 * T.MathUtils.smoothstep(-y, .15, .65)
-      edge.p.push(x, y, z + .0002, T.MathUtils.lerp(x, ix, t), T.MathUtils.lerp(y, iy, t), T.MathUtils.lerp(z, iz, t) + .0002)
-      for (let k = 0; k < 2; k++) edge.c.push(.56 * tone * dim, .52 * tone * dim, .42 * tone * dim)
-      shade.p.push(x, y, z - .0004, x + .0008, y - .0016, z - .0005)
-      shade.c.push(0, 0, 0, .3, 0, 0, 0, 0)
-    })
-    for (let n = 0; n < ring.length; n++) {
-      const m = (n + 1) % ring.length
-      for (const [list, at] of [[edge.i, fibre], [shade.i, cast]] as const) {
-        const a = at + n * 2, b = at + m * 2
-        list.push(a, a + 1, b + 1, a, b + 1, b)
+    const N = Math.ceil(w / .004), M = Math.ceil(h / .007)
+    const bottom = ragged(r, Math.min(.004, h * .05)), top = ragged(r, Math.min(.0018, h * .025))
+    const turn = (r() - .5) * .11, cos = Math.cos(turn), sin = Math.sin(turn)
+    const side = r() < .5, dull = .78 + r() * .18, hinge = .18 + r() * .6
+    const u0 = (stock % 4 + .04) / 4, v0 = 1 - (Math.floor(stock / 4) + .04) / 3
+    const start = paper.p.length / 3, fibre = edge.p.length / 3
+    for (let n = 0; n <= N; n++) {
+      const u = n / N, x = (u - .5) * w
+      const loss = (side ? u : 1 - u) * (curl ? .42 : .13)
+      const low = -h / 2 + bottom(u) + loss * h, high = h / 2 - top(u)
+      const split = low + .0004 + r() ** 2 * .0028
+      const loose = T.MathUtils.smoothstep(u, hinge - .28, hinge + .28)
+      const lift = curl * (.1 + .9 * (side ? 1 - loose : loose))
+      // The fibre strip shares its inner edge with the print. Both follow the same bend.
+      for (let k = -1; k <= M; k++) {
+        const y = k < 0 ? low : T.MathUtils.lerp(split, high, k / M)
+        const X = cx + x * cos - y * sin, Y = cy + x * sin + y * cos
+        const bend = Math.max(0, 1 - (y - low) / Math.min(.034, high - low))
+        const ripple = .00025 * (1 + Math.sin(X * 140 + Math.sin(Y * 90) * 2))
+        const z = reach(X, Y, .012) + STEP + ripple + lift * bend ** 2
+        const tone = dull * (1 - .5 * T.MathUtils.smoothstep(-Y, .15, .65))
+        if (k <= 0) {
+          edge.p.push(X, Y, z)
+          const pulp = tone * (k < 0 ? .74 : .49)
+          edge.c.push(pulp, pulp * .92, pulp * .74)
+        }
+        if (k < 0) continue
+        paper.p.push(X, Y, z)
+        paper.uv.push(u0 + (x + w / 2) * .94, v0 - (h / 2 - y) * 1.25)
+        paper.c.push(tone, tone, tone * .96)
+      }
+      if (!n) continue
+      const e = fibre + 2 * n
+      edge.i.push(e - 2, e, e + 1, e - 2, e + 1, e - 1)
+      for (let k = 0; k < M; k++) {
+        const b = start + n * (M + 1) + k, a = b - M - 1
+        paper.i.push(a, b, b + 1, a, b + 1, a + 1)
       }
     }
+    // Record the sheet only after forming it, so it cannot push up its own neighbours.
+    for (const [points, first] of [[paper.p, start], [edge.p, fibre]] as const)
+      for (let i = first * 3; i < points.length; i += 3) reach(points[i], points[i + 1], .006, points[i + 2])
   }
 
-  // The older, bigger bills first, in loose rows as a bill poster works, then what is left of the newer ones.
-  for (let row = 0; row < 4; row++) for (let col = 0; col < 2; col++)
-    sheet(-.085 + col * .16 + (r() - .5) * .08, .31 - row * .19 + (r() - .5) * .07, .12 + r() * .11, .13 + r() * .11, [1, 6, 0, 4, 6, 1, 3, 4][row * 2 + col])
-  for (let i = 0; i < 13; i++) sheet(-.02 + (r() - .5) * .34, .03 + (r() - .5) * .66, .05 + r() * .11, .05 + r() * .12, (i * 3 + 1) % 8, i % 5 === 2 ? .012 : 0)
-  // Where bills were ripped hardest, a crowd of small leftovers from every layer.
-  for (let i = 0; i < 14; i++) {
-    const a = r() * 7, d = Math.sqrt(r())
-    sheet(Math.cos(a) * d * .13 - .005, .1 + Math.sin(a) * d * .15, .03 + r() * r() * .07, .028 + r() * r() * .08, [6, 6, 1, 4, 0, 2, 6, 7][i % 8], i % 11 === 3 ? .008 : 0)
-  }
-  // Stray ends clinging low and by the fittings.
-  for (let i = 0; i < 11; i++) sheet((r() - .5) * .42, -.38 - r() * .24, .025 + r() * .06, .02 + r() * .07, [6, 1, 0, 6, 4][i % 5])
+  // Broad remnants under the newer bills. Leave bare plaster between runs and
+  // keep the ends inside the pipe clips and below the vent sill.
+  sheet(-.135, .29, .21, .196, 1)
+  sheet(.047, .265, .19, .19, 6)
+  sheet(-.155, .064, .199, .185, 0)
+  sheet(.027, -.045, .216, .21, 4)
+  sheet(-.093, -.238, .19, .19, 7)
+  // Exposed paste, then strips of print with the bottom edge pulling away.
+  sheet(-.024, .145, .208, .157, 8)
+  sheet(-.035, .174, .192, .119, 2, .011)
+  sheet(-.11, .047, .171, .088, 11)
+  sheet(-.127, .067, .152, .072, 3, .007)
+  sheet(-.02, -.325, .159, .083, 9)
+  sheet(-.048, -.312, .133, .059, 1, .005)
+  // Short, water-darkened traces of backing below the last row.
+  sheet(.067, -.444, .124, .053, 10)
+  sheet(-.164, -.498, .064, .036, 9)
+  sheet(-.139, -.546, .034, .04, 10)
 
   const mesh = (data: { p: number[]; uv?: number[]; c: number[]; i: number[] }, size: number, material: T.Material) => {
     const g = new T.BufferGeometry()
@@ -164,15 +161,17 @@ export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: nu
     o.add(m)
     return m
   }
-  const map = printed(seed + 9)
-  mesh(paper, 3, new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .8, roughness: .9, vertexColors: true, side: T.DoubleSide }))
-  mesh(edge, 3, new T.MeshStandardMaterial({ roughness: 1, vertexColors: true, side: T.DoubleSide }))
-  mesh(shade, 4, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide })).raycast = () => {}
+  // The ink is flat. Only the wet paper wrinkles. Skip the lane's second coat of grit.
+  const finish = { vertexColors: true, side: T.DoubleSide, userData: { weathered: true } }
+  mesh(paper, 3, new T.MeshStandardMaterial({
+    ...finish, map: printed(seed + 9), bumpMap: cockle(192, seed), bumpScale: .32, roughness: .9,
+  }))
+  mesh(edge, 3, new T.MeshStandardMaterial({ ...finish, roughness: 1 }))
 
   // For what is pasted on top: the height of the layers under a w by h sheet at (x, y).
   const height = (x: number, y: number, w: number, h: number) => {
     let top = 0
-    for (let u = -.5; u <= .5; u += .125) for (let v = -.5; v <= .5; v += .125) top = Math.max(top, reach(x + u * w, y + v * h, .006))
+    for (let u = -.5; u <= .5; u += .0625) for (let v = -.5; v <= .5; v += .0625) top = Math.max(top, reach(x + u * w, y + v * h, .018))
     return top
   }
   // Whether any of these sheets lies within 6 mm or so of a point.
