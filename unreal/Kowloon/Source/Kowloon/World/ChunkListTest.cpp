@@ -55,4 +55,18 @@ bool FKowloonBoundaryTest::RunTest(const FString&)
 		Chunk.BlocksEntry(FVector(90, 0, 75), FVector(60, 0, 75), Capsule));
 	return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FKowloonSpotTest, "Kowloon.Streaming.DirectionalLamps",
+	EAutomationTestFlags::ClientContext | EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FKowloonSpotTest::RunTest(const FString&)
+{
+	const FString Json = TEXT(R"({"chunks":[{"id":"a","file":"a.glb","box":[[0,0,0],[1,1,1]],"triangles":2}],"lamps":[)")
+		+ FString(TEXT(R"({"at":[0,0,0],"color":[1,1,1],"strength":10,"reach":15,"fill":false,"toward":[0,0,1],"angle":0.5},)") )
+		+ FString(TEXT(R"({"at":[0,0,0],"color":[1,1,1],"strength":10,"reach":2,"fill":false}]})"));
+	FChunkList World;
+	if (!TestTrue(TEXT("Read both lights"), ReadChunkList(Json, World) && World.Lamps.Num() == 2)) return false;
+	TestEqual(TEXT("Aim follows the exported direction"), World.Lamps[0].Direction, FVector(0, 1, 0));
+	TestTrue(TEXT("Read the spotlight cone"), FMath::IsNearlyEqual(World.Lamps[0].ConeDegrees, 28.64789f));
+	TestEqual(TEXT("Point lamps keep the old behavior"), World.Lamps[1].ConeDegrees, 0.f);
+	return true;
+}
 #endif

@@ -9,16 +9,32 @@
 #include "Misc/Paths.h"
 #include "Misc/SecureHash.h"
 
-void FetchFile(const FString& Address, TFunction<void(bool bOk, const TArray<uint8>& Bytes)> Then, float TimeoutSeconds)
+void FetchFile(const FString& Address, TFunction<void(bool bOk, const TArray<uint8>& Bytes)> Then, float TimeoutSeconds,
+	TSharedPtr<FStartupDownload> Meter)
 {
 	const TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
 	Request->SetURL(Address);
 	Request->SetVerb(TEXT("GET"));
 	if (TimeoutSeconds > 0.f) Request->SetTimeout(TimeoutSeconds);
+	Request->SetDelegateThreadPolicy(EHttpRequestDelegateThreadPolicy::CompleteOnGameThread);
+	const int32 Track = Meter ? Meter->Begin() : INDEX_NONE;
+	if (Meter)
+	{
+		Request->OnRequestProgress64().BindLambda([Meter, Track](FHttpRequestPtr, uint64, uint64 Bytes)
+		{
+			Meter->Received(Track, Bytes);
+		});
+		Request->OnHeaderReceived().BindLambda([Meter, Track](FHttpRequestPtr, const FString& Name, const FString& Value)
+		{
+			if (Name.Equals(TEXT("Content-Length"), ESearchCase::IgnoreCase) && Value.IsNumeric())
+				Meter->Expect(Track, FMath::Max<int64>(0, FCString::Atoi64(*Value)));
+		});
+	}
 	Request->OnProcessRequestComplete().BindLambda(
-		[Then = MoveTemp(Then)](FHttpRequestPtr, FHttpResponsePtr Answer, bool bConnected)
+		[Then = MoveTemp(Then), Meter, Track](FHttpRequestPtr, FHttpResponsePtr Answer, bool bConnected)
 		{
 			const bool bOk = bConnected && Answer.IsValid() && Answer->GetResponseCode() == 200;
+			if (Meter) Meter->Finish(Track, bOk, bOk ? Answer->GetContent().Num() : 0);
 			static const TArray<uint8> Nothing;
 			Then(bOk, bOk ? Answer->GetContent() : Nothing);
 		});
@@ -40,25 +56,29 @@ namespace
 	}
 }
 
-void FetchAsset(const FString& Address, const FString& Revision, bool bImmutableAssetNames, TFunction<void(bool, const TArray<uint8>&)> Then)
+void FetchAsset(const FString& Address, const FString& Revision, bool bImmutableAssetNames, TFunction<void(bool, const TArray<uint8>&)> Then, TSharedPtr<FStartupDownload> Meter)
 {
 	const bool bReuseAcrossRevisions = bImmutableAssetNames && HasContentHash(Address);
 	// Older manifests and mutable names can only reuse files within one revision.
 	if (!bReuseAcrossRevisions && (Revision.Len() != 64 || !Algo::AllOf(Revision, [](TCHAR Ch) { return FChar::IsHexDigit(Ch); })))
 	{
-		return FetchFile(Address, MoveTemp(Then));
+		return FetchFile(Address, MoveTemp(Then), 0.f, Meter);
 	}
 	const FString Bucket = bReuseAcrossRevisions ? TEXT("content") : Revision;
 	const FString Path = FPaths::ProjectSavedDir() / TEXT("ChunkCache") / Bucket / FSHA1::HashBuffer(*Address, Address.Len() * sizeof(TCHAR)).ToString();
-	AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [Address, Path, Then = MoveTemp(Then)]() mutable
+	AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [Address, Path, Meter, Then = MoveTemp(Then)]() mutable
 	{
 		TArray<uint8> Bytes;
 		if (IFileManager::Get().FileExists(*Path) && FFileHelper::LoadFileToArray(Bytes, *Path) && !Bytes.IsEmpty())
 		{
-			AsyncTask(ENamedThreads::GameThread, [Bytes = MoveTemp(Bytes), Then = MoveTemp(Then)]() { Then(true, Bytes); });
+			AsyncTask(ENamedThreads::GameThread, [Bytes = MoveTemp(Bytes), Meter, Then = MoveTemp(Then)]()
+			{
+				if (Meter) Meter->CacheHit(Bytes.Num());
+				Then(true, Bytes);
+			});
 			return;
 		}
-		AsyncTask(ENamedThreads::GameThread, [Address, Path, Then = MoveTemp(Then)]() mutable
+		AsyncTask(ENamedThreads::GameThread, [Address, Path, Meter, Then = MoveTemp(Then)]() mutable
 		{
 			FetchFile(Address, [Path, Then = MoveTemp(Then)](bool bOk, const TArray<uint8>& Downloaded)
 			{
@@ -74,7 +94,7 @@ void FetchAsset(const FString& Address, const FString& Revision, bool bImmutable
 					});
 				}
 				Then(bOk, Downloaded);
-			});
+			}, 0.f, Meter);
 		});
 	});
 }

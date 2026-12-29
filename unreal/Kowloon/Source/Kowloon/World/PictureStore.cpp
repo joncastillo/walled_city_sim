@@ -106,7 +106,7 @@ void UPictureStore::Want(const FGlbPicture& From, bool bColour, bool bCutOut, TF
 				if (Self.IsValid()) Self->Arrived(Key, Sizes.Num() ? Texture(Sizes, bColour, Across, Down) : nullptr);
 			});
 		});
-	});
+	}, StartupDownload);
 }
 
 void UPictureStore::Arrived(const FString& Key, UTexture2D* Picture)

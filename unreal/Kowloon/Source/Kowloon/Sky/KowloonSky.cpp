@@ -5,6 +5,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/LineBatchComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Misc/CommandLine.h"
 #include "Components/SkyAtmosphereComponent.h"
@@ -40,7 +41,7 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 	StreetExposure = FStreetExposure();
 	if (!FParse::Value(FCommandLine::Get(), TEXT("Exposure="), BaseExposure))
 		StreetExposure.SetAreas(List.Rain);
-	OutdoorStops = StreetExposure.StopsAt(List.Start);
+	AlleyStops = -StreetExposure.StopsAt(List.Start) * AlleyExposureLift;
 	SetExposureOffset(0.f);
 	float Rain = FParse::Param(FCommandLine::Get(), TEXT("Rain")) ? .6f : 0.f;
 	FParse::Value(FCommandLine::Get(), TEXT("Rain="), Rain);
@@ -63,7 +64,14 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 	for (const FChunkLamp& From : List.Lamps)
 	{
 		if (From.bFill || From.Strength <= 0.f) continue;
-		UPointLightComponent* Lamp = NewObject<UPointLightComponent>(this);
+		USpotLightComponent* Beam = From.ConeDegrees > 0.f ? NewObject<USpotLightComponent>(this) : nullptr;
+		UPointLightComponent* Lamp = Beam ? Beam : NewObject<UPointLightComponent>(this);
+		if (Beam)
+		{
+			Beam->SetWorldRotation(From.Direction.Rotation());
+			Beam->SetOuterConeAngle(From.ConeDegrees);
+			Beam->SetInnerConeAngle(From.ConeDegrees * .65f);
+		}
 		Lamp->SetMobility(EComponentMobility::Movable);
 		Lamp->SetIntensityUnits(ELightUnits::Candelas);
 		Lamp->SetIntensity(From.Strength * (From.bRoom ? RoomGain : LampGain));
@@ -90,7 +98,7 @@ void AKowloonSky::SetExposureOffset(float Stops)
 {
 	ExposureOffset = FMath::Clamp(Stops, -2.f, 2.f);
 	Grade->Settings.bOverride_AutoExposureBias = true;
-	Grade->Settings.AutoExposureBias = BaseExposure + OutdoorStops + ExposureOffset;
+	Grade->Settings.AutoExposureBias = BaseExposure + AlleyStops + ExposureOffset;
 }
 
 void AKowloonSky::SetStreamingEdge(float Range)
@@ -168,10 +176,10 @@ void AKowloonSky::Tick(float Seconds)
 	// Follow the walker in third person, so turning the camera cannot change a room's light.
 	const APawn* Pawn = Player->GetPawn();
 	const FVector MeterPosition = Pawn && Pawn == Player->GetViewTarget() ? Pawn->GetActorLocation() : Eye;
-	const float Stops = StreetExposure.StopsAt(MeterPosition);
-	if (Stops != OutdoorStops)
+	const float Stops = -StreetExposure.StopsAt(MeterPosition) * AlleyExposureLift;
+	if (Stops != AlleyStops)
 	{
-		OutdoorStops = Stops;
+		AlleyStops = Stops;
 		SetExposureOffset(ExposureOffset);
 	}
 	if (RainDrops.IsEmpty()) return;

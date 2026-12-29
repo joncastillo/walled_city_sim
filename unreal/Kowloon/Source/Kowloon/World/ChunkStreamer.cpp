@@ -15,6 +15,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
+#include "PipelineStateCache.h"
+#include "ShaderCompiler.h"
 
 AChunkStreamer::AChunkStreamer()
 {
@@ -44,6 +46,8 @@ void AChunkStreamer::BeginPlay()
 	if (FParse::Param(FCommandLine::Get(), TEXT("Preload"))) StartWithin = LoadWithin;
 	Pictures = NewObject<UPictureStore>(this);
 	Pictures->Server = Server;
+	StartupDownload = MakeShared<FStartupDownload>();
+	Pictures->StartupDownload = StartupDownload;
 
 	const TWeakObjectPtr<AChunkStreamer> Self(this);
 	FetchFile(Server + TEXT("manifest.json"), [Self](bool bOk, const TArray<uint8>& Bytes)
@@ -75,7 +79,7 @@ void AChunkStreamer::BeginPlay()
 		Self->bListRead = true;
 		UE_LOG(LogKowloon, Log, TEXT("%d chunks and %d lamps listed by %s"), Self->Chunks.Chunks.Num(), Self->Chunks.Lamps.Num(), *Self->Server);
 		Self->OnListRead.Broadcast(Self->Chunks);
-	});
+	}, 0.f, StartupDownload);
 }
 
 FVector AChunkStreamer::Viewer() const
@@ -137,7 +141,36 @@ FText AChunkStreamer::StartupStatus() const
 {
 	if (!StartupError.IsEmpty()) return FText::FromString(StartupError);
 	if (!bListRead || StartupTotal == 0) return NSLOCTEXT("Kowloon", "ReadingMap", "Reading the map...");
-	return FText::Format(NSLOCTEXT("Kowloon", "BuildingStreets", "Preparing nearby streets ({0} / {1})"), StartupSettled, StartupTotal);
+	const auto Meter = StartupDownload->Summary();
+	const int32 Pipelines = PipelineStateCache::GetNumActivePipelinePrecompileTasks();
+	if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling())
+		return NSLOCTEXT("Kowloon", "CompilingShaders", "Compiling shaders");
+	if (Meter.Active) return NSLOCTEXT("Kowloon", "DownloadingStreets", "Downloading nearby geometry and textures");
+	if (Pipelines > 0) return NSLOCTEXT("Kowloon", "PreparingPipelines", "Preparing graphics pipelines on this GPU");
+	return NSLOCTEXT("Kowloon", "BuildingStreets", "Preparing geometry, collision and textures");
+}
+
+FText AChunkStreamer::StartupDetails() const
+{
+	if (!StartupDownload) return FText::GetEmpty();
+	const auto Meter = StartupDownload->Summary();
+	constexpr double MB = 1000000.0;
+	FString Line = FString::Printf(TEXT("%.1f MB received / %.1f MB requested so far"), Meter.Received / MB, Meter.Expected / MB);
+	if (Meter.Unknown) Line += FString::Printf(TEXT(" (%d sizes pending)"), Meter.Unknown);
+	Line += FString::Printf(TEXT("\n%.1f MB from disk cache | %d / %d nearby chunks settled"),
+		Meter.Cached / MB, StartupSettled, StartupTotal);
+	const int32 Pipelines = PipelineStateCache::GetNumActivePipelinePrecompileTasks();
+	if (Pipelines > 0) Line += FString::Printf(TEXT("\nPreparing GPU pipelines (%d active)"), Pipelines);
+	if (Meter.Failed) Line += FString::Printf(TEXT("\n%d downloads did not complete"), Meter.Failed);
+	return FText::FromString(Line);
+}
+
+TOptional<float> AChunkStreamer::StartupFraction() const
+{
+	if (!StartupDownload || !StartupError.IsEmpty()) return {};
+	const auto Meter = StartupDownload->Summary();
+	if (Meter.Unknown || !Meter.Expected) return {};
+	return FMath::Clamp(float(double(Meter.Received) / double(Meter.Expected)), 0.f, 1.f);
 }
 
 void AChunkStreamer::Tick(float Seconds)
@@ -169,6 +202,7 @@ void AChunkStreamer::Tick(float Seconds)
 	if (!bStartReady && StartupSettled == StartupTotal)
 	{
 		bStartReady = true;
+		Pictures->StartupDownload.Reset();
 		OnStartReady.Broadcast();
 	}
 }
@@ -196,7 +230,7 @@ void AChunkStreamer::Bring(int32 Index)
 				if (Self.IsValid()) Self->Described(Index, File, Shape, Lamps, Why);
 			});
 		});
-	});
+	}, bStartReady ? nullptr : StartupDownload);
 }
 
 void AChunkStreamer::Described(int32 Index, const TSharedPtr<const FGlbFile>& File, const FShape& Shape, const FSpots& Lamps, const FString& Why)

@@ -111,6 +111,14 @@ bool ReadChunkList(const FString& Json, FChunkList& Out)
 		Lamp.Reach = From->GetNumberField(TEXT("reach")) * 100.0;
 		Lamp.bFill = From->GetBoolField(TEXT("fill"));
 		From->TryGetBoolField(TEXT("room"), Lamp.bRoom);
+		const TArray<TSharedPtr<FJsonValue>>* Target = nullptr;
+		double Angle = 0.0;
+		if (From->TryGetArrayField(TEXT("toward"), Target) && Target->Num() == 3 &&
+			From->TryGetNumberField(TEXT("angle"), Angle) && Angle > 0.0 && Angle <= HALF_PI)
+		{
+			Lamp.Direction = (Place(*Target) - Lamp.At).GetSafeNormal();
+			if (!Lamp.Direction.IsNearlyZero()) Lamp.ConeDegrees = float(FMath::RadiansToDegrees(Angle));
+		}
 	}
 	const TArray<TSharedPtr<FJsonValue>>* Rain = nullptr;
 	if (Root->TryGetArrayField(TEXT("rain"), Rain)) for (const TSharedPtr<FJsonValue>& One : *Rain)
