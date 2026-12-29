@@ -1,6 +1,6 @@
 //<money-tin
 //<net-balls
-import { ballTags } from './ball-tags'
+import { ballTag } from './ball-tags'
 //net-balls>
 import { moneyPulley } from './money-pulley'
 //money-tin>
@@ -8,7 +8,7 @@ import { sections } from './said'
 import * as T from 'three'
 import { beerCrate, riceBarrel } from '../../../../components/retail/bulk'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
-import { comicLine, lollipops, moneyTin, netBalls, pinwheels } from '../../../../components/retail/toys'
+import { comicLine, lollipops, moneyTin, netBag, pinwheels } from '../../../../components/retail/toys'
 import { rod } from '../../../../../engine/objects'
 
 export function shopTreats(g: T.Group) {
@@ -19,10 +19,12 @@ export function shopTreats(g: T.Group) {
     g.add(piece)
   }
   rod(g, [2.2, 2.5, 1.52], [4.4, 2.5, 1.52], .008, '#8b6a41', 6)
-  put(netBalls(3, 2), 2.66, 2.5, 1.52)
-  put(netBalls(2, 5), 3.98, 2.5, 1.54)
   //<net-balls
-  ballTags(g)
+  for (const [x, count, seed, price] of [[2.66, 3, 2, '$1.5'], [3.98, 2, 5, '$2']] as const) {
+    const { group, tie } = netBag(count, seed)
+    ballTag(group, tie, price)
+    put(group, x, 2.5, 1.52)
+  }
   //net-balls>
   said('shop-net-balls')
   put(pinwheels(), 3.6, 2.5, 1.52, Math.PI)
