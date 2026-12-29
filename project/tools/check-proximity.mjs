@@ -7,7 +7,7 @@ const server = await createServer({
   plugins: [{
     name: 'proximity-fixture',
     resolveId(id) { if (id === '/test-three.js') return id },
-    load(id) { if (id === '/test-three.js') return "export * from 'three'" },
+    load(id) { if (id === '/test-three.js') return "export * from 'three'; export { describe } from '/shared-engine/entities.ts'" },
   }],
   server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, logLevel: 'error' })
 let browser
@@ -22,11 +22,15 @@ try {
   await page.evaluate(async () => {
     localStorage.setItem('tongue', 'off')
     localStorage.setItem('subtitles', 'on')
+    // This fixture tests the nearby objects on a return visit.
+    const { writtenNarrations } = await import('/game/documentary/index.ts')
+    const intro = writtenNarrations('intro-demolition', 'en')
+    localStorage.setItem('culture-heard', JSON.stringify(intro.triggered.map((_, i) => 'intro-demolition:' + i)))
     const { discovery } = await import('/apps/discovery.ts')
     const { batch } = await import('/shared-engine/objects.ts')
     const T = await import('/test-three.js')
     const { tag } = await import('/engine/tag.ts')
-    const { describe } = await import('/engine/entities.ts')
+    const { describe } = T
     const { settle } = await import('/world/kowloon/shops/shared/settle.ts')
     const { packBatchPositions } = await import('/engine/release-geometry.ts')
     const scene = new T.Scene(), room = new T.Group(), mei = new T.Group()
@@ -84,13 +88,93 @@ try {
     game.update(10)
     check(-5, 0, 'study-9')
     check(-2.5, 0, 'study-9', true)
-    check(-2.5, 3)
+    check(-2.5, 3, undefined, true) // The photo clears, but Mei finishes the thought.
+    game.update(10)
     check(0, 0, 'study-8')
     check(5, 0, 'study-7')
     check(5, -3) // Behind the camera.
     check(5, 3)
   })
   console.log('Object photos and narration passed: packed parts, distance, visibility, walls, inspection, modal and replay.')
+  // A fresh page gives the real dialogue modules a deterministic audio clock.
+  await page.reload()
+  await page.evaluate(async () => {
+    localStorage.removeItem('culture-heard')
+    localStorage.setItem('tongue', 'en')
+    const T = await import('/test-three.js')
+    const { describe } = T
+    const { documentary } = await import('/game/documentary/index.ts')
+    const { chat, chatting } = await import('/game/dialogue/chat.ts')
+    const { talk } = await import('/world/kowloon/ground/kwong-ming/keung/talk.ts')
+    let time = 0, starts = 0, interrupted = 0
+    const requests = []
+    window.fetch = async url => {
+      requests.push(url)
+      return { arrayBuffer: async () => new ArrayBuffer(0) }
+    }
+    window.AudioContext = class {
+      get currentTime() { return time }
+      resume() {}
+      async decodeAudioData() { return { duration: 1 } }
+    }
+    class Output { connect(target) { return target } }
+    window.GainNode = window.DelayNode = Output
+    window.AudioBufferSourceNode = class extends Output {
+      start(at) { starts++; this.end = at + 1 }
+      stop() { if (time < this.end) interrupted++ }
+    }
+    const scene = new T.Scene(), mei = new T.Group(), neighbour = new T.Group()
+    scene.add(mei, neighbour)
+    describe(neighbour, 'person', 'porter')
+    neighbour.userData.doc = 'shop-noodle-maker'
+    neighbour.position.z = -1
+    const parent = document.querySelector('main')
+    const notes = documentary(parent)
+    const chats = chat(scene, mei, () => [], notes.stop)
+    const keeper = talk({ say() {}, hush() {} }, () => undefined, parent)
+    const flush = () => new Promise(resolve => setTimeout(resolve, 0))
+    const sign = 'lane-sign-well-water'
+    function interrupt() {
+      notes.inspect(sign)
+      notes.replay(sign, 0)
+      if (notes.approach(['intro-demolition'])) throw Error('Unexpected approach')
+    }
+    notes.inspect('can')
+    interrupt()
+    chats.update(3)
+    if (chatting() || starts || requests.length !== 1) throw Error('Voice taken during loading')
+    await flush()
+    notes.update(20)
+    interrupt()
+    chats.update(1)
+    if (chatting() || starts !== 1 || requests.length !== 1) throw Error('Suspended audio interrupted')
+    time += 2
+    notes.update(.01)
+    chats.update(1)
+    if (!chatting()) throw Error('Neighbour missed the next turn after ' + requests.join(', '))
+    await flush()
+    time += 2
+    chats.update(.01)
+    await flush()
+    if (!document.querySelector('#chat').textContent.startsWith('Mei:')) throw Error('Expected a reply from Mei')
+    interrupt()
+    keeper.say(0)
+    keeper.update(10)
+    if (keeper.speaking || starts !== 3 || requests.length !== 3) throw Error('Interrupted the reply')
+    time += 2
+    chats.stop()
+    keeper.update(.01)
+    await flush()
+    keeper.update(10)
+    interrupt()
+    if (!keeper.speaking || starts !== 4 || requests.length !== 4) throw Error('Lost the outage cue')
+    time += 2
+    keeper.update(.01)
+    notes.inspect(sign)
+    await flush()
+    if (interrupted || starts !== 5 || !requests[4].endsWith(sign + '-read-en.mp3')) throw Error('Lost the reading')
+  })
+  console.log('Voice turns passed during loading, playback, a suspended clock, a reply and the power cut.')
 } finally {
   await browser?.close()
   await server.close()
