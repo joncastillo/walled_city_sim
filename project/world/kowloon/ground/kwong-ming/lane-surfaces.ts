@@ -314,11 +314,12 @@ function stairWindow(o: T.Group) {
 }
 
 function balconyGrilles(o: T.Group) {
-  // The studied cage (P41), drawn down to the lane wall with its depth pressed nearly flat.
+  // P41 grille study. Keep the rack inside the passage and the rear face clear of the wall.
+  const scale = .27, depth = .23
   const cage = new T.Group()
-  balconyGrille(cage, { squash: .27 / .16 })
-  cage.scale.set(.27, .27, .16)
-  cage.position.set(0, .82, .156)
+  balconyGrille(cage, { squash: scale / depth, enclosed: true })
+  cage.scale.set(scale, scale, depth)
+  cage.position.set(0, .82, .97 * depth + .002)
   o.add(cage)
   // Name the washing, pots, rack and hood for the narration.
   for (const part of cage.children) {
