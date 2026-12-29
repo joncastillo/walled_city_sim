@@ -4,6 +4,7 @@ import { onceLoaded, paintedMap } from '../../../materials/painted'
 import { road } from './road-plan'
 import { kit, tone } from './road-kit'
 import { random } from '../../../../engine/objects'
+import { castKerbPost, kerbPostStain } from '../../../components/street/kerb-post'
 import { hydrant } from '../../../components/street/hydrant'
 import { kentRoughness } from '../../../components/signs/kent-face/acrylic'
 import { kentFace } from '../../../components/signs/kent-face'
@@ -55,7 +56,7 @@ function runs(c: CanvasRenderingContext2D, r: Rand, w: number, y: number, n: num
 }
 // The dirt that gathers where a thing meets the pavement, and the shade under it.
 let footStain: T.MeshBasicMaterial | undefined
-function grounded(g: T.Group, wide: number, deep: number) {
+function grounded(g: T.Group, shape: T.BufferGeometry) {
   footStain ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: drawn(128, 128, c => {
     const r = random(19), fade = c.createRadialGradient(64, 64, 14, 64, 64, 62)
     fade.addColorStop(0, 'rgba(14,11,7,.82)'); fade.addColorStop(.5, 'rgba(18,14,9,.4)'); fade.addColorStop(1, 'rgba(18,14,9,0)')
@@ -66,7 +67,7 @@ function grounded(g: T.Group, wide: number, deep: number) {
       c.fillRect(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 1 + r() * 2, 1 + r())
     }
   }) })
-  const stain = new T.Mesh(new T.PlaneGeometry(wide, deep), footStain)
+  const stain = new T.Mesh(shape, footStain)
   stain.rotation.x = -Math.PI / 2
   stain.position.y = .0025
   g.add(stain)
@@ -96,59 +97,11 @@ export function signal(lit: 0 | 1 | 2) {
   return g
 }
 
-// The painted kerb post's skin: once round it left to right, foot to cap. The middle of the sheet faces the road.
-let postSkin: T.MeshStandardMaterial | undefined
-function kerbPaint() {
-  if (postSkin) return postSkin
-  const map = drawn(512, 1024, c => {
-    const r = random(207), tall = 1.12, at = (y: number) => 1024 * (1 - y / tall)
-    c.fillStyle = '#d6d1c0'; c.fillRect(0, 0, 512, 1024)
-    c.fillStyle = '#d29d1c'; c.fillRect(0, at(.6), 512, 1024 - at(.6))
-    // Brush strokes and the sag of the last coat.
-    for (let i = 0; i < 2600; i++) { c.fillStyle = r() < .5 ? 'rgba(255,250,230,.08)' : 'rgba(60,44,20,.08)'; c.fillRect(r() * 512, r() * 1024, 1 + r() * 2, 4 + r() * 22) }
-    for (let x = 0; x < 512; x += 7) { c.fillStyle = '#d6d1c0'; c.fillRect(x, at(.6) - 1, 7, 2 + r() * r() * 16) }
-    runs(c, r, 512, at(.96), 60, 260, '96,74,44')
-    runs(c, r, 512, at(.6), 34, 180, '74,52,24')
-    // Black rubber and bare streaks where bumpers have caught the road face.
-    for (let i = 0; i < 34; i++) {
-      const x = 256 + (r() - .5) * 190, y = at(.34 + r() * r() * .26)
-      c.strokeStyle = i % 4 ? 'rgba(24,20,16,' + (.25 + r() * .45) + ')' : 'rgba(150,146,134,.75)'; c.lineWidth = 1 + r() * r() * 9
-      c.beginPath(); c.moveTo(x - 20 - r() * 60, y + r() * 8); c.quadraticCurveTo(x, y - r() * 8, x + 20 + r() * 60, y + r() * 14 - 4); c.stroke()
-    }
-    // Chips: most round the foot, the collar and the bumper height. Grey concrete shows, older yellow in places.
-    for (let i = 0; i < 110; i++) {
-      const zone = i % 5, y = zone < 2 ? .07 + r() * r() * .22 : zone === 2 ? .945 + r() * .07 : zone === 3 ? .36 + r() * .24 : .1 + r() * .95
-      flake(c, r, zone === 3 ? 256 + (r() - .5) * 220 : r() * 512, at(y), 2 + r() * r() * 14, i % 7 ? (i % 3 ? '#77736a' : '#5f5a50') : '#a8801c')
-    }
-    // Road splash climbing from the foot.
-    const splash = c.createLinearGradient(0, 1024, 0, at(.34))
-    splash.addColorStop(0, 'rgba(44,35,22,.82)'); splash.addColorStop(1, 'rgba(44,35,22,0)')
-    c.fillStyle = splash; c.fillRect(0, at(.34), 512, 1024 - at(.34))
-    for (let i = 0; i < 1500; i++) { c.fillStyle = 'rgba(40,31,18,' + (.2 + r() * .45) + ')'; c.fillRect(r() * 512, at(.05 + r() * r() * .42), 1 + r() * r() * 5, 1 + r() * r() * 5) }
-  })
-  return postSkin = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .5, roughness: .55 })
-}
-
-// The fat kerb marker of P03: a painted cast post a quarter of a metre thick, yellow below and white above, with a
-// moulded collar and domed cap, scuffed where bumpers have caught it. The section is judged from a small photograph.
+// P03, Tung Tau Tsuen Road. Keep the dirt outside the cast foot.
 export function kerbPost() {
-  const g = new T.Group(), k = kit(g)
-  k.add(turned([[0, 0], [.17, 0], [.166, .022], [.152, .036], [.134, .05], [.122, .062]], 32), tone('#57534a', 1, 3), 0, 0, 0)
-  const profile: [number, number][] = [[.124, .055], [.121, .09]]
-  for (let y = .14; y < .95; y += .06) profile.push([.1195 - y * .0035, y])
-  profile.push([.116, .95], [.128, .958], [.131, .975], [.128, .998], [.112, 1.012], [.104, 1.04], [.09, 1.075], [.065, 1.104], [.034, 1.117], [0, 1.121])
-  const shaft = turned(profile, 48), p = shaft.attributes.position, uv = shaft.attributes.uv
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), y = p.getY(i), z = p.getZ(i)
-    // The collar is broken away at one road-side corner, and the casting is not quite true.
-    const a = Math.atan2(x, z), bite = y > .94 && y < 1.03 ? Math.max(0, 1 - Math.abs(a - 2.5) / .32) * .17 : 0
-    const k = 1 - bite + .008 * Math.sin(a * 5 + y * 17) * Math.sin(y * 41)
-    p.setXYZ(i, x * k, y, z * k)
-    uv.setY(i, y / 1.12)
-  }
-  shaft.computeVertexNormals()
-  k.add(shaft, kerbPaint(), 0, 0, 0)
-  grounded(g, .66, .6)
+  const g = new T.Group()
+  g.add(castKerbPost())
+  grounded(g, kerbPostStain())
   return g
 }
 
@@ -242,7 +195,7 @@ export function litterBin() {
     k.box(iron, s * .16, .08, 0, .05, .14, .05); k.box(iron, s * .16, .012, 0, .09, .024, .26)
     for (const z of [-.1, .1]) k.add(new T.CylinderGeometry(.013, .013, .016, 6), steel, s * .16, .03, z)
   }
-  grounded(g, .78, .64)
+  grounded(g, new T.PlaneGeometry(.78, .64))
   // What missed the mouth: ends, a torn ticket and a crushed wrapper on the slab.
   for (const [x, z, w, d, yaw, m] of [[.3, -.14, .04, .008, .7, paper], [.27, .09, .04, .008, -.4, paper], [-.31, .06, .07, .045, .3, carton],
     [-.26, -.17, .06, .09, 1.1, paper], [.06, .23, .04, .008, 2, paper]] as const) k.box(m, x, .005, z, w, .006, d).rotation.y = yaw
