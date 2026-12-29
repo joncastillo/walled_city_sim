@@ -531,7 +531,8 @@ async function claim(request, env, who, now) {
 function assignment(task, interactive) {
   const visual = ['rendering', 'characters', 'motion', 'map'].includes(task.kind) && !task.note && !task.reviews
   const brief = visual ? task.brief + '\nCapture the actual work for the contributor. Save a JPEG at .local/contribution-result.jpg before finishing, even for a revision you decide not to keep. For motion, show the changed pose or a short sequence of frames. A reference photo or an old render cannot substitute for this result.' : task.brief
-  return json({ ...task, ...taskProfile(task), brief, interactive })
+  const capture = visual ? '\nThis copy omits large assets. For missing imports run python project/tools/contribute/render_assets.py with the exact model or texture paths. Use --cast for loadPeople or --face ID for the cast with a specific face. Start the capture server afterwards.' : ''
+  return json({ ...task, ...taskProfile(task), brief: brief + capture, interactive })
 }
 
 // The kinds of task, in the order they are handed out. The page lists tasks under these.

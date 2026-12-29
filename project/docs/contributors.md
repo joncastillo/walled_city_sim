@@ -186,6 +186,13 @@ counts. A timeout, cancelled draft or script-only rental earns no bonus.
 Apply `2026-12-29-interactive-bonus.sql` before deploying these account pages.
 The database records the bonus on submission before private answers are deleted.
 
+The helper download skips large binary files. From the helper's own copy,
+run `python project/tools/contribute/render_assets.py` with the exact missing
+paths before starting the capture server. Use `--cast` for the models needed
+by `loadPeople`, or `--face brush-tester` for those models and one portrait.
+The tool checks each file against the task revision, reuses a local cache
+and preserves existing edits. These files stay out of the submitted patch.
+
 A completed visual attempt with no update kept still credits its tokens.
 The helper includes `.local/contribution-result.jpg` from its working copy
 when it exists. For a run that could not make a screenshot, the owner can
