@@ -36,7 +36,7 @@ import { memorySetting } from '../../engine/device-room'
 import { viewScale } from '../../engine/view-scale'
 import { waitingGame } from './waiting'
 import { showSteps, stepBegin, stepCount, stepDone, stepFiles, stepsDrawn } from '../../engine/loading-steps'
-import { sendButton } from '../../engine/debug-send'
+import { showOwnerDebug } from './debug-controls'
 import { deviceFacts, frameDrawn, loadStep, playStep, sceneWeight, weighWith } from '../../engine/debug-trail'
 import { mark, stats } from '../engine/perf'
 import { loadMode } from '../../engine/load-mode'
@@ -92,7 +92,7 @@ function lostGraphics(reason: string) {
     geometries: info.memory.geometries, programs: wantsGpu ? undefined : renderer.info.programs?.length } })
   graphicsLost(message)
   startup.dataset.rendererError = detail || message
-  startup.append(sendButton())
+  void showOwnerDebug(startup, 'failure')
   loadStep('the graphics were lost')
 }
 

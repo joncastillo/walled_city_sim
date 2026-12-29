@@ -1195,6 +1195,12 @@ def one(args, me, have, has):
     if status == 410:
         STOPPED.set()
         return 'stopped'
+    if status in (404, 429) and task.get('wait') == 'capacity':
+        waiting = task['error'].rstrip('.') + '.'
+        if waiting != SAID:
+            print('\n' + waiting, flush=True)
+        SAID = waiting
+        return 'capacity'
     if status == 404:
         waiting = task.get('error', 'No task is waiting right now') + '.'
         if waiting != SAID:
@@ -1467,7 +1473,7 @@ def obey(args, me, have, has):
             print('It starts again when the new week begins, on Monday.')
             STOPPED.wait(3600)
         else:
-            STOPPED.wait(ASK if result == 'wait' else WAIT)
+            STOPPED.wait(ASK if result in ('wait', 'capacity') else WAIT)
     print('Helper stopped from your contributions page.')
 
 
@@ -1545,6 +1551,9 @@ def run(args):
             continue
         # "Nothing for you" can be a passing answer, so a run that stops on an empty queue asks three times first.
         empty = empty + 1 if result == 'none' else 0
+        if result == 'capacity' and forever:
+            STOPPED.wait(ASK)
+            continue
         if 0 < empty < 3 and forever and args.stop_when_empty:
             STOPPED.wait(120)
             continue

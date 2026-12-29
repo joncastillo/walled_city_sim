@@ -3,6 +3,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'public'))
@@ -27,6 +28,19 @@ class HardwareTests(unittest.TestCase):
                                       'cpu,cpuacct/cpu.cfs_period_us': '100000',
                                       'memory/memory.limit_in_bytes': '8', 'memory/memory.usage_in_bytes': '3'}),
                          (2.5, 8, 5))
+
+    def test_memory_pressure_is_not_an_empty_queue(self):
+        args = SimpleNamespace(command='work', agents=None, yes=True, stop_when_empty=True)
+        with patch.object(contribute, 'account', return_value={'token': 'test'}), \
+                patch.object(contribute, 'choose', return_value={}), \
+                patch.object(contribute, 'hardware', return_value={}), \
+                patch.object(contribute, 'SLOT', 1), patch.object(contribute, 'COPY'), \
+                patch.object(contribute, 'stay_in_touch'), patch.object(contribute, 'STOPPED') as stopped, \
+                patch.object(contribute, 'one', side_effect=['capacity', 'capacity', 'capacity', 'stopped']) as take:
+            stopped.is_set.return_value = False
+            contribute.run(args)
+            self.assertEqual(take.call_count, 4)
+            self.assertEqual([call.args[0] for call in stopped.wait.call_args_list], [60, 60, 60])
 
     def test_free_memory_is_for_one_card(self):
         with patch.object(subprocess, 'run') as probe:

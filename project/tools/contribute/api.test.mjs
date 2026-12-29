@@ -834,11 +834,43 @@ test('a helper with no weekly limit can send any number of tasks in a day, while
   assert.equal((await note()).status, 429)
 })
 
+test('busy memory reports the shortfall and a later claim can take the same task', async () => {
+  const { call, join } = site(), token = await join('Busy_PC')
+  const add = (title, requires) => call('POST', 'tasks', { token: 'owner-key', body: { title, brief: 'B', kind: 'rendering', requires } })
+  const claim = (free, vramFree) => call('POST', 'claim', { token, body: { tools: ['codex'],
+    hardware: { cores: 32, ram: 31, free, vram: 24, vramFree, disk: 10 } } })
+  await add('Local only', { programs: ['blender'] })
+  await add('Review', { ram: 4 })
+  const busy = await claim(3, 0)
+  assert.deepEqual([busy.status, busy.data.wait, busy.data.waiting], [404, 'capacity', 2])
+  assert.match(busy.data.error, /4 GiB of RAM \(3 GiB free\)/)
+  const tasks = (await call('GET', 'queue', { token })).data.open
+  assert.match(tasks.find(task => task.title === 'Review').shortfall, /3 GiB free/)
+  assert.match(tasks.find(task => task.title === 'Local only').shortfall, /blender/)
+  assert.equal((await claim(4, 0)).data.title, 'Review')
+})
+
+test('only the selected task can block interactive mode on VRAM', async () => {
+  const { call, join } = site(), token = await join('Interactive_PC')
+  const claim = vramFree => call('POST', 'claim', { token, body: { tools: ['codex'], hardware: { ram: 32, vram: 24, vramFree } } })
+  for (const vram of [8, 0]) await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Draw ' + vram, brief: 'B', requires: { vram } } })
+  const task = (await call('GET', 'queue', { token })).data.open.find(row => row.title === 'Draw 8').id
+  await call('POST', 'helper', { token, body: { mode: 'manual' } })
+  assert.equal((await claim(2)).data.wait, 'pick')
+  await call('POST', 'pick', { token, body: { task } })
+  const busy = (await claim(2)).data
+  assert.equal(busy.wait, 'capacity')
+  assert.match(busy.error, /8 GiB of VRAM \(2 GiB free\)/)
+  assert.equal((await claim(8)).data.id, task)
+})
+
 test('a task goes only to a computer that can do it', async () => {
   const { call, join } = site(), small = await join('Small_Laptop'), big = await join('Big_Tower')
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Bake', brief: 'B', requires: { ram: 32, vram: 12, programs: ['blender'] } } })
   const none = await call('POST', 'claim', { token: small, body: { tools: ['codex'], hardware: { ram: 16, vram: 0, disk: 100, programs: ['git'] } } })
   assert.deepEqual([none.status, none.data.waiting], [404, 1])
+  assert.match(none.data.error, /32 GiB of RAM/)
+  assert.equal(none.data.wait, undefined)
   assert.equal((await call('POST', 'claim', { token: small, body: { tools: ['codex'] } })).status, 404)
   assert.equal((await call('POST', 'claim', { token: big, body: { tools: ['codex'], hardware: { ram: 64, vram: 24, disk: 500, programs: ['blender'] } } })).data.title, 'Bake')
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Text', brief: 'B' } })
