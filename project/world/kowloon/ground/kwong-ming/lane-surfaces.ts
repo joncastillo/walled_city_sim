@@ -26,6 +26,7 @@ import { drumSize, grilleDrum, grilleOpening, stairWell } from './stair-grille'
 import { grilleIron } from './grille-iron'
 import { grilleRags } from './grille-rags'
 import { barRust, latticeLeaf } from '../../../../components/architecture/lattice-gate'
+import { passageGrille } from './passage-grille'
 import { splitCane } from '../../../../components/props/split-cane'
 import { enamelPlate } from '../../../../components/signs/enamel/plate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
@@ -383,14 +384,22 @@ function panelDoor(o: T.Group) {
 
 function lattice(o: T.Group) {
   // P40: a dark iron leaf under a slanting brace, and beside it a screen of split bamboo bound with wire.
-  roomGlow(o, .62, 1.4, { x: -.2, y: .7, z: .002, seed: 421, tone: [235, 190, 125], lampAt: [.6, .34], floor: .8 })
-  const leaf = fitted(o, .66, 1.75, .09, g => latticeLeaf(g, { width: .66, height: 1.32, rise: .2, pairs: 5, lashes: 11 }))
+  roomGlow(o, .614, 1.193, {
+    x: -.202, y: .6815, z: .002, seed: 421, tone: [235, 190, 125], lampAt: [.6, .34], floor: .8,
+  })
+  // The stops return to the wall behind the leaf. Keep the opening clear down to the worn step.
+  const stop = stoneFinish('#534c43', .93)
+  for (const x of [-.494, .09]) box(o, [x, .682, .019], [.03, 1.19, .032], stop)
+  box(o, [-.202, 1.258, .019], [.552, .038, .032], stop)
+  const leaf = fitted(o, .63, 1.48, .068, g => latticeLeaf(g, { width: .66, height: 1.32, rise: .2, pairs: 5, lashes: 11 }))
   leaf.position.x -= .19
+  leaf.position.y += .086
+  leaf.position.z += .036
   // Old brown iron, rubbed pale where hands draw the leaf across; each tone of the casting keeps its own shade.
   leaf.traverse(part => {
     const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
     if (!mesh.isMesh || !m?.isMeshStandardMaterial) return
-    const lit = m.clone(); lit.color.multiply(new T.Color(1.15, 1.02, .9)); lit.metalness = .55; lit.roughness = .36; mesh.material = lit
+    const lit = m.clone(); lit.color.multiply(new T.Color(1.15, 1.02, .9)); lit.metalness = .42; mesh.material = lit
   })
   latticeSurround(o)
   const r = random(422)
@@ -403,42 +412,20 @@ function lattice(o: T.Group) {
   })
   const pool = new T.Mesh(new T.PlaneGeometry(1.2, .46), new T.MeshStandardMaterial({ map: shade, transparent: true, depthWrite: false, roughness: 1 }))
   pool.rotation.x = -Math.PI / 2; pool.position.set(-.42, .016, .23); o.add(pool)
-  // A far run of the same ironwork carries on past the screen, into the passage.
-  const far = new T.Group(); o.add(far)
-  const farScale = barRust(424)
-  const farIron = new T.MeshStandardMaterial({ color: '#453b31', map: farScale, bumpMap: farScale, bumpScale: 2, roughness: .5, metalness: .45 })
-  const farWire = new T.MeshStandardMaterial({ color: '#817a6c', map: farScale, roughness: .42, metalness: .55 })
-  for (let i = 0; i < 13; i++) {
-    const x = .5 + i * .045, z = .05 + (i % 2) * .008
-    wire(far, [[x, .02, z], [x + (i % 2 ? .02 : -.02), .55, z], [x, .9, z], [x + (i % 2 ? .015 : -.015), 1.25, z], [x, 1.58, z]], .0075, farIron)
-  }
-  for (const y of [.14, .9, 1.55]) {
-    rod(far, [.465, y, .079], [1.06, y, .079], .012, farIron)
-    // Each rail is stood off the wall on a stub let into a bolted plate.
-    for (const x of [.474, 1.053]) {
-      box(far, [x, y, .006], [.034, .06, .008], farIron)
-      rod(far, [x, y, .008], [x, y, .07], .006, farIron, 8)
-      for (const dy of [-.02, .02]) rod(far, [x, y + dy, .009], [x, y + dy, .014], .0045, farWire, 6)
-    }
-  }
-  // The bars end in the floor channel.
-  box(far, [.77, .012, .054], [.6, .022, .03], farIron)
-  // Wire is wound where two bowed bars come together: each odd bar and the next, at the two bends.
-  for (let i = 1; i < 12; i += 2) for (const [y, bow] of [[.55, .02], [1.25, .015]]) {
-    if (r() < .5) continue
-    const mid = .5 + i * .045 + .0225, wide = (.045 - bow * 2) / 2 + .0115
-    wire(far, Array.from({ length: 25 }, (_, k) => { const a = k / 8 * Math.PI * 2; return [mid + Math.cos(a) * wide, y + k * .0008 - .01, .054 + Math.sin(a) * .0165] as [number, number, number] }), .0022, farWire)
-  }
+  passageGrille(o, r)
   const scale = barRust(425)
-  rod(o, [-.56, .98, .13], [.12, 1.5, .13], .03, new T.MeshStandardMaterial({ color: '#4c453c', map: scale, bumpMap: scale, bumpScale: 2, roughness: .5, metalness: .4 }), 14)
+  const brace = new T.MeshStandardMaterial({
+    color: '#4c453c', map: scale, bumpMap: scale, bumpScale: 2, roughness: .5, metalness: .4,
+  })
+  rod(o, [-.56, .98, .146], [.12, 1.5, .146], .03, brace, 14)
   // Its ends are capped and bolted through.
-  for (const [x, y] of [[-.56, .98], [.12, 1.5]]) rod(o, [x, y, .15], [x, y, .172], .016, '#7d6a54', 6)
+  for (const [x, y] of [[-.56, .98], [.12, 1.5]]) rod(o, [x, y, .177], [x, y, .186], .016, '#7d6a54', 6)
   // A sheet of rusted tin, ribbed and nailed, closes the gap over the leaf.
   const tin = new T.MeshStandardMaterial({ color: '#77695a', map: scale, bumpMap: scale, bumpScale: 2, roughness: .6, metalness: .45 })
-  box(o, [-.2, 1.43, .012], [.62, .3, .012], tin)
-  for (let x = -.48; x < .1; x += .052) rod(o, [x, 1.29, .018], [x + .003, 1.575, .018], .01, tin, 8)
-  for (let x = -.47; x < .1; x += .104) rod(o, [x, 1.545, .024], [x, 1.545, .033], .006, '#3a2e24', 6)
-  rod(o, [-.56, 1.01, .155], [.12, 1.53, .155], .006, '#7a756a', 6)
+  box(o, [-.202, 1.43, .012], [.614, .3, .012], tin)
+  for (let x = -.48; x < .094; x += .052) rod(o, [x, 1.29, .0285], [x + .003, 1.575, .0285], .01, tin, 8)
+  for (let x = -.47; x < .1; x += .104) rod(o, [x, 1.545, .039], [x, 1.545, .044], .006, '#3a2e24', 6)
+  rod(o, [-.56, 1.01, .183], [.12, 1.53, .183], .006, '#7a756a', 6)
   // The screen stands out from the wall at a slant, as a second leaf swung back.
   const screen = new T.Group()
   o.add(screen)
@@ -447,8 +434,8 @@ function lattice(o: T.Group) {
   const canes = Array.from({ length: 34 }, (_, i) => {
     const x = .15 + i * .0118, z = .045 + (i % 2) * .0015 + i * .004
     const radius = .004 + r() * .0015, snapped = i === 11 || i === 27
-    // The first ten canes rest on the sill, and six of them stop under the concrete head.
-    const sill = i < 10, foot = sill ? .072 + r() * .008 : .008 + r() * .045
+    // Allow for the tilt so the first nine canes clear the sill and the rest clear the paving.
+    const foot = x * Math.tan(.05) + (i < 9 ? .086 + r() * .006 : .018 + r() * .035)
     const top = i < 6 ? 1.5 + r() * .025 : snapped ? 1.02 + r() * .3 : 1.6 - i * .003 + r() * .1
     const bow = (r() - .5) * .004, lean = (r() - .5) * .002
     const points = [0, .33, .66, 1].map((t, k) => [x + (k % 3 ? bow + (r() - .5) * .0015 : k ? lean : -lean), foot + (top - foot) * t, z] as [number, number, number])
@@ -600,20 +587,20 @@ function latticeSurround(o: T.Group) {
   const rust = new T.MeshStandardMaterial({ color: '#75513a', map: scale, bumpMap: scale, bumpScale: 1.6, roughness: .62, metalness: .4 })
   const stone = stoneFinish('#8c8576', .85)
   const head = wornSill(.76, .13, .16, 41, stone)
-  head.position.set(-.24, 1.61, .06)
+  head.position.set(-.24, 1.61, .082)
   head.rotation.z = .02
   o.add(head)
-  const jamb = wornSill(1.56, .1, .14, 43, stone)
+  const jamb = wornSill(1.51, .1, .112, 43, stone)
   jamb.rotation.set(0, 0, Math.PI / 2)
-  jamb.position.set(-.51, .84, .06)
+  jamb.position.set(-.51, .842, .058)
   o.add(jamb)
-  const sill = wornSill(.74, .09, .2, 47, stoneFinish('#625d53', .6))
+  const sill = wornSill(.74, .066, .2, 47, stoneFinish('#625d53', .6))
   sill.rotation.y = Math.PI
-  sill.position.set(-.18, .02, .1)
+  sill.position.set(-.18, .017, .102)
   o.add(sill)
   for (const y of [.34, 1.3]) {
     rod(o, [-.515, y - .045, .14], [-.515, y + .045, .14], .019, rust)
-    box(o, [-.485, y, .14], [.07, .03, .012], iron)
+    box(o, [-.471, y, .14], [.049, .03, .012], iron)
   }
   // The hasp: a strap screwed to the leaf, turned over a staple.
   box(o, [.115, .86, .15], [.1, .032, .012], iron)
