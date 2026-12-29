@@ -42,10 +42,13 @@ export function sectionScroll(frame, destinations = {}) {
 
     previous.classList.add('leaving')
     previous.hidden = false
-    const span = Math.max(next.offsetHeight, previous.offsetHeight) + 12
+    const from = previous.offsetHeight, to = next.offsetHeight
+    const span = Math.max(from, to) + 12
     const timing = { duration: 420, easing: 'cubic-bezier(.22,.65,.27,1)', fill: 'both' }
     const move = (card, from, to) => card.animate([from, to].map(n =>
       ({ transform: 'translateY(' + n * span + 'px)' })), timing)
+    // Keep the whole frame centred as the two sections trade places.
+    const resize = from === to ? null : next.parentElement.animate([{ height: from + 'px' }, { height: to + 'px' }], timing)
     const out = move(previous, 0, -direction), enter = move(next, direction, 0)
     finish = () => {
       enter.onfinish = null
@@ -53,6 +56,7 @@ export function sectionScroll(frame, destinations = {}) {
       previous.classList.remove('leaving')
       enter.cancel()
       out.cancel()
+      resize?.cancel()
       finish = undefined
     }
     enter.onfinish = finish

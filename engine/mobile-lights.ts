@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fixtureShadows } from './fixture-shadows.ts'
 
 // Part of the street is built after play has begun. A lamp that comes with it would raise the light count, and
 // Three.js would then build every shader again: on 2026-12-24 one street lamp cost 214 shaders, nine seconds
@@ -16,7 +17,7 @@ export function forgetLamps(root: T.Object3D) {
 }
 
 // A fixed light count avoids recompiling materials when crossing a doorway.
-export function mobileLights(scene: T.Scene, limit = 9) {
+export function mobileLights(scene: T.Scene, limit = 9, shadows = false) {
   const sources: { light: T.PointLight, score: number }[] = []
   scene.traverse(object => {
     if (object instanceof T.PointLight && object.visible) {
@@ -43,6 +44,7 @@ export function mobileLights(scene: T.Scene, limit = 9) {
     scene.add(lamp)
     return lamp
   })
+  const select = shadows ? fixtureShadows(scene, pool) : undefined
   const position = new T.Vector3()
   const forward = new T.Vector3()
   const focus = new T.Vector3()
@@ -64,6 +66,7 @@ export function mobileLights(scene: T.Scene, limit = 9) {
       source.score = (fade + (depth ? .72 : .01))*l.intensity/(1+d*d)
     }
     sources.sort((a,b) => b.score-a.score)
+    select?.(sources, camera.position)
     for (const [i, lamp] of pool.entries()) {
       if (!sources[i]) { lamp.intensity = 0; continue }
       const {light,score} = sources[i]

@@ -57,12 +57,15 @@ const pending = id => jobs.find(j => active(j) && (j.pending || j.ids).includes(
 const buying = () => jobs.some(j => active(j) && j.command === 'rent' && !j.ids.length)
 const machine = id => machines.find(m => m.id === id)
 const loginWait = id => pending(id)?.waiting?.[id]
-const astra = () => config?.model === 'astra'
+const astra = m => (m?.model || config?.model) === 'astra'
+const providers = { claude: 'Claude', openai: 'OpenAI' }
+const providerOf = m => m.model === 'astra' ? 'openai' : names[m.model] ? 'claude' : null
+let orderModel = ''
 const actor = m => m.nick.split(' ').at(-1)
 const isWorking = m => m.reached && m.helper && !m.paused && !m.finishing && m.activity !== 'reserve'
 const rateLabel = m => m.state === 'stopped' ? 'Storage only' : money(m.price) + '/h'
-const isReady = m => m.reached && m.ready && !m.helper && !m.finishing && (!astra() || m.codex_ready)
-const needsLogin = m => astra() && m.reached && m.ready && !m.helper && !m.finishing && !m.codex_ready
+const isReady = m => m.reached && m.ready && !m.helper && !m.finishing && (!astra(m) || m.codex_ready)
+const needsLogin = m => astra(m) && m.reached && m.ready && !m.helper && !m.finishing && !m.codex_ready
 const error = m => m.state !== 'running' && /error|failed|failure|no space left/i.test(m.message)
 
 // Keep long provider diagnostics inside Details so one error cannot stretch a whole row.
@@ -95,7 +98,41 @@ function status(m) {
   return ['Ready to start', 'attention', 'Start helper', 'play', 'start']
 }
 
-function machineRow(m, state) {
+// CPU work runs alongside the model. A waiting model says nothing about its CPU.
+// The controller returns its last snapshot immediately while probing the rentals.
+function cpuStatus(m) {
+  if (!m.cpu || !m.helper || m.state !== 'running') return null
+  if (!online || !m.checked || Date.now() / 1000 - m.checked > 45) {
+    return { label: online ? 'Refreshing CPU status' : 'CPU status unavailable', stale: true }
+  }
+  const { state, recipe, name, attempt } = m.cpu
+  const job = recipe === 'bake-walk' ? 'check' : 'motion'
+  const active = state === 'running'
+  const labels = {
+    running: 'CPU ' + job, finished: 'Finished CPU ' + job, release: 'Returned CPU ' + job,
+    measuring: 'Measuring spare CPU', capacity: 'Reserving CPU for helper', 'no-fit': 'Waiting for compatible CPU work',
+    empty: 'CPU queue checked', retry: 'Retrying CPU queue', error: 'CPU job needs a retry',
+    'weekly-reserve': 'CPU on reserve', paused: 'CPU paused', runtime: 'Waiting for CPU tools', inactive: 'CPU waiting for helper'
+  }
+  const named = typeof name === 'string' && name && (active || state === 'finished' || state === 'release')
+  const title = named ? ' / ' + name.replaceAll('-', ' ') : ''
+  const take = active && attempt && job === 'motion' ? ' / take ' + attempt : ''
+  return { label: (labels[state] || 'CPU ready') + title + take, active, job }
+}
+
+function cpuSummary() {
+  const entries = machines.map(cpuStatus).filter(Boolean), summary = $('cpu-summary')
+  if (!summary) return
+  summary.hidden = !entries.length
+  const count = job => entries.filter(item => item.active && item.job === job).length
+  const stale = entries.filter(item => item.stale).length
+  const running = count('motion') + ' generating / ' + count('check') + ' checking'
+  const pending = online ? 'refreshing' : 'unavailable'
+  summary.textContent = 'Spare CPUs   ' + (stale === entries.length ? 'Status ' + pending :
+    running + (stale ? ' / ' + stale + ' ' + pending : ''))
+}
+
+function machineRow(m, state, cpu) {
   const [label, tone, text, symbol, action] = state
   const row = node('article', 'row machine')
   row.dataset.id = m.id
@@ -106,9 +143,9 @@ function machineRow(m, state) {
   const sent = Number.isInteger(m.submitted) ? ' / ' + m.submitted + ' sent' : ''
   const subtitle = node('div', 'sub', '#' + m.id + sent)
   if (m.task) row.title = m.task
-  if (m.cpu?.state === 'running') subtitle.textContent += m.cpu.recipe === 'bake-walk' ? ' / CPU check' : ' / CPU motion'
   subtitle.dataset.meta = [m.card, m.place.split(',').at(-1).trim(), rateLabel(m)].filter(Boolean).join(' / ')
   identity.append(title, subtitle)
+  if (cpu) identity.append(node('div', cpu.active ? 'processor busy' : 'processor', cpu.label))
   who.append(photo, identity)
   const hardware = node('div', 'hardware', m.card || 'GPU pending')
   hardware.append(node('div', 'sub', m.place))
@@ -131,11 +168,12 @@ function renderList() {
   let visible = 0
   for (const m of machines) {
     const state = status(m)
-    const key = JSON.stringify([m.nick, m.place, m.card, m.price, m.submitted, m.task, m.state, state, m.cpu?.state, m.cpu?.recipe])
+    const cpu = cpuStatus(m)
+    const key = JSON.stringify([m.nick, m.place, m.card, m.price, m.submitted, m.task, m.state, state, cpu])
     let row = existing.get(m.id)
     existing.delete(m.id)
     if (row?.dataset.key !== key) {
-      const change = machineRow(m, state)
+      const change = machineRow(m, state, cpu)
       change.dataset.key = key
       if (row) {
         const focus = row.contains(document.activeElement)
@@ -144,7 +182,7 @@ function renderList() {
       } else box.append(change)
       row = change
     }
-    row.hidden = ![m.nick, m.place, m.card, '#' + m.id, state[0]].join(' ').toLowerCase().includes(query)
+    row.hidden = ![m.nick, m.place, m.card, '#' + m.id, state[0], cpu?.label, m.cpu?.name].join(' ').toLowerCase().includes(query)
     if (!row.hidden) visible++
   }
   for (const old of existing.values()) old.remove()
@@ -252,6 +290,7 @@ function controls() {
   $('rent').disabled = blocked || buying() || machines.length >= 15
   $('rent').title = buying() ? 'Rental request in progress' : machines.length >= 15 ? 'Maximum of 15 machines' : ''
   $('moreAll').disabled = blocked || !machines.length
+  fleetSize(blocked || buying())
   for (const command of commands) {
     const count = targets(command).length
     const b = $(command + 'All')
@@ -291,6 +330,7 @@ function display(data) {
   $('sync').textContent = data.error ? 'Waiting for Vast' : !inventory ? 'Checking Vast...' :
     checking ? 'Checking ' + amount(checking, 'machine') + '...' : data.refreshing ? 'Refreshing...' : 'Updated ' + time(inventory)
   $('refresh').firstElementChild.classList.toggle('spinning', data.refreshing || checking > 0)
+  cpuSummary()
   renderList()
   controls()
   activity()
@@ -315,6 +355,9 @@ async function refresh(force = false) {
     $('warning').hidden = false
     $('warning').textContent = 'The local controller is unavailable. Reconnecting automatically.'
     $('sync').textContent = inventory ? 'Last check ' + time(inventory) : 'Waiting for the controller'
+    cpuSummary()
+    renderList()
+    if ($('details').open) showDetails()
     controls()
   } finally {
     fetching = false
@@ -364,7 +407,7 @@ document.addEventListener('click', e => { if (!e.target.closest('.more')) menu(f
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('more-actions').hidden) { menu(false); $('moreAll').focus() }
 })
-function ask(command, ids, nowipe = false) {
+function ask(command, ids, nowipe = false, size = null) {
   if (!ids.length || sending) return
   menu(false)
   const label = command === 'cancel-start' ? 'Cancel automatic start for' : titles[command]
@@ -382,12 +425,21 @@ function ask(command, ids, nowipe = false) {
   $('confirm-title').textContent = label + ' ' + (single ? actor(single) : amount(ids.length, 'machine')) + '?'
   $('confirm-scope').textContent = ids.map(id => '#' + id).join(', ')
   $('confirm-message').textContent = note[command]
+  if (size) {
+    const { provider, target } = size
+    const name = providers[provider]
+    $('confirm-title').textContent = 'Reduce ' + name + ' to ' + amount(target, 'worker') + '?'
+    $('confirm-message').textContent = amount(ids.length, name + ' worker') +
+      ' will finish current work, then be shut down and removed from Vast. Charges continue until removal.'
+  }
   const confirm = $('confirm-action')
   confirm.textContent = nowipe ? 'Destroy without wipe' : command === 'cancel-start' ? 'Cancel start' : label
+  if (size) confirm.textContent = 'Queue ' + amount(ids.length, 'worker') + ' for shutdown'
   confirm.className = ['stop', 'finish', 'destroy'].includes(command) ? 'danger' : 'primary'
   confirm.onclick = () => {
     $('confirm').close()
     if (!online || ids.some(id => !machine(id))) return tell('The fleet changed. Review the list before continuing.', 'attention')
+    if (size && !canReduce(size, ids)) return tell('The fleet changed. Adjust the slider again to review the new count.', 'attention')
     if (nowipe && machine(ids[0]).reached) return tell('The machine is reachable again. Use normal cleanup.', 'attention')
     send(command, { ids, nowipe })
   }
@@ -401,6 +453,59 @@ function act(action, id) {
   ask(action, [id])
 }
 
+function providerFleet(provider) {
+  return machines.filter(m => providerOf(m) === provider && !m.finishing && pending(m.id)?.command !== 'finish')
+}
+
+function canFinish(m) {
+  return m.reached && m.helper && !m.paused && !m.finishing && !pending(m.id)
+}
+
+function canReduce({ provider, target }, ids) {
+  const pool = providerFleet(provider)
+  return pool.length - target === ids.length && ids.every(id => pool.some(m => m.id === id && canFinish(m)))
+}
+
+function fleetSize(blocked) {
+  for (const provider of Object.keys(providers)) {
+    const slider = $(provider + '-size')
+    if (slider.dataset.dragging) continue
+    const pool = providerFleet(provider)
+    slider.min = pool.length - pool.filter(canFinish).length
+    slider.max = pool.length + Math.max(0, 15 - machines.length)
+    slider.value = pool.length
+    slider.disabled = blocked || slider.min === slider.max
+    $(provider + '-count').textContent = inventory ? pool.length : '-'
+  }
+}
+
+for (const provider of Object.keys(providers)) {
+  const slider = $(provider + '-size')
+  slider.oninput = () => {
+    slider.dataset.dragging = 'yes'
+    $(provider + '-count').textContent = slider.value
+  }
+  slider.onchange = () => {
+    const target = slider.valueAsNumber
+    delete slider.dataset.dragging
+    const pool = providerFleet(provider), change = target - pool.length
+    fleetSize(sending || !online || !inventory || buying())
+    if (!online || sending || !inventory || buying() || !change) return
+    if (change > 0) {
+      const model = provider === 'openai' ? 'astra' : astra() ? 'sonnet' : config.model
+      return rentDialog(change, model)
+    }
+    const selected = pool.filter(canFinish).sort((a, b) => b.price - a.price || b.id.localeCompare(a.id)).slice(0, -change)
+    const ids = selected.map(m => m.id), size = { provider, target }
+    if (canReduce(size, ids)) ask('finish', ids, false, size)
+    else tell('The fleet changed. Adjust the slider again to review the new count.', 'attention')
+  }
+  slider.addEventListener('pointercancel', () => {
+    delete slider.dataset.dragging
+    fleetSize(sending || !online || !inventory || buying())
+  })
+}
+
 function quote() {
   const n = $('more').valueAsNumber, limit = 15 - machines.length
   $('more').max = limit
@@ -412,17 +517,20 @@ function quote() {
   $('rent-help').textContent = 'You can add ' + amount(limit, 'machine') + '. Each costs up to US$0.070 per hour.'
   $('new-total').textContent = valid ? machines.length + ' + ' + n + ' = ' + (machines.length + n) : '-'
   $('extra-cost').textContent = valid ? 'Up to ' + money(n * .07) : '-'
-  $('approval-option').hidden = !astra()
-  $('order-hint').textContent = !astra() ? 'Helpers start when setup finishes.' :
+  $('approval-option').hidden = orderModel !== 'astra'
+  $('order-hint').textContent = orderModel !== 'astra' ? 'Helpers start when setup finishes.' :
     $('after-login').checked ? 'Approve ChatGPT once on each rental within 15 minutes of setup.' :
     'After signing in, choose Start helper on each rental.'
 }
-$('rent').onclick = () => {
-  $('more').value = 1
+function rentDialog(count, model) {
+  orderModel = model
+  $('rent-title').textContent = 'Rent ' + names[model] + ' workers'
+  $('more').value = count
   $('after-login').checked = true
   quote()
   $('rent-dialog').showModal()
 }
+$('rent').onclick = () => rentDialog(1, config.model)
 $('order').oninput = quote
 $('minus').onclick = () => { $('more').stepDown(); quote() }
 $('plus').onclick = () => { $('more').stepUp(); quote() }
@@ -430,7 +538,8 @@ $('order').onsubmit = e => {
   e.preventDefault()
   if ($('order-now').disabled || !online) return
   $('rent-dialog').close()
-  send('rent', { count: $('more').valueAsNumber, after_login: astra() && $('after-login').checked })
+  send('rent', { count: $('more').valueAsNumber, model: orderModel,
+    after_login: orderModel === 'astra' && $('after-login').checked })
 }
 
 const numbers = ['idle_minutes', 'max_hours', 'count'], toggles = ['keep_idle', 'restart', 'hold']
@@ -497,10 +606,12 @@ function showDetails() {
     m.helper ? 'The helper is running.' : m.ready ? 'The helper has not started yet.' : 'Installing tools and preparing the project.'
   const sent = Number.isInteger(m.submitted) ? ' ' + m.submitted + ' sent for review on this rental.' : ''
   $('detail-note').textContent = note + sent + (m.reached && m.activity !== 'reserve' ? ' ' + idleLimit(m) : '')
-  if (m.cpu) {
+  const processor = cpuStatus(m)
+  if (processor?.stale) $('detail-note').textContent += ' ' + processor.label + '.'
+  else if (processor) {
     const cpu = m.cpu
     const activity = {
-      measuring: 'Measuring spare CPU capacity.', empty: 'No CPU tasks waiting.', 'no-fit': 'Waiting for compatible CPU work.',
+      measuring: 'Measuring spare CPU capacity.', empty: 'No CPU work at the last check.', 'no-fit': 'Waiting for compatible CPU work.',
       'weekly-reserve': 'CPU work paused at the weekly reserve.', inactive: 'CPU work is waiting for the helper.',
       paused: 'CPU work is paused.', capacity: 'Keeping resources free for the helper.', retry: 'Retrying the CPU queue.',
       error: 'The last CPU task needs another attempt.', release: 'CPU task returned to the queue.',
@@ -510,7 +621,9 @@ function showDetails() {
       'Refining ' + cpu.name + ' (CPU only). Take ' + cpu.attempt + ', ' + cpu.misses + ' of ' + cpu.tries + ' without improvement.'
     const capacity = Number.isFinite(cpu.used) ?
       ' Using ' + cpu.used + ' of ' + cpu.quota + ' CPU cores, with ' + cpu.free + ' GiB RAM free.' : ''
-    $('detail-note').textContent += ' ' + (cpu.state === 'running' ? work : activity[cpu.state] || 'CPU worker ready.') + capacity
+    const last = cpu.name && ['finished', 'release'].includes(cpu.state) ? ' Last job ' + cpu.name + '.' : ''
+    const note = cpu.state === 'running' ? work : activity[cpu.state] || 'CPU worker ready.'
+    $('detail-note').textContent += ' ' + note + last + capacity + ' Checked at ' + time(m.checked) + '.'
   }
   $('detail-log').textContent = (m.line || m.message || '').trim()
   $('detail-log').hidden = !$('detail-log').textContent

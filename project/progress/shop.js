@@ -10,13 +10,13 @@ const shelves = stock(FACES)
 const guest = { shown: 'Your name', pic: 'face:panda', look: { background: 'courtyard' } }
 const popup = $('shop-preview'), login = $('shop-login'), action = $('shop-action')
 const category = () => Object.hasOwn(shelves, location.hash.slice(1)) ? location.hash.slice(1) : 'avatars'
-const amount = (item, n) => count(n) + (item.slot ? ' coins' : ' tokens')
+const amount = (item, n) => count(n) + (item.slot ? (n === 1 ? ' coin' : ' coins') : (n === 1 ? ' credit' : ' credits'))
 let person, selected, saving = false, accountFailed = false
 let freeCount = 12, welcome = location.hash === '#welcome'
 
-$('shop-rates').textContent = 'New accounts start with ' + count(AVATAR_WELCOME_TOKENS) + ' Contributor Tokens. Every ' +
-  count(API_TOKENS_PER_CONTRIBUTOR_TOKEN) + ' API tokens you share earn one more at the base rate. ' +
-  'Astra earns ' + ASTRA_TOKEN_MULTIPLIER + ' times that rate and Fable earns ' + FABLE_TOKEN_MULTIPLIER + ' times. Fractions carry over.'
+$('shop-rates').textContent = 'Start with ' + count(AVATAR_WELCOME_TOKENS) + ' credits. Earn 1 credit per ' +
+  count(API_TOKENS_PER_CONTRIBUTOR_TOKEN) + ' AI tokens shared. Astra earns ' + ASTRA_TOKEN_MULTIPLIER +
+  ' times that rate and Fable earns ' + FABLE_TOKEN_MULTIPLIER + ' times. Fractions carry over.'
 
 function drawAccount() {
   const wallet = person?.earned_tokens
@@ -28,12 +28,12 @@ function drawAccount() {
   $('shop-signin').hidden = Boolean(person)
   $('shop-balance').textContent = wallet ? count(wallet.left) + ' available' : person ? 'Balance unavailable' : 'Free previews'
   $('account-note').textContent = welcome && wallet?.welcome
-    ? 'Welcome! Your account includes ' + count(wallet.welcome) + ' Contributor Tokens.' : ''
+    ? 'Welcome! Your account includes ' + count(wallet.welcome) + ' Kowloon Credits.' : ''
   const totals = $('token-breakdown')
   totals.hidden = !wallet
   totals.replaceChildren()
   if (wallet) {
-    for (const [label, value] of [['Welcome credit', wallet.welcome || 0], ['From shared work', wallet.earned - (wallet.welcome || 0) - (wallet.interactive || 0)], ['Interactive reviews', wallet.interactive || 0], ['Spent', wallet.spent]]) {
+    for (const [label, value] of [['Welcome bonus', wallet.welcome || 0], ['From shared AI tokens', wallet.earned - (wallet.welcome || 0) - (wallet.interactive || 0)], ['Interactive reviews', wallet.interactive || 0], ['Spent', wallet.spent]]) {
       totals.append(make('dt', '', label), make('dd', '', count(value)))
     }
   }
@@ -133,7 +133,7 @@ function drawPreview() {
   const unavailable = !Number.isFinite(left)
   const short = !unavailable && price > left
   const verb = item.slot ? (inUse ? 'Remove' : 'Wear') : 'Use'
-  const currency = item.slot ? 'coins' : 'Contributor Tokens'
+  const currency = item.slot ? 'coins' : 'Kowloon Credits'
   action.hidden = Boolean(!item.slot && inUse)
   action.disabled = saving || accountFailed || Boolean(person && price && (unavailable || short))
   action.textContent = !person ? 'Sign in to choose' : price ? 'Redeem for ' + amount(item, price) : verb + ' ' + item.name

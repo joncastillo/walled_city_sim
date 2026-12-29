@@ -54,10 +54,12 @@ tmux -L helper kill-server 2>/dev/null; pkill -f "[c]ontribute.py work"
 echo " $(date) last task ended, destroying"
 bash /root/destroy.sh
 '''
-FINISH = ("cat > /root/lasttask.sh; [ -s /root/destroy.sh ] && [ -s /root/wipe.sh ] || { echo 'no helper was started here, use Destroy now'; exit; }; "
-          "pgrep -f '[l]asttask.sh' >/dev/null && { echo already finishing; exit; }; "
+FINISHING = "pgrep -f '(^|/)bash /root/lasttask[.]sh$' >/dev/null"
+FINISH = (FINISHING + " && { echo already finishing; exit; }; "
+          "[ -s /root/destroy.sh ] && [ -s /root/wipe.sh ] || { echo 'Missing rental cleanup scripts'; exit; }; "
+          "cat > /root/lasttask.sh; "
           "setsid nohup bash /root/lasttask.sh > /var/log/lasttask.log 2>&1 < /dev/null & sleep 2; "
-          "pgrep -f '[l]asttask.sh' >/dev/null && echo finishing || echo 'NOT finishing'")
+          + FINISHING + " && echo finishing || echo 'NOT finishing'")
 PROBE = (r'''tmux -L helper ls >/dev/null 2>&1 && echo helper=1; ps -o stat= -p "$(pgrep -f '[c]ontribute.py work' | head -1)" 2>/dev/null | grep -q '^T' && echo paused=1; pgrep -f "[l]asttask.sh" >/dev/null && echo finishing=1; '''
          r'''[ -f /workspace/fable/ready ] || [ -f /workspace/fable/ready.helper ] && echo ready=1; '''
          r'''if [ -s /workspace/fable/motion/worker.pid ] && kill -0 "$(cat /workspace/fable/motion/worker.pid)" 2>/dev/null; then '''
@@ -235,9 +237,9 @@ def check_machine(m, model):
     """Read just this helper. A slow machine need not hide the other cards."""
     if m.get('actual_status') != 'running' or not m.get('ssh_host'):
         return {}
-    probe = PROBE
-    if model == 'astra':
-        probe += ' ; (' + fleet['CODEX_SIGNED_IN'] + ') && echo codex_ready=1'
+    assigned_astra = 'grep -qx astra /workspace/helper/model 2>/dev/null'
+    probe = PROBE + ' ; ' + (': ' if model == 'astra' else assigned_astra)
+    probe += ' && (' + fleet['CODEX_SIGNED_IN'] + ') && echo codex_ready=1'
     try:
         answer = fleet['ssh'](m, probe, timeout=40)
     except (OSError, KeyError, subprocess.TimeoutExpired):
@@ -314,10 +316,9 @@ def overview():
 def start(ids, minutes=25, config=None, *, after_login=False, requested=0):
     """Finish an explicit start request even when ChatGPT approval comes after setup."""
     ids = set(ids)
+    explicit_model = config is not None
     config = settings() if config is None else config
-    model = config['model']
-    if after_login and model != 'astra':
-        return progress('The model changed. Check settings before starting.', 'attention')
+    models = {}
     hold_back(ids, False)
     fleet['HELPERS'].parent.mkdir(parents=True, exist_ok=True)
     left, waiting, manual, failed, running = set(ids), {}, set(), set(), set()
@@ -353,10 +354,22 @@ def start(ids, minutes=25, config=None, *, after_login=False, requested=0):
                 continue
             try:
                 if mid not in waiting:
-                    probe = fleet['ssh'](m, '[ -f /workspace/fable/ready ] || [ -f /workspace/fable/ready.helper ] && echo yes', timeout=40)
-                    if 'yes' not in probe.stdout.decode():
+                    ready = '[ -f /workspace/fable/ready ] || [ -f /workspace/fable/ready.helper ]'
+                    probe = fleet['ssh'](m, ready + ' && { echo yes; cat /workspace/helper/model 2>/dev/null; }', timeout=40)
+                    readiness = probe.stdout.decode('utf-8', 'replace').splitlines()
+                    if not readiness or readiness[0] != 'yes':
                         continue
-                if model == 'astra' and fleet['ssh'](m, fleet['CODEX_SIGNED_IN'], timeout=20).returncode:
+                    saved_model = next(iter(readiness[1:]), '')
+                    models[mid] = saved_model if not explicit_model and saved_model in MODELS else config['model']
+                model = models[mid]
+                if after_login and model != 'astra':
+                    failed.add(mid)
+                    left.remove(mid)
+                    continue
+                sign_in = fleet['CODEX_SIGNED_IN']
+                if explicit_model and model == 'astra' and mid not in waiting:
+                    sign_in = 'mkdir -p /workspace/helper && echo astra > /workspace/helper/model && (' + sign_in + ')'
+                if model == 'astra' and fleet['ssh'](m, sign_in, timeout=20).returncode:
                     if mid in waiting:
                         continue    # Keep the original idle timer. No sign-in or heartbeat on the user's behalf.
                     fleet['arm'](m)
@@ -397,9 +410,13 @@ def start(ids, minutes=25, config=None, *, after_login=False, requested=0):
     update(message, 'attention' if failed or manual or requested > len(ids) else 'done')
 
 
-def rent(count, *, after_login=False):
+def rent(count, *, after_login=False, model=None):
     """Rent count more machines (rent.py keeps to the price limit and the most allowed), then start their helpers."""
     config = settings()
+    if model is not None:
+        if model not in MODELS:
+            return progress('Unknown rental model. No rentals requested.', 'attention')
+        config = {**config, 'model': model}
     if after_login and config['model'] != 'astra':
         return progress('The model changed. No rentals requested.', 'attention')
     progress('Checking current rentals with Vast.')
@@ -456,7 +473,7 @@ if __name__ == '__main__':
     words = [w for w in sys.argv[1:] if w not in ('--no-wipe', '--after-login')]
     command, rest = (words[0] if words else 'status'), words[1:]
     if command == 'status': print(json.dumps(overview(), indent=1))
-    elif command == 'rent': rent(int(rest[0]), after_login=after_login)
+    elif command == 'rent': rent(int(rest[0]), after_login=after_login, model=rest[1] if len(rest) > 1 else None)
     elif command == 'start': start(rest, after_login=after_login)
     elif command == 'codex-login':
         if len(rest) != 1 or not sys.stdin.isatty():

@@ -27,14 +27,25 @@
   </div>
   <dl class="metrics">
     <div><dt data-icon="server">Machines</dt><dd id="machine-count">-</dd></div>
-    <div><dt data-icon="pulse">Working</dt><dd id="working-count">-</dd></div>
+    <div><dt data-icon="pulse">AI working</dt><dd id="working-count">-</dd></div>
     <div><dt data-icon="bell">Needs action</dt><dd id="action-count">-</dd></div>
     <div><dt data-icon="clock">Active rate / h</dt><dd id="hourly-cost">-</dd></div>
     <div><dt data-icon="wallet">Vast credit</dt><dd id="credit">-</dd></div>
   </dl>
+  <p id="cpu-summary" role="status" hidden></p>
   <p class="callout" id="billing-note" role="status" hidden></p>
   <div id="warning" role="alert" hidden></div>
   <div id="feedback" role="status" hidden></div>
+  <section class="panel fleet-size" aria-label="Rentals by provider">
+    <label for="claude-size">
+      <span>Claude <output id="claude-count" for="claude-size">-</output></span>
+      <input type="range" id="claude-size" min="0" max="15" value="0" disabled>
+    </label>
+    <label for="openai-size">
+      <span>OpenAI <output id="openai-count" for="openai-size">-</output></span>
+      <input type="range" id="openai-size" min="0" max="15" value="0" disabled>
+    </label>
+  </section>
   <section class="panel" aria-label="Vast machines">
     <div class="toolbar">
       <div class="bulk" role="group" aria-label="Fleet controls">

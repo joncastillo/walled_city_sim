@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeStatic, batchCopy } from './static-batch'
 import { bakedParts, identity, keepsParts, storedParts } from './entities'
-import { docOf, sourceParts, mergeSubjects } from './tag'
+import { docOf, docParts, sourceParts, mergeSubjects } from './tag'
 import { tier } from './quality'
 import { free } from './free-memory'
 
@@ -98,10 +98,44 @@ function seeThrough(mat: T.Material) {
   return twin
 }
 
+// Pieces built at different times can still belong to one draw. Each input
+// here is a completed, privately owned batch in the same coordinate system.
+// Rejoin only the repeated cells, without transforming their vertices again.
+export function stagedBatches() {
+  const cells = new Map<string, T.Mesh[]>()
+  return {
+    add(key: string, mesh: T.Mesh) {
+      const cell = cells.get(key)
+      if (cell) cell.push(mesh)
+      else cells.set(key, [mesh])
+    },
+    *finish() {
+      for (const cell of cells.values()) {
+        if (cell.length < 2) continue
+        const first = cell[0]
+        const shapes = cell.map(m => m.geometry)
+        first.geometry = mergeStatic(shapes)
+        mergeSubjects(first, shapes, cell.map(m => docParts(m) ?? {}))
+        if (keepsParts()) first.userData.parts = cell.flatMap(storedParts)
+        for (let i = 1; i < cell.length; i++) cell[i].removeFromParent()
+        for (const shape of shapes) {
+          shape.dispose()
+          free(shape.index?.array)
+          for (const attribute of Object.values(shape.attributes)) free(attribute.array)
+        }
+        cell.length = 0
+        yield
+      }
+      cells.clear()
+    },
+  }
+}
+
 // Only pass stationary geometry. Bake local transforms and batch by material.
 // The merge moves each shape itself, which spoils it for whoever copies the same shape later. Set 'copies' where more
 // is still built afterwards: the merge then works on copies of its own and gives their memory back.
-export function batch(group: T.Group, spatial = false, section?: (center: T.Vector3, mesh: T.Mesh) => string, copies = false) {
+export function batch(group: T.Group, spatial = false, section?: (center: T.Vector3, mesh: T.Mesh) => string,
+  copies = false, stages?: ReturnType<typeof stagedBatches>) {
   // The hierarchy harvest keeps every piece apart so each can be listed.
   if (import.meta.env?.DEV && (globalThis as any).__noBake) return
   type Bucket = { mat: T.Material, list: T.BufferGeometry[], docs: ReturnType<typeof sourceParts>[], parts: ReturnType<typeof bakedParts> }
@@ -162,7 +196,8 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
     // Shapes can be joined only when they carry the same kinds of data (colours of three or four numbers, a water
     // surface's own marks), so each mix gets a batch of its own. One odd shape must not stop the whole street.
     const kinds = Object.keys(geo.attributes).sort().map(name => name + geo.attributes[name].itemSize).join()
-    const key = mat.uuid + kinds + cell
+    // Each stretch creates the very same vertex paint with a different UUID.
+    const key = (stages && mat === vertexPaint ? 'paint' : mat.uuid) + kinds + cell
     const bucket: Bucket = buckets.get(key) ?? { mat, list: [], docs: [], parts: [] }
     bucket.list.push(geo)
     for (const part of bakedParts(obj)) bucket.parts.push(part)
@@ -184,12 +219,13 @@ export function batch(group: T.Group, spatial = false, section?: (center: T.Vect
   seen.clear()
   shared.clear()
   group.clear()
-  for (const {mat, list, docs, parts} of buckets.values()) {
+  for (const [key, {mat, list, docs, parts}] of buckets) {
     const merged = new T.Mesh(mergeStatic(list), mat)
     mergeSubjects(merged, list, docs)
     merged.userData.parts = parts
     merged.userData.partsOwner = merged.uuid
     group.add(merged)
+    stages?.add((group.userData.doc ?? '') + '\n' + key, merged)
     for (const g of list) {
       g.dispose()
       // batchCopy owns only the attributes moved by applyMatrix4.

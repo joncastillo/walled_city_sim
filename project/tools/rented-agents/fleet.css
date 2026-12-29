@@ -77,6 +77,11 @@ h1 { font-size: clamp(24px, 2.6vw, 32px); line-height: 1.25; letter-spacing: -.8
 #feedback.attention { background: #3b2d1f; color: var(--gold) }
 #warning, #feedback.bad, .bad { background: #41272b; color: var(--red) }
 .panel { border-radius: 14px; border: 1px solid var(--line); background: var(--panel) }
+.fleet-size { display: flex; flex-wrap: wrap; gap: 16px 30px; padding: 14px 20px; margin-bottom: 16px }
+.fleet-size label { flex: 1 1 180px; display: grid; gap: 5px; min-width: 0; font-size: 14px }
+.fleet-size label span { display: flex; justify-content: space-between; gap: 12px }
+.fleet-size output { font-variant-numeric: tabular-nums; color: var(--gold) }
+.fleet-size input { width: 100%; margin: 0; accent-color: var(--gold) }
 .toolbar { padding: 16px var(--pad); border-bottom: 1px solid var(--line) }
 .bulk { gap: 8px }
 .bulk > button { min-width: 120px }
@@ -117,6 +122,9 @@ input::placeholder { color: #98a0ad }
 .identity b { font-size: 15px; letter-spacing: -.15px }
 .prefix { color: var(--dim); font-weight: 450; font-size: 13px; white-space: nowrap; margin-right: 3px }
 .sub { font-size: 13px; margin-top: 3px; color: var(--dim) }
+.processor { font-size: 12px; line-height: 1.35; margin-top: 4px; color: var(--dim) }
+.processor.busy { color: var(--green) }
+#cpu-summary { margin: -3px 4px 14px; font-size: 14px; color: var(--blue); font-variant-numeric: tabular-nums; white-space: pre-wrap }
 .hardware { font-weight: 520 }
 .hardware .sub { font-weight: 400 }
 .rate { color: #dce0e6 }

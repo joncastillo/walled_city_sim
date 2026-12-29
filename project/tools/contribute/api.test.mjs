@@ -1077,6 +1077,47 @@ test('an active Astra rental gets its robot on the next claim without changing i
   assert.equal((await call('GET', 'me', { token })).status, 200)
 })
 
+test('the city counts accepted tasks by UTC review day, outstanding work and completed CPU jobs once', async () => {
+  const { call, join, env } = site()
+  const counts = async at => (await call('GET', 'task-counts', { at })).data
+  const today = '2026-12-23T00:00:00.000Z', before = '2026-12-22T23:59:59.999Z'
+  assert.deepEqual(await counts(), { day: '2026-12-23', done: 0, pending: 0 })
+  await join('Task_Counter')
+  const run = (sql, ...args) => env.DB.prepare(sql).bind(...args).run()
+  for (const state of ['open', 'claimed', 'submitted', 'stuck', 'accepted', 'closed']) {
+    await run("insert into tasks(id,title,brief,state,created) values(?,'Private task','Private brief',?,?)", state, state, before)
+  }
+  // A retry, an old acceptance, and a rejected attempt must not inflate today's total.
+  await run("insert into tasks(id,title,brief,state,created) values('old','Earlier','Details','accepted',?)", before)
+  for (const [id, task, state, reviewed] of [['first', 'accepted', 'accepted', today], ['again', 'accepted', 'accepted', today],
+    ['yesterday', 'old', 'accepted', before], ['retry', 'open', 'rejected', today], ['waiting', 'submitted', 'pending', null]]) {
+    await run(`insert into contributions(id,contributor,kind,at,task,state,reviewed)
+      select ?,id,'token',?,?,?,? from contributors limit 1`, id, before, task, state, reviewed)
+  }
+  for (const state of ['open', 'claimed', 'done', 'failed']) {
+    await run(`insert into cpu_tasks(id,name,kind,recipe,requires,input,state,patience,attempts,created,updated)
+      values(?,'Private','motion','motion','{}','{}',?,3,9,?,?)`, state, state, before, today)
+  }
+  assert.deepEqual(await counts(), { day: '2026-12-23', done: 2, pending: 6 })
+  assert.deepEqual(await counts('2026-12-24T00:00:00.000Z'), { day: '2026-12-24', done: 0, pending: 6 })
+})
+
+test('the website serves just the two public city counts without a session or a game release', async () => {
+  const { env } = site(), path = '/api/contribute/task-counts'
+  const routes = readFileSync(new URL('../../wrangler.site.jsonc', import.meta.url), 'utf8')
+  assert.ok(routes.includes('"kowloon.joncastillo.dev' + path + '"'))
+  await env.DB.prepare("insert into tasks(id,title,brief,created) values('a','Private','Details','2026-12-01')").run()
+  const get = endpoint => siteWorker.fetch(new Request('https://kowloon.joncastillo.dev' + endpoint), {
+    DB: env.DB, GAME: { fetch: () => assert.fail('Counts should not require the game') },
+  })
+  const response = await get(path)
+  assert.equal(response.status, 200)
+  const result = await response.json()
+  assert.match(result.day, /^\d{4}-\d{2}-\d{2}$/)
+  assert.deepEqual(result, { day: result.day, done: 0, pending: 1 })
+  assert.equal((await get('/api/contribute/tasks')).status, 401)
+})
+
 test('the game can ask how many agents are at work', async () => {
   const { call, join } = site()
   const count = async at => (await call('GET', 'working', { at })).data.agents
@@ -1354,6 +1395,28 @@ test('the interactive migration can run twice and a repeated task can earn only 
     assert.ok((await submit({ link: 'https://github.com/shop/bell/pull/' + (pass + 1) })).status < 300)
     assert.equal((await wallet()).interactive, 10)
   }
+})
+
+test('the website serves translated object details before a game update, without dropping repeated visits', async () => {
+  const { call, env } = site()
+  const routes = readFileSync(new URL('../../wrangler.site.jsonc', import.meta.url), 'utf8')
+  assert.ok(routes.includes('"kowloon.joncastillo.dev/api/contribute/object/*"'))
+  assert.ok(!routes.includes('"kowloon.joncastillo.dev/api/contribute/object*"'))
+  const words = { title: 'Mirror', languages: {
+    en: [{ text: 'A wall mirror.' }, { text: 'The barber uses it.' }],
+    fr: [{ text: 'En entrant.', trigger: 'On approach' }, { text: 'Un miroir.' }, { text: 'Le salon.' }],
+  } }
+  await call('PUT', 'object-catalogue', { token: 'owner-key', body: { 'shop/mirror': words } })
+  const read = path => siteWorker.fetch(new Request('https://x/api/contribute/object/' + path), env)
+  for (let i = 0; i < 2; i++) {
+    const response = await read('shop%2Fmirror?language=fr')
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { title: 'Mirror', description: 'Un miroir.',
+      narrations: [{ text: 'Le salon.' }], triggered: [{ text: 'En entrant.', trigger: 'On approach' }], contributors: [] })
+  }
+  assert.equal((await (await read('shop%2Fmirror?language=yue')).json()).description, 'A wall mirror.')
+  assert.equal((await (await read('unknown')).json()).description, null)
+  assert.equal((await read('bad%20key')).status, 400)
 })
 
 test('the public object card lists translated lines and credited profile colours', async () => {

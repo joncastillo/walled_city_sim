@@ -32,7 +32,9 @@ const asks = {
   dialog: ['Which line is wrong, and what it should say', 'How you know (optional)', false],
 } as const
 
-export function feedback(where: () => Spot, view: View) {
+export type ReportObject = (name: string, id: string | undefined, position: T.Vector3, category: 'scene' | 'bug') => void
+
+export function feedback(where: () => Spot, view: View): ReportObject {
   const dialog = document.querySelector<HTMLDialogElement>('#feedback')!, form = dialog.querySelector('form')!
   const status = dialog.querySelector<HTMLElement>('[role=status]')!, spot = dialog.querySelector('small')!
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement
@@ -150,8 +152,9 @@ export function feedback(where: () => Spot, view: View) {
       status.replaceChildren('You need to be signed in. ', link, ', then press Send again.')
     }
   }
-  return (name: string, id: string | undefined, position: T.Vector3) => {
-    form.querySelector<HTMLInputElement>('input[name="category"][value="bug"]')!.checked = true
+  return (name, id, position, category) => {
+    const categories = form.elements.namedItem('category') as RadioNodeList
+    categories.value = category
     startReport(targetAt(position, name, id))
   }
 }

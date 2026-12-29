@@ -3,7 +3,7 @@
 // The words are the project's own page text and may hold links. Change them together with the Kowloon card on joncastillo.dev.
 export const NOTES = [
   { id: 'earned-token-shop', title: "Uncle Keung's Provision Shop",
-    words: 'Contributions to the reconstruction earn Contributor Tokens. <a class="link" href="/progress/shop.html">Visit the shop</a> to try on avatars, change the speech colour or choose a profile background.' },
+    words: 'Share AI tokens and earn Kowloon Credits. <a class="link" href="/progress/shop.html">Visit the shop</a> to try on avatars, change the speech colour or choose a profile background.' },
   { id: 'news', title: 'News, 28 December 2026',
     words: 'Mei reached Tung Tau Tsuen Road in a performance test on an iPhone 14 Pro Max. ' +
       'In desktop browsers, the WebGPU build now shows blocks while nearby buildings load. Textures sharpen as more detail arrives. ' +

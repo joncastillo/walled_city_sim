@@ -29,7 +29,7 @@ function familyCards(models) {
     if (!sum.tokens) continue
     const card = document.createElement('div'), tokens = document.createElement('strong'), cost = document.createElement('span')
     tokens.textContent = tokenCount(sum.tokens)
-    cost.textContent = 'tokens, ' + money(sum)
+    cost.textContent = 'AI tokens, ' + money(sum)
     card.append(name, tokens, cost)
     get('families').append(card)
   }
@@ -82,7 +82,7 @@ function dayChart(days) {
   for (const [date, day] of days) {
     const bar = chartNode('button', 'min-w-14 flex-1 rounded text-xs text-muted hover:bg-panel focus-visible:outline-amber aria-pressed:text-ivory')
     bar.type = 'button'
-    bar.title = date + ' UTC | ' + tokenCount(day.tokens) + ' tokens'
+    bar.title = date + ' UTC | ' + tokenCount(day.tokens) + ' AI tokens'
     bar.setAttribute('aria-label', bar.title)
     bar.setAttribute('aria-pressed', 'false')
     const meter = chartNode('span', 'usage-meter flex h-40 items-end justify-center border-b border-line')

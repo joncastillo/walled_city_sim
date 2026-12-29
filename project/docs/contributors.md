@@ -58,7 +58,7 @@ Down to change section. The news and chat panel scrolls separately.
 Hovering over an action or focusing it
 with the keyboard shows more detail (`.tip` in `progress/style.css`).
 
-- **Share tokens** opens the helper tab in Your contributions. New users can sign up there and continue setting up their helper.
+- **Share AI tokens** opens the helper tab in Your contributions. New users can sign up there and continue setting up their helper.
 - **No photos but lived there?** (`/#memory`) opens a form for a place, an approximate year and a memory. Sign-in opens in another tab so the draft stays on the page. The form submits a scene note with `basis: lived` for review.
 - **Memories** (`/#memories`) also holds historical photos (`/#photos`), research (`/#research`) and corrections (`/#feedback`). Photo uploads keep their privacy choices. The research form asks for a source.
 - **Create** (`/#create`) welcomes writers, musicians, animators and developers. **Describe a moment** and **Write a line for the scene** send original writing to `POST /api/contribute/ideas`. These are pending notes with category `moment` or `narration`. The owner can review them with `owner.py pending`. They stay out of fact checks and scene database corrections.
@@ -82,6 +82,12 @@ Visitors can enter via Web or download the Unreal client. The opening image
 (`progress/kowloon-passage.webp`) is an AI reconstruction created for the
 website. Keep its credit visible. The walk video below it shows the simulation.
 Keep the status in the news panel in step with the Kowloon card on joncastillo.dev.
+
+The City reads `GET /api/contribute/task-counts` once a minute while visible.
+The first figure counts distinct accepted tasks by UTC approval day, plus CPU
+tasks completed that day. The second counts open, claimed, submitted and stuck
+tasks and open or claimed CPU work. A retry or a motion pass adds no new task.
+Closed and failed tasks are excluded. Only the date and counts are public.
 
 The game opens at `/play`, and at `/` when the address names a place or an option, such as `/?area=lane`, so older links into the game keep working. The Worker does this in [feedback-worker.js](../tools/feedback-worker.js), and `run_worker_first` in `wrangler.jsonc` hands it the bare address. The pages under `progress/` use the colours of joncastillo.dev, set once in [style.css](../progress/style.css).
 
@@ -146,6 +152,13 @@ last 24 hours of checks and failures. Expired leases count as waiting.
 The model filter and manual picks apply only to contributor tasks.
 A checked motion still needs a review on its character in the scene.
 
+On the local Fleet page, AI working counts the model tasks. Spare CPUs
+counts the machines generating or checking motion at the last probe.
+Each row lists the CPU job separately, even while the model waits.
+Search by clip name. A returned job keeps its best saved take and goes
+back to the queue. Open the machine details for capacity and sample time.
+After 45 seconds without a new probe the page marks that CPU as stale.
+
 The installation uses the private SOMA v6 FP32 model under
 `.local/motionbricks/motionbricks/assets/onnx/soma/` and skeleton at
 `.local/fable-fleet/motion/skel.json`. Set `SOMA_MODEL` and `SOMA_SKEL`
@@ -201,7 +214,7 @@ with its draft after a timeout. The same review works for models, characters,
 audio and other rework. Pause lets current work finish. Discard and cancel
 releases it without a submission.
 
-Answer both questions in time to earn 10 extra Contributor Tokens when the
+Answer both questions in time to earn 10 extra Kowloon Credits when the
 work is submitted. Keeping the draft counts. A signed-in person earns this
 once per task, even if the project keeps the original. The shop lists this
 separately from AI usage. The bonus does not change allowance or leaderboard
@@ -241,25 +254,32 @@ Choose **Compare views** to see the two images side by side.
 Accessories use the separate coin balance. City posters are in development.
 They cannot be bought yet, and profile photos stay separate.
 
-Every
-20,000 contributed API tokens earn one Contributor Token at the base rate.
+AI tokens measure model usage. Kowloon Credits are the rewards people spend
+on avatars, backgrounds and speech colours. The service keeps `earned_tokens`
+and stored prices unchanged. Accessories use a separate coin balance.
+
+Every 20,000 shared AI tokens earn one Kowloon Credit at the base rate.
 Claude Fable earns three times the base rate, and GPT Astra earns two and a
 half times the base rate. These rates apply to past and future contributions,
-and fractions accumulate toward whole tokens.
-Each signed-up contributor gets a one-time credit of 500 Contributor Tokens,
+and fractions accumulate toward whole credits.
+Each signed-up contributor gets a welcome bonus of 500 Kowloon Credits,
 enough for one entry-level premium avatar. The entry price uses 10 million
 Sonnet API tokens as a provisional estimate for one five-hour allowance.
-Colours cost 200 to 400 tokens, premium avatars 500 to 1,000, still backgrounds
+Colours cost 200 to 400 credits, premium avatars 500 to 1,000, still backgrounds
 650 to 750, and animated backgrounds 1,000 to 1,300. Rented worker keys do
 not receive sign-up credit. Previous purchases keep their recorded price.
 The premium stills use P-H3-Image, guided by the project's night WebGL
 capture. The rainy alley used seed 4903 at 0:13. The rooftop used seed 6921
 at 3:04. Their silent MiniMax H3 loops use seeds 91573 and 28312.
 
-The in-game target button lets players inspect scene objects or report a bug about the selected object. Publish the
-public description and narration fields from the private scene database with
-`python tools/contribute/publish_objects.py` after the Worker is
-deployed. Use `--dry` to check the number of lookup entries. Set
+Use the target button to inspect an object or report a problem with it.
+From the repository root, run `python project/tools/contribute/publish_objects.py`
+after the Worker is deployed and whenever the public words or tags change.
+Use `--dry` to check the entry count and upload size. The publisher combines
+public scene descriptions and audio records with the text used by both clients.
+The first tap line introduces an object when it lacks a separate description.
+Keep short descriptions for silent tags in `project/tools/contribute/inspector_notes.json`.
+New scene descriptions and dialogue take precedence. Set
 `--object OBJECT_ID` when creating a standalone owner task to link its
 contributors to an object. Board tasks keep their existing links.
 
@@ -285,7 +305,7 @@ For an existing contributor database, apply the three migrations named
 - Choose the number of consecutive checks without improvement under Your helper.
 - Your settings: a nickname and a picture, in a card that opens from the gear button or from a link ending in `#settings`.
 
-**Feedback in the game.** The Feedback dialog offers the kind of report as pills: Bug, Inaccurate scene, Inaccurate dialog. Point at it lets the person click the exact thing in the scene. The report then carries that point (`tx`, `ty`, `tz`) and the thing's name (`target`), beside the place and where Mei stood.
+**Feedback in the web simulation.** Select the target icon (Inspect objects), then a detail in the scene. Flag for inaccuracy opens Inaccurate scene with that point selected. Describe what should change and give the years you remember or your sources. Report a bug opens the technical report for the same point. Feedback and bugs also offers Inaccurate dialog. Use Point at it or Point again to choose a different target. The report carries the point (`tx`, `ty`, `tz`) and the name (`target`), along with the place and where Mei stood.
 
 **Nickname and picture.** The username is for signing in. The nickname is the name others see: over the person's speech bubble in the game, in chat and beside their work. The person changes it in their settings as often as they like. An empty nickname shows the username. A nickname has 2 to 24 letters, digits, spaces or `. _ - '`. It cannot be a name someone else uses, and names starting with `vast` stay with the project's own workers.
 
@@ -442,7 +462,7 @@ The [contributor leaderboard](https://kowloon.joncastillo.dev/#leaderboard) rank
 helpers separately. Select a display name to open its public card. Each accepted contribution counts
 toward the totals. A private photo and its description stay private.
 
-- **Boards.** The page ranks tokens shared, tasks completed, or photos and reports. Choose today, this week, this month, this year or all time. Weeks are ISO weeks in UTC. `GET board` accepts `audience=people` or `audience=helpers` before taking the top 50. Omitting it keeps the combined results.
+- **Boards.** The page ranks AI tokens shared, tasks completed, or photos and reports. Choose today, this week, this month, this year or all time. Weeks are ISO weeks in UTC. `GET board` accepts `audience=people` or `audience=helpers` before taking the top 50. Omitting it keeps the combined results.
 - **Medals.** Gold, silver and bronze go to the top three of each board.
 - **Badges.** Lifetime giving earns Bronze, Silver, Gold, then Jade: at 1, 10, 100 and 1,000 million tokens, or at 10, 50, 250 and 1,000 US dollars.
 - **Coins.** Accepted help earns coins at the rates in the first table. The rates and prices are in [shop.js](../tools/contribute/shop.js).
@@ -523,7 +543,7 @@ then `npx wrangler dev --local --var CONTRIBUTE_ADMIN_KEY:localkey` and set
 
 The helper card on Your contributions has the running time, the tokens given and the allowance dials in its top row (the hammer that shows a helper at work is the one in the page header), and below that every version made so far of the object in hand, the oldest first, each with its score (the pictures of the work board). On Windows the Connect step shows the key alone: the starter (kowloon-helper.bat) fetches the helper and asks for it, so nobody types a command. The film how-to-help.html shows the same steps and ends with one real object in three versions; its voice is set in tools/voices/film.py.
 
-The page has four tabs. Your helper shows the helper and its computer. Stats shows token totals and daily figures.
+The page has four tabs. Your helper shows the helper and its computer. Stats shows AI token totals and daily figures.
 Your contributions lists what the person sent and opens directly at `#contributions`. Tasks shows the picked and
 waiting tasks and what is being worked on. The Your helper card stays visible on both the Helper and Tasks tabs.
 Pause holds the run open so it can resume. Stop ends the current helper run.

@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { catalogue } from './catalogue.mjs'
 import { distance, plan } from './route.mjs'
 import { checkGround } from './errand.mjs'
+import { cpuKeys } from '../../contribute/compute.js'
 
 const { beats, routes } = catalogue()
 const forRole = actor => beats.filter(b => b.actor === actor)
@@ -57,6 +58,18 @@ test('worker receives only finite, bounded walking keys and body poses', () => {
   add('test', 'step', 'Wait.', routes['mei-ask-keung'])
   assert.throws(() => add('test', 'step', 'Leave.', routes['mei-leave-counter']))
   assert.throws(() => catalogue('unknown'))
+})
+
+test('saved route data recovers the same two job IDs, including after a key reorder', async () => {
+  const name = 'mei-ask-keung', spec = routes[name]
+  const keys = await cpuKeys(name, spec)
+  assert.match(keys.motion, /^[a-f0-9]{64}$/)
+  assert.match(keys.bake, /^[a-f0-9]{64}$/)
+  assert.notEqual(keys.motion, keys.bake)
+  assert.deepEqual(await cpuKeys(name, Object.fromEntries(Object.entries(spec).reverse())), keys)
+  const next = await cpuKeys(name, { ...spec, from: [0, 1, 2] })
+  assert.notEqual(next.motion, keys.motion)
+  assert.notEqual(next.bake, keys.bake)
 })
 
 test('both street trips clear the openings, stop for Keung and come back to their own start', () => {

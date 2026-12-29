@@ -125,6 +125,11 @@ Each has a switch to compare with.
   ([reflection-format.ts](../../engine/reflection-format.ts)).
 - The lamp pool takes in lamps built after play starts. Any other way of raising the number of
   visible lights makes Three.js build every shader again ([mobile-lights.ts](../../engine/mobile-lights.ts)).
+- Desktop WebGPU High reserves two slots in that pool for shadows from nearby
+  bulbs and tubes. Solid stationary meshes also use layer 30 for those views.
+  Turning reuses their depth maps. Moving the lamp or streaming a nearby piece
+  refreshes them. People and rats still use moving silhouettes. Compare with
+  `?fixtureShadows=off` ([fixture-shadows.ts](../../engine/fixture-shadows.ts)).
 - Still objects are not placed or listed again each frame (`?rest=off`,
   [still-scene.ts](../../engine/still-scene.ts)). An object that starts to move may be up to five frames late.
 - On Mid and High each shader is drawn once ahead of play (`?card=later`, [first-draws.ts](../../engine/first-draws.ts)).
@@ -245,6 +250,16 @@ about 650 MB and loads 10 seconds sooner, but the default start stands beside th
 finished street has the same 13,283,062 triangles in the same places as with `?merge=late`.
 A piece that merges early gets its own copy of any shape that a waiting piece also uses, as
 the merge moves the shape itself.
+
+Full desktop WebGPU now also merges finished stretches when building High in
+the browser. It still builds the furnished storeys and uses full precision.
+The lane waits for its light map, and the lot waits for the old building to
+come down. The loader keeps the wall panels and, in development, the seam
+boxes before grouping the meshes. At the end it rejoins batches that share
+the original name, material, attributes and spatial cell, so the intermediate
+steps need no extra draws. Picking uses the original triangle ranges.
+`?merge=late` keeps the single final merge. Inspection tools, exports and
+`?parts` also keep the individual source records.
 
 The first runs on a real iPhone 14 Pro Max followed that day, watched over the local
 network. Safari closed the page in four places, and each has its own remedy, all on

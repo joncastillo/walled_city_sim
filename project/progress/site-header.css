@@ -1,6 +1,7 @@
 :root {
   --site-header-height: calc(4rem + 1px);
   --news-panel-width: 22rem;
+  --news-card-gap: .75rem;
 }
 
 .site-glass {
@@ -34,13 +35,10 @@
 
 .site-header, .site-header * { box-sizing: border-box; }
 
-body:has(> [data-site-home]) { --home-card-top-gap: 1.5rem; }
-
 .site-news-backdrop { inset-block: var(--site-header-height) 0; }
 
 #news-and-chat-panel {
-  --news-card-gap: 0.75rem;
-  inset-block-start: calc(var(--site-header-height) + var(--home-card-top-gap, var(--news-card-gap)));
+  inset-block-start: calc(var(--site-header-height) + var(--news-card-gap));
   inset-block-end: var(--news-card-gap);
   inset-inline-end: var(--news-card-gap);
   inline-size: calc(min(var(--news-panel-width), 100vw) - 2 * var(--news-card-gap));

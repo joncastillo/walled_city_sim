@@ -84,7 +84,7 @@ function card(item) {
   const head = make('summary', 'cursor-pointer px-4 py-2 text-amber hover:bg-panel', item.at.slice(0, 10) + ' - ' + what)
   head.append(make('span', 'ml-3 text-sm ' + tone, state))
   if (item.kind === 'token') head.append(make('span', 'ml-3 text-sm text-muted tabular-nums', count(item.tokens) + ' AI tokens'))
-  if (item.interactive_bonus) head.append(make('span', 'ml-3 text-sm text-amber', '+' + count(item.interactive_bonus) + ' Contributor Tokens for your review'))
+  if (item.interactive_bonus) head.append(make('span', 'ml-3 text-sm text-amber', '+' + count(item.interactive_bonus) + ' Kowloon Credits for your review'))
   box.dataset.search = [head.textContent, item.model, item.text].filter(Boolean).join(' ').toLowerCase()
   box.append(head)
   box.ontoggle = () => {
@@ -113,7 +113,7 @@ function workDetail(item) {
     body.append(grid)
   }
   if (token) {
-    const usage = make('p', 'mt-0 text-sm', count(item.tokens) + ' tokens with ' + item.model)
+    const usage = make('p', 'mt-0 text-sm', count(item.tokens) + ' AI tokens with ' + item.model)
     if (item.cost) usage.append(make('span', 'block text-xs text-muted', 'About ' + dollars(item.cost) + ' in equivalent API costs (estimate only)'))
     body.append(usage)
     if (item.text) body.append(changeNotes(item.text))
@@ -196,12 +196,12 @@ function drawStats(data) {
 
   // The same figures for each AI model. A token of one model is not worth a token of another, so they are not added up.
   $('models').replaceChildren()
-  if (data.models.length) row($('models'), ['Model', 'Tokens', 'Accepted', 'Equivalent API cost', 'Tasks'], 'th')
+  if (data.models.length) row($('models'), ['Model', 'AI tokens', 'Accepted', 'Equivalent API cost', 'Tasks'], 'th')
   for (const one of data.models) row($('models'), [one.model, count(one.tokens), count(one.accepted), dollars(one.usd), count(one.tasks)])
   $('days').replaceChildren()
-  if (data.days.length) row($('days'), ['Day (UTC)', 'Model', 'Tokens', 'Accepted', 'Equivalent API cost', 'Tasks'], 'th')
+  if (data.days.length) row($('days'), ['Day (UTC)', 'Model', 'AI tokens', 'Accepted', 'Equivalent API cost', 'Tasks'], 'th')
   for (const day of data.days) row($('days'), [day.day, day.model, count(day.tokens), count(day.accepted), dollars(day.usd), count(day.tasks)])
-  if (!data.days.length) row($('days'), ['No tokens yet. Start the helper with the steps above.'])
+  if (!data.days.length) row($('days'), ['No AI tokens shared yet. Start the helper with the steps above.'])
 
   const has = data.hardware
   $('computer').textContent = has.os ? has.os + ', ' + has.cores + ' cores, ' + has.ram + ' GB memory, ' + (has.gpu ? has.gpu + ' with ' + has.vram + ' GB' : 'no NVIDIA graphics card') +
@@ -260,7 +260,7 @@ async function load(newAccount = false) {
   if (data) {
     draw(data)
     if (newAccount === true && data.earned_tokens?.welcome) {
-      say('Welcome! You have ' + data.earned_tokens.welcome + " Contributor Tokens to spend at Uncle Keung's Provision Shop.")
+      say('Welcome! You have ' + data.earned_tokens.welcome + " Kowloon Credits to spend at Uncle Keung's Provision Shop.")
     }
   } else { profile = null; showHeaderAccount(null) }
   // The dashboard starts once, the first time the person is known to be signed in.

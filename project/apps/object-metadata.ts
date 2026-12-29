@@ -3,11 +3,12 @@ import { docParts, subjectAt } from '../../engine/tag'
 import { language } from '../game/dialogue/language'
 import { writtenNarrations } from '../game/documentary'
 import { contributorPill } from '../progress/contributor-pill'
+import type { ReportObject } from './feedback'
 import './object-metadata.css'
 
 type Hit = T.Intersection<T.Object3D>
 type Target = { hit: Hit, key?: string, name: string, part: number, root: T.Object3D }
-type Line = { text: string, trigger?: string, cue?: string | number }
+type Line = { text: string, trigger?: string }
 type Contributor = { shown: string, pic: string, colour: string }
 type Metadata = { title: string | null, description: string | null, narrations: Line[], triggered: Line[], contributors: Contributor[] }
 
@@ -55,40 +56,55 @@ function describe(hit: Hit, title: (id: string) => string | undefined): Target {
   return { hit, key, part, root, name }
 }
 
-function showMetadata(body: HTMLElement, data: Metadata, offline = false, replay?: (cue: string | number) => void) {
-  function lines(title: string, values: Line[]) {
-    const list = element('ul')
-    for (const line of values) {
-      const item = element('li', line.trigger ? line.trigger + ' - ' + line.text : line.text)
-      if (line.cue !== undefined && replay) {
-        const play = element('button', 'Play')
-        play.type = 'button'
-        play.onclick = () => replay(line.cue!)
-        item.append(' ', play)
-      }
-      list.append(item)
+function showMetadata(body: HTMLElement, data: Metadata, bundled: ReturnType<typeof writtenNarrations>,
+  replay: (cue: string | number) => void, offline = false) {
+  function lineText(tag: 'li' | 'p', line: Line) {
+    const item = element(tag, line.trigger ? line.trigger + ' - ' + line.text : line.text)
+    const source = line.trigger ? bundled?.triggered : bundled?.narrations
+    const cue = source?.find(one => one.text === line.text)?.cue
+    if (cue !== undefined) {
+      const play = element('button', 'Play')
+      play.type = 'button'
+      play.onclick = () => replay(cue)
+      item.append(' ', play)
     }
-    body.append(element('h3', title), values.length ? list : element('p', 'None recorded.'))
+    return item
   }
-  body.replaceChildren(element('h3', 'Description'), element('p', data.description ||
-    (offline ? 'Database description temporarily unavailable.' : 'No description recorded.')))
-  lines('Narrations', data.narrations)
-  lines('Triggered narrations', data.triggered)
-  const people = element('div')
-  people.className = 'object-contributors'
-  people.append(...data.contributors.map(contributorPill))
-  body.append(element('h3', 'Contributors'), people.childElementCount ? people :
-    element('p', offline ? 'Contributor credits temporarily unavailable.' : 'None recorded.'))
+  function lines(title: string, values: Line[]) {
+    if (!values.length) return
+    const list = element('ul')
+    for (const line of values) list.append(lineText('li', line))
+    body.append(element('h3', title), list)
+  }
+
+  // A successful response can contain only credits. The client already has the written cues.
+  const words = data.narrations.length ? data.narrations : bundled?.narrations ?? []
+  const triggered = data.triggered.length ? data.triggered : bundled?.triggered ?? []
+  const description = data.description || words[0]?.text
+  body.replaceChildren()
+  if (description) body.append(element('h3', 'Description'), lineText('p', { text: description }))
+  lines('Narrations', words.filter(line => line.text !== description))
+  lines('Triggered narrations', triggered)
+  if (data.contributors.length) {
+    const people = element('div')
+    people.className = 'object-contributors'
+    people.append(...data.contributors.map(contributorPill))
+    body.append(element('h3', 'Contributors'), people)
+  }
+  if (offline) body.append(element('p', 'Contributor credits temporarily unavailable.'))
+  if (!body.childElementCount) body.append(element('p', 'There are no notes for this object yet.'))
 }
 
 export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scene: T.Scene,
   surface: (ray: T.Raycaster) => Hit | undefined, title: (id: string) => string | undefined,
-  reportBug: (name: string, id: string | undefined, position: T.Vector3) => void,
+  reportObject: ReportObject,
   replay: (id: string, cue: number | string) => void) {
   const toggle = document.querySelector<HTMLButtonElement>('#object-metadata-toggle')!
   const card = document.querySelector<HTMLElement>('#object-metadata-card')!
   const heading = card.querySelector('h2')!, body = card.querySelector<HTMLElement>('[data-object-body]')!
-  const close = card.querySelector('button')!, report = card.querySelector<HTMLButtonElement>('[data-object-report]')!
+  const close = card.querySelector('button')!
+  const accuracy = card.querySelector<HTMLButtonElement>('[data-object-accuracy]')!
+  const bug = card.querySelector<HTMLButtonElement>('[data-object-report]')!
   const hint = document.querySelector<HTMLElement>('#object-metadata-hint')!
   const ray = new T.Raycaster(), cursor = new T.Vector2(), box = new T.Box3()
   const outline = new T.Box3Helper(box, 0xffcf93)
@@ -134,6 +150,7 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
     selected = target
     heading.textContent = target.name
     card.hidden = false
+    card.scrollTop = 0
     body.textContent = 'Loading object details...'
     close.focus({ preventScroll: true })
     if (!target.key) { body.textContent = 'No metadata is recorded for this object.'; return }
@@ -146,15 +163,13 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
       if (!response.ok) throw new Error('Object details unavailable')
       const data: Metadata = await response.json()
       if (loading.signal.aborted) return
-      heading.textContent = data.title || target.name
-      const cues = [...(bundled?.narrations ?? []), ...(bundled?.triggered ?? [])]
-      const match = (line: Line) => ({ ...line, cue: cues.find(one => one.text === line.text)?.cue })
-      showMetadata(body, { ...data, narrations: data.narrations.map(match), triggered: data.triggered.map(match) }, false, play)
+      heading.textContent = data.title || bundled?.title || target.name
+      showMetadata(body, data, bundled, play)
     } catch {
       if (loading.signal.aborted) return
       if (!bundled) { body.textContent = 'Object details are temporarily unavailable.'; return }
       heading.textContent = bundled.title
-      showMetadata(body, { ...bundled, description: null, contributors: [] }, true, play)
+      showMetadata(body, { ...bundled, description: null, contributors: [] }, bundled, play, true)
     }
   }
 
@@ -165,12 +180,14 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
 
   toggle.onclick = () => activate(!active)
   close.onclick = () => dismiss(true)
-  report.onclick = () => {
+  function report(category: 'scene' | 'bug') {
     if (!selected) return
     const { key, hit } = selected, name = heading.textContent || selected.name
     activate(false)
-    reportBug(name, key, hit.point)
+    reportObject(name, key, hit.point, category)
   }
+  accuracy.onclick = () => report('scene')
+  bug.onclick = () => report('bug')
   document.querySelector('#controls-toggle')?.addEventListener('click', () => { if (active) activate(false) })
   window.addEventListener('keydown', event => {
     if (event.code !== 'Escape' || !active) return

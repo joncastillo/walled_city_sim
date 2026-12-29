@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { docAt, tag } from '../../engine/tag.ts'
+import { docAt, docParts, tag } from '../../engine/tag.ts'
+import { workshop } from '../world/kowloon/shops/shared/workshop-plan.ts'
 
 type Shop = { x: number, z: number, width: number }
 type Bulb = { at: T.Vector3, power: number, colour: string }
@@ -16,12 +17,26 @@ export function streetFixtures(scene: T.Scene, shop: Shop, bulb: () => T.Group, 
     const at = new T.Vector3(x, y, z)
     return lamps.find(lamp => lamp.getWorldPosition(world).distanceToSquared(at) < .0001)
   }
-  function move(lamp: T.PointLight | undefined, at: T.Vector3) {
+  function move(lamp: T.PointLight | undefined, at: T.Vector3, fixture: 'tube' | 'bulb') {
     if (!lamp?.parent) return
+    lamp.userData.fixture = fixture
     lamp.position.copy(at)
     lamp.parent.worldToLocal(lamp.position)
     lamp.updateMatrix()
   }
+  // The noodle workshop faces west. Its three old point lights stand over the
+  // benches. A phone file has just one light, for the lower right tube.
+  const { front, rear, north, south } = workshop, middle = (north + south) / 2
+  const left = find(front + 2.3, 1.85, middle - 1.4)
+  const lower = find(front + 1.2, 1.72, middle + .55) ?? find(front + 1.9, 2.3, middle)
+  const upper = find(front + 4, 2, middle - .3)
+  function workshopTube(at: T.Vector3, tint: T.Color) {
+    if (at.x < front || at.x > rear || at.z < north || at.z > south || at.y < 1.5 || at.y > 2.65) return
+    const lamp = at.z < middle ? left : at.y < 2.2 ? lower : upper
+    move(lamp, at, 'tube')
+    lamp?.color.copy(tint)
+  }
+
   const { x, z, width } = shop
   const entrance = find(x + width + .47, 2.05, z + .88)
   const counter = find(x + width / 2, 2.3, z + 1.1)
@@ -36,7 +51,7 @@ export function streetFixtures(scene: T.Scene, shop: Shop, bulb: () => T.Group, 
     fitting.traverse(part => {
       if (!(part instanceof T.Mesh) || !part.material.emissive?.getHex()) return
       part.material.userData.lamp = true
-      move(wash, part.getWorldPosition(centre))
+      move(wash, part.getWorldPosition(centre), 'bulb')
       wash.color.copy(part.material.emissive)
     })
   }
@@ -55,18 +70,26 @@ export function streetFixtures(scene: T.Scene, shop: Shop, bulb: () => T.Group, 
       box.copy(part.geometry.boundingBox!).applyMatrix4(part.matrixWorld)
       box.getCenter(centre)
       box.getSize(size)
+      if (doc === 'shop-tube-light' && part.material.userData.lamp && part.material.emissiveIntensity > 1) {
+        // One material batch can hold all three tubes. Its box centre is empty air.
+        const tubes = docParts(part)
+        if (tubes?.length) {
+          for (const [, id, at] of tubes) if (id === doc)
+            workshopTube(world.copy(at).applyMatrix4(part.matrixWorld), part.material.emissive)
+        } else workshopTube(centre, part.material.emissive)
+      }
       if (doc === 'shop-tube-light' || doc === 'shop-shelf-odds') {
         if (centre.x < x || centre.x > x + width + .4 || centre.y > 2.7 || centre.z < z || centre.z > z + 5) return
         if (doc === 'shop-shelf-odds') {
           if (part.material.emissive.getHex() === 0xe0b35e && Math.abs(centre.z - z - 3.7) < .05) {
-            move(store, centre)
+            move(store, centre, 'bulb')
             store?.color.copy(part.material.emissive)
           }
         } else if (size.x > 1.5 && counter) {
-          move(counter, centre)
+          move(counter, centre, 'tube')
           counter.color.copy(part.material.emissive)
         } else if (size.z > .5 && entrance) {
-          move(entrance, centre)
+          move(entrance, centre, 'tube')
           entrance.color.copy(part.material.emissive)
         }
         return
@@ -81,6 +104,7 @@ export function streetFixtures(scene: T.Scene, shop: Shop, bulb: () => T.Group, 
           if (!pendants.has(id)) {
             const lit = new T.PointLight(source.colour, source.power, 4.5, 1.65)
             lit.userData.alwaysLit = true
+            lit.userData.fixture = 'bulb'
             lit.position.copy(centre)
             pendants.set(id, lit)
           }
@@ -90,7 +114,7 @@ export function streetFixtures(scene: T.Scene, shop: Shop, bulb: () => T.Group, 
       // Tubes over the west and north doors and the bulb at the standpipe.
       const nearby = street.find(one => one.getWorldPosition(world).distanceToSquared(centre) < .25)
       if (nearby) {
-        move(nearby, centre)
+        move(nearby, centre, bulb ? 'bulb' : 'tube')
         if (doc === 'lane-tube-light' && !part.material.userData.lamp) nearby.userData.alwaysLit = true
       }
     })

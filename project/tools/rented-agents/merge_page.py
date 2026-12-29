@@ -157,7 +157,10 @@ def manage_fleet(command, body):
         count = body.get('count')
         if type(count) is not int or not 1 <= count <= 15:
             return 400, {'error': 'Choose 1 to 15 machines.'}
-        words = [str(count)]
+        model = body.get('model')
+        if model is not None and model not in manage.MODELS:
+            return 400, {'error': 'Choose a valid rental model.'}
+        words = [str(count)] + ([model] if model is not None else [])
     elif command == 'settings':
         manage.settings(manage.checked(body))
         return 200, {'said': 'Settings saved.'}
@@ -173,8 +176,8 @@ def manage_fleet(command, body):
     else:
         return 404, {'error': 'Unknown fleet command.'}
     if command in ('rent', 'start') and body.get('after_login') is True:
-        if manage.settings()['model'] != 'astra':
-            return 409, {'error': 'The fleet model changed. Refresh before starting.'}
+        if command == 'rent' and (body.get('model') or manage.settings()['model']) != 'astra':
+            return 409, {'error': 'This sign-in option requires an OpenAI rental.'}
         words.append('--after-login')
     return dashboard.submit(command, words, request_id, run_manage)
 
@@ -258,6 +261,11 @@ class Page(BaseHTTPRequestHandler):
             return self.send(200 if data else 404, data or b'', kind, keep=bool(data))
         self.send(404, {'error': 'not found'})
 
+    def rental_accepts_codex(self, mid):
+        config = manage.settings()['model']
+        machine = next((row for row in dashboard.snapshot()['machines'] if row['id'] == mid), {})
+        return (machine.get('model') or config) == 'astra'
+
     def download_login(self, body):
         """Only an explicit request from the local fleet page may prepare a sign-in."""
         if not isinstance(body, dict) or not re.fullmatch('[0-9]{5,12}', str(body.get('id', ''))):
@@ -265,8 +273,8 @@ class Page(BaseHTTPRequestHandler):
         mid, platform, method = str(body['id']), body.get('platform'), body.get('method')
         if platform not in ('windows', 'unix') or method not in ('device', 'browser'):
             return self.send(400, {'error': 'Choose a system and a sign-in method.'})
-        if manage.settings()['model'] != 'astra':
-            return self.send(409, {'error': 'Select GPT Astra and save the fleet settings first.'})
+        if not self.rental_accepts_codex(mid):
+            return self.send(409, {'error': 'This rental is assigned to Claude.'})
         try:
             machine = next(iter(manage.chosen({mid})), None)
             if not machine or machine.get('actual_status') != 'running' or not machine.get('ssh_host'):
@@ -279,8 +287,8 @@ class Page(BaseHTTPRequestHandler):
     def device_login(self, body):
         if not isinstance(body, dict) or not re.fullmatch('[0-9]{5,12}', str(body.get('id', ''))):
             return self.send(400, {'error': 'Choose a rental.'})
-        if manage.settings()['model'] != 'astra':
-            return self.send(409, {'error': 'Select GPT Astra and save the fleet settings first.'})
+        if not self.rental_accepts_codex(str(body['id'])):
+            return self.send(409, {'error': 'This rental is assigned to Claude.'})
         self.send_response(200)
         self.send_header('Content-Type', 'application/x-ndjson')
         self.send_header('Cache-Control', 'no-store')

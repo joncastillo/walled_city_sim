@@ -6,7 +6,7 @@ export const ENTRY_AVATAR_PRICE = 500
 export const AVATAR_WELCOME_TOKENS = ENTRY_AVATAR_PRICE
 export const FABLE_TOKEN_MULTIPLIER = 3
 export const ASTRA_TOKEN_MULTIPLIER = 2.5
-// Keep existing avatar purchase records in their stored units. The shop quotes whole tokens.
+// Keep existing avatar purchase records in their stored units. The shop quotes whole Kowloon Credits.
 export const AVATAR_PRICE_UNIT = 1000
 export const AVATAR_TOKENS = `cast(coalesce(sum(tokens * case
   when lower(model) = 'fable' or lower(model) glob 'claude-fable-*' then ${2 * FABLE_TOKEN_MULTIPLIER}

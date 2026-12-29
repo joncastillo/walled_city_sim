@@ -71,7 +71,8 @@ const tokenIcon = art('<svg width="18" height="18" viewBox="0 0 24 24" aria-hidd
 const tokenCount = make('span', 'site-header-token-count')
 const compactTokenCount = make('span', 'site-header-token-compact')
 const formatCompactBalance = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 })
-balance.append(tokenIcon, tokenCount, compactTokenCount)
+const creditUnit = make('span')
+balance.append(tokenIcon, tokenCount, compactTokenCount, creditUnit)
 const logout = Object.assign(make('button', 'plate plate-small header-sign'), {
   type: 'button', ariaLabel: 'Log out', title: 'Log out', hidden: true,
 })
@@ -131,8 +132,9 @@ export function showHeaderAccount(person) {
   const compact = hasBalance && Math.abs(tokens) >= 1e6
   tokenCount.textContent = hasBalance ? count(tokens) : '-'
   compactTokenCount.textContent = compact ? formatCompactBalance.format(tokens) : ''
+  creditUnit.textContent = tokens === 1 ? 'credit' : 'credits'
   balance.toggleAttribute('data-condensed', compact)
-  const description = hasBalance ? tokenCount.textContent + ' Contributor Tokens' : 'Contributor Token balance unavailable'
+  const description = hasBalance ? tokenCount.textContent + (tokens === 1 ? ' Kowloon Credit' : ' Kowloon Credits') : 'Kowloon Credit balance unavailable'
   balance.title = description + ". Visit Uncle Keung's Provision Shop."
   balance.setAttribute('aria-label', balance.title)
 }

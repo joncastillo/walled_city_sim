@@ -13,7 +13,33 @@ sys.path.insert(0, str(ROOT.parent / 'tools' / 'workflow'))
 import service  # noqa: E402
 
 
-def catalogue(objects, audio):
+def documentary():
+    # The shipped words are also available for lines that have no audio recording yet.
+    for path in sorted((ROOT / 'game' / 'documentary' / 'lines').glob('*.json')):
+        yield from json.loads(path.read_text(encoding='utf8'))
+
+
+def add_words(entries, subject):
+    key = subject['id']
+    entry = entries.setdefault(key, {'languages': {}})
+    entry['title'] = subject['title']
+    # Match writtenNarrations in game/documentary. Never copy authoring fields or evidence.
+    lines = [(line, None) for line in subject.get('lines', [])]
+    lines.extend((line, 'On approach') for line in subject.get('near', []))
+    if subject.get('read'):
+        lines.append((subject['read'], 'On reading'))
+    for language in ('en', 'yue', 'tl', 'hi', 'de', 'fr', 'es'):
+        if not any(line.get(language) for line, _ in lines):
+            continue
+        words = []
+        for line, trigger in lines:
+            text = line.get(language) or line.get('en')
+            if text:
+                words.append({'text': text, **({'trigger': trigger} if trigger else {})})
+        entry['languages'][language] = words
+
+
+def catalogue(objects, audio, subjects=(), notes=None):
     entries = {}
     tails = Counter(key.rsplit('/', 1)[-1] for key, _ in objects)
     for key, description in objects:
@@ -42,6 +68,15 @@ def catalogue(objects, audio):
     for entry in {id(item): item for item in entries.values()}.values():
         for language, lines in entry['languages'].items():
             entry['languages'][language] = [line for _, line in sorted(lines, key=lambda item: item[0])]
+    for subject in subjects:
+        add_words(entries, subject)
+    # These tags have no voice lines. A real description or new narration takes precedence.
+    for key, (title, description) in (notes or {}).items():
+        entry = entries.setdefault(key, {'languages': {}})
+        if not entry.get('title'):
+            entry['title'] = title
+        if not entry.get('description') and not entry['languages'].get('en'):
+            entry['description'] = description
     return entries
 
 
@@ -55,7 +90,18 @@ def read_catalogue(project):
         "SELECT a.language,a.description,a.parameters FROM audio a JOIN scenes s ON s.id=a.scene "
         "WHERE a.id LIKE 'narration/%' AND s.project='" + project + "' ORDER BY a.rowid DESC"
     )[0]['rows']
-    return catalogue(objects, audio)
+    if project != 'walled_city_sim':
+        return catalogue(objects, audio)
+    notes = json.loads(Path(__file__).with_name('inspector_notes.json').read_text(encoding='utf8'))
+    return catalogue(objects, audio, documentary(), notes)
+
+
+def encode(entries):
+    # Use the same compact UTF-8 on disk and on the wire. The Worker accepts up to 8 MiB.
+    data = json.dumps(entries, ensure_ascii=False, separators=(',', ':')).encode('utf8')
+    if len(data) > 8 * 2 ** 20:
+        raise ValueError('The object catalogue exceeds the 8 MiB upload limit')
+    return data
 
 
 if __name__ == '__main__':
@@ -68,6 +114,8 @@ if __name__ == '__main__':
     entries = read_catalogue(args.project)
     if not entries:
         sys.exit('No public object metadata found for that project')
+    data = encode(entries)
     if args.out:
-        args.out.write_text(json.dumps(entries, ensure_ascii=True), encoding='ascii')
-    print({'objects': len(entries)} if args.dry or args.out else owner.call('PUT', 'object-catalogue', entries))
+        args.out.write_bytes(data)
+    print({'objects': len(entries), 'bytes': len(data)} if args.dry or args.out
+          else owner.call('PUT', 'object-catalogue', data))
