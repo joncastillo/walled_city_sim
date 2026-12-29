@@ -7,7 +7,7 @@ import { crate, mop, peelTray, potPlant, sausages } from '../../../../../compone
 import { flat, homeY, partition } from './plan'
 import { cageFittings, type Opening } from './home-cage-fittings'
 import { reclaimed } from '../../../../../materials/reclaimed'
-import { poleTowel } from '../../../../../components/household/pole-towel'
+import { poleTowel, type PoleTowel } from '../../../../../components/household/pole-towel'
 
 // The window behind the cage, as [left, right, sill, head] in the cage's frame.
 const laneWindow: Opening = [-1.17, 1.17, .73, 2.12]
@@ -104,16 +104,18 @@ export function homeCage(parent: T.Group, opening = laneWindow) {
     put(sausages(seed), x, 1.7-drop, -.7, .3)
   }
 
-  // Two towels on the drying pole.
-  const inside = { pole: .014, sways: true }
-  put(tag(poleTowel({ ...inside, seed: 47, wide: .31, front: .55, back: .27, colour: '#5e8991', band: '#cfd6c4',
-    skew: .055, gather: .2 }), 'home-towels'), -.6, 1.94, -.48)
-  put(tag(poleTowel({ ...inside, seed: 41, wide: .3, front: .4, back: .36, colour: '#a45347', band: '#e1cd9a',
+  // Only the sheltered towel has space to sway behind the pole.
+  put(tag(poleTowel({ pole: .014, sways: true, seed: 41, wide: .3, front: .4, back: .36, colour: '#a45347', band: '#e1cd9a',
     skew: -.04, gather: .07, corner: { side: -1, size: .11 } }), 'home-towels'), .98, 1.94, -.48)
-  // The greeting towel is out on the thin pole, in front of the bars, clear of the hatch and the pole's joints.
-  // The pole climbs .025 over its 2.99, and the bars are just behind it, so this one hangs still with a flat back.
-  const x = -.315
-  put(tag(poleTowel({ seed: 43, pole: .013, wide: .29, front: .43, back: .2, colour: '#d6cdb4', band: '#a3322a',
-    skew: .028, gather: .06, word: true, flatBack: true }), 'home-towels'), x, 1.035+(x+1.52)/2.99*.025, -.835)
-    .rotation.z = Math.atan(.025/2.99)
+
+  // Between the outer pole's joints at -1.07 and -.13, with both backs clear of the grille.
+  const outside = (x: number, towel: Omit<PoleTowel, 'pole' | 'flatBack'>) => {
+    const y = 1.035 + (x + 1.52) / 2.99 * .025
+    put(tag(poleTowel({ ...towel, pole: .013, flatBack: true }), 'home-towels'), x, y, -.835)
+      .rotation.z = Math.atan(.025 / 2.99)
+  }
+  outside(-.78, { seed: 47, wide: .31, front: .55, back: .27, colour: '#5e8991', band: '#cfd6c4',
+    skew: .055, gather: .2 })
+  outside(-.315, { seed: 43, wide: .29, front: .43, back: .2, colour: '#d6cdb4', band: '#a3322a',
+    skew: .028, gather: .06, word: true })
 }
