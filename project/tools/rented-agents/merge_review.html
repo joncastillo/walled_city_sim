@@ -23,7 +23,14 @@
   header { position: sticky; top: 0; z-index: 3; background: #101010f5; border-bottom: 1px solid var(--line); }
   .bar { max-width: 1320px; margin: auto; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
   .bar + .bar { padding-top: 0; font-size: 14px; }
-  .merge-status { flex: 1 1 100%; min-width: 0; }
+  .merge-status { flex: 1 1 100%; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
+  .merge-status[data-state="failed"] { border-color: #886744; }
+  .merge-status h2 { font-size: 19px; }
+  .merge-status p { margin: 4px 0; }
+  .merge-next { margin-top: 5px; }
+  .merge-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 9px 0; }
+  .bulk-actions { margin-left: auto; }
+  .bulk-actions > summary { color: var(--muted); }
   .merge-status pre { max-height: min(9rem, 22vh); white-space: pre-wrap; overflow-wrap: anywhere; }
   .review-section { margin-top: 24px; }
   .review-section > h2 { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
@@ -130,9 +137,6 @@
       <div><strong id="n-yes">0</strong>accepted</div>
       <div><strong id="n-no">0</strong>sent back total</div>
     </div>
-    <button class="plate" id="accept-all" style="--paint:var(--green)" title="Accept every patch now shown that has no verdict yet"><span lang="zh-Hant">&#20840;&#37096;&#25509;&#21463;</span><b>Accept all shown</b></button>
-    <button class="plate" id="merge" style="--paint:var(--red)" title="Check and push the accepted patches to main"><span lang="zh-Hant">&#21512;&#20341;</span><b>Merge accepted</b></button>
-    <button class="plate" id="back-conflicted" disabled style="--paint:var(--brown)" title="Send back every patch the merge left out because it clashes with newer work or does not compile"><span lang="zh-Hant">&#36864;&#22238;</span><b>Send all conflicted back</b></button>
   </div>
   <div class="bar">
     <input id="filter" type="search" placeholder="Filter, for example: lane wall" aria-label="Filter the patches">
@@ -141,8 +145,21 @@
     <a href="/machines">Machines</a>
     <a href="/fleet">Fleet</a>
     <div class="merge-status" role="region" aria-labelledby="merge-status-title">
-      <strong id="merge-status-title">Merge status</strong>
-      <div id="loop" class="muted" role="status"></div>
+      <div role="status">
+        <h2 id="merge-status-title">Checking merge status...</h2>
+        <p id="merge-detail" class="muted" hidden></p>
+        <p id="merge-next" class="merge-next" hidden></p>
+      </div>
+      <div class="merge-actions">
+    <button class="plate" id="merge" style="--paint:var(--red)" title="Check and push the accepted patches to main"><span lang="zh-Hant">&#21512;&#20341;</span><b>Merge accepted</b></button>
+        <a class="link" id="failure-output" href="/api/review/failure" target="_blank" rel="noopener" hidden>Open check output</a>
+        <details class="bulk-actions">
+          <summary>Bulk review actions</summary>
+          <p>Sending patches back closes those submissions and reopens their tasks.</p>
+    <button class="plate" id="accept-all" style="--paint:var(--green)" title="Accept every patch now shown that has no verdict yet"><span lang="zh-Hant">&#20840;&#37096;&#25509;&#21463;</span><b>Accept all shown</b></button>
+    <button class="plate" id="back-conflicted" disabled style="--paint:var(--brown)" title="Send back every patch the merge left out because it clashes with newer work or does not compile"><span lang="zh-Hant">&#36864;&#22238;</span><b>Send all conflicted back</b></button>
+        </details>
+      </div>
       <details id="merge-log-details" hidden>
         <summary>Recent merge log</summary>
         <pre id="merge-log" tabindex="0" aria-label="Recent merge activity"></pre>
@@ -167,7 +184,7 @@ const make = (tag, name, text) => { const node = document.createElement(tag); if
 const cards = new Map()      // patch id -> { patch, card }
 // The two words on the small plates, by character number so this file stays plain ASCII: "accept" and "send back".
 const ACCEPT = String.fromCharCode(25509, 21463), SEND_BACK = String.fromCharCode(36864, 22238)
-let quiet = 0, asked = false, activeRound = false      // asked: Merge accepted was pressed and the merging is not finished
+let quiet = 0, asked = false, mergeStatus = 'loading', requestingMerge = false      // asked: Merge accepted was pressed and the merging is not finished
 let patches = [], conflicts = new Set()
 const sections = [['conflicted', 'Conflicted'], ['pending', 'Pending review'], ['accepted', 'Accepted']]
 const phase = patch => conflicts.has(patch.id) ? 'conflicted' : patch.verdict === 'accept' || patch.merged ? 'accepted' : 'pending'
@@ -323,7 +340,7 @@ function tryCard(patch) {
   rowTop.append(pictureStrip(patch), acts)
   card.append(who, rowTop, scores, words)
   if (patch.said.length > 320) card.append(more)
-  if (patch.merged) card.append(make('p', 'note', 'Merged on this PC already. It is pushed to main when the checks have passed.'))
+  if (patch.merged) card.append(make('p', 'note', 'Applied in the local merge checkout. Publishing waits for all checks to pass.'))
   else if (patch.why) card.append(make('p', 'why', 'Last merge round left it out: ' + patch.why))
 
   const yes = plate(ACCEPT, 'Accept', 'green', true), no = plate(SEND_BACK, 'Send back', 'red', true), look = make('button', 'ghost', 'Diff')
@@ -362,6 +379,7 @@ function tryCard(patch) {
     shown = found.error ? make('div', 'changes muted', 'The patch could not be read.') : difference(found)
     card.append(shown)
   }
+  yes.disabled = no.disabled = Boolean(patch.merged)
   acts.append(yes, no, look)
   card.append(form)
   card.accept = yes
@@ -384,9 +402,11 @@ function count() {
   }
   $('n-wait').textContent = open
   $('n-yes').textContent = yes
-  $('merge').disabled = asked || !patches.some(patch => patch.verdict === 'accept')
-  $('merge').classList.toggle('on', asked)
-  $('merge').lastChild.textContent = asked ? 'Merge queued' : activeRound ? 'Queue another merge' : 'Merge accepted'
+  $('merge').disabled = requestingMerge || asked || ['active', 'loading'].includes(mergeStatus) ||
+    !patches.some(patch => patch.verdict === 'accept')
+  $('merge').classList.toggle('on', asked || mergeStatus === 'active')
+  $('merge').lastChild.textContent = asked ? 'Merge queued' : mergeStatus === 'active' ? 'Checks running'
+    : mergeStatus === 'failed' ? 'Retry checks' : 'Check and merge approved patches'
   $('accept-all').disabled = ![...cards.values()].some(one => !one.card.hidden && phase(one.patch) === 'pending')
   $('empty').hidden = [...cards.values()].some(one => !one.card.hidden)
   $('empty').textContent = cards.size ? 'No patches match these filters.' : 'No patch waits. Helpers send more as they finish.'
@@ -405,22 +425,15 @@ function standing(found) {
     renderGroups()
   }
   asked = Boolean(found.asked)
-  const last = (found.last || '').replace(/^\d{2}:\d{2}:\d{2} /, '')
-  const step = last.match(/^step: (\w+)$/)?.[1]
-  const checks = { tsc: 'Checking types', modules: 'Checking modules', seams: 'Checking scene seams', build: 'Building the game' }
-  const retrying = found.loop && last.startsWith('retrying main:')
-  const running = found.loop && (checks[step] || (/^Checking \d+ staged commits|^contributors \(|^main ready/.test(last)
-    ? 'Preparing accepted patches' : ''))
-  const moved = /^NOT PUSHED: main (moved|advanced)/i.test(last)
-  activeRound = Boolean(retrying || running)
-  const queued = asked ? ' Another merge is queued.' : ''
-  const status = found.busy ? found.busy + (asked ? ' A merge is queued.' : '')
-    : retrying ? last.replace(/^retrying main: /, '') + queued
-    : running ? running + '.' + queued
-    : asked ? 'Merge queued. Waiting for the worker.'
-    : moved ? 'Main advanced during validation. Accepted patches are still staged. Use Merge accepted to retry.'
-    : last ? 'Idle. Last event: ' + last.slice(0, 180) : 'Idle. No merge has run.'
-  $('loop').textContent = status
+  const progress = found.progress || { state: 'idle', title: 'Ready to merge' }
+  mergeStatus = progress.state
+  $('merge-status-title').textContent = progress.title
+  $('merge-status-title').closest('.merge-status').dataset.state = mergeStatus
+  for (const [id, message] of [['merge-detail', progress.detail], ['merge-next', progress.next]]) {
+    $(id).textContent = message || ''
+    $(id).hidden = !message
+  }
+  $('failure-output').hidden = !progress.details
   const log = $('merge-log'), text = (found.log || (found.last ? [found.last] : [])).join('\n')
   if (log.textContent !== text) {
     const follow = log.scrollHeight - log.clientHeight - log.scrollTop <= 2
@@ -506,7 +519,12 @@ $('accept-all').onclick = async () => {
   }
 }
 $('merge').onclick = async () => {
-  if (confirm('Merge the accepted patches? Each round is checked (types, seams, build) before it is pushed to main.')) await send('merge')
+  if (!confirm('Check the approved patches? Your approvals stay saved. Changes reach main only after all checks pass.')) return
+  requestingMerge = true
+  count()
+  try { await send('merge') }
+  catch { say('Could not reach the merge worker. Refresh the page to check whether the request was queued.') }
+  finally { requestingMerge = false; count() }
 }
 $('back-conflicted').onclick = async () => {
   if (!confirm('Send every conflicted patch back? Each object is offered to a helper again, with the reason.')) return

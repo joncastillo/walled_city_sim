@@ -1,7 +1,7 @@
 // Public contributor service: sign in, send photos and notes, claim agent tasks, and read the boards.
 // Reviewed work and completed attempts count towards contributor totals. See docs/contributors.md.
 import { claimCpu, cpuStatus, publishCpu, updateCpu } from './compute.js'
-import { KINDS, checkRequirements, fits, gb, machine, requirements } from './resources.js'
+import { KINDS, checkRequirements, fits, gb, machine, requirements, shortfall } from './resources.js'
 import { periods, periodOf, weekStart } from './periods.js'
 import { AVATAR_PRICE_UNIT, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
   avatarItems, backgrounds, COLOURS, EARNED, SLOTS, items } from './shop.js'
@@ -495,7 +495,8 @@ async function claim(request, env, who, now) {
   // Tasks the person picked come first, in the order they were picked, then the one the helper asked for, then rendering
   // before the other kinds, the oldest first. In manual mode only the picks count. Another worker may take one first, so the next is tried.
   const place = row => mine.includes(row.id) ? mine.indexOf(row.id) : mine.length + (row.id !== wanted)
-  const able = results.filter(row => fits(row.requires, has) && (who.mode !== 'manual' || mine.includes(row.id))).sort((one, two) => place(one) - place(two))
+  const choices = who.mode === 'manual' ? results.filter(row => mine.includes(row.id)) : results
+  const able = choices.filter(row => fits(row.requires, has)).sort((one, two) => place(one) - place(two))
   for (const row of able) {
     const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=? where id=? and " + FREE +
       ' and model=? and needs=? and exists (select 1 from contributors where id=? and paused=0 and session is ?)' +
@@ -507,14 +508,19 @@ async function claim(request, env, who, now) {
       return json({ ...task, ...taskProfile(task), interactive })
     }
   }
-  if (who.mode === 'manual') return json({ error: 'Waiting for you to pick a task on your contributions page', wait: 'pick' }, 404)
-  // Older rentals end their session after three empty replies. Temporary
-  // resource pressure must not start the idle destruction timer.
-  if (results.length && !able.length && who.trusted && who.user_id == null && rentalLogin.test(who.name) &&
-      results.some(row => fits(row.requires, { ...has, free: has.ram, vramFree: has.vram }))) {
-    return json({ error: 'Waiting for free memory on this rental.', wait: 'capacity' }, 429)
+  if (choices.length && !able.length) {
+    const idle = { ...has, free: has.ram, vramFree: has.vram }
+    const later = choices.find(row => fits(row.requires, idle))
+    const reason = shortfall((later ?? choices[0]).requires, has)
+    if (later) {
+      // Older rentals stop after empty replies. Keep their retry response.
+      const rental = who.trusted && who.user_id == null && rentalLogin.test(who.name)
+      return json({ error: 'Waiting for free memory. ' + reason, wait: 'capacity', waiting: choices.length }, rental ? 429 : 404)
+    }
+    return json({ error: 'No matching task fits. First task - ' + reason, waiting: choices.length }, 404)
   }
-  return json({ error: results.length ? 'Tasks are waiting, but none fits this computer' : 'No task is waiting right now', waiting: results.length }, 404)
+  if (who.mode === 'manual') return json({ error: 'Waiting for you to pick a task on your contributions page', wait: 'pick' }, 404)
+  return json({ error: results.length ? 'Another helper just took the available work' : 'No task is waiting right now', waiting: results.length }, 404)
 }
 
 // The kinds of task, in the order they are handed out: rendering comes first. The page lists tasks under these.
@@ -921,8 +927,12 @@ async function dashboard(env, who, now) {
     // How many tasks wait in all. The list below holds the ones this page shows.
     waiting: total?.n ?? open.length,
     limited: stopped.map(row => ({ shown: row.shown, yours: row.id === who.id, kind: row.kind, until: row.until })),
-    open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, model: MODEL_NAMES[row.model] || '', kind: row.kind, requires: row.requires, picked: chosen.has(row.id),
-      fits: !who.hardware || fits(row.requires, has), yours: !row.model || configuredModels(who).includes(row.model === ASTRA ? 'codex' : row.model) })),
+    open: open.map(row => {
+      const reason = who.hardware && shortfall(row.requires, has)
+      return { id: row.id, title: row.title, brief: row.brief, needs: row.needs, model: MODEL_NAMES[row.model] || '',
+        kind: row.kind, requires: row.requires, picked: chosen.has(row.id), fits: !reason, shortfall: reason || undefined,
+        yours: !row.model || configuredModels(who).includes(row.model === ASTRA ? 'codex' : row.model) }
+    }),
     // The person's picks in the order their helper does them. by is who works on one now: you, another person's name, or nobody.
     picks: picks.results.map(row => ({ ...taskProfile(row), id: row.id, title: row.title, model: MODEL_NAMES[row.model] || '', by: !held(row) ? '' : row.contributor === who.id ? 'you' : row.shown })),
     working: busy.results.map(row => ({ ...taskProfile(row), title: row.title, shown: row.shown, pic: row.pic, step: STEPS[row.step] || null, since: row.step_at, yours: row.contributor === who.id })),

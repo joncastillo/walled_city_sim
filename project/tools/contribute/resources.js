@@ -41,11 +41,20 @@ export function requirements(kind, from = {}, runner = 'assistant') {
     disk: estimate(from.disk, 2), gpu: vram > 0, vram, programs: programs(from.programs) }
 }
 
-export function fits(needs, has) {
+// Explain the first unmet requirement using the same limits as assignment.
+export function shortfall(needs, has) {
   const legacy = needs.runner === 'assistant'
-  return needs.cores <= (has.cores ?? (legacy ? 2 : 0)) &&
-    needs.ram <= Math.min(has.ram ?? (legacy ? 4 : 0), has.free ?? Infinity) &&
-    needs.disk <= (has.disk ?? (legacy ? 2 : 0)) &&
-    needs.vram <= Math.min(has.vram, has.vramFree ?? has.vram) &&
-    needs.programs.every(name => has.programs.includes(name))
+  const cores = has.cores ?? (legacy ? 2 : 0), ram = has.ram ?? (legacy ? 4 : 0)
+  const disk = has.disk ?? (legacy ? 2 : 0)
+  if (needs.cores > cores) return `Needs ${needs.cores} CPU cores (${cores} available)`
+  if (needs.ram > ram) return `Needs ${needs.ram} GiB of RAM (${ram} available)`
+  if (needs.vram > has.vram) return `Needs ${needs.vram} GiB of VRAM on one GPU (${has.vram} available)`
+  const missing = needs.programs.find(name => !has.programs.includes(name))
+  if (missing) return 'Required program not found - ' + missing
+  if (needs.disk > disk) return `Needs ${needs.disk} GiB of disk space (${disk} GiB free)`
+  if (needs.ram > (has.free ?? Infinity)) return `Needs ${needs.ram} GiB of RAM (${has.free} GiB free)`
+  if (needs.vram > (has.vramFree ?? Infinity)) return `Needs ${needs.vram} GiB of VRAM (${has.vramFree} GiB free)`
+  return ''
 }
+
+export const fits = (needs, has) => !shortfall(needs, has)
