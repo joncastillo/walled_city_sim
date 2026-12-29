@@ -5,6 +5,7 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { T, box, rod, random, canvasMap } from './kit'
+import { hangingPackets } from './redsign-packets'
 import { artMaterial } from './art'
 
 const BACK = -1.048
@@ -251,7 +252,7 @@ export function cornerStock() {
 
   // The black rod on two wires, and the printed header card tied under it.
   const hang = BACK + .7
-  rod(g, [.312, 1.875, hang], [.55, 1.868, hang], .0065, '#121210', 10)
+  rod(g, [.312, 1.875, hang], [.646, 1.865, hang], .0065, '#121210', 10)
   for (const u of [.325, .535]) rod(g, [u, 1.87, hang], [u, 2.15, hang], .0012, '#24211c', 5)
   pack(30, .357, 1.552, hang + .012, .222, .048, .004, .03, 2)
   for (const u of [.29, .43]) rod(g, [u, 1.596, hang + .008], [u + .028, 1.872, hang], .001, '#3a362c', 4)
@@ -282,17 +283,7 @@ export function cornerStock() {
     peg(u, 1.527, hang + z + .006)
   }
 
-  // The bunch of cellophane bags, tied at the neck and hanging from the rod.
-  const knot = { u: .62, y: 1.665, z: hang + .03 }
-  rod(g, [.54, 1.87, hang], [knot.u, knot.y, knot.z], .0012, '#55503f', 4)
-  for (let i = 0; i < 26; i++) {
-    const angle = (i / 25 - .5) * 1.9 + jitter(.3), reach = .07 + (i % 3) * .072 + r() * .04, z = knot.z + (i % 3) * .018 - .02 + jitter(.012)
-    const u = knot.u + Math.sin(angle) * reach * .36, y = knot.y - Math.cos(angle) * reach, yaw = jitter(1.1), roll = angle * .7 + jitter(.3)
-    const cell = [12, 29, 27, 26, 19, 12, 36, 27][i % 8]
-    bag(cell, u, y, z, .052, .098, yaw, roll)
-    film(u, y + .004, z, .064, .118, yaw, roll)
-    if (i % 3 === 0) rod(g, [knot.u, knot.y, knot.z], [u - Math.sin(roll) * .055, y + Math.cos(roll) * .055, z], .0006, '#4a463a', 3)
-  }
+  hangingPackets(g, hang, parts, cellUV)
 
   // The yoghurt bottles stacked in tiers on the long counter of redsign-store.ts, whose top is at .82.
   const counterTop = .8204, stackZ = -.231
