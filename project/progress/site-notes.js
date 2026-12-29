@@ -4,11 +4,10 @@
 export const NOTES = [
   { id: 'earned-token-shop', title: "Uncle Keung's Provision Shop",
     words: 'Share AI tokens and earn Kowloon Credits. <a class="link" href="/progress/shop.html">Visit the shop</a> to try on avatars, change the speech colour or choose a profile background.' },
-  { id: 'news', title: 'News, 28 December 2026',
-    words: 'Mei reached Tung Tau Tsuen Road in a performance test on an iPhone 14 Pro Max. ' +
-      'In desktop browsers, the WebGPU build now shows blocks while nearby buildings load. Textures sharpen as more detail arrives. ' +
-      '<a class="link" href="/development_log#developer-notes/2026-12-28">See the streaming screenshots and Unreal comparison</a>. ' +
-      '<a class="link" href="/#help">Find a way to join in</a>.' },
+  { id: 'news', title: 'News, 30 December 2026',
+    words: 'Debugging is underway on freezes during play in the browser build. ' +
+      'In South passage, a turn toward the alley exposed a WebGPU bug that discarded shadow textures while the frame still needed them. ' +
+      'A fix passed a Chrome walkthrough on prebuilt Ultra. Testing continues on other routes and devices.' },
   { id: 'status', title: 'Status, 29 December 2026',
     words: "The browser build has moved from WebGL to WebGPU. The desktop app runs on Unreal Engine. " +
       'Both versions load nearby streets, rooms and textures as Mei moves through the city. ' +
