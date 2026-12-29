@@ -22,7 +22,7 @@ const guides = [
 
 function panel(side: number) {
   const rows = guides.map((row, i) => new T.CatmullRomCurve3(row.map(([x,y,z], j) => {
-    const part = (i === 0 ? 0 : i === 1 ? -4 : -11) * (1 - T.MathUtils.smoothstep(i, 3, 7)) * (1 - T.MathUtils.smoothstep(j, 0, 4))
+    const part = (i === 0 ? 0 : i === 1 ? -5 : -13) * (1 - T.MathUtils.smoothstep(i, 3, 7)) * (1 - T.MathUtils.smoothstep(j, 0, 4))
     const start = part + side * x + (i > 0 && i < 4 && j === 0 ? side * (i === 1 ? -.65 : .28) : 0)
     // The two sides meet the curved forehead at different depths under the side part.
     if (i >= 3 && i <= 6 && j === 0) {
@@ -53,58 +53,68 @@ function panel(side: number) {
     // Vary the line of growth, including the transition to the sideburn.
     const atRoot = 1 - T.MathUtils.smoothstep(t, 0, .18)
     const edge = (.43 * Math.sin(73 * u) + .38 * Math.cos(141 * u + side) + .21 * Math.sin(225 * u)) * atRoot
-    p.x += edge * (.9 + .5 * side)
-    p.y += edge * .65
+    // A soft stagger breaks the straight seam seen from above.
+    const part = (1 - T.MathUtils.smoothstep(u, .23, .3)) * atRoot
+    p.x += edge * (.9 + .5 * side) + part * (1.25 * Math.cos(53 * u) + .26 * Math.sin(137 * u) - side * .4)
+    p.y += edge * .52
+    const brow = Math.exp(-(((u - .305) / .17) ** 2)) * atRoot
+    p.y += 4.4 * brow
+    p.z += .9 * brow
+    p.x += side * 1.1 * brow
     // The short side starts lower than the brushed side of the part.
     // Its fine roots cross the forehead before disappearing behind the ear.
-    const temple = Math.exp(-(((u - .385) / .103) ** 2)) * atRoot
-    p.y -= temple * (side < 0 ? 9.5 : 2.6)
-    p.x -= side * temple * (side < 0 ? 2 : 1.3)
-    p.z -= temple * (side < 0 ? 4.8 : 2.2)
-    p.y += 16 * Math.exp(-(((u - .657) / .049) ** 2)) * atRoot
+    const temple = Math.exp(-(((u - .385) / .122) ** 2)) * atRoot
+    p.y -= temple * (side < 0 ? 16.9 : 8.4)
+    p.x -= side * temple * (side < 0 ? 2.8 : 1.7)
+    p.z -= temple * (side < 0 ? 10.2 : 6.9)
+    p.y += 19 * Math.exp(-(((u - .657) / .044) ** 2)) * atRoot
     p.x += side * 4 * Math.exp(-(((u - .66) / .056) ** 2)) * atRoot
     p.z -= 1.6 * Math.exp(-(((u - .7) / .058) ** 2)) * atRoot
     n.subVectors(p, core).multiply(shape).normalize()
     const turn = side + Math.sin(u * 31 + t * 3)
-    const ridge = .36 * Math.sin(58 * u + turn) + .14 * Math.sin(135 * u + turn) + .074 * Math.sin(292 * u - turn)
-    return p.addScaledVector(n, (lift + ridge) * Math.sin(Math.PI * t) ** .66)
+    const ridge = .48 * Math.sin(58 * u + turn) + .14 * Math.sin(135 * u + turn) + .074 * Math.sin(292 * u - turn)
+    return p.addScaledVector(n, (lift + ridge) * Math.sin(Math.PI * t) ** .64)
   }
 }
 
 export function crown(batch: Locks) {
-  const rand = random(18442)
+  const rand = random(18442), rows = 104
+  const left = panel(-1), right = panel(1)
+  // Both panels start on the same line until they split at the brow.
+  const part = Array.from({ length: rows / 4 + 1 }, (_, i) =>
+    left(i / rows, 0).lerp(right(i / rows, 0), .5))
   for (const side of [-1, 1]) {
-    const surface = panel(side), start = batch.count(), rows = 104
+    const surface = side < 0 ? left : right, start = batch.count()
     for (let i = 0; i <= rows; i++) {
       const u = i / rows
+      const shade = .94 + .22 * Math.sin(84 * u + side) + .10 * Math.sin(219 * u)
+      const root = .023 * (1 - T.MathUtils.smoothstep(u, .086, .197))
+        + .0256 * (1 - T.MathUtils.smoothstep(u, .238, .294))
       for (let j = 0; j <= 36; j++) {
-        const shade = .94 + .22 * Math.sin(84 * u + side) + .10 * Math.sin(219 * u)
-        const root = .04 * (1 - T.MathUtils.smoothstep(u, .108, .19))
-          + .012 * (1 - T.MathUtils.smoothstep(u, .20, .26))
-        const trail = u * 2.8 + .003 * Math.sin(40 * u + .21 * j)
-        batch.point(surface(u, j), trail, .91 * j / 36 + root, shade)
+        const trail = u * 1.87 + .147 * side + .003 * Math.sin(40 * u + .21 * j)
+        const p = j === 0 && i < part.length ? part[i] : surface(u, j)
+        batch.point(p, trail, .91 * j / 36 + root, shade)
       }
     }
     batch.connect(start, rows, 36, side < 0)
     // Short, irregular growth breaks the edge of the part and the temple.
     for (let i = 0; i < 127; i++) {
-      const u = .18 + rand() * .52, lift = .3 + rand() * 1.8, length = 3 + Math.floor(rand() * 5)
+      const u = .139 + rand() * .373, lift = .3 + rand() * 2.1, length = 3 + Math.floor(rand() * 5)
       const hair = Array.from({ length: length + 1 }, (_, j) => surface(u, j, lift))
       const root = hair[0]
-      root.y -= .83 + rand() ** 2 * 4.6
-      root.x -= side * rand() * 4.2
-      root.z += .34
-      hair[1].z -= rand() * 2
-      hair[1].y -= rand() * 2
-      const r = .034 + rand() * .06
+      root.y -= .96 + rand() ** 2 * 6.1
+      root.x -= side * rand() * (u < .26 ? 6 : 4.2)
+      root.z += .24 + rand() * .36
+      hair[1].y -= rand() * 1.13
+      const r = .046 + rand() * .093
       batch.lock(hair, t => r * Math.sin(Math.PI * t) ** .65, 7, 3, 2.3 + rand() * 2.1)
     }
     // Fine curved hairs just above the brushed surface, rooted at different depths.
     for (let i = 0; i < 62; i++) {
-      const u = .01 + rand() * .96, lift = .5 + rand() ** 3 * 4.8, arc = rand() * .022
-      const hair = Array.from({ length: 9 }, (_, j) => surface(u + arc * Math.sin(j / 2), j * 4, lift))
+      const u = .032 + rand() * .925, lift = .37 + rand() ** 3 * 2.55, arc = rand() * .01
+      const hair = Array.from({ length: 16 }, (_, j) => surface(u + arc * Math.sin(j / 4), 2 + j * 2, lift))
       const r = .045 + rand() * .08
-      batch.lock(hair, t => r * (1 - t ** 3), 17, 3, .84 + rand() * 1.1)
+      batch.lock(hair, t => r * Math.sin(Math.PI * t) ** .45, 25, 3, .84 + rand() * 1.1)
     }
   }
 }

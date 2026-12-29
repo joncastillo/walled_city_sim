@@ -27,21 +27,21 @@ type Child = {
 
 const profiles: Record<string, Child> = {
   'mei': {
-    portrait: { grain: .196, closure: .876, iris: [.951, .822, .9353] }, height: 1.31, headWidth: 1, waist: 0,
-    tone: [1.19, 1.15, 1.193],
+    portrait: { grain: .196, closure: .876, iris: [.891, .786, .93463] }, height: 1.31, headWidth: 1, waist: 0,
+    tone: [1.156, 1.17, 1.378],
   },
   'family-home-reader': {
-    portrait: { grain: .161, closure: 1.19, iris: [1.073, 1.082, .933] }, height: 1.15, headWidth: 1.03, waist: .12,
+    portrait: { grain: .161, closure: 1.265, iris: [1.073, 1.082, .933] }, height: 1.15, headWidth: 1.03, waist: .12,
     cut: 'part',
     tone: [1.105, 1.14, 1.13], mole: [.599, .368],
   },
   'clinic-child-patient': {
-    portrait: { grain: .15, closure: 1.165, iris: [1.073, 1.128, .933] }, height: 1.15, headWidth: 1.045, waist: -.055,
+    portrait: { grain: .15, closure: 1.25, iris: [1.073, 1.128, .933] }, height: 1.15, headWidth: 1.045, waist: -.055,
     cut: 'fringe',
     tone: [1.14, 1.165, 1.2], freckles: true,
   },
   'street-front-b5': {
-    portrait: { grain: .18, closure: 1.138, iris: [1.048, 1.11, .933] }, height: 1.15, headWidth: 1.012, waist: 0,
+    portrait: { grain: .18, closure: 1.19, iris: [1.048, 1.11, .933] }, height: 1.15, headWidth: 1.012, waist: 0,
     cut: 'crop',
     tone: [.97, .96, .925],
   },
@@ -90,7 +90,7 @@ export function childBuild(head: T.Mesh, profile: Child) {
     if (mesh === head) {
       mesh.material.color.multiply(tone)
       mesh.material.normalScale.setScalar(profile.portrait ? .14 : .4)
-      if (profile.portrait) mesh.material.specularIntensity = .28
+      if (profile.portrait) mesh.material.specularIntensity = profile === profiles.mei ? .48 : .28
     }
     if (mesh.name.endsWith('Limbs')) {
       if (mesh.name === 'boyLimbs') mesh.material.color.set('#b6ada1')

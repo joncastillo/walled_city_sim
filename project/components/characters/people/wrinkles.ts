@@ -135,7 +135,7 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
   const blink = {value:0}
   const mask = creaseMap(low, name)
   const tile = pores(portrait[name].seed)
-  const finish = features(name, low)
+  const finish = features(name, low, fitted)
   material.roughness = 1
   // The red channel carries brow pigment. A plain grey roughness fallback
   // would darken the entire face instead of just the brows and lashes.

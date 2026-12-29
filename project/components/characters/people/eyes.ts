@@ -47,8 +47,8 @@ export function eyes(map: T.Texture | null, sweet = 0, fitted = false) {
         #endif
         float fit = step(.001, cornealOffset);
         vec2 glint = key.xy * mix(vec2(.57,-.57), vec2(.52,-.44), fit);
-        float radius = max(.19 + .025 * fit, min(.34, .65 * fwidth(spot.x)));
-        catchlight = (1. - smoothstep(.035,radius,length(spot-glint))) * min(colour * (.2 + .21 * fit), vec3(.54 + .48 * fit));
+        float radius = max(.19 + .043 * fit, min(.34, .65 * fwidth(spot.x)));
+        catchlight = (1. - smoothstep(.035,radius,length(spot-glint))) * min(colour * (.2 + .46 * fit), vec3(.54 + .84 * fit));
         catchlight *= smoothstep(-.1,.38,key.z) * (1. - smoothstep(.95,1.4,length(iris)));
       }
       float centre = 1. - smoothstep(1.,2.2,length(iris));
