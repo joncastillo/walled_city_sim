@@ -242,9 +242,28 @@ function wallPapers(g: T.Object3D) {
       c.fillRect(s() * 256, s() * 320, 1 + s() * 7, 1 + s() * 3)
     }
   })
-  const slip = place(g, new T.Mesh(new T.PlaneGeometry(.24, .3), new T.MeshStandardMaterial({ map: orders, roughness: .95 })), WALL - .003, 1.62, -1.99, -Math.PI / 2)
+  // The top stays flat under both tacks. A horizontal fold and a turned corner lift the free edge.
+  const paper = new T.PlaneGeometry(.24, .3, 24, 40)
+  const at = paper.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), down = .15 - at.getY(i)
+    const free = Math.max(0, (down - .03) / .27)
+    const corner = Math.max(0, (x + down - .36) / .06)
+    const fold = .003 * Math.exp(-Math.abs(down - .15) / .016)
+    const bow = free * (.003 + .002 * Math.cos(38 * x + 12 * down))
+    at.setXYZ(i, x - .003 * corner ** 2, at.getY(i) + .004 * corner ** 2, bow + fold + .018 * corner ** 2)
+  }
+  paper.computeVertexNormals()
+  const stock = new T.MeshStandardMaterial({ map: orders, roughness: .95, side: T.DoubleSide })
+  const slip = place(g, new T.Mesh(paper, stock), WALL - .003, 1.62, -1.99, -Math.PI / 2)
   slip.rotation.z = .03
-  for (const z of [-1.89, -2.09]) rod(g, [WALL - .008, 1.755, z], [WALL, 1.755, z], .006, aged('#8a6a3a'), 8)
+  slip.castShadow = slip.receiveShadow = true
+  const brass = aged('#8a6a3a')
+  for (const x of [-.1, .1]) {
+    const tack = place(slip, new T.Mesh(new T.SphereGeometry(.006, 12, 8), brass), x, .135, .0022)
+    tack.scale.z = .33
+    tack.castShadow = true
+  }
 }
 
 // An enamel basin standing on the floor by the near table leg.
