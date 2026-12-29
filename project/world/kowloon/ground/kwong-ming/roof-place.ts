@@ -34,7 +34,8 @@ export function roofScenery(put: Put) {
   on(rooftopSign('\u7259\u91ab\u9673\u570b\u7965', { lift: .9, braced: false }), 3, .34, Math.PI)
   on(sized(roofHut(), .55), 8, 2.6, Math.PI)
   on(sized(pergola(70), .48), 4, 2.95)
-  on(parasol({ deck: false }), 1, 1.6)
+  // South of the pots, west of the cushion. The rear slab ends 10 mm below roofTop.
+  put(parasol({ deck: false }), 'road-roof-shed', roofAt(1).x - .42, roofTop(1) - .009, gate.z + 4.3)
   // Swan neck lamps at the two ends of the road, past where anyone walks, reaching out over it.
   for (const x of [road.west - 1, road.east + 1]) put(swanNeckLamp(8), 'road-lamp-post', gate.x + x, 0, gate.z + road.farCurb - .4, Math.PI / 2)
   // The view north over the estate, shrunk and brought near so that it falls inside the camera's reach.
