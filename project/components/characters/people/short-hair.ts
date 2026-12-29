@@ -1,9 +1,8 @@
 import * as T from 'three'
-import { tiedHair } from './tied-hair'
 import { random } from '../../../../engine/objects'
 import { hairMaterial, locks } from './hair-locks'
 
-export type Cut = 'part' | 'fringe' | 'crop' | 'sweep'
+export type Cut = 'part' | 'fringe' | 'crop'
 const { smoothstep, lerp } = T.MathUtils
 const tau = Math.PI * 2
 
@@ -45,22 +44,6 @@ function guides(cut: Cut) {
   }
 }
 
-// A shorter fringe in front of the sweet wrapper's tied hair. Tuck the
-// sides into the scalp above the ears, leaving her back and tie in place.
-function fringe(angle: number, t: number, lift = 0, tip = 0) {
-  const end = 1248 + 9 * Math.sin(angle * 2.65) - 22 * smoothstep(Math.abs(angle), .65, 1.39)
-  const drop = t * Math.acos((end - 1220) / 95)
-  const fall = smoothstep(Math.abs(angle), .66, 1.53)
-  const angleAt = angle * (1 + .18 * (1 - t) ** 2 - .13 * t * t * fall) + .34 * Math.sin(Math.PI * t) * (1 - fall)
-  const side = smoothstep(Math.abs(angle) + .062 * Math.cos(angle * 36), 1.02, 1.71)
-  const swell = Math.sin(drop) * (1 - .186 * side ** 2)
-  const x = 3 * (1 - t) ** 2 + (73 + lift) * swell * Math.sin(angleAt)
-  const high = 94 + 10 * Math.sin(t * Math.PI) + lift - 6 * side ** 2
-  const y = 1220 + high * Math.cos(drop) - tip * smoothstep(t, .76, 1)
-  const z = 34 - (88 + lift) * swell * Math.cos(angleAt)
-  return new T.Vector3(x, y, z)
-}
-
 function sideburns(batch: ReturnType<typeof locks>, rand: () => number) {
   for (const sign of [-1, 1]) for (let i = 0; i < 59; i++) {
     const off = 2 * rand() - 1, lift = rand() * 1.25
@@ -73,17 +56,15 @@ function sideburns(batch: ReturnType<typeof locks>, rand: () => number) {
 }
 
 export function shortHair(head: T.SkinnedMesh, bone: T.Bone, cut: Cut) {
-  const swept = cut === 'sweep'
-  for (const name of swept ? ['meiFringe', 'meiLocks', 'meiStrands'] : ['boyStrands'])
-    head.parent!.getObjectByName(name)?.removeFromParent()
-  const rand = random({ part: 4321, fringe: 4424, crop: 4527, sweep: 4630 }[cut])
-  const batch = locks(), point = swept ? fringe : guides(cut)
-  const arc = (u: number) => swept ? (2 * u - 1) * 1.67 : tau * u
+  head.parent!.getObjectByName('boyStrands')?.removeFromParent()
+  const rand = random({ part: 4321, fringe: 4424, crop: 4527 }[cut])
+  const batch = locks(), point = guides(cut)
+  const arc = (u: number) => tau * u
   const rows = 22, columns = 160
   for (let j = 0; j <= rows; j++) for (let k = 0; k <= columns; k++) {
     const angle = arc(k / columns), t = j / rows
     const ridge = .60 * Math.sin(angle * 18 + t) + .32 * Math.sin(angle * 31 - 2 * t)
-    const dip = (swept ? 6.2 : 2.7) * smoothstep(t, .923, 1)
+    const dip = 2.7 * smoothstep(t, .923, 1)
     const p = point(angle, t, ridge * t - dip, .64 * Math.cos(angle * 43))
     batch.point(p, k / columns * 2, .061 + .834 * t, 1 + .15 * ridge)
   }
@@ -97,7 +78,7 @@ export function shortHair(head: T.SkinnedMesh, bone: T.Bone, cut: Cut) {
     const front = smoothstep(Math.cos(angle), .24, .96)
     const at = .12 + rand() * .38
     const width = fine ? .0011 + rand() ** 2 * .0024 : .028 + rand() * .025
-    const tip = (short || swept ? 4 : 6) * rand() ** 1.5 * (.43 + front) + (fine ? rand() * 8.77 + 1.95 : -.8)
+    const tip = (short ? 4 : 6) * rand() ** 1.5 * (.43 + front) + (fine ? rand() * 8.77 + 1.95 : -.8)
     const bend = (rand() - .5) * .12 + (cut === 'part' ? -.16 : .021)
     const lift = rand() * (fine ? 4.1 : 2.25) + .73
     const shade = (fine ? 1.03 : .79) + rand() * .39
@@ -129,13 +110,12 @@ export function shortHair(head: T.SkinnedMesh, bone: T.Bone, cut: Cut) {
     })
     batch.lock(path, t => r * (1 - t ** 1.86), 9, 3, 1 + rand() * .53)
   }
-  if (swept) tiedHair(batch, rand)
-  else sideburns(batch, rand)
+  sideburns(batch, rand)
   const material = hairMaterial(true)
   material.specularIntensity = .171
   material.roughness = .54
   const hair = new T.Mesh(batch.finish(), material)
-  hair.name = swept ? 'meiFringe' : 'boyHair'
+  hair.name = 'boyHair'
   hair.position.setFromMatrixPosition(head.skeleton.boneInverses[head.skeleton.bones.indexOf(bone)])
   bone.add(hair)
 }

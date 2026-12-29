@@ -32,7 +32,7 @@ export function developerNotes(dateLabel) {
       else link.removeAttribute('aria-current')
     }
     label.textContent = words.length || topic.value ? 'Search notes (filtered)' : 'Search notes'
-    $('developer-note-date').textContent = date ? dateLabel(date) : 'No notes match your search.'
+    $('developer-note-date').textContent = date ? dateLabel(date) : 'No matching notes.'
   }
 
   text.addEventListener('input', draw)
