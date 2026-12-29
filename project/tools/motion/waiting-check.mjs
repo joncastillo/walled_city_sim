@@ -13,7 +13,7 @@ for (const entry of lines) for (const [i, line] of entry.lines.entries()) {
   }
 }
 
-const { page, close, errors } = await stage('', 'clinic-stage.html')
+const { page, close, errors } = await stage('?release=1', 'clinic-stage.html')
 try {
   const result = await page.evaluate(async () => {
     const { T, rooms, probe, heights } = window.stage
@@ -28,6 +28,19 @@ try {
     for (let j = 1; j < walk.length; j++) for (let step = 0; step <= 40; step++) {
       const t = step / 40, [u, v] = walk[j - 1].map((q, k) => q + (walk[j][k] - q) * t)
       if (!open(u, v)) blocked.push([u, v])
+    }
+    const heads = ['patient', 'surgeon', 'nurse'].map(name => people[name].model.getObjectByName(name + 'Head'))
+    const ready = () => heads.every(head => head.material.map.userData.tierSized)
+    // Warm up the skins, as in the game. The portrait swaps in after at least a second nearby.
+    probe('operating', 1.55)
+    for (let retry = 0; !ready() && retry < 200; retry++) await new Promise(resolve => setTimeout(resolve, 50))
+    if (!ready()) throw Error('Waiting for portraits ' + heads.filter(h => !h.material.map.userData.tierSized).map(h => h.name))
+    for (const name of ['patient', 'surgeon', 'nurse']) for (const part of ['Head', 'Eyes', 'Mouth']) {
+      const { attributes } = people[name].model.getObjectByName(name + part).geometry
+      for (const key of ['uv', 'normal']) {
+        if (attributes[key].count !== attributes.position.count || !attributes[key].array.length)
+          throw Error(name + part + ' lost ' + key + ' on portrait load')
+      }
     }
     const seat = heights('operating', [[chair.position.x, chair.position.z]])[0][0]
     const bed = new T.Box3().setFromObject(optable, true)

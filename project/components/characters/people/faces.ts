@@ -88,6 +88,9 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
     apply(mei)
     return
   }
+  // The fitted geometry is cloned after the first draw. Retain its UVs and
+  // normals on Mid, where releaseGeometry drops static buffers on upload.
+  for (const mesh of [parts.Head, parts.Eyes, parts.Mouth]) mesh.geometry.userData.live = true
   let asked = false, frames = 0, since = 0, last = 0
   const here = new T.Vector3(), eye = new T.Vector3()
   // The head may already move its owner as it is drawn (room-people/live.ts): that goes on.

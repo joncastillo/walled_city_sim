@@ -1,6 +1,7 @@
 // The clinic, the operating room and the brush works with only their furniture and people, for looking at
 // their motion close up. Driven by rooms.mjs. Time is set by hand, so any moment of a loop can be drawn.
 import * as T from 'three'
+import { releaseGeometry } from '../../../engine/release-geometry'
 import { loadClinicCast, loadCrowd, loadPeople } from '../../components/characters/people'
 import { loadB1Parts } from '../../components/architecture/b1-parts'
 import { loadRoomProps } from '../../components/household/room-props'
@@ -51,6 +52,9 @@ async function open() {
     }
     rooms[key] = { scene, people }
   }
+
+  // On Mid the game frees static vertex data before nearby portraits arrive.
+  if (new URLSearchParams(location.search).has('release')) releaseGeometry(rooms.operating.scene)
 
   // Run the room from a little before the wanted moment, so eased things have settled.
   let last: string | null = null
