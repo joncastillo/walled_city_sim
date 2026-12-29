@@ -121,16 +121,23 @@ def listing(fresh=False):
     if any('current' not in row for row in rows):
         older_evidence = {row['id']: row for row in
                           (remembered('pending-evidence', 120, lambda: ask('GET', 'pending')) or [])}
+    profiles = {}
+    if any('pic' not in row for row in rows):
+        for group in ('people', 'helpers'):
+            address = 'board?period=all&by=tokens&audience=' + group
+            public = remembered('review-profiles-' + group, 120, lambda: ask('GET', address)) or {}
+            profiles.update((person['name'], person) for person in public.get('rows', []) if person.get('name'))
     for row in rows:
         said = verdicts.get(row['id'], {})
         if said.get('verdict') == 'reject':
             continue      # sent back a moment ago: the list in hand is a little behind
         evidence = older_evidence.get(row['id'], {}) | row
         key = row.get('object_key') or (source.get(row['id']) or '').removeprefix('board:').removeprefix('task:')
+        profile = profiles.get(row.get('name'), {}) | row
         text = row.get('text') or ''
         item = things.get(key)
         patches.append({'id': row['id'], 'by': row.get('shown') or row.get('name') or '', 'model': row.get('model') or '', 'tokens': row.get('tokens') or 0,
-                        'pic': row.get('pic') or '', 'colour': row.get('colour') or '',
+                        'pic': profile.get('pic') or '', 'colour': profile.get('colour') or '',
                         'at': row.get('at') or '', 'title': re.sub(r'^Improve ', '', row.get('title') or 'No task'), 'object': key,
                         'own': number('score', text), 'checked': number('checked', text), 'said': text[:3000],
                         'why': record.get(row['id'], {}).get('why') or '', 'verdict': said.get('verdict', ''),
