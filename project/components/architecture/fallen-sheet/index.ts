@@ -1,6 +1,5 @@
 import * as T from 'three'
-import { random, rod, wire, type XYZ } from '../../../../engine/objects'
-import { aged } from '../../../materials/oxidation'
+import { random, wire, type XYZ } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
 export type FallenSheet = {
@@ -27,13 +26,14 @@ export function fallenSheet({ width, length, rest, seed = 12 }: FallenSheet) {
   // Where a point of the flat sheet ends up. u and v are its own metres across and along; lift stands off its face.
   const shape = (u: number, v: number, lift = 0): XYZ => {
     // Past the fold line the corner rolls over a small radius and comes back above the sheet.
-    const d = Math.max(0, fold.past(u, v))
+    const distance = fold.past(u, v)
+    const d = Math.max(0, distance)
     const turn = Math.min(d / fold.radius, fold.angle), tail = d - turn * fold.radius
     const reach = fold.radius * Math.sin(turn) + tail * Math.cos(turn)
     const rise = fold.radius * (1 - Math.cos(turn)) + tail * Math.sin(turn)
     const footU = u - fold.a * d, footV = v - fold.b * d
     // The bend flattens the corrugations where it crosses them.
-    const flat = d > 0 ? 1 - .7 * Math.exp(-(((d - .035) / .045) ** 2)) : 1
+    const flat = 1 - .86 * Math.exp(-(((distance - fold.middle) / .054) ** 2))
     const off = .017 * Math.sin(u / .076 * Math.PI * 2) * flat + lift
     const su = footU + fold.a * (reach - Math.sin(turn) * off), sv = footV + fold.b * (reach - Math.sin(turn) * off)
     const high = rise + Math.cos(turn) * off
@@ -42,9 +42,14 @@ export function fallenSheet({ width, length, rest, seed = 12 }: FallenSheet) {
     const fromCrease = footV - length * .14 - footU * .22
     const crease = .085 * Math.exp(-Math.abs(fromCrease) / .09) * (.35 + .65 * (footU / width + .5))
     const dent = -.035 * Math.exp(-((footU - .1) ** 2 + (footV + length * .27) ** 2) / .012)
-    const along = sv + (Math.abs(v) > length / 2 - .001 ? .014 * Math.sin(u * 47) + .008 * Math.sin(u * 113) : 0)
+    // Let the torn edge wander over several rows so it cannot double back over the last row.
+    const end = Math.max(0, length / 2 - Math.abs(v))
+    const ragged = .007 * Math.sin(u * 47) + .003 * Math.sin(u * 113)
+    const along = sv + ragged * Math.exp(-end / .032)
+    // The last flute has been crushed against the paving. Leave room for the cut rim and shade.
+    const contact = T.MathUtils.smoothstep(su, width / 2 - .04, width / 2)
     const y = (1 - across) * rest + high * Math.cos(slope) + crease + dent
-    return [-run / 2 + across * run + high * Math.sin(slope), Math.max(.004 + lift, y + .02), along]
+    return [-run / 2 + across * run + high * Math.sin(slope), Math.max(.0045 + lift, y + .02 - .021 * contact), along]
   }
   const { position, uv } = geometry.attributes
   for (let i = 0; i < position.count; i++) {
@@ -54,62 +59,63 @@ export function fallenSheet({ width, length, rest, seed = 12 }: FallenSheet) {
   }
   geometry.computeVertexNormals()
   g.add(sheet)
-  // The rolled-over cut edges catch the light and show the thickness.
-  const edge = aged('#3b2418')
-  for (const v of [-length / 2, length / 2]) {
-    const line: XYZ[] = []
-    for (let i = 0; i <= 96; i++) line.push(shape(width * (i / 96 - .5), v, .001))
-    wire(g, line, .0017, edge)
-  }
-  for (const u of [-width / 2, width / 2]) {
-    const line: XYZ[] = []
-    for (let i = 0; i <= 120; i++) line.push(shape(u, length * (i / 120 - .5), .001))
-    wire(g, line, .0022, edge)
-  }
-  const hole = new T.MeshStandardMaterial({ color: '#0d0a08', roughness: 1 })
-  const rust = aged('#6e3f24')
-  for (const [u, v] of nails) {
-    rod(g, shape(u, v, -.002), shape(u, v, .0025), .009, rust, 9)
-    rod(g, shape(u, v), shape(u, v, .0035), .0045, hole, 8)
-  }
+  g.add(cutRim(geometry))
   const jute = new T.MeshStandardMaterial({ color: '#54472f', roughness: 1 })
   const frayed = ([x, y, z]: XYZ) => {
-    for (let i = 0; i < 5; i++) wire(g, [[x, y, z], [x + (r() - .5) * .06, Math.max(.006, y - .008), z + .02 + r() * .03]], .0009, jute)
+    for (const strand of [-1, 0, 1]) {
+      const start: XYZ = [x + strand * .002, y, z + .0022]
+      const tip: XYZ = [x + strand * (.009 + r() * .012), Math.max(.005, y - .004), z + .022 + r() * .025]
+      wire(g, [start, tip], .00075, jute)
+    }
   }
   // Each tie lies along the face of the sheet. The one by the far end trails over its edge to the floor.
   {
-    const u = width * .27, v = -length * .44
-    const line = [shape(u, v, .002), shape(u + .02, v + .015, .045), shape(u + .045, v + .06, .008), shape(u + .05, v + .13, .006), shape(u + .03, v + .2, .006)]
+    const [u, v] = nails[2]
+    const line = [shape(u, v, .003), shape(u, v + .013, .038), shape(u + .012, v + .06, .014),
+      shape(u + .008, v + .13, .009), shape(u, v + .2, .013)]
     wire(g, line, .0032, jute)
     frayed(line[line.length - 1])
   }
   {
-    const u = -width * .22, v = length * .43
-    const lip = shape(u + .04, length / 2, .009), end: XYZ = [lip[0] + .025, .008, lip[2] + .08]
-    wire(g, [shape(u, v, .002), shape(u + .015, v + .012, .042), shape(u + .03, v + .045, .008), lip,
+    const [u, v] = nails[9]
+    const lip = shape(u, length / 2, .012), end: XYZ = [lip[0] + .025, .008, lip[2] + .08]
+    wire(g, [shape(u, v, .002), shape(u, v + .012, .042), shape(u - .009, v + .045, .014), lip,
       [lip[0] + .012, lip[1] * .45, lip[2] + .035], end], .0032, jute)
     frayed(end)
   }
-  // Grit, lumps of fallen plaster and flakes of rust have collected in the troughs since it came down.
-  const lump = new T.DodecahedronGeometry(1, 0)
-  const litter = ['#77705f', '#5a4c3a', '#5f3119', '#8d8776'].map(color => new T.MeshStandardMaterial({ color, roughness: 1, flatShading: true }))
-  for (let i = 0; i < 150; i++) {
-    const trough = Math.floor(r() * Math.floor(width / .076)) + .75
-    const u = T.MathUtils.clamp(trough * .076 - Math.ceil(width / .152) * .076 + (r() - .5) * .02, -width * .47, width * .47)
-    // Thickest towards the wall end of the slope and round the crease.
-    const v = i % 3 ? (r() - .5) * length * .94 : length * .14 + u * .22 + (r() - .5) * .14
-    const size = i < 7 ? .009 + r() * .012 : .0022 + r() * .005
-    // Nothing stays on the turned-up corner.
-    if (fold.past(u, v) > -.02) continue
-    const bit = new T.Mesh(lump, litter[i % 4])
-    bit.position.set(...shape(u, v, size * .25))
-    bit.scale.set(size * (1 + r()), size * .45, size * (.7 + r()))
-    bit.rotation.set((r() - .5) * .5, r() * 3, (r() - .5) * .5)
-    g.add(bit)
-  }
+  addGrit(g, geometry, r, fold)
   const shade = floorShade(run, length)
   g.add(shade)
   return g
+}
+
+// Follow the exact perimeter of the deformed grid, including the crushed flutes in the fold.
+function cutRim(grid: T.PlaneGeometry) {
+  const { position, normal } = grid.attributes
+  const { widthSegments: w, heightSegments: h } = grid.parameters
+  const perimeter: number[] = []
+  for (let x = 0; x < w; x++) perimeter.push(x)
+  for (let z = 0; z < h; z++) perimeter.push(z * (w + 1) + w)
+  for (let x = w; x > 0; x--) perimeter.push(h * (w + 1) + x)
+  for (let z = h; z > 0; z--) perimeter.push(z * (w + 1))
+
+  const points: number[] = [], indices: number[] = [], colors: number[] = []
+  perimeter.forEach((index, i) => {
+    const top = new T.Vector3().fromBufferAttribute(position, index)
+    const outward = new T.Vector3().fromBufferAttribute(normal, index)
+    points.push(...top.toArray(), ...top.addScaledVector(outward, -.0009).toArray())
+    const oxide = new T.Color('#854524').multiplyScalar(.75 + .28 * Math.sin(i * 1.7) + .2 * Math.sin(i * .32))
+    colors.push(...oxide.toArray(), ...oxide.multiplyScalar(.48).toArray())
+    const a = i * 2, b = (i + 1) % perimeter.length * 2
+    indices.push(a, b, a + 1, b, b + 1, a + 1)
+  })
+  const rim = new T.BufferGeometry()
+  rim.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  rim.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  rim.setIndex(indices)
+  rim.computeVertexNormals()
+  const edge = new T.MeshStandardMaterial({ vertexColors: true, roughness: .84, side: T.DoubleSide })
+  return new T.Mesh(rim, edge)
 }
 
 // The bent corner at the +X, +Z end. The fold line runs from the long edge to the cut end; `past` is how far a
@@ -118,7 +124,40 @@ function cornerFold(width: number, length: number) {
   const from = [width / 2, length * .27], to = [-width * .03, length / 2]
   const du = to[0] - from[0], dv = to[1] - from[1], far = Math.hypot(du, dv)
   const a = dv / far, b = -du / far
-  return { a, b, radius: .028, angle: 2.4, past: (u: number, v: number) => (u - from[0]) * a + (v - from[1]) * b }
+  const radius = .036, angle = 2.18
+  return { a, b, radius, angle, middle: radius * angle / 2, past: (u: number, v: number) => (u - from[0]) * a + (v - from[1]) * b }
+}
+
+// Keep each chip inside a single triangle in a trough. Its lowest point just clears that face.
+function addGrit(group: T.Group, grid: T.PlaneGeometry, r: () => number, fold: ReturnType<typeof cornerFold>) {
+  const { width, height: length, widthSegments: w, heightSegments: h } = grid.parameters
+  const index = grid.getIndex()!, position = grid.attributes.position
+  const lump = new T.DodecahedronGeometry(1, 0)
+  const finishes = ['#77705f', '#5a4c3a', '#5f3119', '#8d8776'].map(color =>
+    new T.MeshStandardMaterial({ color, roughness: 1, flatShading: true }))
+  const used = new Set<number>()
+  const up = new T.Vector3(0, 1, 0)
+  for (let i = 0; i < 150; i++) {
+    const u = (Math.floor(r() * Math.floor(width / .076)) - Math.floor(width / .152) - .25) * .076
+    const v = i % 3 ? (r() - .5) * length * .9 : length * .14 + u * .22 + (r() - .5) * .14
+    if (fold.past(u, v) > -.07 || Math.abs(u) >= width / 2 || Math.abs(v) >= length / 2) continue
+    const col = Math.floor((u / width + .5) * w), row = Math.floor((v / length + .5) * h)
+    const face = (row * w + col) * 2 + Math.floor(r() * 2)
+    if (used.has(face)) continue
+    used.add(face)
+    const point = (n: number) => new T.Vector3().fromBufferAttribute(position, index.getX(face * 3 + n))
+    const triangle = new T.Triangle(point(0), point(1), point(2))
+    const { a, b, c } = triangle
+    const longest = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a))
+    const radius = 2 * triangle.getArea() / (3 * longest) * (.5 + .44 * r())
+    const normal = triangle.getNormal(new T.Vector3())
+    const bit = new T.Mesh(lump, finishes[i % finishes.length])
+    triangle.getMidpoint(bit.position).addScaledVector(normal, radius * .46)
+    bit.scale.set(radius, radius * .45, radius * (.5 + .5 * r()))
+    bit.quaternion.setFromUnitVectors(up, normal)
+    bit.rotateY(r() * Math.PI)
+    group.add(bit)
+  }
 }
 
 // Smooth value noise on a 64 by 64 lattice, sampled in any units.
@@ -151,10 +190,12 @@ function rustedZinc(width: number, length: number, seed: number, nails: [number,
       // The same point in the sheet's own metres. The picture's top row is the +Z end.
       const u = x - width / 2, v = length / 2 - y
       // The zinc cracks where it was bent, and rust has started there and round each nail.
-      const bent = Math.exp(-(((fold.past(u, v) - .033) / .018) ** 2))
+      const bent = Math.exp(-(((fold.past(u, v) - fold.middle) / .018) ** 2))
       const creased = Math.exp(-Math.abs(v - length * .14 - u * .22) / .014)
-      let nailed = 0
-      for (const [nu, nv] of nails) nailed = Math.max(nailed, Math.exp(-Math.hypot(u - nu, (v - nv) * .7) / .013))
+      let nearest = Infinity
+      for (const [nu, nv] of nails) nearest = Math.min(nearest, (u - nu) ** 2 + (v - nv) ** 2)
+      const distance = Math.sqrt(nearest)
+      const nailed = Math.exp(-distance / .013)
       const eaten = broad(x * 6, y * 4.5) * .55 + wander * .3 + fine(x * 75, y * 75) * .15
         + .34 * Math.exp(-end / .09) + .2 * Math.exp(-side / .035) + .07 * trough * middle(x * 40, y * 4)
         + (.2 * bent + .14 * creased) * (.4 + grit) + .3 * nailed
@@ -174,8 +215,8 @@ function rustedZinc(width: number, length: number, seed: number, nails: [number,
       red = T.MathUtils.lerp(red, 92, dirt); green = T.MathUtils.lerp(green, 77, dirt); blue = T.MathUtils.lerp(blue, 56, dirt)
       const speck = (grit - .5) * (rust > .5 ? 62 : 24), at = (row * W + col) * 4
       px[at] = red + speck; px[at + 1] = green + speck; px[at + 2] = blue + speck
-      // Right through, only near the two ends.
-      px[at + 3] = end < .2 && eaten + (grit - .5) * .12 > 1.04 ? 0 : 255
+      const perforated = end < .2 && eaten + (grit - .5) * .12 > 1.04
+      px[at + 3] = perforated || distance < .005 + .0015 * grit ? 0 : 255
       surface[at] = 118 + rust * 40 + deep * 70 * (grit - .5) + dirt * 30 + (grit - .5) * 36
       surface[at + 1] = 255 * Math.min(1, .46 + .3 * white + .46 * rust + .3 * dirt)
       surface[at + 2] = 255 * .3 * (1 - rust) * (1 - dirt) * (1 - .6 * white)
@@ -192,8 +233,9 @@ function rustedZinc(width: number, length: number, seed: number, nails: [number,
     }
   })
   const response = canvasMap(W, H, c => c.putImageData(new ImageData(surface, W, H), 0, 0))
+  for (const texture of [map, response]) texture.wrapS = texture.wrapT = T.ClampToEdgeWrapping
   response.colorSpace = T.NoColorSpace
-  const zinc = new T.MeshStandardMaterial({ map, bumpMap: response, bumpScale: 1.2, roughnessMap: response, metalnessMap: response,
+  const zinc = new T.MeshStandardMaterial({ map, bumpMap: response, bumpScale: .0016, roughnessMap: response, metalnessMap: response,
     roughness: 1, metalness: 1, alphaTest: .5, side: T.DoubleSide })
   // The underside was sheltered from the weather, so it is greyer and less rusty. It shows on the turned-up corner.
   zinc.onBeforeCompile = shader => {
