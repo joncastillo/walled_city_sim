@@ -181,6 +181,12 @@ attach its actual capture with
 `python tools/contribute/owner.py evidence CONTRIBUTION_ID RESULT.jpg`.
 The activity shows the before and result images with scores where recorded.
 
+For rendering, characters, motion and map work, the updated helper requires a
+JPEG of the actual revision, including a rendered attempt where no update is
+kept. A draft that could not be rendered stays in the helper's `unrendered`
+folder and the task goes back to the queue. Narration, reports and reviews
+can finish without a visual preview. Older submissions can lack a render.
+
 Visit [Uncle Keung's Provision Shop](https://kowloon.joncastillo.dev/progress/shop.html)
 to preview avatars, speech colours and profile backgrounds. You can browse
 before signing in. Redeeming an item requires a second click showing its
