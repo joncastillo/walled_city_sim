@@ -4,12 +4,13 @@ import { sections } from '../../shops/shared/said'
 import { tag } from '../../../../../engine/tag'
 import { T, box, rod, shell, plaster, tube, place, glass, light, random, wire, bend, drum, type Shop } from './kit'
 import { floorContact } from './contact'
-import { wares, tinStack, cartons, bottle, snackStrip } from './wares'
+import { wares, bottle, snackStrip } from './wares'
 import { goods, bottled, cans, packs, flatTins, teaTin, papers, overstock, oddments } from './tobacco-goods'
 import { preserveJar } from '../../../../components/props/preserve-jar'
 import { preserve, type Preserve } from '../../../../components/props/preserve-jar/contents'
 import { art, artMaterial } from './art'
 import { boardCounter, slopedChest, cashBox, enamelMug } from './tobacco-counter'
+import { counterGoods } from './tobacco-counter-goods'
 import { iceFreezer } from './tobacco-freezer'
 import { scrawlPlinth } from './tobacco-scrawl'
 import { boxFan, cordExit } from '../../../../components/household/box-fan'
@@ -215,23 +216,9 @@ export function tobacco(): Shop {
     const jar = preserveJar({ half, height: tall, contents: preserve(kind as Preserve, half - .004, tall * .68, fill), name, seed: kind === 'plum' ? 71 : 72, tint: '#8a6440' })
     place(g, jar, x, .771, z, Math.PI + turn).userData.doc = doc
   }
-  place(g, enamelMug(), .655, .77, -.6, -.5)
-  cartons(g, wares.gum, .0, .77, -.74, 1, 6, [.11, .035, .075], 50)
-  cartons(g, wares.tissue, -.005, .98, -.74, 1, 1, [.12, .055, .08], 51)
-  for (let i = 0; i < 3; i++) tinStack(g, [wares.candy, wares.gum, wares.fish][i], .11 + i * .038, .77, -.68, 1, 4, .017, .042, 52 + i)
-  place(g, cashBox(), -.1, .77, -.66, .14)
-  cartons(g, wares.gum, -.08, .77, -.54, 1, 1, [.13, .025, .08], 55)
-
-  for (let i = 0; i < 9; i++) bottle(g, -.02 + (i % 5) * .03, .77, -.86 - Math.floor(i / 5) * .04, .09, '#22140a', wares.sauce, '#b3281c')
-  // The coin dish and the day's change beside it.
-  const dish = new T.MeshStandardMaterial({ color: '#c8ccc4', metalness: .7, roughness: .35, side: T.DoubleSide })
-  place(g, new T.Mesh(new T.CylinderGeometry(.052, .038, .018, 24, 1, true), dish), .73, .779, -.69)
-  place(g, new T.Mesh(new T.CircleGeometry(.038, 24), dish), .73, .771, -.69).rotation.x = -Math.PI / 2
-  const coins = random(333)
-  for (let i = 0; i < 16; i++) {
-    const inside = i < 10, x = inside ? .73 + (coins() - .5) * .05 : .66 + coins() * .14, z = inside ? -.69 + (coins() - .5) * .05 : -.55 - coins() * .05
-    rod(g, [x, .772 + (inside ? i * .0012 : 0), z], [x, .775 + (inside ? i * .0012 : 0), z], .011 + (i % 3) * .002, new T.MeshStandardMaterial({ color: i % 3 ? '#b89848' : '#b8b8b0', metalness: .85, roughness: .32 }), 14)
-  }
+  place(g, enamelMug(), .668, .7703, -.594, -.5)
+  place(g, cashBox(), -.08, .7703, -.676, .1)
+  counterGoods(g, .7703)
   said('lane-tobacco-counter')
   // Folded sacking and string bundles stacked on a crate under the shelves, clear of the curved boards.
   box(g, [.43, .42, -1.18], [.44, .84, .22], wood)
@@ -273,13 +260,6 @@ export function tobacco(): Shop {
   said('lane-tobacco-shop')
   sitter(g)
   said('lane-tobacco-child')
-  // Sweet wrappers, slips and coins left about the counter.
-  for (let i = 0; i < 70; i++) {
-    const q = random(i + 911), x = -.14 + q() * .95
-    // The jars stand on a clear patch of counter.
-    if (x > .2 && x < .62) continue
-    box(g, [x, .772 + q() * .002, -.58 - q() * .3], [.012 + q() * .04, .002, .008 + q() * .025], ['#c9c4b0', '#a89a70', '#8a3a28', '#3a4a5a', '#d0a02c'][i % 5]).rotation.y = q() * 3
-  }
   // Soot and rain marks high on the back wall.
   const soot = canvasMap(512, 256, c => {
     const q = random(78)
@@ -303,12 +283,6 @@ export function tobacco(): Shop {
   // The small case stands on an upturned crate behind the counter.
   box(g, [-.02, .43, -1.15], [.19, .86, .18], wood)
   place(g, glassCase(.22, .1, .2), -.02, .86, -1.15)
-  // Small goods crowding the counter's back edge and the freezer's far side.
-  for (let i = 0; i < 34; i++) {
-    const q = random(i + 1501), x = -.14 + q() * .5, z = -.82 - q() * .1
-    if (i % 3) rod(g, [x, .77, z], [x, .8 + q() * .07, z], .012 + q() * .018, ['#5a3218', '#8a8a80', '#2f4a3a', '#7a2a1c'][i % 4], 10)
-    else box(g, [x, .79, z], [.05 + q() * .05, .03 + q() * .05, .04], ['#b8a878', '#8a3426', '#d8d0bc'][i % 3]).rotation.y = q()
-  }
   // Loose flex.
   wire(g, [[.62, 1.07, -1.36], [.6, .95, -1.34], [.7, .78, -1.31]], .004, '#c8c2ae')
   wire(g, [[-.7, 2.42, -1.27], [-.66, 2.0, -1.24], [-.69, 1.8, -1.26]], .004, '#1d1a15')
