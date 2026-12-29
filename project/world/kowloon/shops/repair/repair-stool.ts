@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { cushionAt, stool } from '../../../../components/props/stool'
-import { random, wire, type XYZ } from '../../../../../engine/objects'
+import { cushionAt, stoolCushion } from '../../../../components/props/stool'
+import { random, type XYZ } from '../../../../../engine/objects'
 import { fine } from '../../../../materials/fine'
-import { reclaimed } from '../../../../materials/reclaimed'
-import { floorShade, legSplint, wornTimber } from './repair-stool-wear'
+import { canvasMap } from '../../../../materials/canvas-map'
+import { repairFrame } from './repair-stool-wear'
 
 // The repairer's stool before the bench: the shared padded stool, its vinyl split and taped up, the foam
 // showing, a duster left on it and a leg once mended with a wired splint. Stall frame. Inferred from the trade.
@@ -11,18 +11,47 @@ const x = 3.2, z = -4.38, height = .52, radius = .165
 
 export function repairStool(g: T.Group) {
   const r = random(2741)
-  const seat = stool(reclaimed(3), height, radius)
+  const seat = new T.Group()
   seat.position.set(x, 0, z)
   seat.rotation.y = .5
-  wornTimber(seat, height, radius)
-  legSplint(seat, height, radius)
-  floorShade(seat, radius)
+  repairFrame(seat, height, radius)
+  seat.add(vinyl())
   g.add(seat)
   split(g, r)
   // Two crossed lengths of parcel tape over an older tear.
-  tape(g, [.066, -.05], -.5, .08, .0009, r)
-  tape(g, [.069, -.052], .7, .064, .0018, r)
-  duster(g, [-.045, -.075], r)
+  tape(g, [.084, -.043], -.5, .08, .0009, r)
+  tape(g, [.087, -.045], .7, .064, .0018, r)
+  duster(g, [-.058, -.068], r)
+}
+
+// Lay the grain across the seat so it does not pinch to a point in the middle.
+function vinyl() {
+  const r = random(481)
+  const cover = canvasMap(512, 512, c => {
+    c.fillStyle = '#ddd6cb'
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 32000; i++) {
+      c.fillStyle = r() < .55 ? 'rgba(68,38,22,.17)' : 'rgba(255,247,220,.36)'
+      c.fillRect(r() * 512, r() * 512, 1 + r() * 2, 1 + r())
+    }
+    // Short scuffs where the cover stretches over the rim.
+    for (let i = 0; i < 160; i++) {
+      const a = r() * Math.PI * 2, d = 180 + r() * 70
+      c.strokeStyle = r() < .4 ? 'rgba(255,239,201,.44)' : 'rgba(59,32,22,.3)'
+      c.lineWidth = .5 + r()
+      c.beginPath()
+      c.arc(256, 256, d, a, a + .005 + r() ** 3 * .14)
+      c.stroke()
+    }
+  })
+  const seat = stoolCushion(height, radius, cover)
+  const { position, uv } = seat.geometry.attributes
+  for (let i = 0; i < position.count; i++) {
+    const scale = 1 / (2.04 * radius)
+    uv.setXY(i, .5 + position.getX(i) * scale, .5 - position.getZ(i) * scale)
+  }
+  seat.material.roughness = .58
+  return seat
 }
 
 // A point 'lift' metres off the vinyl, dx and dz metres over the seat from its middle.
@@ -56,43 +85,45 @@ function sheet(across: number, down: number, place: (u: number, v: number) => XY
 
 let made: ReturnType<typeof makeFinishes> | undefined
 function makeFinishes() {
+  const grain = canvasMap(128, 128, c => {
+    const r = random(930)
+    c.fillStyle = '#e4ddce'
+    c.fillRect(0, 0, 128, 128)
+    for (let i = 0; i < 3200; i++) {
+      c.fillStyle = r() < .5 ? 'rgba(80,51,26,.28)' : 'rgba(255,251,238,.48)'
+      c.fillRect(r() * 128, r() * 128, 1, 1 + r() * 2)
+    }
+  })
   const soft = { vertexColors: true, roughness: 1, side: T.DoubleSide }
   return {
-    foam: new T.MeshStandardMaterial({ ...soft, map: fine('paper') }),
-    tufts: ['#a8884a', '#8c6c34'].map(color => new T.MeshStandardMaterial({ color, roughness: 1, flatShading: true })),
-    lip: new T.MeshStandardMaterial({ color: '#6d2a20', roughness: .7 }),
-    torn: new T.MeshStandardMaterial({ color: '#a4604c', roughness: .85 }),
-    tape: new T.MeshStandardMaterial({ map: fine('paper'), vertexColors: true, roughness: .34, side: T.DoubleSide }),
+    foam: new T.MeshStandardMaterial({ ...soft, map: grain }),
+    tape: new T.MeshStandardMaterial({ map: grain, vertexColors: true, roughness: .34, side: T.DoubleSide }),
     cloth: new T.MeshStandardMaterial({ ...soft, map: fine('tape') }),
-    hem: new T.MeshStandardMaterial({ color: '#77653e', roughness: 1 }),
   }
 }
 const finishes = () => made ??= makeFinishes()
 
 // The split runs across the front of the cushion: a ragged gape, dark under its lips, with yellowed foam within.
 function split(g: T.Group, r: () => number) {
-  const steps = 16, f = finishes()
+  const steps = 36
   const line = Array.from({ length: steps + 1 }, (_, i) => {
     const t = i / steps, swell = Math.sin(t * Math.PI)
-    return { dx: -.085 + t * .105, dz: .045 + (r() - .5) * .007, near: swell * (.008 + r() * .006), far: swell * (.008 + r() * .006) }
+    return { dx: -.085 + t * .105, dz: .045 + Math.sin(t * 15) * .002 + (r() - .5) * .003,
+      near: swell * (.007 + r() * .004), far: swell * (.008 + r() * .005), swell }
   })
-  const dark = new T.Color('#2a0f09'), foam = new T.Color('#b08e4c')
-  g.add(sheet(steps, 4, (u, v) => {
+  // One continuous relief from curled backing through the foam to the flatter near lip.
+  const dark = new T.Color('#2a0f09'), foam = new T.Color('#c39955')
+  const backing = new T.Color('#b3765d'), lip = new T.Color('#732b20')
+  g.add(sheet(steps, 12, (u, v) => {
     const p = line[Math.round(u * steps)]
-    return onSeat(p.dx, p.dz - p.far + v * (p.far + p.near), .0008)
-  }, (_, v) => dark.clone().lerp(foam, Math.sin(v * Math.PI) ** 2 * (.55 + r() * .45)), f.foam, [1.2, .25]))
-  // The near lip lies flat; the far one curls up and shows the pale cloth backing.
-  wire(g, line.map(p => onSeat(p.dx, p.dz + p.near, .0011)), .0012, f.lip)
-  wire(g, line.map((p, i) => onSeat(p.dx, p.dz - p.far, .0016 + Math.sin(i / steps * Math.PI) * .0022)), .0012, f.torn)
-  // Crumbling foam pushes up out of the gape.
-  for (let i = 0; i < 46; i++) {
-    const p = line[1 + Math.floor(r() * (steps - 1))], size = .0012 + r() * .0022
-    const tuft = new T.Mesh(new T.IcosahedronGeometry(size, 0), f.tufts[i % 2])
-    tuft.position.set(...onSeat(p.dx + (r() - .5) * .007, p.dz + (r() - .5) * (p.near + p.far) * .6, .001))
-    tuft.scale.y = .6
-    tuft.rotation.set(r() * 3, r() * 3, r() * 3)
-    g.add(tuft)
-  }
+    const curl = v === 1 / 12 ? .0045 : v === 11 / 12 ? .0018 : 0
+    const crumb = v > .2 && v < .8 ? .0006 + r() ** 2 * .0022 : 0
+    return onSeat(p.dx, p.dz - p.far + v * (p.far + p.near), .00065 + p.swell * (curl + crumb))
+  }, (_, v) => {
+    if (v < .15) return v === 0 ? lip : backing
+    if (v > .85) return lip
+    return dark.clone().lerp(foam, Math.sin((v - 1 / 6) * Math.PI * 1.5) ** 2 * (.52 + r() * .48))
+  }, finishes().foam, [1.2, .25]))
 }
 
 // A torn length of brown tape pressed to the vinyl: creased, grimed along its edges and lifting at one end.
@@ -113,21 +144,17 @@ function tape(g: T.Group, [cx, cz]: [number, number], turn: number, long: number
 function duster(g: T.Group, [cx, cz]: [number, number], r: () => number) {
   const wide = .15, deep = .14, cos = Math.cos(-.5), sin = Math.sin(-.5), f = finishes()
   const folds = (u: number, v: number) => Math.abs(Math.sin(u * 9 + v * 5)) * .007 + Math.abs(Math.sin(v * 11 - u * 4)) * .004
+  // Turn the hem up in the same mesh so it follows the creases around the rim.
+  const border = (u: number, v: number) => Math.min(u, v, 1 - u, 1 - v) < .025
   const place = (u: number, v: number): XYZ => {
     const draw = 1 - folds(u, v) * 5, a = (u - .5) * wide * draw, b = (v - .5) * deep * draw
-    return onSeat(cx + a * cos - b * sin, cz + a * sin + b * cos, .0032 + folds(u, v))
+    return onSeat(cx + a * cos - b * sin, cz + a * sin + b * cos, .0028 + folds(u, v) + (border(u, v) ? .0016 : 0))
   }
   const cloth = new T.Color('#9a8652'), soil = new T.Color('#43382a')
   // Dirt gathers in the creases and where it has wiped the bench.
-  g.add(sheet(24, 22, place, (u, v) => {
+  g.add(sheet(48, 44, place, (u, v) => {
+    if (border(u, v)) return cloth.clone().lerp(soil, .52 + r() * .18)
     const smear = Math.max(0, 1 - Math.hypot(u - .68, v - .35) * 2.6)
     return cloth.clone().lerp(soil, Math.min(.85, smear * .8 + (.008 - folds(u, v)) * 28 + r() * .12))
   }, f.cloth, [wide / .03, deep / .03]))
-  // The stitched hem gives the edge its thickness.
-  const edge = Array.from({ length: 49 }, (_, i) => {
-    const s = i % 48 / 12, t = s % 1
-    const [u, v] = [[t, 0], [1, t], [1 - t, 1], [0, 1 - t]][Math.floor(s)]
-    return place(u, v)
-  })
-  wire(g, edge, .0011, f.hem)
 }
