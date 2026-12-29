@@ -36,6 +36,16 @@
   <p class="callout" id="billing-note" role="status" hidden></p>
   <div id="warning" role="alert" hidden></div>
   <div id="feedback" role="status" hidden></div>
+  <section class="panel fleet-size" aria-label="Rentals by provider">
+    <label for="claude-size">
+      <span>Claude <output id="claude-count" for="claude-size">-</output></span>
+      <input type="range" id="claude-size" min="0" max="15" value="0" disabled>
+    </label>
+    <label for="openai-size">
+      <span>OpenAI <output id="openai-count" for="openai-size">-</output></span>
+      <input type="range" id="openai-size" min="0" max="15" value="0" disabled>
+    </label>
+  </section>
   <section class="panel" aria-label="Vast machines">
     <div class="toolbar">
       <div class="bulk" role="group" aria-label="Fleet controls">
