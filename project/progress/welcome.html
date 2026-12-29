@@ -10,78 +10,72 @@
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./city-entrances.css" />
   </head>
-  <!-- The front door of kowloon.joncastillo.dev. The Worker serves this page at the bare address, so every link here
-       starts with a slash. It carries the same words and pictures as the Kowloon card on joncastillo.dev: change both together.
-       The status and the current priority of that card are notes in the side panel here: see site-notes.js. -->
+  <!-- The site Worker serves this page at the bare address. Keep navigation links absolute.
+       See site-notes.js for the project status and current priority in the news panel. -->
   <body class="banners bg-ink text-ivory antialiased">
     <header data-site-header data-site-home></header>
     <script type="module" src="./site-header.js"></script>
     <main class="home-layout mx-auto w-full max-w-[60rem] px-4 pt-[var(--home-card-top-gap)] pb-16 sm:px-6 xl:px-8">
-      <div class="site-panel p-3 text-center sm:p-6">
-        <section class="site-card p-4 sm:p-6" aria-labelledby="city-title">
-        <h1 id="city-title" class="mt-1">The City of Darkness</h1>
-        <p class="mx-auto max-w-3xl">
-          We're recreating Kowloon Walled City as it stood in 1989, using historical photographs, maps and residents' accounts.
-        </p>
-        <p class="mx-auto max-w-3xl">
-          Contributors work with Claude and ChatGPT to model the streets, rooms and everyday objects.
-          We compare each detail with the available evidence and refine it as we learn more.
-        </p>
-        <div class="city-entrances">
-          <a href="/play" class="street-action" aria-label="Enter The City via Web" aria-describedby="web-note">
-            <span class="street-object object-web" aria-hidden="true"></span>
-            <span class="action-copy">
-              <span lang="zh-Hant" aria-hidden="true">&#32178;&#38913;&#29256;</span>
-              <b>Enter The City via Web</b>
-              <small id="web-note">Explore in your browser</small>
-            </span>
-          </a>
-          <button type="button" class="street-action" data-opens="unreal-preview"
-            aria-label="Enter the City via Unreal" aria-describedby="unreal-note ray-tracing"
-            aria-haspopup="dialog" aria-controls="unreal-preview">
-            <span class="street-object object-unreal" aria-hidden="true"></span>
-            <span class="action-copy">
-              <span lang="zh-Hant" aria-hidden="true">&#38651;&#33126;&#29256;</span>
-              <b>Enter the City via Unreal</b>
-              <small id="unreal-note">Download required</small>
-            </span>
-          </button>
-        </div>
-        <p id="ray-tracing" class="mx-auto max-w-xl text-sm">
-          The Unreal preview uses ray tracing for lighting, shadows and reflections on compatible graphics cards.
-        </p>
-
-        <div class="mt-6 grid gap-4 sm:grid-cols-2">
-          <div class="flex flex-col items-center gap-2 text-sm font-semibold">
-            <span>A walk through the city</span>
-            <video src="https://joncastillo.dev/previews/kowloon-walk.mp4" poster="https://joncastillo.dev/previews/kowloon-walk.webp"
-              autoplay loop muted playsinline controls preload="metadata" class="aspect-video w-full rounded-lg bg-ink object-cover"
-              aria-label="A first-person walk through Kowloon Walled City"></video>
+      <div class="site-panel city-page">
+        <section class="city-intro" aria-labelledby="city-title">
+          <div class="city-view">
+            <img class="city-passage" src="./kowloon-passage.webp" alt="" width="1672" height="941" fetchpriority="high" />
+            <span class="view-credit">AI reconstruction</span>
+            <div class="city-story">
+              <p class="city-location">Kowloon Walled City <span>Hong Kong, 1989</span></p>
+              <h1 id="city-title">The City of <span>Darkness</span></h1>
+              <p>We're recreating Kowloon Walled City as it stood in 1989, using historical photographs, maps and residents' accounts.</p>
+            </div>
+            <div class="city-entrances">
+              <a href="/play" class="street-action" aria-label="Enter The City via Web" aria-describedby="web-note">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+                </svg>
+                <span class="action-copy">
+                  <b>Enter The City via Web</b>
+                  <small id="web-note">Explore in your browser</small>
+                </span>
+                <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+              </a>
+              <button type="button" class="street-action" data-opens="unreal-preview"
+                aria-label="Enter the City via Unreal" aria-describedby="unreal-note ray-tracing"
+                aria-haspopup="dialog" aria-controls="unreal-preview">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
+                </svg>
+                <span class="action-copy">
+                  <b>Enter the City via Unreal</b>
+                  <small id="unreal-note">Download required</small>
+                </span>
+                <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+            <p id="ray-tracing">The Unreal preview uses ray tracing for lighting, shadows and reflections on compatible graphics cards.</p>
           </div>
-          <a href="/development_log#developer-notes/2026-12-27" class="flex flex-col items-center gap-2 text-sm font-semibold hover:underline">How it is built &gt;
-            <img src="./reconstruction-study.webp" alt="Illustration of a Kowloon tenement scale model and drawings on a workbench" loading="lazy" class="aspect-video w-full rounded-lg bg-ink object-cover" /></a>
-        </div>
 
-  <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-7">
-        <svg class="stamp" viewBox="0 0 250 60" width="190" role="img" aria-label="Crowdsourced">
-          <rect x="3" y="3" width="244" height="54" rx="8" fill="none" stroke="currentColor" stroke-width="3" />
-          <rect x="8.5" y="8.5" width="233" height="43" rx="5" fill="none" stroke="currentColor" stroke-width="1.2" />
-          <g fill="currentColor"><circle cx="27" cy="24" r="4.5" /><path d="M19 41c0-9 16-9 16 0z" /><circle cx="40" cy="22" r="3.6" opacity=".75" /><path d="M35 34c3-5 12-4 12 5h-9z" opacity=".75" /></g>
-          <text x="56" y="38" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="21" textLength="180" lengthAdjust="spacingAndGlyphs" fill="currentColor">CROWDSOURCED</text>
-        </svg>
-        <a class="block" href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">
-        <svg class="stamp stamp-open" viewBox="0 0 250 60" width="170" role="img" aria-label="Open source">
-          <rect x="3" y="3" width="244" height="54" rx="8" fill="none" stroke="currentColor" stroke-width="3" />
-          <rect x="8.5" y="8.5" width="233" height="43" rx="5" fill="none" stroke="currentColor" stroke-width="1.2" />
-          <path d="M30 20l-10 10 10 10M42 20l10 10-10 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-          <text x="64" y="38" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="21" textLength="172" lengthAdjust="spacingAndGlyphs" fill="currentColor">OPEN SOURCE</text>
-        </svg>
-  </a>
-      </div>
+          <div class="city-preview">
+            <div class="preview-pair">
+              <figure>
+                <video src="https://joncastillo.dev/previews/kowloon-walk.mp4" poster="https://joncastillo.dev/previews/kowloon-walk.webp"
+                  autoplay loop muted playsinline controls preload="metadata" aria-label="A first-person walk through Kowloon Walled City"></video>
+                <figcaption>A walk through the city</figcaption>
+              </figure>
+              <a href="/development_log#developer-notes/2026-12-27">
+                <img src="./reconstruction-study.webp" alt="Illustration of a Kowloon tenement model and drawings on a workbench" loading="lazy" width="960" height="540" />
+                <span>How it is built <span aria-hidden="true">&#8599;</span></span>
+              </a>
+            </div>
+            <p>Contributors work with Claude and ChatGPT to model the streets, rooms and everyday objects.
+              We compare each detail with the available evidence and refine it as we learn more.</p>
+            <div class="city-credits">
+              <span>Crowdsourced</span>
+              <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Open source <span aria-hidden="true">&#8599;</span></a>
+            </div>
+          </div>
         </section>
-        <section id="help" class="site-card mt-4 p-4 sm:p-6" aria-labelledby="contribute-title">
-        <h2 id="contribute-title" class="m-0 font-display text-2xl">Help recreate Kowloon Walled City as it stood in 1989</h2>
-        <p class="mx-auto mt-3 max-w-3xl text-sm">
+        <section id="help" class="city-help" aria-labelledby="contribute-title">
+        <h2 id="contribute-title">Help recreate Kowloon Walled City</h2>
+        <p class="help-summary">
           We started with a short stretch of Kwong Ming Street so we could recreate the area around Kwong Wing in detail.
           Only part of the building is visible so far. We've added a few fictional shops to give a sense of everyday life on the street.
           As the reconstruction grows, we'll move those shops so the layout more closely matches historical maps of the city.
@@ -89,11 +83,8 @@
         <div class="share-invite">
           <div class="tip">
             <a class="street-action" href="/progress/contributions.html#helper" aria-describedby="tip-tokens">
-              <span class="street-object object-tokens" aria-hidden="true"></span>
-              <span class="action-copy">
-                <span lang="zh-Hant" aria-hidden="true">&#20998;&#20139;&#31639;&#21147;</span>
-                <b>Share tokens</b>
-              </span>
+              <b>Share tokens</b>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
             </a>
             <p id="tip-tokens" role="tooltip">
               Choose Interactive mode to run a single task with Codex or Claude Code on your computer.
@@ -105,6 +96,7 @@
             If you have a little of your ChatGPT or Claude allowance left before it resets,
             you can <a class="link" href="/progress/how-to-help.html">run one task</a> to refine a shop sign,
             a doorway or another detail. Even one refinement helps.
+            <a class="shop-visit" href="/progress/shop.html">Spend Contributor Tokens at Uncle Keung's Provision Shop <span aria-hidden="true">&#8599;</span></a>
           </p>
         </div>
         <dl class="help-ideas">
@@ -154,28 +146,28 @@
         <div class="help-plates">
           <div class="tip">
             <a class="street-action" href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener" aria-describedby="tip-source">
-              <span class="street-object object-code" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 7-5 5 5 5M18 7l5 5-5 5M14 4l-4 16"/></svg>
               <b>Contribute on GitHub</b>
             </a>
             <p id="tip-source" role="tooltip">Browse the repository, open an issue or submit a pull request on GitHub.</p>
           </div>
           <div class="tip">
             <button type="button" class="street-action" data-opens="report" aria-haspopup="dialog" aria-describedby="tip-report">
-              <span class="street-object object-report" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H4v16h16v-9M10 14l.6-3.3L18.3 3a1.4 1.4 0 0 1 2 0l.7.7a1.4 1.4 0 0 1 0 2l-7.7 7.7L10 14ZM16.5 5l2.6 2.6"/></svg>
               <b>Report a mistake</b>
             </button>
             <p id="tip-report" role="tooltip">If you remember how a place looked in 1989 or find a bug, send a report. Every report is checked before it is used.</p>
           </div>
           <div class="tip">
             <button type="button" class="street-action" data-opens="album" aria-haspopup="dialog" aria-describedby="tip-album">
-              <span class="street-object object-camera" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
               <b>Upload photos</b>
             </button>
             <p id="tip-album" role="tooltip">Even a blurry family photograph can tell us how people dressed, what shops sold or where a doorway stood. Please use real photographs. You decide whether to share them publicly.</p>
           </div>
           <div class="tip support-tip" tabindex="0" role="group" aria-label="Server support" aria-describedby="tip-give">
             <button type="button" id="plate-give" class="street-action" data-opens="give" aria-haspopup="dialog" aria-describedby="tip-give" disabled>
-              <span class="street-object object-give" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5c-2-2-6-2-8 1-2-3-6-3-8-1s-2 5 0 8l8 8 8-8c2-3 2-6 0-8Z"/></svg>
               <b>Keep the servers running</b>
             </button>
             <p id="tip-give" role="tooltip">Help keep Kowloon free to explore. Your donation helps pay for the servers that bring its streets and rooms to visitors around the world. <span id="giving-closed">Donations aren't open yet.</span></p>
@@ -183,7 +175,7 @@
         </div>
         </section>
 
-        <section id="leaderboard" class="site-card mt-4 scroll-mt-24 p-4 text-left sm:p-6" aria-labelledby="leaders-title">
+        <section id="leaderboard" class="scroll-mt-24" aria-labelledby="leaders-title">
           <h2 id="leaders-title" class="flex items-center gap-3 font-display text-2xl">
             <svg width="26" height="26" class="shrink-0 text-[#e1bb7b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v6m-4 1h8"/>
@@ -245,7 +237,7 @@
       </div>
       <p class="mt-6 max-w-none text-center text-sm">About the developer: <a href="https://joncastillo.dev/">joncastillo.dev</a></p>
     </main>
-    <!-- The popups behind the plates. See home.js. -->
+    <!-- Download and contribution dialogs. See home.js. -->
     <dialog id="unreal-preview" class="pop" aria-labelledby="unreal-title" aria-describedby="unreal-description">
       <div class="download-card">
         <div class="flex items-center justify-between gap-3">

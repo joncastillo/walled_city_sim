@@ -1,5 +1,6 @@
 import { drawHost, hosts } from './hosts'
 import { questions } from './trivia'
+import { mixed } from './mixed'
 
 // A cheeky quiz about the walled city. Another host asks each question, and its face shows what it thinks of the answer.
 // Three wrong answers end it.
@@ -9,14 +10,6 @@ let bag: number[] = []
 function next() {
   if (!bag.length) bag = mixed([...questions.keys()])
   return questions[bag.pop()!]
-}
-export function mixed<One>(list: One[]) {
-  const out = [...list]
-  for (let i = out.length - 1; i > 0; i--) {
-    const other = Math.floor(Math.random() * (i + 1));
-    [out[i], out[other]] = [out[other], out[i]]
-  }
-  return out
 }
 
 export function quiz(box: HTMLElement, say: (words: string) => void, over: (words: string) => void) {

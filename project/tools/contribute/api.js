@@ -1,5 +1,7 @@
 // Public contributor service: sign in, send photos and notes, claim agent tasks, and read the boards.
 // Reviewed work and completed attempts count towards contributor totals. See docs/contributors.md.
+import { claimCpu, cpuStatus, publishCpu, updateCpu } from './compute.js'
+import { KINDS, checkRequirements, fits, gb, machine, requirements } from './resources.js'
 import { periods, periodOf, weekStart } from './periods.js'
 import { AVATAR_PRICE_UNIT, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
   avatarItems, backgrounds, COLOURS, EARNED, SLOTS, items } from './shop.js'
@@ -36,7 +38,6 @@ const STOP_REQUESTED = 2
 // time lets a person whose computer restarted or lost power start the helper again and keep the task.
 const OLD_HELPER_MINUTES = 10, SILENT_MINUTES = 60
 const ago = (now, minutes) => new Date(Date.parse(now) - minutes * 6e4).toISOString()
-const PROGRAMS = ['blender', 'node', 'python', 'git']
 // What a contributor's computer can say it is doing with a task. The script sends the short word.
 const STEPS = { files: 'getting the project files', claude: 'Claude is at work', codex: 'Codex is at work', check: 'fitting the work to the newest version', send: 'sending the result', session_limit: 'waiting for the 5-hour AI limit to reset', week_limit: 'waiting for the weekly AI limit to reset' }
 // How a contributor shows to others: the nickname when there is one, and the chosen picture or a cartoon made from the record.
@@ -45,10 +46,6 @@ const WHO = "coalesce(nullif(c.nick,''), c.name) shown, case when c.avatar<>'' t
 const shown = who => ({ shown: who.nick || who.name, pic: who.avatar || 'face:' + who.id.slice(0, 8), colour: who.colour || '' })
 // A weekly budget in tokens, or in US dollars at API prices. Zero for both means no limit.
 const budget = body => [Math.max(0, Math.floor(Number(body.weekly_cap) || 0)), Math.max(0, Math.min(1e6, Number(body.weekly_usd) || 0))]
-// What a computer has, or the least a task needs. Sizes are whole gigabytes.
-const gb = value => Math.max(0, Math.min(4096, Math.floor(Number(value) || 0)))
-const machine = from => ({ ram: gb(from?.ram), vram: gb(from?.vram), disk: gb(from?.disk), programs: PROGRAMS.filter(name => (from?.programs || []).includes(name)) })
-const fits = (needs, has) => needs.ram <= has.ram && needs.vram <= has.vram && needs.disk <= has.disk && needs.programs.every(name => has.programs.includes(name))
 const read = text => { try { return JSON.parse(text) || {} } catch { return {} } }
 // What the person can set for the helper on their page: which AI works, the Claude model, and the share of their own
 // AI allowance, in percent, that the helper leaves untouched.
@@ -277,7 +274,7 @@ async function check(env, who, now, id, note) {
     'VERDICT: wrong (the project sources clearly show the report is mistaken, or it is spam)',
     'VERDICT: unsure (you cannot tell. A memory of the place that the sources neither confirm nor contradict is unsure.)',
   ].filter((line, index) => line || index === 2 || index === 8).join('\n')
-  await env.DB.prepare("insert into tasks(id,title,brief,created,note,kind) values(?,?,?,?,?,'reports')").bind(crypto.randomUUID(), clean('Check a visitor report: ' + note.place, 120), brief, now, id).run()
+  await env.DB.prepare("insert into tasks(id,title,brief,created,note,kind,requires) values(?,?,?,?,?,'reports',?)").bind(crypto.randomUUID(), clean('Check a visitor report: ' + note.place, 120), brief, now, id, JSON.stringify(requirements('reports'))).run()
 }
 
 async function used(env, who, now) {
@@ -420,7 +417,7 @@ async function stoppedClaim(env, who, run) {
 // The owner's Vast Codex helpers draw from one weekly allowance. Keep the reserve
 // across all rentals, even when the first machine to report it has gone offline.
 // A personal account, Claude or a five-hour window must never stop the fleet.
-const VAST_WEEKLY_RESERVE = 10
+const VAST_WEEKLY_RESERVE = 7
 const rentalLogin = /^vast-\d{1,12}-[a-z]{2}$/
 async function atWeeklyReserve(env, who, tools, now) {
   if (!who.trusted || who.user_id != null || !rentalLogin.test(who.name) || !tools.includes('codex')) return false
@@ -433,6 +430,26 @@ async function atWeeklyReserve(env, who, tools, now) {
     return report.windows.some(window => window.name === 'seven_day' && window.used >= 100 - VAST_WEEKLY_RESERVE &&
       (window.resets ? Date.parse(window.resets) : Date.parse(report.at) + 7 * 864e5) > Date.parse(now))
   })
+}
+
+async function primaryCapacity(env, who, input, now) {
+  const has = machine(input)
+  if (!who.trusted || who.user_id != null || !rentalLogin.test(who.name)) return has
+  // Old Linux helpers report unused pages, which excludes reclaimable cache.
+  // Two live rentals reported zero while the container had several GiB free.
+  if (input?.os === 'Linux' && input.vramFree == null) delete has.free
+  const meter = await env.DB.prepare('select hardware from cpu_capacity where contributor=? and seen>=?')
+    .bind(who.id, ago(now, 3)).first()
+  if (meter) {
+    const latest = read(meter.hardware)
+    has.cores = gb(latest.quota)
+    has.ram = gb(latest.ram)
+    // The CPU offer has already reserved two GiB of memory and disk for this helper.
+    has.free = Math.min(has.ram, gb(latest.free) + 2)
+    has.disk = gb(latest.disk) + 2
+    has.vramFree = gb(latest.vramFree)
+  }
+  return has
 }
 
 async function claim(request, env, who, now) {
@@ -448,14 +465,14 @@ async function claim(request, env, who, now) {
   const spent = await used(env, who, now)
   if (who.weekly_cap && spent.tokens >= who.weekly_cap) fail(409, 'Your weekly token budget is reached')
   if (who.weekly_usd && spent.usd >= who.weekly_usd) fail(409, 'Your weekly dollar budget is reached')
-  const has = machine(body.hardware)
+  const has = await primaryCapacity(env, who, body.hardware, now)
   // A helper names its run, so the page can show how long this run has lasted and what it gave.
   // One that sends no name starts a new run after an hour of silence.
   const fresh = !who.session_at || (run ? run !== who.session : (who.seen || '') < ago(now, SILENT_MINUTES))
   // ready is every AI the helper found on the computer, also one the page has switched off.
   const ready = AI.filter(tool => (body.ready || body.tools || []).includes(tool))
   const readyMachine = { ...has, gpu: clean(body.hardware?.gpu, 80), os: clean(body.hardware?.os, 40),
-    cores: gb(body.hardware?.cores), free: gb(body.hardware?.free), agents: gb(body.hardware?.agents) }
+    agents: gb(body.hardware?.agents) }
   const started = await env.DB.prepare(`update contributors set seen=?, ready=?, hardware=?, session=?, session_at=?,
     paused=case when paused=? then 0 else paused end where id=? and not (paused=? and session is ?)
     and not exists (select 1 from helper_stop_requests where contributor=? and session=?)`)
@@ -464,12 +481,12 @@ async function claim(request, env, who, now) {
   if (!started.meta.changes) return stoppedClaim(env, who, run)
   // Agents working side by side each claim under their own slot, so each holds its own task.
   const slot = Math.max(0, Math.min(16, Math.floor(Number(body.slot) || 0)))
-  const held = await env.DB.prepare("select id,title,brief,needs,model,kind,previous,lease_until,note,reviews from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
-  if (held) return json({ ...held, interactive: (await picked(env, who)).includes(held.id) })
+  const held = await env.DB.prepare("select id,title,brief,needs,model,kind,previous,lease_until,note,reviews,requires from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
+  if (held) return json({ ...held, ...taskProfile(held), interactive: (await picked(env, who)).includes(held.id) })
   if (who.paused === 1) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   if (await atWeeklyReserve(env, who, tools, now)) {
     // A queue-empty response would end older helpers and trigger their idle destruction timer.
-    return json({ error: 'Vast work stopped to keep 10% of the weekly Codex allowance in reserve.', wait: 'weekly-reserve' }, 429)
+    return json({ error: 'Vast work stopped to keep ' + VAST_WEEKLY_RESERVE + '% of the weekly Codex allowance in reserve.', wait: 'weekly-reserve' }, 429)
   }
   const until = new Date(Date.parse(now) + LEASE_HOURS * 36e5).toISOString()
   const availableModels = Array.isArray(body.models) ? configuredModels(who).filter(model => body.models.includes(model))
@@ -478,24 +495,33 @@ async function claim(request, env, who, now) {
   // Tasks the person picked come first, in the order they were picked, then the one the helper asked for, then rendering
   // before the other kinds, the oldest first. In manual mode only the picks count. Another worker may take one first, so the next is tried.
   const place = row => mine.includes(row.id) ? mine.indexOf(row.id) : mine.length + (row.id !== wanted)
-  const able = results.filter(row => fits(machine(read(row.requires)), has) && (who.mode !== 'manual' || mine.includes(row.id))).sort((one, two) => place(one) - place(two))
+  const able = results.filter(row => fits(row.requires, has) && (who.mode !== 'manual' || mine.includes(row.id))).sort((one, two) => place(one) - place(two))
   for (const row of able) {
     const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=? where id=? and " + FREE +
       ' and model=? and needs=? and exists (select 1 from contributors where id=? and paused=0 and session is ?)' +
-      ' returning id,title,brief,needs,model,kind,previous,lease_until,note,reviews')
+      ' returning id,title,brief,needs,model,kind,previous,lease_until,note,reviews,requires')
       .bind(who.id, until, slot, now, row.id, now, row.model, row.needs, who.id, run).first()
     if (task) {
       const interactive = mine.includes(task.id)
       if (interactive) await clearQuestions(env, task.id, who.id).catch(() => {})
-      return json({ ...task, interactive })
+      return json({ ...task, ...taskProfile(task), interactive })
     }
   }
   if (who.mode === 'manual') return json({ error: 'Waiting for you to pick a task on your contributions page', wait: 'pick' }, 404)
+  // Older rentals end their session after three empty replies. Temporary
+  // resource pressure must not start the idle destruction timer.
+  if (results.length && !able.length && who.trusted && who.user_id == null && rentalLogin.test(who.name) &&
+      results.some(row => fits(row.requires, { ...has, free: has.ram, vramFree: has.vram }))) {
+    return json({ error: 'Waiting for free memory on this rental.', wait: 'capacity' }, 429)
+  }
   return json({ error: results.length ? 'Tasks are waiting, but none fits this computer' : 'No task is waiting right now', waiting: results.length }, 404)
 }
 
 // The kinds of task, in the order they are handed out: rendering comes first. The page lists tasks under these.
-const KINDS = ['rendering', 'characters', 'narration', 'reports', 'reviews', 'map', 'list', 'other']
+function taskProfile(row) {
+  const kind = KINDS.includes(row.kind) ? row.kind : 'other'
+  return { kind, requires: requirements(kind, read(row.requires)) }
+}
 const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' then " + place).join(' ') + ' else ' + KINDS.length + ' end'
 // The tasks nobody holds that this person's tools can do: by kind, then oldest first. Nobody checks their own report
 // or reviews their own work.
@@ -507,7 +533,7 @@ async function waiting(env, who, now, tools, everyModel = false, models = config
   const codex = +(tools.includes('codex') && models.includes('codex'))
   const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, model, requires, kind, priority from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (? or model in (\'\'' + ',?'.repeat(claude.length) + ') or (? and model=\'' + ASTRA + '\' and needs=\'codex\')) order by priority desc, ' + BY_KIND + ', created')
     .bind(now, ...tools, who.id, who.id, everyModel ? 1 : 0, ...claude, codex).all()
-  return results
+  return results.map(row => ({ ...row, ...taskProfile(row) }))
 }
 
 // The tasks this person picked on their page, the oldest pick first. A pick stays until the task is done, by anyone,
@@ -520,8 +546,8 @@ async function picked(env, who) {
 // The first few waiting tasks this computer can do, for the person to pick from.
 async function choices(request, env, who, now) {
   const body = await request.json().catch(() => ({})), has = machine(body.hardware)
-  const able = (await waiting(env, who, now, ['claude', 'codex'].filter(tool => (body.tools || []).includes(tool)))).filter(row => fits(machine(read(row.requires)), has))
-  return json({ tasks: able.slice(0, 8).map(row => ({ id: row.id, title: row.title })), waiting: able.length })
+  const able = (await waiting(env, who, now, ['claude', 'codex'].filter(tool => (body.tools || []).includes(tool)))).filter(row => fits(row.requires, has))
+  return json({ tasks: able.slice(0, 8).map(({ id, title, kind, requires }) => ({ id, title, kind, requires })), waiting: able.length })
 }
 
 async function submit(request, env, who, now) {
@@ -602,7 +628,7 @@ async function askReview(env, now, id, task, patch) {
   if (patch.length > 3000 || !heads.length || !heads.every(head => READABLE.test(head[1]) && READABLE.test(head[2]))) return
   const brief = REVIEW.replace('TASK', () => task.brief.slice(0, 1700)).replace('PATCH', () => patch)
   await env.DB.prepare("insert into tasks(id,title,brief,created,requires,reviews,kind) values(?,?,?,?,?,?,'reviews')")
-    .bind(crypto.randomUUID(), clean('Review: ' + task.title, 120), clean(brief, 6000), now, JSON.stringify(machine({ programs: [] })), id).run()
+    .bind(crypto.randomUUID(), clean('Review: ' + task.title, 120), clean(brief, 6000), now, JSON.stringify(requirements('reviews')), id).run()
 }
 
 // A contributor's helper read someone else's work. Its verdict and reasons are kept beside that work for the project's
@@ -806,7 +832,7 @@ async function queue(env) {
     env.DB.prepare('select state, count(*) n from tasks group by state').all(),
     env.DB.prepare("select id, title, needs, model, requires, created, kind, priority from tasks where state='open' order by priority desc, " + BY_KIND + ', created').all(),
   ])
-  return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results })
+  return json({ states: Object.fromEntries(states.results.map(row => [row.state, row.n])), open: open.results.map(row => ({ ...row, ...taskProfile(row) })) })
 }
 
 // Every version of the object a task is about, the oldest first, each with its score: the page shows them while a
@@ -862,8 +888,8 @@ async function dashboard(env, who, now) {
   await env.DB.prepare("delete from picks where contributor=? and task not in (select id from tasks where state in ('open','claimed'))").bind(who.id).run()
   const [open, busy, picks] = await Promise.all([
     waiting(env, who, now, ['claude', 'codex'], true),
-    env.DB.prepare('select t.id, t.title, t.model, t.source, t.object_key, t.previous, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by (t.contributor=?) desc, t.step_at desc limit 30").bind(now, who.id).all(),
-    env.DB.prepare('select t.id, t.title, t.model, t.contributor, t.state, t.lease_until, ' + WHO + ' from picks p join tasks t on t.id=p.task left join contributors c on c.id=t.contributor where p.contributor=? order by p.at, p.rowid').bind(who.id).all(),
+    env.DB.prepare('select t.id, t.title, t.kind, t.requires, t.model, t.source, t.object_key, t.previous, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by (t.contributor=?) desc, t.step_at desc limit 30").bind(now, who.id).all(),
+    env.DB.prepare('select t.id, t.title, t.kind, t.requires, t.model, t.contributor, t.state, t.lease_until, ' + WHO + ' from picks p join tasks t on t.id=p.task left join contributors c on c.id=t.contributor where p.contributor=? order by p.at, p.rowid').bind(who.id).all(),
   ])
   const chosen = new Set(picks.results.map(row => row.id)), held = row => row.state === 'claimed' && row.lease_until > now
   const mine = busy.results.find(row => row.contributor === who.id)
@@ -886,7 +912,7 @@ async function dashboard(env, who, now) {
       lost, keeps: lost ? keeps : 0,
       stopping: who.paused === STOP_REQUESTED && Boolean(who.session_at),
       stopped: who.paused === STOP_REQUESTED && !who.session_at,
-      doing: mine && (online || lost) ? { title: mine.title, model: mine.model || null, step: STEPS[mine.step] || null, since: mine.step_at, ...evidence } : null,
+      doing: mine && (online || lost) ? { ...taskProfile(mine), title: mine.title, model: mine.model || null, step: STEPS[mine.step] || null, since: mine.step_at, ...evidence } : null,
       // ran is how many seconds this run has lasted by the server's clock, so a computer whose clock is off still counts from zero.
       since: online ? who.session_at : null, ran: online && who.session_at ? Math.max(0, Math.round((Date.parse(now) - Date.parse(who.session_at)) / 1000)) : 0,
       tokens: given?.tokens || 0, tasks: given?.tasks || 0 },
@@ -895,11 +921,11 @@ async function dashboard(env, who, now) {
     // How many tasks wait in all. The list below holds the ones this page shows.
     waiting: total?.n ?? open.length,
     limited: stopped.map(row => ({ shown: row.shown, yours: row.id === who.id, kind: row.kind, until: row.until })),
-    open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, model: MODEL_NAMES[row.model] || '', kind: KINDS.includes(row.kind) ? row.kind : 'other', picked: chosen.has(row.id),
-      fits: !who.hardware || fits(machine(read(row.requires)), has), yours: !row.model || configuredModels(who).includes(row.model === ASTRA ? 'codex' : row.model) })),
+    open: open.map(row => ({ id: row.id, title: row.title, brief: row.brief, needs: row.needs, model: MODEL_NAMES[row.model] || '', kind: row.kind, requires: row.requires, picked: chosen.has(row.id),
+      fits: !who.hardware || fits(row.requires, has), yours: !row.model || configuredModels(who).includes(row.model === ASTRA ? 'codex' : row.model) })),
     // The person's picks in the order their helper does them. by is who works on one now: you, another person's name, or nobody.
-    picks: picks.results.map(row => ({ id: row.id, title: row.title, model: MODEL_NAMES[row.model] || '', by: !held(row) ? '' : row.contributor === who.id ? 'you' : row.shown })),
-    working: busy.results.map(row => ({ title: row.title, shown: row.shown, pic: row.pic, step: STEPS[row.step] || null, since: row.step_at, yours: row.contributor === who.id })),
+    picks: picks.results.map(row => ({ ...taskProfile(row), id: row.id, title: row.title, model: MODEL_NAMES[row.model] || '', by: !held(row) ? '' : row.contributor === who.id ? 'you' : row.shown })),
+    working: busy.results.map(row => ({ ...taskProfile(row), title: row.title, shown: row.shown, pic: row.pic, step: STEPS[row.step] || null, since: row.step_at, yours: row.contributor === who.id })),
   })
 }
 
@@ -1139,7 +1165,7 @@ async function offer(env, board, now) {
   const tagged = results.filter(row => free(row) && wanted.has(row.source)).map(row => [row, { ...modelOf(wanted.get(row.source)), priority: priorityOf(wanted.get(row.source)) }])
     .filter(([row, tag]) => row.needs !== tag.needs || row.model !== tag.model || row.priority !== tag.priority).slice(0, OFFER_PER_BOARD)
   // The helper's AI reads and changes files. It runs no commands, so the work asks nothing special of the computer.
-  const needs = JSON.stringify(machine({}))
+  const needs = JSON.stringify(requirements('rendering'))
   // Rebuild a changed assignment's instructions too, so new helpers see the current model and file rules.
   function instructions(source, item, tag) {
     const scored = (item.shots || []).filter(shot => shot.score !== null && shot.score !== undefined), best = scored.find(shot => shot.pick) || scored.at(-1)
@@ -1440,7 +1466,7 @@ async function judged(env, now, id, verdict, reason) {
     + '\n\nWhat the checking agent said needs doing:\n' + (reason || 'It gave no details. Work them out from the report.')
   // A scene that cannot be fixed in the text files needs its model rebuilt, so only a computer with Blender gets the task.
   await env.DB.prepare("insert into tasks(id,title,brief,created,requires,fixes,kind) values(?,?,?,?,?,?,'reports')")
-    .bind(crypto.randomUUID(), clean('Fix what a visitor reported: ' + note.place, 120), clean(brief, 6000), now, JSON.stringify(machine({ programs: note.category === 'scene' ? ['blender'] : [] })), id).run()
+    .bind(crypto.randomUUID(), clean('Fix what a visitor reported: ' + note.place, 120), clean(brief, 6000), now, JSON.stringify(requirements('reports', { programs: note.category === 'scene' ? ['blender'] : [] })), id).run()
 }
 
 // ---- Reports as tasks in the project's scene database, where its own agents work on them. See feedback.py.
@@ -1547,6 +1573,7 @@ async function addTask(request, env, now) {
   const body = await request.json().catch(() => ({}))
   const title = clean(body.title, 120), brief = clean(body.brief, 6000), needs = ['claude', 'codex'].includes(body.needs) ? body.needs : 'any'
   const kind = KINDS.includes(body.kind) ? body.kind : 'other'
+  checkRequirements(body.requires)
   // A model tag means only a helper set to that model is offered the task, e.g. Fable-zone work for Fable only.
   const model = body.model ? String(body.model) : ''
   if (model && !TASK_MODELS.includes(model)) fail(400, 'Unknown model')
@@ -1556,7 +1583,7 @@ async function addTask(request, env, now) {
   const object = clean(body.object, 180)
   if (object && !objectId.test(object)) fail(400, 'Invalid object ID')
   await env.DB.prepare('insert into tasks(id,title,brief,needs,previous,created,requires,kind,model,priority,object_key) values(?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(machine(body.requires)), kind, model, priority,
+    .bind(id, title, brief, needs, clean(body.previous, 300) || null, now, JSON.stringify(requirements(kind, body.requires || {})), kind, model, priority,
       object || null).run()
   return json({ id }, 201)
 }
@@ -1649,7 +1676,20 @@ function give(env) {
   } catch { return null }
 }
 
+// A CPU worker accompanies an existing owner rental. It cannot create an AI
+// session, impersonate a contributor or keep the primary helper online.
+const spareCpu = handler => async (request, env, who, now) => {
+  if (!who.trusted || who.user_id != null || !rentalLogin.test(who.name)) fail(403, 'Rented helpers only')
+  let wait = null
+  if (!who.session || !who.session_at || !who.seen || who.seen < ago(now, ONLINE_MINUTES) || who.paused ||
+    await stopRequested(env, who, who.session)) wait = 'inactive'
+  else if (await atWeeklyReserve(env, who, ['codex'], now)) wait = 'weekly-reserve'
+  return handler(request, env, who, now, wait)
+}
+
 const websiteRoutes = new Map([
+  ['POST /api/contribute/compute/claim', spareCpu(claimCpu)],
+  ['POST /api/contribute/compute/update', spareCpu(updateCpu)],
   ['GET /api/contribute/me', async (request, env, who, now) => json({
     ...await account(env, who, now), admin: !bearer(request) && isSiteAdmin(env, who.user_id),
   })],
@@ -1657,18 +1697,41 @@ const websiteRoutes = new Map([
   ['POST /api/contribute/profile', profile],
   ['POST /api/contribute/cancel', cancelTask],
   ['POST /api/contribute/claim', claim],
+  ['POST /api/contribute/choices', choices],
   ['POST /api/contribute/alive', alive],
   ['POST /api/contribute/bye', bye],
   ['POST /api/contribute/helper', helper],
   ['GET /api/contribute/queue', (_request, env, who, now) => dashboard(env, who, now)],
 ])
 
+// The website has no copy of the owner's secret. Check the bearer against the
+// existing owner-only read endpoint on the private game service binding.
+async function websiteOwner(request, env) {
+  if (env.CONTRIBUTE_ADMIN_KEY || !env.GAME || !bearer(request)) return owner(request, env)
+  const check = await env.GAME.fetch(new Request(new URL('/api/contribute/refine', request.url), {
+    headers: { authorization: request.headers.get('authorization') }, redirect: 'manual'
+  }))
+  if (check.status !== 200 || !Number.isInteger((await check.json().catch(() => null))?.tries)) fail(401, 'Owner only')
+}
+
+const ownerRoutes = new Map([
+  ['GET /api/contribute/compute/jobs', cpuStatus],
+  ['POST /api/contribute/compute/jobs', async (request, env, now) => publishCpu(request, env, now, await refineSetting(env))],
+  ['GET /api/contribute/tasks', (_request, env) => queue(env)],
+  ['POST /api/contribute/tasks', addTask],
+])
+
 // The website can update these contributor actions independently of the game release.
 export async function websiteContributor(request, env, now = new Date().toISOString()) {
-  const respond = websiteRoutes.get(request.method + ' ' + new URL(request.url).pathname)
-  if (!respond) return null
+  const route = request.method + ' ' + new URL(request.url).pathname
+  const respond = websiteRoutes.get(route), admin = ownerRoutes.get(route)
+  if (!respond && !admin) return null
   try {
     if (!env.DB) fail(503, 'Contributions are unavailable')
+    if (admin) {
+      await websiteOwner(request, env)
+      return await admin(request, env, now)
+    }
     return await respond(request, env, await member(request, env, now), now)
   } catch (error) {
     if (!error.status) throw error
@@ -1692,14 +1755,12 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST moderate') return owner(request, env), await moderate(request, env)
     if (request.method === 'GET' && path.startsWith('people/')) return await person(decodeURIComponent(path.slice(7)), env)
     if (request.method === 'GET' && path.startsWith('file/')) return await fileOf(path.slice(5), request, env, now)
-    if (route === 'POST tasks') return owner(request, env), await addTask(request, env, now)
     if (route === 'GET info') return json({ give: give(env), google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) }, 200, 'public, max-age=300')
     if (route === 'POST gifts') return owner(request, env), await gift(request, env, now)
     if (route === 'GET working') return await shared(request, () => working(env, now))
     if (route === 'POST working') return owner(request, env), await report(request, env, now)
     if (route === 'POST evidence') return owner(request, env), await attachEvidence(request, env)
     if (route === 'POST review') return owner(request, env), await review(request, env, now)
-    if (route === 'GET tasks') return owner(request, env), await queue(env)
     if (route === 'GET feedback') return owner(request, env), await reports(env)
     if (route === 'GET filing') return owner(request, env), await filing(url, env)
     if (route === 'POST filing') return owner(request, env), await file(request, env, now)
@@ -1746,7 +1807,6 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST wear') return await wear(request, env, who)
     if (route === 'POST photos') return await photo(request, env, who, now)
     if (route === 'POST notes') return await note(request, env, who, now)
-    if (route === 'POST choices') return await choices(request, env, who, now)
     if (route === 'POST pick') return await pick(request, env, who, now)
     if (route === 'POST flag') return await flag(request, env, who, now)
     if (route === 'GET flags') return await flags(env, who)

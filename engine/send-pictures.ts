@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Slice } from './shared-shapes'
 import { picturesOf, sendShape, sentToCard } from './three-internals'
+import { checkWebGL } from './webgl-context'
 import { isTiny } from './view-pictures'
 
 // Sends the pictures and shapes near the player to the graphics card before they come into view.
@@ -75,9 +76,11 @@ export function picturesAhead(renderer: T.WebGLRenderer, scene: T.Scene, camera:
     },
     async now(forMs: number, told?: (sent: number, of: number) => void) {
       const until = performance.now() + forMs
+      checkWebGL(renderer)
       walk(Infinity)
       const of = waiting.length
       while (waiting.length && performance.now() < until) {
+        checkWebGL(renderer)
         send(16 * pixelsAFrame)
         told?.(of - waiting.length, of)
         // The card works after the call returns. The next frame lets the clock see it.

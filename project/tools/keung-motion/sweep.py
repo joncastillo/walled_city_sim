@@ -1,13 +1,12 @@
 """Try many timings and passing points for one of Uncle Keung's walks and keep the most natural take.
-Runs on a queue worker: python sweep.py soma.onnx skel.json route.json NAME MINUTES
+Runs on a queue worker: python sweep.py soma.onnx skel.json route.json NAME [--tries N] (stop after N ties or declines in a row)
 MotionBricks is deterministic, so the variety comes from the keys. Writes best.json (generate.py's format) and scores.json.
 """
+import argparse
 import json
-import sys
-import time
+from pathlib import Path
 
 import numpy as np
-import onnxruntime as ort
 
 import bake
 import generate
@@ -20,7 +19,7 @@ def vary(spec, rng):
         if i < len(spec['keys']) - 1:
             k['at'] = [k['at'][0] + rng.uniform(-.06, .06), k['at'][1] + rng.uniform(-.05, .05), k['at'][2] + rng.uniform(-.25, .25)]
             k['speed'] = round(float(np.clip(key.get('speed', 0) * rng.uniform(.7, 1.3), .2, .8)), 3)
-        k['body'] = dict(lean=round(rng.uniform(.04, .16), 3))
+        k['body'] = dict(key.get('body', {}), lean=round(rng.uniform(.04, .16), 3))
         keys.append(k)
     return dict(spec, keys=keys)
 
@@ -45,24 +44,63 @@ def score(table):
     return float(sum(parts.values())), {k: round(float(v), 3) for k, v in parts.items()}
 
 
+def candidate(spec, name, index):
+    """Number each variation so a machine can resume from the last accepted take."""
+    if index == 0:
+        return spec
+    rng = np.random.default_rng([index, *name.encode('utf-8')])
+    return vary(spec, rng)
+
+
+def evaluate(model, body, spec, name, index):
+    trial = candidate(spec, name, index)
+    clip = generate.run(model, body, {name: trial})[name]
+    total, parts = score(bake.bake(clip, trial))
+    if not np.isfinite(total):
+        raise ValueError('Motion score must be finite')
+    return dict(total=total, parts=parts, spec=trial, index=index), clip
+
+
+def refine(tries, attempt, keep):
+    """The original take is the baseline. A tie keeps the earlier take."""
+    if not 3 <= tries <= 10:
+        raise ValueError('Choose 3 to 10 consecutive attempts without improvement')
+    top = []
+    index = unchanged = 0
+    while unchanged < tries:
+        row, clip = attempt(index)
+        if not np.isfinite(row['total']):
+            raise ValueError('Motion score must be finite')
+        if index == 0:
+            base = row
+        if not top or row['total'] < top[0]['total']:
+            keep(row, clip)
+            unchanged = 0
+        else:
+            unchanged += 1
+        top = sorted(top + [row], key=lambda r: r['total'])[:10]
+        index += 1
+    return dict(base=base, trials=index, without_gain=unchanged, top=top)
+
+
 def main():
-    model_path, skel, route, name, minutes = sys.argv[1:6]
-    body = generate.skeleton(skel)
-    spec = json.load(open(route, encoding='utf-8'))[name]
-    model = ort.InferenceSession(model_path, providers=['CPUExecutionProvider'])
-    rng = np.random.default_rng(sum(map(ord, name)))
-    rows, best, stop = [], None, time.time() + float(minutes) * 60
-    while time.time() < stop and len(rows) < 1500:
-        trial = spec if not rows else vary(spec, rng)
-        clip = generate.run(model, body, {name: trial})[name]
-        total, parts = score(bake.bake(clip, trial))
-        rows.append(dict(total=round(total, 3), parts=parts, spec=trial))
-        if best is None or total < best:
-            best = total
-            json.dump({name: clip}, open('best.json', 'w'), separators=(',', ':'))
-            json.dump({name: trial}, open('best-route.json', 'w'))
-            print(name, 'trial', len(rows), 'score', round(total, 3), parts, flush=True)
-    json.dump(dict(base=rows[0], trials=len(rows), top=sorted(rows, key=lambda r: r['total'])[:10]), open('scores.json', 'w'))
+    parser = argparse.ArgumentParser(description=__doc__)
+    for field in ('model', 'skeleton', 'route', 'name'):
+        parser.add_argument(field)
+    parser.add_argument('--tries', type=int, default=3, choices=range(3, 11))
+    parser.add_argument('--threads', type=int, default=2)
+    args = parser.parse_args()
+    body = generate.skeleton(args.skeleton)
+    spec = json.loads(Path(args.route).read_text(encoding='utf-8'))[args.name]
+    model = generate.open_model(args.model, args.threads)
+
+    def keep(row, clip):
+        Path('best.json').write_text(json.dumps({args.name: clip}, separators=(',', ':')))
+        Path('best-route.json').write_text(json.dumps({args.name: row['spec']}))
+        print(args.name, 'trial', row['index'] + 1, 'score', round(row['total'], 3), row['parts'], flush=True)
+
+    scores = refine(args.tries, lambda i: evaluate(model, body, spec, args.name, i), keep)
+    Path('scores.json').write_text(json.dumps(scores, allow_nan=False))
 
 
 if __name__ == '__main__':

@@ -17,6 +17,7 @@ const landing = header.hasAttribute('data-site-home')
 nav.setAttribute('aria-label', 'Site navigation')
 const links = landing
   ? [
+    ['Shop', 'Shop', '/progress/shop.html', 'M4 10v10h16V10M3 7l2-3h14l2 3v3a3 3 0 0 1-4.5 2.6 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0A3 3 0 0 1 3 10V7h18M10 20v-5h4v5'],
     ['Progress', 'Dev log', '/development_log', 'M5 4h14v16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 0v16m3-11h5m-5 4h5'],
     ['Leaderboard', 'Ranks', '/#leaderboard', 'M8 3h8v6a4 4 0 0 1-8 0ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v7m-4 0h8'],
     ['Your Contributions', 'Work', '/progress/contributions.html#contributions', 'M4 4h16v16H4zM8 9h8m-8 4h3m2 2 2 2 3-4'],
@@ -31,7 +32,7 @@ function navigationIcon(path) {
 }
 
 for (const [label, short, href, path] of links) {
-  const name = href === '/' ? 'Back to Main Page' : label
+  const name = href === '/' ? 'Back to Main Page' : label === 'Shop' ? "Uncle Keung's Provision Shop" : label
   const link = Object.assign(make('a', 'plate plate-small header-sign'), { href, title: name, ariaLabel: name })
   link.append(make('b', 'site-header-long-label', label), navigationIcon(path), make('span', 'site-header-short-label', short))
   nav.append(link)
@@ -62,7 +63,7 @@ centre.append(readings)
 const account = make('div', 'site-header-account')
 const profile = Object.assign(make('a', 'site-header-profile link', 'Sign in'), { href: '/progress/contributions.html' })
 const balance = Object.assign(make('a', 'site-header-balance'), {
-  href: '/progress/contributions.html#avatars',
+  href: '/progress/shop.html',
   hidden: true,
 })
 const tokenIcon = art('<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#c89b59"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="#79522f"/><path d="M6 15c2-2 4 2 6 0s4 2 6 0m-11 3c2-1 3 1 5 0s3 1 5 0" stroke="#79522f" fill="none" stroke-linecap="round"/><circle cx="12" cy="9.5" r="2.3" fill="#151515"/></svg>', 'site-header-token-icon')
@@ -109,7 +110,9 @@ fitButtons()
 new ResizeObserver(fitButtons).observe(bar)
 new MutationObserver(fitButtons).observe(bar, { childList: true, subtree: true, attributeFilter: ['hidden', 'aria-expanded'] })
 
+let accountRevision = 0
 export function showHeaderAccount(person) {
+  accountRevision++
   home.hidden = Boolean(person)
   balance.hidden = !person
   logout.hidden = !person
@@ -129,8 +132,8 @@ export function showHeaderAccount(person) {
   compactTokenCount.textContent = compact ? formatCompactBalance.format(tokens) : ''
   balance.toggleAttribute('data-condensed', compact)
   const description = hasBalance ? tokenCount.textContent + ' Contributor Tokens' : 'Contributor Token balance unavailable'
-  balance.title = description + '. Open avatar selection to redeem Contributor Tokens.'
-  balance.setAttribute('aria-label', description + '. Open avatar selection.')
+  balance.title = description + ". Visit Uncle Keung's Provision Shop."
+  balance.setAttribute('aria-label', balance.title)
 }
 
 function drawMeters(helper) {
@@ -182,15 +185,21 @@ export function showHeaderHelper(helper, change = changeFromHeader) {
   pause.toggleAttribute('data-paused', Boolean(helper.paused))
 }
 
-if (!header.hasAttribute('data-contributors')) {
+// The shop shares this poll with the header. Discard a read that predates a purchase.
+export function watchHeaderAccount(update = showHeaderAccount, failed = () => {}) {
   const refresh = async () => {
+    const revision = accountRevision
     try {
       const person = await whoami()
-      showHeaderAccount(person)
-      if (person) await refreshHelper()
-    } catch { /* The next poll retries. */ }
+      if (revision !== accountRevision) return
+      update(person)
+      if (person) await refreshHelper().catch(() => {})
+    } catch (error) { if (revision === accountRevision) failed(error) }
   }
   refresh()
   setInterval(refresh, 30000)
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() })
+  addEventListener('pageshow', event => { if (event.persisted) refresh() })
 }
+
+if (!header.matches('[data-contributors], [data-shop]')) watchHeaderAccount()

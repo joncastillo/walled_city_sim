@@ -23,3 +23,48 @@ export function saveGraphics(settings: URLSearchParams) {
     return true
   } catch { return false }
 }
+
+export type Tier = 'low' | 'mid' | 'high'
+export function detect(gl:WebGL2RenderingContext):Tier {
+  const memory = (navigator as Navigator & {deviceMemory?:number}).deviceMemory
+  const threads = navigator.hardwareConcurrency
+  const max = gl.getParameter(gl.MAX_TEXTURE_SIZE)
+  if (smallTouchDevice() || max <= 4096 ||
+      (memory && memory <= 4) || (threads && threads <= 4)) return 'low'
+  const info = gl.getExtension('WEBGL_debug_renderer_info')
+  const gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''
+  if (/swiftshader|llvmpipe|software/i.test(gpu)) return 'low'
+  // Discrete cards and Apple silicon. Anything else that is integrated, a phone part or a small laptop
+  // card starts on Low. Browsers report at most 8 GB, so memory only counts against an unknown card.
+  const strong = /GeForce RTX|GeForce GTX 1\d{3}|Radeon RX \d{3,4}|Radeon Pro|Arc(\(TM\))? [AB]\d|Apple M\d/i.test(gpu)
+  const weak = /Intel|UHD|Iris|Mali|Adreno|PowerVR|GeForce MX|GeForce (GTX? )?\d{3}M|Radeon(\(TM\))? (Graphics|R\d |Vega|\d{3}M)/i
+  if (!strong && (weak.test(gpu) ||
+      (memory && memory <= 8))) return 'low'
+  // Browsers do not expose free VRAM. Reserve high for a known capable GPU.
+  if (threads >= 8 && max >= 16384 && /GeForce RTX|Radeon RX [6-9]\d{3}|Apple M[2-9] (Pro|Max|Ultra)/i.test(gpu)) return 'high'
+  return 'mid'
+}
+
+// The launcher and the renderer must agree when Auto recovers from an interrupted load.
+export function textureLimit(interrupted: string | null, cap: string | null): Tier {
+  if (interrupted === 'high') return 'mid'
+  if (interrupted === 'mid' || interrupted === 'low') return 'low'
+  return cap === 'low' || cap === 'mid' ? cap : 'high'
+}
+
+export function autoTextures(): Tier {
+  let cap: Tier = 'high'
+  try { cap = textureLimit(sessionStorage.getItem('loading-textures'), sessionStorage.getItem('texture-limit')) } catch { /* Optional. */ }
+  const gl = document.createElement('canvas').getContext('webgl2')
+  if (!gl) return 'mid'
+  try {
+    const chosen = detect(gl)
+    return chosen === 'low' || cap === 'low' ? 'low' : chosen === 'mid' || cap === 'mid' ? 'mid' : 'high'
+  } finally {
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+  }
+}
+
+export function supportsWebGpuTier(tier: string, prebuilt: boolean, phone: boolean) {
+  return phone || tier === 'low' || tier === 'high' || (tier === 'mid' && prebuilt)
+}

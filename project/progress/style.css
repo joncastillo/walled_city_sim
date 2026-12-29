@@ -44,9 +44,7 @@
   .scroll { @apply overflow-auto; }
   code { @apply rounded bg-panel px-1.5 py-0.5 text-[0.9em] break-all text-ivory; }
 
-  /* The dark wood background is shared by the welcome signs and header buttons. */
-  .stamp { @apply -rotate-3 text-[#e5322d]; }
-  .stamp-open { @apply rotate-2 text-[#5b9bd8]; }
+  /* Controls shared by the site header and contributor tools. */
   .plate { @apply flex min-h-24 flex-col items-start justify-between gap-2 rounded-[3px] border-2 px-4 pt-5 pb-3 text-left;
     border-color: color-mix(in srgb, var(--paint, #806549) 50%, #b09780); color: #d3c6b4; box-shadow: 3px 3px 0 #0009;
     background: linear-gradient(#0002, #0006), url('/progress/textures/dark-wood-buttons.webp') var(--at, 0px) center / 420px auto repeat, #31241d; }

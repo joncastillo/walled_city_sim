@@ -35,13 +35,13 @@ CREATE TABLE IF NOT EXISTS helper_stop_requests(
 -- previous is an image address from before the work. needs is any, claude or codex.
 -- step is what the contributor's computer is doing with the task now (see STEPS in api.js), and step_at when that began.
 -- note is the visitor's report this task checks, and fixes is the report this task repairs. tries counts the agents that handed it back as failed. After three it is stuck.
--- requires holds the least a computer must have: {"ram":16,"vram":8,"disk":20,"programs":["blender"]}, sizes in gigabytes.
+-- requires holds the execution method, cores, RAM, disk, GPU, VRAM and programs. Sizes are in GiB.
 CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief TEXT NOT NULL,
   needs TEXT NOT NULL DEFAULT 'any', previous TEXT, state TEXT NOT NULL DEFAULT 'open',
   contributor TEXT REFERENCES contributors, lease_until TEXT, created TEXT NOT NULL,
   requires TEXT NOT NULL DEFAULT '{}', slot INTEGER NOT NULL DEFAULT 0, step TEXT, step_at TEXT,
   note TEXT, tries INTEGER NOT NULL DEFAULT 0, fixes TEXT,
-  -- kind groups the tasks on the page and sets the order they are handed out: rendering, characters, narration, reports, reviews, map, other.
+  -- kind groups tasks and sets the order on the page. See resources.js.
   kind TEXT NOT NULL DEFAULT 'other',
   -- model: a task with a model is offered only to a helper set to that model (empty: any).
   model TEXT NOT NULL DEFAULT '',
@@ -121,3 +121,20 @@ CREATE INDEX IF NOT EXISTS picks_task ON picks(task);
 CREATE TABLE IF NOT EXISTS cancels(id INTEGER PRIMARY KEY AUTOINCREMENT, task TEXT NOT NULL REFERENCES tasks,
   contributor TEXT NOT NULL REFERENCES contributors, slot INTEGER NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS cancels_at ON cancels(at);
+
+-- A CPU lease never occupies an assistant slot or earns model tokens.
+CREATE TABLE IF NOT EXISTS cpu_tasks(
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, recipe TEXT NOT NULL,
+  requires TEXT NOT NULL, input TEXT NOT NULL, parent TEXT REFERENCES cpu_tasks(id),
+  state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','claimed','done','failed')),
+  contributor TEXT REFERENCES contributors(id), session TEXT, lease TEXT, lease_until TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0, misses INTEGER NOT NULL DEFAULT 0,
+  patience INTEGER NOT NULL CHECK (patience BETWEEN 3 AND 10),
+  best REAL, result TEXT, errors INTEGER NOT NULL DEFAULT 0,
+  created TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS cpu_waiting ON cpu_tasks(state, lease_until, created);
+CREATE UNIQUE INDEX IF NOT EXISTS cpu_active ON cpu_tasks(contributor) WHERE state='claimed';
+
+CREATE TABLE IF NOT EXISTS cpu_capacity(
+  contributor TEXT PRIMARY KEY REFERENCES contributors(id), seen TEXT NOT NULL,
+  status TEXT NOT NULL, hardware TEXT NOT NULL);

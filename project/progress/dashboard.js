@@ -16,9 +16,10 @@ const grade = score => {
 let say = () => {}
 // The kinds of task in the order the helper takes them, with what each means in plain words.
 const KINDS = [['rendering', 'Rendering', 'Pictures and 3D models of the things in the city'], ['characters', 'Characters', 'Faces, and how people move'],
+  ['motion', 'Motion', 'How people walk and handle things'], ['validation', 'Checks', 'Checking generated work'],
   ['narration', 'Narration', 'Lines Mei says about a place or a thing'], ['reports', 'Visitor reports', 'Checking and fixing what visitors told us'],
   ['reviews', 'Reviews', "Reading another contributor's work before it goes into the game"],
-  ['map', 'New places', 'Adding streets and buildings to the map'], ['other', 'Other', 'Everything else']]
+  ['map', 'New places', 'Adding streets and buildings to the map'], ['list', 'Lists', 'Organising work'], ['other', 'Other', 'Everything else']]
 // The groups the person opened or closed by hand stay that way when the list is read again.
 const groupOpen = {}
 
@@ -183,6 +184,13 @@ function taskCard(task, mode) {
   box.append(make('h3', 'text-ivory', task.title))
   if (task.model) box.append(make('p', 'mt-0 text-xs text-amber', 'Model: ' + task.model))
   else if (task.needs !== 'any') box.append(make('p', 'mt-0 text-xs text-muted', 'For ' + (task.needs === 'claude' ? 'Claude Code' : 'Codex') + ' only'))
+  const need = task.requires
+  if (need) {
+    const card = need.gpu ? need.vram + ' GiB free VRAM' : 'No GPU required'
+    const tools = need.programs.length ? ' / ' + need.programs.join(', ') : ''
+    box.append(make('p', 'mt-0 text-xs text-muted', need.cores + (need.cores === 1 ? ' CPU core' : ' CPU cores') +
+      ' / ' + need.ram + ' GiB RAM / ' + need.disk + ' GiB disk / ' + card + tools))
+  }
   if (task.yours === false) box.append(make('p', 'mt-0 text-xs text-muted', 'Your helper is set to another model.'))
   if (!task.fits) box.append(make('p', 'mt-0 text-xs text-muted', 'Needs more than your computer has.'))
   box.append(more, button)

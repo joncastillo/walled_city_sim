@@ -1,4 +1,3 @@
-import { graphicsLost } from '../../engine/quality'
 import { Line, Material, Mesh, Points } from 'three'
 import type { MeshStandardMaterial, PerspectiveCamera, Scene, ShaderMaterial, WebGLRenderer } from 'three'
 import { ACESFilmicToneMapping, PCFShadowMap, WebGPURenderer, type MeshStandardNodeMaterial, type NodeMaterial } from 'three/webgpu'
@@ -11,7 +10,7 @@ import { preloadDraws, preloadPictures } from '../../engine/preload-draws'
 import { webgpuArrivals } from '../../engine/webgpu-arrivals'
 import { webgpuVertices } from '../../engine/webgpu-vertices'
 
-export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boolean) {
+export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boolean, lost: (reason: string) => void) {
   if (!navigator.gpu) throw Error('This browser does not expose WebGPU.')
   const gpu = new WebGPURenderer({ canvas, antialias, powerPreference: 'high-performance' })
   await gpu.init()
@@ -19,11 +18,12 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
     gpu.dispose()
     throw Error('WebGPU initialization failed. This mode requires a native WebGPU backend.')
   }
+  let interrupted = false
+  const check = () => { if (interrupted) throw Error('WebGPU device lost during startup') }
   gpu.onDeviceLost = info => {
+    interrupted = true
     void gpu.setAnimationLoop(null)
-    const startup = document.querySelector<HTMLElement>('#startup')!
-    graphicsLost('WebGPU device lost.')
-    startup.dataset.rendererError = info.message || 'Device lost'
+    lost([info.reason, info.message].filter(Boolean).join(' '))
   }
   gpu.shadowMap.type = PCFShadowMap
   const convert = gpu.library.fromMaterial.bind(gpu.library)
@@ -58,6 +58,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
     }
   })
   async function compile(scene: Scene, camera: PerspectiveCamera, progress?: (sent: number, total: number) => void) {
+    check()
     scene.traverse(object => {
       if (object instanceof Mesh || object instanceof Line || object instanceof Points) alignVertices(object.geometry)
     })
@@ -70,13 +71,21 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
     }
     try {
       if (progress) {
-        await preloadPictures(materials, picture => gpu.initTexture(picture))
+        await preloadPictures(materials, picture => {
+          check()
+          gpu.initTexture(picture)
+        })
+        check()
         await preloadDraws(scene, camera, async () => {
+          check()
           await gpu.compileAsync(scene, camera)
+          check()
           gpu.render(scene, camera)
         }, progress)
+        check()
         await gpu.waitForGPU()
       } else await gpu.compileAsync(scene, camera)
+      check()
     } finally {
       for (const material of hidden) material.visible = true
     }

@@ -1,9 +1,12 @@
 """Owner commands for the contributor service. See docs/contributors.md.
 
     python tools/contribute/owner.py task "Title" --brief "What to do" [--needs claude|codex] [--model MODEL] [--previous URL]
-                                                  [--kind rendering|characters|narration|reports|map|other]
-                                                  [--ram GB] [--vram GB] [--disk GB] [--programs blender,node]
+                                                  [--kind rendering|characters|motion|validation|narration|reports|reviews|map|list|other]
+                                                  [--cores N] [--ram GiB] [--vram GiB] [--disk GiB] [--programs blender,node]
     python tools/contribute/owner.py tasks               how many tasks are in each state, and the open ones
+    python tools/contribute/owner.py motion [ROUTE.json]   queue walking routes and checks, once per input
+    python tools/contribute/owner.py cpu                 show spare capacity and CPU jobs
+    python tools/contribute/owner.py cpu-result JOB_ID   save one private result for review
     python tools/contribute/owner.py pending
     python tools/contribute/owner.py feedback            visitor reports that wait for you, and what agents decided on the others
     python tools/contribute/owner.py pictures            contributors' own pictures that wait for you; look at one with get FILE
@@ -57,16 +60,45 @@ def call(method, path, body=None, raw=False, content_type='application/json'):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['task', 'tasks', 'feedback', 'pictures', 'picture', 'pending', 'apply', 'daily', 'get', 'evidence', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
+    parser.add_argument('command', choices=['task', 'tasks', 'motion', 'cpu', 'cpu-result', 'feedback', 'pictures', 'picture', 'pending', 'apply', 'daily', 'get', 'evidence', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
     parser.add_argument('words', nargs='*')
-    for flag in ('brief', 'brief-file', 'needs', 'kind', 'model', 'priority', 'previous', 'completed', 'note', 'ram', 'vram', 'disk', 'programs', 'source', 'doing', 'object'):
+    for flag in ('brief', 'brief-file', 'needs', 'kind', 'model', 'priority', 'previous', 'completed', 'note', 'cores', 'ram', 'vram', 'disk', 'programs', 'source', 'doing', 'object'):
         parser.add_argument('--' + flag)
     parser.add_argument('--done', action='store_true')
     args = parser.parse_args()
     first = args.words[0] if args.words else ''
-    if args.command not in ('pending', 'daily', 'tasks', 'pictures', 'feedback') and not first:
+    if args.command not in ('pending', 'daily', 'tasks', 'pictures', 'feedback', 'motion', 'cpu') and not first:
         parser.error('This command needs a value. See the examples above.')
-    if args.command == 'evidence':
+    if args.command == 'motion':
+        # Only route data is submitted. The SOMA model never goes to the public site.
+        route = Path(first) if first else Path(__file__).resolve().parent.parent / 'keung-motion' / 'route.json'
+        for name, spec in json.loads(route.read_text(encoding='utf-8')).items():
+            saved = call('POST', 'compute/jobs', {'name': name, 'spec': spec})
+            print(name, 'queued' if saved['added'] else 'already registered', saved['motion'])
+    elif args.command == 'cpu':
+        report = call('GET', 'compute/jobs')
+        for row in report['machines']:
+            hardware = row['hardware']
+            print('%s  %s  %s  %s of %s cores busy, %s offered, %s GiB spare RAM, %s GiB free VRAM' % (
+                row['helper'], row['seen'], row['status'], hardware['used'], hardware['quota'],
+                hardware['cores'], hardware['free'], hardware.get('vramFree', '?')))
+        for task in report['tasks']:
+            need = task['requires']
+            progress = ('best %s, %s/%s without a gain' % (task['best'], task['misses'], task['patience'])
+                        if task['recipe'] == 'soma-walk' else 'from ' + task['parent'][:10])
+            print('%s  %s  %s  %s  %s  %s cores / %s GiB RAM / %s GiB VRAM / %s GiB disk  %s tries, %s' % (
+                task['id'], task['kind'], task['recipe'], task['name'], task['state'], need['cores'], need['ram'],
+                need['vram'], need['disk'], task['attempts'], progress))
+    elif args.command == 'cpu-result':
+        if len(first) != 64 or any(c not in '0123456789abcdef' for c in first):
+            parser.error('Use cpu-result with the full job ID.')
+        data = call('GET', 'compute/jobs?result=' + first)
+        folder = Path(__file__).resolve().parents[3] / '.local' / 'motion-results'
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / (first + '.json')
+        target.write_text(json.dumps(data, separators=(',', ':'), allow_nan=False) + '\n', encoding='utf-8')
+        print('For review:', target)
+    elif args.command == 'evidence':
         if len(args.words) != 2 or not all(c in '0123456789abcdef-' for c in first):
             parser.error('Use evidence ID IMAGE with the full contribution ID.')
         image = Path(args.words[1])
@@ -81,13 +113,20 @@ if __name__ == '__main__':
     elif args.command == 'task':
         brief = Path(args.brief_file).read_text(encoding='utf-8') if args.brief_file else args.brief
         # The least a contributor's computer must have, so the queue never hands the task to one that cannot do it.
-        requires = {'ram': args.ram, 'vram': args.vram, 'disk': args.disk, 'programs': (args.programs or '').split(',')}
+        requires = {'cores': args.cores, 'ram': args.ram, 'vram': args.vram, 'disk': args.disk,
+                    'programs': [p.strip() for p in (args.programs or '').split(',') if p.strip()]}
         print(call('POST', 'tasks', {'title': first, 'brief': brief, 'needs': args.needs, 'kind': args.kind, 'model': args.model, 'priority': args.priority, 'previous': args.previous, 'object': args.object, 'requires': requires}))
     elif args.command == 'tasks':
         found = call('GET', 'tasks')
         print('Tasks by state:', ', '.join('%s %s' % (count, state) for state, count in sorted(found['states'].items())) or 'none')
         for row in found['open']:
-            print('  %s  %-8s %-17s %-10s p%s %s' % (row['id'][:8], row['needs'], row.get('model') or 'any model', row.get('kind') or 'other', row.get('priority') or 0, row['title']))
+            needs = row['requires']
+            if isinstance(needs, str):
+                needs = json.loads(needs)
+            print('  %s  %-8s %-17s %-10s p%s %s CPU / %s GiB RAM / %s GiB VRAM / %s GiB disk  %s' % (
+                row['id'][:8], row['needs'], row.get('model') or 'any model', row.get('kind') or 'other',
+                row.get('priority') or 0, needs.get('cores', '?'), needs.get('ram', '?'),
+                needs.get('vram', '?'), needs.get('disk', '?'), row['title']))
     elif args.command == 'feedback':
         found = call('GET', 'feedback')
         line = lambda row: '  %s  %-8s %-6s %s%s: %s' % (row['id'][:8], row['triage'] or 'no check', row['category'] or '-', row['place'], ' (%s)' % row['target'] if row['target'] else '', row['text'][:160])

@@ -60,10 +60,14 @@ FINISH = ("cat > /root/lasttask.sh; [ -s /root/destroy.sh ] && [ -s /root/wipe.s
           "pgrep -f '[l]asttask.sh' >/dev/null && echo finishing || echo 'NOT finishing'")
 PROBE = (r'''tmux -L helper ls >/dev/null 2>&1 && echo helper=1; ps -o stat= -p "$(pgrep -f '[c]ontribute.py work' | head -1)" 2>/dev/null | grep -q '^T' && echo paused=1; pgrep -f "[l]asttask.sh" >/dev/null && echo finishing=1; '''
          r'''[ -f /workspace/fable/ready ] || [ -f /workspace/fable/ready.helper ] && echo ready=1; '''
+         r'''if [ -s /workspace/fable/motion/worker.pid ] && kill -0 "$(cat /workspace/fable/motion/worker.pid)" 2>/dev/null; then '''
+         r'''echo "cpu=$(head -c 768 /workspace/fable/motion/status.json 2>/dev/null)"; fi; '''
          r'''[ -f /workspace/helper/model ] && echo "model=$(cat /workspace/helper/model)"; '''
          r'''pgrep -f '^bash /root/idle_destroy[.]sh$' >/dev/null && sed -n 's/.*NOW - LAST.*-gt \([0-9][0-9]*\) .*/idle_seconds=\1/p' /root/idle_destroy.sh 2>/dev/null; '''
          r'''if [ -f /workspace/helper/helper.log ]; then '''
          r'''pgrep -f '[c]odex exec|[c]laude -p' >/dev/null && echo computing=1; '''
+         # The helper prints the reason on one line, followed by "Trying again in a minute."
+         r'''tail -n 2 /workspace/helper/helper.log | grep -Fq 'of the weekly Codex allowance in reserve.' && echo weekly_reserve=1; '''
          r'''awk '{sub(/^\[agent [0-9]+\] /,"")} /^Task: / {title=substr($0,7,140)} '''
          r'''/^(Sent for review|Verdict sent [^:]+|Attempt recorded):/ {sent++; title=""} '''
          r'''END {print "submitted=" sent+0; print "task=" title}' /workspace/helper/helper.log; fi; '''
@@ -241,12 +245,22 @@ def check_machine(m, model):
     said = dict(line.split('=', 1) for line in answer.stdout.decode('utf-8', 'replace').splitlines() if '=' in line)
     found = dict(reached='line' in said, helper='helper' in said, finishing='finishing' in said, ready='ready' in said,
                  paused='paused' in said, line=said.get('line', ''), model=said.get('model', ''), codex_ready='codex_ready' in said)
+    if found['helper'] and said.get('cpu'):
+        try:
+            meter = json.loads(said['cpu'])
+            if isinstance(meter, dict) and abs(time.time() - float(meter.get('at', 0))) < 180:
+                found['cpu'] = {k: meter[k] for k in ('state', 'cores', 'used', 'quota', 'free', 'disk',
+                                 'recipe', 'name', 'attempt', 'tries', 'misses') if k in meter}
+        except (TypeError, ValueError):
+            pass
     if said.get('submitted', '').isdigit():
         found['submitted'] = int(said['submitted'])
         if found['helper']:
             line = found['line']
             if said.get('computing') == '1':
                 found.update(activity='working', task=said.get('task', '')[:140])
+            elif said.get('weekly_reserve') == '1' and found['model'] == 'astra':
+                found['activity'] = 'reserve'
             elif 'No task is waiting' in line or 'none fits this computer' in line:
                 found['activity'] = 'waiting'
             elif 'AI limit' in line:
@@ -282,13 +296,18 @@ def credit():
     return round(float(api('GET', '/api/v0/users/current/').get('credit') or 0), 2)
 
 
+def active_rate(machines):
+    """Sum the listed rates of active rentals. Stopped machines can still incur storage charges."""
+    return round(sum(m['price'] for m in machines if m['state'] != 'stopped'), 3)
+
+
 def overview():
     """Complete, synchronous status for the keeper, the terminal and older clients."""
     config = settings()
     rentals = fleet['machines']()
     checks = each(lambda m: (str(m['id']), check_machine(m, config['model'])), rentals)
     machines = cards(rentals, dict(checks), config['model'])
-    return {'machines': machines, 'hourly': round(sum(m['price'] for m in machines), 3),
+    return {'machines': machines, 'hourly': active_rate(machines),
             'credit': credit(), 'log': recent_log(), 'settings': config}
 
 

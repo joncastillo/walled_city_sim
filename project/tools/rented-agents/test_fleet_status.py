@@ -38,6 +38,15 @@ class DashboardTest(unittest.TestCase):
             time.sleep(.01)
         self.fail('No matching status received')
 
+    def test_paused_helper_is_billed_but_a_stopped_instance_is_outside_the_active_rate(self):
+        self.rentals[1]['actual_status'] = 'stopped'
+        self.check.return_value = dict(reached=True, helper=True, paused=True)
+        data = self.until(lambda s: len(s['machines']) == 2 and s['machines'][0].get('paused'))
+        self.assertEqual(data['hourly'], .041)
+        self.assertEqual(data['machines'][1]['state'], 'stopped')
+        self.assertFalse(data['machines'][1]['helper'])
+        self.assertTrue(all(call.args[0]['id'] == 68507273 for call in self.check.call_args_list))
+
     def test_first_card_precedes_slow_ssh_and_credit_and_shares_work_between_tabs(self):
         wait, arrived = threading.Event(), threading.Event()
         self.addCleanup(wait.set)

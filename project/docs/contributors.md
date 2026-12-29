@@ -43,17 +43,18 @@ flowchart LR
 - The browser holds a session cookie named `kowloon_session`. Only its hash is stored. Passwords are kept the same way as on the other sites.
 - The script cannot use a password or Google, so the person presses Make a script key on their contributions page and gives it to the script once (`--key`). A new key replaces the old one.
 - A person's contributor record is made the first time they arrive signed in. It starts with a budget of a million tokens a week.
-- Every way to help needs that sign-in, so each record belongs to a known person. The giving section also stays closed until the person signs in.
+- Actions recorded under a contributor's name require sign-in. Visitors can browse the shop and open the public repository without signing in to the project.
 - Google sign-in shows only when the Worker has the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The Google client must list the redirect address `https://kowloon.joncastillo.dev/api/contribute/account/google/callback`. A new Google person then picks a username.
 - The owner uses [owner.py](../tools/contribute/owner.py) with a secret key.
 
 ### The welcome page and the side panel
 
-The welcome page holds the four ways to help as plates. A plate has no words under it: a note explains it while the
-pointer is over it or it has keyboard focus (`.tip` in `progress/style.css`).
+The welcome page explains how to help. Hovering over an action or focusing it
+with the keyboard shows more detail (`.tip` in `progress/style.css`).
 
-- **Contribute AI tokens** goes to Your contributions. Signing in happens there, and a person who is not signed in sees three short steps above the sign-in box.
-- **Report a mistake** and **Share photos from your family album** open a popup with the form (`progress/home.js`).
+- **Share tokens** opens the helper tab in Your contributions. New users can sign up there and continue setting up their helper.
+- **Contribute on GitHub** opens the public repository.
+- **Report a mistake** and **Upload photos** open a form (`progress/home.js`).
 - **Keep the servers running** is greyed out until the owner has set a way to pay. Then it opens a popup too.
 - The old "Ways to help" page (`/progress/contribute.html`) is gone. The Worker sends its address to the welcome page, and `#feedback`, `#photos` and `#give` open the matching popup.
 
@@ -67,7 +68,11 @@ Every page of the site except the game loads [side-panel.js](../progress/side-pa
 
 ### The front door
 
-The bare address kowloon.joncastillo.dev shows the welcome page, [progress/welcome.html](../progress/welcome.html). It says what the city is, how it builds itself and how anyone can take part, and gives the latest status. It has the same pictures and help buttons as the Kowloon card on joncastillo.dev, a link back to that site and "Enter the City of Darkness". Keep the status in step with that card. The painted backdrop is `progress/welcome-banners.webp`.
+The bare address kowloon.joncastillo.dev opens [progress/welcome.html](../progress/welcome.html).
+Visitors can enter via Web or download the Unreal client. The opening image
+(`progress/kowloon-passage.webp`) is an AI reconstruction created for the
+website. Keep its credit visible. The walk video below it shows the simulation.
+Keep the status in the news panel in step with the Kowloon card on joncastillo.dev.
 
 The game opens at `/play`, and at `/` when the address names a place or an option, such as `/?area=lane`, so older links into the game keep working. The Worker does this in [feedback-worker.js](../tools/feedback-worker.js), and `run_worker_first` in `wrangler.jsonc` hands it the bare address. The pages under `progress/` use the colours of joncastillo.dev, set once in [style.css](../progress/style.css).
 
@@ -104,7 +109,7 @@ sequenceDiagram
 - **How long.** It then asks: one task, or keep going. Keep going is the same as `python contribute.py work`: task after task until the weekly budget is reached or the person stops it. With no limit as the budget it gives everything. With an empty queue it checks again every five minutes. A failed task does not end the run. After three failures in a row the AI has likely reached its own usage limit, so the script rests an hour and tries again.
 - **A task no agent can do.** A task handed back as failed three times becomes `stuck`. It leaves the queue and shows in `owner.py tasks`.
 - **Agents at once.** `work` can run several agents side by side, each on its own task and in its own copy. The person sets the number on their contributions page or with `--agents N`. Left on automatic, the script picks it: one agent for every 4 processor cores, every 4 GB of free memory and every 2 GB of free disk, up to 8. A number above what the computer suits is allowed with a warning.
-- **Only work the computer can do.** Each claim reports memory, the largest NVIDIA card, free disk and whether Blender and Node are installed. A task can set minimums (see the owner commands), and it is offered only to a computer that meets them.
+- **Only work the computer can do.** The helper refreshes CPU capacity, free RAM, free disk, installed programs and the NVIDIA card with the most free memory at each claim. Linux rentals use the container limits. Each task has a category, a runner and estimated requirements in GiB. A file edit with a hosted model needs zero local VRAM. For local GPU work set the expected VRAM on one card. The queue keeps existing model restrictions and checks these requirements before assignment. Older helpers report only total card memory.
 - **Budget.** A weekly number of tokens, a weekly number of US dollars at API prices, or no limit. It is checked before each task, so one task can go past it. Claude Code reports its own price. For Codex the script uses the GPT Astra API prices.
 - **Two ways to fetch the project and send work.** The person picks one on the first run, with `choose`, or with `--send`. Both hold text and code only (about 15 MB), and both send the changes to the service as a patch with the commit it was made on. The owner commits it under their own name with `owner.py apply`.
   - `direct` (the default): no git. Before every task the script asks GitHub for the list of files at the tip of main and downloads only the files that changed since last time. After the task it compares the agent's folder with the files as downloaded and writes the patch itself. New build folders, files the project ignores, pictures and other non-text files are left out. It does not merge a newer main, so the owner does that when applying.
@@ -113,6 +118,52 @@ sequenceDiagram
 - Claude runs in restricted mode: it can read and edit files in that folder and cannot run commands. Codex runs in its workspace sandbox. So a task that must run Blender should set `--needs codex --programs blender`.
 - Token counts come from the tool's own report: input plus output, without cached reads.
 - A claimed task returns to the queue after six hours, or at once when the agent changes nothing.
+
+## Spare CPU capacity on rented helpers
+
+The owner's Vast helper starts a separate low-priority worker after sign-in.
+It samples CPU time inside the container, the host CPUs available to it,
+memory and disk. Three two-second samples must agree there is room. The
+worker leaves at least one CPU core and 2 GiB each of RAM and disk for
+the primary helper. It offers spare capacity about every 45 seconds and
+accepts one CPU job at a time. A pause, pressure spike, disconnect, stop
+or weekly reserve returns unfinished work immediately or at lease expiry
+(two minutes). The CPU worker cannot keep the AI session or idle timer
+alive. It never uses model tokens, local VRAM or a volunteer's machine.
+
+The installation uses the private SOMA v6 FP32 model under
+`.local/motionbricks/motionbricks/assets/onnx/soma/` and skeleton at
+`.local/fable-fleet/motion/skel.json`. Set `SOMA_MODEL` and `SOMA_SKEL`
+to use other local paths. The installer checks both files by SHA-256, sends
+them over SSH and installs CPU-only ONNX Runtime in a separate environment.
+Setup messages go to `.local/fable-fleet/cpu-install.log`. To attach to
+an existing helper without restarting it, run
+`python project/tools/rented-agents/spare_install.py ID` from the repository root.
+
+Run these owner commands from the project directory.
+
+| Command | Purpose |
+| --- | --- |
+| `python tools/contribute/owner.py motion` | Queue the four Uncle Keung walking routes. Identical inputs are skipped. |
+| `python tools/contribute/owner.py motion ROUTES.json` | Queue compatible named walks with the same skeleton, units and scoring rules. |
+| `python tools/contribute/owner.py cpu` | Show the last capacity reports, jobs, best scores and consecutive attempts without gain. |
+| `python tools/contribute/owner.py cpu-result JOB_ID` | Download the best take or checked frames into private `.local/motion-results/` for review. |
+
+The service records the owner's current refinement count when each route
+is published. A lower unrounded fault score is a gain. The baseline does
+not count as a miss. A tie or decline increments the count. A better take
+resets it to zero. Every accepted take is checkpointed. Three consecutive
+execution errors flag an operational failure for inspection and never
+mark a motion complete. After refinement, a one-core job bakes the winning
+clip and checks the score again. Review contacts and playback before using
+any output. No job edits the city, publishes a motion or grants tokens.
+
+Only recipes installed on the machine can run. Add a CPU recipe to
+`tools/contribute/compute.js` and `tools/rented-agents/cpu_recipe.py`,
+declare its category and measured requirements, and enable it in the
+worker's allowlist. Queue messages cannot specify a program to run.
+For existing databases apply the task resources and CPU task migrations
+dated 2026-12-29 in `tools/contribute/migrations/` before updating the site.
 
 ## Your contributions page
 
@@ -130,9 +181,16 @@ attach its actual capture with
 `python tools/contribute/owner.py evidence CONTRIBUTION_ID RESULT.jpg`.
 The activity shows the before and result images with scores where recorded.
 
-Open **Redeem Contributor Tokens** beside Settings to preview and select an avatar, speech
-colour or profile background. Signup shows the free choices. Premium items
-use Contributor Tokens and remain in your collection after redemption. Every
+Visit [Uncle Keung's Provision Shop](https://kowloon.joncastillo.dev/progress/shop.html)
+to preview avatars, speech colours and profile backgrounds. You can browse
+before signing in. Redeeming an item requires a second click showing its
+price. It stays in your collection and you can use it again for free.
+The shop banner shows an AI reconstruction based on the existing render.
+Choose **Compare views** to see the two images side by side.
+Accessories use the separate coin balance. City posters are in development.
+They cannot be bought yet, and profile photos stay separate.
+
+Every
 20,000 contributed API tokens earn one Contributor Token at the base rate.
 Claude Fable earns three times the base rate, and GPT Astra earns two and a
 half times the base rate. These rates apply to past and future contributions,
@@ -170,7 +228,7 @@ For an existing contributor database, apply the three migrations named
 - **Your helper.** A light shows whether the helper runs, and one line says what it is doing. Two big buttons choose how it takes tasks: by itself, or only the ones on the person's list of picked tasks. Pause stops it after the task in hand. "Cancel task and stop" shows while the helper holds a task: it gives the task back unfinished, without counting a failed try, and pauses the helper (`POST cancel`). The helper hears of it with its next sign of life, once a minute, and stops its AI. While a helper runs, the card shows a small hammer that taps while a task is being done, a clock for this run and the tokens given in this run. Tokens count when a task is sent. The same hammer shows in the header of this page. The steps to start one show while none runs, as a flowchart: boxes in a row with an arrow from each to the next (`.flow` in `progress/style.css`), with Connect this computer in the third box. Under it is the link to the short film that shows the steps.
 - **The short film.** [how-to-help.html](../progress/how-to-help.html) is a one-minute film for people who are not technical: a welcome, what the project is, what is needed, how to start the helper, what the page shows, how to pick tasks, how to stop, and two renders of the same alley three days apart. Each scene is drawn with page parts and timed in CSS (`.film` in `progress/style.css`), and Mei reads its line. The words are in `progress/how-to-help.json`, and `python tools/voices/film.py` records changed lines with Fish Audio into `public/help-film/`. `?scene=4` opens the film at a scene.
 - **Your picked tasks.** The tasks the person picked, as a numbered list in the order the helper does them. Each line says whether it waits, the person's own helper is doing it, or another person is. "Remove" takes it off. A task that is done leaves the list by itself, also when another person's helper did it. The list shows while the helper is set to "Interactive" or holds a pick. It holds at most 200 tasks.
-- **Tasks waiting.** The open tasks in groups by kind: rendering, characters, narration, visitor reports, reviews, new places, other. A group opens on a click, and each task has its words behind another click. "Do this one" puts it on the list of picked tasks. In manual mode the helper does only picked tasks. In automatic mode the picked tasks go first, in the order picked, then rendering before the other kinds, the oldest first. A pick does not keep a task from other people: two people may pick the same task, and whoever's helper takes it first does it. The list scrolls inside its own frame.
+- **Tasks waiting.** The open tasks in groups by kind: rendering, characters, motion, checks, narration, visitor reports, reviews, new places, lists and other. A group opens on a click, and each task has its words behind another click. "Do this one" puts it on the list of picked tasks. In manual mode the helper does only picked tasks. In automatic mode the picked tasks go first, in the order picked, then rendering before the other kinds, the oldest first. A pick does not keep a task from other people: two people may pick the same task, and whoever's helper takes it first does it. The list scrolls inside its own frame.
 - **Being worked on now.** Who holds which task and the step their computer is on.
 - **Work board.** Two halves, each a list that scrolls inside its own frame. "Your contributions" opens first: one line for each thing the person sent, and a click opens it. Both lists show the newest fifty rows, and "Load next 50" below a list reads the fifty after them, so the page never fetches a whole list. "All contributors" is every object the project's own agents make, in three lists: being made, waiting and done. Each list is sorted by date, the newest first. For a finished object that is the date its kept picture was made. A click opens an object and shows a small picture of each try, from the game before any change to the one that was kept, each with its score, time and what the checker found. "Mark as bad" lets a person flag a try. The owner sees the marks in `owner.py feedback`. "All contributors" is greyed out until the board has been published. See [the work board](#the-work-board).
 - "Stop redrawing a picture after 3 tries in a row that score no better" is shown greyed out. It opens when contributors' helpers make pictures.
@@ -180,7 +238,7 @@ For an existing contributor database, apply the three migrations named
 
 **Nickname and picture.** The username is for signing in. The nickname is the name others see: over the person's speech bubble in the game, in chat and beside their work. The person changes it in their settings as often as they like. An empty nickname shows the username. A nickname has 2 to 24 letters, digits, spaces or `. _ - '`. It cannot be a name someone else uses, and names starting with `vast` stay with the project's own workers.
 
-The picture is one of 36 cartoon faces, or the person's own picture. Twelve are named animals and friends drawn by hand (panda, fox, dog, penguin, chick, pig, koala, owl, tiger, mouse, ghost, robot, in `apps/faces.ts`). The other 24 are the kind the game draws for its own workers. The person also picks one of ten colours for their speech bubbles, in the game and in the chat. Without a choice, a bubble takes the colour of the cartoon. The page cuts an own picture to a 128 pixel square before sending it. Others see it only after the owner has passed it. Until then the chosen cartoon shows. Before any choice the cartoon comes from the person's record, so it never gives the username away.
+The picture can be a free or premium portrait, or the person's own picture. Twelve are named animals and friends drawn by hand (panda, fox, dog, penguin, chick, pig, koala, owl, tiger, mouse, ghost, robot, in `apps/faces.ts`). There are also 200 numbered portraits and eight featured portraits. People can choose a free or premium colour for their speech bubbles in the city and in the chat. Without a choice, a bubble takes the colour of the cartoon. The page cuts an own picture to a 128 pixel square before sending it. Others see it only after the owner has passed it. Until then the chosen cartoon shows. Before any choice the cartoon comes from the person's record, so it never gives the username away.
 
 **What the person's computer is doing.** The script tells the service each step of a task: getting the project files, Claude or Codex at work, fitting the work to the newest version, sending the result. The game shows it as a speech bubble with the person's nickname and picture, such as "Auntie Lam: I am working on the task "Fix a sign" (Claude is at work)", and "I just finished" once the work is sent. The script sends only a short word for the step. The words shown are fixed in `STEPS` in api.js, so nobody can put their own text there.
 
@@ -275,7 +333,7 @@ from `.local/contribute-admin-key.txt` in the main checkout.
 | Job | Command |
 | --- | --- |
 | Queue an agent task | `python tools/contribute/owner.py task "Title" --brief "What to do"` |
-| Queue a task with minimums | add `--ram 32 --vram 12 --disk 50 --programs blender` (sizes in GB) |
+| Queue a task with minimums | add `--kind rendering --cores 4 --ram 32 --vram 12 --disk 50 --programs blender` (sizes in GiB) |
 | Say what kind a task is | add `--kind rendering` (or characters, narration, reports, map; left out, it is other) |
 | See the queue | `python tools/contribute/owner.py tasks` |
 | See what waits | `python tools/contribute/owner.py pending` |

@@ -2,11 +2,10 @@
 // 'configureTextures' settles it for this visit, and 'textureURL' names the size of a picture file to fetch.
 // The lighter choices for phones (lightGraphics, bareUpstairs, paintLimit) are set here too.
 import { lessRoom } from './device-room.ts'
-import { appleMobile, readGraphics, saveGraphics, smallTouchDevice } from './graphics-preferences.ts'
-export { appleMobile } from './graphics-preferences.ts'
+import { appleMobile, detect, readGraphics, saveGraphics, smallTouchDevice, supportsWebGpuTier, textureLimit, type Tier } from './graphics-preferences.ts'
+export { appleMobile, detect, type Tier } from './graphics-preferences.ts'
 
 declare const __TEXTURE_TIERS__: Record<string, Partial<Record<'mid'|'low'|'sharp', string>>>
-export type Tier = 'low' | 'mid' | 'high'
 export let tier:Tier = 'mid'
 // A phone can spend more on nearby surfaces while retaining the prebuilt phone geometry.
 export let textureTier: Tier = 'mid'
@@ -40,26 +39,6 @@ export function textureURL(key:string, original:string, level:Tier = tier) {
   return file ? (import.meta.env.DEV ? '/.local/texture-tiers/' : '/tiers/') + file : original
 }
 
-export function detect(gl:WebGL2RenderingContext):Tier {
-  const memory = (navigator as Navigator & {deviceMemory?:number}).deviceMemory
-  const threads = navigator.hardwareConcurrency
-  const max = gl.getParameter(gl.MAX_TEXTURE_SIZE)
-  if (smallTouchDevice() || max <= 4096 ||
-      (memory && memory <= 4) || (threads && threads <= 4)) return 'low'
-  const info = gl.getExtension('WEBGL_debug_renderer_info')
-  const gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''
-  if (/swiftshader|llvmpipe|software/i.test(gpu)) return 'low'
-  // Discrete cards and Apple silicon. Anything else that is integrated, a phone part or a small laptop
-  // card starts on Low. Browsers report at most 8 GB, so memory only counts against an unknown card.
-  const strong = /GeForce RTX|GeForce GTX 1\d{3}|Radeon RX \d{3,4}|Radeon Pro|Arc(\(TM\))? [AB]\d|Apple M\d/i.test(gpu)
-  const weak = /Intel|UHD|Iris|Mali|Adreno|PowerVR|GeForce MX|GeForce (GTX? )?\d{3}M|Radeon(\(TM\))? (Graphics|R\d |Vega|\d{3}M)/i
-  if (!strong && (weak.test(gpu) ||
-      (memory && memory <= 8))) return 'low'
-  // Browsers do not expose free VRAM. Reserve high for a known capable GPU.
-  if (threads >= 8 && max >= 16384 && /GeForce RTX|Radeon RX [6-9]\d{3}|Apple M[2-9] (Pro|Max|Ultra)/i.test(gpu)) return 'high'
-  return 'mid'
-}
-
 function read(key:string) {
   try { return sessionStorage.getItem(key) } catch { return null }
 }
@@ -86,7 +65,7 @@ export function startsLow() {
   return requested === 'low' || cap === 'low' || stopped === 'low' || stopped === 'mid'
 }
 
-export function configureTextures(gl: WebGL2RenderingContext) {
+export function configureTextures(gl: WebGL2RenderingContext, onLoss: (event: Event) => void = () => graphicsLost()) {
   const select = document.querySelector<HTMLSelectElement>('#textures')!
   const url = new URL(location.href)
   const safe = url.searchParams.get('safe') === '1'
@@ -95,7 +74,7 @@ export function configureTextures(gl: WebGL2RenderingContext) {
   const auto = detect(gl)
   const interrupted = read('loading-textures')
   const cap = read('texture-limit')
-  const limit = valid(interrupted) ? lower(interrupted) : valid(cap) ? cap : 'high'
+  const limit = textureLimit(interrupted, cap)
   const requested = valid(preference) ? preference : auto
   textureTier = safe ? 'low' : order[Math.min(order.indexOf(requested),order.indexOf(limit))]
   tier = phone ? 'low' : textureTier
@@ -135,7 +114,11 @@ export function configureTextures(gl: WebGL2RenderingContext) {
     if (phone) {
       for (const key of ['ready', 'arrival', 'memory-target']) url.searchParams.delete(key)
     }
-    url.searchParams.set('graphics', 'play')
+    const level = select.value === 'auto' ? auto : select.value
+    const compatible = supportsWebGpuTier(level, url.searchParams.get('ready') === 'on', phone)
+    const choose = url.searchParams.get('engine') === 'webgpu' && !compatible
+    if (choose && settings.get('engine') === 'auto') url.searchParams.set('engine', 'auto')
+    url.searchParams.set('graphics', choose ? 'setup' : 'play')
     location.assign(url.href)
   }
   // A renderer process can die without firing a context-loss event.
@@ -145,7 +128,7 @@ export function configureTextures(gl: WebGL2RenderingContext) {
     save('startup-stage')
   }
   window.addEventListener('pagehide',ready)
-  gl.canvas.addEventListener('webglcontextlost', () => graphicsLost())
+  gl.canvas.addEventListener('webglcontextlost', onLoss, { once: true })
   // A first frame can precede an operating system kill during texture upload.
   return () => {
     if (tier === 'low' && smallTouchDevice()) setTimeout(ready, 15000)
@@ -167,6 +150,17 @@ export function graphicsLost(message = 'Graphics interrupted.') {
   // Carry the fallback in the link even when session storage is unavailable.
   // A fresh HTML request also picks up the current build's asset URLs.
   const restart = new URL(location.href)
+  if (desktopHigh && restart.searchParams.get('engine') !== 'webgpu' && navigator.gpu) {
+    const sameQuality = new URL(restart)
+    sameQuality.searchParams.set('engine', 'webgpu')
+    sameQuality.searchParams.set('textures', 'high')
+    sameQuality.searchParams.set('graphics', 'setup')
+    const retryGpu = document.createElement('a')
+    retryGpu.href = sameQuality.href
+    retryGpu.textContent = 'Try Ultra with WebGPU'
+    retryGpu.style.color = '#ffcf93'
+    status.append(retryGpu, document.createElement('br'))
+  }
   if (textureTier === 'low') restart.searchParams.set('safe', '1')
   restart.searchParams.set('textures', retry)
   // Mid requires a prebuilt world on WebGPU. Recovery must work on a partial release too.

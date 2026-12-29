@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { checkWebGL } from './webgl-context'
 
 // Sends a scene to the graphics card ahead of play: its pictures, its meshes and its shaders.
 // Left alone, each goes the first time it comes into view, and that frame of play waits for it. On a walk
@@ -20,6 +21,7 @@ const aGroup = 400
 
 export async function sendToCard(renderer: T.WebGLRenderer, scene: T.Scene, near: T.Vector3, forMs: number,
   draw: (scene: T.Scene) => void, told?: (sent: number, of: number) => void) {
+  checkWebGL(renderer)
   const began = performance.now(), { memory, programs } = renderer.info
   const had = { pictures: memory.textures, meshes: memory.geometries, shaders: programs?.length ?? 0 }
   // Three leaves out what lies outside the view. One group at a time is kept in for a frame.
@@ -31,6 +33,7 @@ export async function sendToCard(renderer: T.WebGLRenderer, scene: T.Scene, near
   try {
     const stopAt = performance.now() + forMs
     while (sent < waiting.length && performance.now() < stopAt) {
+      checkWebGL(renderer)
       const group = waiting.slice(sent, sent + aGroup)
       for (const { object } of group) object.frustumCulled = false
       try { draw(scene) } finally { for (const { object } of group) object.frustumCulled = true }

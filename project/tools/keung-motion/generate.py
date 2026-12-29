@@ -8,7 +8,6 @@ import json
 import sys
 
 import numpy as np
-import onnxruntime as ort
 from scipy.spatial.transform import Rotation
 
 PARENT = [-1, 0, 1, 2, 3, 4, 5, 6, 6, 6, 3, 10, 11, 12, 13, 13, 3, 16, 17, 18, 19, 19, 0, 22, 23, 24, 0, 26, 27, 28]
@@ -16,7 +15,8 @@ PARENT = [-1, 0, 1, 2, 3, 4, 5, 6, 6, 6, 3, 10, 11, 12, 13, 13, 3, 16, 17, 18, 1
 
 def skeleton(path):
     """The 30 joint SOMA rest pose and bind rotations the model was trained on (from a Kimodo checkout)."""
-    data = json.load(open(path))
+    with open(path, encoding='utf-8') as source:
+        data = json.load(source)
     return np.array(data['rest']), np.array(data['bind'])
 
 
@@ -150,14 +150,26 @@ def run(model, body, spec):
     return out
 
 
-if __name__ == '__main__':
+def open_model(path, threads=None):
+    import onnxruntime as ort
     digest = hashlib.sha256()
-    with open(sys.argv[1], 'rb') as f:
+    with open(path, 'rb') as f:
         while chunk := f.read(1 << 22):
             digest.update(chunk)
     if digest.hexdigest() != '856419dc72aeb14e591eebf4dd0ea05734a2506ddb00bcd39dd6dac2ad60f4fb':
         raise ValueError('Use the MotionBricks SOMA v6 FP32 model')
+    options = ort.SessionOptions()
+    if threads is not None:
+        if threads < 1:
+            raise ValueError('Use at least one CPU thread')
+        options.intra_op_num_threads = threads
+        options.inter_op_num_threads = 1
+        options.add_session_config_entry('session.intra_op.allow_spinning', '0')
+    return ort.InferenceSession(path, sess_options=options, providers=['CPUExecutionProvider'])
+
+
+if __name__ == '__main__':
     body = skeleton(sys.argv[2])
     spec = json.load(open(sys.argv[3], encoding='utf-8'))
-    model = ort.InferenceSession(sys.argv[1], providers=['CPUExecutionProvider'])
+    model = open_model(sys.argv[1])
     json.dump(run(model, body, spec), open(sys.argv[4], 'w'), separators=(',', ':'))
