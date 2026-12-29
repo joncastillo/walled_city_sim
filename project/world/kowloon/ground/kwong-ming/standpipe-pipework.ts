@@ -2,7 +2,7 @@ import * as T from 'three'
 import { rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { turned, nut, crossHead } from '../../../../components/plumbing/bib-tap'
-import { hose } from '../../../../components/plumbing/rubber-hose'
+import { corrugatedHose, hose } from '../../../../components/plumbing/rubber-hose'
 import { waterCan } from '../../../../components/household/water-can'
 import { fallingStream } from './running-water'
 
@@ -76,20 +76,18 @@ export function standpipePipework(g: T.Group, steel: T.Material) {
   // The black supply hose down to the floor, clamped halfway.
   hose(g, [[.285, y - .02, z], [.283, .5, z - .006], [.28, .27, z], [.262, .085, z + .015], [.19, .03, z + .07], [.02, .022, z + .06]], .0175, '#1c1b19')
   socket([.281, .39, z - .004], .023, .018, 'y', aged('#9a9a92'))
-  // A corrugated hose of the heavier kind: rings along its length.
-  const thick = new T.CatmullRomCurve3([[-.455, y - .02, z], [-.458, .52, z + .02], [-.44, .3, z + .06], [-.4, .12, z + .12], [-.33, .03, z + .18]]
-    .map(p => new T.Vector3(...p as [number, number, number])), false, 'centripetal')
-  const skin = new T.MeshStandardMaterial({ color: '#171716', roughness: .5 })
-  g.add(new T.Mesh(new T.TubeGeometry(thick, 40, .021, 12), skin))
-  const ring = new T.TorusGeometry(.0225, .0045, 6, 16), up = new T.Vector3(0, 0, 1)
-  for (let i = 0; i < 58; i++) {
-    // Each rib has its own copy: batching moves a geometry in place.
-    const rib = new T.Mesh(ring.clone(), skin)
-    rib.position.copy(thick.getPointAt((i + .5) / 58))
-    rib.quaternion.setFromUnitVectors(up, thick.getTangentAt((i + .5) / 58))
-    g.add(rib)
-  }
-  socket([-.455, y - .022, z], .028, .034, 'y')
+  // Keep the neck below the rail and between the tee and the rag. The free end rests over the coils.
+  const neck = -.45, start = y - .059
+  const ferrule = new T.LatheGeometry([
+    [.016, 0], [.022, 0], [.024, .002], [.024, .006], [.021, .008],
+    [.021, .016], [.017, .021], [.015, .023], [.015, .0305], [.011, .0305],
+  ].map(([r, h]) => new T.Vector2(r, h)), 20)
+  ferrule.translate(neck, start, z)
+  g.add(new T.Mesh(ferrule, threads))
+  corrugatedHose(g, [
+    [neck, start - .0003, z], [neck, .66, z], [-.458, .52, z + .02], [-.44, .3, z + .06],
+    [-.434, .18, -.156], [-.417, .12, -.15], [-.384, .099, -.139], [-.337, .082, -.122],
+  ], .021, .006, 58, '#262521')
   // Unions right of the post, each a big nut between two collars.
   for (const x of [-.34, -.66]) {
     nut(g, [0, 0, 0], .042, .03).position.set(x, y, z)
