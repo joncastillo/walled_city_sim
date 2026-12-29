@@ -1,34 +1,11 @@
 import * as T from 'three'
-import { GOODS, type Materials, type Parts } from './kit'
+import type { Materials, Parts } from './kit'
+import { row, shelves } from './stock'
 
 // What stands inside each trade's shop. x0 to x1 is the clear width, front the shop line and back the rear wall.
 // The goods are a period general picture of each trade: who traded in these bays in 1989 is not recorded.
 export type Trade = 'rice' | 'medicine' | 'hardware' | 'grocer' | 'barber' | 'tailor' | 'stationer' | 'cafe' | 'bicycles' | 'parts' | 'food'
 export type Room = { p: Parts, m: Materials, x0: number, x1: number, front: number, back: number, r: () => number, low: boolean }
-
-// A row of packs, tins or jars standing along a shelf.
-function row({ p, m, r, low }: Room, x0: number, x1: number, y: number, z: number, kinds: number[], size = 1) {
-  for (let x = x0; x < x1 - .1;) {
-    const w = (.09 + r() * .14) * size, h = (.12 + r() * .18) * size, cell = kinds[Math.floor(r() * kinds.length)]
-    const round = r() < .4
-    const g = round ? new T.CylinderGeometry(w * .48, w * .48, h, low ? 6 : 10) : new T.BoxGeometry(w * .94, h, w * (.7 + r() * .5))
-    g.rotateY(round ? r() * 6 : (r() - .5) * .25).translate(x + w / 2, y + h / 2, z + (r() - .5) * .05)
-    p.add(m.goods, p.packed(g, cell % GOODS))
-    // Some stand two high.
-    if (!low && !round && r() < .25) p.add(m.goods, p.packed(new T.BoxGeometry(w * .8, h * .6, w * .7).translate(x + w / 2, y + h * 1.3, z), cell))
-    x += w + .012
-  }
-}
-
-// Plank shelving against the back wall, on uprights.
-function shelves(room: Room, x0: number, x1: number, levels: number[], kinds: number[], size = 1) {
-  const { p, m, back } = room
-  for (const x of [x0, (x0 + x1) / 2, x1]) p.box(m.wood, x - .025, x + .025, 0, levels[levels.length - 1] + .36, back + .02, back + .36)
-  for (const y of levels) {
-    p.box(m.wood, x0 - .03, x1 + .03, y - .03, y, back + .02, back + .38)
-    row(room, x0 + .04, x1 - .02, y, back + .22, kinds, size)
-  }
-}
 
 // A sack rolled open at the neck, slumped on the floor.
 function sack({ p, m, r }: Room, x: number, z: number, y = 0) {
@@ -76,7 +53,8 @@ export const trades: Record<Trade, (room: Room) => void> = {
       p.add(m.goods, p.packed(new T.PlaneGeometry(.12, .055).translate(x + .14, y + .115, back + .303), 3))
       p.add(m.steel, new T.SphereGeometry(.014, 6, 5).translate(x + .14, y + .055, back + .31))
     }
-    row(room, x0 + .12, x1 - .45, 2.07, back + .18, [3, 13, 7, 4], 1)
+    p.box(m.wood, x0 + .08, x1 - .43, 1.862, 1.892, back + .02, back + .34)
+    row(room, x0 + .12, x1 - .45, 1.892, back + .18, [3, 13, 7, 4])
     counter(room, x0 + .15, x0 + 2.1, front - .5)
     row(room, x0 + .25, x0 + 1.2, .965, front - .5, [13, 3, 7], .9)
   },
@@ -120,7 +98,7 @@ export const trades: Record<Trade, (room: Room) => void> = {
       p.box(m.wood, x - .42, x + .42, .9, 1.92, back + .01, back + .04, .6)
       p.add(m.mirror, new T.PlaneGeometry(.72, .9).translate(x, 1.41, back + .045))
       p.box(m.enamel, x - .5, x + .5, .82, .86, back + .02, back + .24)
-      row(room, x - .4, x + .25, .86, back + .13, [3, 9, 14, 7], .7)
+      row(room, x - .4, x + .25, .86, back + .14, [3, 9, 14, 7], .65)
       p.add(m.steel, new T.CylinderGeometry(.24, .28, .05, 20).translate(x, .03, z))
       p.add(m.steel, new T.CylinderGeometry(.055, .055, .4, 12).translate(x, .25, z))
       p.box(m.rubber, x - .27, x + .27, .46, .57, z - .24, z + .26)

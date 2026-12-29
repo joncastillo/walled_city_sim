@@ -115,10 +115,22 @@ export function telephone(g: T.Group, x: number, y: number, z: number, keypad=fa
   smooth(shell)
   add(shell, body, 0, .052, 0)
   // The base plate shows as a dark seam under the shell, and both cords leave through rubber bushes.
-  add(new RoundedBoxGeometry(.186, .008, .19, 2, .003), rubber, 0, .0085, 0)
+  if (fine) {
+    // Leave a narrow reveal below the shell at 7 mm. The feet finish just short of the plate.
+    add(new RoundedBoxGeometry(.186, .0026, .19, 2, .001), rubber, 0, .0055, 0)
+    const foot = new T.LatheGeometry([
+      new T.Vector2(0, 0), new T.Vector2(.009, 0), new T.Vector2(.01, .0006),
+      new T.Vector2(.011, .0033), new T.Vector2(.0105, .004), new T.Vector2(0, .004),
+    ], 20)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(foot.clone(), rubber, sx * .08, 0, sz * .082)
+  } else {
+    add(new RoundedBoxGeometry(.186, .008, .19, 2, .003), rubber, 0, .0085, 0)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      rod(base, [sx * .08, 0, sz * .082], [sx * .08, .008, sz * .082], .011, '#171512', 10)
+    }
+  }
   rod(base, [.045, .03, .094], [.045, .03, .108], .0062, '#171512', 10)
   rod(base, [0, .03, .096], [0, .03, .11], .0062, '#171512', 10)
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) rod(base, [sx * .08, 0, sz * .082], [sx * .08, .008, sz * .082], .011, '#171512', 10)
   const face = new T.Group()
   face.position.set(0, .0855, -.03)
   face.rotation.x = -.27

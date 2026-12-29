@@ -234,8 +234,13 @@ const sand = `
     float fade = 1. - smoothstep(.12, .45, max(length(dFdx(p)), length(dFdy(p))));
     // The cells are bent out of true, or the pieces stand in rows.
     p += (vec2(siltNoise(p * .31), siltNoise(p * .31 + 31.)) - .5) * 1.1;
-    vec2 i = mod(floor(p), 289.), q = fract(p) - .5;
-    q -= (vec2(siltHash(i + 3.), siltHash(i + 11.)) - .5) * .36;
+    vec2 cellCentre = floor(p) + .5;
+    vec2 i = mod(floor(p), 289.);
+    vec2 offset = (vec2(siltHash(i + 3.), siltHash(i + 11.)) - .5) * .36;
+    vec2 q = p - cellCentre - offset;
+    // Taper the largest chips and their shadows to zero before the nearest cell edge.
+    float room = .5 - max(abs(offset.x), abs(offset.y));
+    float taper = 1. - smoothstep(room - .08, room, length(q));
     float turn = siltHash(i + 19.) * 6.283;
     q = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q;
     q.y *= 1.1 + siltHash(i + 23.) * .5;
@@ -245,7 +250,9 @@ const sand = `
     far = mix(far, length(q), .6);
     far += (siltNoise(p * 5.) - .5) * .14 + (siltNoise(p * 13.) - .5) * .07;
     // Swept into drifts, with nearly bare silt between them.
-    float there = step(.96 - .65 * smoothstep(.35, .7, siltNoise(p * .17)), siltHash(i)) * fade;
+    // Decide once per chip so a drift boundary cannot slice through its face.
+    float drift = smoothstep(.35, .7, siltNoise((cellCentre + offset) * .17));
+    float there = step(.96 - .65 * drift, siltHash(i)) * fade * taper;
     // A rounded shoulder under a lumpy top.
     float height = smoothstep(0., size * .7, size - far) * (.7 + .6 * siltNoise(p * 7. + 4.)) * there;
     float foot = (1. - smoothstep(size - .02, size + .12, far)) * (1. - smoothstep(0., .3, height)) * there;

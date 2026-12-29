@@ -34,10 +34,15 @@ function foot(clip: number[][], column: number, height: number): Step[] {
     while (i + 1 < n && !up(i + 1)) i++
     if (i - from >= 3 || from === 0 || i === n - 1) runs.push([from, i])
   }
-  // How much each step rolls: a shuffle hardly lifts the heel.
-  const size = runs.slice(1).map(([from], k) => {
+  // A sideways shuffle stays low. Going backwards he leaves on the heel and takes weight on the forefoot.
+  // Measure along each shoe separately because it can turn in the air.
+  const facing = runs.map(([from, to], k) => clip[k === 0 ? 0 : k === runs.length - 1 ? n - 1 : (from + to) >> 1][2])
+  const rolls = runs.slice(1).map(([from], k) => {
     const to = clip[from], was = clip[runs[k][1]]
-    return Math.min(1, Math.hypot(to[column] - was[column], to[column + 1] - was[column + 1]) / .2)
+    const dx = to[column] - was[column], dz = to[column + 1] - was[column + 1]
+    const along = (yaw: number) => Math.max(-1, Math.min(1, -(dx * Math.sin(yaw) + dz * Math.cos(yaw)) / .2))
+    const push = along(facing[k]), strike = along(facing[k + 1])
+    return { leave: push * (push > 0 ? PUSH : STRIKE), land: -strike * (strike > 0 ? STRIKE : PUSH) }
   })
   const out: Step[] = []
   // The shoe turned to yaw about its ball, having been set down facing hold, then tipped.
@@ -47,16 +52,16 @@ function foot(clip: number[][], column: number, height: number): Step[] {
   }
   runs.forEach(([from, to], k) => {
     // The first and last stretches face as he stands there, so the walk joins the stance either side of it.
-    const hold = clip[k === 0 ? 0 : k === runs.length - 1 ? n - 1 : (from + to) >> 1][2]
-    const before = k > 0 ? size[k - 1] : 0, after = k < runs.length - 1 ? size[k] : 0
+    const hold = facing[k]
+    const before = rolls[k - 1]?.land ?? 0, after = rolls[k]?.leave ?? 0
     const land = before ? Math.min(LAND, (to - from) >> 1) : 0, leave = after ? Math.min(LEAVE, to - from - land) : 0
     for (let i = from; i <= to; i++) {
       const round = clip[i][2] - hold, far = Math.abs(round)
       const twist = far <= FREE ? far : FREE + (MOST - FREE) * (1 - Math.exp(-(far - FREE) / (MOST - FREE)))
       const yaw = far <= FREE ? hold : clip[i][2] - Math.sign(round) * twist
       let pitch = PIVOT * ease((far - FREE) / .4)
-      if (land && i < from + land) pitch -= STRIKE * before * (1 - ease((i - from) / land))
-      if (leave && i > to - leave) pitch += PUSH * after * ease((i - to + leave) / leave)
+      if (land && i < from + land) pitch += before * (1 - ease((i - from) / land))
+      if (leave && i > to - leave) pitch += after * ease((i - to + leave) / leave)
       out[i] = set(hold, yaw, pitch)
     }
   })
@@ -74,16 +79,19 @@ function foot(clip: number[][], column: number, height: number): Step[] {
   return out
 }
 
-const known = new WeakMap<number[][], { L: Step[], R: Step[] }>()
-const between = (list: Step[], f: number, s: number): Step => {
+const known = new WeakMap<number[][], { height: number, L: Step[], R: Step[] }>()
+const between = (list: Step[], f: number, s: number, height: number): Step => {
   const x = list[f], y = list[f + 1], mix = (p: number, q: number) => p + (q - p) * s
-  return { a: mix(x.a, y.a), rise: mix(x.rise, y.rise), b: mix(x.b, y.b), yaw: mix(x.yaw, y.yaw), pitch: mix(x.pitch, y.pitch) }
+  // A straight line between two ankle heights can dip below the arc of the rolling sole.
+  const pitch = mix(x.pitch, y.pitch)
+  const rise = Math.max(mix(x.rise, y.rise), tipped(pitch, height).rise)
+  return { a: mix(x.a, y.a), rise, b: mix(x.b, y.b), yaw: mix(x.yaw, y.yaw), pitch }
 }
 
 // Both feet at t seconds into a walk clip baked at 30 frames a second.
 export function stepsAt(clip: number[][], t: number, height: number) {
   let feet = known.get(clip)
-  if (!feet) known.set(clip, feet = { L: foot(clip, 4, height), R: foot(clip, 7, height) })
+  if (feet?.height !== height) known.set(clip, feet = { height, L: foot(clip, 4, height), R: foot(clip, 7, height) })
   const f = Math.max(0, Math.min(clip.length - 2, Math.floor(t * 30))), s = Math.max(0, Math.min(1, t * 30 - f))
-  return { L: between(feet.L, f, s), R: between(feet.R, f, s) }
+  return { L: between(feet.L, f, s, height), R: between(feet.R, f, s, height) }
 }

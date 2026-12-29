@@ -127,16 +127,16 @@
           <p id="developer-note-date" class="eyebrow mb-2" aria-live="polite"></p>
           <article data-note-date="2026-12-28" data-note-topic="Rendering" class="site-card developer-note-card" tabindex="0">
             <h2 class="mt-2 font-display text-2xl">How the city streams in</h2>
-            <p>We separated the city data from the renderer. The game requests nearby geometry and textures in chunks while you walk. Downloaded files are cached on the device so a return visit can reuse them. Nearby chunks already in memory get priority when you turn, and chunks you recently passed move up the queue when you come back.</p>
-            <p>Temporary blocks fill nearby gaps while the detailed chunks get ready. Coarse blocks split into smaller shapes as you approach. Once the mesh is ready, its real surfaces appear with small texture previews that sharpen as the full textures arrive.</p>
-            <p>If the GPU cannot finish uploads and shader preparation as fast as you reach new areas, the blocks stay in view while it catches up. Downloading and unpacking files can also add to the wait. In a busy stretch, the full transition can take 30 seconds or more.</p>
+            <p>On Kwong Ming Street, a shop can appear as a few large blocks. As Mei approaches, smaller shapes fill in the doorway and walls. The detailed models appear with low-resolution textures at first. The lettering on signs and the pattern of the paving sharpen as the full textures arrive.</p>
+            <p>We separated the city data from the renderer so the game can load nearby streets in sections. When the camera turns, the game gives priority to sections already in memory. If Mei doubles back, recently visited sections move up the queue. The device also saves downloaded files for later visits.</p>
+            <p>If the renderer cannot complete the GPU uploads and shader preparation in time, the blocks stay visible longer. Downloading and unpacking files can also add to the wait. On a busy street, the full transition can take 30 seconds or more.</p>
             <div class="mt-5 grid gap-4 sm:grid-cols-2">
               <figure>
                 <a href="/progress/renderer-comparison/streaming-blocks.webp" aria-label="Open the full-size screenshot of temporary alley blocks">
                   <img class="w-full rounded border border-line" src="/progress/renderer-comparison/streaming-blocks.webp"
                     width="1313" height="985" loading="lazy" alt="Mei stands beside the repair shop while block placeholders fill its walls and the alley overhead." />
                 </a>
-                <figcaption>Kwong Ming Street while the nearby chunks are loading.</figcaption>
+                <figcaption>Kwong Ming Street as the shopfronts begin to load.</figcaption>
               </figure>
               <figure>
                 <a href="/progress/renderer-comparison/streaming-rendered.webp" aria-label="Open the full-size screenshot of the rendered alley">
@@ -147,8 +147,8 @@
               </figure>
             </div>
             <h3 class="mt-6 font-display text-xl">WebGPU and Unreal</h3>
-            <p>We began porting the browser version from WebGL to WebGPU to reduce CPU work when submitting many objects to the GPU and to open up GPU compute for future optimizations. Both APIs already use the GPU's parallel cores. How much faster Kowloon runs depends on the scene, the device, and where the time is spent. <a class="link" href="https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API">WebGPU overview</a>.</p>
-            <p>We also started a separate Unreal Engine build to explore hardware ray tracing on NVIDIA RTX cards for reflections, shadows, and lighting. The footage below compares the recorded Unreal build with the original WebGL version. <a class="link" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/hardware-ray-tracing-in-unreal-engine">Unreal hardware ray tracing</a>.</p>
+            <p>Both WebGL and WebGPU use the graphics processor to draw the city. We began moving the browser version to WebGPU to reduce the work the CPU does for each object. WebGPU also lets us run more calculations on the graphics processor. The effect on frame rate depends on the device and the scene. <a class="link" href="https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API">WebGPU overview</a>.</p>
+            <p>A separate Unreal Engine build lets us explore hardware ray tracing on NVIDIA RTX cards for reflections, shadows and lighting. The video compares that build with the original WebGL version. <a class="link" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/hardware-ray-tracing-in-unreal-engine">Unreal hardware ray tracing</a>.</p>
             <details class="mt-5 rounded border border-line px-3 py-2">
               <summary class="cursor-pointer">Watch the original WebGL and Unreal comparison</summary>
               <figure class="mt-3">

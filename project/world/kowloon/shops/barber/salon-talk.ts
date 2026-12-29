@@ -41,7 +41,10 @@ const script: Record<string, { looks: Cue[], lines?: Line[] }> = {
   'walk home to counter': { looks: [[0, null, 'self'], [1, null, 'read']] },
   'comb down, lotion up': { looks: [[0, null, 'read']], lines: [[1.6, 3.6, 'her', 'ask']] },
   'walk counter to home': { looks: [[0, null, 'read'], [1.6, 'mirror', 'mirror']], lines: [[.8, 2.8, 'him']] },
-  'mist the rollers': { looks: [[0, 'face', 'mirror'], [.9, null, 'shut'], [6, 'mirror', 'mirror']], lines: [[.2, 1.3, 'him', 'ask']] },
+  'mist the rollers': {
+    looks: [[0, 'face', 'mirror'], [.9, null, 'shut'], [3.36, null, 'mirror'], [6, 'mirror', 'shut'], [8.2, 'mirror', 'mirror']],
+    lines: [[.2, 1.3, 'him', 'ask']],
+  },
   'lotion back, a sip of tea, comb up': {
     looks: [[0, null, 'read'], [2.6, null, 'self'], [4.4, null, 'mirror'], [6.4, 'mirror', 'mirror'], [7.8, null, 'read']],
     lines: [[4.6, 6.2, 'her', 'gasp'], [6.3, 7.6, 'him', 'smile']],

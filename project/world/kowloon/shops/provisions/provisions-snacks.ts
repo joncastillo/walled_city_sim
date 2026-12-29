@@ -1,7 +1,7 @@
 import { sections } from '../shared/said'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { box, rod, wire } from '../../../../../engine/objects'
+import { box, paint, rod, wire } from '../../../../../engine/objects'
 import { paintedMap } from '../../../../materials/painted'
 import { sweetJar } from '../../../../components/props/sweet-jar'
 import { snackPacket } from '../../../../components/retail/snack-packet'
@@ -71,29 +71,56 @@ export function snacks(room: T.Group, top: number) {
     box(rail, [x, 0, -.0312], [.022, .05, .0024], steel)
     for (const y of [-.017, .017]) rod(rail, [x, y, -.0305], [x, y, -.0282], .0038, '#3a3833', 8)
   }
-  // A sprung clip: two bowed jaws meeting on the seal and the wire loop it hangs by.
-  const clip = (x: number, y: number) => {
-    for (const side of [-1, 1]) {
-      box(rail, [x, y - .0035, side * .0022], [.022, .011, .0016], '#8a877c')
-      box(rail, [x, y + .0045, side * .0036], [.018, .007, .0016], '#8a877c').rotation.x = -side * .42
+  // One continuous metal section. The lower clip grips two seals with its
+  // bridge in the 8 mm space between them. Dimensions here are in mm.
+  const jaw = (double: boolean) => {
+    const profile = new T.Shape()
+    profile.moveTo(.3, -10)
+    profile.lineTo(1.6, -10)
+    profile.lineTo(3.2, -2)
+    if (double) {
+      profile.lineTo(3.2, 2)
+      profile.lineTo(1.6, 10)
+      profile.lineTo(.3, 10)
+      profile.lineTo(2, 1)
+      profile.lineTo(-2, 1)
+      profile.lineTo(-.3, 10)
+      profile.lineTo(-1.6, 10)
+      profile.lineTo(-3.2, 2)
+    } else {
+      profile.lineTo(3.2, 4)
+      profile.lineTo(-3.2, 4)
     }
-    rod(rail, [x - .012, y + .002, 0], [x + .012, y + .002, 0], .0021, '#3f3c35', 8)
+    profile.lineTo(-3.2, -2)
+    profile.lineTo(-1.6, -10)
+    profile.lineTo(-.3, -10)
+    profile.lineTo(-2, -1)
+    profile.lineTo(2, -1)
+    profile.closePath()
+    const metal = new T.ExtrudeGeometry(profile, { depth: 20, bevelEnabled: false })
+    return metal.translate(0, 0, -10).scale(.001, .001, .001).rotateY(Math.PI / 2)
   }
-  // Seven across, and under three of them a second packet clipped to the one above, as sellers string them.
+  const single = jaw(false), double = jaw(true), spring = paint('#8a877c')
+  // Each string turns together so that the jaws stay parallel to both seals.
   for (let i = 0; i < 7; i++) {
     const x = -.34 + i * .114
-    wire(rail, [[x, 0, 0], [x + .012, -.012, 0], [x, -.026, .003], [x - .008, -.018, .006]], .0022, '#6a6a64')
-    clip(x, -.033)
+    wire(rail, [
+      [x, .001, -.009], [x, .007, -.006], [x, .009, 0], [x, .007, .006],
+      [x, 0, .009], [x, -.012, .005], [x, -.021, 0], [x, -.0278, 0],
+    ], .0022, steel)
     const pack = snackPacket(i * 5 + 1, i + 1)
     pack.position.set(x, -.036, 0)
     pack.rotation.set(0, ((i * 3) % 5 - 2) * .07, ((i * 5) % 3 - 1) * .035)
     rail.add(pack)
+    const clip = new T.Mesh(single, spring)
+    clip.position.y = .004
+    pack.add(clip)
     if (i % 3) continue
-    clip(x + .002, -.211)
+    const link = new T.Mesh(double, spring)
+    link.position.y = -.174
     const under = snackPacket(i * 5 + 1, i + 9)
-    under.position.set(x + .003, -.214, 0)
-    under.rotation.set(0, ((i * 2) % 3 - 1) * .12, -.04)
-    rail.add(under)
+    under.position.y = -.178
+    pack.add(link, under)
   }
   // On the front edge of the shelves, past the string of chips so neither hides the other. Low enough that
   // the labels of the sauce bottles on the shelf above show from the aisle.

@@ -1,8 +1,9 @@
 import * as T from 'three'
 import { tag } from '../../../../../../engine/tag'
-import { box, rod, wire } from '../../../../../../engine/objects'
+import { box, rod } from '../../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { potPlant } from '../../../../../components/household/balcony-things'
+import { railY, signAwning } from './sign-awning'
 import { occupancy } from '../../../north-block/road-roof-kit'
 
 // What public/references/study-5.jpg shows round the right-hand name boards and the board wall did not have: the
@@ -99,34 +100,38 @@ export function rightSigns(g: T.Group, wall: (x: number, y: number) => number | 
     // still read; behind them is the fallback.
     const runs = [1.15, 1.05, 1.3].flatMap(rise => [-.2, -.3, -.42, -.55, -.7, -.85, .2, .36, .72, .9, 1.1].flatMap(depth =>
       [0, -.15, .15, -.3, .3].map(shift => ({ rise, depth, shift }))))
+    const space = occupancy(g, 2)
     for (const { rise, depth, shift } of runs) {
       const z = low.z + depth
       const a: XYZ = [low.x + .4 + shift, low.y - .85, z], b: XYZ = [a[0] - rise * .5, a[1] + rise, z]
-      if (!free(a, b, .18)) continue
-      const awning = new T.Group(), length = Math.hypot(b[0] - a[0], b[1] - a[1])
-      const slab = new T.Group()
-      // Weathered canvas laced to a rusty angle along its top: one sheet with a slack, ragged lower hem, and long
-      // shallow folds running down its length.
-      const canvas = aged('#77797a'), crease = aged('#63666a'), half = length / 2
-      const hem = [[-half, -.19], [-half * .7, -.23], [-half * .36, -.2], [-half * .05, -.25], [half * .3, -.205], [half * .62, -.235], [half, -.17]]
-      const shape = new T.Shape([new T.Vector2(-half, .12), ...hem.map(([x, y]) => new T.Vector2(x, y)), new T.Vector2(half, .12)])
-      const sheet = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .012, bevelEnabled: false }), canvas)
-      sheet.position.z = -.006
-      sheet.scale.y = .8
-      sheet.position.y = .025
-      slab.add(sheet)
-      box(slab, [0, .128, 0], [length + .02, .022, .04], aged('#6e4a34'))
-      for (const [y0, y1, z] of [[.08, .04, -.009], [.01, -.07, -.01], [-.07, -.1, -.0085]])
-        rod(slab, [-half + .03, y0, z], [half - .03, y1, z], .007, crease, 5)
-      wire(slab, hem.map(([x, y]): XYZ => [x, y * .8 + .037, -.012]), .004, '#2a2721')
-      slab.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z)
-      slab.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0])
-      awning.add(slab)
-      for (const t of [.12, .9]) {
-        const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, face = wall(x, y)
-        if (face == null || !free([x, y, z + .1], [x, y, face - .02], .014)) continue
-        rod(awning, [x, y, z + .02], [x, y, face], .013, iron, 6)
-        box(awning, [x, y, face - .007], [.08, .1, .012], iron)
+      const length = Math.hypot(b[0] - a[0], rise), angle = Math.atan2(rise, b[0] - a[0])
+      const along = Math.cos(angle), up = Math.sin(angle)
+      // Cover the whole tilted sheet in short strips, including the rail ends and the deepest fold.
+      const clear = (t: number) => space.clear(space.box(
+        a[0] + t * length * along - .18, a[1] + t * rise - .15, z - .04,
+        a[0] + t * length * along + .2, a[1] + t * rise + .14, z + .03))
+      let fits = true
+      for (let i = 0; i <= 16; i++) if (!clear(i / 16)) { fits = false; break }
+      if (!fits) continue
+      const support = (choices: number[]) => {
+        for (const t of choices) {
+          const x = a[0] + t * length * along - railY * up, y = a[1] + t * rise + railY * along
+          const face = wall(x, y)
+          if (face == null || face < z + .06) continue
+          if (!space.clear(space.box(x - .02, y - .02, z + .014, x + .02, y + .02, face - .009))) continue
+          if (!space.clear(space.box(x - .047, y - .057, face - .022, x + .047, y + .057, face))) continue
+          return { x, y, face }
+        }
+      }
+      const lower = support([.12, .2, .06, .28]), upper = support([.9, .82, .94, .74])
+      if (!lower || !upper) continue
+      const awning = new T.Group(), panel = signAwning(length)
+      panel.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z)
+      panel.rotation.z = angle
+      awning.add(panel)
+      for (const { x, y, face } of [lower, upper]) {
+        rod(awning, [x, y, z + .021], [x, y, face - .016], .013, iron, 8)
+        box(awning, [x, y, face - .009], [.08, .1, .012], iron)
       }
       awning.userData.hung = true
       g.add(tag(awning, 'road-awning'))

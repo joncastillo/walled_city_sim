@@ -86,8 +86,14 @@ export function restingPlace(origin: T.Vector3, floor: number, reach: number) {
         heights.set(k, Math.max(heights.get(k) ?? floor, c.high + rise))
       }
     },
-    // Whether nothing laid here covers the cell of this point.
-    bare: (x: number, z: number) => !heights.has(key(snap(x), snap(z))),
+    // Include the cell corners and allow for the spacing between face samples.
+    bare(x: number, z: number, radius = 0) {
+      const margin = radius + CELL * 1.5
+      for (let i = snap(x - margin); i <= snap(x + margin); i++)
+        for (let j = snap(z - margin); j <= snap(z + margin); j++)
+          if (heights.has(key(i, j)) && Math.hypot(i * CELL - x, j * CELL - z) <= margin) return false
+      return true
+    },
     // How much light reaches the floor at a point: less under and close beside a laid piece.
     shade(x: number, z: number) {
       let near = 0

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { random, rod, wire } from '../../../../engine/objects'
+import { random } from '../../../../engine/objects'
+import { closure, grip } from './fittings'
 import { tier } from '../../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -63,16 +64,23 @@ function pressing(face: number) {
       const x = end - side * r + side * r * Math.sin(turn)
       row.push([x, deep - r + r * Math.cos(turn), end - side * r + side * r * turn])
     }
-    const flank = (end: number, side: number, t: number) => row.push([end, (deep - r) * t, end + side * (r * (Math.PI / 2 - 1) + (deep - r) * (1 - t))])
-    for (let k = 0; k < 3; k++) flank(left, -1, k / 3)
+    // Roll the weld into the two halves. Its bottom edge bears on the tiles.
+    const flank = (end: number, side: number, z: number) => {
+      const run = r * (Math.PI / 2 - 1) + deep - r - z
+      row.push([end, z, end + side * run])
+    }
+    const depths = [0, .0016, .003, .0045, .006, (deep - r) / 2]
+    for (const z of depths) flank(left, -1, z)
     for (let k = 6; k > 0; k--) corner(left, -1, k / 6 * Math.PI / 2)
     for (let k = 0; k <= columns; k++) { const x = T.MathUtils.lerp(left + r, right - r, k / columns); row.push([x, deep, x]) }
     for (let k = 1; k <= 6; k++) corner(right, 1, k / 6 * Math.PI / 2)
-    for (let k = 2; k >= 0; k--) flank(right, 1, k / 3)
+    for (const z of depths.reverse()) flank(right, 1, z)
     wide = row.length
     for (const [x, z, round] of row) {
       const sink = z > deep - .0001 ? pressed(x, y) : 0
-      position.push(x, y, face * (z + sink))
+      const bead = 1 - ramp(z, .001, .005)
+      const rise = ramp(y, FOOT, FOOT + .034) * (1 - ramp(y, H - .12, H - .085))
+      position.push(x + Math.sign(x) * .003 * bead * rise, y - .0042 * bead * (1 - ramp(y, FOOT, .0385)), face * (z + sink))
       uv.push((face > 0 ? .25 : .75) + face * round / SPAN * .5, y / H)
     }
   }
@@ -84,17 +92,21 @@ function pressing(face: number) {
   // Flat caps, with their own points so the rounded edge keeps its shading.
   for (const [j, up] of [[0, -1], [ys.length - 1, 1]]) {
     const first = position.length / 3
-    for (let i = 0; i < wide; i++) {
-      const at = j * wide + i
-      for (const z of [position[at * 3 + 2], 0]) {
-        position.push(position[at * 3], position[at * 3 + 1], z)
-        // The sheet runs on over the cap, so the paint does not streak.
-        uv.push(uv[at * 2], uv[at * 2 + 1] + up * (z - position[at * 3 + 2]) * face / H)
+    const bands = [0, .0016, .003, .0045, .006]
+    const stride = bands.length + 1
+    for (let i = 6; i < wide - 6; i++) {
+      const at = j * wide + i, edge = position[at * 3 + 2] * face
+      for (const z of [...bands, edge]) {
+        const bead = up < 0 ? .0042 * (1 - ramp(z, .001, .005)) : 0
+        position.push(position[at * 3], position[at * 3 + 1] - bead, face * z)
+        uv.push(uv[at * 2], uv[at * 2 + 1] + up * (z - edge) / H)
       }
-    }
-    for (let i = 0; i < wide - 1; i++) {
-      const a = first + i * 2
-      if (up > 0) { tri(a, a + 2, a + 3); tri(a, a + 3, a + 1) } else { tri(a, a + 3, a + 2); tri(a, a + 1, a + 3) }
+      if (i === 6) continue
+      for (let k = 0; k < stride - 1; k++) {
+        const a = first + (i - 7) * stride + k, b = a + stride
+        if (up > 0) { tri(a, a + 1, b); tri(b, a + 1, b + 1) }
+        else { tri(a, b, a + 1); tri(b, b + 1, a + 1) }
+      }
     }
   }
   const geometry = new T.BufferGeometry()
@@ -202,7 +214,7 @@ function enamel(seed: number, word: string, number: string) {
     c.fillStyle = dust; c.fillRect(0, HIGH - .055 * py, WIDE, .055 * py)
   })
   rough.colorSpace = T.NoColorSpace
-  return new T.MeshStandardMaterial({ map, roughnessMap: rough, roughness: 1, metalness: .12, bumpMap: rough, bumpScale: -.5 })
+  return new T.MeshStandardMaterial({ map, roughnessMap: rough, roughness: 1, metalness: .12, bumpMap: rough, bumpScale: -.0003 })
 }
 
 // The same enamel on the bars, weld and filler. Along the sheet is along a tube; hands have dulled the middle.
@@ -219,7 +231,19 @@ function trimEnamel(seed: number) {
 export function jerryCan({ seed = 518, word = '\u706b\u6c34', number = '27' } = {}) {
   const g = new T.Group()
   const red = enamel(seed, word, 'No. ' + number), trim = trimEnamel(seed + 1)
-  const steel = new T.MeshStandardMaterial({ color: '#8d897c', roughness: .42, metalness: .85 })
+  const grain = random(seed + 2)
+  const metal = canvasMap(256, 128, c => {
+    c.fillStyle = '#878478'
+    c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 90; i++) {
+      soft(c, grain() * 256, grain() * 128, 2 + grain() * 22, i % 3 ? '58,45,32' : '203,196,174', .28)
+    }
+    for (let i = 0; i < 800; i++) {
+      c.fillStyle = i % 2 ? 'rgba(50,35,21,.19)' : 'rgba(220,213,188,.23)'
+      c.fillRect(grain() * 256, grain() * 128, 1 + grain() ** 3 * 21, .8)
+    }
+  })
+  const steel = new T.MeshStandardMaterial({ map: metal, roughness: .45, metalness: .8 })
   const add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => {
     const m = new T.Mesh(geometry, material)
     m.position.set(x, y, z)
@@ -227,39 +251,37 @@ export function jerryCan({ seed = 518, word = '\u706b\u6c34', number = '27' } = 
     return m
   }
   for (const face of [1, -1]) add(pressing(face), red, 0, 0, 0)
-  // The welded seam round the middle, standing a little proud. Its lowest run is what the can stands on.
-  const ys = heights(16)
-  const seam = [...ys.map(y => [across(y).right, y, 0]), ...ys.slice().reverse().map(y => [across(y).left, y, 0])] as [number, number, number][]
-  wire(g, [...seam, seam[0]], .0042, trim)
-  // Three carrying bars, side by side, each foot in a welded collar.
   for (const z of [-.043, 0, .043]) {
-    wire(g, [[-.115, H - .002, z], [-.114, H + .018, z], [-.107, H + .035, z], [-.092, H + .043, z], [-.042, H + .044, z], [.008, H + .043, z], [.023, H + .035, z], [.03, H + .018, z], [.031, H - .002, z]], .009, trim)
-    for (const x of [-.115, .031]) add(new T.CylinderGeometry(.0105, .013, .004, 20), trim, x, H - .0005, z)
+    const bar = grip()
+    // Keep the rubbed strip under the palm, but turn the paint around each bar.
+    const uv = bar.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) + z * 8)
+    add(bar, trim, 0, H, z)
   }
-  // The filler stands square to the slanted shoulder, its cap held down by a cam lever.
-  const neck = new T.Group()
-  neck.position.set(.092, H - .034, 0)
-  neck.rotation.z = -.6
+
+  const neck = closure(trim, steel)
+  const [y0, x0] = SHOULDER[2], [y1, x1] = SHOULDER[3]
+  neck.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0)
+  neck.rotation.z = Math.atan2(y0 - y1, x0 - x1)
   g.add(neck)
-  const part = (geometry: T.BufferGeometry, material: T.Material, y: number) => {
-    const m = new T.Mesh(geometry, material)
-    m.position.y = y
-    neck.add(m)
-    return m
-  }
-  part(new T.CylinderGeometry(.031, .035, .048, 32), trim, .024)
-  part(new T.TorusGeometry(.033, .0045, 10, 32).rotateX(Math.PI / 2), steel, .048)
-  // The pressed cap: a rolled edge and a raised middle.
-  part(new T.LatheGeometry([[0, .0505], [.0355, .0505], [.038, .054], [.037, .065], [.033, .068], [.027, .0665], [.022, .0665], [.02, .073], [.016, .075], [0, .0755]].map(([x, y]) => new T.Vector2(x, y)), 36), trim, 0)
-  wire(neck, [[-.036, .05, 0], [-.041, .07, 0], [-.024, .082, 0], [.01, .084, 0], [.036, .081, 0], [.055, .068, 0]], .0048, steel)
-  rod(neck, [-.036, .05, -.022], [-.036, .05, .022], .004, steel, 8)
-  // The cap's keeper chain, link by link, sagging to an eye on the end bar.
-  const chain = new T.CatmullRomCurve3([[.09, H + .028, .025], [.074, H + .012, .056], [.047, H + .006, .064], [.028, H + .025, .052]].map(p => new T.Vector3(...p as [number, number, number])))
-  const link = new T.TorusGeometry(.0052, .0014, 6, 12).scale(1.4, 1, 1)
-  for (let i = 0; i <= 14; i++) {
+
+  // The keeper hangs from the hinge pin and a loose ring around the near grip.
+  const ring = new T.TorusGeometry(.013, .0013, 8, 28).rotateX(Math.PI / 2)
+  add(ring, steel, .021, H + .013, .043)
+  const pin = new T.Vector3(-.043, .052, .018).applyEuler(neck.rotation).add(neck.position)
+  const chain = new T.CatmullRomCurve3([
+    pin, new T.Vector3(.074, .398, .024), new T.Vector3(.056, .387, .044),
+    new T.Vector3(.046, .386, .044), new T.Vector3(.036, .388, .043),
+  ])
+  const count = 8 // End with a vertical link through the horizontal ring.
+  const link = new T.TorusGeometry(.005, .0008, 8, 16).scale(1.3, 1, 1)
+  for (let i = 0; i <= count; i++) {
     const m = add(link, steel, 0, 0, 0)
-    m.position.copy(chain.getPoint(i / 14))
-    m.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), chain.getTangent(i / 14))
+    m.position.copy(chain.getPointAt(i / count))
+    const along = chain.getTangentAt(i / count)
+    if (i === 0) along.setZ(0).normalize()
+    const normal = new T.Vector3(0, 0, 1).projectOnPlane(along).normalize()
+    m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(along, normal.clone().cross(along), normal))
     if (i % 2) m.rotateX(Math.PI / 2)
   }
   return g
@@ -275,6 +297,14 @@ export function oilPatch(seed = 61, size = .5) {
       c.fillStyle = s; c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
     }
     blot(128, 128, 76, .6)
+    // Shade tightens under the straight bearing edge of the weld.
+    c.save()
+    c.translate(128, 128)
+    c.scale(1, .42)
+    for (let x = -52; x <= 52; x += 6) blot(x, 0, 28, .36)
+    c.scale(1, .38)
+    for (let x = -55; x <= 55; x += 5) blot(x, 0, 17, .62)
+    c.restore()
     for (let i = 0; i < 22; i++) { const a = r() * 6.28, d = 40 + r() * 55; blot(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 5 + r() * 22, .5) }
   }) }))
   patch.rotation.x = -Math.PI / 2

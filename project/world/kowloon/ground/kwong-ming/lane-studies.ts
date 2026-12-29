@@ -1,21 +1,21 @@
-import { chalkStroke } from '../../../../components/signs/chalk-writing'
-import { dogEar, loosen } from '../../../../components/signs/pasted-paper'
+import { chalkNumber } from './chalk-number'
+import { loosen, turnCorner } from '../../../../components/signs/pasted-paper'
 import { warningZ, westRecess } from './plan'
 import { tag } from '../../../../../engine/tag'
 import { ratBait, noTrespass, speckle, print } from '../../../../components/signs/notice/posted'
 import * as T from 'three'
-import { box, random, rod } from '../../../../../engine/objects'
+import { box, random, rod, wire } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { laneWindow, type LaneWindow } from '../../../../components/architecture/lane-windows'
 import { selfLight } from '../../../../components/architecture/self-light'
 import { frostedCasement } from '../../../../components/architecture/frosted-casement'
 import { letterBoxes as letterBoxParts } from '../../../../components/architecture/letter-boxes'
 import { flush } from './lane-surfaces'
-import { acrylicFace, crackAndTape, leadIn, panelFixings } from './shop-panel-fittings'
+import { acrylicFace, crackAndTape, leadIn, panelBack, panelFixings } from './shop-panel-fittings'
 import { laneDetails } from './lane-details'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
 import { wallShrine } from '../../../../components/household/shrine/wall'
-import { doorWriting } from '../../../../components/signs/door-column'
+import { doorRelief, doorWriting } from '../../../../components/signs/door-column'
 import { wellWall, wellWriting } from '../../../../components/signs/well-notice'
 import panelFaceUrl from './art/lo-heung-chai.webp?url'
 import { weather } from '../../../../materials/weathering'
@@ -95,16 +95,79 @@ function calendarPage(c: CanvasRenderingContext2D) {
   c.font = 'bold 19px ' + han; c.fillText('\u{8fb2}\u{66c6}', 62, 686); c.fillText('\u{4e8c}\u{6708}\u{5c0f}', 322, 686)
   // Thin cheap paper: yellowed in patches, creased, thumbed grey at the lower corner that gets torn.
   blotches(c, 40, '122,96,44', .15, 240, 470, q)
-  c.lineWidth = 1.5
-  for (let i = 0; i < 18; i++) {
-    const x = 10 + q() * 340, y = 250 + q() * 450, long = 10 + q() * 50, rise = (q() - .5) * 24
-    for (const [drop, tone] of [[0, 'rgba(80,70,44,.22)'], [2, 'rgba(236,232,214,.35)']] as const) { c.strokeStyle = tone; c.beginPath(); c.moveTo(x, y + drop); c.lineTo(x + long, y + rise + drop); c.stroke() }
-  }
+  // The binding shields a narrow strip of paper from the light.
+  const shade = c.createLinearGradient(0, 235, 0, 266)
+  shade.addColorStop(0, 'rgba(52,32,12,.52)')
+  shade.addColorStop(1, 'rgba(52,32,12,0)')
+  c.fillStyle = shade
+  c.fillRect(0, 226, 384, 40)
   const thumb = c.createRadialGradient(350, 704, 4, 350, 704, 80)
   thumb.addColorStop(0, 'rgba(72,60,40,.38)'); thumb.addColorStop(1, 'rgba(72,60,40,0)')
   c.fillStyle = thumb; c.fillRect(270, 624, 114, 96)
   speckle(c, 384, 720, 1600, 61, 'rgba(70,56,36,.3)')
   speckle(c, 384, 720, 30, 68, 'rgba(28,18,8,.65)')
+}
+
+// The cut edges show fine bands of compressed newsprint. Reserve the lower part
+// of the map for the next sheet, visible in shadow under the turned corner.
+function calendarStock(c: CanvasRenderingContext2D) {
+  const q = random(64)
+  c.fillStyle = '#a69a79'
+  c.fillRect(0, 0, 256, 256)
+  for (let y = 0; y < 192; y += 1 + q() * 3) {
+    c.fillStyle = q() < .45 ? 'rgba(68,49,28,.28)' : 'rgba(248,236,201,.44)'
+    c.fillRect(0, y, 256, .5 + q())
+  }
+  speckle(c, 256, 192, 900, 73, 'rgba(71,53,26,.22)')
+  const shade = c.createLinearGradient(225, 246, 256, 256)
+  shade.addColorStop(0, '#66573f')
+  shade.addColorStop(1, '#bdb395')
+  c.fillStyle = shade
+  c.fillRect(0, 192, 256, 64)
+}
+
+function calendarPad(o: T.Group) {
+  const stock = new T.MeshStandardMaterial({ map: canvasMap(256, 256, calendarStock), roughness: .94 })
+  const q = random(71)
+  // Slight steps in the stack, with the grain running along each exposed edge.
+  for (let layer = 0; layer < 4; layer++) {
+    const centre = [(q() - .5) * .001, -.0795 + (q() - .5) * .001, .0068 + layer * .004] as const
+    const block = box(o, [...centre], [.254, .338, .00395], stock)
+    const { uv, normal } = block.geometry.attributes
+    for (let i = 0; i < uv.count; i++) {
+      const u = uv.getX(i), v = uv.getY(i)
+      if (normal.getZ(i)) uv.setY(i, .01 + v * .22)
+      else {
+        const side = normal.getX(i) !== 0
+        uv.setXY(i, side ? v : u, .26 + (layer + (side ? u : v)) * .18)
+      }
+    }
+  }
+
+  // Hold the head flat under the tin. Roll the thumbed corner around a
+  // diagonal cylinder, shortening its projection as it turns towards us.
+  const page = new T.PlaneGeometry(.254, .336, 32, 42)
+  const at = page.attributes.position
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i)
+    const free = T.MathUtils.smoothstep(.168 - y, .018, .25)
+    const ripple = free * (.0007 + .0004 * Math.sin(85 * x + 19 * y) + .0003 * Math.sin(48 * y - 32 * x))
+    const radius = .032
+    const arc = Math.max(0, .032 - .6 * (.127 - x) - .8 * (.168 + y))
+    const inset = arc - radius * Math.sin(arc / radius)
+    at.setXYZ(i, x - .6 * inset, y + .8 * inset, ripple + radius * (1 - Math.cos(arc / radius)))
+  }
+  page.computeVertexNormals()
+  const map = canvasMap(384, 494, c => {
+    c.translate(0, -226)
+    calendarPage(c)
+  })
+  const paper = new T.MeshStandardMaterial({
+    map, roughness: .92, side: T.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .025,
+  })
+  const leaf = new T.Mesh(page, paper)
+  leaf.position.set(0, -.08, .021)
+  o.add(leaf)
 }
 
 function calendar(o: T.Group) {
@@ -113,12 +176,10 @@ function calendar(o: T.Group) {
   // light of its own: on this dim wall its red and gold are otherwise lost.
   box(o, [0, 0, .002], [.272, .502, .004], '#57140f')
   sheet(o, canvasMap(384, 720, calendarCard), .27, .5, 0, 0, .0045, .11)
-  // Thin leaves, none quite square on the one below, so the edge of the pad shows fine and uneven.
-  const q = random(64), leaves = [matt('#bbb498'), matt('#a39c82')]
-  for (let i = 0; i < 13; i++)
-    box(o, [(q() - .5) * .0016, -.0795 + (q() - .5) * .0016, .00535 + i * .0012], [.254, .338, .0011], leaves[i % 2])
+  calendarPad(o)
+  const q = random(64)
   // Stubs of the days already gone: two ragged strips caught under the binding.
-  for (const [z, tone] of [[.0261, '#aaa389'], [.0265, '#c4bda1']] as const) {
+  for (const [z, tone] of [[.0214, '#aaa389'], [.0218, '#c4bda1']] as const) {
     const torn = new T.Shape()
     torn.moveTo(-.125, .0845)
     for (let i = 0; i <= 48; i++) torn.lineTo(-.125 + i * .25 / 48, .0795 - q() * q() * .008)
@@ -129,39 +190,69 @@ function calendar(o: T.Group) {
   }
   // A tin strip folded over the head of the pad, with two rivets.
   const tin = new T.MeshStandardMaterial({ color: '#8c897c', metalness: .65, roughness: .42 })
-  box(o, [0, .087, .0273], [.262, .013, .001], tin)
-  box(o, [0, .0925, .0157], [.262, .0016, .0222], tin)
-  for (const x of [-.085, .085]) rod(o, [x, .087, .0276], [x, .087, .029], .0028, tin, 10)
+  box(o, [0, .087, .0226], [.262, .013, .001], tin)
+  box(o, [0, .0925, .0133], [.262, .0016, .0174], tin)
+  for (const x of [-.085, .085]) rod(o, [x, .087, .0232], [x, .087, .0246], .0028, tin, 10)
   // Two eyelets, and a red cord from them over a nail in the wall.
   const cord = matt('#7a241c'), nail = new T.MeshStandardMaterial({ color: '#4c443a', metalness: .6, roughness: .5 })
   for (const x of [-.05, .05]) {
     const eyelet = new T.Mesh(new T.TorusGeometry(.004, .0011, 8, 16), tin)
     eyelet.position.set(x, .228, .0057)
     o.add(eyelet)
-    rod(o, [x, .228, .0062], [Math.sign(x) * .002, .2756, .008], .0012, cord, 8)
   }
-  rod(o, [-.0022, .2756, .008], [.0022, .2756, .008], .0012, cord, 8)
-  rod(o, [0, .272, -.0012], [0, .272, .011], .0022, nail, 8)
-  rod(o, [0, .272, .0108], [0, .272, .0126], .0045, nail, 10)
-  // The top page last, so it is the one that cockles.
-  sheet(o, canvasMap(384, 494, c => { c.translate(0, -226); calendarPage(c) }), .254, .336, 0, -.08, .022, .025)
+  // One continuous cord bends over the shank behind the nail head.
+  const left = new T.Vector3(-.004, .2735, .0081)
+  const right = new T.Vector3(.004, .2735, .0081)
+  const path = new T.CurvePath<T.Vector3>()
+  path.add(new T.LineCurve3(new T.Vector3(-.05, .228, .0081), left))
+  path.add(new T.QuadraticBezierCurve3(left, new T.Vector3(0, .2775, .0081), right))
+  path.add(new T.LineCurve3(right, new T.Vector3(.05, .228, .0081)))
+  o.add(new T.Mesh(new T.TubeGeometry(path, 80, .0012, 8), cord))
+  rod(o, [0, .272, -.0012], [0, .272, .0109], .0022, nail, 8)
+  rod(o, [0, .272, .011], [0, .272, .0126], .0045, nail, 10)
   // It never hangs quite true.
   o.rotation.z = -.012
 }
 
 function doorColumn(o: T.Group) {
   const map = canvasMap(320, 960, c => doorWriting(c, 320, 960))
-  // The painted plaster melts into the wall's own at its edges. A little of its own light: the recess is too deep in
-  // shade to read the number otherwise.
+  const bumpMap = canvasMap(320, 960, c => doorRelief(c))
+  bumpMap.colorSpace = T.NoColorSpace
   const face = new T.Mesh(new T.PlaneGeometry(.34, 1.06), new T.MeshStandardMaterial({
-    map, roughness: .92, transparent: true, depthWrite: false, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .03 }))
-  face.position.z = .006
+    map, bumpMap, bumpScale: .002, roughness: .92, transparent: true, depthWrite: false,
+    emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .03,
+  }))
+  // hang already leaves 4 mm to the wall. Keep the limewash behind both the jamb and the clips.
+  face.position.z = -.002
   o.add(face)
-  // The door jamb down the right, to the floor, and the cable that drops past on the left, cleated to the wall.
-  box(o, [.192, -.42, .014], [.045, 2.3, .028], '#232033')
+  box(o, [.193, -.42, .014], [.045, 2.3, .028], '#232033')
   const run = [[-.19, .85], [-.163, .52], [-.158, .3], [-.17, .03], [-.155, -.22], [-.163, -.56], [-.19, -.9], [-.186, -1.55]]
-  run.slice(1).forEach(([x, y], i) => rod(o, [run[i][0], run[i][1], .018], [x, y, .018], .007, '#17161a'))
-  for (const [x, y] of [[-.158, .3], [-.155, -.22], [-.19, -.9]]) box(o, [x, y, .022], [.034, .018, .022], '#77766c')
+  wire(o, run.map(([x, y]) => [x, y, .012]), .007, '#17161a')
+
+  // Bent strip with a 9 mm inside radius around the 7 mm cable.
+  const clip = new T.Shape()
+  clip.moveTo(-.018, .002)
+  clip.lineTo(-.011, .002)
+  clip.lineTo(-.011, .012)
+  clip.absarc(0, .012, .011, Math.PI, 0, true)
+  clip.lineTo(.011, .002)
+  clip.lineTo(.018, .002)
+  clip.lineTo(.018, 0)
+  clip.lineTo(.009, 0)
+  clip.absarc(0, .012, .009, 0, Math.PI, false)
+  clip.lineTo(-.009, 0)
+  clip.lineTo(-.018, 0)
+  clip.closePath()
+  const strip = new T.ExtrudeGeometry(clip, { depth: .016, bevelEnabled: false, curveSegments: 6 })
+  strip.rotateX(Math.PI / 2)
+  const metal = new T.MeshStandardMaterial({ color: '#77766c', roughness: .68, metalness: .35 })
+  for (const i of [2, 4, 6]) {
+    const [x, y] = run[i]
+    const saddle = new T.Mesh(strip, metal)
+    saddle.position.set(x, y + .008, 0)
+    o.add(saddle)
+    for (const dx of [-.014, .014]) rod(o, [x + dx, y, .0021], [x + dx, y, .004], .0023, metal)
+  }
 }
 
 function casement(o: T.Group) {
@@ -184,98 +275,6 @@ function redNotice(o: T.Group) {
   paint.position.z = .005
   o.add(under, paint)
   o.scale.set(.76, .76, 1) // fits the pier beside the toilet doorway
-}
-
-// Cut a ragged, chipped outline into a painted canvas.
-function tornEdge(c: CanvasRenderingContext2D, w: number, h: number, bite: number, seed: number) {
-  const r = random(seed)
-  c.globalCompositeOperation = 'destination-out'
-  for (const [length, at] of [[w, (t: number) => [t, 0]], [w, (t: number) => [t, h]], [h, (t: number) => [0, t]], [h, (t: number) => [w, t]]] as const)
-    for (let t = 0; t < length; t += 3) {
-      const [x, y] = at(t)
-      c.beginPath(); c.arc(x, y, 1 + bite * (.25 + r() * .5 + (r() < .04 ? r() * 2 : 0)), 0, 7); c.fill()
-    }
-  for (let i = 0; i < 90; i++) { c.beginPath(); c.arc(r() * w, r() * h, r() * r() * 4, 0, 7); c.fill() }
-  c.globalCompositeOperation = 'source-over'
-}
-// Thin a painted canvas out along its edges in the dry streaks a wide brush leaves.
-function brushedEdge(c: CanvasRenderingContext2D, w: number, h: number, seed: number) {
-  const r = random(seed)
-  c.globalCompositeOperation = 'destination-out'
-  for (let i = 0; i < 1100; i++) {
-    // Overlapping bites of uneven depth, longer the way the brush travelled across the top and foot.
-    const side = i % 4, across = side < 2, at = r() * (across ? w : h), deep = r() ** 2.2 * (across ? 13 : 10)
-    const x = across ? at : side === 2 ? 0 : w, y = across ? (side === 0 ? 0 : h) : at
-    c.fillStyle = 'rgba(0,0,0,' + (.5 + r() * .5) + ')'
-    c.beginPath(); c.ellipse(x, y, across ? 3 + r() ** 2 * 26 : 1 + deep, across ? 1 + deep : 2 + r() * 8, 0, 0, 7); c.fill()
-  }
-  c.globalCompositeOperation = 'source-over'
-}
-// A chalked lot number on a brushed blue-grey patch, drawn in the cutout's 580 by 360 pixels.
-function chalkNumber(o: T.Group) {
-  const map = canvasMap(580, 360, c => {
-    const r = random(95)
-    c.fillStyle = '#69728a'; c.fillRect(0, 0, 580, 360)
-    for (let i = 0; i < 80; i++) { const x = r() * 580, y = r() * 360, R = 20 + r() * 70, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 2 ? 'rgba(48,58,84,.22)' : 'rgba(140,148,166,.2)'); g.addColorStop(1, 'rgba(100,110,132,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-    speckle(c, 580, 360, 1100, 96, 'rgba(150,164,186,.1)')
-    // Scrapes and old brush marks in the paint.
-    for (let i = 0; i < 260; i++) { const x = r() * 580, y = r() * 360, up = r() < .8; c.strokeStyle = r() < .6 ? 'rgba(160,176,200,.22)' : 'rgba(22,28,46,.3)'; c.lineWidth = .5 + r() * 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (up ? (r() - .5) * 4 : 6 + r() * 26), y + (up ? 6 + r() * 34 : (r() - .5) * 8)); c.stroke() }
-    // Thin faded runs: soft, broken and each its own length.
-    c.filter = 'blur(1.8px)'
-    for (const [x, end, w, a] of [[8, 360, 7, .28], [163, 345, 5, .36], [303, 180, 6, .34], [344, 58, 4, .28], [404, 44, 6, .2], [548, 52, 7, .26], [236, 70, 2, .14], [462, 130, 2, .12]]) {
-      let px = x
-      for (let y = 0; y < end; y += 9) {
-        const nx = x + (r() - .5) * 2.5
-        c.strokeStyle = 'rgba(20,28,48,' + a * (.55 + r() * .8) * (1 - y / end * .5) + ')'; c.lineWidth = w * (.45 + r() * .9)
-        c.beginPath(); c.moveTo(px, y); c.lineTo(nx, Math.min(end, y + 9)); c.stroke(); px = nx
-      }
-    }
-    // Chalk strokes traced as points on the cutout three times its size.
-    const stroke = (p: number[], w = 7) => chalkStroke(c, p.map((v, i) => (i % 2 ? 150 : 40) + v / 3), w, r)
-    stroke([182, 142, 125, 212, 80, 274], 10)
-    stroke([128, 192, 190, 142, 265, 124, 312, 146, 298, 182, 235, 207, 190, 215], 7)
-    stroke([190, 215, 262, 225, 310, 255, 308, 297, 265, 320, 200, 314, 132, 298], 7)
-    stroke([442, 176, 485, 176, 516, 204, 505, 246, 455, 280, 398, 302, 450, 304, 502, 298], 8)
-    stroke([620, 195, 668, 214, 690, 250, 668, 286, 620, 316, 688, 345, 752, 356], 8)
-    stroke([898, 342, 842, 420, 778, 496], 4)
-    stroke([1006, 204, 955, 290, 908, 384], 10)
-    stroke([928, 382, 948, 430, 992, 418, 1050, 362, 1072, 314, 1030, 308, 955, 362], 7)
-    stroke([1168, 322, 1225, 312, 1276, 355, 1278, 402, 1238, 424, 1108, 428, 1190, 438, 1295, 466], 7)
-    stroke([1542, 428, 1515, 384, 1448, 374, 1388, 408, 1376, 452, 1425, 470, 1505, 462, 1540, 432, 1500, 408, 1450, 420], 8)
-    stroke([1425, 462, 1365, 495, 1350, 542], 9)
-    stroke([1495, 478, 1535, 500, 1546, 555], 4)
-    c.filter = 'none'
-    speckle(c, 580, 360, 500, 97, 'rgba(78,90,118,.6)')
-    speckle(c, 580, 360, 60, 98, 'rgba(214,212,200,.25)')
-    // A brushed patch, not a plate: the plaster shows where the coat has flaked and where the brush ran dry.
-    for (let i = 0; i < 34; i++) {
-      const x = r() * 580, y = r() < .5 ? r() * 90 : r() * 360
-      c.fillStyle = i % 2 ? 'rgba(128,124,108,.45)' : 'rgba(34,34,34,.4)'
-      c.beginPath()
-      for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, d = (2 + r() * r() * 13) * (.5 + r()); c.lineTo(x + Math.cos(a) * d * .7, y + Math.sin(a) * d) }
-      c.fill()
-    }
-    brushedEdge(c, 580, 360, 131)
-  })
-  sheet(o, map, .36, .225, 0, 0, .006)
-  // Brush ridges and chalk stand proud of the plaster.
-  const patch = (o.children[o.children.length - 1] as T.Mesh).material as T.MeshStandardMaterial
-  patch.bumpMap = map; patch.bumpScale = 2.5
-  // What is left of a pasted slip under the patch: its print washed out, its corners torn away. The wording is invented.
-  const slip = canvasMap(468, 120, c => {
-    const r = random(132)
-    c.fillStyle = '#b9b29a'; c.fillRect(0, 0, 468, 120)
-    for (let i = 0; i < 70; i++) { const x = r() * 468, y = r() * 120, R = 8 + r() * 40, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(104,84,48,.3)' : 'rgba(226,222,206,.4)'); g.addColorStop(1, 'rgba(150,140,110,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-    c.fillStyle = 'rgba(96,36,24,.5)'; c.textAlign = 'center'; c.font = 'bold 54px ' + han
-    c.fillText('\u{6c34}\u{96fb}\u{7dad}\u{4fee}', 222, 72)
-    c.font = '26px Arial'; c.fillStyle = 'rgba(40,36,30,.55)'; c.fillText('3-82 6174', 236, 104)
-    speckle(c, 468, 120, 700, 133, 'rgba(70,58,36,.35)')
-    speckle(c, 468, 120, 260, 134, 'rgba(232,228,214,.5)')
-    tornEdge(c, 468, 120, 14, 135)
-  })
-  const paper = new T.Group()
-  paper.position.set(.063, -.117, .009); paper.rotation.z = -.035; o.add(paper)
-  sheet(paper, slip, .234, .06, 0, 0, 0)
 }
 
 // The finish of the wall a study sits on, found by looking, so a window takes its colour wherever it is put.
@@ -333,14 +332,16 @@ function shopPanel(o: T.Group) {
     panelMap.colorSpace = T.SRGBColorSpace
     panelMap.anisotropy = 8
   }
-  box(o, [0, 0, .015], [.44, 1.02, .03], '#2a130a')
+  box(o, [0, 0, .015], [.427, 1.007, .03], '#2a130a')
   // Acrylic over two tubes, cracked and taped.
   o.add(acrylicFace(panelMap))
   crackAndTape(o)
   // The lead leaves by the back, clears the window head and climbs the wall above through a joint box.
   // It is shallow enough for the hood to stand within the sign's 8 cm, so flush() leaves its fixings on the posts.
+  box(o, [.13, .479, -.009], [.021, .02, .017], '#29251f')
   lightboxCase(o, .44, 1.02, .034, { worn: true,
-    lead: [[.13, .49, -.006], [.14, .56, -.006], [.168, .6, -.022], [.17, .63, -.052], [.17, .662, -.06]] })
+    lead: [[.13, .49, -.009], [.14, .56, -.01], [.168, .6, -.035],
+      [.17, .63, -.068], [.17, .645, -.073], [.17, .6585, -.073]] })
   panelFixings(o)
   leadIn(o)
 }
@@ -369,9 +370,15 @@ const wallAdvert = (o: T.Group) => board(o, .62, .66, 615, 233, (c, W, H, r) => 
 // Two hooded steel letter boxes beside a gate post (P10).
 function letterBoxes(o: T.Group) {
   // The dark rough jamb they are fixed to, then the gate frame to the right.
+  // Trace each break once in texture pixels for both the exposed brick and the recessed surface.
+  const chips = [[58, 1330, 34], [300, 1560, 46], [86, 1665, 26], [40, 90, 22]]
+  const radius = (angle: number, x: number, size: number) =>
+    size * (.92 + .14 * Math.sin(3 * angle + x) + .11 * Math.sin(7 * angle - x) + .08 * Math.cos(11 * angle))
+  const set = new T.Group()
+  set.scale.x = 1.25
   const jamb = canvasMap(384, 1792, c => {
     const r = random(74)
-    c.fillStyle = '#46434a'; c.fillRect(0, 0, 384, 1792)
+    c.fillStyle = '#635f59'; c.fillRect(0, 0, 384, 1792)
     // A ragged patch: a cloud of small flecks, thick in the middle and breaking up at the edge.
     const patch = (x: number, y: number, R: number, fill: string, count: number) => {
       c.fillStyle = fill
@@ -383,11 +390,14 @@ function letterBoxes(o: T.Group) {
     for (let i = 0; i < 150; i++) patch(r() * 384, r() * 1792, 10 + r() * r() * 60, ['rgba(16,14,16,.2)', 'rgba(132,126,122,.13)', 'rgba(72,60,46,.18)'][i % 3], 260)
     for (let i = 0; i < 26000; i++) { c.fillStyle = i % 3 ? 'rgba(12,10,12,.5)' : 'rgba(168,162,156,.3)'; c.fillRect(r() * 384, r() * 1792, 1 + r() * r() * 2.5, 1 + r() * r() * 2.5) }
     // Where the render has dropped off: old red brick and its mortar, with the broken lip shading the top edge.
-    for (const [x, y, R] of [[58, 1330, 34], [300, 1560, 46], [86, 1665, 26], [40, 90, 22]]) {
-      patch(x, y - 5, R, 'rgba(8,6,8,.85)', R * 26)
-      // Brick courses, seen only through the ragged hole: a clip with a crooked outline.
-      c.save(); c.beginPath()
-      for (let k = 0; k < 17; k++) { const a = k / 17 * Math.PI * 2, far = R * (.65 + r() * .5); c.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far * 1.25) }
+    for (const [x, y, R] of chips) {
+      patch(x, y - 5, R, 'rgba(8,6,8,.65)', R * 26)
+      c.save()
+      c.beginPath()
+      for (let k = 0; k < 48; k++) {
+        const a = k / 48 * Math.PI * 2, far = radius(a, x, R)
+        c.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far * 1.25)
+      }
       c.clip()
       c.fillStyle = '#5f574d'; c.fillRect(x - R * 1.6, y - R * 2, R * 3.2, R * 4)
       for (let row = 0, top = y - R * 2; top < y + R * 2; row++, top += 27) for (let left = x - R * 1.6 - (row % 2) * 34; left < x + R * 1.6; left += 68) {
@@ -411,9 +421,16 @@ function letterBoxes(o: T.Group) {
     for (let i = 0; i < 40; i++) patch(50 + r() * r() * 150, 320 + r() * 300, 14 + r() * 30, 'rgba(172,166,164,.09)', 150)
     // Splash and filth rising from the floor.
     const foot = c.createLinearGradient(0, 1350, 0, 1792); foot.addColorStop(0, 'rgba(30,24,16,0)'); foot.addColorStop(1, 'rgba(30,24,16,.65)'); c.fillStyle = foot; c.fillRect(0, 1350, 384, 442)
+    // Paint contact shade and rust directly onto the uneven plaster.
+    c.save()
+    c.scale(384 / .334, 1792 / 1.7)
+    c.translate(.192, .85)
+    c.scale(set.scale.x, 1)
+    letterBoxParts(set, { backing: c, label: '17\u{865f}' })
+    c.restore()
   })
   // Old render over brick: it lies uneven, never proud of the fixings, and its edge toward the lane is broken.
-  const render = new T.BoxGeometry(.37, 1.7, .012, 36, 160, 1), at = render.attributes.position, q = random(75)
+  const render = new T.BoxGeometry(.334, 1.7, .006, 36, 160, 1), at = render.attributes.position, q = random(75)
   // Unevenness at two sizes, read between the points of a random grid, so no hollow has a round outline.
   const grid = Array.from({ length: 4096 }, () => q())
   const rough = (x: number, y: number) => {
@@ -423,14 +440,28 @@ function letterBoxes(o: T.Group) {
   }
   for (let i = 0; i < at.count; i++) {
     const x = at.getX(i), y = at.getY(i)
-    if (x < -.18) at.setX(i, x + Math.max(0, Math.sin(y * 23) * Math.sin(y * 7.3 + 1)) * .018 + Math.abs(Math.sin(y * 91)) * .004)
-    if (at.getZ(i) > 0) at.setZ(i, at.getZ(i) - rough(x * 17 + 9, y * 11 + 17) * .0035 - rough(x * 63 + 31, y * 55 + 53) * .0017)
+    // Ease the damage across several columns so the edge cannot double back on itself.
+    const broken = .014 * rough(4, y * 19) + .004 * rough(7, y * 76)
+    at.setX(i, x + broken * (1 - T.MathUtils.smoothstep(x, -.167, -.122)))
+    if (at.getZ(i) < 0) continue
+    const u = (x / .334 + .5) * 384, v = (.5 - y / 1.7) * 1792
+    let depth = .0013 * rough(x * 17 + 9, y * 11 + 17) + .0008 * rough(x * 63 + 31, y * 55 + 53)
+    for (const [cx, cy, size] of chips) {
+      const dx = u - cx, dy = (v - cy) / 1.25
+      const inside = radius(Math.atan2(dy, dx), cx, size) - Math.hypot(dx, dy)
+      depth += .0035 * T.MathUtils.smoothstep(inside, -6, 5)
+    }
+    at.setZ(i, at.getZ(i) - depth)
   }
   render.computeVertexNormals()
-  const back = new T.Mesh(render, new T.MeshStandardMaterial({ map: jamb, bumpMap: jamb, bumpScale: 2.2, roughness: .86, emissive: '#ffffff', emissiveMap: jamb, emissiveIntensity: .05 }))
-  back.position.set(.03, 0, -.006); o.add(back)
-  const set = new T.Group(); set.scale.x = 1.25; o.add(set)
-  letterBoxParts(set, { label: '17\u{865f}' })
+  jamb.wrapS = jamb.wrapT = T.ClampToEdgeWrapping
+  const back = new T.Mesh(render, new T.MeshStandardMaterial({
+    map: jamb, bumpMap: jamb, bumpScale: .35, roughness: .9, emissive: '#ffffff', emissiveMap: jamb, emissiveIntensity: .05
+  }))
+  // Stop just short of the gate at x = .1155 * 1.25. The rear stays clear of the lane wall after flush().
+  back.position.set(-.025, 0, -.003)
+  o.add(back)
+  o.add(set)
   // No chalk figure on this jamb.
   set.children.filter(part => part.position.y > .45 && part.position.x < 0).forEach(part => set.remove(part))
   // Years of soot on the steel.
@@ -448,7 +479,7 @@ export const studySpots = {
   notice1: { side: -1, face: 1.5, y: 1.62, z: warningZ, build: ratBait },
   notice2: { side: 1, face: .8, y: 1.58, z: 2.115, build: noTrespass },
   // It hangs on the window posts, clear of their iron corner straps.
-  shopPanel: { side: 1, face: .904, y: 1.7, z: -.3, build: shopPanel, proud: .08 },
+  shopPanel: { side: 1, face: panelBack + .004, y: 1.7, z: -.3, build: shopPanel, proud: .08 },
   boxes: { side: 1, face: .96, y: 1.5, z: -10.5, build: letterBoxes, proud: .09 },
   advert: { side: -1, face: .88, y: 1.55, z: -1.965, build: (o: T.Group) => { wallAdvert(o); o.scale.set(.9, .9, 1) } },
   window1: { side: -1, face: 1.5, y: 1.55, z: -13.4, build: alleyWindow('barred', 11), wall: true, lift: .12 },
@@ -486,15 +517,14 @@ export function laneStudies(g: T.Group, scene: T.Scene) {
     } else {
       s.build(relief)
       flush(relief, 'proud' in s ? s.proud : undefined)
-      if (name === 'boxes') weather(relief)
+      if (name === 'boxes') weather(relief, { grime: .46, wet: .28 })
     }
     // Pasted paper is never dead flat: cockle it, lift a corner and shade it.
-    if (name === 'notice1' || name === 'notice2' || name === 'calendar') {
-      // The notices sit in a tilted group over their backing; the calendar is the sheet itself.
+    if (name === 'notice1' || name === 'notice2') {
       const part = relief.children.find(o => (o as T.Group).isGroup) ?? relief
       const top = part.children.filter(o => (o as T.Mesh).geometry?.type === 'PlaneGeometry').pop() as T.Mesh | undefined
       if (top) loosen(top, name.length * 7, .012)
-      if (top && name === 'notice2') dogEar(top, (top.geometry as T.PlaneGeometry).parameters.width, (top.geometry as T.PlaneGeometry).parameters.height, 21, .02, .5)
+      if (top && name === 'notice2') turnCorner(top, -1, .028, '#dae4e1')
     }
     hang(g, s.side, s.face, s.y, s.z).add(tag(relief, studyIds[name as keyof typeof studySpots]))
   }

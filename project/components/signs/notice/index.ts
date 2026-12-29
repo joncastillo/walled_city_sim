@@ -3,10 +3,11 @@ import { box, rod, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/surfaces'
 import { cockle, sheetShadow } from '../pasted-paper'
 import { aged } from '../../../materials/oxidation'
+import { cabinetPaper, dampFinish, tideHeight } from './cabinet-paper'
 import { curlCorner, pasteSoak, peeledDress, tornFibres } from './pasted'
 
 // A white sheet after months in a wet passage: yellowed margins, foxing, a tide line, runs and fold creases.
-function age(c: CanvasRenderingContext2D, height: number, r: () => number) {
+function age(c: CanvasRenderingContext2D, height: number, r: () => number, raisedFold = false) {
   const blot = (x: number, y: number, size: number, rgb: string, strength: number) => {
     const fade = c.createRadialGradient(x, y, 0, x, y, size)
     fade.addColorStop(0, 'rgba(' + rgb + ',' + strength + ')')
@@ -30,14 +31,13 @@ function age(c: CanvasRenderingContext2D, height: number, r: () => number) {
     }
   }
   // Damp has risen from the foot and dried to a brown line.
-  const tide = (x: number) => height * (.9 - .045 * Math.sin(x / 71 + 2) - .02 * Math.sin(x / 23))
   c.beginPath()
   c.moveTo(0, height)
-  for (let x = 0; x <= 512; x += 8) c.lineTo(x, tide(x) + r() * 4)
+  for (let x = 0; x <= 512; x += 8) c.lineTo(x, height * tideHeight(x) + r() * 4)
   c.lineTo(512, height)
   c.fillStyle = 'rgba(140,108,54,.16)'
   c.fill()
-  c.strokeStyle = 'rgba(100,66,28,.3)'
+  c.strokeStyle = raisedFold ? 'rgba(100,66,28,.14)' : 'rgba(100,66,28,.3)'
   c.lineWidth = 2.2
   c.stroke()
   for (let i = 0; i < 7; i++) {
@@ -57,15 +57,19 @@ function age(c: CanvasRenderingContext2D, height: number, r: () => number) {
       c.beginPath(); c.moveTo(x, y + shift); c.lineTo((x + to) / 2 + 3, (y + down) / 2 + shift + 2); c.lineTo(to, down + shift); c.stroke()
     }
   }
-  crease(0, height * .49, 512, height * .5)
+  if (!raisedFold) crease(0, height * .49, 512, height * .5)
+  c.save()
+  if (raisedFold) c.globalAlpha = .28
   for (let i = 0; i < 9; i++) {
     const x = r() * 440, y = r() * height
     crease(x, y, x + 25 + r() * 90, y + (r() - .5) * 70)
   }
+  if (raisedFold) c.globalAlpha = .55
   for (let i = 0; i < 3200; i++) {
     c.fillStyle = r() < .55 ? 'rgba(92,74,44,.17)' : 'rgba(255,252,238,.3)'
     c.fillRect(r() * 512, r() * height, .7 + r() * 2.2, .7 + r() * 2.2)
   }
+  c.restore()
 }
 
 // The outline: hand cut and nibbled edges, and one foot corner torn away leaving pale fibres. Without `lip` the
@@ -189,6 +193,7 @@ function warningNotice(c: CanvasRenderingContext2D) {
 // own back and contact shadow. Its lowest layer is 0.9 mm behind the origin.
 export function paper(warning: boolean, seed = warning ? 41 : 77, peeled = false) {
   const height = warning ? 312 : 611, side = seed % 2 ? 1 : -1
+  const cabinet = warning && peeled
   const weathered = warning || peeled
   const map = canvasMap(768, height * 1.5, (c) => {
     c.scale(1.5, 1.5)
@@ -198,19 +203,21 @@ export function paper(warning: boolean, seed = warning ? 41 : 77, peeled = false
     ;(warning ? warningNotice : privateNotice)(c)
     // The press has skipped here and there.
     for (let i = 0; i < 2600; i++) {
-      c.fillStyle = 'rgba(222,218,200,.75)'
+      c.fillStyle = cabinet ? 'rgba(222,218,200,.35)' : 'rgba(222,218,200,.75)'
       c.fillRect(r() * 512, r() * height, .6 + r() * 1.8, .6 + r() * 1.4)
     }
     // Their own stream, so the stains and tear below fall as they did.
     if (weathered) pasteSoak(c, height, random(seed + 11))
-    age(c, height, r)
+    age(c, height, r, cabinet)
     const torn = tear(c, height, side, r, !weathered)
     if (weathered) tornFibres(c, torn, [side * Math.SQRT1_2, Math.SQRT1_2], random(seed + 13))
   })
   map.anisotropy = 8
   const [width, tall] = warning ? [.46, .28] : [.29, .346]
-  const plane = new T.PlaneGeometry(width, tall, peeled ? 46 : 20, peeled ? (warning ? 28 : 64) : 20)
-  if (peeled && !warning) {
+  const plane = cabinet ? cabinetPaper(width, tall, side) : new T.PlaneGeometry(width, tall, peeled ? 46 : 20, peeled ? 64 : 20)
+  if (cabinet) {
+    map.wrapS = map.wrapT = T.ClampToEdgeWrapping
+  } else if (peeled) {
     // Keep the pasted centre tight to the steel. Raise the old fold between the two blocks of type.
     const at = plane.attributes.position
     for (let i = 0; i < at.count; i++) {
@@ -224,10 +231,14 @@ export function paper(warning: boolean, seed = warning ? 41 : 77, peeled = false
     curlCorner(plane, -side, .054, .039)
   } else {
     lift(plane, side)
-    if (peeled) curlCorner(plane, -side)
   }
   const sheet = new T.Mesh(plane, new T.MeshStandardMaterial({ map, bumpMap: cockle(height / 2, seed), bumpScale: .9,
     roughness: .82, side: peeled ? T.FrontSide : T.DoubleSide, alphaTest: .5 }))
+  if (cabinet) {
+    sheet.material.bumpScale = .045
+    sheet.material.roughnessMap = dampFinish(seed)
+    sheet.material.roughness = 1
+  }
   if (peeled) peeledDress(sheet, width, tall, -side)
   else sheetShadow(sheet, width, tall, -.0012)
   pasteMargin(sheet, width, tall, seed)

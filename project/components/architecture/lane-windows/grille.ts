@@ -25,7 +25,7 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   const iron = paint('#2b2b28', 26, '#4a2410', .25, .65), steel = paint('#6a665c', 18, '#54290f', .4, .55)
   const cast = paint('#69665d', 30, '#4c2a16', .2, .7), boxed = paint('#4f463a', 34, '#3c1c0c', .2, .72)
   const lead = new T.MeshStandardMaterial({ color: '#151311', roughness: .55 })
-  const add = (g: T.BufferGeometry, m: T.Material, x: number, y: number, z: number) => {
+  const add = <G extends T.BufferGeometry>(g: G, m: T.Material, x: number, y: number, z: number) => {
     const mesh = new T.Mesh(g, m); mesh.position.set(x, y, z); o.add(mesh); return mesh
   }
   const plate = (x: number, y: number, z: number, sx: number, sy: number, sz: number, m: T.Material) =>
@@ -37,15 +37,15 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
 
   // The sides of the reveal, in shadow, stopping short of the frame.
   const shade = new T.MeshStandardMaterial({ color: '#0d0b09', roughness: 1 })
-  for (const s of [-1, 1]) { plate(s * (w / 2 - .007), 0, .039, .012, h, .046, shade); plate(0, s * (top - .007), .039, w - .026, .012, .046, shade) }
+  for (const s of [-1, 1]) { plate(s * (w / 2 - .007), 0, .039, .012, h, .046, shade); plate(0, s * (top - .007), .039, w - .0264, .012, .046, shade) }
 
   // Angle iron: uprights run through, rails and the middle bar fit between them; bolted at corners and middle.
   for (const s of [-1, 1]) {
     plate(s * (w / 2 - .016), 0, .075, .032, h, .022, iron)
-    plate(0, s * (top - .016), .075, w - .063, .032, .022, iron)
+    plate(0, s * (top - .016), .075, w - .0644, .032, .022, iron)
     for (const y of [-top + .016, -h * .17, h * .2, top - .016]) screw(s * (w / 2 - .016), y, .086)
   }
-  plate(-w * .12, 0, .072, .012, h - .063, .008, iron)
+  plate(-w * .12, 0, .0784, .012, h - .0644, .008, iron)
 
   // Welded mesh, knocked in low on the right and never quite true.
   const dent = (x: number, y: number) => -.008 * Math.exp(-(((x - w * .2) / .09) ** 2 + ((y + h * .24) / .13) ** 2)) + (noise(x * 17, y * 17, 3) - .5) * .0016
@@ -56,8 +56,14 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
     })
     add(new T.TubeGeometry(new T.CatmullRomCurve3(points), 16, radius, 4), steel, 0, 0, 0)
   }
-  for (let x = -w / 2 + .045; x < w / 2 - .03; x += .034) strand(x, -top + .02, x + (r() - .5) * .004, top - .02, .0688, .0011)
-  for (let y = -top + .04; y < top - .03; y += .022) strand(-w / 2 + .02, y, w / 2 - .02, y + (r() - .5) * .004, .0711, .0016)
+  // Stop at the inside edges of the angle iron. The brace sits on the lane side of both layers.
+  const span = w / 2 - .0322, rise = top - .0322
+  for (let x = -w / 2 + .045; x < span; x += .034) {
+    strand(x, -rise, x + (r() - .5) * .004, rise, .0688, .0011)
+  }
+  for (let y = -top + .04; y < rise; y += .022) {
+    strand(-span, y, span, y + (r() - .5) * .004, .0717, .0016)
+  }
 
   // Old paper still wired up behind the mesh, and what has dropped from it onto the foot of the reveal.
   hangingPaper(o, w, h, r, steel, dent)
@@ -65,11 +71,12 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   // The stone jamb: rough courses, long and short, bedded in mortar that feathers out over the wall.
   const edge = -w / 2 - .012, foot = -top - .2, head = top + .2
   const courses: { y: number, tall: number, long: number }[] = []
-  for (let y = foot, i = 0; y < head - .03; i++) {
+  for (let y = foot; y < head - .03;) {
     const tall = Math.min(.065 + r() * .085, head - y)
     // The last stones at each end are stubs, so the jamb dies into the wall instead of stopping square.
     const end = Math.min(1, .5 + Math.min(y + tall / 2 - foot, head - y - tall / 2) / .2)
-    courses.push({ y, tall, long: ((i % 2 ? .105 : .15) + r() * .035) * end })
+    const long = .103 + .061 * noise(y * 4, 8, 13) + .022 * r()
+    courses.push({ y, tall, long: long * end })
     y += tall
   }
   const tones = ['#6a6458', '#575248', '#766c58', '#4c4a43'].map((tone, i) => stoneSkin(tone, 31 + i))
@@ -78,13 +85,14 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   for (const { y, tall, long } of courses) {
     const split = r() < .35 && long > .13 ? .4 + r() * .25 : 1
     for (const [from, to] of split < 1 ? [[0, split], [split, 1]] : [[0, 1]]) {
-      const stone = set(edge - to * long, edge - from * long - (from ? .011 : 0), y + .003, y + tall - .003, .007, .09 + r() * .022, tones[Math.floor(r() * 4)], 1)
+      const left = edge - to * long, right = edge - from * long - (from ? .011 : 0)
+      const stone = set(left, right, y + .003, y + tall - .003, .044, .09 + r() * .022, tones[Math.floor(r() * 4)], .68)
       outOfSquare(stone.geometry, r() * 97)
     }
   }
   // How far the stones reach at height y, eased between courses.
+  const mid = courses.map(c => [c.y + c.tall / 2, c.long])
   const reach = (y: number) => {
-    const mid = courses.map(c => [c.y + c.tall / 2, c.long])
     const k = mid.findIndex(m => m[0] > y)
     if (k <= 0) return mid[k ? mid.length - 1 : 0][1]
     return T.MathUtils.lerp(mid[k - 1][1], mid[k][1], (y - mid[k - 1][0]) / (mid[k][0] - mid[k - 1][0]))
@@ -92,39 +100,35 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   const bed = new T.PlaneGeometry(1, 1, 26, 130), p = bed.attributes.position, uv = bed.attributes.uv
   // The mortar fills the joints to a little behind the stone faces. Its first column is the return beside the
   // frame, which turns back to the wall so that no slot shows behind the stones.
-  const inner = -w / 2 - .0015
+  const inner = edge + .0035
   for (let i = 0; i < p.count; i++) {
     const column = 26 - i % 27, u = Math.max(0, column - 1) / 25, v = p.getY(i) + .5
     const ends = Math.min(1, v / .07, (1 - v) / .07)
     // The head and foot are broken off unevenly across their width, never drawn out to a point.
-    const broken = (noise(u * 5, v > .5 ? 3 : 9, 8) * .05 + noise(u * 17, v > .5 ? 4 : 12, 8) * .018) * (v > .5 ? -1 : 1) * (1 - Math.min(1, Math.min(v, 1 - v) / .12))
-    const y = T.MathUtils.lerp(foot - .03, head + .03, v) + broken
-    const out = (reach(y) + .014 + (noise(y * 23, 2, 8) - .5) * .06 + (noise(y * 80, 5, 8) - .5) * .018) * (.65 + .35 * ends)
-    const x = inner - u * Math.max(.012, out + edge - inner)
-    // Full between the stones, thinning to a skin at its broken edge.
-    // It stands less proud towards the end stones and drops to a skin only beyond them.
-    const inside = Math.min(y - foot, head - y)
-    const stands = .026 + .04 * T.MathUtils.clamp(inside / .16, 0, 1)
-    const full = .004 + stands * T.MathUtils.smoothstep((1 - u) * 2.2, 0, 1) * T.MathUtils.clamp(1 + inside / .025, 0, 1)
-    const thick = full + ((noise(x * 55, y * 55, 4) - .5) * .012 + (noise(x * 170, y * 170, 6) - .5) * .005) * (1 - u) * ends
+    const chip = noise(u * 5, v > .5 ? 3 : 9, 8) * .032 + noise(u * 17, v > .5 ? 4 : 12, 8) * .012
+    const broken = chip * (v > .5 ? -1 : 1) * (1 - Math.min(1, Math.min(v, 1 - v) / .12))
+    const y = T.MathUtils.lerp(foot - .055, head + .055, v) + broken
+    // The broken render follows several courses at a time, with smaller chips along the lip.
+    const lip = .028 + .034 * (noise(y * 9, 2, 8) - .5) + .013 * (noise(y * 67, 5, 8) - .5)
+    const out = reach(y) + lip * (.45 + .55 * ends)
+    const x = inner - u * (out + inner - edge)
+    // Keep the bed behind the blocks. Recess it gradually into the wall along the torn perimeter.
+    const margin = Math.min((1 - u) * out, y - foot + .055, head + .055 - y)
+    const grit = .006 * noise(x * 55, y * 55, 4) + .003 * noise(x * 170, y * 170, 6)
+    const seating = T.MathUtils.smoothstep(margin, 0, .026)
+    const thick = .0042 + (.0394 - grit * (1 - .9 * seating)) * seating
     p.setXYZ(i, x, y, column ? Math.max(.0042, thick) : .0042)
     uv.setXY(i, (column ? x : x + thick) / .3, y / .3)
   }
   bed.computeVertexNormals()
-  add(bed, stoneSkin('#7d7565', 77), 0, 0, 0)
-  // Crumbs of mortar and grit caught in the lower joints.
-  for (const { y, long } of courses.slice(3, 9)) for (let i = 0; i < 7; i++) {
-    const size = .004 + r() * r() * .007
-    add(hewnStone(size * 1.5, size, size, r() * 50), tones[i % 4], edge - r() * long * .55, y, .072 + r() * .006)
-  }
-
+  add(bed, stoneSkin('#60594c', 77), 0, 0, 0)
   // A dressed stone head and a heavy sill, weathered as rough as the jamb and built out from the wall.
   const dressed = stoneSkin('#77736a', 53)
   set(edge + .004, w / 2 + .016, top + .002, top + .038, .004, .112, dressed, .35)
   set(edge + .004, -.008, -top - .098, -top - .003, .004, .146, dressed, .35)
   set(-.004, w / 2 + .034, -top - .104, -top - .006, .004, .139, dressed, .35)
   // Mortar raked back in the sill's one joint.
-  plate(-.006, -top - .054, .066, .02, .08, .124, stoneSkin('#7d7565', 77))
+  plate(-.006, -top - .054, .066, .0036, .08, .124, stoneSkin('#60594c', 77))
 
   // The drain pipe comes out of the wall above and goes back into it below, held by strapped clips.
   const px = w / 2 + .085, pz = .08
@@ -190,14 +194,21 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
 
 // Pulls a stone's corners and sides in unevenly, so that no two are the same shape. Inward only: it stays
 // inside the box it was cut for.
-function outOfSquare(g: T.BufferGeometry, seed: number) {
+function outOfSquare(g: T.BoxGeometry, seed: number) {
+  const halfDepth = g.parameters.depth / 2
   g.computeBoundingBox()
   const size = g.boundingBox!.getSize(new T.Vector3()), p = g.attributes.position
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), u = x / size.x, v = y / size.y
-    const across = .02 + .11 * noise(v * 2.3 + seed, u > 0 ? 4 : 11, seed)
+    // Press the rough back into a nearly flat seat, keeping the exposed face in relief.
+    const z = p.getZ(i)
+    if (z < 0) p.setZ(i, -halfDepth + halfDepth * (1 + z / halfDepth) ** 3)
+    // A fractured corner cuts back through the depth of the exposed end.
+    const slope = noise(seed, 2, 6) > .5 ? v : -v
+    const chip = .46 * T.MathUtils.smoothstep(slope, .04, .62)
+    const across = .02 + .14 * noise(v * 3.3 + seed, u > 0 ? 4 : 11, seed) + (u < 0 ? chip : 0)
     const up = .02 + .13 * noise(u * 2.6 + seed, v > 0 ? 7 : 15, seed)
-    p.setXY(i, x * (1 - across * Math.min(1, Math.abs(u) * 2) ** 2), y * (1 - up * Math.min(1, Math.abs(v) * 2) ** 2))
+    p.setXY(i, x * (1 - across * Math.min(1, Math.abs(u) * 2)), y * (1 - up * Math.min(1, Math.abs(v) * 2) ** 2))
   }
   g.computeVertexNormals()
 }

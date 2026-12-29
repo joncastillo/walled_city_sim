@@ -1,10 +1,15 @@
 import * as T from 'three'
-import { box, random, rod, wire } from '../../../../../engine/objects'
+import { box, grime, random, rod, wire } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
 // The parts of the lit shop panel in the lane that are not its picture or its steel case. Metres, facing +Z.
-// The face is .428 by 1.008. Behind the sign the window posts are at z = -.01 and the wall above at z = -.07.
+// In noodle-front.ts the latch reaches world x = .890. Leave 3 mm behind the case.
+export const panelBack = .887
+const post = panelBack - .91
+const wall = panelBack - .97
 const wide = .428, high = 1.008
+// The retaining bead leaves a .415 by .995 opening. Allow for the hood when looking up the lane.
+const printHeight = .95, printWidth = printHeight * 680 / 1600
 
 // How far forward the acrylic stands at a point. It is trapped flat at its edges and has bowed and rippled
 // from years of heat off the tubes, so a passing reflection bends across it.
@@ -28,13 +33,19 @@ function film() {
     foot.addColorStop(0, 'rgba(200,200,200,0)'); foot.addColorStop(1, 'rgba(200,200,200,.8)')
     c.fillStyle = foot; c.fillRect(0, 250, 128, 70)
   })
+  map.wrapS = map.wrapT = T.ClampToEdgeWrapping
   map.colorSpace = T.NoColorSpace
   return map
 }
 
 export function acrylicFace(picture: T.Texture) {
   const shape = new T.PlaneGeometry(wide, high, 24, 56), at = shape.attributes.position
-  for (let i = 0; i < at.count; i++) at.setZ(i, lie(at.getX(i), at.getY(i)))
+  // Extend the edge colour under the bead, keeping the whole painted guide in the opening.
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), y = at.getY(i)
+    shape.attributes.uv.setXY(i, .5 + x / printWidth, .5 + y / printHeight)
+    at.setZ(i, lie(x, y))
+  }
   shape.computeVertexNormals()
   // It glows by itself and keeps a soft shine.
   return new T.Mesh(shape, new T.MeshStandardMaterial({ map: picture, color: '#5a5048', roughness: .62,
@@ -57,7 +68,7 @@ function ribbon(o: T.Object3D, from: [number, number], to: [number, number], wid
 // The crack in the lower corner and the brown parcel tape over it, where the picture has them.
 // Positions are those of tools/signs/guide-lo-heung-chai.mjs, which draws 680 by 1600 pixels.
 export function crackAndTape(o: T.Object3D) {
-  const spot = (px: number, py: number): [number, number] => [(px / 680 - .5) * wide, (.5 - py / 1600) * high]
+  const spot = (px: number, py: number): [number, number] => [(px / 680 - .5) * printWidth, (.5 - py / 1600) * printHeight]
   // The broken edges catch the light as a hair-thin pale line.
   const edge = new T.MeshStandardMaterial({ color: '#e8c590', roughness: .12, transparent: true, opacity: .4, depthWrite: false })
   const crack = [[672, 1333], [622, 1362], [590, 1356], [548, 1412], [505, 1430], [480, 1492], [455, 1586]]
@@ -92,11 +103,32 @@ export function crackAndTape(o: T.Object3D) {
 // What holds the panel to the two window posts: four bent iron ears with coach screws, rust run down the posts
 // from the lower pair, and rain held under the case.
 export function panelFixings(o: T.Object3D) {
-  const iron = '#4a3a2c', head = '#77604a', post = -.01
-  for (const s of [-1, 1]) for (const y of [-.4, .4]) {
-    box(o, [s * .251, y, post + .002], [.036, .03, .004], iron)
-    box(o, [s * .2375, y, .002], [.004, .03, .024], iron)
-    rod(o, [s * .255, y, post + .004], [s * .255, y, post + .009], .007, head, 6)
+  // One bent strip per ear. The return sits just outside the 236 mm half-width of the case.
+  const back = post + .0006
+  const strip = new T.Shape()
+  strip.moveTo(.237, .018)
+  strip.lineTo(.237, back + .008)
+  strip.absarc(.245, back + .008, .008, Math.PI, 1.5 * Math.PI, false)
+  strip.lineTo(.269, back)
+  strip.lineTo(.269, back + .004)
+  strip.lineTo(.245, back + .004)
+  strip.absarc(.245, back + .008, .004, 1.5 * Math.PI, Math.PI, true)
+  strip.lineTo(.241, .018)
+  strip.closePath()
+  const ear = new T.ExtrudeGeometry(strip, { depth: .03, bevelEnabled: false, curveSegments: 4 })
+  ear.rotateX(Math.PI / 2).translate(0, .015, 0)
+  const iron = new T.MeshStandardMaterial({ color: '#634733', map: grime, metalness: .28, roughness: .67 })
+  const head = new T.MeshStandardMaterial({ color: '#887360', map: grime, metalness: .48, roughness: .48 })
+  // The lower right screw must sit below the latch at world y = 1.30.
+  const lower = -.45
+  for (const s of [-1, 1]) for (const y of [lower, .4]) {
+    const part = new T.Mesh(ear, iron)
+    part.rotation.z = s < 0 ? Math.PI : 0
+    part.position.y = y
+    o.add(part)
+    const x = s * .256
+    rod(o, [x, y, back + .0042], [x, y, back + .0058], .009, iron, 14)
+    rod(o, [x, y, back + .006], [x, y, back + .011], .007, head, 6)
   }
   const stain = canvasMap(32, 192, c => {
     const r = random(83)
@@ -110,35 +142,40 @@ export function panelFixings(o: T.Object3D) {
   const run = new T.MeshStandardMaterial({ map: stain, roughness: .8, transparent: true, depthWrite: false })
   for (const s of [-1, 1]) {
     const mark = new T.Mesh(new T.PlaneGeometry(.022, .14), run)
-    mark.position.set(s * .256, -.485, post + .0006)
+    mark.position.set(s * .256, lower - .085, post + .0006)
     o.add(mark)
   }
   const water = new T.MeshPhongMaterial({ color: '#8a9290', transparent: true, opacity: .5, shininess: 120,
     specular: '#e8d8b8', depthWrite: false })
   const r = random(37)
   for (let i = 0; i < 7; i++) {
-    const bead = new T.Mesh(new T.SphereGeometry(.0024 + r() * .0016, 8, 6), water)
+    const radius = .0024 + r() * .0016
+    const bead = new T.Mesh(new T.SphereGeometry(radius, 8, 6, 0, Math.PI * 2, Math.PI / 3, Math.PI * 2 / 3), water)
     bead.scale.y = 1.4
-    bead.position.set((i - 3 + r() - .5) * .058, -.5295, .012 + r() * .028)
+    bead.position.set((i - 3 + r() - .5) * .058, -.5262 - radius * .7, .012 + r() * .022)
     o.add(bead)
   }
 }
 
 // The joint box on the wall behind, and the cable clipped up from it to where it passes into the wall.
-export function leadIn(o: T.Object3D) {
+export function leadIn(panel: T.Object3D) {
+  // Keep the fittings relative to the render when adjusting the stand-off.
+  const o = new T.Group()
+  o.position.z = wall
+  panel.add(o)
   const plastic = '#56564c', lid = '#626258', screw = '#8a7458', cable = '#191714', clip = '#7d7a6e'
-  box(o, [.17, .705, -.0583], [.07, .075, .022], plastic)
-  box(o, [.17, .705, -.0466], [.058, .063, .002], lid)
-  for (const x of [-.022, .022]) rod(o, [.17 + x, .705, -.046], [.17 + x, .705, -.0442], .004, screw, 8)
+  box(o, [.17, .705, .0117], [.07, .075, .022], plastic)
+  box(o, [.17, .705, .0239], [.058, .063, .002], lid)
+  for (const x of [-.022, .022]) rod(o, [.17 + x, .705, .0251], [.17 + x, .705, .0269], .004, screw, 8)
   // Screwed glands where the cable goes in and comes out.
-  for (const [from, to] of [[.659, .6685], [.7415, .751]]) rod(o, [.17, from, -.06], [.17, to, -.06], .0095, cable, 8)
-  wire(o, [[.17, .746, -.061], [.175, .84, -.0625], [.171, .925, -.0625], [.19, .955, -.061], [.19, .988, -.058],
-    [.171, 1.002, -.055]], .006, cable)
+  for (const [from, to] of [[.659, .6673], [.7427, .751]]) rod(o, [.17, from, .01], [.17, to, .01], .0095, cable, 8)
+  wire(o, [[.17, .7515, .01], [.175, .84, .0075], [.171, .925, .0075], [.19, .955, .009], [.19, .993, .029],
+    [.168, 1.002, .039], [.168, 1.002, .0185]], .006, cable)
   for (const [x, y] of [[.175, .84], [.171, .918]]) {
-    box(o, [x, y, -.0553], [.026, .008, .002], clip)
-    for (const s of [-1, 1]) box(o, [x + s * .0105, y, -.0628], [.005, .008, .013], clip)
+    box(o, [x, y, .0155], [.026, .008, .002], clip)
+    for (const s of [-1, 1]) box(o, [x + s * .0105, y, .0074], [.005, .008, .0138], clip)
   }
   // A short sleeve through the render, packed round with cement.
-  rod(o, [.168, 1.002, -.0695], [.168, 1.002, -.052], .011, '#7a766a', 12)
-  rod(o, [.168, 1.002, -.0697], [.168, 1.002, -.0665], .022, '#8d877a', 9)
+  rod(o, [.168, 1.002, .0037], [.168, 1.002, .018], .011, '#7a766a', 12)
+  rod(o, [.168, 1.002, .0003], [.168, 1.002, .0035], .022, '#8d877a', 9)
 }

@@ -272,8 +272,6 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
     const taken = u < .5 ? [.34, 1.22, top - .28].some(h => Math.abs(y - h) < .07) : y > .8 && y < 1.2
     if (!taken && !straps.some(h => Math.abs(y - h) < .05)) tacks.push([u, y])
   }
-  const facing = zinc(seed + 4, top, FOOT, straps, tacks)
-  const sheet = new T.MeshStandardMaterial({ map: facing.colour, bumpMap: facing.colour, bumpScale: .5, roughnessMap: facing.gloss, metalnessMap: facing.gloss, roughness: 1, metalness: .8 })
   const dents = [[.5, 1.43, .12, .0036], [.45, .42, .06, .0042], [.8, .68, .035, .0038], [.3, 1.34, .08, .0032], [.62, .24, .04, .0045], [.9, 1.55, .035, .003], [.2, .83, .03, .003]]
   // Folds where something heavy has caught the facing: a place, a slope, a half length and a depth.
   const creases = [[.66, .74, -.55, .07, .0028], [.3, .56, .3, .09, .0022], [.55, 1.62, .8, .05, .002], [.78, 1.27, -.2, .06, .0018]]
@@ -304,20 +302,35 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
     return z + .013 * Math.max(0, u - .62) / .38 * Math.max(0, 1 - y / .2) ** 2
   }
   const place = (u: number, y: number): [number, number, number] => {
-    const k = Math.min(RIBS - 1, Math.floor(u * RIBS)), own = ribs[k], wide = u + set[k] + (set[k + 1] - set[k]) * (u * RIBS - k)
-    // The ribs wander sideways along their length; the outer edges stay nearly true.
-    const sway = (Math.sin(y * 5.1 + own.phase) * .0009 + Math.sin(y * 17 + own.phase * 2) * .0003) * Math.min(1, Math.sin(u * Math.PI) * 4)
-    // The cut edges are nicked and turned in here and there.
-    const side = u < .001 ? 1 : u > .999 ? -1 : 0
-    const nick = side && Math.max(0, Math.sin(y * 23 + side) * Math.sin(y * 61 + side * 2) - .2) * .0042
-    return [LEFT + WIDE * wide + sway + side * nick, y, press(u, y)]
+    // Bend the boundaries first. Interpolation keeps the sides of a narrow rib in order even at a nick.
+    const boundary = (i: number) => {
+      const x = LEFT + WIDE * (i / RIBS + set[i])
+      if (i === 0 || i === RIBS) {
+        const side = i === 0 ? 1 : -1
+        const nick = Math.max(0, Math.sin(y * 23 + side) * Math.sin(y * 61 + side * 2) - .2)
+        return x + side * nick * .0042
+      }
+      const phase = ribs[i].phase
+      return x + Math.sin(y * 5.1 + phase) * .0009 + Math.sin(y * 17 + phase * 2) * .0003
+    }
+    const k = Math.min(RIBS - 1, Math.floor(u * RIBS))
+    return [T.MathUtils.lerp(boundary(k), boundary(k + 1), u * RIBS - k), y, press(u, y)]
   }
-  mesh(grid(RIBS * (low ? 4 : 8), low ? 70 : 180, (u, v) => {
+  const facing = zinc(seed + 4, top, FOOT, straps, tacks, ribs)
+  const sheet = new T.MeshStandardMaterial({
+    map: facing.colour, bumpMap: facing.gloss, bumpScale: .28,
+    roughnessMap: facing.gloss, metalnessMap: facing.gloss, roughness: 1, metalness: .8
+  })
+  const skin = grid(RIBS * (low ? 4 : 8), low ? 70 : 180, (u, v) => {
     const foot = FOOT + eaten[Math.round(u * RIBS * 2)]
     // The head was cut by hand with shears, a little out of true.
     const head = top - .004 - u * .007 - .003 * Math.abs(Math.sin(u * 19))
     return place(u, foot + (head - foot) * v)
-  }), sheet)
+  })
+  // Keep rust runs level with their fasteners despite the uneven cuts at both ends.
+  const { position, uv } = skin.attributes
+  for (let i = 0; i < uv.count; i++) uv.setY(i, (position.getY(i) - FOOT) / (top - FOOT))
+  mesh(skin, sheet)
   // A flattened tin nailed crooked over a hole. It rides on the highest ribs and is pulled in at its nails.
   const tinMap = scrapTin(seed + 6)
   const tin = new T.MeshStandardMaterial({ map: tinMap, bumpMap: tinMap, bumpScale: 1, roughness: .58, metalness: .4 })

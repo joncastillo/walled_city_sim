@@ -43,15 +43,15 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   // Six lie in two rows of three in the tray, and three more rest in the hollows between them.
   for (let i = 0; i < 9; i++) {
     const upper = i > 5
-    const along = upper ? [-.032, .032, 0][i - 6] : (Math.floor(i / 3) - .5) * .064
+    const along = upper ? [-.032, .032, -.032][i - 6] : (Math.floor(i / 3) - .5) * .064
     const across = upper ? (i < 8 ? .016 : -.016) : (i % 3 - 1) * .032
     const roller = hairCurler(['#d77f9c', '#5f8fbd', '#e5d27a'][i % 3], .052, .0125)
-    roller.rotation.y = tray.rotation.y + (r() - .5) * .3
-    roller.position.set(along + (r() - .5) * .004, 0, across)
+    roller.rotation.y = tray.rotation.y + (r() - .5) * .002
+    roller.position.set(along + (r() - .5) * .0006, 0, across)
       .applyAxisAngle(new T.Vector3(0, 1, 0), tray.rotation.y)
     roller.position.x += tray.position.x
     roller.position.z += tray.position.z
-    roller.position.y = top + (upper ? .058 : .034)
+    roller.position.y = top + .0201 + .0125 * 1.13 + (upper ? Math.sqrt((.0125 * 2.26) ** 2 - .016 ** 2) + .0001 : 0)
     room.add(roller)
   }
 

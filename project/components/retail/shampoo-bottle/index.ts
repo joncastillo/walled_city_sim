@@ -15,7 +15,7 @@ export const shampooKinds = ['egg', 'herbal', 'rose'] as const
 export type ShampooKind = typeof shampooKinds[number]
 
 const looks: Record<ShampooKind, { plastic: string, cap: string }> = {
-  egg: { plastic: '#d9b654', cap: '#a02a1c' },
+  egg: { plastic: '#e8dab0', cap: '#dca72c' },
   herbal: { plastic: '#4f7a5a', cap: '#d8c894' },
   rose: { plastic: '#c9807c', cap: '#e4dccb' },
 }
@@ -84,7 +84,9 @@ export function shampooBottle(kind: ShampooKind, seed = 1) {
   const faded = r() < .35
   const label = new T.Mesh(shell.label, finish('label' + kind + faded, () =>
     new T.MeshLambertMaterial({ map: bakedMap(maps, kind, true), color: faded ? '#dccaa2' : '#ffffff' })))
-  const lid = new T.Mesh(cap(), finish('cap' + kind, () => new T.MeshPhongMaterial({ color: look.cap, flatShading: true, shininess: 30 })))
+  const lid = new T.Mesh(cap(), finish('cap' + kind, () => new T.MeshPhongMaterial({
+    color: look.cap, map: scuffs(), flatShading: true, shininess: 30,
+  })))
   lid.rotation.y = r() * 6.3
   g.add(flask, label, lid)
   return g

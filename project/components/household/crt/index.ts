@@ -9,9 +9,10 @@ import { box } from '../../../../engine/objects'
 
 export function crt(seed?: number, condition: Condition = 'used') {
   const tv = new T.Group()
-  const model = seed === undefined ? undefined : Math.abs(Math.trunc(seed)) % finishes.length
+  const variant = Math.abs(Math.trunc(seed ?? 0))
+  const model = seed === undefined ? undefined : variant % finishes.length
   if (model === 1) return colourSet(condition)
-  if (model === 2 || model === 3) return portable(model === 3, condition)
+  if (model === 2 || model === 3) return portable(model === 3, condition, variant % 3)
   const palette = model === undefined ? undefined : finishes[model]
   const black = '#211f1e'
   const silver = '#999588'

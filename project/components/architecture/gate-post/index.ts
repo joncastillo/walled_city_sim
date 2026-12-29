@@ -375,41 +375,6 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
   sheet(.1, .17, .305, 2.09, -.023, -.09, new T.MeshStandardMaterial({ map, alphaTest: .5, roughness: .85 }))
   sheet(.04, .085, .247, 2.075, -.021, .22, new T.MeshStandardMaterial({ color: '#631c1a', roughness: .85, side: T.DoubleSide }))
   if (!ground) return
-  // Olive brown sand and grit banked against the foot of the pipes, then loose stones over it.
-  const silt = new T.MeshStandardMaterial({ color: '#4a4230', roughness: .9 })
-  const heap = new T.PlaneGeometry(.62, .42, 48, 32).rotateX(-Math.PI / 2), p = heap.attributes.position
-  // Smooth value noise, so the bank slumps in uneven humps with a ragged foot.
-  const cell = (i: number, j: number) => { const n = Math.sin(i * 127.1 + j * 311.7 + seed) * 43758.5453; return n - Math.floor(n) }
-  const noise = (x: number, z: number) => {
-    const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v)
-    return T.MathUtils.lerp(T.MathUtils.lerp(cell(i, j), cell(i + 1, j), a), T.MathUtils.lerp(cell(i, j + 1), cell(i + 1, j + 1), a), b)
-  }
-  const top = (x: number, z: number) => {
-    const reach = Math.hypot(x / .31, (z + .2) / .4) + (noise(x * 13 + 7, z * 13) - .5) * .5
-    // Never wider than the sheet it is built on.
-    const edge = Math.min(1, (.31 - Math.abs(x)) / .05, (.21 - z) / .05)
-    return Math.max(0, 1 - reach) ** 1.25 * Math.max(0, edge) * (.125 + noise(x * 9, z * 9) * .08)
-  }
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), lump = noise(x * 48, z * 48) - .5, h = top(x, z)
-    p.setY(i, h + (h > 0 ? lump * Math.min(.014, h) + (r() - .5) * Math.min(.004, h) : 0))
-  }
-  const cells = Array.from(heap.index!.array), banked: number[] = []
-  for (let i = 0; i < cells.length; i += 3) {
-    const face = cells.slice(i, i + 3)
-    if (face.some(v => top(p.getX(v), p.getZ(v)) > 0)) banked.push(...face)
-  }
-  heap.setIndex(banked)
-  heap.computeVertexNormals()
-  const bank = new T.Mesh(heap, silt); bank.position.set(.22, .004, .27); o.add(bank)
-  const grit = new T.MeshStandardMaterial({ color: '#7c6c50', roughness: .7 })
-  for (let i = 0; i < 220; i++) {
-    const x = (r() - .5) * .56, z = -.2 + r() * .4
-    const m = new T.Mesh(new T.IcosahedronGeometry(.003 + r() * r() * .012, 0), i % 6 ? silt : grit)
-    m.position.set(.22 + x, top(x, z) + .006, .27 + z); m.rotation.set(r() * 3, r() * 3, 0); o.add(m)
-  }
-  const pebble = new T.Mesh(new T.IcosahedronGeometry(.018, 1), new T.MeshStandardMaterial({ color: '#6e5c3c', roughness: .7 }))
-  pebble.position.set(.17, top(-.05, .02) + .016, .29); pebble.scale.set(1, .6, .8); o.add(pebble)
   // Wet paving: a roughness map leaves pools that mirror the lamps.
   const pools = canvasMap(256, 256, c => {
     const q = random(seed + 41); c.fillStyle = '#8c8c8c'; c.fillRect(0, 0, 256, 256)
@@ -430,6 +395,65 @@ export function gatePost(o: T.Object3D, { height = 2.6, wall = .55, seed = 53, g
   fade.colorSpace = T.NoColorSpace
   const wet = new T.Mesh(paving, new T.MeshStandardMaterial({ color: '#3a3836', roughness: .75, roughnessMap: pools, alphaMap: fade, metalness: .25, transparent: true, opacity: .6, depthWrite: false }))
   wet.position.set(-.2, .008, .44); o.add(wet)
+  o.add(siltBank(wet, seed))
+}
+
+// Follow the paving triangles all the way to the thin wet edge of the sand (P24 study).
+function siltBank(wet: T.Mesh<T.PlaneGeometry>, seed: number) {
+  const q = random(seed + 114)
+  const floor = wet.geometry.attributes.position, cells = wet.geometry.index!.array
+  const positions: number[] = [], colors: number[] = [], uv: number[] = [], faces: number[] = []
+  const ids = new Map<number, number>()
+  const heights = new Float32Array(floor.count)
+  for (let i = 0; i < floor.count; i++) {
+    const x = floor.getX(i) + wet.position.x, z = floor.getZ(i) + wet.position.z
+    // Leave one full paving cell clear around the post, cable ends and step.
+    if (z < .115 || z > .47 || x < -.065 || x > .33 || (z < .33 && x > .14)) continue
+    const reach = Math.hypot((x - .1) / .19, (z - .19) / .27)
+    const tongue = Math.hypot((x - .21) / .135, (z - .36) / .085)
+    const wash = Math.exp(-(((x - .055 - .019 * Math.sin(z * 35)) / .025) ** 2))
+    const ridge = Math.max(0, 1 - reach + .14 * (q() - .5))
+    const edge = Math.min(1, (.16 - x) / .07, (z - .09) / .06)
+    heights[i] = .092 * ridge ** 1.4 * Math.max(0, edge) * (1 - .34 * wash)
+      + .017 * Math.max(0, 1 - tongue + .22 * (q() - .5)) * T.MathUtils.smoothstep(z, .33, .38)
+  }
+  const vertex = (i: number) => {
+    const existing = ids.get(i)
+    if (existing !== undefined) return existing
+    const id = ids.size, h = heights[i]
+    ids.set(i, id)
+    const x = floor.getX(i), z = floor.getZ(i)
+    positions.push(x, floor.getY(i) + .0008 + h, z)
+    uv.push(x * 2, z * 2)
+    const dry = T.MathUtils.smoothstep(h, 0, .038)
+    const tone = .42 + dry * .62 + q() * .15
+    colors.push(tone, tone, tone * (1.1 - dry * .15))
+    return id
+  }
+  for (let i = 0; i < cells.length; i += 3) {
+    const a = cells[i], b = cells[i + 1], c = cells[i + 2]
+    if (heights[a] || heights[b] || heights[c]) faces.push(vertex(a), vertex(b), vertex(c))
+  }
+  const heap = new T.BufferGeometry()
+  heap.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  heap.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  heap.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  heap.setIndex(faces)
+  heap.computeVertexNormals()
+  const grains = canvasMap(512, 512, c => {
+    c.fillStyle = '#64583e'
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 38000; i++) {
+      const size = 1 + 3 * q() ** 6
+      c.fillStyle = q() < .68 ? 'rgba(33,26,20,.40)' : 'rgba(188,159,107,.43)'
+      c.fillRect(q() * 512, q() * 512, size, size * 1.4)
+    }
+  })
+  const bank = new T.Mesh(heap, new T.MeshStandardMaterial({
+    map: grains, bumpMap: grains, bumpScale: .35, roughness: .83, vertexColors: true,
+  }))
+  bank.position.copy(wet.position)
+  return bank
 }
 
 // Three worn steps climbing along the wall past the gate post, the lowest faced with scored boards, each with a

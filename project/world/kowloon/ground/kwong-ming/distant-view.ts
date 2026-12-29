@@ -51,20 +51,23 @@ function facade(seed: number, bays: number, floors: number, wall: string, shade:
 }
 
 // A slab with windows on all four faces, a roof and a parapet.
-function slab(p: T.Object3D, seed: number, x: number, z: number, w: number, h: number, d: number, wall: string, shade: string, roof: T.Material, opts: { glass?: number, strips?: boolean, fine?: number, weathered?: boolean } = {}, y = 0) {
+function slab(p: T.Object3D, seed: number, x: number, z: number, w: number, h: number, d: number, wall: string, shade: string,
+  roof: T.Material, opts: { glass?: number, strips?: boolean, fine?: number, weathered?: boolean, tank?: boolean } = {}, y = 0) {
   const floors = Math.max(2, Math.round(h / 2.8))
   const face = (wide: number, s: number) => facade(seed + s, Math.max(2, Math.round(wide / (opts.strips ? (opts.fine ?? 1.5) : 2.2))), floors, wall, shade, opts)
   const front = face(w, 0), side = face(d, 1)
   // Separate skins for the four walls, so the scene's batching keeps each one.
   // The core sits a little inside its faces, so a nudged box never swallows its own windows.
-  block(p, x, y + h / 2, z, w - .2, h, d - .2, roof)
+  const core = block(p, x, y + h / 2, z, w - .2, h, d - .2, roof)
   for (const [map, wide, dx, dz, yaw] of [[front, w, 0, d / 2 + .02, 0], [front, w, 0, -d / 2 - .02, Math.PI], [side, d, w / 2 + .02, 0, Math.PI / 2], [side, d, -w / 2 - .02, 0, -Math.PI / 2]] as const) {
     const face = new T.Mesh(new T.PlaneGeometry(wide, h), map)
     face.position.set(x + dx, y + h / 2, z + dz)
     face.rotation.y = yaw
     p.add(face)
   }
-  block(p, x, y + h + .35, z, w + .2, .7, d + .2, roof)
+  const gap = opts.tank ? .004 : 0
+  const deck = block(p, x, y + h + .35 + gap / 2, z, w + .2, .7 - gap, d + .2, roof)
+  if (opts.tank) core.userData.fixedRoof = deck.userData.fixedRoof = true
 }
 
 const concrete = (seed: number, tone = '#a4a6a4') => mottled(seed, tone, '#565a5c', '#d0d0cc', { size: 128 })
@@ -100,14 +103,15 @@ export function redCapTowers({ hill = true } = {}) {
     block(all, x + 3.6, h - 2 + 1.6, z - 2, 4, 3, 5, roof)
     slab(all, 280 + i, x + 1.8, z + 1, 2.6, h - 6 - (i % 4) * 4, 13, '#e8d4bc', '#8c6c58', roof, { glass: .4, weathered }, 0)
     block(all, x - 7.4, (h - 14) / 2, z - 6, 2.6, h - 14, 6, mottled(240 + i, '#d8d0c4', '#8a8078', '#f0ece4', { size: 64 }))
-    slab(all, 210 + i * 7, x - 3.6, z, 6.5, h, 11, ['#d8b898', '#e4ccb0', '#c8a488', '#dcc0a4', '#ccac94'][i], '#8c6c58', roof, { glass: .45, strips: true, weathered })
+    const cream = ['#d8b898', '#e4ccb0', '#c8a488', '#dcc0a4', '#ccac94'][i]
+    slab(all, 210 + i * 7, x - 3.6, z, 6.5, h, 11, cream, '#8c6c58', roof, { glass: .45, strips: true, weathered, tank: i < 4 })
     slab(all, 214 + i * 7, x + 3.6, z - 2, 6.5, h - 2, 9, '#c4a488', '#7a5c4a', roof, { glass: .55, weathered })
     for (const s of [-6.7, -3.6, -.9, 1.2, 5.9]) block(all, x + s, h * .46, z + 5.6, .35, h * .92, .35, concrete(250, '#e8d4bc'))
     block(all, x, h * .47, z + 1.5, 1.7, h * .94, 8, mottled(230 + i, '#38302e', '#141010', '#5a4c44', { size: 64 }))
     // The red tank rooms that name the row; the last tower's has the usual plant instead.
     if (i < 4) {
-      extra.tankRoom(x - 2.6, h + .7, z, 5, 4.4, 6)
-      extra.parapet(x - 3.6, h + .7, z, 6.5, 11)
+      extra.tankRoom(x - 3.6, h + .7, z, 5, 4.4, 6)
+      extra.parapet(x - 3.6, h + .7, z, 6.5, 11, roof)
     } else extra.roof(x - 3.6, h + .7, z, 6.5, 11)
     extra.roof(x + 3.6, h - 2 + .7, z - 2, 6.5, 9)
     extra.lived(x - 3.6, 6.5, h, z + 5.5)

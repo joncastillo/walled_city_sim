@@ -547,7 +547,7 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
       room2: window(band.room2), stone: window(band.stone), timber: window(band.timber), tube: window(band.tube),
       flask: window(band.flask), basin: window(band.basin), bowls: window(band.bowls), canister: window(band.canister), carton: window(band.carton),
       rod: window(band.rod), sheet: window(band.sheet), sheet2: window(band.sheet2), rust: window(band.rust), run: window(band.run),
-      seep: window(band.seep), tin: window(band.tin),
+      seep: window(band.seep), tin: window(band.tin), towel: window(band.towel),
       hung: [shirt, paint(grime, { side: T.DoubleSide, vertexColors: true }), 'road-upper-windows'],
       stain: [new T.PlaneGeometry(1, 1), new T.MeshStandardMaterial({ map: damp, transparent: true, depthWrite: false, roughness: .9, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), 'road-balcony-cage'],
       iron: [cube, paint(grime, { metalness: .2 }), 'road-balcony-cage'],

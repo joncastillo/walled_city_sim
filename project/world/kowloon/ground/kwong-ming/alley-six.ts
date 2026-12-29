@@ -7,6 +7,7 @@ import { hardHat } from '../../../../components/props/hard-hat'
 import { oilDrum } from '../../../../components/props/oil-drum'
 import { carrierBag } from '../../../../components/props/carrier-bag'
 import { rubbishPile } from '../../../../components/props/rubbish'
+import { alleyElbow } from './alley-six-elbow'
 import { crumpled } from './alley-six-floor'
 
 // The stretch north of the column that reads "No. 6 Kwong Ming Street", after the reference view moma96, seen
@@ -87,9 +88,10 @@ function westSide(g: T.Group, rest: Rest) {
   const posts = new T.Group()
   g.add(tag(posts, 'pipe'))
   // Further on: a short white standpipe with its elbow, and white uprights clipped to the wall.
-  rod(posts, [-1.41, rest(-1.41, -15.35) + .002, -15.35], [-1.41, .46, -15.35], .028, '#b9bab2', 14)
-  rod(posts, [-1.41, .46, -15.35], [-1.497, .46, -15.35], .028, '#a9aaa2', 14)
-  rod(posts, [-1.41, .38, -15.35], [-1.41, .43, -15.35], .036, '#77766c', 14)
+  const x = -1.41, pipeZ = -15.35
+  const elbow = alleyElbow(rest(x, pipeZ) + .002, x - WEST)
+  elbow.position.set(x, 0, pipeZ)
+  posts.add(elbow)
   for (const [z, top, r] of [[-17.34, 2.2, .022], [-17.45, 2.45, .016], [-17.58, 1.85, .019]] as const) {
     rod(posts, [-1.47, rest(-1.47, z) + .002, z], [-1.47, top, z], r, '#aaa99f', 12)
     for (const y of [.5, top - .2]) box(posts, [WEST + .016, y, z], [.028, .02, r * 2 + .03], '#57544c')

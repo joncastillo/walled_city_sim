@@ -11,12 +11,35 @@ const PROFILE: [number, number][] = [[0, .004], [.022, .0016], [.0285, .0003], [
 const DEPTH = .72
 // The label: its height span, half angle from the front, and the size of its corners.
 const FOOT = .046, HEAD = .124, HALF = 1.15, CORNER = .009, TURN = .22
-const FILL = .116
+const FILL = .116, RIDGE_HALF = .024
 
 // A point of the oval, flatter at front and back than an ellipse. Angle 0 faces +Z.
-const oval = (angle: number) => {
+function oval(angle: number, y: number) {
+  // Blend the flat sides into a round screw neck above the shoulder.
+  const flat = 1 - T.MathUtils.smoothstep(y, .1525, .1682)
   const s = Math.sin(angle), c = Math.cos(angle)
-  return { x: s * (1 + .05 * c * c), z: c * (1 + .12 * s * s) * DEPTH }
+  const depth = T.MathUtils.lerp(1, DEPTH, flat)
+  return { x: s * (1 + .05 * c * c * flat), z: c * (1 + .12 * s * s * flat) * depth }
+}
+
+// Keep both mould lines fixed as the label edge turns around its corners.
+// Three samples across each ridge give it a narrow highlight in grazing light.
+function backAngle(y: number, column: number, cells: number) {
+  const i = Math.min(column, cells - column)
+  const side = Math.PI / 2
+  const outer = cells === 20 ? 2 : 4
+  let angle: number
+  if (i <= outer) angle = T.MathUtils.lerp(edge(y), side - RIDGE_HALF, i / outer)
+  else if (i === outer + 1) angle = side
+  else angle = T.MathUtils.lerp(side + RIDGE_HALF, Math.PI, (i - outer - 2) / (cells / 2 - outer - 2))
+  return column > cells / 2 ? 2 * Math.PI - angle : angle
+}
+
+function point(angle: number, ring: T.Vector2) {
+  const at = oval(angle, ring.y)
+  const height = T.MathUtils.smoothstep(ring.y, .004, .012) * (1 - T.MathUtils.smoothstep(ring.y, .144, .1635))
+  const ridge = Math.max(0, 1 - Math.abs(Math.cos(angle)) / Math.sin(RIDGE_HALF))
+  return new T.Vector3(at.x * (ring.x + .000085 * ridge * height), ring.y, at.z * ring.x)
 }
 
 function rings() {
@@ -39,24 +62,24 @@ function edge(y: number) {
 }
 
 export function bottleShell(plastic: string, low: boolean) {
-  const list = rings(), front = low ? 10 : 20, back = low ? 16 : 36
+  const list = rings(), front = low ? 10 : 20, back = low ? 20 : 36
   const base = new T.Color(plastic), dust = new T.Color('#8f8570'), grime = new T.Color('#3f3424'), tone = new T.Color()
   const part = () => ({ position: [] as number[], normal: [] as number[], uv: [] as number[], color: [] as number[], index: [] as number[] })
   const body = part(), label = part()
 
   // Add one strip of the wall between two angles, on the rows the caller keeps.
-  function strip(to: ReturnType<typeof part>, from: (y: number) => number, until: (y: number) => number, cells: number,
+  function strip(to: ReturnType<typeof part>, cells: number, rear: boolean,
     keep: (low: number, high: number) => boolean, printed: boolean) {
     const start = to.position.length / 3
     for (const [j, ring] of list.entries()) {
       const before = list[Math.max(0, j - 1)], after = list[Math.min(list.length - 1, j + 1)]
-      const rise = after.clone().sub(before).normalize()
+      const limit = edge(ring.y)
       for (let i = 0; i <= cells; i++) {
-        const angle = T.MathUtils.lerp(from(ring.y), until(ring.y), i / cells)
-        const at = oval(angle), ahead = oval(angle + .001), behind = oval(angle - .001)
-        to.position.push(at.x * ring.x, ring.y, at.z * ring.x)
-        const around = new T.Vector3(ahead.x - behind.x, 0, ahead.z - behind.z)
-        const up = new T.Vector3(at.x * rise.x, rise.y, at.z * rise.x)
+        const angle = rear ? backAngle(ring.y, i, cells) : T.MathUtils.lerp(-limit, limit, i / cells)
+        const at = point(angle, ring)
+        to.position.push(at.x, at.y, at.z)
+        const around = point(angle + .001, ring).sub(point(angle - .001, ring))
+        const up = point(angle, after).sub(point(angle, before))
         const n = ring.x ? around.cross(up).normalize() : new T.Vector3(0, -1, 0)
         to.normal.push(n.x, n.y, n.z)
         if (printed) {
@@ -65,10 +88,8 @@ export function bottleShell(plastic: string, low: boolean) {
         }
         to.uv.push(angle / (Math.PI * 2), ring.y / .18)
         tone.copy(base)
-        // The shampoo shows through below its level.
-        if (ring.y < FILL) tone.multiplyScalar(.82)
-        // The mould left a fine bright seam down each side.
-        if (Math.abs(Math.abs(Math.sin(angle)) - 1) < .006) tone.multiplyScalar(1.14)
+        // The opaque wall softens the change in tint at the liquid level.
+        tone.multiplyScalar(.91 + .09 * T.MathUtils.smoothstep(ring.y, FILL - .018, FILL + .018))
         // Grime round the foot, dust on the shoulders and collar.
         tone.lerp(grime, .3 * Math.max(0, 1 - ring.y / .022))
         tone.lerp(dust, .42 * Math.max(0, 1 - Math.abs(ring.y - .163) / .017))
@@ -86,9 +107,9 @@ export function bottleShell(plastic: string, low: boolean) {
   }
 
   const inside = (a: number, b: number) => a >= FOOT - 1e-5 && b <= HEAD + 1e-5
-  strip(label, y => -edge(y), edge, front, inside, true)
-  strip(body, y => -edge(y), edge, front, (a, b) => !inside(a, b), false)
-  strip(body, edge, y => Math.PI * 2 - edge(y), back, () => true, false)
+  strip(label, front, false, inside, true)
+  strip(body, front, false, (a, b) => !inside(a, b), false)
+  strip(body, back, true, () => true, false)
 
   const geometry = (from: ReturnType<typeof part>) => {
     const made = new T.BufferGeometry()

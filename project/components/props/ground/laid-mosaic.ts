@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { random } from '../../../../engine/objects'
+import { canvasMap } from '../../../materials/canvas-map'
 import { lightGraphics } from '../../../../engine/quality'
 
 // An old glazed mosaic as hands set it and years left it (after P22), in real relief: each tile has its own rounded
@@ -25,12 +26,21 @@ function noise(x: number, z: number) {
 }
 
 // Where the damage lies, shared by the tiles and the bed under them.
-function damage({ deep, wide }: MosaicPlan) {
+function damage({ deep, wide, front, back }: MosaicPlan) {
   // The crack wanders from the front edge to the back.
-  const crack = (x: number) => -wide * .085 + x * .2 + (noise(x * 14, 3) - .5) * .07 + (noise(x * 55, 9) - .5) * .018
-  // A finer fork leaves it half way and dies out before the back.
-  const start = -deep * .06, fork = (x: number) => crack(start) - (x - start) * .7 + (noise(x * 40, 17) - .5) * .022 + (noise(x * 140, 23) - .5) * .007
-  const forked = (x: number) => x > start && x < start + deep * .3
+  // Join the same fracture points on the mortar and on each row of tiles.
+  const from = -deep / 2 + front
+  const run = deep - front - back, step = run / Math.max(1, Math.floor(run / pitch))
+  const joint = (i: number) => from + i * step
+  const segment = (path: (x: number) => number) => (x: number) => {
+    const row = (x - from) / step, i = Math.floor(row)
+    return T.MathUtils.lerp(path(joint(i)), path(joint(i + 1)), row - i)
+  }
+  const crack = segment(x => -wide * .085 + x * .2 + (noise(x * 14, 3) - .5) * .07 + (noise(x * 55, 9) - .5) * .018)
+  const start = joint(Math.round((-deep * .06 - from) / step))
+  const branch = segment(x => -(x - start) * .7 + noise(x * 40, 17) * .022 + noise(x * 140, 23) * .007)
+  const fork = (x: number) => crack(start) + branch(x) - branch(start)
+  const forked = (x: number) => x >= start && x < start + deep * .3
   const ragged = (x: number, z: number, at: [number, number], far: number, seed: number) =>
     Math.hypot(x - at[0], z - at[1]) < far * (.55 + .9 * noise(x * 28 + seed, z * 28 - seed))
   const lost = (x: number, z: number) => ragged(x, z, [deep * .12, -wide * .24], .075, 4)
@@ -69,18 +79,50 @@ function clip(outline: Point[], nx: number, nz: number, limit: number) {
   return out
 }
 
+type Fragment = { outline: Point[], high: number, edge?: (x: number, z: number) => number }
+
+// Fit the cut to the crack where it enters and leaves this tile. Leave chipped edges at different heights.
+function splitTile(piece: Fragment, path: (x: number) => number, width: number, x: number) {
+  const { outline, high, edge } = piece
+  const left = Math.min(...outline.map(p => p[0])), right = Math.max(...outline.map(p => p[0]))
+  if (right - left < .0005) return []
+  const at = path(left), slope = (path(right) - at) / (right - left)
+  const distance = (px: number, pz: number) => pz - at - slope * (px - left)
+  const offsets = outline.map(([px, pz]) => distance(px, pz))
+  if (Math.min(...offsets) > width || Math.max(...offsets) < -width) return [piece]
+  const parts: Fragment[] = []
+  for (const side of [-1, 1]) {
+    const gap = width * (.45 + 1.1 * noise(x * 23 + side, 4))
+    const shape = clip(outline, side * slope, -side, side * (slope * left - at) - gap)
+    if (shape.length < 3) continue
+    parts.push({
+      outline: shape,
+      high: side > 0 ? high : Math.max(.001, high * .5),
+      edge: (px, pz) => Math.max(edge?.(px, pz) ?? 0, (1 - (side * distance(px, pz) - gap) / .0028) * .8)
+    })
+  }
+  return parts
+}
+
 // One tile or piece of one: a skirt down into the joint, a rounded glazed arris and a top that is not quite level.
 function tile(outline: Point[], high: number, tilt: Point, colour: T.Color, grime: number, seed: number, broken?: (x: number, z: number) => number) {
   const n = outline.length, cx = outline.reduce((s, p) => s + p[0], 0) / n, cz = outline.reduce((s, p) => s + p[1], 0) / n
   // Rings from the joint inward: how far in (metres), how high (share of the tile), how much dirt sticks.
   const rings = lightGraphics ? [[0, .15, .7], [.0009, 1, .1]] : [[0, .15, .8], [.00025, .7, .45], [.0009, .95, .12], [.0024, 1, 0]]
   const position: number[] = [], colours: number[] = [], index: number[] = [], dirt = new T.Color('#2f2a1c'), biscuit = new T.Color('#d8c9a2'), c = new T.Color()
+  // Sample a different part of the glaze per tile. Broken halves keep the same scratches.
+  const uv: number[] = [], u = hash(seed, 41), v = hash(seed, 43)
   const push = (x: number, z: number, share: number, stain: number) => {
+    uv.push(x / .16 + u, z / .16 + v)
     position.push(x, .0004 + (high + (x - cx) * tilt[0] + (z - cz) * tilt[1]) * share, z)
     c.copy(colour).lerp(dirt, Math.min(.92, stain + grime * (.7 + .6 * noise(x * 160 + seed, z * 160))))
     c.multiplyScalar(.9 + .2 * noise(x * 90, z * 90 + seed))
     // Where the glaze has broken away the pale body shows, dusty rather than clean.
-    if (broken) c.lerp(biscuit, broken(x, z) * (.45 + .55 * noise(x * 420, z * 420)))
+    if (broken) {
+      const chip = broken(x, z)
+      c.lerp(biscuit, chip * (.45 + .55 * noise(x * 420, z * 420)))
+      c.lerp(dirt, chip * (1 - share))
+    }
     colours.push(c.r, c.g, c.b)
   }
   for (const [inset, share, stain] of rings) for (const [x, z] of outline) {
@@ -97,6 +139,7 @@ function tile(outline: Point[], high: number, tilt: Point, colour: T.Color, grim
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(position, 3))
   geo.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(index)
   geo.computeVertexNormals()
   return geo
@@ -116,7 +159,10 @@ export function laidMosaic(plan: MosaicPlan) {
     const gx = from + (i + .5) * dx, gz = -wide / 2 + .002 + (k + .5) * dz
     const x = gx + (noise(gz * 5.5, 1) - .5) * .024 + (hash(sheet, 5) - .5) * .0046 - sz * turn + (r() - .5) * .0022
     const z = gz + (noise(gx * 7, 6) - .5) * .02 + (hash(sheet, 8) - .5) * .0046 + sx * turn + (r() - .5) * .0022
-    set.push({ i, k, sheet, turn, x, z })
+    // Local settlement pulls short runs off the setter's line beside the split.
+    const drift = Math.max(0, 1 - Math.abs(z - harm.crack(x)) / .11)
+    const shift = drift * (noise(x * 19, z * 12) - .5)
+    set.push({ i, k, sheet, turn: turn + shift * .32, x: x + shift * .009, z: z + shift * .018 })
   }
   const glazed: T.BufferGeometry[] = [], scuffed: T.BufferGeometry[] = [], mortar: T.BufferGeometry[] = []
   for (const { i, k, sheet, turn, x, z } of set) {
@@ -145,10 +191,13 @@ export function laidMosaic(plan: MosaicPlan) {
       const bite = q === knocked ? .008 + r() * .007 : clipped
       // Order the two points of each corner so the outline runs one way round.
       const along: Point = [u * (size - bite), v * size], across: Point = [u * size, v * (size - bite)]
-      for (const [a, b] of q % 2 ? [along, across] : [across, along]) outline.push([
-        T.MathUtils.clamp(x + a * cos - b * sin, from, deep / 2 - back),
-        T.MathUtils.clamp(z + a * sin + b * cos, -wide / 2 + .002, wide / 2 - .002)])
+      for (const [a, b] of q % 2 ? [along, across] : [across, along]) {
+        outline.push([x + a * cos - b * sin, z + a * sin + b * cos])
+      }
     }
+    // Trim against the bed without folding the corner bevels back over the face.
+    outline = clip(clip(outline, -1, 0, -from), 1, 0, deep / 2 - back)
+    outline = clip(clip(outline, 0, -1, wide / 2 - .002), 0, 1, wide / 2 - .002)
     // Both of a crowded pair stop short of the line half way between them.
     for (const other of set) {
       const ox = other.x - x, oz = other.z - z, far = Math.hypot(ox, oz)
@@ -166,31 +215,57 @@ export function laidMosaic(plan: MosaicPlan) {
       continue
     }
     const worn = r() < trodden(z, wide) * .75 + grime * .5
-    const add = (shape: Point[], lift: number, edge?: (x: number, z: number) => number) =>
-      (worn ? scuffed : glazed).push(tile(shape, lift, tilt, colour, grime, i * 61 + k, edge))
-    // The crack and its fork run on through the tiles in their way and leave the halves at different heights.
-    const line = [{ path: harm.crack, gap: .0026 }, { path: harm.fork, gap: .0012 }].find(({ path }, n) =>
-      (!n || harm.forked(x)) && Math.abs(z - path(x)) < size * (1 + Math.abs(path(x + .012) - path(x - .012)) / .024))
-    if (!line) { add(outline, high); continue }
-    const at = line.path(x), slope = (line.path(x + .012) - line.path(x - .012)) / .024
-    for (const side of [-1, 1]) {
-      // The break gapes in places and closes in others, its arrises spalled.
-      const gap = line.gap * (.45 + 1.1 * noise(x * 23 + side, 4))
-      const piece = clip(outline, side * slope, -side, side * (slope * x - at) - gap)
-      if (piece.length > 2) add(piece, side > 0 ? high : high * .5,
-        (px, pz) => Math.max(0, 1 - (side * (pz - at - slope * (px - x)) - gap) / .0028) * .8)
-    }
+    let pieces: Fragment[] = [{ outline, high }]
+    pieces = splitTile(pieces[0], harm.crack, .0023, x)
+    // Both cuts can pass through the same tile at the fork.
+    if (harm.forked(x)) pieces = pieces.flatMap(piece => splitTile(piece, harm.fork, .0012, x))
+    const batch = worn ? scuffed : glazed
+    for (const piece of pieces) batch.push(tile(piece.outline, piece.high, tilt, colour, grime, i * 61 + k, piece.edge))
   }
-  const g = new T.Group()
+  const g = new T.Group(), glaze = glazeWear(seed)
   for (const [parts, roughness] of [[glazed, .2], [scuffed, .52], [mortar, .9]] as const) {
     if (!parts.length) continue
-    const m = new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ vertexColors: true, color: '#e6e4d8', roughness, metalness: roughness > .8 ? 0 : .06 }))
+    const finish = parts === mortar ? {} : { ...glaze, roughness: roughness * 1.45 }
+    const material = new T.MeshStandardMaterial({ vertexColors: true, color: '#e6e4d8', roughness, ...finish })
+    const m = new T.Mesh(mergeGeometries(parts), material)
     m.receiveShadow = true
     g.add(m)
   }
   g.add(cementMend(plan))
   g.traverse(o => { o.userData.excludeFromBake = true })
   return g
+}
+
+// Pits catch dirt and scatter the reflection. Fine scuffs run in the direction of travel.
+function glazeWear(seed: number) {
+  const size = lightGraphics ? 192 : 384
+  const surface = (rough: boolean) => canvasMap(size, size, c => {
+    const r = random(seed + 71)
+    c.scale(size / 384, size / 384)
+    c.fillStyle = rough ? '#969696' : '#faf9f7'
+    c.fillRect(0, 0, 384, 384)
+    for (let i = 0; i < 2300; i++) {
+      const x = r() * 384, y = r() * 384, cloud = i < 180
+      const radius = cloud ? 4 + r() * 24 : .35 + r() ** 4 * 1.8
+      c.globalAlpha = cloud ? .04 + r() * .09 : .12 + r() * .55
+      c.fillStyle = rough ? '#ffffff' : cloud ? '#856d48' : '#422e17'
+      c.beginPath()
+      c.arc(x, y, radius, 0, Math.PI * 2)
+      c.fill()
+    }
+    for (let i = 0; i < 110; i++) {
+      const x = r() * 384, y = r() * 384
+      c.strokeStyle = rough ? '#fff' : '#897b67'
+      c.globalAlpha = .12 + r() * .36
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x + r() * 32, y + (r() - .5) * 14)
+      c.stroke()
+    }
+  })
+  const map = surface(false), roughnessMap = surface(true)
+  roughnessMap.colorSpace = T.NoColorSpace
+  return { map, roughnessMap, bumpMap: map, bumpScale: .28 }
 }
 
 // Cement trowelled into a hole and left proud: a ragged edge feathering down to the bed, a lumpy gritty face.
@@ -251,7 +326,7 @@ export function mosaicBed(c: CanvasRenderingContext2D, w: number, h: number, pla
   // Crushed mortar lies pale along the break; its depth is black.
   for (const [colour, broad] of [['#a3977a', 1.9], ['#0e0b05', 1]] as const) for (const [path, size] of [[crack, 1], [fork, .45]] as const) {
     c.strokeStyle = colour
-    for (let x = -deep / 2; x < deep / 2; x += .008) {
+    for (let x = -deep / 2 + front; x < deep / 2; x += .008) {
       if (path === fork && !forked(x)) continue
       c.lineWidth = (.0032 + noise(x * 40, 1) * .0048) * size * broad / wide * h
       c.beginPath(); c.moveTo(px(x), py(path(x))); c.lineTo(px(x + .009), py(path(x + .009))); c.stroke()

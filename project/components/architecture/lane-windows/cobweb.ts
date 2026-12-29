@@ -4,6 +4,13 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 type Point = [number, number]
 
+// The free edge pulls in towards the corner. Use the same curve to hang the loose ends.
+function fringe(turn: number, t: number): Point {
+  const [gx, gy] = [[0, 1], [-1, 0], [0, -1], [1, 0]][turn]
+  const s = 1 - t
+  return [.87 * s * s + 2 * s * t * (.24 + gx * .12), .79 * t * t + 2 * s * t * (.26 + gy * .12)]
+}
+
 // An old corner cobweb, long abandoned and heavy with dust: a grey gauze felted into the angle, bellying under its
 // own weight, fine threads running out from it, slack loops between them and a few dirty ropes hanging free. Two
 // layers stand a few millimetres apart, so it shifts against itself as a walker passes. 'turn' picks the corner:
@@ -13,6 +20,7 @@ export function cornerWeb(o: T.Object3D, x: number, y: number, reach: number, tu
   const belly = (u: number, v: number) => Math.sin(Math.min(1, u * 1.5) * Math.PI / 2) * Math.sin(Math.min(1, v * 1.5) * Math.PI / 2) * Math.max(0, 1 - (u + v) * .6) * reach * .09
   for (const layer of [0, 1]) {
     const map = webMap(turn, random(seed * 31 + layer), layer)
+    map.wrapS = map.wrapT = T.ClampToEdgeWrapping
     const g = new T.PlaneGeometry(reach, reach, 16, 16), p = g.attributes.position
     g.translate(reach / 2, -reach / 2, 0)
     for (let i = 0; i < p.count; i++) p.setZ(i, belly(p.getX(i) / reach, -p.getY(i) / reach) * (1 + layer * .35))
@@ -31,10 +39,16 @@ export function cornerWeb(o: T.Object3D, x: number, y: number, reach: number, tu
   const silk = new T.MeshStandardMaterial({ color: '#b4aa9b', emissive: '#b4aa9b', emissiveIntensity: .08, roughness: 1, transparent: true, opacity: .5, depthWrite: false })
   silk.userData.weathered = true
   for (let i = 0; i < 3; i++) {
-    const u = .18 + i * .22 + r() * .1, v = .12 + r() * .2, long = reach * (.18 + r() * .3)
-    const from = [x + way * u * reach, y - v * reach, z + .0045 + belly(u, v) * 1.35] as const
+    const [u, v] = fringe(turn, .16 + i * .27 + r() * .12)
+    const long = reach * (.18 + r() * .24)
+    const across = turn === 0 ? u : v, down = turn === 0 ? v : u
     const sway = (r() - .5) * .016
-    const path = new T.CatmullRomCurve3([[0, 0, 0], [sway, -long * .55, .002], [sway * .4, -long, .001]].map(([dx, dy, dz]) => new T.Vector3(from[0] + dx, from[1] + dy, from[2] + dz)))
+    const path = new T.CatmullRomCurve3(Array.from({ length: 9 }, (_, j) => {
+      const t = j / 8, a = across + sway * (Math.sin(t * Math.PI) + .4 * t) / reach
+      const b = down + long * t / reach
+      const depth = z + .0038 + belly(a, b) * 1.35 + t * .002
+      return new T.Vector3(x + way * a * reach, y - b * reach, depth)
+    }))
     o.add(new T.Mesh(new T.TubeGeometry(path, 16, .00025 + r() * .0003, 4), silk))
   }
 }
@@ -59,11 +73,16 @@ function webMap(turn: number, r: () => number, layer: number) {
       g.addColorStop(0, grey(alpha, tone)); g.addColorStop(.5, grey(alpha * .5, tone)); g.addColorStop(1, grey(0, tone))
       c.fillStyle = g; c.fillRect(p[0] - size, p[1] - size, size * 2, size * 2)
     }
-    const spokes = [.03, .2 + r() * .12, .45 + r() * .14, .68 + r() * .1, .88 + r() * .08, 1.54].map((a, i, all): Point => {
-      const far = S * (i === 0 || i === all.length - 1 ? .8 : .5 + r() * .38)
-      return [Math.max(5, Math.cos(a) * far), Math.max(5, Math.sin(a) * far)]
+    const rim = (t: number): Point => {
+      const [u, v] = fringe(turn, t)
+      return [u * S, v * S]
+    }
+    const spokes = [0, .13 + r() * .1, .34 + r() * .09, .55 + r() * .1, .76 + r() * .12, 1].map(t => {
+      const end = rim(t)
+      const sag = Math.min(30 + r() * 54, end[0] * .42, end[1] * .42)
+      return thread([0, 0], end, sag, layer ? 2 : 3.4, layer ? .48 : .78, 28)
     })
-    const along = (i: number, t: number): Point => [spokes[i][0] * t, spokes[i][1] * t]
+    const along = (i: number, t: number) => spokes[i](t)
     // Gauze between neighbouring lines: several sheets, one over another, thinning out to a sagging free edge.
     for (let i = 0; i < spokes.length - 1; i++) for (let k = 0; k < 3; k++) {
       const t = (layer ? .2 : .34) + k * .09 + r() * .2, a = along(i, t), b = along(i + 1, t * (.65 + r() * .5))
@@ -73,11 +92,6 @@ function webMap(turn: number, r: () => number, layer: number) {
       c.fillStyle = felt
       c.beginPath(); c.moveTo(0, 0); c.lineTo(...a); c.quadraticCurveTo(mx * .84, my * .84, ...b); c.closePath(); c.fill()
       thread(a, b, 20 + r() * 80, 1.6, .5, 24)
-    }
-    for (const end of spokes) {
-      const sag = 50 + r() * 90, mid: Point = [end[0] * .55 + gx * sag * .7, end[1] * .55 + gy * sag * .7]
-      thread([0, 0], mid, sag * .6, 1.8 + r() * 1.4, .45 + r() * .3, 12)
-      thread(mid, end, sag * .7, 1.1 + r(), .3 + r() * .3, 12)
     }
     // Slack loops from line to line; some have parted and hang from one end.
     for (let i = 0; i < spokes.length - 1; i++) for (let t = .08; t < .85; t += .02 + r() * .045) {
@@ -106,6 +120,18 @@ function webMap(turn: number, r: () => number, layer: number) {
       c.fillStyle = hole; c.fillRect(px - R, py - R, R * 2, R * 2)
     }
     c.globalCompositeOperation = 'source-over'
+    // A surviving cord carries the dust in uneven tufts. Keep it on the outer sheet only.
+    if (layer) {
+      c.lineCap = 'round'
+      for (let i = 0; i < 48; i++) {
+        const a = rim(i / 48), b = rim((i + 1) / 48)
+        thread(a, b, 0, 3 + r() * 2, .82, 36)
+        if (r() < .35) {
+          const at = thread(a, b, 4 + r() * 12, 2, .6, 16)
+          fluff(at(.5), 5 + r() * 8, .62, 8)
+        }
+      }
+    }
     // A few husks and flakes of paint caught in it, small and dull.
     for (let i = 0; i < 12; i++) {
       const a = r() * Math.PI / 2, d = S * (.08 + r() * .4)

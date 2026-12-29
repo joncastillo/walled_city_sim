@@ -3,7 +3,7 @@ import { random } from '../../../../engine/objects'
 import type { Bones } from '../people/skeleton'
 import { hangingHair } from './tail'
 import { crown } from './crown'
-import { hairMaterial, locks, type Locks } from '../people/hair-locks'
+import { hairMaterial, locks, removeTie, type Locks } from '../people/hair-locks'
 
 function temples(batch: Locks) {
   const rand = random(389)
@@ -89,15 +89,7 @@ function ponytail(batch: Locks, centre: number[][]) {
 export function hair(model: T.Object3D, bones: Bones, bag: T.Group | null) {
   for (const part of ['Fringe', 'Locks', 'Strands']) model.getObjectByName('mei' + part)?.removeFromParent()
   const head = model.getObjectByName('meiHead') as T.SkinnedMesh
-  const geo = head.geometry, { position, uv } = geo.attributes
-  // Only the two UV islands behind the occiput belong to the old tied hair.
-  const indices = geo.index!.array, scalp: number[] = []
-  for (let i = 0; i < indices.length; i += 3) {
-    const k = indices[i]
-    if (position.getZ(k) > .105 && uv.getX(k) > .55 && uv.getY(k) > .63) continue
-    scalp.push(k, indices[i + 1], indices[i + 2])
-  }
-  geo.setIndex(scalp)
+  removeTie(head.geometry)
   const root = new T.Group()
   root.position.setFromMatrixPosition(head.skeleton.boneInverses[head.skeleton.bones.indexOf(bones.head)])
   bones.head.add(root)

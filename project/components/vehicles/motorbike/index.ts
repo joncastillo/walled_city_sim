@@ -5,6 +5,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { contactShadow } from '../contact-shadow'
 import { drips, vehicle } from '../kit'
 import { finishFor, loadArt, type Model } from './finishes'
+import { shapeShield } from './shield'
 import cgUrl from './cg125.glb?url'
 import cgPhoneUrl from './cg125-phone.glb?url'
 import cubUrl from './cub.glb?url'
@@ -21,7 +22,9 @@ const read = async (url: string) => {
   model.scene.traverse(part => {
     if (!(part instanceof T.Mesh)) return
     part.geometry.applyMatrix4(part.matrixWorld)
-    pieces.push({ name: part.name.replace(/[._]\d+$/, ''), geometry: part.geometry })
+    const name = part.name.replace(/[._]\d+$/, '')
+    if (name === 'shield') shapeShield(part.geometry)
+    pieces.push({ name, geometry: part.geometry })
   })
   return pieces
 }

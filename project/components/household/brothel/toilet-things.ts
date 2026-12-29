@@ -1,7 +1,8 @@
-// What makes the chest with the round mirror and the stand with the tall glass read as used: old silvered glass and
+﻿// What makes the chest with the round mirror and the stand with the tall glass read as used: old silvered glass and
 // the toiletries left on the tops. Built over the Blender parts in their coordinates. The drawing shows neither
 // reflection nor bottles this small, so both are inferred.
 import * as T from 'three'
+import { dresserToiletries } from './dresser-toiletries'
 import { rod } from '../../../../engine/objects'
 import { contactShadow } from '../../vehicles/contact-shadow'
 
@@ -109,16 +110,6 @@ function toiletWater(g: T.Object3D, paints: Paints, x: number, y: number, z: num
   add(g, new T.CylinderGeometry(.0256, .0256, .062, 24, 1, true), waterLabel(paints), [x, y + .052, z])
   turned(g, [x, y + .142, z], [[0, 0], [.012, 0], [.012, .018], [0, .02]], paints.plain('#2f6a4a'))
 }
-// An open box of face powder, its puff left in it and the lid laid by.
-function powder(g: T.Object3D, paints: Paints, x: number, y: number, z: number) {
-  const card = paints.plain('#c9607a', .1)
-  turned(g, [x, y, z], [[0, 0], [.034, 0], [.035, .022], [.031, .022], [.03, .012], [0, .012]], card)
-  turned(g, [x, y + .012, z], [[.03, 0], [.02, .004], [0, .005]], paints.plain('#e8cdb8', .14))
-  turned(g, [x + .006, y + .016, z - .004], [[0, 0], [.02, 0], [.022, .006], [.014, .012], [0, .013]], paints.plain('#e9a9b4', .14))
-  add(g, new T.TorusGeometry(.009, .0022, 5, 12, Math.PI), paints.plain('#8c2430'), [x + .006, y + .029, z - .004])
-  const lid = turned(g, [x - .052, y + .001, z + .026], [[0, 0], [.036, 0], [.036, .007], [0, .008]], card)
-  lid.rotation.z = .04
-}
 function hairpins(g: T.Object3D, paints: Paints, x: number, y: number, z: number) {
   const steel = paints.plain('#2b2426', .06)
   for (let i = 0; i < 7; i++) {
@@ -143,11 +134,7 @@ function reglaze(g: T.Object3D, material: T.Material) {
 
 export function onDresser(g: T.Object3D, paints: Paints) {
   reglaze(g, silvered(paints, 1))
-  const top = .706
-  toiletWater(g, paints, -.235, top, -.085)
-  powder(g, paints, -.085, top, -.035)
-  lipstick(g, paints, .235, top, .085)
-  hairpins(g, paints, .085, top, .148)
+  dresserToiletries(g, paints, waterLabel(paints), g.userData.proceduralDresser === true)
   // A snapshot tucked into the rim of the mirror.
   const photo = new T.Group()
   add(photo, new T.PlaneGeometry(.052, .068), paints.plain('#d8cbb0', .14), [0, 0, 0])

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fittedStones, type Inlet } from './fitted'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -29,9 +30,26 @@ function granite() {
   })
 }
 
-export function kerb(from: number, to: number, z: number, road: number) {
+let dressed: T.Material[] | undefined
+
+// Optional fitted course ends at a joint, measured in whole stone pitches from the first centre.
+export function kerb(from: number, to: number, z: number, road: number,
+  fit?: { count: number, inlets: readonly Inlet[] }) {
   const g = new T.Group(), r = random(Math.round(Math.abs(z) * 100) + 5), stones = granite()
-  for (let x = from; x < to; x += .64) {
+  const joint = fit ? from + fit.count * .64 - .32 : from
+  if (fit) {
+    dressed ??= stones.map(base => {
+      const finish = (base as T.MeshStandardMaterial).clone()
+      finish.vertexColors = true
+      finish.bumpMap = finish.map
+      finish.bumpScale = .0012
+      return finish
+    })
+    fittedStones(g, from - .32, joint, z, road, dressed, fit.inlets)
+    // Keep the random sequence for the remaining stones.
+    for (let i = 0; i < fit.count * 8; i++) r()
+  }
+  for (let x = from + (fit?.count ?? 0) * .64; x < to; x += .64) {
     const geometry = new RoundedBoxGeometry(.628 - r() * .006, .044, .15, 2, .008)
     const at = geometry.attributes.position, uv = geometry.attributes.uv, shift = r()
     for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / .64 + shift, (at.getZ(i) + at.getY(i)) / .17 + .5)
@@ -61,15 +79,24 @@ export function kerb(from: number, to: number, z: number, road: number) {
     map.wrapS = T.RepeatWrapping
     return new T.MeshLambertMaterial({ map, transparent: true, depthWrite: false })
   })()
-  const long = to - from
-  const strip = new T.PlaneGeometry(long, .2)
-  const uv = strip.attributes.uv
-  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * long / 1.6)
-  strip.rotateX(-Math.PI / 2)
-  // The thick end of the picture lies against the stone.
-  if (road < 0) strip.rotateY(Math.PI)
-  const gutter = new T.Mesh(strip, silt)
-  gutter.position.set((from + to) / 2, .0025, z + road * .17)
-  g.add(gutter)
+  function grit(left: number, right: number, offset: number) {
+    const strip = new T.PlaneGeometry(right - left, .2)
+    const uv = strip.attributes.uv
+    for (let i = 0; i < uv.count; i++) {
+      const x = left + uv.getX(i) * (right - left)
+      uv.setXY(i, (road < 0 ? to - x : x - from) / 1.6, road < 0 ? 1 - uv.getY(i) : uv.getY(i))
+    }
+    strip.rotateX(-Math.PI / 2)
+    const gutter = new T.Mesh(strip, silt)
+    gutter.position.set((left + right) / 2, .0025, z + road * offset)
+    g.add(gutter)
+  }
+  let start = from
+  for (const { x, width } of fit?.inlets ?? []) {
+    grit(start, x - width / 2, .179)
+    start = x + width / 2
+  }
+  if (fit) grit(start, joint, .179)
+  grit(joint, to, .17)
   return g
 }

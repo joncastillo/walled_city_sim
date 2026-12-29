@@ -35,11 +35,21 @@ function trace(path: Float32Array, from: number, v: T.Vector3, drop: number, sol
 
 // Short showers of sparks from a faulty fitting. Origin at the fault, front towards +Z. The floor is `drop` below,
 // and `solids` are the things round it, in the same frame, that the hot metal must not pass through.
-export function sparks(count = 70, seed = 5, drop = 1.7, solids: T.Box3[] = []) {
+// The optional gap runs from the emitting tip to the other contact, in metres.
+export function sparks(count = 70, seed = 5, drop = 1.7, solids: T.Box3[] = [], gap = new T.Vector3(.025, -.02, 0)) {
   const g = new T.Group(), r = random(seed)
   // Each spark is a slim spindle of hot metal stretched along its path, with a soft bloom at its head.
   const additive = { transparent: true, blending: T.AdditiveBlending, depthWrite: false }
-  const streaks = new T.InstancedMesh(new T.OctahedronGeometry(1, 0), new T.MeshBasicMaterial(additive), count)
+  // Local +Y is the leading end. Let the trail fade to red over the exposure.
+  const trail = new T.CylinderGeometry(1, .14, 2, 6, 3)
+  const vertices = trail.attributes.position
+  const heat = new T.BufferAttribute(new Float32Array(vertices.count * 3), 3)
+  for (let i = 0; i < vertices.count; i++) {
+    const t = (vertices.getY(i) + 1) / 2
+    heat.setXYZ(i, t, t * t, t ** 3)
+  }
+  trail.setAttribute('color', heat)
+  const streaks = new T.InstancedMesh(trail, new T.MeshBasicMaterial({ ...additive, vertexColors: true }), count)
   streaks.instanceMatrix.setUsage(T.DynamicDrawUsage)
   streaks.frustumCulled = false
   const heads = new T.BufferAttribute(new Float32Array(count * 3), 3), warmth = new T.BufferAttribute(new Float32Array(count * 3), 3)
@@ -57,35 +67,31 @@ export function sparks(count = 70, seed = 5, drop = 1.7, solids: T.Box3[] = []) 
       c.fillRect(0, 0, 64, 64)
     })
   }
-  const blooms = new T.Points(geometry, new T.PointsMaterial({ map: soft('#ffffffff', '#ff7a1a00'), size: .016, vertexColors: true, ...additive }))
-  blooms.frustumCulled = false
-  // The arc itself: forked white-blue filaments that take a new shape every frame, round a small hot core.
-  const forks = [0, 1, 2, 3].map(n => canvasMap(256, 256, c => {
-    const q = random(seed * 17 + n)
-    const core = c.createRadialGradient(128, 128, 2, 128, 128, 60)
-    core.addColorStop(0, '#ffffffff')
-    core.addColorStop(.18, '#cfe0ffb0')
-    core.addColorStop(1, '#4a7bff00')
-    c.fillStyle = core
-    c.fillRect(0, 0, 256, 256)
-    c.shadowColor = '#5c86ff'
-    c.shadowBlur = 9
-    c.lineCap = 'round'
-    for (let i = 0; i < 7; i++) {
-      let x = 128, y = 128, a = q() * 6.3
-      for (let k = 0; k < 7; k++) {
-        c.strokeStyle = k < 3 ? '#ffffff' : '#bcd2ff'
-        c.lineWidth = Math.max(1, 5 - k * .7)
-        c.beginPath()
-        c.moveTo(x, y)
-        a += (q() - .5) * 1.7
-        c.lineTo(x += Math.cos(a) * (8 + q() * 12), y += Math.sin(a) * (8 + q() * 12))
-        c.stroke()
-      }
-    }
+  const blooms = new T.Points(geometry, new T.PointsMaterial({
+    map: soft('#ffffffff', '#ff7a1a00'), size: .016, vertexColors: true, ...additive,
   }))
-  const arc = new T.Sprite(new T.SpriteMaterial({ map: forks[0], color: new T.Color(2.6, 3, 4.6), blending: T.AdditiveBlending, depthWrite: false }))
-  arc.position.z = .006
+  blooms.frustumCulled = false
+  // Pin both ends to the copper. Only the hot gas between them bows out and wanders.
+  const jitter = random(seed * 17)
+  const filaments = Array.from({ length: 12 }, () => {
+    const bend = (jitter() - .5) * .012
+    const points = Array.from({ length: 11 }, (_, i) => {
+      const t = i / 10, bow = 4 * t * (1 - t)
+      const point = gap.clone().multiplyScalar(t)
+      point.x += bow * (bend + (jitter() - .5) * .004)
+      point.y += bow * (.002 + (jitter() - .5) * .003)
+      point.z += bow * (.003 + jitter() * .005)
+      return point
+    })
+    return new T.TubeGeometry(new T.CatmullRomCurve3(points), 24, .00072, 6)
+  })
+  const core = new T.Mesh(filaments[0], new T.MeshBasicMaterial({ color: new T.Color(3, 4, 6), ...additive }))
+  const halo = new T.Sprite(new T.SpriteMaterial({ map: soft('#ebf6ffed', '#305aff00'), ...additive }))
+  halo.position.copy(gap).multiplyScalar(.5)
+  halo.position.z += .005
+  const arc = new T.Group()
+  arc.add(core, halo)
+  arc.visible = false
   // Smoke is dim and ragged, so it never reads as a light.
   const wisp = canvasMap(64, 128, c => {
     const jitter = random(seed + 31)
@@ -101,7 +107,8 @@ export function sparks(count = 70, seed = 5, drop = 1.7, solids: T.Box3[] = []) 
   })
   const smoke = [0, 1, 2, 3].map(() => new T.Sprite(new T.SpriteMaterial({ map: wisp, color: '#77716a', transparent: true, depthWrite: false })))
   const lamp = new T.PointLight('#b9d4ff', 0, 3.4, 1.6)
-  lamp.position.z = .1
+  lamp.position.copy(halo.position)
+  lamp.position.z += .065
   g.add(streaks, blooms, arc, lamp, ...smoke)
   const thread = smoke.pop()!
   const at = new T.Object3D(), along = new T.Vector3(), tail = new T.Vector3(), up = new T.Vector3(0, 1, 0), tone = new T.Color()
@@ -140,13 +147,11 @@ export function sparks(count = 70, seed = 5, drop = 1.7, solids: T.Box3[] = []) 
       const crackle = since < .42 && Math.sin(since * 137) + Math.sin(since * 61) > -.2
       arc.visible = crackle
       if (crackle) {
-        const size = .07 + r() * .09
-        arc.scale.set(size * (.8 + r() * .4), size * (.6 + r() * .4), 1)
-        arc.material.map = forks[Math.floor(r() * forks.length)]
-        arc.material.rotation = r() * 6.28
+        core.geometry = filaments[Math.floor(r() * filaments.length)]
+        halo.scale.setScalar(.055 + r() * .046)
       }
       // The falling metal keeps a little warm light going after the arc has stopped.
-      lamp.intensity = crackle ? 2.6 + r() * 3 : since < .9 ? .5 * (1 - since / .9) : 0
+      lamp.intensity = crackle ? 1.1 + r() * 1.7 : .18 * Math.max(0, 1 - since / .85) ** 2
       lamp.color.set(crackle ? '#b9d4ff' : '#ffa050')
       // A thin thread of smoke never quite stops rising from the burnt ends.
       const drift = (time * .34) % 1
@@ -174,11 +179,11 @@ export function sparks(count = 70, seed = 5, drop = 1.7, solids: T.Box3[] = []) 
         warmth.setXYZ(i, 2.4 * alive ** .5, 1.1 * alive ** 1.4, .5 * alive ** 3)
         at.position.add(tail).multiplyScalar(.5)
         at.quaternion.setFromUnitVectors(up, length > 1e-5 ? along.divideScalar(length) : up)
-        const thick = alive ? .0011 + .0009 * alive : 0
+        const thick = alive ? .00055 + .0008 * alive : 0
         at.scale.set(thick, Math.max(length / 2, thick), thick)
         at.updateMatrix()
         streaks.setMatrixAt(i, at.matrix)
-        streaks.setColorAt(i, tone.setRGB(7 * alive ** .5, 5 * alive ** 1.4, 3.4 * alive ** 3))
+        streaks.setColorAt(i, tone.setRGB(4 * alive ** .5, 1.6 * alive ** 1.6, .65 * alive ** 4))
       }
       streaks.instanceMatrix.needsUpdate = heads.needsUpdate = warmth.needsUpdate = true
       streaks.instanceColor!.needsUpdate = true

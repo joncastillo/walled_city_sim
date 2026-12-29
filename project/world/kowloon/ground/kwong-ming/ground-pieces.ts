@@ -237,7 +237,10 @@ export function groundPieces(shell: T.Group) {
   const far = crossings[0].at.z + halfWidth
   put(ground.washFloor(2.2, .8, 12, [.6, -.19], [-.34, 1.1]), 'lane-arrival-floor', 0, .001, far - .45)
   put(ground.drainMat(.72, .44), 'lane-arrival-floor', -.74, .004, far - 1.34, .04)
-  put(ground.wetMat(1, .52), 'lane-arrival-floor', .45, .002, far - 1.17, -.06)
+  // Stand just above the pavement glaze (up to .0076 m), clear of the wash kerb.
+  // The three wet patches belong to the rubber between the studs.
+  const mat = ground.wetMat(1, .52, 14, [[-.11, .037, .34, .2], [.236, .096, .22, .28], [.047, -.053, .4, .12]])
+  put(mat, 'lane-arrival-floor', .45, .0078, far - 1.21, -.06)
   // The concrete round the taps stays soaked and dark, so the setts and mats do not sit on a dry pale floor.
   for (const [i, [x, z, wide, long]] of [[-.55, -1.25, 1.3, .9], [.55, -1.15, 1.5, 1], [0, -.8, 2.3, .7], [.95, -.55, .9, .9]].entries())
     {
@@ -267,22 +270,16 @@ export function groundPieces(shell: T.Group) {
   // Just clear of the front of the wash floor's kerb.
   rod(beside, [.02, .045, -.928], [1.02, .045, -.95], .019, new T.MeshStandardMaterial({ color: '#8f948e', roughness: .25, metalness: .6 }))
   const paper = ground.wad(.045, '#d9d8cf', 812)
-  paper.position.set(.2, .045, -1.22)
+  paper.position.set(.14, .026, -1.22)
   beside.add(paper)
   const brown = new T.MeshStandardMaterial({ color: '#4a3020', roughness: .42 })
   const sole = new T.Mesh(new T.CapsuleGeometry(.047, .15, 4, 14).rotateX(Math.PI / 2).scale(1, .24, 1), brown)
-  sole.position.set(.27, .034, -1.08)
+  sole.position.set(.27, .034, -1.115)
   sole.rotation.y = -.5
   const strap = new T.Mesh(new T.TorusGeometry(.043, .011, 6, 18, Math.PI), brown)
   strap.position.set(0, .006, .035)
   sole.add(strap)
   beside.add(sole)
-  // Water standing on the mat (P26).
-  for (const [i, [x, z, wide, long]] of [[.34, -1.18, .34, .2], [.68, -1.1, .22, .28], [.5, -1.26, .4, .12]].entries()) {
-    const film = ground.puddle(wide, long, 830 + i, .7)
-    film.position.set(x, .032 + i * .0005, z)
-    beside.add(film)
-  }
   put(beside, 'lane-arrival-floor', 0, 0, far)
 
   // Instanced pieces are marked live, so that batching leaves their instances alone.
@@ -333,12 +330,30 @@ export function groundPieces(shell: T.Group) {
   const spill = litterSpill(1.15, .95, 3)
   for (const piece of spill.children) piece.position.y += laneHeight(piece.position.x, 4.15 + piece.position.z) - laneHeight(0, 4.15)
   put(skyLit(spill), 'lane-litter', 0, laneHeight(0, 4.15), 4.15)
+  // Standing water and a broken corner of slab along the walls (P24).
+  // The shop fronts stand out to about .85 m from the middle, so these lie in the walkway: water is flat.
+  const pools = [
+    [-.42, 1.15, .6, 1.3], [.36, -.35, .5, 1], [-.3, 3.9, .55, 1.1], [.34, 6.3, .5, .9], [-.12, -6.45, .5, .8],
+  ].map(([x, z, wide, long], i) => {
+    const pool = ground.puddle(wide, long, 21 + i, 1.3)
+    put(pool, 'lane-pavement', x, laneHeight(x, z) + .004, z)
+    return pool
+  })
+  const corner = brokenCorner()
+  put(corner, 'lane-broken-slab', -.7, 0, 1.9, .2)
   // Feet carry the spill up and down the alley, so it joins the drifts and does not stop in one band. This
   // is a reading of P23, with no recorded extent.
-  const solid: T.Box3[] = []
   shell.updateMatrixWorld(true)
-  shell.traverse(o => { if (o.userData.lie === 'hard') solid.push(new T.Box3().setFromObject(o).translate(new T.Vector3(0, 0, -4.4))) })
-  put(skyLit(troddenLitter(1.44, 4.6, 5, (x, z) => laneHeight(x, 4.4 + z), solid)), 'lane-litter', 0, 0, 4.4)
+  const trailZ = 4.4
+  const toTrail = new T.Vector3(0, 0, -trailZ)
+  const solid = [...pools, corner].map(o => new T.Box3().setFromObject(o).translate(toTrail))
+  shell.traverse(o => {
+    // Include soft sheets and the spill's loose shreds as well as rigid pieces.
+    if (o.userData.lie || (o.parent === spill && o instanceof T.Mesh))
+      solid.push(new T.Box3().setFromObject(o, true).translate(toTrail))
+  })
+  const trail = troddenLitter(1.44, 4.6, 5, (x, z) => laneHeight(x, trailZ + z), solid)
+  put(skyLit(trail), 'lane-litter', 0, 0, trailZ)
   // North of the toilet the walls close in to .7 m and the floor steps up. Each scrap sits on its own
   // step, and stays paler than the rest because hardly any light reaches this end.
   for (const [i, [side, z]] of [[-1, -7.55], [1, -8.2], [-1, -9.1], [1, -9.7]].entries()) {
@@ -346,11 +361,6 @@ export function groundPieces(shell: T.Group) {
     for (const scrap of drift.children) scrap.position.y += laneHeight(x - side * scrap.position.x, z - side * scrap.position.z) - laneHeight(x, z) + .012
     put(dim(drift), 'lane-litter', x, laneHeight(x, z), z, side < 0 ? 0 : Math.PI)
   }
-  // Standing water and a broken corner of slab along the walls (P24).
-  // The shop fronts stand out to about .85 m from the middle, so these lie in the walkway: water is flat.
-  for (const [i, [x, z, wide, long]] of [[-.42, 1.15, .6, 1.3], [.36, -.35, .5, 1], [-.3, 3.9, .55, 1.1], [.34, 6.3, .5, .9], [-.12, -6.45, .5, .8]].entries())
-    put(ground.puddle(wide, long, 21 + i, 1.3), 'lane-pavement', x, laneHeight(x, z) + .004, z)
-  put(brokenCorner(), 'lane-broken-slab', -.7, 0, 1.9, .2)
 
   // The dark, smooth wet concrete of a delivery workshop (P35), across the whole floor of the repair stall.
   const stallNorth = noodleBay.north + repairShift, stallSouth = workshop.partition
@@ -503,13 +513,13 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
   // snapped one with a thinner piece slumped beside it. Under eight centimetres, so Mei steps over them.
   // Each row: x, z, width, length, turn, thickness, and the thinner piece's share of the width, shift and turn.
   const heaved = [
-    [.08, 5.08, .84, .72, .3, .078, .72, .1, -.16], [-.03, 3.05, .82, .8, -.2, .064, .94, -.04, .07],
+    [.02, 5.08, .98, .96, .21, .078, .65, .105, -.065], [-.03, 3.05, .82, .8, -.2, .064, .94, -.04, .07],
     [.24, 2.02, .46, .62, .5, .05, .55, .1, .3], [-.07, .32, .94, .88, .1, .072, .8, -.09, -.1],
     [.22, -.68, .4, .5, -.5, .044, 0, 0, 0], [-.08, -5.9, .6, .74, .24, .06, .7, .08, .2],
   ]
   for (const [i, [x, z, wide, long, yaw, high, share, shift, turn]] of heaved.entries()) {
     const slab = new T.Group(), r = random(610 + i)
-    slab.position.set(x, .001, z)
+    slab.position.set(x, .003, z)
     slab.rotation.y = yaw
     // The first is the thick block of P24, heaved clear of the floor along its near edge.
     const block = i === 0
@@ -541,6 +551,7 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     // Lumps of the slab knocked right off and left lying where they fell: thick, sharp, each still wearing its
     // trowelled skin. They stand clear of the slabs, of each other and of the paper that rolled off.
     const lumps: T.Mesh[] = []
+    const radii: number[] = []
     for (let c = 0; c < 40 && lumps.length < 3 + i % 3; c++) {
       const across = .07 + r() * r() * .12, deep = across * (.6 + r() * .3)
       const lump = new T.Mesh(ground.brokenPlate(across, deep, .022 + r() * .026, 320 + i * 41 + c), old)
@@ -553,12 +564,17 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
       // The lane's shop fronts stand out beyond .85 m from the middle.
       const out = Math.abs(slab.position.x + x * Math.cos(yaw) + z * Math.sin(yaw)) + reach
       if (out > .8 || cover.under(x, z, reach + .012) !== undefined || Math.hypot(x + wide * .58, z - long * .24 - .03) < reach + .05) continue
-      if (lumps.some(o => Math.hypot(x - o.position.x, z - o.position.z) < reach + .08)) continue
+      if (lumps.some((o, j) => Math.hypot(x - o.position.x, z - o.position.z) < reach + radii[j] + .012)) continue
+      radii.push(reach)
       lumps.push(lump)
       slab.add(lump)
     }
     const all = ground.footprint([...parts, ...lumps])
-    slab.add(ground.brokenBed([...parts, ...lumps], 610 + i, bed, .055))
+    // Stack water, crushed mortar and slab above the paving. The bed peaks at 5.5 mm before scaling.
+    const mortar = ground.brokenBed([...parts, ...lumps], 610 + i, bed, .055)
+    mortar.scale.y = .3
+    mortar.position.y = -.002
+    slab.add(mortar)
     const feet = parts.flatMap(part => {
       const p = part.geometry.attributes.position, found: T.Vector3[] = []
       for (let k = 0; k < p.count; k += 3) if (p.getY(k) < .004) found.push(new T.Vector3().fromBufferAttribute(p, k).applyMatrix4(part.matrix))
@@ -588,7 +604,7 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     }
     // Water lying against the low side.
     const pool = ground.puddle(wide * 1.1, long * .42, 230 + i, .5)
-    pool.position.set((r() - .5) * .2, .003, long * .46)
+    pool.position.set((r() - .5) * .2, -.0065, long * .46) // The sheet starts 4 mm above its origin.
     slab.add(pool)
     // The block stands on the lumps that broke out from under it, wedged below its raised edge.
     if (block) for (let c = 0; c < 4; c++) {

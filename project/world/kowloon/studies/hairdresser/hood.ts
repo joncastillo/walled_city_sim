@@ -9,8 +9,16 @@ import { hoodFinishes } from './hood-paint'
 const round = () => tier === 'low' ? 32 : 64
 
 // A turned part: a section of [radius, height] points swept round the y axis.
-const turned = (section: number[][], material: T.Material) =>
-  new T.Mesh(new T.LatheGeometry(section.map(([r, y]) => new T.Vector2(r, y)), round()), material)
+function turned(section: number[][], material: T.Material, sides = round()) {
+  const points = section.map(([r, y]) => new T.Vector2(r, y))
+  const geometry = new T.LatheGeometry(points, sides)
+  // Space the paint by distance along the shell, including the long straight lip.
+  const length = [0]
+  for (let i = 1; i < points.length; i++) length.push(length[i - 1] + points[i].distanceTo(points[i - 1]))
+  const uv = geometry.getAttribute('uv')
+  for (let i = 0; i < uv.count; i++) uv.setY(i, length[i % points.length] / length[length.length - 1])
+  return new T.Mesh(geometry, material)
+}
 
 // A hinge in the swing arm: a drum across the arm, a bolt through it and a three lobed hand knob that locks it.
 function knuckle(g: T.Group, [x, y, z]: [number, number, number]) {
@@ -41,14 +49,13 @@ const dial = () => timer ??= new T.MeshStandardMaterial({ roughness: .35, map: c
 // The motor cap behind the crown with its air slots, the timer on the side the barber works from, the maker's
 // plate and the padded lip round the mouth.
 function fittings(head: T.Group, enamel: T.Material) {
-  head.add(turned([[0, -.318], [.048, -.316], [.07, -.311], [.082, -.305], [.089, -.296], [.092, -.285], [.092, -.255]], enamel))
+  head.add(turned([[.014, -.318], [.048, -.316], [.07, -.311], [.082, -.305], [.089, -.296], [.092, -.285], [.092, -.255]], enamel))
   const collar = new T.Mesh(new T.TorusGeometry(.093, .004, 8, round()).rotateX(Math.PI / 2), nickel)
   collar.position.y = -.262; head.add(collar)
   for (let k = 0; k < 20; k++) {
     const a = k / 20 * Math.PI * 2, slot = box(head, [Math.cos(a) * .0912, -.28, Math.sin(a) * .0912], [.0024, .022, .0055], '#2c261d')
     slot.rotation.y = -a
   }
-  rod(head, [0, -.33, 0], [0, -.317, 0], .012, nickel, 10)
   for (const s of [-1, 1]) {
     // Domed screws round the rim, either side of the pivot.
     for (const a of [.6, 1.25, 1.9, 2.55]) { const x = Math.cos(a) * .22, z = s * Math.sin(a) * .22; rod(head, [x * .99, .055, z * .99], [x * 1.022, .055, z * 1.022], .007, nickel, 8) }
@@ -85,14 +92,14 @@ function fittings(head: T.Group, enamel: T.Material) {
 }
 
 // A wall bracket, a two part swing arm with knuckles, and a fork that holds the hood at its side pivots.
-function arm(g: T.Group, at: number, enamel: T.Material) {
+function arm(g: T.Group, head: T.Group, at: number, enamel: T.Material) {
   const wall = -2.155, shoulder: [number, number, number] = [-2.1, 2.4, at], elbow: [number, number, number] = [-1.84, 2.47, at], wrist: [number, number, number] = [-1.7, 2.43, at]
   rod(g, [wall, 2.4, at], [-2.1, 2.4, at], .062, enamel, 20)
   rod(g, [wall, 2.4, at - .09], [wall, 2.4, at + .09], .03, nickel, 12)
   // The back plate, screwed to the wall at its four corners, and the rust that has crept down from it.
   box(g, [wall + .006, 2.4, at], [.012, .2, .24], enamel)
   for (const y of [-.075, .075]) for (const z of [-.095, .095]) rod(g, [wall + .01, 2.4 + y, at + z], [wall + .019, 2.4 + y, at + z], .009, '#5a4434', 8)
-  const { runs, braid, bakelite } = hoodFinishes()
+  const { runs } = hoodFinishes()
   const stain = new T.Mesh(new T.PlaneGeometry(.24, .25), runs)
   stain.rotation.y = Math.PI / 2
   stain.position.set(wall + .0025, 2.175, at)
@@ -107,17 +114,41 @@ function arm(g: T.Group, at: number, enamel: T.Material) {
     const corner = new T.Mesh(new T.SphereGeometry(.017, 16, 12), nickel)
     corner.position.set(wrist[0], wrist[1], at + s * .232); g.add(corner)
   }
-  // The braided flex: out of the back of the motor cap through a rubber sleeve, slack in a loop, and up into a
-  // gland under the bracket. The shop's own wall cable takes it on from there.
-  const path = new T.CatmullRomCurve3([[-1.978, 2.078, .02], [-2.02, 2.084, .028], [-2.072, 2.048, .048], [-2.112, 2.082, .068],
-    [-2.124, 2.19, .068], [-2.125, 2.29, .057], [-2.125, 2.335, .055]].map(([x, y, z]) => new T.Vector3(x, y, at + z)))
-  g.add(new T.Mesh(new T.TubeGeometry(path, tier === 'low' ? 32 : 96, .0055, tier === 'low' ? 5 : 8), braid))
-  rod(g, [-1.972, 2.077, at + .02], [-2.008, 2.0835, at + .0262], .0085, bakelite, 12)
-  for (let k = 0; k < 4; k++) {
-    const x = -1.982 - k * .008
-    rod(g, [x, 2.0788 + k * .0014, at + .0217 + k * .0014], [x - .003, 2.0793 + k * .0014, at + .0222 + k * .0014], .0105, bakelite, 12)
+  flex(g, head, at, wall + .012)
+}
+
+// Both fittings end at the edge of the braid. The motor sleeve follows the head tilt.
+function flex(g: T.Group, head: T.Group, at: number, plateX: number) {
+  const { braid, bakelite } = hoodFinishes()
+  const radius = .0055, tip = -.36
+  // Keep the bore inside the flats of the eight-sided phone mesh.
+  const bore = radius * .9
+  const sleeve = [[bore, tip], [.007, tip], [.008, tip + .002]]
+  for (let i = 0; i < 4; i++) {
+    const y = tip + .003 + i * .007, r = .008 + i * .0006
+    sleeve.push([r, y], [r + .0015, y + .001], [r + .0015, y + .003], [r, y + .004])
   }
-  rod(g, [-2.125, 2.33, at + .055], [-2.125, 2.374, at + .055], .01, bakelite, 8)
+  sleeve.push([.01, -.329], [.013, -.328], [.014, -.326], [.014, -.318])
+  head.add(turned(sleeve, bakelite))
+
+  const socket = turned([[.014, .0004], [.014, .006], [.011, .008], [.009, .019], [.008, .021], [bore, .021]], bakelite)
+  socket.rotation.z = -Math.PI / 2
+  socket.position.set(plateX, 2.327, at + .069)
+  g.add(socket)
+
+  const exit = (y: number) => new T.Vector3(0, y, 0).applyQuaternion(head.quaternion).add(head.position)
+  const entry = (x: number) => socket.position.clone().add(new T.Vector3(x, 0, 0))
+  const path = new T.CatmullRomCurve3([
+    exit(tip), exit(tip - .032), new T.Vector3(-2.072, 2.105, at + .012),
+    new T.Vector3(-2.095, 2.082, at + .041), new T.Vector3(-2.121, 2.1, at + .065),
+    new T.Vector3(-2.109, 2.2, at + .069), new T.Vector3(-2.06, 2.294, at + .069),
+    entry(.052), entry(.021),
+  ])
+  const tube = new T.TubeGeometry(path, tier === 'low' ? 48 : 112, radius, tier === 'low' ? 8 : 12)
+  const repeats = path.getLength() / (2 * Math.PI * radius)
+  const uv = tube.getAttribute('uv')
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * repeats)
+  g.add(new T.Mesh(tube, braid))
 }
 
 export function dryer(g: T.Group, at: number) {
@@ -174,5 +205,5 @@ export function dryer(g: T.Group, at: number) {
     cap.position.z = s * .2472; cap.scale.z = .55; head.add(cap)
   }
   fittings(head, enamel)
-  arm(g, at, enamel)
+  arm(g, head, at, enamel)
 }

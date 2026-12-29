@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { whiteEye } from './white-eye'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { tier } from '../../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -52,12 +53,10 @@ export type BirdCageLook = { hookTurn?: number, birdTurn?: number, birdShift?: n
 
 export function birdCage(drop = .18, { hookTurn = 0, birdTurn = 0, birdShift = 0, aged = false }: BirdCageLook = {}) {
   const parts = new Map<T.Material, T.BufferGeometry[]>()
-  let onPerch = false
   const add = (geometry: T.BufferGeometry, material: T.Material, at: XYZ = [0, 0, 0]) => {
     const flat = geometry.index ? geometry.toNonIndexed() : geometry
     flat.clearGroups()
     flat.translate(...at)
-    if (onPerch) flat.rotateY(birdTurn).translate(birdShift, 0, 0)
     parts.set(material, [...parts.get(material) ?? [], flat])
   }
   // Phones get fewer bars and rounder shapes with fewer faces.
@@ -113,8 +112,12 @@ export function birdCage(drop = .18, { hookTurn = 0, birdTurn = 0, birdShift = 0
   for (const x of [-.036, .036]) stick([x, floor + .012, radius], [x, floor + .15, radius], .0032, dark)
   for (const y of [.03, .08, .15]) stick([-.04, floor + y, radius + .001], [.04, floor + y, radius + .001], .0028, dark)
   // Perches, and two porcelain cups wired to the bars.
-  stick([-radius, floor + .1, 0], [radius, floor + .1, 0], .0048, cane)
-  stick([0, floor + .185, -radius], [0, floor + .185, radius], .0036, cane)
+  // Both ends meet uprights. Neither bar count has a bar exactly on the Z axis.
+  const reach = radius - .0023
+  const angle = Math.round(bars / 4) * 2 * Math.PI / bars
+  const dx = reach * Math.cos(angle), dz = reach * Math.sin(angle)
+  stick([-reach, floor + .1, 0], [reach, floor + .1, 0], .0048, cane, 16)
+  stick([-dx, floor + .185, -dz], [dx, floor + .185, dz], .0036, cane)
   const china = finish('#e4e2d8', .2, 0, false), blue = finish('#2c4a7c', .25, 0, false)
   for (const x of [-.082, .082]) {
     add(new T.LatheGeometry([[0, 0], [.012, 0], [.019, .012], [.02, .028], [.017, .028], [.015, .012], [0, .009]]
@@ -127,29 +130,10 @@ export function birdCage(drop = .18, { hookTurn = 0, birdTurn = 0, birdShift = 0
       add(new T.OctahedronGeometry(.0025), husk, [x + Math.cos(a) * d, floor + .0685 + .003 * (1 - d / .014), .055 + Math.sin(a) * d])
     }
   }
-  // A white-eye on the lower perch: olive back, yellow throat, the ring round its eye.
-  const back = finish('#77802c', .8), throat = finish('#d9bc34', .8), belly = finish('#b9b6a4', .85), black = finish('#14120e', .4, 0, false)
-  const blob = (size: XYZ, at: XYZ, material: T.Material, tilt = 0) =>
-    add(new T.SphereGeometry(1, low ? 8 : 12, low ? 6 : 9).scale(...size).rotateZ(tilt), material, at)
-  const y = floor + .1
-  onPerch = true
-  blob([.034, .023, .022], [.004, y + .032, 0], back, .42)
-  blob([.028, .019, .0205], [.012, y + .025, 0], belly, .42)
-  blob([.019, .018, .017], [.031, y + .056, 0], back)
-  blob([.014, .013, .0155], [.037, y + .047, 0], throat, .5)
-  for (const s of [-1, 1]) {
-    add(new T.TorusGeometry(.0042, .0013, 5, 14), china, [.037, y + .06, s * .0163])
-    blob([.0028, .0028, .0018], [.037, y + .06, s * .0167], black)
-    blob([.028, .008, .004], [-.008, y + .034, s * .0205], finish('#4c521e', .8), .34)
-    for (const k of [-1, 0, 1]) stick([-.012, y + .033 + k * .005, s * .0235], [-.05, y + .016 + k * .004, s * .012], .0013, finish('#2f3414', .7), 4)
-    stick([.006, y + .016, s * .007], [.008, y + .004, s * .007], .0017, black, 4)
-    stick([-.004, y + .004, s * .007], [.018, y + .004, s * .007], .0014, black, 4)
-  }
-  add(new T.ConeGeometry(.0052, .018, 8).rotateZ(-Math.PI / 2 - .15), black, [.056, y + .053, 0])
-  for (const s of [-1, 0, 1]) stick([-.022, y + .022, s * .004], [-.072, y + .002, s * .011], .0034, finish('#4c521e', .8), 4)
-  onPerch = false
-
   const g = new T.Group()
   for (const [material, list] of parts) g.add(new T.Mesh(mergeGeometries(list), material))
+  const bird = whiteEye(low, birdShift, birdTurn)
+  bird.position.y = floor + .1
+  g.add(bird)
   return g
 }

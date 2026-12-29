@@ -28,12 +28,23 @@ const grains = (c: Ctx, r: () => number, width: number, height: number, count: n
 
 // Water run: a wandering trail that thins and fades as it dries, never a ruled bar.
 const trail = (c: Ctx, r: () => number, x: number, y: number, long: number, wide: number, rgb: string, strength: number) => {
-  for (let d = 0; d < long; d += 5) {
-    const left = 1 - d / long
-    x += (r() - .5) * 2.4
-    c.fillStyle = `rgba(${rgb},${strength * left * (.6 + r() * .4)})`
-    const w = wide * (.35 + .65 * left) * (.7 + r() * .6)
-    c.fillRect(x - w / 2, y + d, w, 6)
+  const drift = (r() - .5) * .08
+  let radius = wide / 2, lean = drift
+  for (let d = 0; d < long;) {
+    const left = 1 - d / long, run = 4 + r() * 13
+    lean = lean * .68 + drift * .32 + (r() - .5) * .14
+    const next = x + lean * run, end = wide * (.12 + .38 * left) * (.55 + r() * .9)
+    c.fillStyle = `rgba(${rgb},${strength * left * (.55 + r() * .45)})`
+    c.beginPath()
+    c.moveTo(x - radius, y + d)
+    c.lineTo(x + radius, y + d)
+    c.lineTo(next + end, y + d + run)
+    c.lineTo(next - end, y + d + run)
+    c.fill()
+    if (radius > 3 && r() < .12) blob(c, r, x, y + d, radius * 1.6, radius, c.fillStyle)
+    x = next
+    radius = end
+    d += run
   }
 }
 
@@ -193,19 +204,6 @@ export function paintedLight(map: T.CanvasTexture, width: number, height: number
   return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.3, roughness, emissive: '#ffffff', emissiveMap: glowMap, emissiveIntensity: 2 })
 }
 
-// A soft warm glow, built from many small ones so its edge is ragged.
-export function warmGlow(c: Ctx, seed: number, count: number, at: (r: () => number) => [number, number, number, number]) {
-  const s = random(seed)
-  for (let i = 0; i < count; i++) {
-    const [x, y, reach, strength] = at(s)
-    const bloom = c.createRadialGradient(x, y, 0, x, y, reach)
-    bloom.addColorStop(0, `rgba(255,${120 + s() * 60},36,${strength})`)
-    bloom.addColorStop(1, 'rgba(255,120,30,0)')
-    c.fillStyle = bloom
-    c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
-  }
-}
-
 // Scraped bills: where each hangs (z along the flight, height) and its size in metres, then its tilt. All sizes and
 // places are inferred; the recorded detail is only that the wall had posters scraped from it.
 const BILLS: [number, number, number, number, number][] = [
@@ -249,6 +247,7 @@ export function landingWall(width: number, height: number) {
     for (let i = 0; i < 6; i++) crack(c, r, r() * W, r() * H * .7, 16 + Math.floor(r() * 36), r() * 3.14)
     for (let i = 0; i < 40; i++) trail(c, r, r() * W, r() ** 2 * H * .55, 60 + r() ** 2 * 560, 3 + r() ** 2 * 18, '16,26,28', .14 + r() * .24)
     grains(c, r, W, H, 7000, ['#e0ece81c', '#0a101030'], 1.6)
+    dampAtSteps(c, H)
     if (!lit) return
     c.globalCompositeOperation = 'multiply'
     const pool = c.createRadialGradient(W * .84, 0, 60, W * .7, H * .1, W * .95)
@@ -276,6 +275,27 @@ const POUR: [lift: number, skew: number][] = [
   [-.018, .003], [.019, -.024], [-.012, .019], [.016, .027], [-.022, -.012], [.011, -.026], [0, .016],
 ]
 const steps = POUR.map(([lift, skew], i) => ({ top: (i + 1) * RISE + lift, front: -.1 - i * GOING, skew }))
+
+// Carry the damp up the blue wash from each tread, following its actual edge at the left wall.
+function dampAtSteps(c: Ctx, height: number) {
+  const r = random(3051)
+  const leftEdge = steps.map(({ front, skew }) => (.03 - front + skew * (WELL_RIGHT - WELL_LEFT) / 2) * PX)
+  for (const [i, { top }] of steps.entries()) {
+    const start = leftEdge[i], end = leftEdge[i + 1] ?? (.03 - WELL_BACK) * PX
+    const foot = height - (top - .02) * PX
+    const stain = c.createLinearGradient(0, foot - 84, 0, foot + 4)
+    stain.addColorStop(0, '#17232100')
+    stain.addColorStop(.8, '#17232155')
+    stain.addColorStop(1, '#0c1212be')
+    c.fillStyle = stain
+    c.fillRect(start, foot - 84, end - start, 88)
+    for (let x = start; x < end; x += 3 + r() * 6) {
+      const reach = 8 + r() ** 2 * 42
+      blob(c, r, x, foot - reach * .45, 4 + r() * 12, reach * .65, '#16232042')
+      if (r() < .55) blob(c, r, x, foot - reach, 2 + r() * 6, 1 + r() * 2, '#c7c3a748')
+    }
+  }
+}
 
 // Runs a step's front out of square. Its back follows the next step's edge, so neighbours never cross.
 function outOfSquare(geometry: T.BufferGeometry, front: number, back: number) {
@@ -350,37 +370,52 @@ function stairConcrete() {
     dusk.addColorStop(1, '#08090ab0')
     c.fillStyle = dusk
     c.fillRect(0, 0, SHEET_W, up(1.1))
-  }, false, PHONE_SIDE)
-  // Lamp light from the lane falls in a soft stripe up the whole flight. The real lamp reaches only the lowest
-  // steps, so the painted share grows with the climb and hands over without an edge.
-  return paintedLight(map, SHEET_W, SHEET_H, .78, c => {
-    let n = 0
-    warmGlow(c, 417, 1500, r => {
-      // Evenly spaced up the climb, so the stripe neither clumps at the foot nor breaks off.
-      const s = (n++ + r()) / 1500 * CLIMB, off = (r() + r() + r() - 1.5) * .3
-      const carry = Math.min(2.6, .4 + s * 1.5) * Math.max(.35, 1 - Math.max(0, s - 1.9) * .6)
-      return [across(-1.16 + s * .03 + off), up(s), 14 + r() ** 2 * 40, (.03 + r() * .035) * carry]
-    })
-    // Soft shadows cross it where bars and flex get in the way.
-    const r = random(419)
-    c.lineCap = 'round'
-    for (let i = 0; i < 7; i++) {
-      const s = r() * CLIMB, rise = (r() - .5) * .3, wide = 4 + r() * 9
-      for (const spread of [2.6, 1.7, 1]) {
-        c.strokeStyle = 'rgba(0,0,0,.22)'
-        c.lineWidth = wide * spread
-        c.beginPath()
-        c.moveTo(across(-1.9), up(s))
-        c.lineTo(across(-.6), up(s + rise))
-        c.stroke()
-      }
+    // Fine aggregate breaks up the broad patches of wear without another texture.
+    const surface = c.getImageData(0, 0, SHEET_W, SHEET_H)
+    for (let n = 0; n < surface.data.length; n += 4) {
+      const grit = (r() + r() - 1) * 24
+      for (let channel = 0; channel < 3; channel++) surface.data[n + channel] += grit
     }
-  })
+    c.putImageData(surface, 0, 0)
+  }, false, PHONE_SIDE)
+  const concrete = paintedLight(map, SHEET_W, SHEET_H, .78, stairSpill)
+  concrete.emissiveIntensity = 3.6
+  return concrete
 }
+
+// Follow the lamp across the unrolled concrete. The spill widens with distance.
+// Ease into shadow under each lip and leave the grain of the concrete in the light.
+function stairSpill(c: Ctx) {
+  const beam = c.createLinearGradient(-1, 0, 1, 0)
+  beam.addColorStop(0, '#ff702000')
+  beam.addColorStop(.24, '#ff681039')
+  beam.addColorStop(.48, '#ff8c32fa')
+  beam.addColorStop(.6, '#ff7a20ce')
+  beam.addColorStop(.85, '#ff601020')
+  beam.addColorStop(1, '#ff601000')
+  c.fillStyle = beam
+  for (let row = 0; row < SHEET_H; row += 2) {
+    const s = CLIMB * (1 - row / SHEET_H)
+    const x = -1.24 + .065 * s + .024 * Math.sin(s * 5)
+    const width = .34 + s * .07 + .025 * Math.sin(s * 11)
+    let shade = 1
+    for (const { top, front } of steps) {
+      const below = top - front - .1 - s
+      shade -= .55 * Math.exp(-(((below - .075) / .045) ** 2))
+    }
+    c.globalAlpha = shade * Math.min(1, .42 + s * .48) * Math.min(1, (CLIMB - s) * 2)
+    c.setTransform(width * SHEET_W / SPAN, 0, 0, 1, across(x), row)
+    c.fillRect(-1, 0, 2, 2)
+  }
+  c.resetTransform()
+  c.globalAlpha = 1
+}
+
+const CAP = .036
 
 // A worn poured nosing: a rounded edge dished where it is walked on, with bites broken out of it.
 function nosing(width: number, half: number, walk: number, seed: number) {
-  const r = random(seed), thick = .018, round = .012
+  const r = random(seed), thick = CAP / 2, round = .012
   const bites = Array.from({ length: 4 }, () => ({ at: (r() - .5) * width * .95, reach: .022 + r() ** 2 * .11, deep: .008 + r() * .013 }))
   // The section, back-bottom round the front to back-top. Repeated points keep the back edges sharp.
   const section: [number, number][] = [[-half, -thick]]
@@ -395,7 +430,9 @@ function nosing(width: number, half: number, walk: number, seed: number) {
     const bite = Math.min(1, bites.reduce((most, b) => Math.max(most, b.deep / .019 * Math.max(0, 1 - ((x - b.at) / b.reach) ** 2) * (.6 + r() * .4)), 0))
     const dish = .007 * Math.exp(-(((x - walk) / .28) ** 2))
     for (const [z, y] of section) {
-      const front = Math.max(0, Math.min(1, (z + .05) / .15)), lip = z > half - .03 ? 1 : 0, top = y > 0 ? 1 : 0
+      const front = Math.max(0, 1 - (half - z) / .14), lip = z > half - .03 ? 1 : 0
+      // Compress the entire broken edge so its upper curve never folds through its underside.
+      const top = (y + thick) / CAP
       points.push(x, y - top * (dish * front + lip * bite * .019), z - lip * (bite * .036 - rough))
     }
   }
@@ -436,10 +473,9 @@ function riser(width: number, height: number, depth: number, seed: number) {
 // The flight, with worn, broken nosings and grit lying in the angle of each riser and along the walls.
 export function stairFlight(g: T.Object3D) {
   const concrete = stairConcrete()
-  const solid = (at: [number, number, number], geometry: T.BufferGeometry, tilt = 0) => {
+  const solid = (at: [number, number, number], geometry: T.BufferGeometry) => {
     const mesh = place(g, new T.Mesh(geometry, concrete), ...at)
     stairUV(geometry, mesh.position)
-    mesh.rotation.z = tilt
   }
   const grit = ['#1c1812', '#40362a', '#2e261c', '#4e4232'].map(color => new T.MeshStandardMaterial({ color, roughness: .9, flatShading: true }))
   const pebble = new T.DodecahedronGeometry(1)
@@ -447,19 +483,24 @@ export function stairFlight(g: T.Object3D) {
   for (const [i, { top, front, skew }] of steps.entries()) {
     const next = steps[i + 1]?.skew ?? 0
     // The top step is the small landing before the doorway, so it runs back to the wall.
-    const last = i === STEPS - 1, back = last ? WELL_BACK : front - GOING + .002
-    const q = random(3170 + i), half = last ? (front + .028 - back) / 2 : .1
-    solid([middle, (top - .03) / 2, (front + back) / 2], outOfSquare(riser(width, top - .03, front - back, 3120 + i), skew, next))
-    // Each pour settled a little differently.
-    solid([middle, top - .018 - q() * .004, front + .028 - half], outOfSquare(nosing(width - .012, half, .1 + (q() - .5) * .2, 3150 + i), skew, next), (q() - .5) * .008)
+    const back = steps[i + 1] ? steps[i + 1].front + .003 : WELL_BACK
+    const height = top - CAP - .001, lip = front + .028
+    const body = riser(width, height - .001, front - back, 3120 + i)
+    solid([middle, (height + .001) / 2, (front + back) / 2], outOfSquare(body, skew, next))
+    const edge = nosing(width - .012, (lip - back) / 2, .1 + (random(3170 + i)() - .5) * .2, 3150 + i)
+    solid([middle, top - CAP / 2, (lip + back) / 2], outOfSquare(edge, skew, next))
     // Crumbs of mortar and dirt on the tread below, heaped towards the walls.
-    for (let k = 0; k < 52; k++) {
-      const s = random(i * 60 + k + 3100), t = s(), rise = .002 + s() ** 3 * .01, deep = .003 + s() * .007
-      const at = middle + (k % 4 ? (t < .5 ? -1 : 1) * (.5 - (t % .5) ** 2 * 1.6) : t - .5) * (width - .1)
-      const floor = i ? steps[i - 1].top : 0
-      const stone = place(g, new T.Mesh(pebble.clone(), grit[k % 4]), at, floor + rise + .001, front + (at - middle) * skew + deep + .006 + s() ** 2 * .02)
-      stone.scale.set(rise * (1.6 + s() * 2), rise, deep)
-      stone.rotation.y = (s() - .5) * .12
+    const scatter = random(3100 + i * 719), floor = i ? steps[i - 1].top : 0
+    // Reserve separate strips so the stones cannot intersect, even at the narrow end of a tread.
+    const strip = width / 56
+    for (let k = 0; k < 56; k++) {
+      const at = WELL_LEFT + (k + .4 + scatter() * .2) * strip
+      if (scatter() > .18 + .78 * (Math.abs(at - middle) * 2 / width) ** 3) continue
+      const rise = .0015 + scatter() ** 3 * .005, deep = .002 + scatter() * .005
+      const z = front + (at - middle) * skew + deep + .006 + scatter() ** 2 * .023
+      const stone = place(g, new T.Mesh(pebble.clone(), grit[k % 4]), at, floor + rise + .0003, z)
+      stone.scale.set(.003 + scatter() * .006, rise, deep)
+      stone.rotation.y = scatter() * Math.PI
     }
   }
 }

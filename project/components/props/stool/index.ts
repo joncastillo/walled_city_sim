@@ -30,24 +30,7 @@ export function cushionAt(radius: number, along: number) {
 // default mottled one on the vinyl.
 export function stool(wood: T.Material, height = .55, radius = .2, cover: T.Texture = fine('china')) {
   const g = new T.Group()
-  const leather = scan('brown_leather', fine('china'))
-  const vinyl = new T.MeshStandardMaterial({ map: cover, normalMap: leather.normalMap, roughnessMap: leather.roughnessMap,
-    color: '#ffffff', roughness: .75, metalness: 0, vertexColors: true, envMapIntensity: .25 })
-  const cushion = new T.LatheGeometry([...under, ...crown].map(([x, y]) => new T.Vector2(x * radius, y)), 48)
-  // The vinyl has faded and rubbed pale where people sit and on the edge.
-  const at = cushion.attributes.position, colors = new Float32Array(at.count * 3)
-  const red = new T.Color('#8a3326'), rubbed = new T.Color('#b98a72'), tone = new T.Color()
-  for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), z = at.getZ(i), r = Math.hypot(x, z) / radius, a = Math.atan2(z, x)
-    const patch = Math.max(0, 1 - Math.hypot(x - radius * .12, z + radius * .1) / (radius * .55))
-    const rim = T.MathUtils.smoothstep(r, .9, 1) * (.5 + .5 * Math.sin(a * 5 + 1) * Math.sin(a * 2))
-    tone.copy(red).lerp(rubbed, Math.min(1, patch * .65 + Math.max(0, rim)))
-    colors.set([tone.r, tone.g, tone.b], i * 3)
-  }
-  cushion.setAttribute('color', new T.BufferAttribute(colors, 3))
-  const seat = new T.Mesh(cushion, vinyl)
-  seat.position.y = height - .02
-  g.add(seat)
+  g.add(stoolCushion(height, radius, cover))
   const band = new T.Mesh(new T.CylinderGeometry(radius * .97, radius * .97, .03, 40, 1, true), aged('#8e8a7c'))
   band.position.y = height - .062
   g.add(band)
@@ -67,4 +50,26 @@ export function stool(wood: T.Material, height = .55, radius = .2, cover: T.Text
     rod(g, [x * k, y, z * k], [nx * k, y, nz * k], .012, wood, 10)
   })
   return g
+}
+
+// Padded top alone for stools with a different frame. Height and radius in metres.
+export function stoolCushion(height: number, radius: number, cover: T.Texture) {
+  const leather = scan('brown_leather', fine('china'))
+  const vinyl = new T.MeshStandardMaterial({ map: cover, normalMap: leather.normalMap, roughnessMap: leather.roughnessMap,
+    color: '#ffffff', roughness: .75, metalness: 0, vertexColors: true, envMapIntensity: .25 })
+  const cushion = new T.LatheGeometry([...under, ...crown].map(([x, y]) => new T.Vector2(x * radius, y)), 48)
+  // The vinyl has faded and rubbed pale where people sit and on the edge.
+  const at = cushion.attributes.position, colors = new Float32Array(at.count * 3)
+  const red = new T.Color('#8a3326'), rubbed = new T.Color('#b98a72'), tone = new T.Color()
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), z = at.getZ(i), r = Math.hypot(x, z) / radius, a = Math.atan2(z, x)
+    const patch = Math.max(0, 1 - Math.hypot(x - radius * .12, z + radius * .1) / (radius * .55))
+    const rim = T.MathUtils.smoothstep(r, .9, 1) * (.5 + .5 * Math.sin(a * 5 + 1) * Math.sin(a * 2))
+    tone.copy(red).lerp(rubbed, Math.min(1, patch * .65 + Math.max(0, rim)))
+    colors.set([tone.r, tone.g, tone.b], i * 3)
+  }
+  cushion.setAttribute('color', new T.BufferAttribute(colors, 3))
+  const seat = new T.Mesh(cushion, vinyl)
+  seat.position.y = height - .02
+  return seat
 }

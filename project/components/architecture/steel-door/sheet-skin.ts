@@ -70,6 +70,22 @@ export function sheetSkin(kind: 'kick' | 'tin') {
       c.lineWidth = Math.max(.6, w * (.0012 + next() * .002))
       c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx, y + dy); c.stroke()
     }
+    if (!kick) {
+      // A rubbed lower lip and rust trailing from the ends of the punched slot.
+      const lip = h * (.5 - .025 / .17)
+      for (const on of [c, relief]) {
+        on.fillStyle = on === c ? 'rgba(210,204,183,.65)' : 'rgb(148,86,186)'
+        on.fillRect(.17 * w, lip, .66 * w, h * .009)
+      }
+      for (const side of [.16, .84]) for (let i = 0; i < 70; i++) {
+        const fall = next() ** 3
+        const x = w * (side + (next() - .5) * .04 * (1 - fall))
+        const y = lip + h * (fall * .22 - .018)
+        const size = w * (.002 + next() * .006) * (1 - fall)
+        speck(x, y, size, 'rgba(93,48,24,.55)')
+        speck(x, y, size, 'rgb(115,218,22)', relief)
+      }
+    }
     if (kick) {
       const g = c.createLinearGradient(0, h, 0, h * .55)
       g.addColorStop(0, 'rgba(42,28,16,.8)'); g.addColorStop(1, 'rgba(42,28,16,0)')

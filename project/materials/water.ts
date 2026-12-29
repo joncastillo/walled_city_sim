@@ -7,6 +7,9 @@ import * as T from 'three'
 const declare = /* glsl */ `
 uniform float waterTime, waterRadius, waterDepth, waterFreeboard, waterAspect;
 uniform vec3 waterWall, waterRim;
+#ifdef WATER_CUP
+uniform vec4 waterCup;
+#endif
 varying vec2 vWaterAt;
 varying vec3 vWaterWorld;
 `
@@ -58,7 +61,22 @@ vec4 water() {
   // In the room: the fluorescent tube, short in so small a mirror, broken in two by the ripples.
   vec2 at = p + way * -.1 + s * .07 - vec2(-.22, -.3);
   at = mat2(.9, .44, -.44, .9) * at;
+#ifdef WATER_CUP
+  // A second, nearer wall can hide the lamp. Trace the reflected ray to the near side of the cup.
+  vec2 delta = p * waterRadius - waterCup.xy;
+  float forward = -dot(delta, way);
+  float squareGap = waterCup.z * waterCup.z - dot(delta, delta) + forward * forward;
+  float distanceToCup = max(0., forward - sqrt(max(squareGap, 0.)));
+  float height = distanceToCup * view.y / max(length(view.xz), .05);
+  float cup = step(0., forward) * smoothstep(0., .00025, squareGap)
+    * (1. - smoothstep(.85, 1., height / waterCup.w));
+  // A longer stretch of the tube on the open side of the pail.
+  at -= vec2(.63, .18);
+  float tube = (1. - smoothstep(.006, .041, abs(at.y + .045 * s.x))) * (1. - smoothstep(.19, .34, abs(at.x)));
+  tube *= (1. - cup) * (1. - wall) * (.47 + .22 * s.y);
+#else
   float tube = (1. - smoothstep(.012, .045, abs(at.y))) * (1. - smoothstep(.1, .17, abs(at.x))) * smoothstep(.0, .035, abs(at.x - .03));
+#endif
   // The water itself takes a little of the light, more towards the sides.
   float tilt = dot(s, vec2(.6, -.8));
   float take = clamp(.1 + .14 * smoothstep(.3, 1., r) - tilt * .12, 0., .5);
@@ -69,6 +87,12 @@ vec4 water() {
   vec3 seen = mix(vec3(.07, .06, .048) + vec3(.1, .085, .065) * clamp(tilt * 1.4 + .3, 0., 1.),
     waterWall * (.3 + .55 * clamp(rise / waterFreeboard, 0., 1.)), wall);
   seen = mix(seen, waterRim * .8, rim);
+#ifdef WATER_CUP
+  seen = mix(seen, vec3(.035, .11, .21) * (.5 + height / waterCup.w), cup);
+  mirror = max(mirror, cup * .56);
+  float edge = length(delta) - waterCup.z;
+  mirror = max(mirror, .65 * (1. - smoothstep(.001, .004, edge)));
+#endif
   mirror = max(mirror, tube * .8);
   seen = mix(seen, vec3(2.4, 2.55, 2.5), tube);
 
@@ -92,11 +116,19 @@ vec4 water() {
 `
 
 // Metres from the surface down to the bottom and up to the rim, and the colour of the wall between.
-export type Vessel = { depth: number; freeboard: number; wall: string; rim: string; square?: boolean }
+export type Vessel = {
+  depth: number
+  freeboard: number
+  wall: string
+  rim: string
+  square?: boolean
+  // Centre x,z relative to the disc, radius and height above water, in metres.
+  cup?: T.Vector4
+}
 
 // Gives the mesh, a level disc, the water above.
 // It stays a standard material, so code that lights or tints a whole part can treat it like the rest.
-export function asWater(mesh: T.Mesh, { depth, freeboard, wall, rim, square }: Vessel) {
+export function asWater(mesh: T.Mesh, { depth, freeboard, wall, rim, square, cup }: Vessel) {
   mesh.geometry.computeBoundingBox()
   const box = mesh.geometry.boundingBox!
   const material = new T.MeshStandardMaterial({
@@ -111,6 +143,10 @@ export function asWater(mesh: T.Mesh, { depth, freeboard, wall, rim, square }: V
   const uniforms = { waterTime: { value: 0 }, waterRadius: { value: radius }, waterDepth: { value: depth }, waterFreeboard: { value: freeboard }, waterWall: { value: new T.Color(wall) }, waterRim: { value: new T.Color(rim) }, waterAspect: { value: (box.max.z - box.min.z) / 2 / radius } }
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms)
+    if (cup) {
+      shader.defines = { ...shader.defines, WATER_CUP: 1 }
+      shader.uniforms.waterCup = { value: cup }
+    }
     shader.vertexShader = 'attribute vec2 waterAt;\n' + declare + shader.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
 vWaterAt = waterAt;
 vWaterWorld = (modelMatrix * vec4(position, 1.)).xyz;`)
@@ -121,7 +157,7 @@ outgoingLight = wet.rgb + min(reflectedLight.directSpecular, vec3(1.5)) / max(we
 diffuseColor.a = wet.a;
 #include <opaque_fragment>`)
   }
-  material.customProgramCacheKey = () => square ? 'water-square' : 'water'
+  material.customProgramCacheKey = () => (square ? 'water-square' : 'water') + (cup ? '-cup' : '')
   material.onBeforeRender = () => { uniforms.waterTime.value = performance.now() / 1000 % 3600 }
   // A copy would lose the shader, and water has nothing a copy could change.
   material.clone = () => material

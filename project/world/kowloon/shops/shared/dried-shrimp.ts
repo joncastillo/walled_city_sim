@@ -65,7 +65,7 @@ function body(grade: number) {
   return bodies[grade] = made
 }
 
-let shell: T.Material | undefined, flake: T.Material | undefined
+let shell: T.Material | undefined
 // A dry waxy shell. The faint glow stands in for light passing through the thin bodies.
 const shellSkin = () => shell ??= new T.MeshStandardMaterial({ vertexColors: true, roughness: .48, emissive: '#1c0903' })
 
@@ -287,39 +287,4 @@ export function shrimpBin(into: T.Object3D, y: number, z: number, grade: number,
   }
 }
 
-// What misses the bag ends on the floor along the shelf foot: whole ones, then shell and feelers ground small.
-// `clear` says, in the frame of `into`, whether a spot on the floor is free. Nothing lands on a board or a sack.
-export function shrimpSpill(into: T.Object3D, seed: number, clear: (x: number, z: number) => boolean) {
-  const g = new T.Group()
-  g.userData.excludeFromBake = true
-  into.add(g)
-  // Thickest just in front of the cabinet, where the broom misses, and thinning into the aisle.
-  const spot = (r: () => number) => {
-    const x = -.222 - r() ** 2 * .15, z = (r() < .65 ? .06 + (r() + r() - 1) * .2 : (r() - .5) * .76)
-    return clear(x, z) ? { x, z } : undefined
-  }
-  for (const [grade, count] of [[0, 26], [1, 14], [2, 9]]) strew(g, grade, count, seed * 17 + grade, (piece, r) => {
-    const p = spot(r)
-    if (!p) return false
-    piece.scale.multiplyScalar(.9)
-    piece.position.set(p.x, .0036, p.z)
-    piece.rotation.set((r() - .5) * .12, r() * 6.3, (r() - .5) * .12)
-    return true
-  })
-  flake ??= new T.MeshStandardMaterial({ roughness: .7 })
-  const r = random(seed * 911), bit = new T.Object3D(), tone = new T.Color()
-  const bits = new T.InstancedMesh(new T.TetrahedronGeometry(1), flake, phone ? 120 : 300)
-  let used = 0
-  for (let i = 0; i < bits.instanceMatrix.count; i++) {
-    const p = spot(r), size = .0008 + r() ** 2 * .0022, thin = r() < .15
-    if (!p) continue
-    bit.position.set(p.x, .0012 + size * .3, p.z)
-    bit.rotation.set(0, r() * 6.3, 0)
-    bit.scale.set(thin ? size * 3.5 : size, size * .25, thin ? size * .15 : size * .7)
-    bit.updateMatrix()
-    bits.setMatrixAt(used, bit.matrix)
-    bits.setColorAt(used++, tone.set(['#c96f42', '#e2a574', '#9a4024', '#d9bfa0', '#6e3b25'][i % 5]))
-  }
-  bits.count = used
-  g.add(bits)
-}
+export { shrimpSpill } from './shrimp-spill'

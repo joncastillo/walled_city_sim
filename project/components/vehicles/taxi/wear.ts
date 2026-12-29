@@ -192,3 +192,36 @@ export function flutes(tint: string, clear: boolean) {
   map.flipY = false
   return map
 }
+
+// One revolution around the parked tyre. Stagger the cuts on adjacent ribs.
+export function treadMap() {
+  const map = canvasMap(1024, 128, c => {
+    const r = random(104)
+    c.fillStyle = '#ededed'
+    c.fillRect(0, 0, 1024, 128)
+    c.strokeStyle = '#666666'
+    for (const side of [-1, 1]) {
+      for (let x = -16; x <= 1024; x += 16) {
+        const start = x + (side > 0 ? 8 : 0)
+        c.lineWidth = 2.4
+        c.beginPath()
+        c.moveTo(start, 64 + side * 27)
+        c.lineTo(start + 3, 64 + side * 39)
+        c.lineTo(start + 7, 64 + side * 47)
+        c.stroke()
+        c.lineWidth = 1.3
+        c.beginPath()
+        c.moveTo(start + 4, 64 + side * 3)
+        c.lineTo(start, 64 + side * 24)
+        c.stroke()
+      }
+    }
+    for (let i = 0; i < 6000; i++) {
+      const y = r() * 128
+      c.fillStyle = r() < .5 ? '#ffffff' : '#bcbcbc'
+      c.fillRect(r() * 1024, y, 1 + r() * 2, 1)
+    }
+  })
+  map.colorSpace = T.NoColorSpace
+  return map
+}

@@ -2,6 +2,8 @@ import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { streetReflection } from '../../../materials/shop-reflection'
+import { lightGraphics } from '../../../../engine/quality'
+import { axles, joints, panelSurface, weather, X, Y } from './weather'
 import sideUrl from './art/side-lettering.png?url'
 import signUrl from './art/sign.png?url'
 import routeUrl from './art/card-route.png?url'
@@ -22,8 +24,7 @@ export const loadArt = async () => {
 }
 export type Art = Awaited<ReturnType<typeof loadArt>>
 
-const CREAM = '#d8cda2', AXLES = [1.96, -1.27]
-const X = (x: number) => (x + 3.2) * 320, Y = (y: number) => (2.75 - y) / 2.45 * 600
+const CREAM = '#d8cda2'
 
 // The painted lettering as white on nothing, whatever ground the picture file has.
 function lifted(image: HTMLImageElement) {
@@ -104,35 +105,14 @@ function paintPicture(art: Art, green: boolean) {
       soft(c, 1024, Y(2.42), 1200, 40, '#e8a79a', .35)
       c.fillStyle = '#5b130f'
       c.fillRect(0, Y(2.142), 2048, 3)
-      // Road film: thick at the sill, gone by the belt, thrown highest behind each wheel.
-      const low = c.createLinearGradient(0, Y(1.02), 0, Y(.4))
-      low.addColorStop(0, '#73634400'); low.addColorStop(.55, '#73634448'); low.addColorStop(1, '#5c4e38a8')
-      c.fillStyle = low
-      c.fillRect(0, Y(1.02), 2048, Y(.3) - Y(1.02))
-      for (const a of AXLES) {
-        soft(c, u(a - .66), Y(.62), 130, 110, '#66553a', .55)
-        soft(c, u(a + .5), Y(.55), 60, 70, '#66553a', .35)
-        for (let i = 0; i < 1100; i++) {
-          c.fillStyle = r() < .7 ? '#54432c50' : '#a9987240'
-          const back = a - .4 - r() * r() * 1.2
-          c.beginPath(); c.arc(u(back), Y(.43 + r() * r() * .6), .4 + r() * 1.3, 0, 7); c.fill()
-        }
-      }
-      // Rain streaks from the gutter and from the corners of the windows.
-      for (let i = 0; i < 90; i++) run(c, r() * 2048, Y(2.14), 20 + r() * 90, 1 + r() * 4, '#6b5a3a', .14 + r() * .12)
-      for (const x of near ? [2.68, 1.26, .2, -1.26, -1.38, -2.74] : [2.74, 1.8, 1.66, .36, .22, -1.14, -1.28, -2.72]) {
-        for (let k = 0; k < 3; k++) run(c, u(x) + (r() - .5) * 18, Y(1.45), 40 + r() * 150, 2 + r() * 5, '#6b5a3a', .2)
-        if (r() < .6) run(c, u(x), Y(1.45), 30 + r() * 60, 2, '#8a4a20', .55)
-      }
-      // Panel joints, and rust that has started along them.
-      for (const x of near ? [1.22, -1.32, -2.86] : [-1.21, -2.86, .29]) {
-        joint(c, u(x), Y(2.14), u(x), Y(.45))
+      weather(c, near)
+      // Rust spreading from the lower edges of the joints.
+      for (const x of joints(near)) {
         for (let i = 0; i < 12; i++) chip(c, r, u(x) + (r() - .5) * 6, Y(.45 + r() * r() * .5), .8 + r() * 2)
       }
-      joint(c, 0, Y(1.36), u(near ? 1.26 : 1.8), Y(1.36))
       // Chips: along the sill, round the arches and at the corners people knock.
       for (let i = 0; i < 150; i++) chip(c, r, r() * 2048, Y(.44 + r() * r() * .13), .6 + r() * 2.2)
-      for (const a of AXLES) for (let i = 0; i < 50; i++) {
+      for (const a of axles) for (let i = 0; i < 50; i++) {
         const t = r() * Math.PI, far = .47 + r() * r() * .08
         chip(c, r, u(a + Math.cos(t) * far), Y(.375 + Math.sin(t) * far), .5 + r() * 1.1)
       }
@@ -321,6 +301,11 @@ const recipes: Record<string, () => T.Material> = {
 export function finishFor(name: string, art: Art, green: boolean, number: string): T.Material {
   if (name === 'paint') return share('paint' + green, () => new T.MeshPhysicalMaterial({
     map: upright(paintPicture(art, green)), roughness: .4, metalness: .08, clearcoat: .55, clearcoatRoughness: .14,
+    ...(lightGraphics ? {} : {
+      bumpMap: panelSurface(), bumpScale: .72,
+      roughnessMap: panelSurface(), roughness: .8,
+      clearcoatRoughnessMap: panelSurface(), clearcoatRoughness: .28,
+    }),
     envMap: streetReflection(), envMapIntensity: .55 }))
   if (name === 'glass') return share('glass', () => glazing(glassPicture(23, false)))
   if (name === 'screen') return share('screen', () => glazing(glassPicture(31, true)))

@@ -157,7 +157,7 @@ export const standing: { id: string, x: number, z: number, hw: number, hd: numbe
 // Street fittings of public/references/city4.jpg that front-life does not set (city4-street.ts): middle x and z,
 // half width along and across. Their places along the road are inferred.
 export const city4Spots = {
-  'beacon-east': [16.95, -3.05, .1, .1], 'beacon-west': [13.3, -3.05, .1, .1], 'keep-left': [17, -3.75, .18, .13],
+  'beacon-east': [16.95, -3.05, .1, .1], 'beacon-west': [13.3, -3.05, .1, .1], 'keep-left': [17, -3.65, .19, .17],
 } satisfies Record<string, [number, number, number, number]>
 // What a lighter build leaves out of the listed things: nothing stands in Mei's way that is not drawn.
 export const absent = new Set<string>()

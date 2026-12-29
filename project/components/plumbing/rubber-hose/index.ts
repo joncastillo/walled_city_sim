@@ -51,3 +51,53 @@ export function hose(o: T.Object3D, points: XYZ[], radius: number, tone: string,
   }
   return made
 }
+
+// A cut length with moulded ribs. Root radius and rib height are in metres.
+// Sample by distance so the folds close up on the inside of a bend.
+export function corrugatedHose(o: T.Object3D, points: XYZ[], root: number, rise: number, ribs: number, tone: string) {
+  const path = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), false, 'centripetal')
+  const low = tier === 'low', sides = low ? 8 : 16, steps = low ? 4 : 6
+  const count = steps * ribs, length = path.getLength()
+  const frames = path.computeFrenetFrames(count, false)
+  const positions: number[] = [], uv: number[] = [], colors: number[] = [], indices: number[] = []
+  const vertex = new T.Vector3()
+  const ring = (i: number, radius: number, shade: number) => {
+    const center = path.getPointAt(i / count)
+    const first = positions.length / 3
+    for (let j = 0; j <= sides; j++) {
+      const angle = j / sides * 2 * Math.PI
+      vertex.copy(center)
+        .addScaledVector(frames.normals[i], -radius * Math.cos(angle))
+        .addScaledVector(frames.binormals[i], radius * Math.sin(angle))
+      positions.push(vertex.x, vertex.y, vertex.z)
+      uv.push(i / count * length * 3, j / sides)
+      colors.push(shade, shade, shade)
+      if (first && j) {
+        const b = first + j - 1, a = b - sides - 1
+        indices.push(a, b, a + 1, b, b + 1, a + 1)
+      }
+    }
+  }
+  for (let i = 0; i <= count; i++) {
+    const crest = Math.sin(Math.PI * (i % steps) / steps) ** 2
+    ring(i, root + rise * crest, .57 + .55 * crest)
+  }
+  // Turn the rubber back into a darker bore. Its smooth wall needs fewer rings.
+  for (let i = count; i >= 0; i -= steps) ring(i, root * .76, i === count ? .72 : .21)
+  const shape = new T.BufferGeometry()
+  shape.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  shape.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  shape.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  shape.setIndex(indices)
+  shape.computeVertexNormals()
+  // The two edges of the UV wrap share one highlight.
+  const normals = shape.attributes.normal, other = new T.Vector3()
+  for (let i = 0; i < normals.count; i += sides + 1) {
+    vertex.fromBufferAttribute(normals, i).add(other.fromBufferAttribute(normals, i + sides)).normalize()
+    normals.setXYZ(i, vertex.x, vertex.y, vertex.z)
+    normals.setXYZ(i + sides, vertex.x, vertex.y, vertex.z)
+  }
+  const rubber = skin(tone).clone()
+  rubber.vertexColors = true
+  o.add(new T.Mesh(shape, rubber))
+}

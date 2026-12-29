@@ -11,17 +11,22 @@ import { shopPicture } from './picture'
 type Row = [half: number, corner: number, y: number]
 
 // Sweep the rows round a rounded square. u runs round the tin, v from the first row to the last.
-function shell(rows: Row[], steps = 8) {
+const steps = 11
+const segments = 4 * (steps + 1)
+
+function shell(rows: Row[], cornersOnly = false) {
   const position: number[] = [], uv: number[] = [], index: number[] = []
-  const across = 4 * (steps + 1) + 1
+  const across = segments + 1
   const [half, corner] = [.07, .008], arc = corner * Math.PI / 2, side = 2 * (half - corner)
   rows.forEach(([h, r, y], j) => {
     for (let i = 0; i < across; i++) {
       const at = i % (across - 1), k = Math.floor(at / (steps + 1)), s = at % (steps + 1)
-      const a = (k + s / steps) * Math.PI / 2, mid = (k + .5) * Math.PI / 2
+      // On the round neck the straight spans become one more segment of the circle.
+      const a = h === r ? at / segments * Math.PI * 2 : (k + s / steps) * Math.PI / 2
+      const mid = (k + .5) * Math.PI / 2
       position.push(Math.sign(Math.sin(mid)) * (h - r) + Math.sin(a) * r, y, Math.sign(Math.cos(mid)) * (h - r) + Math.cos(a) * r)
       uv.push(i === across - 1 ? 1 : (k * (arc + side) + s / steps * arc) / (4 * (arc + side)), j / (rows.length - 1))
-      if (i && j) {
+      if (i && j && (!cornersOnly || s !== 0)) {
         const d = j * across + i, c = d - 1, b = d - across, first = b - 1
         index.push(first, b, c, b, d, c)
       }
@@ -32,6 +37,16 @@ function shell(rows: Row[], steps = 8) {
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geometry.setIndex(index)
   geometry.computeVertexNormals()
+  // The texture wraps here. Both ends share a tangent on the closed rings.
+  if (!cornersOnly) {
+    const normals = geometry.attributes.normal
+    rows.forEach((_, row) => {
+      const start = row * across, end = start + segments
+      const n = new T.Vector3().fromBufferAttribute(normals, start)
+      n.add(new T.Vector3().fromBufferAttribute(normals, end)).normalize()
+      for (const i of [start, end]) normals.setXYZ(i, n.x, n.y, n.z)
+    })
+  }
   return geometry
 }
 
@@ -108,7 +123,7 @@ function goldPaint(seed: number, rubbed: number) {
   })
 }
 
-// The printed faces keep their picture, with a finger-smeared gloss and shallow dents to break the reflections.
+// The printed faces keep their picture, with a finger-smeared gloss and fine scuffs.
 function labelFace() {
   const r = random(3307), made = shopPicture('longjing-tin', .1, { roughness: .38, metalness: .15 }).clone()
   const gloss = canvasMap(256, 384, c => {
@@ -120,20 +135,26 @@ function labelFace() {
     c.strokeStyle = 'rgba(0,180,0,.7)'
     for (let i = 0; i < 55; i++) scratch(r() * 256, r() * 384, (r() - .5) * 40, (r() - .5) * 14)(c)
   })
-  const dents = canvasMap(128, 192, c => {
-    c.fillStyle = '#808080'; c.fillRect(0, 0, 128, 192)
-    for (const [x, y, size, tone] of [[24, 150, 26, '0,0,0'], [102, 46, 18, '0,0,0'], [70, 112, 34, '255,255,255']] as const) {
-      const soft = c.createRadialGradient(x, y, 0, x, y, size)
-      soft.addColorStop(0, `rgba(${tone},.3)`); soft.addColorStop(1, `rgba(${tone},0)`)
-      c.fillStyle = soft; c.fillRect(0, 0, 128, 192)
-    }
-  })
-  gloss.colorSpace = dents.colorSpace = T.NoColorSpace
+  gloss.colorSpace = T.NoColorSpace
   made.roughness = 1
   made.roughnessMap = gloss
-  made.bumpMap = dents
-  made.bumpScale = .6
   return made
+}
+
+// The printing is on the sheet itself. Leave its edges straight where they meet the rolled corners.
+function panel(side: number) {
+  const sheet = new T.PlaneGeometry(.124, .186, 12, 18)
+  const { position, uv } = sheet.attributes
+  const r = random(3307 + side)
+  const x = .22 + .56 * r(), y = .18 + .64 * r()
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i), v = uv.getY(i)
+    const crease = Math.exp(-(((u - x) / .17) ** 2 + ((v - y) / .09) ** 2))
+    const taper = Math.sin(Math.PI * u) * Math.sin(Math.PI * v)
+    position.setZ(i, taper * (.00048 - .0016 * crease))
+  }
+  sheet.computeVertexNormals()
+  return sheet
 }
 
 export function longjingTin() {
@@ -143,23 +164,34 @@ export function longjingTin() {
     g.add(mesh)
     return mesh
   }
-  const paint = bodyPaint(), gold = goldPaint(517, .7), lidGold = goldPaint(1931, .42)
+  const paint = bodyPaint(), gold = goldPaint(517, .7), lidGold = goldPaint(1931, .47)
   const bare = new T.MeshStandardMaterial({ color: '#b9b4a2', roughness: .38, metalness: .8, envMapIntensity: .8 })
-  add(shell([[.07, .008, .009], [.07, .008, .195]]), paint)
-  // Rolled seam at the foot.
-  add(shell([[.0685, .008, .0015], [.0711, .0091, .0019], [.0719, .0096, .0045], [.0716, .0094, .0072], [.0705, .0086, .0083], [.07, .008, .009]]), gold)
+  add(shell([[.07, .008, .009], [.07, .008, .195]], true), paint)
+  // Fold the foot back under the tin, just clear of the counter.
+  add(shell([
+    [.066, .008, .002], [.068, .008, .0005], [.0698, .0086, .0003], [.0711, .0091, .0012],
+    [.0719, .0096, .0045], [.0716, .0094, .0072], [.0705, .0086, .0083], [.07, .008, .009]
+  ]), gold)
   // Rolled seam at the top, the groove inside it, and the shoulder closing from square to round.
-  add(shell([[.07, .008, .195], [.0706, .0086, .1956], [.0718, .0095, .1975], [.0718, .0095, .2005], [.0708, .0088, .2026], [.069, .008, .203], [.0677, .008, .2015],
-    [.0655, .0085, .2022], [.063, .01, .2045], [.058, .017, .2078], [.051, .03, .2099], [.046, .046, .2105]]), gold)
-  add(new T.CylinderGeometry(.046, .046, .004, 36, 1, true), bare).position.y = .212
-  // Slip lid: curled lower edge, straight skirt, a pressed step round the top.
-  const profile = [[.0505, .0012], [.0522, 0], [.0536, .0012], [.0537, .0032], [.0522, .0046], [.052, .007], [.052, .0245], [.0512, .0272], [.0492, .029],
-    [.046, .0293], [.0448, .0284], [.0432, .0306], [.03, .032], [.015, .0328], [0, .033]]
-  add(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 48), lidGold).position.y = .213
+  add(shell([
+    [.07, .008, .195], [.0706, .0086, .1956], [.0718, .0095, .1975], [.0718, .0095, .2005],
+    [.0708, .0088, .2026], [.069, .008, .203], [.0677, .008, .2015], [.0655, .0085, .2022],
+    [.063, .01, .2045], [.058, .017, .2078], [.051, .03, .2099], [.046, .046, .2105]
+  ]), gold)
+  // Return the lip underneath the slip lid to meet the neck without an open gap.
+  add(shell([
+    [.046, .046, .2105], [.0457, .0457, .2112], [.0457, .0457, .2142], [.0505, .0505, .2142]
+  ]), bare)
+  const profile = [
+    [.0505, .0012], [.0522, 0], [.0536, .0012], [.0537, .0032], [.0522, .0046], [.052, .007],
+    [.052, .022], [.0519, .0245], [.0512, .0272], [.0492, .029], [.046, .0293], [.0448, .0284],
+    [.0432, .0306], [.03, .032], [.015, .0328], [0, .033]
+  ]
+  add(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), segments), lidGold).position.y = .213
   const label = labelFace()
   for (let side = 0; side < 4; side++) {
-    const a = side * Math.PI / 2, face = add(new T.PlaneGeometry(.122, .181), label)
-    face.position.set(Math.sin(a) * .0704, .102, Math.cos(a) * .0704)
+    const a = side * Math.PI / 2, face = add(panel(side), label)
+    face.position.set(Math.sin(a) * .07, .102, Math.cos(a) * .07)
     face.rotation.y = a
   }
   return g

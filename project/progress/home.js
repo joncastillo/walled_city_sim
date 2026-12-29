@@ -1,6 +1,7 @@
 // Welcome page dialogs for downloads, memories, reports, photos and gifts.
 // The side panel with the notes, the work in progress and the chat is side-panel.js. See docs/contributors.md.
 import { $, call, make, post, whoami } from './contributor.js'
+import { residentRecollections } from './recollections.js'
 import { sectionScroll } from './section-scroll.js'
 
 let me = null, methods = null
@@ -70,7 +71,9 @@ memory.onsubmit = async event => {
 }
 memory.oninput = () => { memory.querySelector('[role=status]').textContent = '' }
 // Signing in from a separate tab keeps the draft here.
-window.addEventListener('focus', () => { if (!me && $('memory').open) void account() })
+window.addEventListener('focus', () => {
+  if (!me && ($('memory').open || $('recollection').open)) void account().then(refreshRecollection)
+})
 
 // Editors share a small form, but each type of writing keeps its own unsent draft.
 const idea = $('idea-form'), submitIdea = idea.querySelector('[type=submit]')
@@ -230,6 +233,7 @@ function oldLink() {
   }
 }
 
+const refreshRecollection = residentRecollections(() => me)
 account()
 oldLink()
 window.addEventListener('hashchange', oldLink)

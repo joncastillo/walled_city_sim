@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { random, rod, type XYZ } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { socketRun } from './socket-run'
 import { aged } from '../../../materials/oxidation'
 
 // Pipes drawn over a photograph. Each run is one continuous painted tube, so its paint does not restart at every
@@ -35,6 +36,23 @@ function coat(color: string) {
   made = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .5, roughness: .52, metalness: .2, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .06 })
   coats.set(color, made)
   return made
+}
+
+let socketPaint: T.MeshStandardMaterial | undefined
+
+// A straight run from a wall to a plugged end. Joint is measured from the wall in metres.
+export function wallRun(g: T.Group, start: XYZ, end: XYZ, radius: number, color: string, joint: number, seed: number) {
+  if (!socketPaint) {
+    socketPaint = coat('#ffffff').clone()
+    socketPaint.vertexColors = true
+    socketPaint.emissiveIntensity = 0
+    socketPaint.roughness = .76
+  }
+  const axis = new T.Vector3(...end).sub(new T.Vector3(...start))
+  const mesh = new T.Mesh(socketRun(axis.length(), radius, joint, color, seed), socketPaint)
+  mesh.position.set(...start)
+  mesh.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), axis.normalize())
+  g.add(mesh)
 }
 
 const UNIT = new T.Vector3(1, 1, 1)

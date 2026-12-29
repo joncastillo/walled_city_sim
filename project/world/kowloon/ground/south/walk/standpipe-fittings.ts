@@ -3,7 +3,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { batch, box, random, rod, type XYZ } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
 import { tag } from '../../../../../../engine/tag'
-import { rustRun, standpipeFinishes, wetFoot } from './standpipe-finishes'
+import { standpipePool, poolLevel } from './standpipe-pool'
+import { rustRun, standpipeFinishes } from './standpipe-finishes'
 
 type Finishes = ReturnType<typeof standpipeFinishes>
 const low = tier === 'low'
@@ -100,7 +101,7 @@ function tap(g: T.Group, x: number, y: number, z: number, turn: number, face: nu
 // Water from a tap's nose to the floor: it thins as it gathers speed, wavers, breaks near the foot and splashes.
 function fallingWater(g: T.Group, x: number, top: number, z: number) {
   const water = new T.MeshStandardMaterial({ color: '#c4dadd', emissive: '#27363a', roughness: .04, metalness: .2, transparent: true, opacity: .48, depthWrite: false })
-  const r = random(5531), breaks = .17, foot = .014
+  const r = random(5531), breaks = .17, foot = poolLevel + .005
   const at = (y: number) => {
     const fallen = (top - y) / top
     return new T.Vector3(x - .022 * Math.sqrt(fallen) + Math.sin(y * 71) * .0016 * fallen, y, z + Math.sin(y * 53 + 2) * .0014 * fallen)
@@ -124,28 +125,28 @@ function fallingWater(g: T.Group, x: number, top: number, z: number) {
     const a = r() * 6.28, d = .012 + r() * .06
     drop(new T.Vector3(hit.x + Math.cos(a) * d, foot + r() * .05 * (1 - d / .08), hit.z + Math.sin(a) * d), .0011 + r() * .0022, 1.3)
   }
-  // Broken, off-centre ripples: the water is too rough to hold a whole circle.
-  for (const [radius, y, from, arc] of [[.016, .0134, .4, 2.6], [.018, .0131, 3.8, 1.7], [.033, .0127, 1.9, 1.9], [.049, .0124, 4.6, 1.4]]) {
-    const ripple = ring(g, [hit.x + Math.cos(from) * .003, y, hit.z + Math.sin(from) * .003], radius, .0007, water, 'y', arc)
-    ripple.rotation.z = from
-  }
   return hit
 }
 
 // The mortar made good round the riser where it leaves the ground, lumpy and never level.
 function mortar(g: T.Group, x: number, z: number, finish: T.Material) {
-  const profile = [[.052, .0012], [.047, .006], [.036, .0095], [.027, .015], [.0185, .017]]
+  // Leave the flats of the polygon clear of the 19 mm pipe, including on low detail.
+  const bore = .0191 / Math.cos(Math.PI / round)
+  const profile = [[.052, poolLevel], [.047, .012], [.036, .015], [.025, .02], [bore, .022]]
   const geometry = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), round)
+  const edge: T.Vector2[] = []
   const p = geometry.attributes.position, uv = geometry.attributes.uv, tile = finish.userData.grain
   for (let i = 0; i < p.count; i++) {
     const px = p.getX(i), pz = p.getZ(i), a = Math.atan2(pz, px), far = Math.hypot(px, pz)
     const lump = far > .03 ? .86 + .09 * Math.sin(a * 3 + 1) + .05 * Math.sin(a * 7) : 1
     p.setXYZ(i, px * lump, p.getY(i), pz * lump)
+    if (i % profile.length === 0 && edge.length < round) edge.push(new T.Vector2(x + p.getX(i), z + p.getZ(i)))
     // Mapped from above, or the slope draws the grit out into rings.
     uv.setXY(i, (x + px) / tile, (z + pz) / tile)
   }
   geometry.computeVertexNormals()
   put(g, geometry, finish, [x, 0, z])
+  return edge
 }
 
 // Pipe, taps and cap for the washing post on the pavement. In world metres, on the post of the clinic's model.
@@ -174,11 +175,11 @@ export function standpipeFittings() {
 
   // The supply comes up out of the ground on the side away from the washer, clear of the cap, and crooks over the top.
   const face = x - .155, side = x - .215, back = z + .1
-  pipe(g, [[side, 0, back], [side, 1.085, back], [x - .06, 1.085, z + .03], [x - .06, 1.035, z + .03]], .019, .045, f.zinc)
+  pipe(g, [[side, poolLevel, back], [side, 1.085, back], [x - .06, 1.085, z + .03], [x - .06, 1.035, z + .03]], .019, .045, f.zinc)
   ring(g, [x - .06, 1.035, z + .03], .018, .0035, f.rust, 'y')
   const mouth = put(g, new T.CircleGeometry(.0165, round), new T.MeshBasicMaterial({ color: '#0b0906' }), [x - .06, 1.0346, z + .03])
   mouth.rotation.x = Math.PI / 2
-  mortar(g, side, back, f.stone)
+  const edge = mortar(g, side, back, f.stone)
   for (const y of [.14, .53, .875]) socket(g, side, y, back, f)
   for (const y of [.2, .76]) clip(g, side, y, back, face, run, f)
 
@@ -203,13 +204,8 @@ export function standpipeFittings() {
     tap(g, side, y, tz, turn, face, run, f)
   }
 
-  // Water running from the upper tap, and the wet it leaves. The sheet stops short of the post and the mortar.
   const hit = fallingWater(g, side - .068, .609, z - .07)
-  const west = 18.08, east = face - .006, north = z - .34, south = z + .036
-  const wet = put(g, new T.PlaneGeometry(east - west, south - north).rotateX(-Math.PI / 2),
-    wetFoot((hit.x - west) / (east - west), (hit.z - north) / (south - north), east - west, south - north),
-    [(west + east) / 2, .0115, (north + south) / 2])
-  wet.renderOrder = -1
+  g.add(standpipePool(hit, edge, side, back, face, low))
   g.userData.excludeFromBake = true
   // Tagged before the merge, so the joined meshes keep the name.
   tag(g, 'shop-standpipe')

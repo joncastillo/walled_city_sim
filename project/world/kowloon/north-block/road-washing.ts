@@ -2,13 +2,12 @@ import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { estate, road } from './road-plan'
+import { laundry } from './road-washing-folds'
 import { tone } from './road-kit'
 import { slabBalcony, slabGrid } from './estate-grid'
 
-// Washing poles out of the estate's windows (balcony bays hang theirs inside, estate-front.ts), as P03 shows on every upper floor: bamboo poles seated in iron sockets
-// under the sills, with the household's clothes threaded and pegged along them. The sockets follow the slab's facade
-// picture (farside.ts): 3.2 m bays counted from x 0, 2.75 m storeys above the 6.2 m podium, a living room window
-// from 0.3 m to 1.95 m along each bay with its sill 0.82 m above the floor.
+// The road notes for P03 describe a dense spread of long poles. Lengths and loads are estimates.
+// Only the window bays need these sockets. The balconies have washing of their own.
 const { podiumTop, storey, bay, deckBack, endBay } = slabGrid
 
 // The garments on the sheet: width and drop in metres, whether it takes a plain dye (the rest carry their own print).
@@ -28,60 +27,41 @@ const often = [0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 5, 6, 6, 7]
 
 export function washing(low: boolean, from = -Infinity, to = Infinity) {
   const r = random(8907), g = new T.Group()
-  const poles: T.Matrix4[] = [], ends: T.Vector3[] = [], sockets: T.Vector3[] = [], pegs: T.Matrix4[] = []
-  const position: number[] = [], uv: number[] = [], tint: number[] = [], index: number[] = []
-  const hue = new T.Color(), m = new T.Matrix4(), tilt = new T.Quaternion(), one = new T.Vector3(1, 1, 1), up = new T.Vector3(0, 1, 0)
-  const start = new T.Vector3(), end = new T.Vector3(), along = new T.Vector3()
+  const poles: T.Matrix4[] = [], sockets: T.Matrix4[] = [], stains: T.Matrix4[] = [], pegs: T.Matrix4[] = []
+  const cloth = laundry(low), hue = new T.Color()
+  const up = new T.Vector3(0, 1, 0), along = new T.Vector3(), across = new T.Vector3()
   for (const [x0, x1, floors, back] of estate) {
     const z = road.estateFront - deckBack - back
     for (let k = Math.ceil((x0 + endBay) / bay); (k + 1) * bay <= x1 - endBay; k++) for (let f = 0; f < floors - 2; f++) {
       const left = k * bay
       // Lighter graphics keep the flat painted front, which has windows in every bay.
       if (!low && slabBalcony(k)) continue
-      if (left < from || left > to || r() > (low ? .2 : .6)) continue
+      if (left < from || left > to || r() > (low ? .2 : .68)) continue
       const sill = podiumTop + f * storey + .82, count = 1 + Math.floor(r() * (low ? 1.4 : 2.7))
+      // Neighbours in a single window fan out slightly, leaving room for the hems to stir.
+      const lean = (r() - .5) * .09
       for (let n = 0; n < count; n++) {
-        const reach = 1.55 + r() * .85, swing = (r() - .5) * .16
-        start.set(left + .45 + n * .62 + r() * .14, sill - .13, z + .02)
-        // Pushed out a little upward so nothing slides back, and bowed by what it carries.
-        end.set(start.x + swing * reach, start.y + .02 + r() * .15, z + reach)
-        along.subVectors(end, start)
-        const long = along.length()
-        tilt.setFromUnitVectors(up, along.normalize())
-        poles.push(m.compose(new T.Vector3().addVectors(start, end).multiplyScalar(.5), tilt, new T.Vector3(1, long, 1)).clone())
-        ends.push(end.clone())
-        sockets.push(start.clone())
-        let at = .22 + r() * .2
-        while (at < long - .2) {
+        const long = 1.85 + r() * .95, swing = lean + (n - (count - 1) / 2) * .027
+        const x = left + .45 + n * .62 + r() * .14
+        along.set(swing, .012 + r() * .038, 1).normalize()
+        across.crossVectors(up, along).normalize()
+        const frame = new T.Matrix4().makeBasis(across, new T.Vector3().crossVectors(along, across), along)
+        frame.setPosition(x, sill - .13, z + .014)
+        sockets.push(frame)
+        stains.push(new T.Matrix4().makeTranslation(x, sill - .13, z + .008))
+        poles.push(frame.clone().scale(new T.Vector3(1, 1, long)))
+        let at = .31 + r() * .21
+        while (at < long - .31) {
           const kind = often[Math.floor(r() * often.length)], item = kinds[kind], size = .84 + r() * .26
-          const wide = Math.min(item.wide * size, long - at), drop = item.drop * size, turn = (r() - .5) * .9
+          const wide = Math.min(item.wide * size, long - at - .06)
           if (wide < .25) break
-          const middle = at + wide / 2, cx = start.x + along.x * middle, cy = start.y + along.y * middle - .012, cz = start.z + along.z * middle
-          // Threaded along the pole, but the wind has turned each a little about it.
-          const dx = Math.sin(turn) * wide / 2, dz = Math.cos(turn) * wide / 2, nx = Math.cos(turn), nz = -Math.sin(turn)
+          // Keep the lowest washing above the podium deck.
+          const drop = Math.min(item.drop * size, f === 0 ? .6 : Infinity)
           hue.set(item.dyed ? dyes[Math.floor(r() * dyes.length)] : '#ffffff').multiplyScalar(.84 + r() * .16)
-          const phase = r() * 6, gust = (r() - .45) * .16, flip = r() < .5
-          const cols = 5, rows = 6, base = position.length / 3
-          for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
-            const u = i / cols, v = j / rows
-            // Folds deepen towards the hem, which swings out and hangs a little uneven.
-            const out = (Math.sin(u * 13 + phase) * .04 + Math.sin(u * 5 - phase * 2) * .025 + gust) * v
-            const narrow = 1 - Math.sin(v * Math.PI) * .05
-            position.push(cx + dx * (2 * u - 1) * narrow + nx * out + along.x * (u - .5) * wide * .1,
-              cy + (u - .5) * along.y * wide - drop * v - Math.sin(u * 8 + phase) * .02 * v,
-              cz + dz * (2 * u - 1) * narrow + nz * out)
-            const s = flip ? 1 - u : u
-            uv.push((kind % 4 + .02 + s * .96) / 4, 1 - (Math.floor(kind / 4) + .01 + v * .98) / 2)
-            tint.push(hue.r, hue.g, hue.b)
-            if (i && j) {
-              const a = base + j * (cols + 1) + i
-              index.push(a - cols - 2, a - 1, a, a - cols - 2, a, a - cols - 1)
-            }
-          }
-          // Wooden pegs hold the flat things; shirts and trousers are threaded and need one at most.
-          for (const p of kind === 4 || kind === 7 ? [.14, .86] : r() < .4 ? [.5] : [])
-            pegs.push(new T.Matrix4().makeTranslation(cx + dx * (2 * p - 1), cy + (p - .5) * along.y * wide + .012, cz + dz * (2 * p - 1)))
-          at += wide + .03 + r() * .14
+          cloth.hang(frame, at, wide, drop, kind, hue, r() * 6, (r() - .45) * .12, r() < .5)
+          const pins = kind === 4 || kind === 7 ? [.14, .86] : kind === 2 || kind === 3 || kind === 6 ? [.27, .73] : []
+          for (const p of pins) pegs.push(frame.clone().multiply(new T.Matrix4().makeTranslation(0, 0, at + p * wide)))
+          at += wide + .065 + r() * .13
         }
       }
     }
@@ -90,6 +70,7 @@ export function washing(low: boolean, from = -Infinity, to = Infinity) {
     const mesh = new T.InstancedMesh(geometry, material, matrices.length)
     matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
     if (name) mesh.name = name
+    mesh.castShadow = mesh.receiveShadow = !material.transparent
     g.add(mesh)
     return mesh
   }
@@ -97,35 +78,70 @@ export function washing(low: boolean, from = -Infinity, to = Infinity) {
   const bamboo = new T.MeshStandardMaterial({ roughness: .55, map: canvasMap(64, 512, c => {
     const q = random(61)
     c.fillStyle = '#b59a5c'; c.fillRect(0, 0, 64, 512)
-    for (let i = 0; i < 500; i++) { c.fillStyle = q() < .5 ? 'rgba(226,206,140,.3)' : 'rgba(92,70,36,.3)'; c.fillRect(q() * 64, q() * 512, 1 + q() * 2, 8 + q() * 40) }
-    for (let y = 40; y < 512; y += 84) { c.fillStyle = '#5b4526'; c.fillRect(0, y, 64, 5); c.fillStyle = '#d8c48a'; c.fillRect(0, y + 5, 64, 3) }
+    for (let i = 0; i < 500; i++) {
+      c.fillStyle = q() < .5 ? 'rgba(226,206,140,.3)' : 'rgba(92,70,36,.3)'
+      c.fillRect(q() * 64, q() * 512, 1 + q() * 2, 8 + q() * 40)
+    }
+    for (let y = 40; y < 512; y += 84) {
+      c.fillStyle = '#5b4526'
+      c.fillRect(0, y, 64, 5)
+      c.fillStyle = '#d8c48a'
+      c.fillRect(0, y + 5, 64, 3)
+    }
   }) })
-  instances(new T.CylinderGeometry(.015, .021, 1, 7), bamboo, poles, 'estate-washing-poles')
-  instances(new T.SphereGeometry(.018, 6, 4), tone('#6a5230', .8, 1), ends.map(p => new T.Matrix4().makeTranslation(p.x, p.y, p.z)))
-  // The socket each pole sits in: an iron tube out of the wall, with the rust it has wept below.
-  instances(new T.CylinderGeometry(.034, .034, .16, 8).rotateX(Math.PI / 2), tone('#5a4b3c', .7, 2), sockets.map(p => new T.Matrix4().makeTranslation(p.x, p.y, p.z + .05)))
+  instances(cane(), bamboo, poles, 'estate-washing-poles')
+  // A flared iron foot, narrow barrel and rolled lip. The bore clears the bamboo.
+  const socket = [[.042, 0], [.042, .012], [.031, .019], [.031, .13], [.034, .134],
+    [.034, .146], [.024, .146], [.024, 0], [.042, 0]]
+  instances(turned(socket), tone('#674c39', .77, 3), sockets, 'estate-washing-sockets')
   const weep = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasMap(32, 128, c => {
+    const shade = c.createRadialGradient(16, 13, 3, 16, 13, 16)
+    shade.addColorStop(0, 'rgba(38,25,17,.62)')
+    shade.addColorStop(1, 'rgba(38,25,17,0)')
+    c.fillStyle = shade
+    c.fillRect(0, 0, 32, 32)
     const q = random(27)
     for (let i = 0; i < 9; i++) {
       const x = 8 + q() * 16, long = 30 + q() * 98, fade = c.createLinearGradient(0, 0, 0, long)
       fade.addColorStop(0, 'rgba(104,58,28,.5)'); fade.addColorStop(1, 'rgba(104,58,28,0)')
-      c.fillStyle = fade; c.fillRect(x, 0, 1 + q() * 4, long)
+      c.fillStyle = fade; c.fillRect(x, 17, 1 + q() * 4, long)
     }
   }) })
-  instances(new T.PlaneGeometry(.11, .6).translate(0, -.3, 0), weep, sockets.map(p => new T.Matrix4().makeTranslation(p.x, p.y, p.z - .012)))
-  instances(new T.BoxGeometry(.022, .075, .03), tone('#c9a86a', .8, 2), pegs)
-
-  const cloth = new T.BufferGeometry()
-  cloth.setAttribute('position', new T.Float32BufferAttribute(position, 3))
-  cloth.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  cloth.setAttribute('color', new T.Float32BufferAttribute(tint, 3))
-  cloth.setIndex(index)
-  cloth.computeVertexNormals()
-  const hung = new T.Mesh(cloth, new T.MeshStandardMaterial({ map: wardrobe(), vertexColors: true, roughness: .95, side: T.DoubleSide, alphaTest: .45,
-    emissive: '#8a8780', emissiveMap: wardrobe(), emissiveIntensity: .07 }))
-  hung.name = 'estate-washing'
-  g.add(hung)
+  instances(new T.PlaneGeometry(.15, .6).translate(0, -.24, 0), weep, stains)
+  // Forked wooden clips straddle the fold. Leave the throat open below the crown.
+  const fork = new T.Shape()
+  fork.moveTo(-.032, -.032)
+  fork.lineTo(-.032, 0)
+  fork.absarc(0, 0, .032, Math.PI, 0, true)
+  fork.lineTo(.032, -.032)
+  fork.lineTo(.026, -.032)
+  fork.lineTo(.025, 0)
+  fork.absarc(0, 0, .025, 0, Math.PI, false)
+  fork.lineTo(-.026, -.032)
+  fork.closePath()
+  const clip = new T.ExtrudeGeometry(fork, { depth: .014, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, -.007)
+  instances(clip, tone('#c9a86a', .8, 2), pegs, 'estate-washing-clips')
+  g.add(cloth.build(wardrobe()))
   return g
+}
+
+function turned(profile: number[][]) {
+  return new T.LatheGeometry(profile.map(([radius, length]) => new T.Vector2(radius, length)), 12).rotateX(Math.PI / 2)
+}
+
+// The raised nodes follow the dark rings in the grain. Turn the cut end back into a hollow stem.
+function cane() {
+  const profile = [[.0205, .002]]
+  for (let y = 40; y < 512; y += 84) {
+    const t = 1 - (y + 4) / 512, radius = .0205 - .004 * t
+    profile.push([radius, t - .008], [radius + .0012, t], [radius, t + .008])
+  }
+  profile.sort((a, b) => a[1] - b[1])
+  profile.push([.0165, 1], [.012, 1], [.012, .95], [0, .95])
+  const geo = turned(profile)
+  const { uv, position } = geo.attributes
+  for (let i = 0; i < uv.count; i++) uv.setY(i, position.getZ(i))
+  return geo
 }
 
 // Eight garments on one sheet, four by two, each cut out by alpha with its seams, buttons and prints.

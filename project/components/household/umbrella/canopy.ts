@@ -13,9 +13,10 @@ export function girth(where: number) {
 }
 
 // Eight pleats, as many as there are ribs. The fold that stands out furthest is this far through each.
-const crest = .7
+const crest = 8 / 12
 // The strap holds the cover shut this far down it.
 export const strapAt = .3
+export const capHeight = .0121
 const swell = (t: number, angle: number, variant: number) => 1 + .11 * Math.sin(t * 19 + variant * 2 + angle * 3) * (1 - t)
 const sizeOf = (variant: number) => .92 + (variant * 7 % 5) * .045
 
@@ -85,21 +86,35 @@ function cover(colour: string) {
 
 export function canopy(colour: string, length: number, variant: number) {
   const around = 96, down = 40, size = sizeOf(variant), twist = 1.2 + variant % 3 * .25
-  const geometry = new T.CylinderGeometry(1, 1, length, around, down, true)
+  const geometry = new T.CylinderGeometry(1, 1, length, around, down + 3, true)
   const at = geometry.attributes.position, uv = geometry.attributes.uv, shades = new Float32Array(at.count * 3)
   for (let i = 0; i < at.count; i++) {
-    const t = .5 - at.getY(i) / length, angle = Math.atan2(at.getZ(i), at.getX(i))
+    const row = Math.floor(i / (around + 1)) - 3
+    const t = Math.max(0, row / down), u = (i % (around + 1)) / around
+    // Turn the rings with the cloth. A column of vertices follows one crease all the way down.
+    const panel = (1 - u) * 8
+    const phase = panel % 1
+    const drift = .075 * Math.sin(t * 12 + panel * Math.PI / 2 + variant) * Math.sin(t * Math.PI)
+    const angle = Math.PI / 2 - u * 2 * Math.PI - t * twist + drift
     // Each pleat stands out to a sharp fold and falls back into a deep, shaded valley.
-    const phase = ((angle + t * twist) * 8 / (Math.PI * 2) % 1 + 1) % 1
     const fold = phase < crest ? Math.sin(phase / crest * Math.PI / 2) : .5 + .5 * Math.cos((phase - crest) / (1 - crest) * Math.PI)
     // Under the strap the pleats are pressed down on one another.
     const pressed = Math.exp(-(((t - strapAt) / .055) ** 2))
-    const radius = girth(t) * size * T.MathUtils.lerp((.66 + .48 * fold) * swell(t, angle, variant), .86 + .1 * fold, pressed)
-    // Between rib tips the edge dips.
-    const edge = t < 1e-3 ? -.009 * Math.sin((angle * 4 / Math.PI - crest) * Math.PI) ** 2 : 0
-    at.setXYZ(i, Math.cos(angle) * radius, -t * length + edge, Math.sin(angle) * radius)
-    uv.setX(i, uv.getX(i) - t * twist / (Math.PI * 2))
-    shades.fill(.75 + .85 * fold, i * 3, i * 3 + 3)
+    const loose = (.66 + .48 * fold) * swell(t, angle, variant)
+    const gather = T.MathUtils.smoothstep(t, .89, 1)
+    const radius = girth(t) * size * T.MathUtils.lerp(loose, .84 + .1 * fold, pressed) * (1 - gather)
+      + .0075 * size * gather
+    // The scalloped hem dips between rib ends. Ease it out over the first few rings.
+    const edge = -.009 * Math.sin((phase - crest) * Math.PI) ** 2 * Math.max(0, 1 - t / .09)
+    // Roll the hem back into the bundle, then gather the inner folds just clear of the shaft.
+    const inset = row === -1 ? .001 : row === -2 ? .004 : 0
+    const r = row === -3 ? .0056 : radius - inset
+    const y = row === -3 ? -.018 : edge - inset - t * (length - capHeight)
+    at.setXYZ(i, Math.cos(angle) * r, y, Math.sin(angle) * r)
+    uv.setY(i, 1 - Math.abs(row) / down)
+    const rub = .5 + .5 * Math.sin(23 * t + panel * Math.PI + variant)
+    const shade = .48 + fold * (1.12 + .26 * rub) - .22 * pressed
+    shades.fill(shade * (row < 0 ? .49 : 1), i * 3, i * 3 + 3)
   }
   geometry.setAttribute('color', new T.BufferAttribute(shades, 3))
   geometry.computeVertexNormals()

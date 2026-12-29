@@ -20,11 +20,16 @@ export function waiting(body: Person, holder: T.Group) {
   paper.position.set(-.012, -.115, -.014)
   bones.handR.add(paper)
 
-  const steel = tone('#a7aaa6', .28, 2)
-  const band = new T.Mesh(new T.CylinderGeometry(.031, .031, .017, 24, 1, true), steel)
-  band.scale.set(.78, 1, 1.05)
-  band.position.y = .012
-  const dial = new T.Mesh(new T.CylinderGeometry(.018, .018, .008, 20).rotateZ(Math.PI / 2), steel)
+  // Sit the watch above the wrist joint so it stays with the forearm when the hand turns.
+  const steel = new T.MeshStandardMaterial({ color: '#a7aaa6', roughness: .34, metalness: .72 })
+  const watch = new T.Group()
+  watch.position.y = -.84 * bones.handL.position.length()
+  const section = [
+    [.032, -.008], [.033, -.0085], [.034, -.008], [.034, .008], [.033, .0085], [.032, .008], [.032, -.008],
+  ].map(([radius, height]) => new T.Vector2(radius, height))
+  const band = new T.Mesh(new T.LatheGeometry(section, 40), steel)
+  band.scale.x = .8
+  const dial = new T.Mesh(new T.CylinderGeometry(.018, .017, .007, 36).rotateZ(Math.PI / 2), steel)
   const face = new T.Mesh(new T.CircleGeometry(.0145, 20).rotateY(-Math.PI / 2), new T.MeshStandardMaterial({ roughness: .15, map: canvasMap(64, 64, c => {
     c.fillStyle = '#e8e6da'; c.fillRect(0, 0, 64, 64)
     c.fillStyle = '#222'
@@ -32,9 +37,10 @@ export function waiting(body: Person, holder: T.Group) {
     c.strokeStyle = '#111'; c.lineWidth = 3
     c.beginPath(); c.moveTo(32, 14); c.lineTo(32, 32); c.lineTo(46, 38); c.stroke()
   }) }))
-  dial.position.set(-.026, .012, 0)
-  face.position.set(-.0302, .012, 0)
-  bones.handL.add(band, dial, face)
+  dial.position.x = -.0307
+  face.position.x = -.03435
+  watch.add(band, dial, face)
+  bones.elbowL.add(watch)
 
   // The pocket is laid on the shirt where the chest actually is, found on the posed figure.
   holder.updateMatrixWorld(true)

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { random, rod } from '../../../../../engine/objects'
 import { paintedMap } from '../../../../materials/painted'
 import { shelfTag } from '../../../../components/retail/shelf-tag'
+import { mungSpill } from './mung-spill'
 
 // Mung beans are also sold loose: a hessian sack with its mouth rolled down, heaped full, a wooden scoop
 // left in it and the price on a stick. Origin on the floor under its middle, front toward +Z.
@@ -52,11 +53,7 @@ export function beanSack() {
     const d = Math.sqrt(r()) * .104, a = r() * 6.3
     lie(Math.cos(a) * d, .223 + .037 * Math.sqrt(Math.max(0, 1 - (d / .108) ** 2)), Math.sin(a) * d * .9)
   }
-  // Spilt round the foot.
-  for (let i = 0; i < 60; i++) {
-    const d = .14 + r() ** 2 * .12, a = r() * 3.4 - .2
-    lie(Math.cos(a) * d, .004, Math.sin(a) * d * .9)
-  }
+  g.add(mungSpill())
   const wood = new T.MeshStandardMaterial({ color: '#9a7446', roughness: .6 })
   wood.side = T.DoubleSide
   // A half-round scoop, its open side up, dug into the heap.

@@ -6,7 +6,19 @@ import { dentedHood } from './hood'
 
 // Two hooded steel letter boxes on a wall beside a gate post, the lower one padlocked (P10, left edge).
 // It faces +z with the wall face at z = 0; y = 0 is midway between the boxes and x = 0 their centre.
-export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post = true, upper = '', lift = .1 }: { seed?: number, label?: string, post?: boolean, upper?: string, lift?: number } = {}) {
+type LetterBoxOptions = {
+  seed?: number
+  label?: string
+  post?: boolean
+  upper?: string
+  lift?: number
+  // Optional jamb canvas in local metres, with positive y pointing down.
+  backing?: CanvasRenderingContext2D
+}
+
+export function letterBoxes(o: T.Object3D, {
+  seed = 73, label = '\u4fe1\u7bb1', post = true, upper = '', lift = .1, backing
+}: LetterBoxOptions = {}) {
   const r = random(seed)
   const paint = (s: number, base: string, mark?: (c: CanvasRenderingContext2D) => void) => {
     const map = canvasMap(256, 384, c => {
@@ -276,7 +288,17 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
   // Contact with the jamb: the shade each hood and box throws on it, and the rust its fixings have wept.
   const wall = (w: number, h: number, x: number, y: number, z: number, paint: (c: CanvasRenderingContext2D, q: () => number) => void) => {
     const q = random(seed + 40 + Math.round(y * 100))
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .85, map: canvasMap(128, 256, c => paint(c, q)) }))
+    if (backing) {
+      backing.save()
+      backing.translate(x - w / 2, -y - h / 2)
+      backing.scale(w / 128, h / 256)
+      paint(backing, q)
+      backing.restore()
+      return
+    }
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({
+      transparent: true, depthWrite: false, roughness: .85, map: canvasMap(128, 256, c => paint(c, q))
+    }))
     m.position.set(x, y, z)
     o.add(m)
   }
@@ -317,14 +339,19 @@ export function letterBoxes(o: T.Object3D, { seed = 73, label = '信箱', post =
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .4, uv.getY(i) * 7)
     return add(geometry, m, x, 0, z)
   }
-  bar(.15, .07, .03, -.005, iron)
-  bar(.185, .022, .04, .01, steel)
-  bar(.225, .05, .03, -.01, iron)
-  for (let y = -.74; y < .8; y += .21) add(new T.SphereGeometry(.0085, 8, 6), rusted, .148 + (r() - .5) * .004, y + r() * .02, .01)
-  for (const y of [-.36, -.45, -.56]) {
-    add(new T.TorusGeometry(.015, .0045, 6, 12, Math.PI).rotateZ(-Math.PI / 2).rotateX(Math.PI / 2), iron, .198, y, .03)
-    slab(.212, y - .02, .034, .012, .03, .012, rusted)
+  // Keep the backs clear of the wall and leave a narrow seam between adjacent rails.
+  bar(.144, .057, .03, .017, iron)
+  bar(.185, .022, .04, .022, steel)
+  bar(.225, .05, .03, .017, iron)
+  for (let y = -.74; y < .8; y += .21) {
+    const cap = new T.SphereGeometry(.0085, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2)
+    add(cap, rusted, .148 + (r() - .5) * .004, y + r() * .02, .0323)
   }
-  add(new T.CylinderGeometry(.0058, .0058, .27, 8), bright, .208, -.455, .034)
-  add(new T.SphereGeometry(.011, 8, 6), iron, .208, -.315, .036)
+  // Half hoops bridge the bolt, with both feet on the face of the outer rail.
+  for (const y of [-.36, -.45, -.56]) {
+    const keeper = new T.TorusGeometry(.0165, .0035, 8, 16, Math.PI).rotateX(Math.PI / 2)
+    add(keeper, iron, .225, y, .0324)
+  }
+  add(new T.CylinderGeometry(.0058, .0058, .27, 10), bright, .225, -.455, .041)
+  add(new T.SphereGeometry(.0085, 10, 6), iron, .225, -.3112, .041)
 }

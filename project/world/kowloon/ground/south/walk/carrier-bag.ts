@@ -20,11 +20,12 @@ export function vestBagShape(width: number, drop: number, depth: number, mouth: 
   const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
   for (let j = 0; j <= down; j++) {
     const s = j / down
-    // The last fifth of the rows turns under to make a flat, sagging base.
-    const under = Math.max(0, (s - .8) / .2) * Math.PI / 2
+    // Turn the front and back under the load to meet at one heat seal.
+    const under = Math.max(0, (s - .8) * 5) * Math.PI / 2
     const t = s <= .8 ? s / .8 * .86 : .86 + .14 * Math.sin(under)
     const swell = Math.pow(smooth(Math.min(1, t / .7)), .8)
-    const base = under ? Math.pow(Math.max(0, Math.cos(under)), .5) : 1
+    const base = j === down ? 0 : Math.cos(under)
+    const pinch = smooth(1 - base)
     const square = 2 + .9 * smooth(Math.min(1, t / .8))
     for (let i = 0; i <= around; i++) {
       const a = Math.PI - i / around * Math.PI * 2, c = Math.cos(a), n = Math.sin(a)
@@ -50,7 +51,7 @@ export function vestBagShape(width: number, drop: number, depth: number, mouth: 
       const fold = .009 * (Math.abs(Math.sin(t * 19 + Math.sin(a * 3 + phase[1]) * 1.8)) - .6) * smooth(t)
       // The two bottom corners of the gussets stick out.
       const ear = .16 * Math.exp(-((t - .87) ** 2) / .003) * Math.pow(Math.abs(c), 12)
-      const k = base * (1 + lump + drag + gusset + fold + crease + ear)
+      const k = 1 + lump + drag + gusset + fold + crease + ear
       const w = mouth + (width / 2 - mouth) * swell, d = mouth * .5 + (depth / 2 - mouth * .5) * swell
       const x = Math.sign(c) * Math.pow(Math.abs(c), 2 / square) * k * w
       const z = Math.sign(n) * Math.pow(Math.abs(n), 2 / square) * k * d
@@ -60,12 +61,23 @@ export function vestBagShape(width: number, drop: number, depth: number, mouth: 
       const y = -t * drop + rim + .014 * c * smooth(t) + .007 * Math.sin(a * 2 + phase[1]) * t * t
       // Crumpling stands out from the middle of the bag. It dies away at the cut mouth.
       const out = Math.hypot(x / w, z / d) || 1, bent = crumple(x, y, z) * Math.min(1, .25 + t * 4)
-      positions.push(x + x / w / out * bent, y, z + z / d / out * bent)
+      // Both halves use the same seam coordinates. Keep the corners raised and
+      // let short puckers fade into the belly, leaving a narrow pressed lip.
+      const seamX = width * .38 * c
+      const ripple = Math.sin(c * 19 + phase[0]) + .4 * Math.sin(c * 37 + phase[1])
+      const seamY = -drop + .014 * c + .009 * c * c + .0012 * ripple
+      const lip = .002 * Math.max(0, 1 - base / .13)
+      positions.push(
+        T.MathUtils.lerp(x + x / w / out * bent, seamX, pinch),
+        T.MathUtils.lerp(y, seamY, pinch) - lip,
+        (z + z / d / out * bent) * base + .002 * ripple * pinch
+      )
       uvs.push(i / around, 1 - t)
       // Dirt and scuffing gather at the foot and down in the grooves.
       const shade = 1 + Math.min(0, drag + gusset * .5 + crease * 3) * .55 - .16 * smooth(Math.max(0, (t - .72) / .28)) * (.7 + .3 * Math.sin(a * 13 + t * 40))
       // Stretched film over a load is thinner and paler.
-      const lit = shade * (1 + Math.max(0, lump) * .35)
+      const pressed = T.MathUtils.smoothstep(base, .03, .1)
+      const lit = shade * (1 + Math.max(0, lump) * .35) * (.87 + .13 * pressed)
       colours.push(lit * (1 - .2 * leaf - .13 * tin - .2 * packet), lit * .992 * (1 - .05 * leaf - .12 * tin - .24 * packet), lit * .975 * (1 - .27 * leaf - .07 * tin - .22 * packet))
     }
   }

@@ -1,4 +1,4 @@
-import * as T from 'three'
+﻿import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -87,6 +87,51 @@ function concrete(seed: number) {
   })
 }
 
+// Form the bead and bar as one skin. A rail is thinner than the round stock,
+// so pinch the toe of the bead in depth where it meets the flat.
+function roundBar(x: number, bottom: number, top: number, bent: boolean, r: () => number) {
+  const length = top - bottom, sides = 14
+  const bow = bent ? new T.CatmullRomCurve3(
+    [[0, 0], [.002, .3], [.017, .47], [.004, .66], [0, 1]].map(([dx, t]) => new T.Vector3(dx, t * length, 0))
+  ) : undefined
+  const spans = bent ? 28 : 1
+  const rows = [0, .0016, .0034, .0055]
+  for (let j = 1; j < spans; j++) rows.push(length * j / spans)
+  rows.push(length - .0055, length - .0034, length - .0016, length)
+  const bar = new T.CylinderGeometry(1, 1, 1, sides, rows.length - 1, true, Math.PI)
+  const { position, uv } = bar.attributes
+  const tint = new T.BufferAttribute(new Float32Array(position.count * 3), 3)
+  bar.setAttribute('color', tint)
+  const phases = [r() * 6, r() * 6]
+  rows.forEach((down, row) => {
+    const upper = down < length / 2, end = upper ? row : rows.length - 1 - row
+    const phase = phases[upper ? 0 : 1], foot = !upper && bottom === sill
+    const seatDepth = upper && top === head ? .0082 : .0044
+    const shade = [.38, .64, .86][end] ?? 1
+    const centre = x + (bow?.getPointAt(1 - down / length).x ?? 0)
+    for (let j = 0; j <= sides; j++) {
+      const i = row * (sides + 1) + j, angle = (j / sides - .5) * Math.PI * 2
+      const ripple = .65 * Math.sin(angle * 3 + phase) + .35 * Math.sin(angle * 6 - phase)
+      const bead = foot ? 0 : ([.0036, .0028, .0011][end] ?? 0) * (1 + .22 * ripple)
+      const radius = .0075 + bead
+      const depth = end === 0 && !foot ? seatDepth : radius
+      const y = top - down + (bead && end ? .00042 * ripple : 0)
+      position.setXYZ(i, centre + radius * Math.sin(angle), y, depth * Math.cos(angle))
+      uv.setXY(i, .5 + (x + angle * .0075) / wide, y / high)
+      tint.setXYZ(i, shade, shade * (1 - bead * 48), shade * (1 - bead * 87))
+    }
+  })
+  bar.computeVertexNormals()
+  // The two UV edges share a tangent.
+  const normal = bar.attributes.normal
+  for (let i = 0; i < position.count; i += sides + 1) {
+    const n = new T.Vector3().fromBufferAttribute(normal, i)
+    n.add(new T.Vector3().fromBufferAttribute(normal, i + sides)).normalize()
+    for (const j of [i, i + sides]) normal.setXYZ(j, n.x, n.y, n.z)
+  }
+  return bar
+}
+
 export function grilleIron(o: T.Object3D, seed: number) {
   const r = random(seed)
   const map = ironPaint(seed + 1, false), shine = ironPaint(seed + 1, true)
@@ -100,7 +145,11 @@ export function grilleIron(o: T.Object3D, seed: number) {
   const iron = (geometry: T.BufferGeometry) => {
     const at = geometry.attributes.position, uv = geometry.attributes.uv
     // Depth is carried into the sheet too, or the sides of the flats would be drawn out into streaks.
-    for (let i = 0; i < at.count; i++) uv.setXY(i, (at.getX(i) + at.getZ(i)) / wide + .5, at.getY(i) / high)
+    for (let i = 0; i < at.count; i++) {
+      const z = at.getZ(i)
+      const acrossTop = Math.abs(geometry.attributes.normal.getY(i)) > .7
+      uv.setXY(i, (at.getX(i) + z) / wide + .5, (at.getY(i) + (acrossTop ? z : 0)) / high)
+    }
     return add(geometry, paint)
   }
   // Rolled stock has no knife edges: every arris is eased, so it holds a thin line of light.
@@ -130,26 +179,13 @@ export function grilleIron(o: T.Object3D, seed: number) {
     flat(x - .011, x + .011, head + .04, high - .0098, -.006, .006)
   }
 
-  // A lumpy ring of weld where a bar leaves a rail: no two alike.
-  const weld = (x: number, y: number) => {
-    const ring = new T.TorusGeometry(.0086, .0022, 6, 18), p = ring.attributes.position, turn = r() * 6
-    for (let i = 0; i < p.count; i++) {
-      const a = Math.atan2(p.getY(i), p.getX(i)), lump = Math.sin(a * 3 + turn) * .6 + Math.sin(a * 7 + turn * 2) * .4
-      p.setXYZ(i, p.getX(i) * (1 + lump * .07), p.getY(i) * (1 + lump * .07), p.getZ(i) * (1 + lump * .3))
-    }
-    ring.computeVertexNormals()
-    iron(ring.rotateX(Math.PI / 2).translate(x, y, 0))
-  }
-
-  // Round bars threaded through the rails, welded each side. One has been levered sideways.
+  // Roll the paint around the stock with the join at the back. Keep the same
+  // height on the paint sheet so the rust still follows the rails.
+  const stock = paint.clone()
+  stock.vertexColors = true
   const stops = [sill, ...rails.flatMap(y => [y - rail, y + rail]), head]
   for (const x of [-.176, -.104, .074, .156]) for (let i = 0; i < stops.length; i += 2) {
-    const y0 = stops[i], y1 = stops[i + 1], long = y1 - y0
-    if (x === -.104 && i === 2) {
-      const bent = [[0, 0], [.002, .3], [.017, .47], [.004, .66], [0, 1]].map(([dx, k]) => new T.Vector3(x + dx, y0 + long * k, 0))
-      iron(new T.TubeGeometry(new T.CatmullRomCurve3(bent), 32, .0075, 10))
-    } else iron(new T.CylinderGeometry(.0075, .0075, long, 10, 1, true).translate(x, y0 + long / 2, 0))
-    for (const y of [y0 + .003, y1 - .003]) weld(x, y)
+    add(roundBar(x, stops[i], stops[i + 1], x === -.104 && i === 2, r), stock)
   }
 
   // Flat lugs cross on to the face of each jamb, held by a round-headed nail.
@@ -160,11 +196,23 @@ export function grilleIron(o: T.Object3D, seed: number) {
 
   // A concrete sill, its front arris broken away in places.
   const stone = concrete(seed + 2)
-  const ledge = new T.BoxGeometry(.556, sill, .027, 40, 1, 1).translate(0, sill / 2, .0045)
-  const at = ledge.attributes.position
-  for (let i = 0; i < at.count; i++) if (at.getY(i) > sill - .001 && at.getZ(i) > .017) {
-    const x = at.getX(i), chip = .0015 + .011 * Math.max(0, Math.sin(x * 47) * Math.sin(x * 19 + 1)) ** 2
-    at.setY(i, sill - chip); at.setZ(i, .018 - chip * .6)
+  // Keep a level seat under the iron. Only the projecting lip has spalled.
+  const ledge = new T.BoxGeometry(.556, sill - gap, .027, 96, 1, 2).translate(0, (sill + gap) / 2, .0045)
+  const at = ledge.attributes.position, tex = ledge.attributes.uv
+  const wear = random(seed + 12)
+  const chips = Array.from({ length: 13 }, () => ({
+    x: (wear() - .5) * .54, width: .007 + wear() * .03, depth: .002 + wear() * .007
+  }))
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), z = at.getZ(i)
+    if (at.getY(i) < sill - .001) continue
+    const loss = Math.max(0, ...chips.map(c => c.depth * (1 - Math.abs(x - c.x) / c.width)))
+    if (z > .017) {
+      at.setY(i, sill - .001 - loss * (.84 + .16 * Math.sin(x * 774)))
+      at.setZ(i, .018 - loss * .32)
+    } else if (z > 0) at.setZ(i, .013 - loss * .15)
+    // Continue the runnels across the lip, without repeating the dirty floor band on top.
+    if (ledge.attributes.normal.getY(i) > 0) tex.setY(i, 1 - (.018 - at.getZ(i)) / sill)
   }
   ledge.computeVertexNormals()
   add(ledge, new T.MeshStandardMaterial({ map: stone, bumpMap: stone, bumpScale: 2, roughness: .9 }))

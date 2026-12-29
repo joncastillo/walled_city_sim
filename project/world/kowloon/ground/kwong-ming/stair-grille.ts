@@ -315,25 +315,71 @@ export function grilleDrum(o: T.Object3D, x: number, z: number) {
     // The sheet is painted by true height, not by the step along the profile.
     uv.setY(i, y / high)
     let dent = 0
-    // A steep edge and a flattish floor, as thin sheet folds rather than bowls.
-    for (const [bearing, at, wide, tall, deep] of knocks) dent += deep * Math.max(0, 1 - ((a - bearing) / wide) ** 2 - ((y - at) / tall) ** 2) ** .65
+    // Buckled sheet has a sloping crease. The raised hoops resist the blow.
+    for (const [bearing, at, wide, tall, deep] of knocks) {
+      const u = (a - bearing) / wide, v = (y - at) / tall
+      const fold = v + .32 * u * Math.sin(5 * bearing) - .12 * u * u
+      const edge = Math.max(0, 1 - u * u - fold * fold)
+      const crease = Math.max(0, 1 - Math.abs(fold + .14) * 3)
+      dent += deep * edge ** .65 * (.74 + .26 * crease)
+    }
+    const hoop = Math.min(Math.abs(y - high * .34), Math.abs(y - high * .67))
+    dent *= .25 + .75 * T.MathUtils.smoothstep(hoop, .012, .05)
     if (dent) p.setXYZ(i, p.getX(i) * (1 - dent / radius), y, p.getZ(i) * (1 - dent / radius))
   }
   body.geometry.computeVertexNormals()
   body.position.set(x, 0, z)
   o.add(body)
+  pressedHead(o, x, high - .022, z)
+}
+
+const bungs = [[-.08, .04, .028], [.09, -.02, .017]] as const
+const lidRadius = drumSize.radius - .0162
+
+// The pressed channel sits inside the rolled rim. Map the whole lid from above
+// so the sediment round the collars stays in register with the steel.
+function pressedHead(o: T.Object3D, x: number, y: number, z: number) {
   const top = drumLid(73)
-  const lid = new T.Mesh(new T.CircleGeometry(radius - .0162, 72).rotateX(-Math.PI / 2),
-    new T.MeshStandardMaterial({ map: top, bumpMap: top, bumpScale: 1, roughness: .7, metalness: .3 }))
-  lid.position.set(x, high - .022, z)
-  o.add(lid)
-  // A large and a small bung: a pressed collar on the lid and a flat-sided plug screwed into it.
-  for (const [dx, dz, r] of [[-.08, .04, .028], [.09, -.02, .017]]) {
-    for (const [wide, tall, up, sides] of [[r, .006, .0031, 20], [r * .62, .006, .0092, 6]]) {
-      const bung = new T.Mesh(new T.CylinderGeometry(wide * .92, wide, tall, sides), steel)
-      bung.position.set(x + dx, high - .022 + up, z + dz)
-      o.add(bung)
+  const enamel = new T.MeshStandardMaterial({ map: top, bumpMap: top, bumpScale: .65, roughness: .68, metalness: .3 })
+  const place = (geometry: T.BufferGeometry, material: T.Material, dx = 0, dz = 0) => {
+    const mesh = new T.Mesh(geometry, material)
+    mesh.position.set(x + dx, y, z + dz)
+    o.add(mesh)
+  }
+  const project = (geometry: T.BufferGeometry, dx = 0, dz = 0) => {
+    const { position, uv } = geometry.attributes
+    for (let i = 0; i < position.count; i++) {
+      uv.setXY(i, .5 + (position.getX(i) + dx) / (2 * lidRadius), .5 - (position.getZ(i) + dz) / (2 * lidRadius))
     }
+  }
+  const flat = .118
+  const segments = 72
+  const levels = [0, .0004, .002, .0016, -.0025, -.003, 0]
+  const channel = new T.RingGeometry(flat, lidRadius, segments, levels.length - 1).rotateX(-Math.PI / 2)
+  const vertices = channel.attributes.position
+  for (let i = 0; i < vertices.count; i++) vertices.setY(i, levels[Math.floor(i / (segments + 1))])
+  channel.computeVertexNormals()
+  for (const part of [channel, new T.CircleGeometry(flat, segments).rotateX(-Math.PI / 2)]) {
+    project(part)
+    place(part, enamel)
+  }
+
+  // Rolled shoulders, a dark gasket and a bevel on each hex head.
+  const seal = new T.MeshStandardMaterial({ color: '#251c1a', roughness: .92 })
+  const worn = new T.MeshStandardMaterial({ map: top, bumpMap: top, bumpScale: .35, roughness: .54, metalness: .55 })
+  for (const [dx, dz, r] of bungs) {
+    const shoulder = [[1, .0002], [.96, .002], [.86, .0055], [.8, .006], [.72, .006], [.68, .004]]
+    const collar = new T.LatheGeometry(shoulder.map(([k, h]) => new T.Vector2(k * r, h)), 32)
+    project(collar, dx, dz)
+    place(collar, worn, dx, dz)
+    place(new T.CylinderGeometry(.67 * r, .67 * r, .006, 32).translate(0, .0032, 0), seal, dx, dz)
+    const plug = new T.CylinderGeometry(.62 * r, .62 * r, .006, 6, 3).translate(0, .0094, 0)
+    const at = plug.attributes.position
+    for (let i = 0; i < at.count; i++) {
+      if (at.getY(i) > .012) at.setXYZ(i, at.getX(i) * .87, at.getY(i), at.getZ(i) * .87)
+    }
+    plug.computeVertexNormals()
+    place(plug.rotateY(dx * 6), steel, dx, dz)
   }
 }
 
@@ -434,14 +480,14 @@ function drumPaint(seed: number) {
   // scratches dragged across to bare steel.
   for (const [bearing, at, wide, tall] of knocks) {
     const cx = ((bearing / (Math.PI * 2) + .5) % 1) * w, cy = row(at), rx = wide / (Math.PI * 2) * w, ry = tall / drumSize.high * h
-    colour.save(); colour.translate(cx, cy); colour.scale(rx, ry)
-    const hollow = colour.createLinearGradient(0, -1, 0, 1)
-    hollow.addColorStop(0, 'rgba(14,4,10,.2)'); hollow.addColorStop(.5, 'rgba(14,4,10,.04)'); hollow.addColorStop(1, 'rgba(196,150,150,.14)')
-    colour.fillStyle = hollow; colour.beginPath(); colour.arc(0, 0, .9, 0, Math.PI * 2); colour.fill(); colour.restore()
     // Mostly along the lower fold, where the sheet was bent hardest, in clumps and not all the way round.
     for (let i = 0; i < 7; i++) {
       const a = .15 + r() * 2.6, out = .5 + r() * .45
-      for (let k = 0; k < 4; k++) flake(cx + Math.cos(a) * rx * out + (r() - .5) * 26, cy + Math.sin(a) * ry * out + (r() - .5) * 14, 1.5 + r() * r() * (k ? 6 : 13))
+      const u = Math.cos(a) * out
+      const v = Math.sin(a) * out + .32 * u * Math.sin(5 * bearing) - .12 * u * u
+      for (let k = 0; k < 4; k++) {
+        flake(cx + u * rx + (r() - .5) * 26, cy + v * ry + (r() - .5) * 14, 1.5 + r() * r() * (k ? 6 : 13))
+      }
     }
     let px = cx - rx * .75, py = cy + (r() - .5) * ry * .5
     colour.strokeStyle = 'rgba(20,6,12,.4)'; colour.lineWidth = 1.5; colour.beginPath(); colour.moveTo(px, py)
@@ -487,7 +533,17 @@ function drumLid(seed: number) {
       for (let k = 0; k <= 40; k++) { const a = k / 40 * Math.PI * 2, d = R * (1 + .07 * Math.sin(a * 5 + R)); c.lineTo(x + Math.cos(a) * d, 200 + Math.sin(a) * d * .85) }
       c.stroke()
     }
-    c.strokeStyle = 'rgba(112,54,24,.85)'; c.lineWidth = 20
+    const scale = 192 / lidRadius
+    for (const [dx, dz, radius] of bungs) {
+      const x = 192 + dx * scale, y = 192 + dz * scale, size = radius * scale
+      const rust = c.createRadialGradient(x, y, size * .96, x, y, size * 1.48)
+      rust.addColorStop(0, 'rgba(31,13,9,.94)')
+      rust.addColorStop(.24, 'rgba(146,65,24,.68)')
+      rust.addColorStop(1, 'rgba(126,58,22,0)')
+      c.fillStyle = rust
+      c.fillRect(x - size * 1.5, y - size * 1.5, size * 3, size * 3)
+    }
+    c.strokeStyle = 'rgba(112,54,24,.65)'; c.lineWidth = 12
     c.beginPath(); c.arc(192, 192, 182, 0, Math.PI * 2); c.stroke()
     for (let i = 0; i < 3000; i++) {
       c.fillStyle = ['rgba(28,14,12,.6)', 'rgba(176,160,138,.5)', 'rgba(150,80,36,.55)'][i % 3]

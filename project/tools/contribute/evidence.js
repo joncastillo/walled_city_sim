@@ -1,3 +1,5 @@
+import { RECOLLECTION_WEIGHT } from './recollections.js'
+
 const hash = /^[a-f0-9]{64}$/
 const upload = /^[a-f0-9]{32}\.(jpg|png|webp)$/
 
@@ -19,6 +21,7 @@ function safeReference(ref) {
   return {
     id: ref.id, src: '/api/contribute/reference/' + ref.id, boxes,
     stage: String(ref.stage || 'Reference photo').slice(0, 160),
+    ...(ref.basis === 'resident-recollection' ? { basis: ref.basis, evidenceWeight: RECOLLECTION_WEIGHT } : {}),
     source: typeof ref.source === 'string' && /^https?:\/\//.test(ref.source) ? ref.source : null,
   }
 }

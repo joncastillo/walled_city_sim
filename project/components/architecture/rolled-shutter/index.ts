@@ -28,8 +28,8 @@ export function rolledShutter(x: number, from: number, to: number, top = 2.02, s
   }
   // A slotted screw head standing proud of a face that looks toward -X.
   const screw = (at: number, y: number, z: number) => {
-    rod(g, [at + .0006, y, z], [at - .0032, y, z], .0065, zinc, 10)
-    box(g, [at - .0032, y, z], [.002, .0095, .0018], '#14110c')
+    rod(g, [at - .0003, y, z], [at - .0032, y, z], .0065, zinc, 10)
+    box(g, [at - .0036, y, z], [.0004, .0095, .0018], '#14110c')
   }
 
   // The wound curtain: its outer turns show as ridges under the hood.
@@ -44,11 +44,11 @@ export function rolledShutter(x: number, from: number, to: number, top = 2.02, s
   const moved = (points: Point[]) => points.map(([u, v]): Point => [x + u, top + v])
   const tin = hoodPaint(seed)
   const unrolled = (mesh: T.Mesh) => unwrap(mesh, p => [(p.z - from) / width, (p.y - top - (p.x - x) * .7 + .12) / .3])
-  unrolled(add(extrude(sheetBand(moved(hood), .003), from + .007, to - .007), tin))
-  rod(g, [x - .103, top - .048, from + .0075], [x - .103, top - .048, to - .0075], .0058, sheet, 12)
+  unrolled(add(extrude(sheetBand(moved(hood), .003), from + .009, to - .009), tin))
+  rod(g, [x - .103, top - .048, from + .0095], [x - .103, top - .048, to - .0095], .0058, sheet, 12)
   for (const v of [.035, -.014]) {
     const u = -.099 - (.064 - v) * .036
-    unrolled(rod(g, [x + u, top + v, from + .0075], [x + u, top + v, to - .0075], .0042, tin, 10))
+    unrolled(rod(g, [x + u, top + v, from + .0095], [x + u, top + v, to - .0095], .0042, tin, 10))
   }
   unrolled(add(extrude(sheetBand(moved(offset([...hood.slice(2, -1), [-.1029, -.045]], .0016)), .0022), mid - .022, mid + .022), tin))
   for (const z of [from + .03, mid - .012, mid + .012, to - .03]) for (const v of [.052, .012]) {
@@ -90,29 +90,33 @@ export function rolledShutter(x: number, from: number, to: number, top = 2.02, s
   for (let z = from + .07; z < to - .05; z += .11) if (Math.abs(z - mid) > .03) rod(g, [rail + .0006, foot + .013, z], [rail - .0026, foot + .013, z], .0042, iron, 8)
   hangings(g, rail + .017, foot, mid + width * .34)
 
-  // Side channels: a back web with a flange before and behind the curtain, rounded at the mouth, screwed to the
-  // wall and standing in a shoe on the floor.
-  const lower = floor + .011, upper = top - .089, height = upper - lower
+  // One bent section per guide. Leave a millimetre above the shoe and below the hood cheek.
+  const lower = floor + .014, upper = top - .093, height = upper - lower
   const screws = Array.from({ length: 6 }, (_, i) => .11 + i * .162)
-  const flange = channelPaint(seed, screws)
   for (const [z, s] of [[from, 1], [to, -1]]) {
     const at = (d: number) => z + s * d
-    const web = box(g, [face - .004, (lower + upper) / 2, at(.00425)], [.034, height, .0055], sheet)
-    for (const [dx, depth] of [[-.02, .004], [.012, .004]]) {
-      const plate = box(g, [face + dx, (lower + upper) / 2, at(.023)], [depth, height - .002, .034], flange)
-      unwrap(plate, p => [.5 + (p.z - at(.023)) * s / .034, (p.y - lower) / height])
-      rod(g, [face + dx, lower + .0008, at(.04)], [face + dx, upper - .002, at(.04)], .0028, sheet, 8)
-    }
+    const outline = guide.map(([dx, depth]): Point => [face + dx, -at(depth)])
+    const track = add(extrude(outline, lower, upper).rotateX(-Math.PI / 2), channelPaint(seed + s, screws))
+    // Follow the folded sheet from the front lip, around the web and out to the rear lip.
+    unwrap(track, p => {
+      const depth = Math.max(0, (p.z - z) * s - .006)
+      const u = T.MathUtils.clamp((p.x - face + .016) / .026, 0, 1)
+      return [(.036 + u * .026 + (2 * u - 1) * depth) / .098, (p.y - lower) / height]
+    })
     for (const v of screws) screw(face - .022, lower + v * height, at(.022))
-    // The shoe.
-    box(g, [face - .004, floor + .008, at(.0222)], [.05, .01, .043], iron)
+    const shoe: Point[] = [[-.029, .002], [.021, .002], [.021, .039], [.016, .044], [-.024, .044], [-.029, .039]]
+    const pad = shoe.map(([dx, depth]): Point => [face + dx, -at(depth)])
+    add(extrude(pad, floor + .003, lower - .001, .001).rotateX(-Math.PI / 2), sheet)
   }
   // The far channel stands off its jamb on three flat straps, each turned onto the wall with two screws.
   for (const v of [.14, .52, .9]) {
     const y = lower + v * height
-    box(g, [face + .0165, y, to - .001], [.008, .028, .0045], iron)
-    box(g, [(face + .014 + jamb - .0035) / 2, y, to + .0025], [jamb - .0035 - face - .014, .03, .004], iron)
-    box(g, [jamb - .0045, y, to + .022], [.005, .032, .04], iron)
+    const strap: Point[] = [
+      [face + .017, .023], [face + .017, .001], [face + .020, -.002], [jamb - .008, -.002],
+      [jamb - .007, -.003], [jamb - .007, -.042], [jamb - .003, -.042], [jamb - .003, -.001],
+      [jamb - .006, .002], [face + .022, .002], [face + .021, .003], [face + .021, .023],
+    ]
+    add(extrude(strap, y - .015, y + .015, .0005).rotateX(-Math.PI / 2).translate(0, 0, to), iron)
     for (const dz of [.015, .031]) screw(jamb - .007, y, to + dz)
   }
 
@@ -127,3 +131,12 @@ export function rolledShutter(x: number, from: number, to: number, top = 2.02, s
   selfLight(g, .07)
   return g
 }
+
+// [offset from curtain, distance into opening]. Rolled lips narrow the slot
+// to 27 mm, leaving room for the bottom angle as it slides past.
+const guide: Point[] = [
+  [-.022, .007], [-.0205, .0035], [-.017, .002], [.011, .002], [.0145, .0035], [.016, .007],
+  [.016, .040], [.015, .0415], [.013, .042], [.0115, .041], [.011, .039], [.0115, .037],
+  [.012, .036], [.012, .008], [.010, .006], [-.016, .006], [-.018, .008], [-.018, .036],
+  [-.017, .037], [-.016, .039], [-.017, .041], [-.019, .042], [-.021, .0415], [-.022, .040],
+]

@@ -16,6 +16,7 @@ import clinic from './clinic.glb?url'
 import { eyes, glance } from './eyes'
 import { closableLids } from './lids'
 import { childProfile } from './children'
+import { tiedHair } from './tied-hair'
 import { prepareMei, wearFace } from './faces'
 import { performanceFor } from './expression'
 import { mouthAt, type Cue } from './mouth'
@@ -25,7 +26,7 @@ import { fingersOf } from './hand'
 export { HAND_SHAPES, mixShapes, rod, block, either, within, type FingerName, type HandShape, type HandShapeName, type Solid } from './hand'
 
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder' | 'patient' | 'nurse' | 'boy' | 'surgeon'
-export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean, jacket?: string, stringVest?: boolean,
+export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean | 'fitted', jacket?: string, stringVest?: boolean,
   /** Bare forearms in the figure's own hand colour, and leather shoes of this colour. */
   ownSkin?: boolean, shoes?: string,
   /** This one person's face, by the id it was made under (tools/faces/pack.py). */
@@ -179,7 +180,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       if (clothes.ownSkin && clothes.vest && part.material.name.startsWith('Top'))
         geometry = barePressed(geometry, joints, rest)
       if (clothes.rolled && look instanceof T.MeshPhysicalMaterial && part.material.name.startsWith('Top'))
-        geometry = rolledSleeves(part.geometry, look, joints, rest, skinTone)
+        geometry = rolledSleeves(part.geometry, look, joints, rest, skinTone, clothes.rolled === 'fitted')
       if (clothes.shoes && look instanceof T.MeshPhysicalMaterial && /^(Limbs|Bottom|Top)/.test(part.material.name))
         leatherShoes(look, clothes.shoes)
       const skin = new T.SkinnedMesh(geometry, look)
@@ -219,9 +220,11 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     if (head.normalMap) head.normalMap.userData.inView = true
     if (head.roughnessMap) head.roughnessMap.userData.inView = true
   }
+  let moveHair: ReturnType<typeof tiedHair> | undefined
   if (clothes.face) {
     const worn = (slot: string) => model.getObjectByName(name + slot) as T.Mesh
     wearFace(clothes.face, { Head: worn('Head'), Eyes: worn('Eyes'), Mouth: worn('Mouth') })
+    if (clothes.face === 'wrapping-girl') moveHair = tiedHair(worn('Head') as T.SkinnedMesh, bones)
   }
   // Scale the head as a unit so the hair, ears and moving lids stay aligned.
   if (name === 'mei') bones.head.scale.set(.934, .989, .975)
@@ -232,7 +235,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     jacket(model, bones, clothes.jacket)
     for (const part of [...model.children]) if (part.name.endsWith('Top')) model.remove(part)
   }
-  if (clothes.rolled) sleeveCuffs(bones, clothes.top ?? '#d8d0bd')
+  if (clothes.rolled) sleeveCuffs(bones, clothes.top ?? '#d8d0bd', clothes.rolled === 'fitted')
   if (clothes.vest && !clothes.boots) sandals(bones, inverse, clothes.vest === 'shorts', skinTone)
   const gesture = speechGesture(bones, name)
   const fingers = fingersOf(bones, curl)
@@ -286,6 +289,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     hush() { cues = null },
     update(time: number, dt: number, smile = 0) {
       wind.value = time
+      moveHair?.(time, dt)
       gesture.update(dt, cues ? clock() : null)
       for (const key in now) goal[key] = 0
       if (cues) {

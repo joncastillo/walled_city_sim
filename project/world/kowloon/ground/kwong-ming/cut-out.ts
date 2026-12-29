@@ -133,6 +133,7 @@ function finishes() {
     iron: new T.MeshStandardMaterial({ color: '#5d3d29', roughness: .7, metalness: .45 }),
     hollow: new T.MeshStandardMaterial({ color: '#15120e', roughness: .9 }),
     stain: new T.MeshStandardMaterial({ map: runs, transparent: true, depthWrite: false, roughness: 1 }),
+    rubber: new T.MeshStandardMaterial({ color: '#342e28', roughness: .68, vertexColors: true }),
     black: cable('#3d3a35'),
     red: cable('#85463a'),
   }
@@ -196,6 +197,44 @@ function screw(g: T.Object3D, x: number, y: number, z: number, turn: number, hea
   g.add(cut)
 }
 
+// A rolled lip against the hood, a narrower neck and a worn rim around the braid.
+// The bore stays clear of the straight first length of cable.
+function ferrule(g: T.Group, end: number, z: number, radius: number, rubber: T.Material) {
+  const bore = radius + .0003
+  const profile = [
+    [bore, 0], [.009, 0], [.0098, .0008], [.0098, .0026], [.009, .0035],
+    [.0081, .0038], [.0076, .011], [.0079, .0116], [.0079, .013], [.0072, .0137],
+    [bore, .0137], [bore, 0],
+  ]
+  const shape = new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 16)
+  const { position } = shape.attributes
+  const colors = []
+  for (let i = 0; i < position.count; i++) {
+    const h = position.getY(i)
+    const dust = h < .0037 ? .52 : h < .0115 ? .8 : 1.25 + .24 * Math.sin(i * 13 + z * 400)
+    colors.push(dust, dust, dust * .94)
+  }
+  shape.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  const sleeve = new T.Mesh(shape, rubber)
+  sleeve.position.set(.0535, end * .0722, z)
+  if (end < 0) sleeve.rotation.x = Math.PI
+  g.add(sleeve)
+}
+
+// Bend one length of iron around the lead and take both legs back to the plaster.
+function staple(g: T.Group, y: number, z: number, iron: T.Material) {
+  const path = new T.CurvePath<T.Vector3>()
+  const foot = (side: number) => new T.Vector3(.0005, y, z + side * .0083)
+  const arch = Array.from({ length: 9 }, (_, i) => {
+    const a = i * Math.PI / 8
+    return new T.Vector3(.011 + .0083 * Math.sin(a), y, z + .0083 * Math.cos(a))
+  })
+  path.add(new T.LineCurve3(foot(1), arch[0]))
+  path.add(new T.CatmullRomCurve3(arch))
+  path.add(new T.LineCurve3(arch[8], foot(-1)))
+  g.add(new T.Mesh(new T.TubeGeometry(path, 20, .002, 8), iron))
+}
+
 // A braided cable. Its weave is kept to true size along the run.
 function cable(g: T.Object3D, points: XYZ[], radius: number, material: T.Material) {
   const path = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)))
@@ -248,42 +287,44 @@ export function cutOut({ to, rise, swing, pulled = false, seed }: CutOut) {
 
   // The supply lead: out of the head, over to the wall, up under iron staples and in through a porcelain bush.
   const side = r() < .5 ? -1 : 1, mouth = rise + .024, long = rise > .25
-  cable(g, [[.05, .07, 0], [.042, .092, 0], [.014, long ? .13 : .11, side * .006], ...(long ? [[.01, rise * .65, side * .014] as XYZ] : []),
-    [.012, rise - .014, side * .01], [.022, rise + .012, side * .01], [.016, mouth, side * .01], [.002, mouth, side * .01]], .006, m.black)
-  for (const y of long ? [.14, rise * .82] : [.112]) {
-    const staple = new T.Mesh(new T.TorusGeometry(.009, .0022, 6, 12, Math.PI), m.iron)
-    staple.position.set(long ? .006 : .009, y, side * (!long ? .006 : y > .2 ? .013 : .008))
-    staple.rotation.set(Math.PI / 2, 0, -Math.PI / 2)
-    g.add(staple)
-  }
+  const runZ = side * .01
+  ferrule(g, 1, 0, .006, m.rubber)
+  cable(g, [
+    [.0535, .0722, 0], [.0535, .087, 0], [.0535, .095, 0], [.045, .109, side * .002],
+    [.02, .119, side * .008], [.011, .132, runZ], [.011, .137, runZ],
+    [.011, rise - .014, runZ], [.011, rise - .009, runZ], [.023, mouth - .016, runZ],
+    [.022, mouth - .007, runZ], [.016, mouth - .001, runZ], [.01, mouth, runZ], [.001, mouth, runZ],
+  ], .006, m.black)
+  for (const y of long ? [.15, rise * .82] : [.141]) staple(g, y, runZ, m.iron)
   const flange = new T.LatheGeometry([[.0075, .001], [.0185, .001], [.0185, .004], [.015, .0085], [.0095, .01], [.0075, .007], [.0075, .001]]
     .map(([r, h]) => new T.Vector2(r, h)), 20)
   flange.rotateZ(-Math.PI / 2)
   const bush = new T.Mesh(weather(flange, FACE.porcelain), m.porcelain)
-  bush.position.set(0, mouth, side * .01)
+  bush.position.set(0, mouth, runZ)
   g.add(bush)
-  // The rubber bush where the lead leaves the head.
-  rod(g, [.0495, .07, 0], [.0455, .083, 0], .0085, m.hollow, 12)
-
   // Two tails from the foot, each with its own slack, into the head of the drop or the top of a cabinet.
   const [x, y, z] = to, loose = y > -.4, tight = swing === 0
   for (const [i, s] of [-1, 1].entries()) {
-    const points: XYZ[] = [[.052, -.07, s * .018], [.052, -.1, s * .019]]
+    const startZ = s * .018
+    ferrule(g, -1, startZ, .0052, m.rubber)
+    const points: XYZ[] = [[.0535, -.0722, startZ], [.0535, -.087, startZ], [.0535, -.1, startZ]]
     // A long fall keeps to the wall; a short one loops freely.
     if (!loose) for (const t of [.25, .5, .75]) points.push([.012 + r() * .006, -.1 + (y + .1) * t, s * .016 + z * t + (r() - .5) * .02])
     else points.push([x * .45 + .03 + r() * .025, y * .6 - r() * .03, z + s * (tight ? .0155 : .0175 + r() * (swing ?? .02))])
     // Into the head from above, one each side of the iron arm that carries the drop.
     if (loose) points.push([x - .012, y + .045, z + s * (tight ? .0155 : .023)], [x, y - .012, z + s * (tight ? .0155 : .02)])
-    else points.push([x, y, z + s * .008])
+    else points.push([x, y + .04, z + s * .008], [x, y + .024, z + s * .008], [x, y, z + s * .008])
     cable(g, points, .0052, i ? m.red : m.black)
-    // The rubber bush where it leaves the porcelain.
-    rod(g, [.052, -.069, s * .018], [.052, -.087, s * .0186], .0085, m.hollow, 12)
   }
-  // Black tape binds the pair where they enter the cabinet.
+  // Three turns of tape around the pair. The oval bore clears both jackets.
   if (!loose) {
-    const tape = new T.Mesh(new T.TorusGeometry(.009, .0055, 6, 12), m.hollow)
+    const profile = [[.008, .001], [.009, .001]]
+    for (const h of [.001, .007, .013]) profile.push([.0095, h + .001], [.0093, h + .0055], [.009, h + .006])
+    profile.push([.008, .019], [.008, .001])
+    const wrap = new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 24)
+    wrap.scale(1, 1, 2)
+    const tape = new T.Mesh(wrap, m.hollow)
     tape.position.set(x, y, z)
-    tape.rotation.x = Math.PI / 2
     g.add(tape)
   }
   return g

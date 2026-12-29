@@ -11,7 +11,8 @@ import { gateHalfWidth, bayWidth } from './plan'
 // The brush face matches the hand-written boards of the time (see north-block/photo-signs.ts).
 const brush='"SignBrush", "DFKai-SB", "KaiTi", serif'
 const signs:(Board&{doc:string})[]=[
-  {doc:'road-sign-yeung-dentist',x:4.19,y:5.52,z:-2.61,width:.55,height:2.64,lines:['\u694a\u6c38\u5149\u7259\u79d1'],light:.58,tapered:true,font:brush,ink:'#171210'},
+  {doc:'road-sign-yeung-dentist',x:4.19,y:5.52,z:-2.61,width:.55,height:2.64,splitCase:true,
+    lines:['\u694a\u6c38\u5149\u7259\u79d1'],light:.58,tapered:true,font:brush,ink:'#171210'},
   {doc:'road-sign-yeung-dentist',x:4.04,y:3.68,z:-2.20,width:1.26,height:.62,lines:['\u79d1\u3000\u7259','\u5149 \u6c38 \u694a'],tapered:true,font:brush,ink:'#171210'},
   {doc:'road-sign-hui-dentist',x:-2.5,y:5.56,z:-2.29,width:.58,height:2.50,lines:['\u8a31\u71be\u660c\u7259\u79d1'],light:.65},
   {doc:'road-sign-hui-dentist',x:-2.90,y:3.99,z:-2.46,width:1.18,height:.42,lines:['\u79d1\u7259\u660c\u71be\u8a31']},
@@ -30,7 +31,8 @@ const signs:(Board&{doc:string})[]=[
 export function clinicSigns(g:Group) {
   for(const board of signs){
     const bay=Math.floor((Math.abs(board.x)-gateHalfWidth)/bayWidth)
-    const wall=[.09,.01,.23,.12,.26][bay]+.08
+    // The lower storey wall is 60 mm behind the shop face (frontage.ts).
+    const wall=[.09,.01,.23,.12,.26][bay]+(board.splitCase ? .06 : .08)
     const sign=tag(projecting(board,wall),'road-sign-brackets')
     sign.traverse(o=>{ if((o as Mesh).geometry?.type==='PlaneGeometry') tag(o,board.doc) })
     g.add(sign)

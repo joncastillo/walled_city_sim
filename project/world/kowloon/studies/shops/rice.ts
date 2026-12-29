@@ -115,18 +115,6 @@ export function riceStore(): Shop {
   said('lane-rice-passage')
   counter(g, r)
   said('lane-rice-rolls')
-  // Black damp patches climbing the left wall and lost paint under the window.
-  const damp = canvasMap(256, 256, c => {
-    const s = random(77)
-    for (let i = 0; i < 1400; i++) {
-      const x = s() * 256, y = 256 - s() * s() * 250
-      c.fillStyle = i % 9 ? '#15130f1c' : '#b7b0a022'
-      c.beginPath()
-      c.ellipse(x, y, 2 + s() * 12, 2 + s() * 20, 0, 0, Math.PI * 2)
-      c.fill()
-    }
-  })
-  place(g, new T.Mesh(new T.PlaneGeometry(2.1, 2.55), new T.MeshStandardMaterial({ map: damp, transparent: true, depthWrite: false, roughness: .9 })), -1.646, 1.28, -1.07, Math.PI / 2)
   // Draws once spent on loose film here (now folded sacks, rice-sacks.ts), kept so later goods stay put.
   for (let i = 0; i < 36; i++) r()
 

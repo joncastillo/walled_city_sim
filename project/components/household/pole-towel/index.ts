@@ -31,7 +31,7 @@ const [across, hanging, around] = [28, 44, 8]
 // The whole cloth painted once, front end at the top of the canvas. Drawn in millimetres.
 const skins = new Map<string, T.MeshStandardMaterial>()
 function skin(o: PoleTowel, length: number) {
-  const key = [o.seed, o.colour, o.band, o.wide, length.toFixed(3), o.word].join()
+  const key = [o.seed, o.colour, o.band, o.wide, o.front, o.skew, length.toFixed(3), o.word].join()
   let made = skins.get(key)
   if (made) return made
   const [W, L] = [o.wide * 1000, length * 1000], [w, h] = [256, 1024]
@@ -40,13 +40,19 @@ function skin(o: PoleTowel, length: number) {
   const loops = (c: CanvasRenderingContext2D, r: () => number, dark: string, pale: string) => {
     for (let y = 0, row = 0; y < L; y += 3.6, row++) for (let x = (row % 2) * 2; x < W; x += 4) {
       const px = x + r() * 1.6, py = y + r() * 1.6
-      c.fillStyle = dark; c.beginPath(); c.arc(px + .7, py + .9, 1.6, 0, Math.PI * 2); c.fill()
-      c.fillStyle = pale; c.beginPath(); c.arc(px, py, 1.3, 0, Math.PI * 2); c.fill()
+      const size = .9 + r() * .65
+      c.fillStyle = dark; c.beginPath(); c.arc(px + .7, py + .9, size + .3, 0, Math.PI * 2); c.fill()
+      c.fillStyle = pale; c.beginPath(); c.arc(px, py, size, 0, Math.PI * 2); c.fill()
     }
   }
   // Distances from either end that are woven flat: the hem and the border.
   const flats: [number, number][] = [[0, 14], [42, 134]]
   const both = (draw: (at: number, tall: number) => void, at: number, tall: number) => { draw(at, tall); draw(L - at - tall, tall) }
+  const stitches = (c: CanvasRenderingContext2D, thread: string) => {
+    c.fillStyle = thread
+    for (let x = 0; x < W; x += 5) { c.fillRect(x, 10, 3, 1.2); c.fillRect(x, L - 11, 3, 1.2) }
+    for (let y = 0; y < L; y += 5) { c.fillRect(5, y, 1.2, 3); c.fillRect(W - 6, y, 1.2, 3) }
+  }
   const map = canvasMap(w, h, c => {
     const r = random(o.seed)
     c.fillStyle = o.colour; c.fillRect(0, 0, w, h)
@@ -70,9 +76,7 @@ function skin(o: PoleTowel, length: number) {
       for (const [at, tall] of [[70, 16], [92, 4]]) both((y, t) => c.fillRect(0, y, W, t), at, tall)
     }
     // Stitching along both hems and the two side edges.
-    c.fillStyle = 'rgba(58,40,26,.45)'
-    for (let x = 0; x < W; x += 5) { c.fillRect(x, 10, 3, 1.2); c.fillRect(x, L - 11, 3, 1.2) }
-    for (let y = 0; y < L; y += 5) { c.fillRect(5, y, 1.2, 3); c.fillRect(W - 6, y, 1.2, 3) }
+    stitches(c, 'rgba(58,40,26,.45)')
     // Threads washed out of the dyed parts, then grey hems and soft old marks.
     for (let i = 0; i < 1100; i++) { c.fillStyle = 'rgba(232,224,206,.22)'; c.fillRect(r() * W, r() * L, 1 + r() * 3, 1) }
     for (const [from, to] of [[0, 130], [L, L - 130]]) {
@@ -90,7 +94,7 @@ function skin(o: PoleTowel, length: number) {
     worn(c, r, w, h, .7)
   })
   const bumpMap = canvasMap(w, h, c => {
-    const r = random(o.seed + 7)
+    const r = random(o.seed)
     c.fillStyle = '#707070'; c.fillRect(0, 0, w, h)
     mm(c)
     loops(c, r, '#303030', '#e0e0e0')
@@ -98,9 +102,11 @@ function skin(o: PoleTowel, length: number) {
       c.fillStyle = '#777777'; c.fillRect(0, y, W, t)
       for (let k = 1; k < t; k += 2.6) { c.fillStyle = '#5a5a5a'; c.fillRect(0, y + k, W, 1.2) }
     }, at, tall)
+    stitches(c, '#404040')
   })
+  for (const texture of [map, bumpMap]) texture.wrapS = texture.wrapT = T.ClampToEdgeWrapping
   bumpMap.colorSpace = T.NoColorSpace
-  made = new T.MeshStandardMaterial({ map, bumpMap, bumpScale: 1.4, roughness: 1, side: T.DoubleSide, vertexColors: true })
+  made = new T.MeshStandardMaterial({ map, bumpMap, bumpScale: .82, roughness: 1, side: T.DoubleSide, vertexColors: true })
   // Daylight comes through thin cotton; the glow keeps the shade of the folds.
   made.emissive.set('#ffffff')
   made.emissiveMap = map
@@ -134,10 +140,13 @@ export function poleTowel(o: PoleTowel) {
     if (o.corner && side < 0) {
       const over = o.corner.side * x - o.wide / 2 + low - (o.front + skew * o.corner.side) + o.corner.size
       if (over > 0) {
-        x -= o.corner.side * over
-        low -= over
-        // The whole flap stands clear at once, so it never lies in the plane of the cloth under it.
-        lifted = 1
+        // Roll around the diagonal crease, then continue along its tangent.
+        const travel = over / Math.SQRT2, radius = .018
+        const angle = Math.min(travel / radius, 2.35), tail = travel - radius * angle
+        const retreat = (travel - radius * Math.sin(angle) - tail * Math.cos(angle)) / Math.SQRT2
+        x -= o.corner.side * retreat
+        low -= retreat
+        lifted = radius * (1 - Math.cos(angle)) + tail * Math.sin(angle)
       }
     }
     // Still at the pegs, opening out below.
@@ -156,13 +165,19 @@ export function poleTowel(o: PoleTowel) {
       if (!o.flatBack) z += fold
       else if (side < 0) z -= (fold + .013 + .024 * gather) * grow
     }
-    z -= lifted * (thick + .003)
+    // A loose selvage rolls out most at the longer corner. Keep the peg line fixed.
+    if (side < 0) {
+      const free = T.MathUtils.smoothstep(low, .08, o.front)
+      const curl = Math.abs(at) ** 5 * (.016 + .009 * Math.sin(phase + low * 13 + at))
+      z -= lifted + free * (curl + .012 * (1 + at * Math.sign(skew)))
+      x += free * skew * .32
+    }
     mid.push(new T.Vector3(x, y, z))
     uv.push(i / across, 1 - (d + half + front) / length)
     turned.push(lifted > 0)
     // Valleys sit in shade, and the last damp inches near each hem are darker.
     const end = Math.min(d + half + front, half + back - d)
-    const tone = .93 + side * .07 * wave * grow - .09 * Math.max(0, 1 - end / .09) + (lifted ? .04 : 0)
+    const tone = .93 + side * .07 * wave * grow - .09 * Math.max(0, 1 - end / .09) + .04 * T.MathUtils.smoothstep(lifted, 0, .03)
     shade.push(tone, tone, tone)
   }
   // Give the sheet its thickness, facing out from the pole on one side and in on the other.
@@ -217,15 +232,31 @@ export function poleTowel(o: PoleTowel) {
   // Knotted warp ends below both hems, uneven, some lost in the wash.
   const strands: T.BufferGeometry[] = []
   for (const j of [0, rows]) for (let k = 0; k < 46; k++) {
-    const t = (k + .2 + r() * .6) / 46 * across, i = Math.min(across - 1, Math.floor(t))
+    const t = (k + .36 + r() * .28) / 46 * across, i = Math.min(across - 1, Math.floor(t))
     const a = j * row + i
     if (r() < .08 || turned[a] || turned[a + 1]) continue
-    const from = mid[a].clone().lerp(mid[a + 1], t - i)
+    // Start on the actual hem triangles. A sloping hem cuts through a level cylinder rim.
+    const point = (k: number) => new T.Vector3().fromArray(at, k * 3)
+    const root = (u: number, depth: number) => {
+      const back = u + depth > 1
+      const origin = back ? point(a + 1 + count) : point(a)
+      const along = point(a + 1).sub(origin), across = point(a + count).sub(origin)
+      return origin.addScaledVector(along, back ? 1 - depth : u).addScaledVector(across, back ? 1 - u : depth)
+    }
+    const u = t - i, from = root(u, .5)
     const drop = .011 + r() * .016
-    const strand = new T.CylinderGeometry(.0011, .0004, drop, 3, 1, true)
+    const strand = new T.CylinderGeometry(.001, .0004, drop, 3, 1, true)
     strand.translate(0, -drop / 2, 0)
-    strand.rotateZ((r() - .5) * .5)
-    strand.translate(from.x, from.y + .001, from.z)
+    strand.rotateZ((r() - .5) * .1)
+    strand.translate(from.x, from.y, from.z)
+    const rim = strand.attributes.position
+    const span = Math.min(.001 / mid[a].distanceTo(mid[a + 1]), u, 1 - u)
+    for (let n = 0; n <= 3; n++) {
+      const angle = n * Math.PI * 2 / 3
+      const p = root(u + span * Math.sin(angle), .5 + (j ? -.16 : .16) * Math.cos(angle))
+      rim.setXYZ(n, p.x, p.y - .0002, p.z)
+    }
+    strand.computeVertexNormals()
     strands.push(strand)
   }
   const fringe = new T.Mesh(mergeGeometries(strands)!, solid(o.colour, 1))
@@ -233,7 +264,7 @@ export function poleTowel(o: PoleTowel) {
 
   // Two sprung wooden pegs astride pole and cloth, neither quite upright.
   const sticks: T.BufferGeometry[] = [], coils: T.BufferGeometry[] = []
-  const out = R + thick / 2 + .0045
+  const out = R + thick / 2 + .0032
   for (const end of [-1, 1]) {
     const x = end * (o.wide / 2 - .04 - r() * .02), tilt = (r() - .5) * .3
     const place = (g: T.BufferGeometry, list: T.BufferGeometry[]) => { g.rotateZ(tilt); g.translate(x, 0, 0); list.push(g) }
@@ -242,7 +273,7 @@ export function poleTowel(o: PoleTowel) {
       stick.translate(0, -.004, face * out)
       place(stick, sticks)
     }
-    const coil = new T.CylinderGeometry(.0026, .0026, out * 2 + .005, 6)
+    const coil = new T.CylinderGeometry(.0026, .0026, 2 * (out - .003), 6, 1, true)
     coil.rotateX(Math.PI / 2)
     coil.translate(0, R + thick / 2 + .004, 0)
     place(coil, coils)

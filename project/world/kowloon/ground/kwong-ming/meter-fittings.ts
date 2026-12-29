@@ -7,7 +7,7 @@ import { reclaimed } from '../../../../materials/reclaimed'
 
 // The printed face behind a meter's glass: yellowed card, the register wheels and thirty years of dirt.
 // Kowloon's supplier was China Light and Power; the ratings are inferred.
-export function dial(id: number) {
+function dial(id: number) {
   const reading = String((386 + id * 3917) % 10000).padStart(4, '0'), r = random(id * 131 + 17)
   const map = canvasMap(512, 300, c => {
     c.scale(2, 2)
@@ -73,7 +73,27 @@ export function dial(id: number) {
       c.beginPath(); c.moveTo(x, y); c.lineTo(x + 10 + r() * 34, y - 6 + r() * 12); c.stroke()
     }
   })
-  return new T.MeshPhongMaterial({ map, specular: 0x8a877a, shininess: 70 })
+  return new T.MeshLambertMaterial({ map })
+}
+
+// Keep the card flat behind a shallow crown. The perimeter sits on the gasket.
+const glass = new T.MeshPhongMaterial({
+  color: 0xb9c6b9, specular: 0xf1eee2, shininess: 95, transparent: true, opacity: .12, depthWrite: false,
+})
+export function meterWindow(unit: T.Group, id: number, w: number, h: number, y: number, z: number) {
+  const card = new T.Mesh(new T.PlaneGeometry(w, h), dial(id))
+  card.position.set(0, y, z + .0006)
+  unit.add(card)
+  const pane = new T.PlaneGeometry(w + .004, h + .004, 10, 6)
+  const pos = pane.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const u = 2 * pos.getX(i) / (w + .004), v = 2 * pos.getY(i) / (h + .004)
+    pos.setZ(i, .005 * (1 - u * u) * (1 - v * v))
+  }
+  pane.computeVertexNormals()
+  const lens = new T.Mesh(pane, glass)
+  lens.position.set(0, y, z + .002)
+  unit.add(lens)
 }
 
 // A lead seal on its twist of wire, threaded through two screw heads.
@@ -111,11 +131,14 @@ export function castBack(unit: T.Group, hw: number, hh: number, corner: number, 
   }), paint)
   plate.position.z = seat + .0025
   unit.add(plate)
-  const steel = aged('#756454')
+  const face = seat + .011
+  const steel = aged('#897866'), washer = aged('#594637')
   for (const [i, [x, y]] of [[0, hh + .016], [-at, -hh - .012], [at, -hh - .012]].entries()) {
-    rod(unit, [x, y, seat + .01], [x, y, seat + .016], .008, steel, 8)
-    box(unit, [x, y, seat + .0165], [.012, .002, .0012], '#1d1b18').rotation.z = i * 2.3 + hw * 40
+    rod(unit, [x, y, face + .0003], [x, y, face + .0023], .011, washer, 16)
+    rod(unit, [x, y, face + .0026], [x, y, face + .007], .0075, steel, 6)
+    box(unit, [x, y, face + .0075], [.011, .0016, .0005], '#211c17').rotation.z = i * 2.3 + hw * 40
   }
+  return face
 }
 
 // The boards a bank hangs on: old grey-green paint over upright planks, pale enough to read in a dim lane,
@@ -123,7 +146,7 @@ export function castBack(unit: T.Group, hw: number, hh: number, corner: number, 
 export function boardFace(width: number, height: number, meters: [number, number][], seed: number) {
   const w = 1024, h = Math.round(w * height / width), ppm = w / width, r = random(seed)
   const map = canvasMap(w, h, c => {
-    c.fillStyle = '#948f7c'
+    c.fillStyle = '#b4af99'
     c.fillRect(0, 0, w, h)
     for (let x = 0; x < w;) {
       const plank = (.13 + r() * .06) * ppm
@@ -178,17 +201,20 @@ export function boardFace(width: number, height: number, meters: [number, number
       c.beginPath(); c.arc(r() * w, r() * h, 1.5 + r() * 2.5, 0, Math.PI * 2); c.fill()
     }
   })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .6, roughness: .82, metalness: 0, envMapIntensity: .15 })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .035, roughness: .82, metalness: 0, envMapIntensity: .15 })
 }
 
 // What a lone meter is fixed to and feeds: a tarred board, its shade on the wall and a porcelain fuse cut-out below.
 // back is the z of the meter's back face.
 export function mounting(unit: T.Group, id: number, back: number) {
   const r = random(id * 53 + 5)
-  const wood = reclaimed(1), iron = aged('#3c342d')
+  const iron = aged('#3c342d')
   // Tall enough to take the screw through the cast back's hanging lug.
-  for (const x of [-.122, 0, .122]) box(unit, [x, -.046 + (r() - .5) * .008, back + .009], [.119, .6, .018], wood)
-  for (const x of [-.155, .155]) for (const y of [.232, -.325])rod(unit, [x, y, back + .018], [x, y, back + .025], .008, iron, 8)
+  for (const [i, x] of [-.122, 0, .122].entries()) {
+    const wood = reclaimed((id + i) % 3)
+    box(unit, [x, -.046 + (r() - .5) * .008, back + .0095], [.119, .6, .017], wood)
+  }
+  for (const x of [-.155, .155]) for (const y of [.232, -.325]) rod(unit, [x, y, back + .0185], [x, y, back + .025], .008, iron, 8)
   const shade = canvasMap(128, 192, c => {
     c.filter = 'blur(9px)'
     c.fillStyle = '#060403b0'
@@ -200,19 +226,19 @@ export function mounting(unit: T.Group, id: number, back: number) {
     }
   })
   const cast = new T.Mesh(new T.PlaneGeometry(.52, .9), new T.MeshLambertMaterial({ map: shade, transparent: true, depthWrite: false }))
-  cast.position.set(0, -.11, back + .001)
+  cast.position.set(0, -.11, back + .0005)
   unit.add(cast)
   const porcelain = aged('#b8b4a2')
   const base = new T.Mesh(new RoundedBoxGeometry(.17, .1, .03, 2, .008), aged('#2c2823'))
-  base.position.set(0, -.275, back + .033)
+  base.position.set(0, -.275, back + .0335)
   unit.add(base)
   for (const x of [-.042, .042]) {
     const carrier = new T.Mesh(new RoundedBoxGeometry(.058, .078, .042, 3, .016), porcelain)
-    carrier.position.set(x, -.275, back + .068)
+    carrier.position.set(x, -.275, back + .070)
     unit.add(carrier)
-    box(unit, [x, -.275, back + .092], [.022, .04, .008], porcelain)
+    box(unit, [x, -.275, back + .0955], [.022, .04, .008], porcelain)
     // Tails from the meter into the top of each fuse, and on down the wall from the bottom.
-    wire(unit, [[x * 1.6, -.19, back + .05], [x * 1.9, -.215, back + .064], [x, -.23, back + .047]], .008, '#211f1c')
+    wire(unit, [[x * 1.6, -.201, back + .05], [x * 1.4, -.215, back + .05], [x, -.224, back + .041]], .007, '#211f1c')
     wire(unit, [[x, -.318, back + .047], [x * 1.4, -.34, back + .038], [x * 2.6 + .02 * (r() - .5), -.355, back + .02], [x * 3.4, -.36, back]], .007, x < 0 ? '#211f1c' : '#5a1f19')
   }
 }

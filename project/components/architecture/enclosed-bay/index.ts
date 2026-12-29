@@ -214,11 +214,49 @@ function barPanel(g: T.Object3D, x0: number, x1: number, y0: number, y1: number,
   for (const y of [y0, (y0 + y1) / 2, y1]) rod(g, [x0 - .02, y, z], [x1 + .02, y, z], .011, m.frame, 5)
 }
 
+// Inferred end frames for deep bays. The front member stops behind the head beam.
+// Each light sits inside its own opening, recessed from the painted rails.
+function bayEnds(g: T.Group, width: number, depth: number, sill: number, head: number, glazed: boolean) {
+  const m = f(), rear = .008, front = depth - .109
+  const span = front - rear, mid = (rear + front) / 2, post = .034
+  const bottom = sill + .046, height = head - bottom
+  const pitch = (height - .032) / 3
+  const fill = glazed ? m.glass : aged('#918b73')
+  for (const side of [-1, 1]) {
+    const x = side * (width / 2 - .02)
+    box(g, [x, sill + .022, mid], [.066, .042, span], m.ledge)
+    box(g, [x, head + .024, mid], [.04, .046, span], m.frame)
+    for (const z of [rear + post / 2, mid, front - post / 2]) {
+      box(g, [x, bottom + height / 2, z], [.036, height - .002, post], m.frame)
+    }
+    const opening = span / 2 - 1.5 * post - .002
+    for (const half of [-1, 1]) {
+      const z = mid + half * (span - post) / 4
+      for (let row = 0; row <= 3; row++) {
+        const y = bottom + .016 + row * pitch
+        box(g, [x, y, z], [.03, .028, opening], m.frame)
+        if (row === 3) continue
+        box(g, [x - side * .006, y + pitch / 2, z], [.01, pitch - .03, opening], fill)
+      }
+    }
+    // Folded corner flashing bridges the reveal beside the front lights.
+    box(g, [side * (width / 2 - .01), bottom + height / 2, depth - .055], [.016, height - .004, .104], m.frame)
+    // Runoff below the joints on the two exposed cheeks.
+    const stain = new T.Group()
+    stain.rotation.y = side * Math.PI / 2
+    stain.position.set(side * (width / 2 + .002), sill - .42, mid)
+    dripSheet(stain, 0, 0, 0, span - .01, .82, side < 0 ? 317 : 319)
+    g.add(stain)
+  }
+}
+
 /**
  * A bay built out from a wall over one floor: a solid parapet with a dark underside, above it either a band of
  * white glazed lights or a screened and boarded front with bars, and a corrugated cap. `base` is the parapet's foot.
+ * Use enclosedEnds for deeper bays with framed sides and a shallow roof pitch.
  */
-export function projectingBay(width: number, depth: number, base: number, top: number, kind: 'glazed' | 'screened', seed: number) {
+export function projectingBay(width: number, depth: number, base: number, top: number, kind: 'glazed' | 'screened',
+  seed: number, enclosedEnds = false) {
   const g = new T.Group(), m = f(), r = random(seed)
   const sill = base + .86, head = top - .16, z = depth
   // Parapet slab: front and the two cheeks, with the dark soffit and beam under it.
@@ -227,12 +265,16 @@ export function projectingBay(width: number, depth: number, base: number, top: n
   box(g, [0, base - .015, z / 2], [width - .03, .026, z - .03], m.soffit)
   for (const x of [-width / 2 + .12, 0, width / 2 - .12]) box(g, [x, base - .083, (z - .09) / 2 + .002], [.09, .11, z - .1], m.soffit)
   box(g, [0, base + .02, z + .012], [width + .03, .05, .022], m.ledge)
-  dripSheet(g, 0, (base + sill) / 2, z + .0035, width - .06, sill - base - .03, seed)
+  const dripBottom = base + (enclosedEnds ? .047 : .015)
+  dripSheet(g, 0, (dripBottom + sill - .015) / 2, z + .0035, width - .06, sill - .015 - dripBottom, seed)
   box(g, [0, sill + .022, z - .02], [width + .06, .044, .13], m.ledge)
 
   const inner = width - .1
   box(g, [0, (sill + .044 + head) / 2, z - .19], [inner, head - sill - .046, .02], '#1a1c1b')
-  for (const s of [-1, 1]) box(g, [s * (width / 2 - .02), (sill + .05 + head) / 2, (z - .1) / 2], [.035, head - sill - .06, .035], m.frame)
+  if (enclosedEnds) bayEnds(g, width, depth, sill, head, kind === 'glazed')
+  else for (const s of [-1, 1]) {
+    box(g, [s * (width / 2 - .02), (sill + .05 + head) / 2, (z - .1) / 2], [.035, head - sill - .06, .035], m.frame)
+  }
   if (kind === 'glazed') {
     // White casement lights the whole way across, the end third left as an open cage.
     const glazed = inner * .72, x0 = -inner / 2, lights = Math.round(glazed / .26)
@@ -260,11 +302,16 @@ export function projectingBay(width: number, depth: number, base: number, top: n
   // Head beam and a tin cap standing out past the front, its ribs rusting at the lip.
   box(g, [0, head + .045, z - .05], [width, .09, .11], m.ledge)
   const cap = new T.Group()
-  box(cap, [0, 0, 0], [width + .1, .014, depth + .1], '#77736a')
-  for (let x = -width / 2; x <= width / 2; x += .09) box(cap, [x, .012, 0], [.028, .012, depth + .1], '#6c655a')
-  box(cap, [0, -.011, depth / 2 + .045], [width + .1, .014, .012], m.rust)
-  cap.position.set(0, top - .06, depth / 2 + .07)
-  cap.rotation.x = .12
+  const capWidth = width + (enclosedEnds ? .036 : .1)
+  const tin = enclosedEnds ? aged('#888578') : '#77736a'
+  box(cap, [0, 0, 0], [capWidth, .014, depth + .1], tin)
+  for (let x = -width / 2; x <= width / 2; x += .09) {
+    box(cap, [x, enclosedEnds ? .014 : .012, 0], [.028, .012, depth + .1], enclosedEnds ? m.bar : '#6c655a')
+  }
+  box(cap, [0, enclosedEnds ? -.015 : -.011, depth / 2 + .045], [capWidth, .014, .012], m.rust)
+  // Keep the deeper cap above the beam and under the next floor band.
+  cap.position.set(0, top - (enclosedEnds ? .035 : .06), depth / 2 + .07)
+  cap.rotation.x = enclosedEnds ? .06 : .12
   g.add(cap)
   return g
 }

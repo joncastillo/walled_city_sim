@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { seatCushion } from './seat'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../../engine/objects'
@@ -66,13 +67,6 @@ function pad(w: number, h: number, d: number, swell: number, waist = 0) {
   g.computeVertexNormals()
   return g
 }
-// The welt sewn round a pad's top edge.
-function welt(w: number, d: number, y: number, radius = .04) {
-  const points: T.Vector3[] = [], x = w / 2 - .006, z = d / 2 - .006
-  for (const [cx, cz, from] of [[x - radius, z - radius, 0], [-x + radius, z - radius, 1], [-x + radius, -z + radius, 2], [x - radius, -z + radius, 3]])
-    for (let k = 0; k <= 5; k++) { const a = (from + k / 5) * Math.PI / 2; points.push(new T.Vector3(cx + Math.cos(a) * radius, y, cz + Math.sin(a) * radius)) }
-  return new T.TubeGeometry(new T.CatmullRomCurve3(points, true, 'catmullrom', .2), 120, .0048, 6, true)
-}
 const tube = (points: number[][], radius: number, parts = 32) =>
   new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p as [number, number, number]))), parts, radius, 10)
 const lathe = (profile: number[][], seg = 48) => new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), seg)
@@ -111,8 +105,7 @@ export function dentistChair() {
   add('rubber', new T.SphereGeometry(.024, 16, 12), -.336, .672, .016)
 
   // Seat.
-  add('hide', pad(.49, .09, .47, -.014), 0, .7, -.005)
-  add('hide', welt(.49, .47, 0), 0, .744, -.005)
+  add('hide', seatCushion(), 0, .7, -.005)
   // Back: leaning away, on a painted shell with a spine bracket.
   const lean = .22, back = new T.Matrix4().makeTranslation(0, .76, .235).multiply(new T.Matrix4().makeRotationX(lean))
   const onBack = (kind: keyof typeof materials, geometry: T.BufferGeometry, x: number, y: number, z: number) => {

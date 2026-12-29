@@ -161,7 +161,7 @@ export const standpipeMan = alive('standpipe-man', (g: T.Group) => {
   model.updateMatrixWorld(true)
   const stood = bones.hips.position.y
   const ankle = model.worldToLocal(bones.ankleL.getWorldPosition(new T.Vector3())).y * model.scale.y
-  const can = waterCan('#a9281d')
+  const can = waterCan('#a9281d', '', .15, false)
   g.add(tag(can, 'lane-water-man'))
   // Points of the standpipe's frame, taken to the world as the parts move.
   const world = (x: number, y: number, z: number, out: T.Vector3) => g.localToWorld(out.set(x, y, z))

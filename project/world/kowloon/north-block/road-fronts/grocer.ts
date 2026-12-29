@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { dusters } from './feather-duster'
+import { saltedFish } from './salted-fish'
 import { random, wire } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -116,46 +118,7 @@ function cured(k: Kit, x0: number, x1: number, y: number, z: number) {
     k.add(link, meat, x + lean * .2, y - .145 - drop, z + dz).rotation.z = lean
     k.add(new T.TorusGeometry(.011, .003, 4, 10).rotateX(Math.PI / 2), straw, x + lean * .12, y - .062 - drop, z + dz)
   }
-  const outline = new T.Shape()
-  outline.moveTo(0, 0)
-  outline.bezierCurveTo(.012, -.03, .07, -.08, .052, -.17)
-  outline.bezierCurveTo(.04, -.23, .016, -.25, .014, -.27)
-  outline.lineTo(.045, -.32)
-  outline.quadraticCurveTo(0, -.295, -.045, -.32)
-  outline.lineTo(-.014, -.27)
-  outline.bezierCurveTo(-.016, -.25, -.04, -.23, -.052, -.17)
-  outline.bezierCurveTo(-.07, -.08, -.012, -.03, 0, 0)
-  const flesh = new T.MeshStandardMaterial({ roughness: .55, map: canvasMap(128, 256, c => {
-    const q = random(47)
-    c.fillStyle = '#b08c54'; c.fillRect(0, 0, 128, 256)
-    c.strokeStyle = 'rgba(90,62,30,.55)'; c.lineWidth = 2
-    for (let v = 40; v < 230; v += 9) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(64, v); c.lineTo(64 + s * 60, v + 26); c.stroke() }
-    c.fillStyle = '#e6d2a0'; c.fillRect(61, 20, 6, 220)
-    for (let i = 0; i < 500; i++) { c.fillStyle = q() < .5 ? 'rgba(248,240,214,.5)' : 'rgba(80,52,24,.35)'; c.fillRect(q() * 128, q() * 256, 2, 2) }
-    c.fillStyle = '#2a1c0e'; c.beginPath(); c.arc(64, 30, 6, 0, 7); c.fill()
-  }) })
-  // The outline's own coordinates are metres; spread the painted skin over them.
-  flesh.map!.repeat.set(1 / .12, 1 / .32)
-  flesh.map!.offset.set(.5, 1)
-  const fish = new T.ExtrudeGeometry(outline, { depth: .012, bevelEnabled: true, bevelThickness: .005, bevelSize: .004, bevelSegments: 2 })
-  for (let i = 0; i < 4; i++) {
-    const x = x0 + .62 + i * .12
-    wire(k.group, [[x, y, z], [x, y - .06, z]], .0016, straw)
-    k.add(fish, flesh, x, y - .056 - (i % 2) * .02, z - .006).rotation.y = (r() - .5) * .9
-  }
-}
-
-// Cock feather dusters on cane, hung head down.
-function duster(k: Kit, x: number, y: number, z: number, seed: number) {
-  const r = random(seed), cane = tone('#a8884e', .6, 2)
-  k.tube(cane, x, y - .2, z, .007, .007, .4)
-  const colours = ['#6a3418', '#2a1a10', '#b08a4a', '#8a2a1a'].map(c => { const m = new T.MeshStandardMaterial({ color: c, roughness: .8, side: T.DoubleSide }); return m })
-  const feather = new T.PlaneGeometry(.016, .13).translate(0, -.065, 0)
-  for (let i = 0; i < 150; i++) {
-    const t = r(), a = r() * 6.28
-    const f = k.add(feather, colours[Math.floor(r() * 4)], x, y - .36 - t * .2, z)
-    f.rotation.set(0, a, .22 + r() * .4 - t * .15, 'YXZ')
-  }
+  saltedFish(k, x0 + .62, y, z, straw)
 }
 
 export function grocer(k: Kit, w: number) {
@@ -198,8 +161,13 @@ export function grocer(k: Kit, w: number) {
     roll.rotation.y = row * 1.7 + i * 2.3
   }
   cured(k, -w / 2 + .1, -w / 2 + 1.14, 2.0, 1.2)
-  for (const x of [-w / 2 + .1, -w / 2 + 1.14]) k.box(iron(), x, 2.09, 1.2, .008, .18, .008)
-  for (const [i, x] of [w / 2 - .5, w / 2 - .3].entries()) { duster(k, x, 2.02 - i * .05, 1.22, 66 + i); k.box(iron(), x, 2.07 - i * .025, 1.22, .006, .12, .006) }
+  // Carry both displays on a crossbar below the blind, between its outer stays.
+  k.box(iron(), 0, 2.08, 1.2, w - .05, .014, .014)
+  for (const x of [-w / 2 + .03, w / 2 - .03])
+    k.box(iron(), x, 2.1021, 1.2, .008, .0298, .008)
+  for (const x of [-w / 2 + .11, -w / 2 + 1.13])
+    k.box(iron(), x, 2.0425, 1.2, .008, .0606, .008)
+  dusters(k, w / 2 - .5, 1.2)
   for (const [x, z, a, b] of [[-.65, .2, 2.35, .6], [-w / 2 + .72, .76, 1.45, .7], [-.18, .7, .65, .6], [.34, .55, .7, .45], [.74, .78, .65, .65]] as const) {
     const shade = contactShadow(a, b, floor + .003)
     shade.position.x = x; shade.position.z = z

@@ -28,7 +28,7 @@ export function buildFor(who: PersonName, seed: number): [number, number, number
 }
 
 // Put these on while the figure still stands straight, before any pose.
-export function accessorise(body: Person, who: PersonName, seed: number) {
+export function accessorise(body: Person, who: PersonName, seed: number, hasWatch = false) {
   const { bones } = body
   bones.head.scale.set(.955 + chance(seed, 7) * .085, .97 + chance(seed, 8) * .06, 1)
   // The women's heads are built otherwise and the frames would not sit on their eyes.
@@ -40,7 +40,7 @@ export function accessorise(body: Person, who: PersonName, seed: number) {
     })
   }
   if (who === 'porter' && chance(seed, 10) < .35) dressFor(body, ['towel'], seed)
-  if (who !== 'boy' && chance(seed, 11) < .4) dressFor(body, ['watch'], seed)
+  if (!hasWatch && who !== 'boy' && chance(seed, 11) < .4) dressFor(body, ['watch'], seed)
 }
 
 // Where the figure's own eyes are, in the model's space, while it stands straight.

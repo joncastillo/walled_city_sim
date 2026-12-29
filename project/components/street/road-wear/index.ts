@@ -2,10 +2,10 @@ import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { lightGraphics } from '../../../../engine/quality'
-import { crack, wearAtlas } from './atlas'
+import { wearAtlas } from './atlas'
+import { repairs } from './repairs'
 
-// What years of use leave on a street, laid flat just above its asphalt and slabs: three draws for the
-// carriageway (broad tone, marks, standing water) and the marks' share of one of them for the pavements.
+// Broad tone, raised repairs, marks and standing water. Pavements share the marks atlas.
 // The caller owns the places: where vehicles stand, where the stalls are, where the paving lies.
 
 let atlas: ReturnType<typeof wearAtlas> | undefined
@@ -58,7 +58,7 @@ export type Road = {
 }
 
 // The broad unevenness no repeating tile can give: polished wheel tracks, the dark drip line between them, oil
-// where engines stand, sealed cracks and the dirt that widens and narrows along each kerb. One picture, not tiled.
+// where engines stand, and the dirt that widens and narrows along each kerb. One picture, not tiled.
 function tone({ west, east, curb, farCurb, lanes, standing }: Road) {
   const long = east - west, wide = curb - farCurb, W = 2048, H = 640
   const map = canvasMap(W, H, c => {
@@ -92,12 +92,6 @@ function tone({ west, east, curb, farCurb, lanes, standing }: Road) {
       c.strokeStyle = `rgba(6,5,4,${.16 + r() * .26})`; c.lineWidth = .1 + r() * .08
       for (const side of [-.72, .72]) { c.beginPath(); c.moveTo(at, lane + side); c.quadraticCurveTo(at + run / 2, lane + side, at + run, lane + side + drift); c.stroke() }
     }
-    // Cracks, many run with black sealant: along the lane joints and across where the slabs beneath have moved.
-    const scale = () => { c.save(); c.translate(-west, -farCurb); c.scale(.02, .02) }
-    scale()
-    for (let i = 0; i < 26; i++) crack(c, r, x() * 50, (farCurb + wide * (1 + Math.floor(r() * 3)) / 4 + (r() - .5) * .3) * 50, (r() - .5) * .08, 60 + r() * 220, .6 + r() * .9, `rgba(7,6,5,${.32 + r() * .36})`)
-    for (let i = 0; i < 20; i++) crack(c, r, x() * 50, (r() < .5 ? farCurb : curb - wide / 2) * 50, Math.PI / 2 + (r() - .5) * .5, 70 + r() * 260, .5 + r() * .9, `rgba(7,6,5,${.3 + r() * .35})`)
-    c.restore()
     // Dirt and damp along both kerbs, never the same width twice.
     for (const [edge, inward] of [[curb, -1], [farCurb, 1]]) for (let at = west; at < east; at += .14 + r() * .22) {
       const broad = .12 + r() * r() * .42
@@ -159,6 +153,7 @@ function water({ west, east, curb, farCurb, lanes }: Road) {
 export function carriageway(road: Road) {
   const g = new T.Group(), on = marks(), r = random(8200)
   const { west, east, curb, farCurb, lanes, standing } = road
+  const repair = repairs(road, marksAtlas())
   g.add(tone(road))
   const span = () => west + 3 + r() * (east - west - 7)
   const lane = () => lanes[Math.floor(r() * lanes.length)] + (r() - .5) * .9
@@ -182,14 +177,19 @@ export function carriageway(road: Road) {
   }
   for (let i = 0; i < 17; i++) {
     const x = span(), z = lane(), w = .8 + r() * r() * 2.4
-    on.lay(i % 3 ? 'patch' : 'patchPale', x, z, w, w * (.45 + r() * .35), (r() - .5) * .16, .75 + r() * .25, r() < .5, .8 + r() * .35)
+    const name = i % 3 ? 'patch' : 'patchPale'
+    repair.patch(name, x, z, w, w * (.45 + r() * .35), (r() - .5) * .16, .75 + r() * .25, r() < .5, .8 + r() * .35)
   }
   for (let i = 0; i < 15; i++) on.lay('pothole', span(), lane(), .35 + r() * .6, .28 + r() * .4, r() * 6.3, 1, r() < .5)
   for (let i = 0; i < 24; i++) {
     const w = 1.2 + r() * 2.2
     on.lay('crazed', span(), lanes[Math.floor(r() * lanes.length)] + (r() < .5 ? -.75 : .75), w, .6 + r() * .5, (r() - .5) * .1, 1, r() < .5)
   }
-  for (let i = 0; i < 46; i++) on.lay('seam', span(), farCurb + .7 + r() * (curb - farCurb - 1.4), 1.5 + r() * 3, .16, r() < .6 ? (r() - .5) * .2 : Math.PI / 2 + (r() - .5) * .3, .9, r() < .5)
+  for (let i = 0; i < 46; i++) {
+    const x = span(), z = farCurb + .7 + r() * (curb - farCurb - 1.4), length = 1.5 + r() * 3
+    const yaw = r() < .6 ? (r() - .5) * .2 : Math.PI / 2 + (r() - .5) * .3
+    repair.seal(x, z, length, yaw, r() < .5)
+  }
   // Iron over the services, in rows where the mains run.
   for (const [x, z, round] of [[5, -.62, 1], [8.4, -.18, 0], [15.7, -.45, 1], [22.6, -.3, 1], [27.9, -.72, 0], [33.4, -.55, 1], [39.3, -.22, 0], [43.6, -.6, 1], [11.6, -1.62, 1], [29.6, -1.45, 1], [36.1, -1.7, 0]] as const) {
     if (west + x > end) continue
@@ -211,7 +211,7 @@ export function carriageway(road: Road) {
     // The single yellow no-stopping line, broken and rubbed where tyres ride on it.
     for (let x = west; x < end; x += 3) on.lay('yellow', x + 1.5 + (r() - .5) * .1, edge + inward * .42, 2.98, .16, (r() - .5) * .006, .65 + r() * .3, r() < .5)
   }
-  g.add(on.mesh())
+  g.add(repair.mesh(), on.mesh())
   if (!lightGraphics) g.add(water(road))
   return g
 }

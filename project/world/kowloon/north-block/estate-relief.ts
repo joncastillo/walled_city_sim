@@ -63,7 +63,12 @@ export function estateRelief(west: number, east: number, step: number, front: nu
     for (let k = 0; k < 7; k++) side(shade, z + .04, z + .96, y + .03 + k * .135, y + .09 + k * .135, .12)
   }
   for (const z of [.5, 6.3]) iron.push(new T.CylinderGeometry(.06, .06, 9.4, 8).translate(east + .14, 4.7, front - z))
-  const add = (list: T.BufferGeometry[], m: T.Material) => { if (list.length) g.add(new T.Mesh(merge(list), m)) }
+  const add = (list: T.BufferGeometry[], m: T.Material) => {
+    if (!list.length) return
+    const mesh = new T.Mesh(merge(list), m)
+    mesh.castShadow = mesh.receiveShadow = !low
+    g.add(mesh)
+  }
   add(pale, concrete('#e2ddcb'))
   add(shade, concrete('#8e8a7c'))
   add(iron, new T.MeshLambertMaterial({ color: '#4a4c46' }))

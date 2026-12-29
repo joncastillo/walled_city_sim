@@ -34,7 +34,7 @@ function load(id: string) {
     found = Promise.all([
       new T.TextureLoader().loadAsync(pictures[`../faces/face-${id}.webp`]).then(map => {
         const child = childProfile(id)
-        // The new 2K portraits include the eyes. Keep half resolution on lighter tiers.
+        // Keep the moving eyes on the same atlas as the face at every resolution.
         if (tier !== 'high' && id !== 'mei') {
           const small = document.createElement('canvas')
           small.width = small.height = child?.portrait ? 1024 : 512

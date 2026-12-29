@@ -9,7 +9,8 @@ import { tier } from '../../../../engine/quality'
 
 const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
-let guards: T.BufferGeometry | undefined, petal: T.BufferGeometry | undefined
+let guards: T.BufferGeometry | undefined, wrappedGuards: T.BufferGeometry | undefined
+let petal: T.BufferGeometry | undefined
 let celluloid: T.Material | undefined, badge: T.Material | undefined
 let wireFinish: T.Material | undefined, keyCard: T.Material | undefined
 const paints = new Map<string, T.Material>()
@@ -60,23 +61,34 @@ function stoved(color: string) {
 }
 
 // Both domed guards and the band between them, one mesh. The hub is at z = .03 and the front guard bulges to +Z.
-function guardWires() {
+function guardWires(wrapped = false) {
   const parts: T.BufferGeometry[] = [], spokes = tier === 'low' ? 20 : 44
   const front = (r: number) => .125 - .055 * (r / .2) ** 2.4, back = (r: number) => -.04 + .028 * (r / .2) ** 2.4
   const ring = (r: number, z: number, thick: number) => parts.push(new T.TorusGeometry(r, thick, 5, 56).translate(0, 0, z))
   for (const depth of [front, back]) {
+    // On the wraparound guard the wires turn in towards two rolled rims.
+    const side = depth === front ? 1 : -1
+    const rim = .029 + side * .005
     for (let i = 0; i < spokes; i++) {
       const a = i / spokes * Math.PI * 2
-      const path = [.034, .07, .11, .15, .18, .2].map(r => new T.Vector3(Math.cos(a) * r, Math.sin(a) * r, depth(r)))
-      parts.push(new T.TubeGeometry(new T.CatmullRomCurve3(path), 10, .0013, 4))
+      const point = (r: number, z: number) => new T.Vector3(Math.cos(a) * r, Math.sin(a) * r, z)
+      const path = [.034, .07, .11, .15, .18].map(r => point(r, depth(r)))
+      if (wrapped) {
+        path.push(point(.192, depth(.192)), point(.199, rim + side * .027), point(.2, rim + side * .012), point(.2, rim))
+      } else path.push(point(.2, depth(.2)))
+      parts.push(new T.TubeGeometry(new T.CatmullRomCurve3(path), wrapped ? 16 : 10, .0013, 4))
     }
     for (const r of [.034, .1, .162]) ring(r, depth(r), .0022)
-    ring(.2, depth(.2), .0042)
+    ring(.2, wrapped ? rim : depth(.2), .0042)
   }
   // Clips that hold the two halves together.
   for (let i = 0; i < 6; i++) {
-    const a = i / 6 * Math.PI * 2 + .3, mid = (front(.2) + back(.2)) / 2
-    const clip = new T.BoxGeometry(.012, .01, front(.2) - back(.2) + .008)
+    const gap = (Math.floor(i * spokes / 6) + .5) / spokes
+    const a = wrapped ? gap * Math.PI * 2 : i / 6 * Math.PI * 2 + .3
+    const mid = (front(.2) + back(.2)) / 2
+    const clip = wrapped
+      ? new RoundedBoxGeometry(.006, .014, .022, 1, .002)
+      : new T.BoxGeometry(.012, .01, front(.2) - back(.2) + .008)
     parts.push(clip.rotateZ(a).translate(Math.cos(a) * .203, Math.sin(a) * .203, mid))
   }
   const plain = parts.map(part => part.index ? part.toNonIndexed() : part)
@@ -88,6 +100,11 @@ function guardWires() {
     const x = at.getX(i), y = at.getY(i), z = at.getZ(i)
     const patch = Math.sin(x * 83 + z * 47) * Math.sin(y * 71 - x * 29)
     shade.set('#ffffff').lerp(grime, T.MathUtils.clamp(normal.getY(i), 0, 1) * (.65 + .35 * patch))
+    // Oxide collects in the rolled edges, leaving the outer crowns bright.
+    if (wrapped && Math.hypot(x, y) > .195 && Math.abs(z - .029) < .011) {
+      const crown = Math.abs(Math.abs(z - .029) - .005)
+      shade.lerp(grime, Math.min(.7, crown * 150) * (.75 + .25 * patch))
+    }
     if (y < -.08 && patch > .55) shade.lerp(rust, Math.min(1, (patch - .55) * 3))
     shade.toArray(tint, i * 3)
   }
@@ -130,7 +147,7 @@ function speeds() {
 // about 1.05 for a pedestal fan and .22 for a table fan. Enamel is stoved paint, worn at the foot.
 // Pass flex = false to lay your own: it leaves the rubber sleeve at (0, .013, -1.1 x the base radius),
 // which is .11 on the table fan and .21 on the pedestal.
-export function standFan(pole = 1.05, color = '#8aa28c', flex = true) {
+export function standFan(pole = 1.05, color = '#8aa28c', flex = true, guard: 'open' | 'wrapped' = 'open') {
   const g = new T.Group()
   const enamel = stoved(color)
   const chrome = shopFinish('zinc', .3, .85, '#e0ded4', .2)
@@ -200,12 +217,12 @@ export function standFan(pole = 1.05, color = '#8aa28c', flex = true) {
   rod(hub, [0, 0, -.018], [0, 0, .022], .031, chrome, 20)
   add(hub, new T.SphereGeometry(.031, 20, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, .5), chrome, [0, 0, .022])
   for (let i = 0; i < 3; i++) add(hub, petal, celluloid, [0, 0, 0], [0, 0, i * Math.PI * 2 / 3])
-  guards ??= guardWires()
+  const cage = guard === 'wrapped' ? (wrappedGuards ??= guardWires(true)) : (guards ??= guardWires())
   if (!wireFinish) {
     wireFinish = chrome.clone()
     ;(wireFinish as T.MeshStandardMaterial).vertexColors = true
   }
-  add(head, guards, wireFinish)
+  add(head, cage, wireFinish)
   // The maker's badge on the front.
   badge ??= new T.MeshStandardMaterial({ map: bakedMap(maps, 'fan-badge', true), roughness: .35, metalness: .3 })
   rod(head, [0, 0, .122], [0, 0, .132], .036, chrome, 28)

@@ -111,8 +111,8 @@ function topDust(g: T.Group, size: number) {
 
 // A square floor fan, switched off. Base at the origin, front faces +Z. Pass a tint to repaint it,
 // and handle = false where something stands on top.
-export function boxFan(size = .5, tint = '#8a9477', handle = true) {
-  const g = new T.Group(), shell = enamel(tint), half = size / 2, mouth = size * .43
+export function boxFan(size = .5, tint = '#8a9477', handle = true, streaked = false) {
+  const g = new T.Group(), shell = enamel(tint, streaked), half = size / 2, mouth = size * .43
   casing(g, size, mouth, shell)
   const liner = new T.Mesh(new T.CylinderGeometry(mouth, mouth, .126, 40, 1, true), duct)
   liner.rotation.x = Math.PI / 2
@@ -134,7 +134,8 @@ export function boxFan(size = .5, tint = '#8a9477', handle = true) {
   rotor.position.y = half
   g.add(rotor)
   blades(rotor, mouth * .93)
-  rod(rotor, [0, 0, -.004], [0, 0, .044], size * .058, '#3a3b35', 20)
+  rod(rotor, [0, 0, -.0119], [0, 0, -.0041], .005, chrome, 12)
+  rod(rotor, [0, 0, -.004], [0, 0, .044], size * .058, '#3a3b35', 40)
   rod(rotor, [0, 0, .044], [0, 0, .056], size * .032, chrome, 16)
   makerPlate(g, size, half, shell)
   // The speed switch in one free corner, the timer in the other.

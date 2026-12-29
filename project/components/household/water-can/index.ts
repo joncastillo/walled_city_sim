@@ -2,7 +2,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { footShade, paintedMark, polythene } from './finish'
 import url from './water-can.glb?url'
-import { neckGeometry, sunkAt, tankGeometry } from './tank'
+import { mouth, neckGeometry, sunkAt, tankGeometry } from './tank'
 
 let model:T.Group
 // The dark inside the neck, seen when the cap is off.
@@ -27,7 +27,7 @@ function brushed(text:string){
 }
 
 // Floor origin, front faces +Z. mark is brushed above the moulded cross. water is its height inside, in metres.
-export function waterCan(color='#a63926',mark='',water=.15){
+export function waterCan(color = '#a63926', mark = '', water = .15, grounded = true) {
   const g=model.clone()
   const plastic=polythene(color,water), cap=polythene('#3a342b',0)
   g.traverse(obj=>{
@@ -35,10 +35,14 @@ export function waterCan(color='#a63926',mark='',water=.15){
     obj.geometry=obj.geometry.clone()
     obj.material=obj.name.startsWith('Cap') ? cap : plastic
   })
-  const mouth=new T.Mesh(new T.CircleGeometry(.0219,32).rotateX(-Math.PI/2),inside)
-  mouth.position.set(.082,.3346,0)
-  g.add(mouth)
-  if(mark) g.add(brushed(mark))
-  g.add(footShade())
-  return g
+  const opening = new T.CircleGeometry(mouth.radius, mouth.sides).rotateX(-Math.PI / 2)
+  const throat = new T.Mesh(opening, inside)
+  throat.position.set(mouth.x, mouth.height, 0)
+  g.add(throat)
+  if (mark) g.add(brushed(mark))
+  if (!grounded) return g
+  const placed = new T.Group()
+  g.position.y = .0006
+  placed.add(g, footShade())
+  return placed
 }

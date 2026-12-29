@@ -4,11 +4,12 @@ import { rod } from '../../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { carryingRails, lampHood, rolledAwning, slackWire } from '../../../../../components/signs/board-fittings'
 import { trailingPlant } from '../../../../../components/household/trailing-plant'
+import { bayWidth, beamY, gateHalfWidth } from './plan'
 import { city4Place, type city4Boards } from './city4-boards'
 
 // What hangs among the city4 boards besides the boards, at the places public/references/study-5.jpg shows it: the
 // carrying rails, the hood over the Coca-Cola board, the rolled awnings and wires under the boards and a plant behind
-// them. All of it is above head height and behind the faces of the boards. Depths and fixings are inferred.
+// them. The rolls project through gaps above head height. Depths and fixings are inferred.
 export function signBand(g: T.Group, wallAt: (x: number) => number | null, hung: ReturnType<typeof city4Boards>) {
   const { arms, boards } = hung
   // The nearest height to y at which something of half height `half` misses every board's iron between west and east.
@@ -57,24 +58,43 @@ export function signBand(g: T.Group, wallAt: (x: number) => number | null, hung:
 
   // Rolled awnings in the shade under the boards, and the one under the red eating-house board.
   const clutter = city4Place([493, 445, 693, 480]), under = city4Place([693, 418, 762, 443])
-  for (const [west, east, y, z, color, seed] of [
-    [clutter.west + .03, clutter.west + .86, clutter.high - .08, -1.33, '#2b3330', 3],
-    [clutter.west + .93, clutter.east, clutter.low + .24, -1.12, '#4a3128', 8],
-    [under.west - .04, under.east - .04, under.low + .06, -1.47, '#24262a', 12],
-  ] as const) {
-    // The roll and its skirt hang from y + .07 to y - .23.
-    const at = clearOfIrons(west - .03, east + .03, y - .08, .15) + .08
-    hang(rolledAwning(west, east, at, z, wall(west, east), color, seed), 'road-awning')
+  // The boards have been eased apart since the photo was mapped. Fit the rolls into the
+  // resulting gaps, between the layers of signs so their hems show from across the road.
+  const fixingDepth = (x: number, bottom: number, top: number) => {
+    const face = wallAt(x) ?? .1
+    const beam = beamY(5 + Math.floor((x - gateHalfWidth) / bayWidth))
+    if (bottom > beam + .1) return face + upper
+    return top < beam - .05 ? face : face - .005
   }
-  // Wires slung bay to bay behind the faces, sagging between their ties.
+  const foot = (i: number) => boards[i].y - boards[i].h / 2
+  for (const [west, east, y, z, color, seed] of [
+    [clutter.west + .31, clutter.west + .83, foot(35) - .08, -2.12, '#2b3330', 3],
+    [clutter.west + 1.01, clutter.east, foot(34) - .08, -2.16, '#4a3128', 8],
+    [under.west - .04, under.east - .08, foot(27) - .08, -1.84, '#24262a', 12],
+  ] as const) {
+    // Keep the fixing plate clear of the projecting trim at the storey beam.
+    const fixing = (x: number) => fixingDepth(x, y - .28, y + .04)
+    hang(rolledAwning(west, east, y, z, fixing, color, seed), 'road-awning')
+  }
+  // The lowest lead passes below the brackets. Keep the outer loop behind the loose canvas.
   const wires = new T.Group()
-  for (const [n, [y, z, sag]] of ([[clutter.low + .08, -.98, .14], [clutter.high - .02, -1.2, .22], [under.high, -1.05, .3], [clutter.low + .3, -1.56, .17]] as const).entries()) {
+  const runs = [
+    [clutter.low - .145, -.98, .18],
+    [clutter.high + .08, -1.2, .22],
+    [under.high, -1.05, .3],
+    [clutter.low + .3, -1.4, .17],
+  ]
+  for (const [n, [y, z, sag]] of runs.entries()) {
     const west = under.west - .2 + n * .11, east = clutter.east + .25 - n * .07, span = east - west
     const points = [0, .22, .45, .7, 1].map((t, i): [number, number, number] =>
       [west + span * t, clearOfIrons(west + span * t - .12, west + span * t + .12, y - sag * [0, .7, 1, .6, -.3][i], .004), z - (i % 2) * .05])
     slackWire(wires, points, n % 2 ? .005 : .009)
     // Each end runs back to a staple on the wall.
-    for (const end of [points[0], points[points.length - 1]]) slackWire(wires, [end, [end[0], end[1] + .03, (wallAt(end[0]) ?? .1) + upper]], .004)
+    for (const end of [points[0], points[points.length - 1]]) {
+      const [x, height] = end
+      const back = fixingDepth(x, height + .025, height + .035)
+      slackWire(wires, [end, [x, height + .03, back - .002]], .004)
+    }
   }
   hang(wires, 'road-front-wires')
 

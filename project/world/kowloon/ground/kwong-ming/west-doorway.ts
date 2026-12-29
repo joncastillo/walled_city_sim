@@ -35,7 +35,7 @@ export function westDoorway(g: T.Group, scene: T.Scene) {
 
   // The leaf, hinged on the far jamb and swung right back inside, so nothing stands out into Mei's way and the
   // walker sees past it into the room.
-  put(paintedLeaf(.58, 1.84), 'lane-steel-door', -.9, floor + .006, door + .43, 1.5)
+  put(paintedLeaf(.49, 1.84), 'lane-steel-door', -.9, floor + .006, door + .43, Math.PI / 2)
 
   // A projecting ledge over the head, and a small latch keeper on the near jamb.
   const frame = new T.MeshStandardMaterial({ color: '#1b1d1d', roughness: .5, metalness: .4 })

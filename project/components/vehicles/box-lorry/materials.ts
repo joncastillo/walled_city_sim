@@ -1,7 +1,7 @@
 // One material for each name in the model file. Paint and glass reflect the street; nothing here has a noise function.
 import * as T from 'three'
 import { streetReflection } from '../../../materials/shop-reflection'
-import { boxEnds, boxPaint, cabPaint, platePaint, screenDirt } from './paint'
+import { boxEnds, boxPaint, cabFinish, cabPaint, platePaint, screenDirt } from './paint'
 
 const cache = new Map<string, T.Material>()
 function share(key: string, make: () => T.Material) {
@@ -24,7 +24,7 @@ const pane = (color: string, opacity: number, reflect: number) => () => new T.Me
   color, roughness: .03, metalness: .55, envMap: streetReflection(), envMapIntensity: reflect, transparent: true,
   opacity, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor })
 
-export type Livery = { cab: string, box: string, number: string, sign?: CanvasImageSource }
+export type Livery = { cab: string, box: string, number: string }
 
 const makers: Record<string, () => T.Material> = {
   alu: metal('#989b94', .46, .75),
@@ -63,10 +63,18 @@ const makers: Record<string, () => T.Material> = {
 }
 
 export function material(name: string, livery: Livery): T.Material {
-  const { cab, box, number, sign } = livery
-  if (name === 'cab') return share('cab' + cab, () => coat(cabPaint(cab), .36, T.DoubleSide))
-  if (name === 'boxr') return share('boxr' + box, () => coat(boxPaint(box, sign, 1), .42))
-  if (name === 'boxl') return share('boxl' + box, () => coat(boxPaint(box, sign, -1), .42))
+  const { cab, box, number } = livery
+  if (name === 'cab') return share('cab' + cab, () => {
+    const finish = cabFinish()
+    const paint = coat(cabPaint(cab), 1, T.DoubleSide)
+    paint.bumpMap = finish
+    paint.bumpScale = .006
+    paint.roughnessMap = paint.clearcoatRoughnessMap = finish
+    paint.clearcoatRoughness = .75
+    return paint
+  })
+  if (name === 'boxr') return share('boxr' + box, () => coat(boxPaint(box, 1), .42))
+  if (name === 'boxl') return share('boxl' + box, () => coat(boxPaint(box, -1), .42))
   if (name === 'boxm') return share('boxm' + box, () => coat(boxEnds(box), .5))
   if (name === 'plate_f' || name === 'plate_r') return share(name + number, () => new T.MeshStandardMaterial({
     map: platePaint(name === 'plate_f', number), roughness: .35, envMap: streetReflection(), envMapIntensity: .3 }))

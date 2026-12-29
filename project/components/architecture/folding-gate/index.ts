@@ -51,10 +51,27 @@ function skin(seed: number, tone: string, holes: Hole[] = [], height = 1, valley
     c.fillStyle = foot; c.fillRect(0, 760, 64, 264)
     // Water sits in each punched hole, rusts its cut edge and runs down the paint below.
     for (const { u, y, ry } of holes) {
-      const x = u * 64, under = (1 - (y - ry) / height) * 1024, long = 6 + r() * r() * 46
-      const run = c.createLinearGradient(0, under, 0, under + long)
-      run.addColorStop(0, 'rgba(92,44,18,' + (.25 + r() * .5) + ')'); run.addColorStop(1, 'rgba(92,44,18,0)')
-      c.fillStyle = run; c.fillRect(x - 2 + r() * 2, under - 3, 2 + r() * 5, long)
+      const x = u * 64, under = (1 - (y - ry) / height) * 1024
+      // Scale the stain in metres so the short post panel weathers like the full leaves.
+      const wet = r() ** 2, long = (.005 + wet * .073) * 1024 / height
+      const drift = (r() - .5) * 4, width = 1 + r() * 2
+      const lip = c.createRadialGradient(x, under, 0, x, under, width * 2.5)
+      lip.addColorStop(0, 'rgba(91,38,15,.65)')
+      lip.addColorStop(1, 'rgba(116,55,22,0)')
+      c.fillStyle = lip
+      c.fillRect(x - 8, under - 8, 16, 16)
+      for (let i = 0; i < 3; i++) {
+        const start = x + (r() - .5) * width, end = under + long * (.4 + .6 * r())
+        const run = c.createLinearGradient(0, under, 0, end)
+        run.addColorStop(0, 'rgba(100,46,17,' + (.1 + wet * .25) + ')')
+        run.addColorStop(1, 'rgba(100,46,17,0)')
+        c.fillStyle = run
+        c.beginPath()
+        c.moveTo(start - width / 2, under - 1)
+        c.lineTo(start + width / 2, under - 1)
+        c.quadraticCurveTo(start + width, (under + end) / 2, start + drift, end)
+        c.fill()
+      }
     }
     if (valley !== undefined) wornPaint(c, r, 64 - valley * 64, valley ? 1 : -1)
   })
@@ -172,23 +189,36 @@ function rolled(span: number, height: number, roll: number, columns: number, hol
       const corner = Math.atan2(ROW / 2, half)
       const angles = [corner, Math.PI - corner, Math.PI + corner, Math.PI * 2 - corner, ...Array.from({ length: 12 }, (_, k) => k * Math.PI / 6)].sort((a, b) => a - b)
       const choked = q() < .1
+      const wear = random(seed + 313 * (1 + holes.indexOf(h)))
+      const phase = wear() * Math.PI * 2, depth = .0017 + wear() * .0005
       const loops = angles.map(a => {
-        const c = Math.cos(a), s = Math.sin(a), out = Math.min(half / Math.max(1e-9, Math.abs(c)), ROW / 2 / Math.max(1e-9, Math.abs(s)))
-        const oval = (k: number, proud: number, tone: number[], lean: number) => vertex(h.u + c * h.rx * k / span, h.y + s * h.ry * k, proud, tone, [c * lean, s * lean])
+        const c = Math.cos(a), s = Math.sin(a)
+        const out = Math.min(half / Math.max(1e-9, Math.abs(c)), ROW / 2 / Math.max(1e-9, Math.abs(s)))
+        // A pointed die narrows towards both tips. Keep the shoulder inside its cell.
+        const taper = h.ry > h.rx ? 1 / (Math.hypot(c, s / 2) + Math.abs(s) / 2) : 1
+        const dx = h.rx * c * taper, dy = h.ry * s * taper
+        const length = Math.hypot(dx, dy)
+        const nx = dx / length, ny = dy / length
+        // Paint survives in arcs. Water collects on the lower return of the punch.
+        const rust = T.MathUtils.clamp(.24 - .36 * s + .32 * Math.sin(2 * a + phase) + wear() * .2, 0, 1)
+        const rise = depth * (1 - .46 * rust)
+        const rim = (k: number, z: number, tone: number[], lean: number) =>
+          vertex(h.u + dx * k / span, h.y + dy * k, z, tone, [nx * lean, ny * lean])
         return [
           vertex(h.u + c * out / span, h.y + s * out),
-          oval(1.38, 0, [1, 1, 1], 0),
-          oval(1.12, .0022, [1.35, 1.35, 1.4], 0),
-          oval(1, .0008, [.8, .62, .5], -.9),
-          oval(.9, -.0035, [.3, .2, .15], -1.4),
+          rim(1.38, 0, [1, 1, 1], 0),
+          rim(1.22, rise * .64, [1, 1 - .43 * rust, 1 - .65 * rust], .65),
+          rim(1.1, rise, [1.46 - .66 * rust, 1.46 - 1.1 * rust, 1.5 - 1.32 * rust], 0),
+          rim(1, .0006, [.8, .68 - .39 * rust, .58 - .46 * rust], -.9),
+          rim(.9, -.0035, [.3, .2, .15], -1.4),
           // A few holes are choked with rust and soot.
           ...(choked ? [vertex(h.u, h.y, -.0035, [.34, .2, .13])] : []),
         ]
       })
       loops.forEach((one, i) => {
         const next = loops[(i + 1) % loops.length]
-        for (let k = 0; k < 4; k++) index.push(one[k + 1], one[k], next[k], one[k + 1], next[k], next[k + 1])
-        if (choked) index.push(one[4], next[4], one[5])
+        for (let k = 0; k < 5; k++) index.push(one[k + 1], one[k], next[k], one[k + 1], next[k], next[k + 1])
+        if (choked) index.push(one[5], next[5], one[6])
       })
     }
   }
@@ -286,7 +316,9 @@ export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves =
   }
   // Hinge straps pin neighbouring leaves together across every other fold, with a stud at each end.
   const strap = new T.MeshStandardMaterial({ color: '#5d626d', roughness: .42, metalness: .6 })
-  const stud = new T.SphereGeometry(.009, 12, 8)
+  const stud = band
+    ? new T.SphereGeometry(.007, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2)
+    : new T.SphereGeometry(.009, 12, 8)
   // Pitted, rusting iron for the fittings of the punched gate.
   let pitted: T.MeshStandardMaterial = strap
   if (band) {
@@ -300,17 +332,21 @@ export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves =
     pitted = new T.MeshStandardMaterial({ map: rusting, bumpMap: rusting, bumpScale: 1.2, roughness: .5, metalness: .55 })
   }
   for (let i = 1; i < leaves; i += 2) for (const v of STRAPS) {
-    const x = -width / 2 + i * pitch, y = height * v + (r() - .5) * .012
-    // Flat bar with eased corners, never quite level; on the punched gate it is pitted and rusting.
-    const plate = new T.Mesh(band ? new RoundedBoxGeometry(pitch * .66, .028, .007, 2, .003) : new T.BoxGeometry(pitch * .66, .028, .007), band ? pitted : strap)
-    plate.position.set(x, y, fold / 2 + .007)
-    if (band) plate.rotation.z = (r() - .5) * .07
+    // On a punched gate the strap spans two raised beads. Keep its back just clear of both.
+    const centre = -width / 2 + i * pitch + (band ? .12 * pitch : 0)
+    const y = height * v + (r() - .5) * .012
+    const tilt = band ? (r() - .5) * .07 : 0
+    const reach = band ? pitch / 2 : pitch * .26
+    const plate = new T.Mesh(band
+      ? new RoundedBoxGeometry(pitch + .026, .028, .007, 2, .003)
+      : new T.BoxGeometry(pitch * .66, .028, .007), pitted)
+    plate.position.set(centre, y, fold / 2 + (band ? .0083 : .007))
+    plate.rotation.z = tilt
     o.add(plate)
-    for (const s of [-1, 1]) {
-      const head = new T.Mesh(stud, strap)
-      head.position.set(x + s * pitch * .26, y + s * pitch * .26 * plate.rotation.z, fold / 2 + (band ? .0105 : .012))
-      // Peened rivet heads are low domes, not balls.
-      if (band) { head.material = pitted; head.scale.set(.85, .85, .5) }
+    for (const side of [-1, 1]) {
+      const head = new T.Mesh(stud, pitted)
+      head.position.set(centre + side * reach, y + side * reach * Math.tan(tilt), fold / 2 + (band ? .0121 : .012))
+      if (band) head.scale.z = .58
       o.add(head)
     }
   }
@@ -325,7 +361,7 @@ export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves =
     const x = -width / 2 + i * pitch + pitch * .62
     for (const y of [.0375 + .011, height - .019]) {
       const shoe = new T.Mesh(new RoundedBoxGeometry(.017, .022, .012, 2, .004), pitted)
-      shoe.position.set(x, y, fold / 2 + .008)
+      shoe.position.set(x, y, fold / 2 + .0108)
       o.add(shoe)
     }
   }

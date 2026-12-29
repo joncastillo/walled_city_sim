@@ -27,7 +27,22 @@ export function rustIron(seed: number) {
     blots(c, r, 256, 256, 80, 8, '164,100,48')
     for (let i = 0; i < 1400; i++) { c.fillStyle = r() < .5 ? 'rgba(30,20,12,.5)' : 'rgba(196,188,170,.35)'; c.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2) }
   })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .6, roughness: .58, metalness: .5 })
+  // Rust scatters the light. Only the remaining grey zinc catches a narrow highlight.
+  const finish = canvasMap(256, 256, c => {
+    c.drawImage(map.image, 0, 0)
+    const pixels = c.getImageData(0, 0, 256, 256)
+    const data = pixels.data
+    for (let i = 0; i < data.length; i += 4) {
+      const zinc = T.MathUtils.smoothstep(data[i + 2], 45, 120)
+      data[i + 1] = 238 - 124 * zinc
+      data[i + 2] = 12 + 174 * zinc
+    }
+    c.putImageData(pixels, 0, 0)
+  })
+  finish.colorSpace = T.NoColorSpace
+  return new T.MeshStandardMaterial({
+    map, bumpMap: map, bumpScale: .23, roughnessMap: finish, metalnessMap: finish, metalness: 1,
+  })
 }
 
 // A torn outline: everything drawn after this stays inside it.

@@ -12,12 +12,11 @@ import { patch, tinSheet, type PatchKind } from './wall-patches'
 import { aged } from '../../../../materials/oxidation'
 import { halfWidth, laneStart } from '../../survey/map'
 import { street } from '../../survey/south'
-import { meiWaPhone, passageTips } from '../south/walk/plan'
+import { bikeShop, meiWaPhone, passageTips } from '../south/walk/plan'
 import { wornHandbill } from '../../../../components/signs/worn-handbill'
 import { doorHead, doorWidth, houseDoors } from './residential-front'
 
 type Kind = PatchKind | 'iron'
-let count = 0
 
 // Handbills pasted over one another: trade, a line of detail and a telephone number. All are fictional.
 // Each trade has three firms, so no two sheets on the walls are alike: [headline, detail, what it says].
@@ -54,6 +53,14 @@ function bill(sheet: number) {
   const paper = ['#d9d1b4', '#c5694a', '#d0ae55', '#cfd1c6', '#d8a9a0', '#b9c4a8'][Math.floor(r() * 6)]
   const ink = paper === '#c5694a' ? '#1f140c' : r() < .5 ? '#8a2018' : '#1c1a16'
   const number = '3-' + (20 + Math.floor(r() * 79)) + ' ' + String(Math.floor(r() * 10000)).padStart(4, '0')
+  if (ids[trade] === 'buyer') {
+    // Lift the outer corner of each spread, away from the telephone line.
+    const buyer = wornHandbill(.24, .34, seed, {
+      firm: names[trade][firm], head, services: services(line), number, picture: pictures[trade][firm], layout: firm, paper, ink,
+    }, [firm === 1 ? 1 : -1, firm === 1 ? -1 : 1], true)
+    buyer.name = translation
+    return tag(buyer, 'poster-bill-buyer')
+  }
   // The tailors' bills are built torn and worn in their own right, with the number left whole.
   if (ids[trade] === 'tailor') {
     // Each lets go on the side where no other sheet is pasted beside it.
@@ -67,21 +74,26 @@ function bill(sheet: number) {
   const map = canvasMap(256 * scale, 360 * scale, c => {
     c.scale(scale, scale)
     // Ragged edges, sometimes with a corner or the lower half ripped away.
-    // Keep the buyer and drain numbers on the paper.
-    const torn = r() < .3 ? 250 + r() * 60 : 350, low = drains || ids[trade] === 'buyer' ? 350 : torn
+    // Keep the drain numbers on the paper.
+    const torn = r() < .3 ? 250 + r() * 60 : 350, low = drains ? 350 : torn
     c.beginPath()
     c.moveTo(6 + r() * 8, 6 + (r() < .25 ? 40 : 0))
     for (let x = 16; x < 250; x += 8) c.lineTo(x, 4 + r() * 4)
     c.lineTo(250, 8)
     for (let y = 20; y < low; y += 9) c.lineTo(248 + r() * 4, y)
-    for (let x = 250; x > 8; x -= 7) c.lineTo(x, low - r() * (low < 350 ? 22 : 7))
+    const foot: number[] = []
+    for (let x = 250; x > 8; x -= 7) {
+      const y = low - r() * (low < 350 ? 22 : 7)
+      if (drains) foot.push(y)
+      c.lineTo(x, y)
+    }
     c.closePath()
     c.fillStyle = paper
     c.fill()
     // Pale torn fibres round the edge.
     c.strokeStyle = 'rgba(248,240,214,.45)'
-    c.lineWidth = 2.4
-    c.setLineDash([13, 6, 3, 9, 22, 4])
+    c.lineWidth = drains ? .6 : 2.4
+    if (!drains) c.setLineDash([13, 6, 3, 9, 22, 4])
     c.stroke()
     c.setLineDash([])
     c.save()
@@ -156,7 +168,9 @@ function bill(sheet: number) {
       c.strokeStyle = 'rgba(245,228,190,.4)'
       c.lineWidth = .55
       for (let i = 0; i < 320; i++) {
-        const x = r() * 256, y = low - r() * 7
+        // Start each fibre on the actual tear, interpolating between the torn edge vertices.
+        const t = r() * (foot.length - 1), j = Math.floor(t)
+        const x = 250 - t * 7, y = foot[j] + (foot[j + 1] - foot[j]) * (t - j) - r() * .6
         c.beginPath()
         c.moveTo(x, y)
         c.lineTo(x + r() * 3 - 1.5, y - r() * 5)
@@ -180,7 +194,7 @@ function bill(sheet: number) {
   mesh.name = translation
   loosen(mesh, seed, .008, true)
   pasteSmear(mesh, .24, .34, seed)
-  if ([3, 0, 5, 4].includes(trade)) mesh.userData.loose = { side: r() < .5 ? -1 : 1, size: .026 + r() * .016, paper }
+  if ([0, 5].includes(trade)) mesh.userData.loose = { side: r() < .5 ? -1 : 1, size: .026 + r() * .016, paper }
   tag(mesh, 'poster-bill-' + ids[trade])
   return mesh
 }
@@ -189,9 +203,11 @@ function bill(sheet: number) {
 export function passageWalls(g: T.Group) {
   const r = random(907), iron = aged('#56554a'), rust = aged('#6e4730')
   const north = laneStart - halfWidth, south = laneStart + halfWidth
-  function hang(mesh: T.Object3D, side: number, x: number, y: number, turn = 0) {
+  let count = 0
+  function hang(mesh: T.Object3D, side: number, x: number, y: number, turn = 0, clearance?: number) {
     // side -1 is the north wall, facing +Z.
-    const out = .003 + (count++ % 40) * .00035
+    const layer = .003 + count++ * .00035
+    const out = clearance ?? layer
     mesh.position.set(x, y, side < 0 ? north + out : south - out)
     mesh.rotation.set(0, side < 0 ? 0 : Math.PI, turn || mesh.rotation.z)
     g.add(mesh)
@@ -199,8 +215,8 @@ export function passageWalls(g: T.Group) {
   const scars: [number, number, number, Kind, number, number, string][] = [
     [-1, 2.1, 1.7, 'hollowblock', .9, 1.3, '#cfc6b8'], [-1, 3.3, .45, 'iron', 1.1, .85, '#8d857a'],
     [-1, 4.3, 2.35, 'oldhall', 1.0, .9, '#b9ae98'], [-1, 5.5, 1.15, 'stairplaster', 1.2, 1.5, '#a9a294'],
-    [-1, 6.7, 2.55, 'hollowblock', .75, .7, '#b7a793'], [-1, 7.7, .6, 'lanefloor', 1.0, 1.0, '#b9b0a2'],
-    [-1, 8.4, 1.9, 'plaster', .8, 1.2, '#8f8676'], [1, 1.95, .98, 'gate', .6, 1.2, '#9c9288'],
+    [-1, 6.7, 2.55, 'hollowblock', .75, .7, '#b7a793'], [-1, 7.92, .6, 'lanefloor', .64, 1.0, '#b9b0a2'],
+    [-1, 8.4, 1.9, 'plaster', .8, 1.2, '#8f8676'], [1, 2.205, .98, 'gate', .19, .98, '#9c9288'],
     [1, 3.9, 2.0, 'stairplaster', .9, 1.0, '#97907e'], [1, 4.55, .5, 'hollowblock', .8, .85, '#c4bbae'],
     [1, 5.7, 1.45, 'oldhall', 1.1, 1.7, '#c2b7a0'], [1, 8.15, 2.3, 'iron', .9, .8, '#b0a595'],
     [1, 8.4, .82, 'plaster', .7, .9, '#7e776a'],
@@ -210,14 +226,25 @@ export function passageWalls(g: T.Group) {
   const broken: { side: number, x: number, y: number, width: number, tint: string, rim: T.Vector2[] }[] = []
   scars.forEach(([side, x, y, kind, width, height, tint], i) => {
     if (!clear(side, x)) return
-    const scar = kind === 'iron' ? tinSheet(width, height, 31 + i * 17) : kind === 'hollowblock' ? bareBlock(width * .8, height * .8, 31 + i) : patch(kind, width, height, 31 + i * 17, tint, y)
-    hang(tag(scar, kind === 'hollowblock' ? 'lane-patch-block' : kind === 'iron' ? 'lane-patch-rust' : 'lane-patch-plaster'), side, x, y)
-    if (kind !== 'iron' && kind !== 'hollowblock') broken.push({ side, x, y, width, tint, rim: scar.userData.rim })
+    const seed = 31 + i * 17
+    if (kind === 'iron') {
+      hang(tag(tinSheet(width, height, seed), 'lane-patch-rust'), side, x, y)
+    } else if (kind === 'hollowblock') {
+      hang(tag(bareBlock(width * .8, height * .8, 31 + i), 'lane-patch-block'), side, x, y)
+    } else {
+      // Seat the broken edge against the wall, below even the first layer of paper.
+      const scar = patch(kind, width, height, seed, tint, y, true)
+      hang(tag(scar, 'lane-patch-plaster'), side, x, y, 0, .00065)
+      broken.push({ side, x, y, width, tint, rim: scar.userData.rim })
+    }
   })
   // The south wall is a house front: two doorways, and a skirting standing proud of its foot.
   const doors = houseDoors(2.07, street.west, false)
-  const open = (side: number, x: number, y: number) =>
-    side > 0 && (y < .34 || (y < doorHead + .1 && doors.some(at => Math.abs(x - at) < doorWidth / 2 + .02)))
+  const open = (side: number, x: number, y: number) => {
+    if (x > street.west - .01) return true
+    if (side < 0) return (x > bikeShop.west - .02 && x < bikeShop.east + .02) || Math.abs(x - 7.45) < .07
+    return x < 2.08 || y < .34 || (y < doorHead + .1 && doors.some(at => Math.abs(x - at) < doorWidth / 2 + .02))
+  }
   // Plaster that has dropped off lies crumbled along the foot of the wall under its patch: thin broken pieces,
   // resting on the floor clear of the wall and the pipes.
   const standing = [[-1, 2.45], [-1, 3.85], [-1, 3.98], [-1, 7.45], [1, 1.93]], lying: T.Box3[] = []
@@ -241,8 +268,10 @@ export function passageWalls(g: T.Group) {
       const lay = new T.Vector3(at, .0008 - bounds.min.y, side < 0 ? north + away : south - away)
       // None lies against a pipe, under a heap of rubbish or through another piece.
       if (standing.some(([wall, pipe]) => wall === side && Math.abs(pipe - at) < .13)) continue
-      if (passageTips.some(tip => tip.side === side && Math.abs(tip.x - at) < tip.length / 2 + .04)) continue
       const room = bounds.clone().translate(lay)
+      const overlaps = (centre: number, half: number) => room.max.x > centre - half && room.min.x < centre + half
+      if (side > 0 && doors.some(door => overlaps(door, doorWidth / 2 + .02))) continue
+      if (passageTips.some(tip => tip.side === side && overlaps(tip.x, tip.length / 2 + .04))) continue
       if (lying.some(other => other.intersectsBox(room))) continue
       lying.push(room)
       const crumb = new T.Mesh(stone, crumbs)
@@ -256,7 +285,7 @@ export function passageWalls(g: T.Group) {
   broken.forEach(({ side, x, y, rim }, i) => {
     const at = random(733 + i * 19), points: number[] = []
     // A patch on the south wall is turned round, so its own left is the world's right.
-    const turn = side < 0 ? 1 : -1, z = side < 0 ? north + .0022 : south - .0022
+    const turn = side < 0 ? 1 : -1, z = side < 0 ? north + .0003 : south - .0003
     const crack = (px: number, py: number, heading: number, steps: number, thick: number) => {
       let angle = heading, last: number[] | undefined
       for (let n = 0; n <= steps; n++) {

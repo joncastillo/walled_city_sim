@@ -61,8 +61,11 @@ export function moneyPulley(g: T.Group) {
     const back = new T.Mesh(backShape, material)
     back.position.z = -.0003
     note.add(new T.Mesh(shape, material), back)
-    note.position.set(x - .025 + i * .026, y - .357, z - .02 + i * .018)
-    note.rotation.set(0, i * .6 - .5, Math.PI / 2 - .2 + i * .22)
+    // Rest the bottom corners on the change, with separate folds clear of the bail and each other.
+    const tilt = (i - 1) * .13
+    const rise = .0375 * Math.cos(tilt) + .019 * Math.abs(Math.sin(tilt))
+    note.position.set(x + (i - 1) * .028, y - .46 + .0641 + rise, z + (i - 1) * .0195)
+    note.rotation.set(0, .12, Math.PI / 2 + tilt)
     g.add(note)
   }
 }

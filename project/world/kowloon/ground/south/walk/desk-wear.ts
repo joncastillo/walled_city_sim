@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod, wire } from '../../../../../../engine/objects'
 import { canvasMap } from '../../../../../materials/canvas-map'
 import { deskPhoneCorner } from './desk-phones'
@@ -56,15 +57,47 @@ export function deskExtras(g: T.Group) {
 
 // Two cassettes out of their cases, one with a loop of tape pulled loose.
 export function looseTapes(g: T.Group) {
-  const spots = [[.21, .048, .17, .5], [-.15, .05, .2, -.7]]
-  for (const [i, [x, y, z, turn]] of spots.entries()) {
+  const spots = [[.21, .164, .5], [-.15, .187, -.7]]
+  for (const [i, [x, z, turn]] of spots.entries()) {
     const tape = new T.Group()
-    box(tape, [0, 0, 0], [.1, .012, .064], i ? '#d8d0b8' : '#2a2a2c')
-    box(tape, [0, .0068, -.006], [.082, .002, .036], i ? '#b3271e' : '#e8e0c4')
-    for (const s of [-.022, .022]) rod(tape, [s, .006, .008], [s, .0095, .008], .0095, '#14120f', 12)
-    tape.position.set(x, y, z)
-    tape.rotation.set(.1, turn, i ? -.08 : .12)
+    const shell = new T.MeshStandardMaterial({ color: i ? '#d8d0b8' : '#2a2a2c', roughness: .38 })
+    tape.add(new T.Mesh(new RoundedBoxGeometry(.1, .012, .064, 2, .002), shell))
+    const label = new T.Shape()
+    label.moveTo(-.041, -.015)
+    label.lineTo(.041, -.015)
+    label.lineTo(.041, .023)
+    label.lineTo(-.041, .023)
+    label.closePath()
+    for (const s of [-.022, .022]) {
+      const hole = new T.Path()
+      hole.absarc(s, -.003, .0105, 0, Math.PI * 2, true)
+      label.holes.push(hole)
+      const hub = new T.Mesh(new T.RingGeometry(.005, .009, 24), new T.MeshStandardMaterial({ color: '#c6baa0' }))
+      hub.rotation.x = -Math.PI / 2
+      hub.position.set(s, .0064, .003)
+      tape.add(hub)
+    }
+    const paper = new T.Mesh(new T.ShapeGeometry(label), new T.MeshStandardMaterial({ color: i ? '#b3271e' : '#e8e0c4' }))
+    paper.rotation.x = -Math.PI / 2
+    paper.position.y = .0063
+    tape.add(paper)
+    tape.position.set(x, .0066, z)
+    tape.rotation.y = turn
     g.add(tape)
   }
-  wire(g, [[.2, .05, .2], [.14, .045, .24], [.2, .03, .27], [.3, .02, .22], [.26, .016, .3], [.12, .012, .29]], .0022, '#3a2414')
+
+  // The loose magnetic tape stands on its edge, then sags onto the paving.
+  const curve = new T.CatmullRomCurve3([
+    new T.Vector3(.2, .0066, .207), new T.Vector3(.193, .004, .224), new T.Vector3(.147, .003, .233),
+    new T.Vector3(.12, .0026, .249), new T.Vector3(.207, .0026, .249),
+    new T.Vector3(.286, .0026, .222), new T.Vector3(.297, .0026, .191),
+  ])
+  const ribbon = new T.PlaneGeometry(1, 1, 40, 1)
+  const p = ribbon.attributes.position
+  curve.getPoints(40).forEach(({ x, y, z }, i) => {
+    p.setXYZ(i, x, y + .0019, z)
+    p.setXYZ(i + 41, x, y - .0019, z)
+  })
+  ribbon.computeVertexNormals()
+  g.add(new T.Mesh(ribbon, new T.MeshStandardMaterial({ color: '#3a2414', roughness: .28, side: T.DoubleSide })))
 }

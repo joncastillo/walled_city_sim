@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { repair, sheetWidth, sheetHeight } from './lounger-repair'
 
 // The painted surfaces of the roof sunlounger: faded striped canvas, the towel on its head rail, weathered
 // aluminium and the varnish of its arms.
@@ -23,7 +24,7 @@ function pair(w: number, h: number, paint: (c: Ctx, relief: boolean) => void) {
 // u runs from the head to the foot, v from rail to rail. `sleeve` is the share of the width that turns round
 // each rail and `hem` the share of the length that turns round each end bar.
 export function canvasCloth(sleeve: number, hem: number) {
-  const W = 1536, H = 512
+  const W = sheetWidth, H = sheetHeight
   return pair(W, H, (c, relief) => {
     const r = random(88)
     c.fillStyle = relief ? '#808080' : '#9d3a2a'; c.fillRect(0, 0, W, H)
@@ -81,8 +82,7 @@ export function canvasCloth(sleeve: number, hem: number) {
     }
     // A hand-cut patch sewn over a split by the knee: no edge quite straight, a shadow under its lip and
     // loose ends of the weave all round.
-    const px = W * .63, py = H * .58
-    const corners = [[0, 4], [52, 0], [103, 7], [108, 44], [101, 80], [47, 76], [3, 82], [-3, 40]].map(([x, y]) => [px + x, py + y])
+    const { px, py, corners } = repair
     const trace = (dx: number, dy: number, inset = 1) => {
       c.beginPath()
       for (const [x, y] of corners) c.lineTo(px + 52 + (x - px - 52) * inset + dx, py + 40 + (y - py - 40) * inset + dy)

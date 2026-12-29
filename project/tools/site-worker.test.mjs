@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { NOTES } from '../progress/site-notes.js'
 import worker from './site-worker.js'
@@ -18,6 +19,15 @@ test('the website serves every narrated scene and its photos independently of th
     })
     assert.equal(await response.text(), path)
   }
+})
+
+test('developer notes and public updates describe the project without addressing the reader', async () => {
+  const log = await readFile(new URL('../progress/index.html', import.meta.url), 'utf8')
+  const notes = [...log.matchAll(/<article\b[^>]*\bdata-note-date="([^"]+)"[^>]*>([\s\S]*?)<\/article>/gi)]
+  assert.ok(notes.length > 0)
+  const directAddress = /\byou(?:r|rs|rself|rselves)?\b/i
+  for (const [, date, body] of notes) assert.doesNotMatch(body, directAddress, date)
+  for (const { title, words } of NOTES) assert.doesNotMatch(title + ' ' + words, directAddress, title)
 })
 
 const news = method => worker.fetch(new Request('https://example.test/progress/news.json', { method }), {})

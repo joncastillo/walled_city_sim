@@ -3,6 +3,7 @@ import { rod } from '../../../../engine/objects'
 import { tier } from '../../../../engine/quality'
 import { lampSmears } from '../ground'
 import { contact } from './contact'
+import { raiseRepair } from './lounger-repair'
 import { armWood, canvasCloth, towelCloth, weatheredAlloy } from './lounger-skins'
 
 // A folding aluminium sunlounger: striped canvas sleeved over two side tubes and two end bars, head raised, a
@@ -102,6 +103,7 @@ function sling(curve: T.CatmullRomCurve3) {
     for (let k = 0; k < 6; k++) kept.push(face[from + k])
   }
   geo.setIndex(kept)
+  raiseRepair(geo)
   geo.computeVertexNormals()
   const { map, bump } = canvasCloth(side / across, HEM)
   const cloth = new T.Mesh(geo, new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.6, color: '#d8ccc4', roughness: .92, side: T.DoubleSide }))

@@ -41,9 +41,11 @@ links = list(records.execute('select r.object, coalesce(ca.hash,pa.hash) from ob
                             'left join photos p on p.id=coalesce(c.photo,r.photo) left join assets pa on pa.id=p.asset'))
 links.extend(records.execute('select t.task,a.hash from task_photos t join photos p on p.id=t.photo ' +
                              'join assets a on a.id=p.asset where a.hash is not null'))
+recollections = [key for key, in records.execute(
+    "select a.hash from photos p join assets a on a.id=p.asset where p.purpose='resident-recollection' and a.hash is not null")]
 grades = dict(records.execute("select a.hash,s.score from scores s join assets a on a.id=s.render " +
                               "where s.kind='checker' and s.score between 0 and 100 order by s.created"))
-print(json.dumps(dict(sources=sorted(names), photos=photos, crops=crops, links=links, grades=grades)))
+print(json.dumps(dict(sources=sorted(names), photos=photos, crops=crops, links=links, grades=grades, recollections=recollections)))
 '''
 # The open wall and room tasks of Mei's building in the scene records. Helpers are offered them like the objects.
 TASKS = '''import json, sqlite3
@@ -142,6 +144,7 @@ def add_references(board, gallery, records):
     by_key = {item.get('key'): item.get('refs') or [] for item in gallery}
     photos = {key: (name, source) for key, name, source, _ in records['photos']}
     crops = {key: (parent, cutout_box(box), source) for key, parent, box, source, _ in records['crops']}
+    recollections = set(records.get('recollections', []))
     blocked = {key for key, _, _, hidden in records['photos'] if hidden}
     blocked.update(key for key, _, _, _, hidden in records['crops'] if hidden)
     blocked.update(name_of(ref.get('src')) for refs in by_key.values() for ref in refs if ref.get('private'))
@@ -165,7 +168,8 @@ def add_references(board, gallery, records):
             label = ' '.join(str(ref.get('stage') or name or 'Reference photo').split())[:160]
             url = ref.get('source') or source or credit or ''
             shown = grouped.setdefault(parent, {
-                'id': parent, 'stage': label, 'boxes': [],
+                'id': parent, 'stage': 'AI resident recollection' if parent in recollections else label, 'boxes': [],
+                'basis': 'resident-recollection' if parent in recollections else 'reference',
                 'source': url if isinstance(url, str) and re.match(r'^https?://', url) else None,
             })
             if box and box not in shown['boxes']:

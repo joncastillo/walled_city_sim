@@ -1,37 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
-import { canvasMap } from '../../../materials/canvas-map'
-
-// Weathered woven sheet: sharp creases, grime along the hem and a few stains.
-function sheeting(seed: number) {
-  const r = random(seed)
-  const map = canvasMap(256, 512, c => {
-    c.fillStyle = '#737e94'
-    c.fillRect(0, 0, 256, 512)
-    for (let i = 0; i < 150; i++) {
-      let x = r() * 256, y = r() * 512
-      c.strokeStyle = i % 2 ? '#e8ecf270' : '#2b303c70'
-      c.lineWidth = .7 + r() * 2.5
-      c.beginPath(); c.moveTo(x, y)
-      for (let k = 0; k < 3; k++) c.lineTo(x += (r() - .5) * 60, y += (r() - .3) * 50)
-      c.stroke()
-    }
-    for (let i = 0; i < 5000; i++) {
-      c.fillStyle = i % 3 ? '#20242c40' : '#ffffff30'
-      c.fillRect(r() * 256, r() * 512, 2, 1 + r())
-    }
-    for (let i = 0; i < 26; i++) {
-      const x = r() * 256, y = 200 + r() * 312, s = 10 + r() * 50
-      const blot = c.createRadialGradient(x, y, 0, x, y, s)
-      blot.addColorStop(0, '#2e271c90')
-      blot.addColorStop(1, '#2e271c00')
-      c.fillStyle = blot
-      c.fillRect(x - s, y - s, 2 * s, 2 * s)
-    }
-  })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 3, roughness: .6, metalness: .15, side: T.DoubleSide })
-}
+import { mastScreen, tornSheet } from './screen-and-sheet'
 
 // A lashed cluster of leaning poles with aerials, coils and guy wires. The roof is y = 0.
 export function roofMast({ height = 2.6, seed = 7 } = {}) {
@@ -176,30 +146,8 @@ export function roofMast({ height = 2.6, seed = 7 } = {}) {
     const p = at(i % 6, .75 + r() * .25)
     wire(g, [p, [p[0] + 1.3, p[1] + (r() - .5) * .3, p[2]], [p[0] + 2.8, p[1] + (r() - .5) * .8, p[2] - .4]], .003, '#1c1b19')
   }
-  // A torn silver tarpaulin, creased hard, tied to the right-hand pole.
-  const cloth = new T.PlaneGeometry(.54, 1.3, 30, 60), v = cloth.attributes.position
-  for (let k = 0; k < v.count; k++) {
-    const u = v.getX(k), h = v.getY(k), down = .5 - h / 1.05
-    v.setX(k, u * (.3 + .75 * Math.sin(down * 2 + .5)) + Math.sin(h * 11) * .03 + Math.sin(h * 29 + u * 13) * .006)
-    v.setY(k, h + Math.sin(u * 37 + h * 3) * .03 * down)
-    v.setZ(k, Math.sin(u * 17 + h * 2) * .055 * down + Math.sin(u * 34 + h * 3 + Math.sin(h * 7) * 2) * .02 + Math.sin(h * 21 - u * 61) * .012 + Math.sin(u * 89 + h * 17) * .004)
-    // Sharp crumples, and a torn outline that bites in from the sides and hem.
-    const crease = Math.abs(((u * 9 + h * 7) % 1 + 1) % 1 - .5) - Math.abs(((u * 6 - h * 11) % 1 + 1) % 1 - .5)
-    v.setZ(k, v.getZ(k) + crease * .028)
-    const edge = (Math.abs(u) / .225) ** 4
-    v.setX(k, v.getX(k) + Math.sign(u) * edge * (Math.sin(h * 9 + u * 4) * .022 + Math.sin(h * 21) * .008))
-    if (down > .85) v.setY(k, v.getY(k) + Math.abs(Math.sin(u * 11 + 1)) * (down - .85) * .5)
-  }
-  cloth.computeVertexNormals()
-  const tarp = new T.Mesh(cloth, sheeting(seed))
-  tarp.position.set(.72, .7, .32)
-  tarp.rotation.z = -.14
-  g.add(tarp)
-  wire(g, [at(4, .55), [.72, 1.15, .32], at(3, .45)], .005, '#a7a293')
-  box(g, [.12, .72, .05], [.55, .42, .25], aged('#3a3d42'))
-  box(g, [.12, .72, .185], [.46, .34, .02], aged('#54585c'))
-  box(g, [.12, .9, .19], [.5, .025, .025], aged('#b9b7ae'))
-  for (const x of [-.1, .34]) rod(g, [x, .5, .05], [x, 0, .05], .02, iron, 6)
+  mastScreen(g)
+  tornSheet(g, seed, at(3, .56), at(4, .64))
   // Pale leads run down to the lower left.
   for (let i = 0; i < 9; i++) {
     const p = at(i % 3, .35 + r() * .45), foot: XYZ = [-1.3 - r() * .3, 0, .3 + r() * .5]

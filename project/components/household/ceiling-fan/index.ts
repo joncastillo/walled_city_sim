@@ -2,6 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { paddle } from './blade'
 import { brass } from './fittings'
 import { pullChain } from './pull-chain'
 import { ceilingRose } from './rose'
@@ -12,6 +13,39 @@ const enamel = new T.MeshStandardMaterial({ color: '#c4bc9e', roughness: .42, me
 const vane = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .5, metalness: .25 })
 const dark = new T.MeshStandardMaterial({ color: '#2c261c', roughness: .8 })
 let rotorShape: T.BufferGeometry | undefined
+
+// The leading edge is at row 252. Dust dulls the gloss in the same places it darkens the enamel.
+function deposits(c: CanvasRenderingContext2D, roughness: boolean) {
+  const r = random(4961)
+  const haze = c.createLinearGradient(0, 252, 0, 138)
+  const tint = roughness ? '248,248,248' : '54,46,34'
+  haze.addColorStop(0, 'rgba(' + tint + ',.65)')
+  haze.addColorStop(.12, 'rgba(' + tint + ',.25)')
+  haze.addColorStop(1, 'rgba(' + tint + ',0)')
+  c.fillStyle = haze
+  c.fillRect(0, 138, 512, 118)
+  // Short streaks swept back from uneven clumps along the lip.
+  for (let i = 0; i < 180; i++) {
+    const x = r() * 512, depth = 5 + r() ** 2 * 52
+    for (let j = 0; j < 12; j++) {
+      const d = r() ** 3 * depth
+      c.fillStyle = `rgba(${tint},${.04 + .32 * (1 - d / depth)})`
+      c.beginPath()
+      c.ellipse(x + r() * 14 + d * .28, 253 - d, .5 + r() * 2, 1 + r() * 6, .28, 0, 7)
+      c.fill()
+    }
+  }
+  // Grease around the mounting plate trails outwards along the underside.
+  c.save()
+  c.translate(67, 160)
+  c.scale(1.65, 1)
+  const film = c.createRadialGradient(0, 0, 18, 0, 0, 88)
+  film.addColorStop(0, roughness ? '#383838bb' : '#51331199')
+  film.addColorStop(1, '#51331100')
+  c.fillStyle = film
+  c.fillRect(-88, -88, 176, 176)
+  c.restore()
+}
 
 // The rotor's picture. The lower three quarters is a blade, root to tip from left to right, with the grey felt
 // that dust builds along the edge that cuts the air; the strip above paints the irons and screws.
@@ -27,12 +61,7 @@ function painted() {
       c.ellipse(r() * 512, 64 + r() * 192, 6 + r() * 40, 3 + r() * 16, 0, 0, 7)
       c.fill()
     }
-    // Rows 64 to 256 of the canvas are the blade; its leading edge is at the bottom.
-    for (let i = 0; i < 2600; i++) {
-      const deep = r() ** 3 * 46, x = r() * 512
-      c.fillStyle = `rgba(52,44,32,${.1 + .4 * (1 - deep / 46) * (.35 + .65 * x / 512)})`
-      c.fillRect(x, 256 - deep, 1 + r() * 4, 1 + r() * 3)
-    }
+    deposits(c, false)
     for (let i = 0; i < 260; i++) {
       c.fillStyle = '#3a2a1660'
       c.fillRect(r() * 512, 64 + r() * 192, 1 + r() * 2, 1 + r())
@@ -49,6 +78,13 @@ function painted() {
       c.fillRect(r() * 512, r() * 56, 1 + r() * 9, 1 + r() * 2)
     }
   })
+  vane.roughness = 1
+  vane.roughnessMap = canvasMap(512, 256, c => {
+    c.fillStyle = '#777777'
+    c.fillRect(0, 0, 512, 256)
+    deposits(c, true)
+  })
+  vane.roughnessMap.colorSpace = T.NoColorSpace
   vane.needsUpdate = true
 }
 
@@ -112,22 +148,17 @@ function rotor() {
   painted()
   if (rotorShape) return rotorShape
   const parts: T.BufferGeometry[] = [mapped(new T.CylinderGeometry(.078, .078, .018, 24), metal)]
-  // Narrow at the iron, swelling towards a rounded tip.
-  const edge: [number, number][] = [[.15, .036], [.22, .047], [.36, .058], [.5, .064], [.585, .062], [.612, .052], [.628, .034], [.633, .012]]
-  const outline: [number, number][] = [...edge, ...edge.slice().reverse().map(([x, z]) => [x, -z] as [number, number])]
   for (let i = 0; i < 3; i++) {
     const turn = i * Math.PI * 2 / 3
-    const blade = mapped(plate(outline, .004), (x, z) => [(x - .15) / .485, .375 + z / .128 * .75])
-    // Pitched to move the air, and sagging a touch with age.
-    blade.rotateX(.2)
-    const at = blade.attributes.position
-    for (let k = 0; k < at.count; k++) at.setY(k, at.getY(k) - ((at.getX(k) - .15) / .48) ** 2 * .009)
-    blade.computeVertexNormals()
+    const blade = paddle(i)
     // The iron: an arm from the motor that widens under the blade root, held by three screws.
-    const iron = mapped(plate([[.06, .016], [.12, .011], [.17, .034], [.235, .03], [.245, 0], [.235, -.03], [.17, -.034], [.12, -.011], [.06, -.016]], .005), metal)
-    iron.rotateX(.2).translate(0, -.0062, 0)
+    const iron = mapped(plate([
+      [.06, .016], [.12, .011], [.17, .034], [.235, .03], [.245, 0],
+      [.235, -.03], [.17, -.034], [.12, -.011], [.06, -.016],
+    ], .005), metal)
+    iron.translate(0, -.0056, 0).rotateX(.2)
     const screws = [[.172, .02], [.172, -.02], [.222, 0]].map(([x, z]) =>
-      mapped(new T.SphereGeometry(.0058, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), metal).translate(x, -.0095, z).rotateX(.2))
+      mapped(new T.SphereGeometry(.0058, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), metal).translate(x, -.0098, z).rotateX(.2))
     for (const part of [blade, iron, ...screws]) parts.push(part.rotateY(turn))
   }
   return rotorShape = mergeGeometries(parts)

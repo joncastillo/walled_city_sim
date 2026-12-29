@@ -124,16 +124,23 @@ in the [cast notes](../../components/characters/people/README.md).
 The [lead rig](../../components/characters/mei/README.md) builds the
 swept hair, loose strands and moving ponytail in the game.
 
-The reader, clinic child, street boy and sweet wrapper use separate
-Krea portraits. These four load on first close view, at 2048 px on
-High and 1024 px on Mid and Low. Their rigs are configured before the
-room poses are applied. See `people/children.ts` for the fitted profiles,
+The girl at the candy bench has her own H3 set. The owner chose number
+8 (seed 873501), including the hair. It was generated from text. Fit
+the neutral view and keep the deep side part, loose temple strands,
+low tie and full cheeks. Her number 3 (fitBhigh5day) is reserved for a
+different girl. Its fitted head and hair are at f58e2293b. Do not use
+that spare for Mei or the girl at the bench.
+
+Her texture loads at 3072 px on High. The reader, clinic child and
+street boy still use separate 2048 px Krea portraits. All four load on
+first close view and use 1024 px on Mid and Low. Their rigs are
+configured before the room poses are applied. See `people/children.ts` for the fitted profiles,
 `people/lid-shape.ts` and `people/lashes.ts` for the moving fold and lashes, and
 `people/eyes.ts` for glances, blinks and reflections. The portraits
 are at rest. The rig adds the expression.
 
 Keep the colour of the brows and cheeks separate from their relief.
-`people/fitted-skin.ts` filters the four paintings in close views and
+`people/fitted-skin.ts` filters the three Krea paintings in close views and
 sets the warmth and brow strokes. Check the rim of each ear, then
 follow the short cuts and the sweet wrapper's tied hair to the nape.
 Turn the head both ways. A black patch at the collar can come from the
@@ -143,8 +150,10 @@ After changing any of these five heads, hairlines or collars, run
 `node tools/faces/shade.mjs` from `project/` to bake the five
 `shade-*.bin` files. Run `node tools/faces/shade.mjs --check` to verify
 the stored shading, neck joins at three turns and closed lids from
-45 angles per character. Also inspect the face at rest, in speech
-and under the room lights.
+45 angles per character. For an individual assignment, add
+`--face wrapping-girl` (or the assigned ID) to both commands. This
+keeps the bake and the checks inside that character's files. Also
+inspect the face at rest, in speech and under the room lights.
 
 #### Earlier cast head, 2026-12-27
 

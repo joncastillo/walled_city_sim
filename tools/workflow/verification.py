@@ -135,12 +135,13 @@ def index_gaps(db, scene, stage):
         "photos p" if stage == "research" else "cutouts c join photos p on c.photo=p.id"
     )
     item = "p" if stage == "research" else "c"
+    historical = " and p.purpose != 'resident-recollection'" if stage == "research" else ""
     settings = config(db, scene)
     required = {
         tuple(row)
         for row in db.execute(
             f"""select {item}.id,{item}.asset from {source}
-        where p.scene=? and p.origin='research'""",
+        where p.scene=? and p.origin='research'{historical}""",
             (scene,),
         )
     }
@@ -193,7 +194,7 @@ def check(db, run, scene, w, counts):
         w == "research"
         and db.execute(
             """select 1 from photos p join assets a on p.asset=a.id
-        where p.scene=? and p.origin='research' and (a.status!='ready' or
+        where p.scene=? and p.origin='research' and p.purpose!='resident-recollection' and (a.status!='ready' or
         not(length(trim(coalesce(source,''))) and length(trim(coalesce(confidence,'')))
         and length(trim(coalesce(historical_date,''))) and length(trim(coalesce(acquired,'')))))""",
             (scene,),

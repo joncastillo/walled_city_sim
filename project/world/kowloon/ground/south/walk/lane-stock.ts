@@ -4,123 +4,28 @@ import { jerryCan as fuelCan, oilPatch } from '../../../../../components/props/j
 //jerry-can>
 import { sections } from '../../../shops/shared/said'
 import * as T from 'three'
-import { box, random, rod, wire } from '../../../../../../engine/objects'
-import { map, mesh, sackShape } from './lane-goods-kit'
+import { random, rod } from '../../../../../../engine/objects'
+import { stackSacks } from './lane-sacks'
+import { map, mesh } from './lane-goods-kit'
 import { shopFinish } from '../../../../../materials/shop-finish'
 import { oldBoards } from './lane-boards'
 import { squareTin } from '../../../../../components/props/biscuit-tin'
 
 // Cutouts goods-4 (stacked sacks, leaning slabs, tin, tube lamp) and goods-10 (red jerry can on wet tiles).
 
-function grime(base: string, blot: string, n: number, seed: number, weave = false) {
-  return map(256, 256, (c, r) => {
-    c.fillStyle = base
-    c.fillRect(0, 0, 256, 256)
-    if (weave) for (let i = 0; i < 256; i += 2) { c.fillStyle = i % 4 ? '#8d877814' : '#f2eee414'; c.fillRect(0, i, 256, 1); c.fillRect(i, 0, 1, 256) }
-    for (let i = 0; i < n; i++) {
-      const x = r() * 256, y = r() * 256, size = 3 + r() * 30, s = c.createRadialGradient(x, y, 0, x, y, size)
-      s.addColorStop(0, blot + (i % 3 ? '38' : '55'))
-      s.addColorStop(1, blot + '00')
-      c.fillStyle = s
-      c.fillRect(x - size, y - size, size * 2, size * 2)
-    }
-    for (let i = 0; i < 700; i++) { c.fillStyle = blot + '50'; c.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2) }
-  }, seed)
-}
-
-// Bleached flour cloth gone grey: a plain weave, handling grime, dust in the folds and damp rising from the floor.
-function flourCloth(seed: number) {
-  const map = canvas(512, 256, c => {
-    const r = random(seed * 37 + 11)
-    c.fillStyle = '#b4ac9a'
-    c.fillRect(0, 0, 512, 256)
-    for (let i = 0; i < 512; i += 3) { c.fillStyle = i % 2 ? 'rgba(120,108,86,.13)' : 'rgba(255,252,240,.1)'; c.fillRect(i, 0, 1, 256); c.fillRect(0, i % 256, 512, 1) }
-    for (let i = 0; i < 260; i++) {
-      const x = r() * 512, y = r() * 256, size = 3 + r() * r() * 46, fade = c.createRadialGradient(x, y, 0, x, y, size)
-      const tone = i % 4 ? '96,76,48' : '250,248,238'
-      fade.addColorStop(0, `rgba(${tone},${.06 + r() * .14})`); fade.addColorStop(1, `rgba(${tone},0)`)
-      c.fillStyle = fade; c.fillRect(x - size, y - size, size * 2, size * 2)
-    }
-    for (let i = 0; i < 46; i++) {
-      c.strokeStyle = i % 2 ? 'rgba(255,253,244,.35)' : 'rgba(88,74,52,.22)'
-      c.lineWidth = 1 + r() * 3
-      const x = r() * 512, y = r() * 256
-      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (r() - .5) * 90, y + (r() - .5) * 30, x + (r() - .5) * 170, y + (r() - .5) * 40); c.stroke()
-    }
-  })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.6, roughness: .94 })
-}
-// The mill's mark, stencilled thin and rubbed: an invented brand.
-function stencil() {
-  return new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .95, polygonOffset: true, polygonOffsetFactor: -2, map: canvas(512, 160, c => {
-    const r = random(2903)
-    c.textAlign = 'center'; c.textBaseline = 'middle'
-    c.strokeStyle = c.fillStyle = 'rgba(38,62,104,.8)'; c.lineWidth = 7
-    c.beginPath(); c.arc(92, 80, 62, 0, 7); c.stroke()
-    c.font = '900 76px "KaiTi","Noto Serif CJK TC",serif'; c.fillText('\u{9d3b}', 92, 84)
-    c.fillStyle = 'rgba(146,36,26,.8)'; c.font = '900 72px "KaiTi","Noto Serif CJK TC",serif'; c.fillText('\u{9eb5}\u{7c89}', 320, 62)
-    c.font = 'bold 30px Arial'; c.fillText('HUNG FAT MILLS  50 LB', 320, 126)
-    c.globalCompositeOperation = 'destination-out'
-    for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(0,0,0,${r() * .8})`; c.fillRect(r() * 512, r() * 160, 1 + r() * 7, 1 + r() * 4) }
-  }) })
-}
-function canvas(w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
-  const element = document.createElement('canvas')
-  element.width = w; element.height = h
-  paint(element.getContext('2d')!)
-  const texture = new T.CanvasTexture(element)
-  texture.colorSpace = T.SRGBColorSpace; texture.anisotropy = 8; texture.wrapS = texture.wrapT = T.RepeatWrapping
-  return texture
-}
-
 export function sacks() {
-  const g = new T.Group(), r = random(52)
-  const thread = new T.MeshStandardMaterial({ color: '#7a5a3a', roughness: .9 })
-  const cloths = [flourCloth(1), flourCloth(2), flourCloth(3)], mark = stencil()
+  const g = new T.Group()
   const said = sections(g)
-  let y = 0
-  for (const [i, [w, dx, turn, h]] of ([[.66, .08, .09, .2], [.78, -.02, -.02, .23], [.73, .03, .06, .22], [.72, -.04, .03, .22], [.64, -.08, -.12, .22]] as const).entries()) {
-    const d = .42, shape = sackShape(w, h * 1.16, d, 60 + i), p = shape.attributes.position
-    // Flour settles to the middle and the ends; the sewn mouth is drawn flatter and its corners stay soft.
-    // The ends that overhang the sack below sag under their own weight.
-    for (let v = 0; v < p.count; v++) {
-      const u = p.getX(v) / (w / 2), q = p.getZ(v) / (d / 2), end = T.MathUtils.smoothstep(Math.abs(u), .72, 1)
-      p.setY(v, p.getY(v) * (1 - .4 * end) - (i ? .026 : .006) * u * u * u * u + .006 * Math.sin(q * 7 + u * 3 + i))
-      p.setX(v, p.getX(v) * (1 - .05 * q * q * q * q) + .006 * Math.sin(q * 11 + i * 2) * end)
-      p.setZ(v, p.getZ(v) * (1 + .06 * end * (1 - end) * 4))
-    }
-    shape.computeVertexNormals()
-    const uv = shape.attributes.uv
-    for (let v = 0; v < uv.count; v++) uv.setXY(v, p.getX(v) / .7 + i * .31, (p.getY(v) + p.getZ(v)) / .45 + i * .17)
-    const m = mesh(g, shape, cloths[i % 3], dx, y + h * .46, r() * .03)
-    m.rotation.set(0, turn, (r() - .5) * .06)
-    for (const e of [-1, 1]) {
-      const stitches: [number, number, number][] = Array.from({ length: 23 }, (_, k) =>
-        [e * (w / 2 - .034 - (k % 2) * .013), .24 * h - (i ? .02 : .004), (k / 22 - .5) * .33])
-      wire(m, stitches, .0018, thread)
-    }
-    // The stencil is laid over the front of the cloth, taking its shape.
-    if (i % 2 === 0 || i === 3) {
-      const print = new T.PlaneGeometry(.34, .106, 18, 6), at = print.attributes.position, ray = new T.Raycaster(), solid = new T.Mesh(shape)
-      for (let k = 0; k < at.count; k++) {
-        ray.set(new T.Vector3(at.getX(k) + (r() < 0 ? 0 : .02), at.getY(k), 1), new T.Vector3(0, 0, -1))
-        const hit = ray.intersectObject(solid)[0]
-        at.setXYZ(k, at.getX(k) + .02, at.getY(k), (hit ? hit.point.z : d * .4) + .0015)
-      }
-      print.computeVertexNormals()
-      m.add(new T.Mesh(print, mark))
-    }
-    y += h * .7
-  }
+  stackSacks(g)
   said('shop-sacks')
   oldBoards(g)
   said('shop-old-boards')
-  // The old biscuit tin, lid on, leaning on the stack.
+  // Stand the tin and offcut on the timber block in front of the sacks.
   const tin = squareTin()
-  tin.position.set(.24, .27, .26)
-  tin.rotation.set(-.12, -.22, .12)
+  tin.position.set(.235, .265, .284)
+  tin.rotation.y = -.08
   g.add(tin)
-  rod(g, [.37, 0, .34], [.39, .24, .3], .022, shopFinish('rosewood', .7), 8)
+  rod(g, [.38, .162, .294], [.38, .322, .294], .022, shopFinish('rosewood', .7), 8)
   said('shop-biscuit-tin')
   // A fluorescent tube on its batten, high on the left, slung on two wires from above.
   const tube = hungTube(.6, 1.6, .59)
@@ -139,7 +44,7 @@ export function jerryCan() {
   //<jerry-can
   const can = fuelCan()
   const oil = oilPatch()
-  oil.position.set(.02, .0085, .01)
+  oil.position.set(0, .0085, 0)
   // Its bottom seam stands just clear of the tiles and the oil.
   can.position.y = .0092
   g.add(oil, can)

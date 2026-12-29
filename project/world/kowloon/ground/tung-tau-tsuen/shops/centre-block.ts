@@ -27,10 +27,24 @@ export function centreBlock(g: T.Group, wall: number, floor: (level: number) => 
     group.add(piece)
     return piece
   }
+  const steel = aged('#5c574c')
   const unit = (u: number, y: number, seed: number, face = 0) => {
     const box3 = aircons(seed, 'dirty')
     box3.scale.set(.74, .74, .62)
     at(box3, u, y, face + .17)
+    if (face) {
+      // The cooler rests on two angle irons. Keep the feet above the bottom trim.
+      const iron = aged('#614737'), foot = y - .185
+      for (const x of [left + u - .21, left + u + .21]) {
+        box(group, [x, foot - .124, face + .011], [.048, .246, .012], iron)
+        box(group, [x, foot - .012, face + .171], [.042, .02, .304], iron)
+        rod(group, [x, foot - .22, face + .026], [x, foot - .033, face + .285], .009, iron, 6)
+        for (const drop of [.055, .174]) {
+          rod(group, [x, foot - drop, face + .018], [x, foot - drop, face + .026], .009, steel, 6)
+        }
+      }
+      return
+    }
     for (const s of [-.21, .21]) {
       rod(group, [left + u + s, y - .23, face + .03], [left + u + s, y - .21, face + .34], .012, aged('#4a3426'), 5)
       rod(group, [left + u + s, y - .44, face + .03], [left + u + s, y - .23, face + .3], .01, aged('#4a3426'), 5)
@@ -47,6 +61,11 @@ export function centreBlock(g: T.Group, wall: number, floor: (level: number) => 
   at(smallWashing(.55, ['#e8e4da', '#dedbc8', '#e8e4da'], 71), .5, a + .62)
   for (const u of [.2, 1.6, 2.5]) at(rackArm(.5, .34, u !== 1.6), u, a + .72)
 
+  // Keep the pipe chase free at the right edge. Depths are inferred, with the screened
+  // enclosure set back from the sunroom. Measure all attachments from the finished faces.
+  const back = .026, screenDepth = .64, glassDepth = .72
+  const screenFace = back + screenDepth, glassFace = back + glassDepth
+
   // Lower bay floor: on the left two windows, a tall narrow one, two small red boxes; on the right the screened bay.
   at(casement(.62, .7, 81), .55, b + .98, .026)
   // The white cooler over the left window, between the two red boxes.
@@ -57,25 +76,29 @@ export function centreBlock(g: T.Group, wall: number, floor: (level: number) => 
   at(casement(.17, 1.36, 83, { bars: false }), 1.12, b + .92)
   at(wallAltar(1), .14, b + 1.84)
   at(wallAltar(2), .97, b + 2.02)
-  at(projectingBay(1.42, .52, b + .2, b + 2.66, 'screened', 91), 2.02, 0, .024)
-  at(joistLedge(1.26, .34), .68, b + .26, .016)
+  at(projectingBay(1.42, screenDepth, b + .25, b + 2.66, 'screened', 91, true), 2.02, 0, back)
+  at(joistLedge(1.22, .34), .67, b + .26, back)
   for (const u of [.25, .72, 1.2]) at(rackArm(.62, .36, u !== .72), u, b + .9)
-  at(rackArm(.5, .34), 1.78, b + .98, .545)
-  at(rackArm(.5, .34), 2.4, b + .98, .545)
+  at(rackArm(.5, .34), 1.67, b + .98, screenFace + .004)
+  at(rackArm(.5, .34), 2.35, b + .98, screenFace + .004)
   at(smallWashing(.42, ['#b8372c', '#6a3a78', '#e8e4da'], 95), .42, b + .72)
   // A wire basket of odds and ends hung on the bay's parapet.
-  const basket = new T.Group(), steel = aged('#5c574c')
+  const basket = new T.Group()
   for (let x = -.24; x <= .241; x += .08) wire(basket, [[x, .14, 0], [x, 0, .02], [x, 0, .17], [x, .14, .19]], .005, steel)
   for (const [y, z] of [[.14, 0], [.14, .19], [.0, .02], [0, .17]]) rod(basket, [-.25, y, z], [.25, y, z], .006, steel, 5)
   for (const [x, w, tone] of [[-.14, .14, '#6a7a5c'], [.02, .12, '#8a5a3a'], [.16, .1, '#9a9484']] as const) box(basket, [x, .075, .095], [w, .12, .12], aged(tone))
-  at(basket, 2.0, b + .78, .55)
+  for (const x of [-.2, .2]) {
+    box(basket, [x, .173, -.004], [.024, .042, .006], steel)
+    box(basket, [x, .149, .004], [.024, .004, .018], steel)
+  }
+  at(basket, 2.0, b + .78, screenFace + .012)
 
   // Sunroom floor: shuttered windows and an air conditioner at left, the white glazed bay at right.
   at(casement(.46, 1.28, 101, { open: true }), .34, c + .88)
   at(casement(.34, 1.28, 103), .92, c + .88)
   unit(.34, c + .42, 29)
-  at(projectingBay(1.52, .5, c + .24, c + 2.66, 'glazed', 111), 1.97, 0, .024)
-  unit(2.02, c + .72, 41, .52)
+  at(projectingBay(1.52, glassDepth, c + .25, c + 2.66, 'glazed', 111, true), 1.97, 0, back)
+  unit(2.02, c + .75, 41, glassFace)
 
   // Top floor: the drain pipe with its grey vent hood, a steel bracket arm and the cables that cross the wall.
   at(casement(.56, 1.2, 121), .45, d + .96)

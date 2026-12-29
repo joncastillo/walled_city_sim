@@ -326,6 +326,56 @@ function tin(seed: number) {
   })
 }
 
+// The tread and riser share a rounded nose. Keep the underside flat and the back
+// below the leaf, even where the stone has lost a chip along the front.
+function sillGeometry(seed: number) {
+  const width = LEAF + .004, base = .0005, height = FOOT - .003 - base
+  const stone = new T.BoxGeometry(width, height, .06, 48, 4, 6)
+  stone.translate(0, base + height / 2, .012)
+  const { position, uv } = stone.attributes
+  const q = random(seed)
+  const chips = Array.from({ length: 5 }, () => ({
+    x: (q() - .5) * width, radius: .007 + q() * .012, depth: .001 + q() * .002
+  }))
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i)
+    const front = T.MathUtils.clamp((z - .012) / .03, 0, 1)
+    const up = (y - base) / height
+    const traffic = Math.exp(-(((x - .012) / .085) ** 2))
+    let loss = .003
+    for (const chip of chips) loss = Math.max(loss, .003 + chip.depth * (1 - Math.abs(x - chip.x) / chip.radius))
+    const bevel = loss * front ** 6 * up ** 8
+    position.setXYZ(i, x, y - bevel - .0035 * traffic * front * up, z - bevel)
+    // Unfold over the edge so flecks continue down the riser.
+    uv.setXY(i, .5 + .98 * x / width, .02 + .96 * (y - base + .042 - z) / (height + .06))
+  }
+  stone.computeVertexNormals()
+  return stone
+}
+
+function sillMap(seed: number) {
+  return canvasMap(512, 144, c => {
+    const q = random(seed)
+    c.fillStyle = '#918c80'
+    c.fillRect(0, 0, 512, 144)
+    for (let i = 0; i < 90; i++) {
+      blot(c, q() * 512, q() * 144, 6 + q() * 32, 3 + q() * 14, i % 3 ? '66,60,49' : '204,198,176', .18)
+    }
+    // The shelter of the door, damp ends and a rubbed path over the lip.
+    blot(c, 256, 0, 480, 82, '27,24,18', .85)
+    for (const end of [0, 512]) blot(c, end, 92, 97, 136, '38,32,21', .85)
+    blot(c, 276, 89, 148, 34, '192,186,168', .42)
+    for (let i = 0; i < 4700; i++) {
+      const size = .5 + q() ** 4 * 2.3
+      c.fillStyle = q() < .56 ? 'rgba(34,29,22,.36)' : 'rgba(225,218,201,.32)'
+      c.fillRect(q() * 512, q() * 144, size, size * (.4 + q()))
+    }
+    for (let i = 0; i < 240; i++) {
+      blot(c, q() * 512, 144 - q() ** 2 * 22, 4 + q() * 17, 2 + q() * 8, '42,33,21', .21)
+    }
+  })
+}
+
 export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x: number, text: string, seed: number, paint: string, iron: T.Material }) {
   const painted = (map: T.Texture, rough = .55) => new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: rough })
   const add = (geometry: T.BufferGeometry, material: T.Material) => {
@@ -380,14 +430,15 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
     eased(-.205, .205, TOP + .003, TOP + .048, -.0147, .035),
   ], painted(timberPaint('#8a8a76', seed + 3), .6))
 
-  // A stone sill, its nosing polished by feet and its ends left gritty.
-  add(block(-.157, .157, 0, FOOT - .003, -.018, .042), painted(canvasMap(256, 48, c => {
-    const q = random(seed + 4)
-    c.fillStyle = '#77736a'; c.fillRect(0, 0, 256, 48)
-    for (let i = 0; i < 1100; i++) { c.fillStyle = q() < .5 ? 'rgba(30,26,20,.35)' : 'rgba(210,204,186,.25)'; c.fillRect(q() * 256, q() * 48, 1 + q() * 2, 1 + q() * 2) }
-    blot(c, 138, 20, 80, 40, '190,182,160', .45)
-    for (const at of [0, 256]) blot(c, at, 24, 60, 40, '24,20,12', .75)
-  }), .8))
+  const stone = painted(sillMap(seed + 4), .86)
+  stone.bumpScale = .22
+  stone.roughnessMap = canvasMap(128, 36, c => {
+    c.fillStyle = '#ffffff'
+    c.fillRect(0, 0, 128, 36)
+    blot(c, 69, 22, 42, 10, '80,80,80', .8)
+  })
+  stone.roughnessMap.colorSpace = T.NoColorSpace
+  add(sillGeometry(seed + 4), stone)
 
   // Three butt hinges: a screwed leaf on the stile, and a five-part knuckle with its pin ends standing in the
   // joint, clear of the jamb.
@@ -491,6 +542,7 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
       c.beginPath(); c.ellipse(x, 2 + far, .5 + q() * q() * 2.6, .5 + q() * q() * 2, q() * 3, 0, 7); c.fill()
     }
   })
+  grit.wrapT = T.ClampToEdgeWrapping
   // It starts just in front of the sill's nosing and lies just clear of the paving.
   add(new T.PlaneGeometry(.42, .036).rotateX(-Math.PI / 2).translate(0, .005, .061),
     new T.MeshStandardMaterial({ map: grit, transparent: true, depthWrite: false, roughness: .9 }))

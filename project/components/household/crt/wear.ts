@@ -6,23 +6,48 @@ import { markCondition, type Condition } from '../../../materials/condition'
 const tubes = new Map<string, T.MeshStandardMaterial>()
 const casings = new Map<string, T.MeshStandardMaterial>()
 
-// Dust collects at the edges. The centre has been wiped with a finger.
-// On glass it reads as grey dust, on the case as brown kitchen film.
-function grime(c: CanvasRenderingContext2D, seed: number, onGlass = false) {
+// A cloth has swept a broad arc through the dust, leaving fine streaks.
+function screenDust(c: CanvasRenderingContext2D, pattern: number) {
+  const r = random(37 + pattern * 991)
+  const film = c.createRadialGradient(96, 74, 24, 96, 74, 116)
+  film.addColorStop(0, '#afa99c18')
+  film.addColorStop(1, '#958f8199')
+  c.fillStyle = film
+  c.fillRect(0, 0, 192, 160)
+  const centre = 62 + pattern * 35
+  const arc = (x: number) => 57 + 12 * pattern + .003 * (x - centre) ** 2
+  for (let i = 0; i < 2800; i++) {
+    const x = r() * 192, y = r() * 160
+    if (Math.abs(y - arc(x)) < 19 + r() * 8 && x > 15 && x < 175) continue
+    c.fillStyle = i % 3 ? '#e0dbc641' : '#29252250'
+    c.fillRect(x, y, .4 + r() ** 5 * 1.5, .6 + r() ** 6 * 2)
+  }
+  for (let i = 0; i < 46; i++) {
+    const offset = r() * 44 - 22, start = 16 + r() * 44
+    c.strokeStyle = i % 4 ? '#14212319' : '#c4bdab22'
+    c.lineWidth = .3 + r()
+    c.beginPath()
+    for (let x = start; x < start + 116; x += 4) c.lineTo(x, arc(x) + offset)
+    c.stroke()
+  }
+}
+
+// Brown film on the housing.
+function grime(c: CanvasRenderingContext2D, seed: number) {
   const r = random(seed)
   const film = c.createRadialGradient(92, 71, 10, 92, 71, 110)
-  film.addColorStop(0, onGlass ? '#a8a49018' : '#cebc8744')
-  film.addColorStop(1, onGlass ? '#8a7f68a0' : '#784723ce')
+  film.addColorStop(0, '#cebc8744')
+  film.addColorStop(1, '#784723ce')
   c.fillStyle = film
   c.fillRect(0, 0, 192, 160)
   for (let i = 0; i < 720; i++) {
     const x = r() * 192, y = r() * 160
     if (Math.abs(y - 80 + 29 * Math.sin(x / 50)) < 17 && x > 28 && x < 153) continue
-    c.fillStyle = i % 3 ? (onGlass ? '#1c1a1650' : '#251c1166') : (onGlass ? '#d6d0bc50' : '#e7c29966')
+    c.fillStyle = i % 3 ? '#251c1166' : '#e7c29966'
     c.beginPath()
-    c.arc(x, y, r() ** 5 * 3 + .5, 0, Math.PI * 2)
+    c.arc(x, y, r() ** 5 * 1.2 + .35, 0, Math.PI * 2)
     c.fill()
-    if (i % 23 === 0) c.fillRect(x, y, 1.4, 8 + r() * 44)
+    if (i % 23 === 0) c.fillRect(x, y, .7, 4 + r() * 18)
   }
 }
 
@@ -85,8 +110,9 @@ function impact(c: CanvasRenderingContext2D, broken: boolean, seed: number) {
   }
 }
 
-export function glass(hue: string, condition: Condition) {
-  const key = hue + condition
+export function glass(hue: string, condition: Condition, dust = 0) {
+  const pattern = condition === 'dirty' ? dust : 0
+  const key = hue + condition + pattern
   const saved = tubes.get(key)
   if (saved) return saved
   const clean = condition === 'clean', broken = condition === 'broken'
@@ -100,7 +126,7 @@ export function glass(hue: string, condition: Condition) {
     c.fillRect(0, 0, 192, 160)
     // The dead phosphor has a fine vertical grain.
     for (let x = 0; x < 192; x += 1.5) {
-      c.fillStyle = x % 3 ? '#00000022' : '#b4c8bc12'
+      c.fillStyle = x % 3 ? '#0000000c' : '#b4c8bc08'
       c.fillRect(x, 0, .6, 160)
     }
     c.save()
@@ -115,12 +141,6 @@ export function glass(hue: string, condition: Condition) {
     c.fillStyle = glow
     c.fillRect(-56, -56, 112, 112)
     c.restore()
-    c.strokeStyle = '#d5e6e21f'
-    c.lineWidth = 2.5
-    c.beginPath()
-    c.moveTo(14, 62)
-    c.quadraticCurveTo(18, 17, 66, 12)
-    c.stroke()
     // Static holds dust along the bottom and in the lower corners.
     const r = random(211)
     for (let i = 0; i < (clean ? 120 : 900); i++) {
@@ -128,12 +148,8 @@ export function glass(hue: string, condition: Condition) {
       c.fillStyle = `rgba(206,196,164,${.05 + r() * (y > 120 ? .3 : .1)})`
       c.fillRect(x, y, .7, .7)
     }
-    if (condition === 'dirty') grime(c, 37, true)
+    if (condition === 'dirty') screenDust(c, pattern)
     if (broken || condition === 'damaged') impact(c, broken, 107 + parseInt(hue.slice(1, 3), 16))
-    if (condition === 'used') {
-      c.fillStyle = '#c0bda12b'
-      for (let i = 0; i < 9; i++) c.fillRect(109 + i * 2, 121 - i, 31 - 2 * i, .75)
-    }
   })
   const tube = new T.MeshStandardMaterial({ map, metalness: .12, roughness: clean ? .12 : condition === 'dirty' ? .69 : .24 })
   tubes.set(key, tube)
@@ -178,7 +194,7 @@ export function casing(tint: string, condition: Condition, veneer = false) {
     if (condition === 'dirty') {
       c.save()
       c.scale(256 / 192, 256 / 160)
-      grime(c, 123)
+      grime(c, 123 + parseInt(tint.slice(1, 3), 16))
       c.restore()
     }
   })

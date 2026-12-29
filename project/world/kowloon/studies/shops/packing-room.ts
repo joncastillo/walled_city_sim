@@ -2,6 +2,7 @@
 // against it, a shut door at the far end, stacked cartons and a wet littered floor. The joinery, matting,
 // litter and fittings are inferred.
 import { T, box, rod, plaster, place, random, canvasMap, wire, bag, basket, glow } from './kit'
+import { packingBoards } from './packing-boards'
 import { limewash } from './rice-room'
 import { grimy } from './flour-wear'
 import { concreteFloor } from '../../../../materials/concrete'
@@ -46,20 +47,43 @@ function cartonFace(tone: string, seed: number, front: boolean) {
 // The limewash over the boards, seen above them: browned by cooking smoke under the ceiling, streaked where the
 // floor above leaks, and patched with newer render. Inferred.
 function smokedWash(length: number) {
-  const wash = limewash(length, '#6f6858', 37), under = wash.map!.image as HTMLCanvasElement
+  const wash = limewash(length, '#978e76', 37), under = wash.map!.image as HTMLCanvasElement
+  const relief = (wash.bumpMap!.image as HTMLCanvasElement).getContext('2d')!
   wash.map = canvasMap(under.width, under.height, c => {
     const r = random(371), W = c.canvas.width, H = c.canvas.height, m = H / 2.6
     c.drawImage(under, 0, 0, W, H)
     // Newer render trowelled over old holes, paler or greyer than the wash round it, with a hard ragged edge.
     for (let i = 0; i < 11; i++) {
       const x = r() * W, y = m * (.25 + r() * .7), rx = m * (.07 + r() * .16), ry = m * (.05 + r() * .11)
-      c.fillStyle = ['#a49c8890', '#4c483e90', '#8c887c90'][i % 3]
-      c.beginPath()
-      for (let k = 0; k < 14; k++) {
-        const a = k / 14 * Math.PI * 2, d = .7 + r() * .45
-        c.lineTo(x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * d)
+      const outline = new Path2D()
+      let reach = 1
+      for (let k = 0; k < 88; k++) {
+        const a = k / 88 * Math.PI * 2
+        reach = T.MathUtils.clamp(reach + (r() - .5) * .23, .55, 1.15)
+        const d = reach * (.88 + r() * .16)
+        outline.lineTo(x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * d)
       }
-      c.fill()
+      outline.closePath()
+      // The same broken lip catches light in the bump map. Keep the old brush grain through the skim.
+      for (const layer of [c, relief]) {
+        layer.save()
+        layer.lineWidth = Math.max(1, m * .005)
+        layer.strokeStyle = layer === c ? '#55463180' : '#454545ac'
+        layer.stroke(outline)
+        layer.clip(outline)
+        layer.fillStyle = layer === c ? ['#d6cdb590', '#605d5390', '#bbb5a490'][i % 3] : '#c8c8c880'
+        layer.fill(outline)
+      }
+      for (let j = 0; j < 260; j++) {
+        const px = x + (r() * 2 - 1) * rx, py = y + (r() * 2 - 1) * ry
+        const size = Math.max(1, m * .004 * r())
+        c.fillStyle = j % 3 ? '#493b2950' : '#fff9db60'
+        relief.fillStyle = j % 3 ? '#30303080' : '#eeeeee80'
+        c.fillRect(px, py, size, size)
+        relief.fillRect(px, py, size, size)
+      }
+      c.restore()
+      relief.restore()
     }
     const smoke = c.createLinearGradient(0, 0, 0, m * .75)
     smoke.addColorStop(0, '#140c04e0')
@@ -76,7 +100,15 @@ function smokedWash(length: number) {
         run.addColorStop(.85, tone + '34')
         run.addColorStop(1, tone + '00')
         c.fillStyle = run
-        c.fillRect(x + dx, 0, w, long)
+        c.beginPath()
+        for (let side = 0; side < 2; side++) {
+          for (let k = 0; k <= 32; k++) {
+            const t = side ? 1 - k / 32 : k / 32
+            const bend = wide * .24 * Math.sin(14 * t + i)
+            c.lineTo(x + bend + (dx + w * side) * (1 - t * .83), t * long)
+          }
+        }
+        c.fill()
       }
     }
   })
@@ -100,25 +132,8 @@ function wiring(g: T.Object3D) {
   wire(g, [[x, 2.42, -2.4], [LEFT + .02, 2.2, -2.36], [LEFT + .012, 2.02, -2.43], [LEFT + .014, 1.86, -2.4]], .0045, black)
 }
 
-// The dark wall: a partition of old upright boards on two battens, patched with tin and a torn bill.
 function partition(g: T.Object3D) {
-  const r = random(91), woods = [reclaimed(1), reclaimed(5), reclaimed(3)]
-  for (let z = -.2; z > -3.9;) {
-    const wide = .13 + r() * .11, tall = 1.55 + r() * .55
-    const plank = box(g, [LEFT + .016 + r() * .008, tall / 2, z - wide / 2], [.022, tall, wide - .006], woods[Math.floor(r() * 3)])
-    plank.rotation.x = (r() - .5) * .012
-    for (const y of [.42, 1.36]) rod(g, [LEFT + .044, y + (r() - .5) * .02, z - wide / 2], [LEFT + .05, y, z - wide / 2], .006, aged('#5a3a22'), 6)
-    z -= wide
-  }
-  for (const y of [.42, 1.36]) box(g, [LEFT + .037, y, -2.05], [.014, .065, 3.7], woods[1])
-  // Rusty corrugated tin nailed over the worst holes.
-  const tin = aged('#6a5440')
-  for (const [z, y, w, h, lean] of [[-1.15, .34, .52, .5, .03], [-3.45, 1.15, .44, .62, -.04]]) {
-    const sheet = place(g, new T.Group(), LEFT + .052, y, z)
-    sheet.rotation.x = lean
-    for (let i = 0; i < w / .04; i++) rod(sheet, [0, -h / 2, -w / 2 + i * .04], [0, h / 2 + (i % 3) * .004, -w / 2 + i * .04], .012, tin, 8)
-    box(sheet, [-.006, 0, -.02], [.006, h, w], tin)
-  }
+  packingBoards(g, LEFT)
   // Cords, a coil of twine and two work cloths on nails.
   for (let i = 0; i < 7; i++) {
     const s = random(i + 2900), z = -.8 - s() * 3

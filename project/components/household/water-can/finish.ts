@@ -85,7 +85,8 @@ export function polythene(color: string, water = .15) {
   let made = bodies.get(key)
   if (made) return made
   const map = canvasMap(wide, tall, c => {
-    const r = random(523)
+    // Keep scuffs fixed for each finish, but vary them across the queue.
+    const r = random(new T.Color(color).getHex() + Math.round(water * 1000))
     c.fillStyle = color
     c.fillRect(0, 0, wide, tall)
     // The thin wall is never one even shade.
@@ -109,9 +110,12 @@ export function polythene(color: string, water = .15) {
         for (let x = wide; x >= 0; x -= 8) c.lineTo(x, line(x) + to)
         c.fill()
       }
-      fill(0, tall, 'rgba(24,4,2,.2)')
-      fill(-4, 0, 'rgba(255,214,180,.16)')
-      fill(0, 3, 'rgba(20,2,0,.22)')
+      // Diffuse the waterline through the pigmented wall, with a narrow glint at the meniscus.
+      for (let i = -8; i <= 8; i++) {
+        fill(i, tall, 'rgba(24,4,2,.012)')
+        fill(i - 4, i, 'rgba(255,214,180,.014)')
+      }
+      fill(0, 2, 'rgba(20,2,0,.08)')
       for (let i = 0; i < 260; i++) patch(c, r() * wide, at(water + .004 + r() ** 2 * .06), 1 + r() * 1.6, 1 + r() * 2.2, 'rgba(48,10,6,.2)')
     }
     const foot = c.createLinearGradient(0, at(.085), 0, at(0))
@@ -187,6 +191,6 @@ export function footShade() {
   }
   const m = new T.Mesh(new T.PlaneGeometry(.39, .27), shade)
   m.rotation.x = -Math.PI / 2
-  m.position.y = .003
+  m.position.y = .0003
   return m
 }

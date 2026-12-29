@@ -78,7 +78,7 @@ function boardMap(name: string, seed: number) {
 }
 
 export function podiumShops({ units, front, low = false }: { units: Unit[], front: number, low?: boolean }) {
-  const p = parts(), m = materials(), boards = new T.Group(), back = front - SHOP_DEPTH
+  const p = parts(front, SHOP_DEPTH), m = materials(), boards = new T.Group(), back = front - SHOP_DEPTH
   units.forEach((unit, k) => {
     const r = random(9100 + Math.round(unit.x * 7)), west = unit.x - BAY / 2, x0 = west + .22, x1 = west + BAY - .22
     // Ceiling slab and name board band, party walls, the floor and the step at the door.
@@ -127,8 +127,13 @@ export function podiumShops({ units, front, low = false }: { units: Unit[], fron
     }
     // The room: walls, a fluorescent tube on the ceiling and the trade's fittings.
     const wall = m.walls[k % m.walls.length]
-    p.add(wall, new T.PlaneGeometry(x1 - x0, CEILING).translate(unit.x, CEILING / 2, back + .006))
-    for (const [x, s] of [[x0 + .004, 1], [x1 - .004, -1]]) p.add(wall, new T.PlaneGeometry(SHOP_DEPTH - .14, CEILING).rotateY(s * Math.PI / 2).translate(x, CEILING / 2, back + (SHOP_DEPTH - .14) / 2))
+    const foot = .026, height = CEILING - foot - .001, mid = foot + height / 2
+    const rear = back + .006, reveal = front - .14 - rear
+    p.add(wall, new T.PlaneGeometry(x1 - x0 - .008, height, 1, 4).translate(unit.x, mid, rear))
+    for (const [x, s] of [[x0 + .004, 1], [x1 - .004, -1]]) {
+      const side = new T.PlaneGeometry(reveal, height, 3, 4)
+      p.add(wall, side.rotateY(s * Math.PI / 2).translate(x, mid, rear + reveal / 2))
+    }
     p.box(m.enamel, unit.x - .66, unit.x + .66, CEILING - .06, CEILING - .025, front - .66, front - .5)
     p.rod(m.tube, [unit.x - .62, CEILING - .085, front - .58], [unit.x + .62, CEILING - .085, front - .58], .022, 8)
     trades[unit.trade]({ p, m, x0, x1, front: front - .14, back, r, low })

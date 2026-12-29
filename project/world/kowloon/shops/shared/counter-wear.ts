@@ -54,37 +54,60 @@ export function freezerFittings(g: T.Group) {
   for (const y of [.135, .395]) box(g, [west - .008, y, 1.47], [.01, .018, .262], steel)
   for (let i = 0; i < 9; i++) box(g, [west - .0085, .161 + i * .026, 1.47], [.013, .004, .264], steel).rotation.z = .75
   for (const z of [1.33, 1.61]) for (const y of [.135, .395]) screw(west - .013, y, z, [-1, 0, 0])
-  // Short steel legs on screw-out rubber pads, with the dark of the floor showing between them.
-  for (const x of [2.8, 3.78]) for (const z of [1.33, 1.61]) {
-    rod(g, [x, 0, z], [x, .012, z], .03, '#1c1b18', 16)
-    rod(g, [x, .011, z], [x, .036, z], .011, chrome, 10)
-    rod(g, [x, .03, z], [x, .0585, z], .024, steel, 8)
+  freezerFeet(g, steel, chrome)
+}
+
+const footX = .49, footZ = .14, padRadius = .03
+const clearance = .058 // underside of the enamel body, in metres
+
+function freezerFeet(g: T.Group, steel: T.Material, chrome: T.Material) {
+  // A rolled rubber edge below the exposed adjuster and a flared pressed socket above it.
+  const turned = (profile: number[][], sides: number) =>
+    new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), sides)
+  const pad = turned([
+    [0, .001], [.028, .001], [padRadius, .003], [padRadius, .009],
+    [.029, .011], [.026, .013], [.016, .013], [.015, .015], [0, .015]
+  ], 20)
+  const socket = turned([
+    [0, .031], [.018, .031], [.022, .034], [.022, .049],
+    [.029, .054], [.031, .054], [.031, clearance - .0003], [0, clearance - .0003]
+  ], 12)
+  const rubber = new T.MeshStandardMaterial({ color: '#302e28', roughness: .87 })
+  for (const dx of [-footX, footX]) for (const dz of [-footZ, footZ]) {
+    const x = 3.29 + dx, z = 1.47 + dz
+    const sole = new T.Mesh(pad, rubber), collar = new T.Mesh(socket, steel)
+    sole.position.set(x, 0, z)
+    collar.position.copy(sole.position)
+    g.add(sole, collar)
+    rod(g, [x, .0152, z], [x, .0308, z], .011, chrome, 12)
   }
   contactShade(g)
 }
 
-// The dim under the body and the darker spot at each pad. It goes wherever the counter goes.
+// Approximate how much of the sky the raised cabinet hides along each axis.
+// The floor stays visible between the feet. Only the rubber rims get a tight shadow.
 function contactShade(g: T.Group) {
   const wide = 1.5, deep = .72
+  const cover = (inside: number) => .5 + .5 * inside / Math.sqrt(inside * inside + clearance * clearance)
   const map = canvasMap(512, 256, c => {
-    const px = 512 / wide, pz = 256 / deep
-    const patch = (w: number, d: number, blur: number, dark: number) => {
-      c.filter = `blur(${blur}px)`
-      c.fillStyle = `rgba(0,0,0,${dark})`
-      c.fillRect(256 - w * px / 2, 128 - d * pz / 2, w * px, d * pz)
+    const pixels = c.createImageData(512, 256)
+    for (let row = 0; row < pixels.height; row++) {
+      const z = Math.abs((row + .5) / pixels.height - .5) * deep
+      for (let col = 0; col < pixels.width; col++) {
+        const x = Math.abs((col + .5) / pixels.width - .5) * wide
+        const body = .76 * cover(.555 - x) * cover(.18 - z)
+        const distance = Math.sqrt((x - footX) ** 2 + (z - footZ) ** 2) - padRadius
+        const pad = .85 * (1 - T.MathUtils.smoothstep(distance, -.003, .012))
+        const fade = T.MathUtils.smoothstep(Math.min(wide / 2 - x, deep / 2 - z), 0, .06)
+        pixels.data[4 * (row * pixels.width + col) + 3] = 255 * fade * (body + (1 - body) * pad)
+      }
     }
-    patch(1.16, .42, 20, .5)
-    patch(1.08, .32, 8, .5)
-    for (const x of [-.49, .49]) for (const z of [-.14, .14]) {
-      c.filter = 'blur(4px)'
-      c.fillStyle = '#000000d0'
-      c.beginPath(); c.arc(256 + x * px, 128 + z * pz, .036 * px, 0, 7); c.fill()
-    }
-    c.filter = 'none'
+    c.putImageData(pixels, 0, 0)
   })
   const shade = new T.Mesh(new T.PlaneGeometry(wide, deep).rotateX(-Math.PI / 2),
     new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
-  shade.position.set(3.29, .004, 1.47)
+  // Above the shop floor at zero, below the soles.
+  shade.position.set(3.29, .0005, 1.47)
   shade.userData.excludeFromBake = true
   g.add(shade)
 }

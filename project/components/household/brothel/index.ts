@@ -1,4 +1,4 @@
-// The brothel's furnishings, after the two pink rooms of public/references/arranz.jpg. Furnishings only.
+﻿// The brothel's furnishings, after the two pink rooms of public/references/arranz.jpg. Furnishings only.
 import { asCloth } from '../../../materials/grain'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -254,6 +254,7 @@ function slippers(g: T.Object3D, x: number, z: number, turn: number) {
 // The chest of drawers with the round mirror, its front to +Z. .56 wide, .34 deep.
 function dresser() {
   const g = new T.Group(), wood = timber('rosewood', '#6d2c28'), dark = timber('shadow', '#401714'), brass = plain('#c49a52', .25)
+  g.userData.proceduralDresser = true
   block(g, [0, .37, 0], [.56, .62, .33], wood, .014)
   block(g, [0, .7, 0], [.6, .035, .36], dark, .012)
   for (const x of [-.25, .25]) for (const z of [-.13, .13]) rod(g, [x, 0, z], [x, .08, z], .022, dark, 8)

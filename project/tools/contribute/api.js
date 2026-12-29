@@ -8,6 +8,7 @@ import { AVATAR_PRICE_UNIT, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
 import { isSiteAdmin, accounts, signedIn } from './accounts.js'
 import { clearQuestions, questionRoute } from './questions.js'
 import creatures from '../rented-agents/creatures.json' with { type: 'json' }
+import { recollectionRoute } from './recollections.js'
 import { objectEvidence, recentRenders } from './evidence.js'
 
 const json = (body, status = 200, cache = 'no-store') => Response.json(body, { status, headers: { 'cache-control': cache } })
@@ -1764,9 +1765,17 @@ const ownerRoutes = new Map([
 export async function websiteContributor(request, env, now = new Date().toISOString()) {
   const route = request.method + ' ' + new URL(request.url).pathname
   const respond = websiteRoutes.get(route), admin = ownerRoutes.get(route)
-  if (!respond && !admin) return null
+  const path = new URL(request.url).pathname
+  const recollection = path === '/api/contribute/recollections' || path.startsWith('/api/contribute/recollections/')
+  if (!respond && !admin && !recollection) return null
   try {
     if (!env.DB) fail(503, 'Contributions are unavailable')
+    if (recollection) {
+      const action = path.slice('/api/contribute/recollections'.length)
+      const worker = action.startsWith('/worker/')
+      const who = worker ? await websiteOwner(request, env) : await member(request, env, now)
+      return await recollectionRoute(request, env, who, now, action, { json, fail, clean, count, imageType })
+    }
     if (admin) {
       await websiteOwner(request, env)
       return await admin(request, env, now)
