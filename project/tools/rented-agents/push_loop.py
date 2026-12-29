@@ -27,15 +27,14 @@ CONTRIBUTE = ROOT / 'tools' / 'contribute'
 PATCH_TOOL = str(CONTRIBUTE / 'merge_patches.py')
 # No Git hooks for anything this loop starts. In a checkout on branch main the post-commit hook publishes the site,
 # so every merged patch would start a release of its own (it did, on 2026-12-26).
-os.environ.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='core.hooksPath', GIT_CONFIG_VALUE_0=os.devnull,
-                  KOWLOON_MERGE_STATE=str(STATE))
 LOG = STATE / 'push.log'
-WAIT = int(sys.argv[1]) * 60 if len(sys.argv) > 1 else 1200
 MODE, ASKED = LOG.with_name('merge-mode.json'), LOG.with_name('merge-requests.json')
 # How many contributor patches go into one round. It doubles after a round that reached main and halves after one the
 # seam check stopped, so a faulty patch ends up alone in a round and is dropped (see merge_patches.py).
 BATCH, MOST_BATCH = LOG.with_name('merge-batch.json'), 16
 FAILED = LOG.with_name('push-fail.txt')      # the whole output of the check that last failed
+MAIN_ADVANCED = object()
+MAX_MAIN_RETRIES = 2
 
 
 def run(command, limit=3600, cwd=None):
@@ -104,9 +103,18 @@ def merge_main():
 
 
 def round_(people=False, reviewed=False, retry_limit=None):
-    """Merge the contributors' patches, check everything, push.
-    people: also the patches of contributors who are not the owner's own machines (asked for on the merge page).
-    reviewed: try all patches accepted on the review page, unless a seam check asked for a smaller retry."""
+    """Keep the current merge request if another push advances main during its checks."""
+    for attempt in range(MAX_MAIN_RETRIES + 1):
+        if check_and_push(people, reviewed, retry_limit) is not MAIN_ADVANCED:
+            return
+        if attempt < MAX_MAIN_RETRIES:
+            say('retrying main:', 'main advanced during validation. Pulling the latest main and rechecking',
+                '(retry %d/%d).' % (attempt + 1, MAX_MAIN_RETRIES))
+    say('NOT PUSHED: main advanced repeatedly. Accepted patches are still staged. Use Merge accepted to retry.')
+
+
+def check_and_push(people=False, reviewed=False, retry_limit=None):
+    """Apply or resume the requested patches and check the result before attempting one push."""
     if not prepare():
         return
     size = retry_limit if reviewed else max(1, min(MOST_BATCH, int(read(BATCH, {}).get('size', 4))))
@@ -169,25 +177,29 @@ def round_(people=False, reviewed=False, retry_limit=None):
     if not fetch_main():
         return
     if run(['git', 'merge-base', '--is-ancestor', 'origin/main', tested])[0]:
-        return say('NOT PUSHED: main moved during validation. The next round pulls before rechecking.')
+        return MAIN_ADVANCED
     code, out = run(['git', 'push', 'origin', tested + ':refs/heads/main'])
-    say('PUSHED' if not code else 'push failed', tested[:9], out[-100:] if code else '')
-    if not code:
-        if not reviewed:
-            resize(size * 2)
-        # The service learns which contributor patches are on main now, and the scene records every try and score.
-        run([sys.executable, PATCH_TOOL, '--accept'], 600)
-        say('records:', run([sys.executable, str(CONTRIBUTE / 'record_tries.py')], 600)[1][-160:])
-        # After a full reviewed batch, every accepted patch has already had a try.
-        if staged or not reviewed or retry_limit is not None:
-            list_options = ['--reviewed'] if reviewed else []
-            listed = run([sys.executable, PATCH_TOOL, '--list', *list_options], 600)
-            if listed[0] or not listed[1]:
-                return
-            again = dict(more, at='more patches wait')
-            if retry_limit is not None:
-                again['limit'] = retry_limit
-            ASKED.write_text(json.dumps(read(ASKED, []) + [again]), encoding='utf-8')
+    if code:
+        # Another push can land between the final fetch and our own push.
+        if fetch_main() and run(['git', 'merge-base', '--is-ancestor', 'origin/main', tested])[0] == 1:
+            return MAIN_ADVANCED
+        return say('NOT PUSHED: git push failed:', out[-300:])
+    say('PUSHED', tested[:9])
+    if not reviewed:
+        resize(size * 2)
+    # The service learns which contributor patches are on main now, and the scene records every try and score.
+    run([sys.executable, PATCH_TOOL, '--accept'], 600)
+    say('records:', run([sys.executable, str(CONTRIBUTE / 'record_tries.py')], 600)[1][-160:])
+    # After a full reviewed batch, every accepted patch has already had a try.
+    if staged or not reviewed or retry_limit is not None:
+        list_options = ['--reviewed'] if reviewed else []
+        listed = run([sys.executable, PATCH_TOOL, '--list', *list_options], 600)
+        if listed[0] or not listed[1]:
+            return
+        again = dict(more, at='more patches wait')
+        if retry_limit is not None:
+            again['limit'] = retry_limit
+        ASKED.write_text(json.dumps(read(ASKED, []) + [again]), encoding='utf-8')
 
 
 def read(path, default):
@@ -195,31 +207,38 @@ def read(path, default):
     except (OSError, ValueError): return default
 
 
-if not LOG.parent.is_dir():
-    sys.exit('The merge data is missing: %s\nRun this in the folder that holds it. See docs/merge-patches.md.' % LOG.parent)
-LOG.with_name('push-loop.pid').write_text(str(os.getpid()), encoding='utf-8')      # the review page reads it to see that this loop is alive
-say('started.', 'An automatic round every %d minutes.' % (WAIT // 60) if read(MODE, {}).get('auto', True)
-    else 'Automatic rounds are off: waiting for Merge accepted on the review page.', '%d request(s) wait already.' % len(read(ASKED, [])))
-last = 0
-while True:
-    try:
-        asked = read(ASKED, [])
-        if asked:
-            # What the merge page asked for comes first and at once.
-            ASKED.write_text('[]', encoding='utf-8')
-            # 'contributors': every waiting patch. 'own': those of the rented machines. Any other: only what the owner accepted.
-            kinds = {one['ids'] if isinstance(one['ids'], str) else '' for one in asked}
-            if 'contributors' in kinds:
-                round_(people=True)
-            elif 'own' in kinds:
+def main(wait):
+    os.environ.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='core.hooksPath', GIT_CONFIG_VALUE_0=os.devnull,
+                      KOWLOON_MERGE_STATE=str(STATE))
+    if not LOG.parent.is_dir():
+        sys.exit('The merge data is missing: %s\nRun this in the folder that holds it. See docs/merge-patches.md.' % LOG.parent)
+    LOG.with_name('push-loop.pid').write_text(str(os.getpid()), encoding='utf-8')      # the review page reads it to see that this loop is alive
+    say('started.', 'An automatic round every %d minutes.' % (wait // 60) if read(MODE, {}).get('auto', True)
+        else 'Automatic rounds are off: waiting for Merge accepted on the review page.', '%d request(s) wait already.' % len(read(ASKED, [])))
+    last = 0
+    while True:
+        try:
+            asked = read(ASKED, [])
+            if asked:
+                # What the merge page asked for comes first and at once.
+                ASKED.write_text('[]', encoding='utf-8')
+                # 'contributors': every waiting patch. 'own': those of the rented machines. Any other: only what the owner accepted.
+                kinds = {one['ids'] if isinstance(one['ids'], str) else '' for one in asked}
+                if 'contributors' in kinds:
+                    round_(people=True)
+                elif 'own' in kinds:
+                    round_()
+                else:
+                    limits = [one['limit'] for one in asked if isinstance(one.get('limit'), int) and one['limit'] > 0]
+                    round_(reviewed=True, retry_limit=min(limits, default=None))
+                last = time.time()
+            elif read(MODE, {}).get('auto', True) and time.time() - last >= wait:
                 round_()
-            else:
-                limits = [one['limit'] for one in asked if isinstance(one.get('limit'), int) and one['limit'] > 0]
-                round_(reviewed=True, retry_limit=min(limits, default=None))
-            last = time.time()
-        elif read(MODE, {}).get('auto', True) and time.time() - last >= WAIT:
-            round_()
-            last = time.time()
-    except Exception as problem:
-        say(type(problem).__name__, str(problem)[:200])
-    time.sleep(20)
+                last = time.time()
+        except Exception as problem:
+            say(type(problem).__name__, str(problem)[:200])
+        time.sleep(20)
+
+
+if __name__ == '__main__':
+    main(int(sys.argv[1]) * 60 if len(sys.argv) > 1 else 1200)

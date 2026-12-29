@@ -408,12 +408,19 @@ function standing(found) {
   const last = (found.last || '').replace(/^\d{2}:\d{2}:\d{2} /, '')
   const step = last.match(/^step: (\w+)$/)?.[1]
   const checks = { tsc: 'Checking types', modules: 'Checking modules', seams: 'Checking scene seams', build: 'Building the game' }
+  const retrying = found.loop && last.startsWith('retrying main:')
   const running = found.loop && (checks[step] || (/^Checking \d+ staged commits|^contributors \(|^main ready/.test(last)
     ? 'Preparing accepted patches' : ''))
-  activeRound = Boolean(running)
-  $('loop').textContent = found.busy ? found.busy + (asked ? ' A merge is queued.' : '')
-    : running ? running + '.' + (asked ? ' Another merge is queued.' : '')
-    : asked ? 'Merge queued. Waiting for the worker.' : last ? 'Idle. Last event: ' + last.slice(0, 180) : 'Idle. No merge has run.'
+  const moved = /^NOT PUSHED: main (moved|advanced)/i.test(last)
+  activeRound = Boolean(retrying || running)
+  const queued = asked ? ' Another merge is queued.' : ''
+  const status = found.busy ? found.busy + (asked ? ' A merge is queued.' : '')
+    : retrying ? last.replace(/^retrying main: /, '') + queued
+    : running ? running + '.' + queued
+    : asked ? 'Merge queued. Waiting for the worker.'
+    : moved ? 'Main advanced during validation. Accepted patches are still staged. Use Merge accepted to retry.'
+    : last ? 'Idle. Last event: ' + last.slice(0, 180) : 'Idle. No merge has run.'
+  $('loop').textContent = status
   const log = $('merge-log'), text = (found.log || (found.last ? [found.last] : [])).join('\n')
   if (log.textContent !== text) {
     const follow = log.scrollHeight - log.clientHeight - log.scrollTop <= 2
