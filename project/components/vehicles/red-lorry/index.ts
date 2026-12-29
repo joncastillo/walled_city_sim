@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { lightGraphics, tier } from '../../../../engine/quality'
 import { hold } from '../../../materials/painted'
 import { drips, vehicle } from '../kit'
+import { fitHandles } from './handles'
 import { lorryMaterials, sign } from './materials'
 import full from './red-lorry.glb?url'
 import light from './red-lorry-low.glb?url'
@@ -31,6 +32,7 @@ export function redLorry(number = 'CK 4072') {
       if (made) mesh.material = made
       mesh.geometry = mesh.geometry.clone()
     })
+    fitHandles(body, finish)
     v.root.add(body)
     v.root.updateMatrixWorld(true)
   }
