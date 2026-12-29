@@ -9,8 +9,8 @@ import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 // the message pad and pencil, account books and the line running to its box on the wall. Stall frame.
 export function telephoneCorner(g: T.Group) {
   const x = 2.86, y = .845, z = -5.1
-  cloth(g, x, y + .0025, z)
-  telephone(g, x, y + .0035, z, false, '#cfc3a0', false, true)
+  const phone = telephone(g, x, y + .0028, z, false, '#cfc3a0', false, true)
+  cloth(g, x, y + .0025, z, phone.rotation.y)
   // The number, on a card pinned to the bench edge below it.
   const slip = shelfTag('\u96fb\u8a71', '3-821 457', .12)
   slip.position.set(x, .835, -4.622)
@@ -27,13 +27,19 @@ export function telephoneCorner(g: T.Group) {
     g.add(shade)
   }
   // The line, clipped up the wall to its connector box.
-  wire(g, [[2.902, .8785, -5.193], [2.918, .855, -5.226], [2.99, .849, -5.245], [3.04, .849, -5.3], [3.04, 1.02, -5.316], [3.035, 1.12, -5.314]], .0032, '#b9b29c')
+  const outlet = (depth: number): [number, number, number] =>
+    new T.Vector3(0, .03, depth).applyEuler(phone.rotation).add(phone.position).toArray()
+  wire(g, [
+    outlet(.1103), outlet(.12), [2.933, .861, -5.232], [2.99, .8525, -5.25],
+    [3.033, .852, -5.286], [3.035, .864, -5.304], [3.035, .91, -5.314], [3.035, 1.1147, -5.314],
+  ], .0032, '#b9b29c')
   box(g, [3.035, 1.14, -5.315], [.038, .05, .018], '#cfc8b4')
-  rod(g, [3.035, 1.14, -5.308], [3.035, 1.14, -5.304], .004, '#77726a', 8)
+  rod(g, [3.035, 1.14, -5.3058], [3.035, 1.14, -5.304], .004, '#77726a', 8)
 }
 
 // A white cloth gone the colour of tea, with a scalloped crochet border.
-function cloth(g: T.Group, x: number, y: number, z: number) {
+function cloth(g: T.Group, x: number, y: number, z: number, phoneYaw: number) {
+  const yaw = .07, angle = phoneYaw - yaw
   const r = random(5303)
   const map = canvasMap(256, 224, c => {
     c.clearRect(0, 0, 256, 224)
@@ -53,6 +59,27 @@ function cloth(g: T.Group, x: number, y: number, z: number) {
       c.fillStyle = '#e6d8b048'; c.fillRect(cx + (w < h ? 2 : 0), cy + (w < h ? 0 : 2), w, h)
     }
     for (let i = 0; i < 18; i++) { c.fillStyle = `rgba(104,70,28,${.08 + r() * .14})`; c.beginPath(); c.arc(30 + r() * 196, 30 + r() * 164, 4 + r() * 18, 0, 7); c.fill() }
+    // Shade the thread itself, leaving the holes clear even where the lace lifts.
+    c.save()
+    c.globalCompositeOperation = 'source-atop'
+    c.translate(128, 112)
+    c.scale(256 / .3, 224 / .26)
+    c.rotate(-angle)
+    for (let i = 0; i < 16; i++) {
+      const reach = .088 + i * .0025
+      c.fillStyle = 'rgba(30,18,8,.075)'
+      c.beginPath()
+      c.roundRect(-reach, -reach - .002, reach * 2, reach * 2 + .004, .016 + .001 * i)
+      c.fill()
+    }
+    for (const dx of [-.08, .08]) for (const dz of [-.082, .082]) {
+      const shade = c.createRadialGradient(dx, dz, .009, dx, dz, .019)
+      shade.addColorStop(0, '#180f08ca')
+      shade.addColorStop(1, '#180f0800')
+      c.fillStyle = shade
+      c.fillRect(dx - .02, dz - .02, .04, .04)
+    }
+    c.restore()
   })
   // Nearly flat under the set, so the feet and their shade lie on it; the loose border ripples and one corner lifts.
   const geometry = new T.PlaneGeometry(.3, .26, 30, 26).rotateX(-Math.PI / 2), at = geometry.attributes.position
@@ -60,12 +87,15 @@ function cloth(g: T.Group, x: number, y: number, z: number) {
     const u = at.getX(i), v = at.getZ(i)
     const loose = T.MathUtils.smoothstep(Math.max(Math.abs(u) / .15, Math.abs(v) / .13), .76, 1)
     const corner = Math.max(0, 1 - Math.hypot(u - .15, v - .13) / .06)
-    at.setY(i, loose * (.0009 + .0008 * Math.sin(u * 140 + v * 90)) + corner * corner * .007)
+    const px = u * Math.cos(angle) - v * Math.sin(angle)
+    const pz = u * Math.sin(angle) + v * Math.cos(angle)
+    const free = T.MathUtils.smoothstep(Math.max(Math.abs(px), Math.abs(pz)), .108, .13)
+    at.setY(i, free * (loose * (.0009 + .0008 * Math.sin(u * 140 + v * 90)) + corner * corner * .007))
   }
   geometry.computeVertexNormals()
   const sheet = new T.Mesh(geometry, new T.MeshStandardMaterial({ map, roughness: 1, alphaTest: .5, side: T.DoubleSide }))
   sheet.position.set(x, y, z)
-  sheet.rotation.y = .07
+  sheet.rotation.y = yaw
   g.add(sheet)
 }
 function scallop(c: CanvasRenderingContext2D, x: number, y: number) {
