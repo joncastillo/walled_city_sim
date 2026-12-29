@@ -183,7 +183,14 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
         const u = f.u
         // Account for the distance already covered since contact within this frame.
         const past = moving && !f.timed && u === 1 ? stride * f.t : 0
-        const ahead = moving ? reach - past : 0
+        // Approach the ground at the landing point in world space. Over
+        // the last part of a walk swing, put that point ahead by the
+        // distance the body will cover before the foot takes weight.
+        const easeIntoPlant = 1 - smooth((pace.speed - 1) / .55)
+        const steady = (1 - smooth((-pace.surge - .6) / 1.8)) * (1 - smooth(steep / .45))
+        const lead = moving && !f.timed && u < 1
+          ? stride * (1 - f.t) * easeIntoPlant * steady * smooth((u - .5) / .4) : 0
+        const ahead = moving ? reach - past + lead : 0
         home(f, f.to).addScaledVector(course, ahead)
         f.to.y = slope * ahead
         const land = ankleOver(f.to, -f.side * toeOut, moving ? strike : 0, step)
