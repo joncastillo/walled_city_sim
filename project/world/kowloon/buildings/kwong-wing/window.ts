@@ -89,7 +89,7 @@ export function windowFrame(width: number, height: number, seed: number, flat?: 
   }
   if (flat === '1A') windowBars1A(group, width, height, transom)
   else standardBars(group, width, height, transom, trim)
-  group.add(cap(half, seed))
+  if (flat !== '1A') group.add(cap(half, seed))
   return group
 }
 

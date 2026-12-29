@@ -10,6 +10,7 @@ import { solids } from './walk'
 import { entryFinish, landingGuard } from './common/stairs/entry-stair'
 import { streetCoat, wornHead } from './street-wall'
 import { windowFrame } from './window'
+import { windowSill1A } from './window-sill-1a'
 import { washPlaster } from './apartment/rooms/toilet/wash-plaster'
 import { passageFinish } from './common/corridor/passage-finish'
 
@@ -83,7 +84,11 @@ export function createKit(parent: T.Group) {
         frame.position.set(a, sill, mid)
         g.add(frame)
       } else for (let z = mid - half + .1; z < mid + half - .02; z += .17) rod(g, [x, sill, z], [x, head, z], .011, iron, 6)
-      span(b, x + shell / 2 + .07, mid - half - .06, mid + half + .06, sill - .06, sill, concrete)
+      if (n === 1 && bay === 0) {
+        const ledge = windowSill1A(width, x + shell / 2 + .07 - b)
+        ledge.position.set(b, sill, mid)
+        g.add(ledge)
+      } else span(b, x + shell / 2 + .07, mid - half - .06, mid + half + .06, sill - .06, sill, concrete)
       const r = random(n * 31 + Math.round(mid * 7))
       if (r() < .7) {
         const out = lot.east + shell + .22
