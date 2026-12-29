@@ -1,3 +1,4 @@
+import { firstFloorRender } from './common/stairs/first-floor-render'
 import { northWallWear } from './common/corridor/north-wall'
 import { landingFloor } from './common/stairs/landing-floor'
 import { landingCeiling } from './common/stairs/landing-ceiling'
@@ -105,8 +106,9 @@ export function wingOn(parent: T.Group, only?: number, kit = createKit(parent)) 
     const ceiling = floorY(n + 1) - .2
     about(g, 'wing-stair', () => flights(kit, n))
     about(g, 'wing-walls', () => {
-      span(stair.landing, lot.east, stair.inner - .05, stair.inner + .05, y, ceiling, added ? bare : n===1 ? stairPaint : commonWall)
-      span(stair.end, stair.end + .1, stair.inner + .05, lot.south, y, ceiling, added ? bare : n===1 ? stairPaint : commonWall)
+      const wall = added ? bare : n === 1 ? firstFloorRender() : commonWall
+      span(stair.landing, lot.east, stair.inner - .05, stair.inner + .05, y, ceiling, wall)
+      span(stair.end, stair.end + .1, stair.inner + .05, lot.south, y, ceiling, wall)
     })
     about(g, 'wing-walls', () => {
       // Line the end bay flush with the same datum used for the other partitions.
