@@ -23,6 +23,7 @@ import { washerDado } from './apartment/washer-dado'
 import { flatFinish } from './flat-finish'
 import { flatATube } from './apartment/rooms/living/tube-light'
 import { batten } from './common/corridor/passage'
+import { northBatten } from './common/corridor/north-batten'
 import { createKit } from './kit'
 import { apartment } from './apartment/index'
 import { ceiling1A } from './apartment/ceiling'
@@ -145,7 +146,8 @@ export function wingOn(parent: T.Group, only?: number, kit = createKit(parent)) 
           const fitting = b === 0 ? flatATube(tube) : batten(.8, tube)
           put(n, fitting, 'wing-lamp', -5.8, ceiling, firstFloorLampZ(b), Math.PI / 2)
         }
-        for (const z of [-15, -11.5, -7.6]) put(n, batten(.7, tube), 'wing-lamp', -8.62, ceiling, z)
+        put(n, northBatten(tube), 'wing-lamp', -8.62, ceiling, -15)
+        for (const z of [-11.5, -7.6]) put(n, batten(.7, tube), 'wing-lamp', -8.62, ceiling, z)
         return
       }
       if (!added) for (const b of [0, 1, 2]) span(-6.2, -5.4, middle(b) - .035, middle(b) + .035, ceiling - .04, ceiling, tube)
