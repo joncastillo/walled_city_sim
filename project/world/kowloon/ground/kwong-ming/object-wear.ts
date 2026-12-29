@@ -31,7 +31,7 @@ export const objectMarks: Record<string, Mark[]> = {
   'shop-longjing': [['floor', 2.82, 0.8915, 1.36, 0.21, 0.21]],
   'shop-meat-freezer': [['floor', 6.35, 0.004, 1.235, 0.7, 0.84], ['condensation', 5.98, 0.006, 1.12, 0.28, 0.35]],
   'shop-milk': [['floor', 6.34, 1.8955, 0.515, 0.34, 0.52]],
-  'shop-mung-beans': [['bits', 3.1, 0.007, 0.45, 0.55, 0.28], ['floor', 3.17, 0.004, 0.53, 0.36, 0.32]],
+  'shop-mung-beans': [['floor', 3.17, 0.00012, 0.53, 0.36, 0.32]],
   'shop-net-balls': [['wall', 3.3, 2.15, 2.436, 0.75, 0.8, 3.1416]],
   'shop-open-set': [['floor', 3.32, 0.8535, -6.68, 0.52, 0.38], ['bits', 3.35, 0.855, -6.62, 0.55, 0.36]],
   'shop-pears': [['bits', 5.8, 0.007, 1.22, 0.45, 0.3]],
