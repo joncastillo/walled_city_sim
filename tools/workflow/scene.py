@@ -151,7 +151,7 @@ def execute(db, cmd, *args, lease=None):
     if cmd == "research":
         import photo_research
 
-        return photo_research.run(db, *args)
+        return photo_research.run(db, *args, lease=lease or os.environ.get("SCENE_LEASE"))
     if cmd == "index":
         scene, mode, *rest = args
         if mode in ("vision-claim", "vision-save"):

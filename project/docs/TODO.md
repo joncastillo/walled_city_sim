@@ -74,6 +74,25 @@ Keep uncertain dimensions and layouts provisional. Check the
 
 ## 5. Upgrade automated improvement workflows
 
+### Compact shop route
+
+- [x] Check the existing ground plan from the current south junction past bicycle
+  repair to South Street. The sampled route reaches the street at about 17 m,
+  the pork shop frontage at 21 m and the clinic frontage at 24 m. These are
+  approximate game paths, not surveyed distances. See the [passage plan](../world/kowloon/ground/south/walk/plan.ts).
+- [ ] Site Research - reconcile the water point with the resident plan before moving it.
+  The current placement is [fictional](../world/kowloon/ground/kwong-ming/README.md).
+  Confirm which public street is the endpoint before extending the footprint.
+- [ ] Period Comparisons - find dated shop fittings, shutter tracks and wall finishes.
+- [ ] Visual studies - capture the junction, passage turn and street from walking height.
+  Make a private H3 guide per view with the existing walls, bend and doors fixed.
+  Study a version without the taps. Keep inferred shops and fittings labeled.
+- [ ] Reuse the walls, workshop, gate, supports and service runs. If relocating
+  the taps, separate the water hardware, hoses and cans. Check drainage,
+  running water, resident actions, collision, signs and narration together.
+- [ ] Walk both directions in the rendered game, check the clinic basin and compare
+  the three views. Extend only the missing connections.
+
 ### Secondary reference pilot
 
 - [x] Limit new comparisons to 1987-1992. Keep earlier baselines intact.
@@ -81,7 +100,8 @@ Keep uncertain dimensions and layouts provisional. Check the
   for missing evidence and check file hashes before import.
 - [x] Register [four in-period originals](research/hong-kong-period.md) and
   nine linked crops. Confirm keyword search and save 13 captions.
-- [ ] Check image and text similarity results against the inspected crops.
+- [x] Verify image and text indexing for all 13 assets and check a sign crop against its source.
+- [x] Split site research and period comparisons into separate request queues.
 - [ ] Prioritize barber interiors, tools, plumbing and electrical fittings
   in the next search. Track originals separately from their crops.
 - [x] Test weighted cutout scores, saved inputs, rejected attempts and old baselines in isolation.
