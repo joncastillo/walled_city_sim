@@ -114,6 +114,15 @@ function newsprint(seed: number, torn: Torn, r: () => number, scale = .5) {
 }
 
 export function hangingPaper(o: T.Object3D, w: number, h: number, r: () => number, iron: T.Material, dent: (x: number, y: number) => number) {
+  // Once the bend ends, carry the loose paper along the tangent. Clamping the angle alone
+  // would collapse all the remaining paper into the last row of the bend.
+  const fold = (distance: number, radius: number, limit: number) => {
+    const angle = Math.min(limit, distance / radius)
+    const tail = distance - radius * angle
+    const shift = distance - radius * Math.sin(angle) - tail * Math.cos(angle)
+    const depth = radius * (1 - Math.cos(angle)) + tail * Math.sin(angle)
+    return { shift, depth }
+  }
   const hang = ({ x, y, wide, long, lean, seed, z, back, front, roll = 0, flop = 0, torn }: Sheet) => {
     const g = new T.PlaneGeometry(wide, long, 36, 64), p = g.attributes.position
     for (let i = 0; i < p.count; i++) {
@@ -126,21 +135,23 @@ export function hangingPaper(o: T.Object3D, w: number, h: number, r: () => numbe
       pz += .009 * (u - .35) * Math.sin(v * 4.2) + (noise(u * 3, v * 6, seed) - .5) * .011 + (noise(u * 9, v * 17, seed + 1) - .5) * .0035
       // The torn side has curled away from the damp.
       pz += .012 * Math.max(0, (u - .6) / .4) ** 2
-      pz *= loose
+      // Leave room in front of the sheet for the return of each fold, even under the dent.
+      const reserve = 2 * Math.max(roll, flop) * T.MathUtils.smoothstep(u, .52, .75)
+      pz = Math.min(pz * loose, front - z - reserve)
       px += lean * v * v * long
       // Past a slanting line the free corner rolls forward on itself.
-      const past = (u - .62) * wide * .6 + (v - .7) * long * .8
+      const past = (u - .78) * wide * .6 + (v - .82) * long * .8
       if (roll && past > 0) {
-        const turn = Math.min(Math.PI * 1.25, past / roll), shift = past - roll * Math.sin(turn)
+        const { shift, depth } = fold(past, roll, Math.PI)
         px -= shift * .6; py += shift * .8
-        pz += roll * (1 - Math.cos(turn))
+        pz += depth
       }
       // With its wire gone, a top corner has folded out and down over the face of the sheet.
-      const over = (u - .7) * wide * .6 + (.24 - v) * long * .8
+      const over = (u - .78) * wide * .6 + (.12 - v) * long * .8
       if (flop && over > 0) {
-        const turn = Math.min(Math.PI * .92, over / flop), shift = over - flop * Math.sin(turn)
+        const { shift, depth } = fold(over, flop, Math.PI)
         px -= shift * .6; py -= shift * .8
-        pz += flop * (1 - Math.cos(turn))
+        pz += depth
       }
       p.setXYZ(i, x + px, y + py, T.MathUtils.clamp(z + pz, back, front))
     }
@@ -155,11 +166,11 @@ export function hangingPaper(o: T.Object3D, w: number, h: number, r: () => numbe
     wire(o, [[x - .004, y - .009, z], [x - .001, y - .004, .066 + knock], [x, y + .0035, .0722 + knock], [x + .002, y + .002, .0745 + knock], [x + .004, y - .004, .0728 + knock]], .0007, iron)
   }
   const big = level(-h * .08), small = level(-h * .2)
-  hang({ x: w * .25, y: big + .012, wide: .162, long: .31, lean: -.09, seed: 5, z: .043, back: .031, front: .057, roll: .0085, flop: .007,
+  hang({ x: w * .25, y: big + .012, wide: .162, long: .31, lean: -.09, seed: 5, z: .039, back: .031, front: .057, roll: .007, flop: .006,
     torn: { top: .014, right: .2, foot: .09, left: .012, slant: .2 } })
   hang({ x: w * .07, y: small + .01, wide: .11, long: .21, lean: .15, seed: 23, z: .023, back: .016, front: .029,
     torn: { top: .02, right: .12, foot: .1, left: .09, slant: .12 } })
-  tie(w * .25 - .055, big, .045); tie(w * .07 - .024, small, .024)
+  tie(w * .25 - .055, big, .039); tie(w * .07 - .024, small, .024)
   // A corner left on its wire where another sheet was pulled away.
   hang({ x: -w * .27, y: level(h * .27) + .007, wide: .056, long: .07, lean: .22, seed: 41, z: .046, back: .036, front: .057,
     torn: { top: .04, right: .35, foot: .2, left: .06, slant: .45 } })
