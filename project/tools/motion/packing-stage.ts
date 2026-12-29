@@ -1,12 +1,16 @@
-// Only the packing shop and its five people, for filming their motion (film.mjs --stage packing).
+// The packing shop and its workers, for filming their motion (film.mjs --stage packing).
 import * as T from 'three'
+import { configureTextures, startsLow, tier } from '../../../engine/quality'
+import { loadArt } from '../../world/kowloon/studies/shops/art'
 import { packing, packingFigures } from '../../world/kowloon/studies/shops/packing'
 
 async function open() {
   // The people are posed from the page clock, so the stage sets it.
   let clock = 0
   performance.now = () => clock * 1000
-  await packingFigures()
+  const renderer = new T.WebGLRenderer({ antialias: !startsLow(), preserveDrawingBuffer: true })
+  const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
+  await Promise.all([loadArt(), packingFigures()])
   const scene = new T.Scene()
   scene.background = new T.Color('#20180f')
   const { group } = packing()
@@ -15,7 +19,6 @@ async function open() {
   const sun = new T.DirectionalLight('#fff6e4', .9)
   sun.position.set(.4, 3, 1)
   scene.add(sun)
-  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
   renderer.setSize(400, 400)
   document.body.append(renderer.domElement)
   const camera = new T.PerspectiveCamera(50, 1, .03, 30)
@@ -23,6 +26,9 @@ async function open() {
   group.traverse(o => { if (o instanceof T.SkinnedMesh) skins.push(o) })
   // [from, to, lens] in the shop's own metres: the open front faces +z.
   const VIEWS = {
+    wrapper: [[-.72, 1.05, .91], [.02, .62, .01], 56],
+    glance: [[-.46, 1.18, .66], [-.076, .99, .04], 34],
+    twist: [[.157, 1.049, .45], [.31, .73, .04], 31],
     front: [[0, 1.7, .5], [-.4, .7, -2.6], 55], table: [[.55, 1.55, -.75], [-.35, .8, -2.05], 48],
     packa: [[.5, 1.3, -1.25], [-.2, .82, -1.72], 36], packb: [[.5, 1.3, -2.75], [-.18, .82, -2.22], 36],
     handsa: [[.3, 1.2, -1.45], [-.05, .84, -1.7], 26], handsb: [[.3, 1.2, -2.5], [-.05, .84, -2.22], 26],
@@ -46,7 +52,11 @@ async function open() {
   }
   function seek(time: number) {
     clock = time
-    for (const skin of skins) (skin.onBeforeRender as () => void)()
+    for (const skin of skins) {
+      // A portrait also checks its distance to the camera on the first draw.
+      const material = Array.isArray(skin.material) ? skin.material[0] : skin.material
+      skin.onBeforeRender(renderer, scene, camera, skin.geometry, material, group)
+    }
   }
   function shot(time: number, view: View) {
     seek(time)
@@ -65,6 +75,18 @@ async function open() {
     c.fillText(title, 8, 17)
     return sheet.toDataURL('image/jpeg', .85)
   }
-  Object.assign(window, { stage: { seek, draw, pair, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9), name: () => '', group, scene, T } })
+  const photo = (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9)
+  // The close view starts the portrait fetch. Wait for the fitted head before filming.
+  const head = skins.find(mesh => mesh.userData.face === 'wrapping-girl')
+  if (!head) throw Error('Missing candy wrapper')
+  const initial = head.geometry, limit = Date.now() + 30000
+  shot(0, 'wrapper')
+  while (head.geometry === initial) {
+    if (Date.now() > limit) throw Error('The candy wrapper portrait did not load')
+    await new Promise(resolve => setTimeout(resolve, 30))
+  }
+  shot(0, 'wrapper')
+  ready()
+  Object.assign(window, { stage: { seek, draw, pair, shot: photo, name: () => '', group, scene, T, tier } })
 }
 open().catch(error => { console.error(error.stack || error); Object.assign(window, { stageError: String(error.stack || error) }) })
