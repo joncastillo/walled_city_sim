@@ -377,8 +377,6 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
   function inspect(thing: T.Object3D, home: T.Vector3, view: T.Vector3, low: number, lean: number, half: number, bottle: boolean, stood: T.Vector3): Step {
     const inHand = bottle ? sauceHeld : tinHeld, fitted = bottle ? sauceShape : tinShape
     const wrap = posed(fitted), wide = posed(mix(fitted, SHAPES.open, .7))
-    // How far the thing reaches above and below its middle.
-    const tall = 2 * half - .004, radius = bottle ? .031 : .0325
     // While he reads it he turns from the shelf toward the light from the lane.
     const TURN = .42
     const round = (p: T.Vector3) => p.clone().sub(stood).applyAxisAngle(T.Object3D.DEFAULT_UP, TURN).add(stood)
@@ -398,10 +396,10 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     // The left palm up under its foot.
     const under = (p: { at: T.Vector3, f: T.Vector3, n: T.Vector3 }, drop = 0) => {
       const { at, up } = held(p), down = up.y < 0 ? up : up.clone().negate()
-      return { at: at.addScaledVector(down, half + SEAT + drop), f: spin(v(.75, .1, -.65)), n: down.negate(), ...posed(SHAPES.cup), w: 1 }
+      // facing() preserves finger direction first. Keep it in the base plane as he tilts the tin.
+      const f = spin(v(.75, .1, -.65)).projectOnPlane(down).normalize()
+      return { at: at.addScaledVector(down, half + .0005 + drop), f, n: down.negate(), ...posed(SHAPES.cup), w: 1 }
     }
-    // How far the left palm lies under the foot: a little up into it, as flesh gives.
-    const SEAT = -.003
     // A tin is rolled to its end; a bottle is tipped up to the light and given two small shakes.
     const turned = bottle
       ? { ...read, at: view.clone().add(v(.02, .09, .05)), f: spin(v(-.8, .1, -.55)), n: spin(v(-.45, .5, .74)) }
@@ -656,6 +654,7 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     bones.head.rotation.copy(euler.set(nod * .6, head.yaw * .6, head.tilt * .6))
     model.updateMatrixWorld(true)
     const facing = spot.yaw
+    let leftPose: HandShape = SHAPES.loose
     for (const side of sides) {
       const s = side === 'L' ? -1 : 1, h = now[side]
       bones[`arm${side}`].getWorldPosition(shoulder)
@@ -693,9 +692,8 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
       still[side] = T.MathUtils.damp(still[side], busy ? 0 : 1 - .6 * amount, 4, dt)
       const wanted = stirred(unrow(h.s), side, time, still[side])
       if (side === 'R') self.shape(side, wanted)
-      else self.shape(side, unrow(leftFingers(wanted, amount, dt)))
+      else leftPose = wanted
     }
-    self.update(time, dt, now.smile)
     for (const item of held) {
       const bone = bones[`hand${item.hold.side}`]
       bone.updateWorldMatrix(true, false)
@@ -705,6 +703,9 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
       bone.localToWorld(item.thing.position)
       bone.getWorldQuaternion(item.thing.quaternion).multiply(turnTo.copy(item.turn).slerp(item.hold.q, s))
     }
+    // Fit to this frame's prop after both wrists have moved, especially during the two shakes.
+    self.shape('L', unrow(leftFingers(leftPose, ease(now.L.w), dt)))
+    self.update(time, dt, now.smile)
     // What he has put down settles exactly into its place.
     for (let i = resting.length - 1; i >= 0; i--) {
       const item = resting[i]
@@ -726,7 +727,8 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     else if ((since -= dt) <= 0) {
       since = .09
       const size = item.thing === things.tin ? [-.045, .045, .0325] : [-.09, .104, .031]
-      const under = supporting(self, item.thing, size[0], size[1], size[2])
+      const previous = near && fit ? unrow(fit).thumb : undefined
+      const under = supporting(self, item.thing, size[0], size[1], size[2], previous)
       near = under.near
       if (under.shape) fit = row(under.shape)
     }
