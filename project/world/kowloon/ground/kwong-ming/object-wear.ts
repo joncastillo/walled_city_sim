@@ -44,7 +44,7 @@ export const objectMarks: Record<string, Mark[]> = {
   'shop-repair-shutter': [['floor', 1.266, 0.0793, -6.765, 0.12, 0.12], ['floor', 1.266, 0.0793, -5.655, 0.1, 0.1]],
   'shop-repair-stool': [['floor', 3.21, 0.005, -6.13, 0.5, 0.5]],
   'shop-shelves': [['floor', 3.4, 0.006, 0.3, 3.0, 0.36]],
-  'shop-standpipe': [['wet', 18.5, 0.008, 15.95, 1.0, 0.85], ['floor', 18.55, 0.009, 15.9, 0.45, 0.4]],
+  // The standpipe pool and contact shade follow the mortar in south/walk/standpipe-fittings.
   'shop-story-tin': [['floor', 2.85, 0.677, 1.71, 0.2, 0.13]],
   'shop-tea': [['floor', 2.65, 0.004, 0.5, 0.52, 0.22], ['bits', 2.65, 0.005, 0.55, 0.6, 0.25]],
 }
