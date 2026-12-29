@@ -1,4 +1,4 @@
-import { NoColorSpace } from 'three'
+import { ClampToEdgeWrapping, NoColorSpace } from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -31,7 +31,10 @@ function flake(c: Brush, q: Rand, x: number, y: number, w: number, h: number, fi
 }
 
 // Old galvanised sheet. Across the canvas is across the leaf, so grime keeps to the grooves and wear to the crests.
-export function zinc(seed: number, height: number, foot: number, straps: number[], tacks: [number, number][]) {
+export function zinc(
+  seed: number, height: number, foot: number, straps: number[], tacks: [number, number][],
+  ribs: { share: number, knock: number }[]
+) {
   const W = 512, H = 2048, pitch = W / RIBS, at = (y: number) => H * (1 - (y - foot) / (height - foot))
   // Where old oxide has bloomed through the zinc: the colour and the gloss map share these.
   const b = random(seed + 90)
@@ -43,6 +46,24 @@ export function zinc(seed: number, height: number, foot: number, straps: number[
       return [x + Math.cos(a) * out, y + Math.sin(a) * out * (.5 + b()), 1 + (1 - out / reach) * b() * 9] as const
     })
   })
+  // The pressed part of each pitch ends at share. Loads polish the flattened crest and leave dirt in the trough.
+  const wear = (c: Brush, surface: boolean) => {
+    const q = random(seed + 93)
+    ribs.forEach(({ share, knock }, i) => {
+      const crest = (i + share / 2) * pitch, trough = (i + (1 + share) / 2) * pitch
+      const width = pitch * (1 - share), held = .18 + q() * .42
+      for (let y = -40; y < H + 80; y += 55) {
+        const x = trough + (q() - .5) * width * .32
+        const radius = width * (.5 + q() * .42)
+        blot(c, x, y, radius, surface ? '123,226,32' : '24,21,15', held * (.35 + q() * .65), 94 / radius)
+      }
+      for (let k = 0; k < 15; k++) {
+        const x = crest + (q() - .5) * 3, y = k ? q() * H : at(knock)
+        const radius = k ? 1.5 + q() * 2 : 6
+        blot(c, x, y, radius, surface ? '128,62,228' : '214,218,210', k ? .2 + q() * .36 : .62, (25 + q() * 74) / radius)
+      }
+    })
+  }
   const colour = canvasMap(W, H, c => {
     const q = random(seed)
     c.fillStyle = '#8d918a'; c.fillRect(0, 0, W, H)
@@ -53,23 +74,8 @@ export function zinc(seed: number, height: number, foot: number, straps: number[
     for (let i = 0; i < RIBS; i++) {
       const x = i * pitch
       c.fillStyle = `rgba(${q() < .5 ? '40,38,32' : '190,192,184'},${q() * .13})`; c.fillRect(x, 0, pitch, H)
-      // Dirt lies in the groove, but no two grooves hold it alike: some are nearly washed clean.
-      const held = .25 + q() * .95
-      for (const [from, wide, alpha] of [[.73, .25, .34 * held], [.8, .12, .45 * held]]) {
-        const edge: [number, number, number][] = []
-        for (let y = 0; y <= H + 64; y += 64) edge.push([y, x + pitch * (from + (q() - .5) * .14), pitch * wide * (.45 + q())])
-        c.fillStyle = `rgba(20,18,14,${alpha})`; c.beginPath()
-        for (const [y, left] of edge) c.lineTo(left, y)
-        for (let k = edge.length - 1; k >= 0; k--) c.lineTo(edge[k][1] + edge[k][2], edge[k][0])
-        c.fill()
-      }
-      // Rubbed lengths of bright metal along the crest.
-      for (let k = 0; k < 14; k++) {
-        const at = x + pitch * (.3 + q() * .12), y = q() * H, long = 20 + q() * 90, g = c.createLinearGradient(0, y, 0, y + long)
-        g.addColorStop(0, 'rgba(214,218,210,0)'); g.addColorStop(.5, `rgba(214,218,210,${.15 + q() * .3})`); g.addColorStop(1, 'rgba(214,218,210,0)')
-        c.fillStyle = g; c.fillRect(at, y, 1.5 + q() * 3, long)
-      }
     }
+    wear(c, false)
     // White bloom and soot in broad, unequal clouds.
     for (let i = 0; i < 40; i++) blot(c, q() * W, q() * H, 30 + q() * 110, '206,208,198', .08 + q() * .16, 1.6)
     for (let i = 0; i < 46; i++) blot(c, q() * W, q() * H, 24 + q() * q() * 170, '30,26,20', .12 + q() * .34, 2.2)
@@ -133,19 +139,27 @@ export function zinc(seed: number, height: number, foot: number, straps: number[
     }
     for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? 'rgba(14,12,8,.45)' : 'rgba(220,222,214,.2)'; c.fillRect(q() * W, q() * H, 1.5, 1.5) }
   })
-  // Green is roughness and blue is metalness: rubbed zinc catches the light, rust and soot stay dead.
+  // Pack relief in red, roughness in green and metalness in blue. Stains alone do not raise the metal.
   const gloss = canvasMap(W / 2, H / 2, c => {
     const q = random(seed + 91)
     c.scale(.5, .5)
-    c.fillStyle = 'rgb(0,128,150)'; c.fillRect(0, 0, W, H)
-    for (let i = 0; i < 2000; i++) flake(c, q, q() * W, q() * H, 4 + q() * 12, 3 + q() * 7, i % 2 ? 'rgba(0,80,190,.3)' : 'rgba(0,178,100,.3)')
-    for (let i = 0; i < 70; i++) blot(c, q() * W, q() * H, 30 + q() * 100, '0,205,40', .25 + q() * .45, 2)
-    for (let i = 0; i < RIBS; i++) for (let k = 0; k < 5; k++) blot(c, (i + .36) * pitch, q() * H, 5 + q() * 5, '0,70,215', .8, 4 + q() * 9)
-    for (const bloom of blooms) for (const [x, y, size] of bloom) flake(c, q, x, y, size, size * .8, 'rgba(0,225,35,.6)')
+    c.fillStyle = 'rgb(128,128,150)'
+    c.fillRect(0, 0, W, H)
+    for (let i = 0; i < 2000; i++) {
+      const tone = i % 2 ? 'rgba(138,80,190,.3)' : 'rgba(115,178,100,.3)'
+      flake(c, q, q() * W, q() * H, 4 + q() * 12, 3 + q() * 7, tone)
+    }
+    for (let i = 0; i < 70; i++) blot(c, q() * W, q() * H, 30 + q() * 100, '128,205,40', .25 + q() * .45, 2)
+    wear(c, true)
+    for (const bloom of blooms) for (const [x, y, size] of bloom) {
+      flake(c, q, x, y, size, size * .8, 'rgba(173,225,35,.6)')
+      flake(c, q, x, y, size * .58, size * .46, 'rgba(78,234,18,.7)')
+    }
     const foot = c.createLinearGradient(0, at(.34), 0, at(.05))
-    foot.addColorStop(0, 'rgba(0,228,30,0)'); foot.addColorStop(1, 'rgba(0,228,30,.95)')
+    foot.addColorStop(0, 'rgba(128,228,30,0)'); foot.addColorStop(1, 'rgba(128,228,30,.95)')
     c.fillStyle = foot; c.fillRect(0, at(.34), W, H - at(.34))
   })
+  for (const map of [colour, gloss]) map.wrapS = map.wrapT = ClampToEdgeWrapping
   gloss.colorSpace = NoColorSpace
   return { colour, gloss }
 }
@@ -207,8 +221,9 @@ export function timber(seed: number) {
       flake(c, q, x, y, size, size * 2.6, c.fillStyle as string)
       c.fillRect(x - .6, y, 1.2, size * (4 + q() * 8))
     }
-    // Old wash and cement splashes, pale and broken, and rust bled from buried nails.
+    // Keep colour-only splashes on a separate seed so the following splits match their relief.
     if (!relief) {
+      const q = random(seed + 37)
       for (let i = 0; i < 26; i++) {
         const x = q() * W, y = i < 16 ? H * (1 - q() * q() * .22) : q() * H
         for (let k = 0; k < 40; k++) flake(c, q, x + (q() - .5) * 46, y + (q() - .5) * 90, .8 + q() * q() * 6, 1 + q() * q() * 9, `rgba(160,150,128,${.18 + q() * .4})`)
