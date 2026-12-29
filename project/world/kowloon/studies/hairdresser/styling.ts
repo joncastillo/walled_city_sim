@@ -5,7 +5,7 @@ import { layout } from './layout'
 import cardsUrl from './style-cards.webp?url'
 import { nickel } from './chair'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { hairCurler } from '../../../../components/props/hair-curler'
+import { rollerStack } from './roller-stack'
 
 function rollers(g: T.Group) {
   // Far enough out that the tray's rim clears the mirror frame.
@@ -16,19 +16,11 @@ function rollers(g: T.Group) {
   const tray = new T.Mesh(new T.LatheGeometry(rim.map(([r, y]) => new T.Vector2(r, y)), 36), nickel)
   tray.position.set(x, 0, z)
   g.add(tray)
-  const rng = random(75)
-  for (let i = 0; i < 10; i++) {
-    const upper = i >= 6
-    const a = upper ? (i - 6) * Math.PI / 2 + .35 : i * Math.PI / 3
-    const radius = upper ? .077 : .085
-    const cx = x + radius * Math.cos(a), cz = z + radius * Math.sin(a)
-    const skew = a + .46 * (rng() - .5)
-    const y = upper ? .952 : .915
-    const curler = hairCurler(['#aa251a', '#c68b65', '#8a4a3c'][i % 3], .072, upper ? .017 : .019)
-    curler.position.set(cx, y, cz)
-    curler.rotation.set(0, Math.PI / 2 - skew + Math.PI / 2, (rng() - .5) * (upper ? .16 : .05))
-    g.add(curler)
-  }
+  const colours = ['#aa251a', '#c68b65', '#8a4a3c']
+  let i = 0
+  const nextColour = () => colours[i++ % colours.length]
+  rollerStack(g, x - .047, .895, z, .08, .019, .072, 3, 5, nextColour)
+  rollerStack(g, x + .047, .895, z, -.12, .017, .072, 3, 5, nextColour)
 }
 
 export function styling(g: T.Group, seat = layout.seats[0]) {

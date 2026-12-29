@@ -1,3 +1,4 @@
+import { ventedBarrel } from './barrel'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../../engine/objects'
@@ -31,6 +32,25 @@ function mouldRelief() {
   })
   relief.colorSpace = T.NoColorSpace
   return relief
+}
+
+let scuffs: T.Texture | undefined
+function mouldWear() {
+  if (scuffs) return scuffs
+  scuffs = canvasMap(256, 128, c => {
+    const r = random(651)
+    c.fillStyle = '#717171'
+    c.fillRect(0, 0, 256, 128)
+    // Handling polishes the collars. Dried residue breaks up the shine.
+    c.fillStyle = '#585858'
+    for (const y of [0, 119]) c.fillRect(0, y, 256, 9)
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = i % 3 ? '#dadada66' : '#36363655'
+      c.fillRect(r() * 256, r() * 128, 1 + 10 * r(), .5 + r())
+    }
+  })
+  scuffs.colorSpace = T.NoColorSpace
+  return scuffs
 }
 
 const finishes = new Map<string, T.MeshStandardMaterial[]>()
@@ -80,9 +100,11 @@ function plastic(colour: string) {
     holes(c, (x, y) => { oval(c, x, y, 6.5, 8.5); c.fill() })
   })
   const bumpMap = mouldRelief()
+  const worn = sheet(false)
   found = [
     new T.MeshStandardMaterial({ map: sheet(true), bumpMap, bumpScale: .6, alphaTest: .5, side: T.DoubleSide, roughness: .4 }),
-    new T.MeshStandardMaterial({ map: sheet(false), roughness: .36 }),
+    new T.MeshStandardMaterial({ map: worn, roughness: .36 }),
+    new T.MeshStandardMaterial({ map: worn, vertexColors: true, roughnessMap: mouldWear() }),
   ]
   finishes.set(colour, found)
   return found
@@ -98,6 +120,15 @@ let made = 0
 
 /** A hollow perforated hair curler lying along x, centred on the origin. */
 export function hairCurler(colour: string, length = .06, radius = .014) {
+  const g = new T.Group()
+  const tube = ventedBarrel(length, radius, tier === 'low')
+  tube.rotateX(made++ * 2.4)
+  g.add(new T.Mesh(tube, plastic(colour)[2]))
+  return g
+}
+
+// Keep the lighter masked barrel under the wound section.
+function coveredCurler(colour: string, length: number, radius: number) {
   const g = new T.Group(), [barrel, solid] = plastic(colour)
   const low = tier === 'low', sides = low ? 10 : 20
   // No two lie with the same face up.
@@ -188,7 +219,7 @@ const pinPlastic = new T.MeshStandardMaterial({ color: '#b9877c', roughness: .38
  * With `drop`, the hair also runs down (-y) to a scalp that far below the axis.
  */
 export function setRoller(colour: string, length = .046, radius = .017, drop = 0) {
-  const g = hairCurler(colour, length, radius)
+  const g = coveredCurler(colour, length, radius)
   const low = tier === 'low', r = random(made * 131)
   // Thicker in the middle of the wind, thinning to its sides, leaving the perforated ends bare.
   const profile = [[1.01, -.37], [1.06, -.34], [1.11, -.27], [1.17, -.17], [1.16, -.09], [1.2, 0], [1.17, .09], [1.18, .17], [1.11, .27], [1.06, .34], [1.01, .37]]
