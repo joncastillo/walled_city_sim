@@ -116,7 +116,8 @@ export function wingOn(parent: T.Group, only?: number, kit = createKit(parent)) 
       // Line the end bay flush with the same datum used for the other partitions.
       const dividing = added ? partition : flatFinish('plaster')
       span(corridor + .05, lot.east, lot.north, lot.north + .05, y, ceiling, dividing)
-      wallZ(corridor, lot.north, stair.inner - .05, y, ceiling - y, .1, added ? bare : commonWall, bays.map((_, b) => [doorZ(b), .42]))
+      wallZ(corridor, lot.north, stair.inner - .05, y, ceiling - y, .1, added ? bare : commonWall,
+        bays.map((_, b) => [doorZ(b), .42, n === 1 && b === 0 ? '1A' : undefined]))
       for (const [b, [, south]] of bays.entries()) {
         if (b < 2) span(corridor + .05, lot.east, south - .05, south + .05, y, ceiling, dividing)
         if (added) continue

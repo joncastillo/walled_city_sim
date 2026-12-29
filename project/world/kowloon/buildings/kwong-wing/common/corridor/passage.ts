@@ -2,6 +2,7 @@ import * as T from 'three'
 import { box, rod, wire } from '../../../../../../../engine/objects'
 import { aged } from '../../../../../../materials/oxidation'
 import { enamel } from '../../../../../../components/signs/enamel'
+import { doorFrame1A } from './door-frame'
 import { numberPlate1A } from './number-plate'
 import { corridor, doorZ, lot } from '../../plan'
 import { cableHangers } from './cable-hangers'
@@ -31,14 +32,15 @@ export function doorTrim(bay: number) {
   const g = new T.Group(), timber = aged('#73563f'), brass = aged('#ac8457')
   g.name = 'Flat entrance ' + 'ABC'[bay]
   g.position.set(corridor - .05, 2.05, doorZ(bay))
-  box(g, [-.01, .036, 0], [.02, .072, .98], timber)
-  rod(g, [-.02, .059, -.495], [-.02, .059, .495], .008, timber, 8)
   if (bay === 0) {
+    g.add(doorFrame1A())
     const plate = numberPlate1A()
     plate.position.y = .158
     plate.rotation.y = -Math.PI / 2
     g.add(plate)
   } else {
+    box(g, [-.01, .036, 0], [.02, .072, .98], timber)
+    rod(g, [-.02, .059, -.495], [-.02, .059, .495], .008, timber, 8)
     const plate = enamel('1' + 'ABC'[bay], .143, .076, '#294441', '#f4edd7', 0, '', .25)
     plate.position.set(-.005, .158, 0)
     plate.rotation.y = -Math.PI / 2
@@ -47,9 +49,9 @@ export function doorTrim(bay: number) {
     for (const side of [-1, 1]) {
       rod(g, [-.005, .158, side * .058], [-.009, .158, side * .058], .0045, brass, 8)
     }
-  }
-  for (const side of [-1, 1]) {
-    rod(g, [-.02, -2.05, side * .455], [-.02, 0, side * .455], .006, timber, 8)
+    for (const side of [-1, 1]) {
+      rod(g, [-.02, -2.05, side * .455], [-.02, 0, side * .455], .006, timber, 8)
+    }
   }
   return g
 }

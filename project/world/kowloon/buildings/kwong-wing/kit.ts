@@ -51,12 +51,17 @@ export function createKit(parent: T.Group) {
 
   // A wall running along z, broken by doorways [middle, half width].
   function wallZ(x: number, from: number, to: number, y: number, h: number, t: number,
-    finish: T.Material, doors: [number, number][] = [], head = 2.05) {
+    finish: T.Material, doors: [number, number, '1A'?][] = [], head = 2.05) {
     let at = from
-    for (const [mid, half] of [...doors].sort((a, b) => a[0] - b[0])) {
+    for (const [mid, half, frame] of [...doors].sort((a, b) => a[0] - b[0])) {
       span(x - t / 2, x + t / 2, at, mid - half - .05, y, y + h, finish)
-      span(x - t / 2, x + t / 2, mid - half - .05, mid + half + .05, y + head, y + h, finish)
-      for (const s of [-1, 1]) span(x - t / 2 - .02, x + t / 2 + .02, mid + s * (half + .025) - .025, mid + s * (half + .025) + .025, y, y + head, wood)
+      // The 1A corridor trim supplies both jambs and a full-depth timber head.
+      const lintel = y + head + (frame ? .05 : 0)
+      span(x - t / 2, x + t / 2, mid - half - .05, mid + half + .05, lintel, y + h, finish)
+      if (!frame) for (const side of [-1, 1]) {
+        const z = mid + side * (half + .025)
+        span(x - t / 2 - .02, x + t / 2 + .02, z - .025, z + .025, y, y + head, wood)
+      }
       at = mid + half + .05
     }
     span(x - t / 2, x + t / 2, at, to, y, y + h, finish)
