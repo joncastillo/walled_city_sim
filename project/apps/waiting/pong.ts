@@ -1,9 +1,10 @@
+import type { WaitingGame } from './index'
 import { night } from './night'
 // Pong against the house. Slide a finger or the mouse anywhere on the screen to move the lower bat. The ball waits when the page is busy:
 // a long gap between two frames counts as a short one, so a stutter never loses a point. First to three wins.
 const wide = 300, high = 190, bat = 54, thick = 6, ball = 10, longest = 1 / 30, startSpeed = 148, most = 3
 
-export function pong(box: HTMLElement, say: (words: string) => void, over: (words: string) => void) {
+export const pong: WaitingGame = (box, say, over, onInput) => {
   const court = document.createElement('canvas'), pen = court.getContext('2d')!
   court.width = wide * 2
   court.height = high * 2
@@ -83,6 +84,7 @@ export function pong(box: HTMLElement, say: (words: string) => void, over: (word
   }
   const key = (event: KeyboardEvent) => {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      onInput?.()
       mine = within(mine + (event.key === 'ArrowLeft' ? -16 : 16))
       event.preventDefault()
     }
@@ -90,7 +92,9 @@ export function pong(box: HTMLElement, say: (words: string) => void, over: (word
   addEventListener('keydown', key)
   const move = (event: PointerEvent) => {
     const edges = court.getBoundingClientRect()
-    mine = within((event.clientX - edges.left) / edges.width * wide)
+    const next = within((event.clientX - edges.left) / edges.width * wide)
+    if (event.type === 'pointerdown' || next !== mine) onInput?.()
+    mine = next
   }
   addEventListener('pointerdown', move)
   addEventListener('pointermove', move)
