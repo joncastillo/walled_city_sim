@@ -6,7 +6,6 @@ import * as T from 'three'
 import { drinking, mug } from '../people/mug'
 import { hands, soft, sip as drink, turnHand, wristAct, type Wrist } from './hands'
 import { HAND_SHAPES, alive, change, idle, mixShapes, pinch, pinched, type HandShape } from './fingers'
-import { rod as handle } from '../people/hand'
 import { holdOf, palmOf, palmRound } from '../people/pose'
 import type { Side } from '../people/skeleton'
 import { living } from './live'
@@ -14,7 +13,7 @@ import { steel } from './things'
 import type { Clip } from '../people/clip'
 import sew from './sew-motion.json'
 import sewPlan from './sew-plan.json'
-import { palmFan } from '../people/palm-fan'
+import { fanHandle, palmFan } from '../people/palm-fan'
 import wait from './wait-motion.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
@@ -214,11 +213,25 @@ function waiting() {
   // How their fingers point with the fan on the thigh, being worked, and with that hand over a cough.
   const idle = new T.Vector3(-.75, -.66, 0), working = new T.Vector3(-.75, 0, -.66), covering = new T.Vector3(-.54, .84, 0)
   g.add(fan)
-  // The fist round the handle, which crosses the palm with the thumb towards the leaf.
-  const across = palmOf('R').cross(new T.Vector3(0, 1, 0)).normalize(), seat = holdOf('R').addScaledVector(palmOf('R'), -.006)
-  const fist = self.wrap('R', handle(seat.clone().addScaledVector(across, -.05), seat.clone().addScaledVector(across, .06), .0095))
-  // The thumb lies along the handle towards the leaf.
-  const grip = self.fingerTo('R', 'thumb', seat.clone().addScaledVector(across, .03).addScaledVector(palmOf('R'), .017), fist)
+  // Centre the handle between the middle and ring knuckles, with room for the pads.
+  const palm = palmOf('R'), across = palm.clone().cross(new T.Vector3(0, 1, 0)).normalize()
+  const seat = self.jointsIn('R', 'middle', 'flat')[0].lerp(self.jointsIn('R', 'ring', 'flat')[0], .5)
+  seat.addScaledVector(palm, .023)
+  seat.y -= .002
+  // Leave more room at the leaf end for the thumb.
+  const origin = seat.addScaledVector(across, -.008)
+  const handle = fanHandle(origin, across)
+  // Start with bent fingertips so they hook around the shaft even when the first joint touches early.
+  const from: HandShape = {
+    index: [.1, .85, .46], middle: [.12, .98, .55], ring: [.14, 1.04, .62], little: [.06, .7, .45],
+    thumb: [.7, .3, .1, .1], spread: 0,
+  }
+  const grip = self.wrap('R', handle, { from, free: 'wrapThin', gap: .001 })
+  const loose = self.wrap('R', handle, { from, free: 'wrapThin', gap: .003 })
+  const hand = mixShapes(grip, grip, 0)
+  function squeeze(finger: 'ring' | 'little', pressure: number) {
+    for (let i = 0; i < 3; i++) hand[finger][i] = T.MathUtils.lerp(loose[finger][i], grip[finger][i], pressure)
+  }
   // The free hand: lying easy on the thigh, spread to wave, cupping the knee to rub it.
   const lying = mixShapes(HAND_SHAPES.rest, HAND_SHAPES.flat, .45)
   const wave: HandShape = { ...mixShapes(HAND_SHAPES.flat, HAND_SHAPES.rest, .2), spread: .16 }
@@ -250,15 +263,19 @@ function waiting() {
     // The free hand comes up as a fist for the cough, and stays one until the arm is on its way down.
     const covered = beat === 'cough' ? soft(t / 1.05) : before === 'cough' ? 1 - soft(t / now.travel) : 0
     self.shape('L', change(change(free(before, time), free(beat, time), ease(t / now.travel)), coughFist, covered))
-    // The fist eases and tightens a little as the fan is worked.
-    self.shape('R', alive(grip, time * 2, 0, fans * .25))
+    // The thumb and first two fingers anchor the fan. The outer fingers take up the load in turn.
+    const stroke = t * 8.5 - .8
+    squeeze('ring', fans * (.75 + .25 * Math.sin(stroke)))
+    squeeze('little', fans * (.75 + .25 * Math.sin(stroke - .45)))
+    self.shape('R', hand)
     face({ blink: doze > .3 ? doze : 0, ...cough > .1 || laugh > .1 ? { aa: .5 * Math.max(cough, laugh) } : {} })
     // Upright and rocking while it is worked, flat and pointing ahead once the hand is down with it. It stays out to
     // the side while that hand covers a cough, and until the hand has come away.
     const aside = beat === 'cough' ? ease(t / 1) : beat === 'rest' ? 1 - ease(t / 1.2) : 0
     g.updateMatrixWorld(true)
     const raised = ease((g.worldToLocal(bones.handR.localToWorld(fingers.copy(holdOf('R')))).y - .7) / .3)
-    fan.rotation.set((1 - Math.max(fans, raised)) * 1.35 + fans * (.15 + .65 * Math.sin(t * 8.5 - .8)) * (1 - aside), 0, fans * .25 + 1.0 * aside, 'YXZ')
+    const tilt = (1 - Math.max(fans, raised)) * 1.35 + fans * (.15 + .65 * Math.sin(stroke)) * (1 - aside)
+    fan.rotation.set(tilt, 0, fans * .25 + aside, 'YXZ')
     wristAct((wait as Clip).beats, now, self, 'L', name => waitingWrists[name])
     if (covered > 0) {
       g.updateMatrixWorld(true)
@@ -266,7 +283,7 @@ function waiting() {
       mouth.y -= .008 * cough
       h.place('L', mouth, [-.6, .75, .15], [-.1, -.1, -1], covered)
     }
-    // The thumb lies up the handle, so the wrist rocks with the fan.
+    // Keep the thumb side of the wrist towards the leaf as the fan rocks.
     thumb.set(0, 1, 0).applyQuaternion(fan.quaternion)
     thumb.set(-thumb.x, thumb.y, -thumb.z)
     fingers.lerpVectors(idle, working, fans).lerp(covering, aside).projectOnPlane(thumb).normalize()
@@ -276,8 +293,7 @@ function waiting() {
     bones.handR.getWorldQuaternion(hold).premultiply(g.getWorldQuaternion(upright).invert())
     thumb.set(0, 1, 0).applyQuaternion(fan.quaternion)
     fan.quaternion.premultiply(upright.setFromUnitVectors(thumb, fingers.copy(across).applyQuaternion(hold)))
-    g.worldToLocal(bones.handR.localToWorld(fan.position.copy(seat)))
-    fan.position.addScaledVector(fingers, -.012)
+    g.worldToLocal(bones.handR.localToWorld(fan.position.copy(origin)))
   })
   return g
 }
