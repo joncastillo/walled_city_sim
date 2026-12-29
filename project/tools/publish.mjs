@@ -35,7 +35,7 @@ checkTree()
 const keepReport = manual && process.argv.includes('--keep-public-report')
 const reuseSeams = manual && process.argv.includes('--skip-seams')
 // Refresh the public board from the scene database on every release.
-total = 7
+total = 8
 run(reuseSeams ? 'npm --prefix .. run check:seams -- --reuse-passed' : 'npm --prefix .. run check:seams')
 if (!keepReport) run('npm --prefix .. run report')
 run('python tools/daily_board.py --release')
@@ -145,5 +145,7 @@ try {
 } catch {
   throw Error('Site deployed at ' + head + ' but GitHub push failed. Release baseline unchanged.')
 }
+// A successful upload can still leave the public launcher without a pack.
+run('node tools/check-ready.mjs --match-dist')
 writeFileSync(state, head + '\n')
 console.log('Published ' + head.slice(0, 7) + ' to https://kowloon.joncastillo.dev/')
