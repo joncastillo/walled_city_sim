@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { rod, wire, random, type XYZ } from '../../../../engine/objects'
+import { rod, wire, type XYZ } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { greens, rice, steamedFish } from './supper-food'
 import { plain } from '../worn-kit'
 
 // Supper for three: rice bowls with chopsticks, greens and a steamed fish to share, soy sauce and a pot of tea.
@@ -35,58 +36,74 @@ function add(g: T.Object3D, geometry: T.BufferGeometry, material: T.Material, at
 }
 
 export const bowlShape = () => turned([[0, .004], [.024, .004], [.025, 0], [.03, 0], [.031, .008], [.046, .022], [.058, .046], [.061, .056], [.058, .057], [.053, .045], [.04, .024], [.02, .012], [0, .011]])
-const plateShape = (r: number) => turned([[0, .004], [r * .6, .004], [r * .62, 0], [r * .7, 0], [r, .018], [r * .97, .021], [r * .68, .008], [0, .007]], 40)
+// Shade the well on the plate itself, fading back to clean china at the rim.
+function plate(r: number, long: boolean) {
+  const profile = [[0, .004], [r * .6, .004], [r * .62, 0], [r * .7, 0], [r, .018], [r * .97, .021]]
+  for (let i = 16; i >= 0; i--) profile.push([r * .68 * i / 16, .007 + .001 * i / 16])
+  const geometry = turned(profile, 40)
+  const pos = geometry.getAttribute('position'), colors = []
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i)
+    const distance = Math.hypot(x / .054, z / (long ? .029 : .047))
+    const shade = i % profile.length < 6 ? 1 : .42 + .58 * T.MathUtils.smoothstep(distance, .36, 1.18)
+    colors.push(shade, shade, shade * .98)
+  }
+  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  const glaze = china().clone()
+  glaze.vertexColors = true
+  // Keep the blue pattern on the outside despite the extra rings inside.
+  const uv = geometry.getAttribute('uv')
+  for (let i = 0; i < uv.count; i++) {
+    const row = i % profile.length
+    uv.setY(i, row < 6 ? row / 7 : 1 - (profile.length - 1 - row) / 112)
+  }
+  return new T.Mesh(geometry, glaze)
+}
 
 export function supper() {
-  const g = new T.Group(), r = random(17)
+  const g = new T.Group()
   for (const [i, angle] of [-2.5, -.35, 1.6].entries()) {
     const x = Math.cos(angle) * .215, z = Math.sin(angle) * .215
     add(g, bowlShape(), china(), [x, 0, z])
-    // What is left of the rice.
-    if (i !== 1) for (let k = 0; k < 46; k++) {
-      const a = r() * 7, out = Math.sqrt(r()) * .037
-      add(g, new T.SphereGeometry(.0055, 6, 4), plain('#e6e2d2', .7), [x + Math.cos(a) * out, .026 + (.037 - out) * .4, z + Math.sin(a) * out]).scale.set(1.5, .7, 1)
+    if (i !== 1) {
+      const serving = rice(i + 1)
+      serving.position.set(x, 0, z)
+      g.add(serving)
     }
-    // A pair of chopsticks beside each bowl, thick at the hand and fine at the tip.
-    const side = new T.Vector3(-Math.sin(angle), 0, Math.cos(angle)), out = new T.Vector3(Math.cos(angle), 0, Math.sin(angle))
+    const side = new T.Vector3(-Math.sin(angle), 0, Math.cos(angle))
+    const out = new T.Vector3(Math.cos(angle), 0, Math.sin(angle))
     for (const gap of [.072, .081]) {
-      const mid = out.clone().multiplyScalar(.205).addScaledVector(side, gap)
-      const from = mid.clone().addScaledVector(out, .085), to = mid.clone().addScaledVector(out, -.095 + gap / 9)
-      const stick = add(g, new T.CylinderGeometry(.0019, .0034, from.distanceTo(to), 8), plain('#a87a48', .45), [mid.x, .0038, mid.z])
-      stick.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), to.sub(from).normalize())
-      rod(g, [from.x, .0038, from.z], [from.x - out.x * .022, .0038, from.z - out.z * .022], .0036, plain('#7a1f18', .35), 8)
+      const end = out.clone().multiplyScalar(.285).addScaledVector(side, gap)
+      const joint = end.clone().addScaledVector(out, -.022)
+      const tip = joint.clone().addScaledVector(out, -.14)
+      joint.y = end.y = .0036
+      tip.y = .0021
+      const mid = joint.clone().lerp(tip, .5)
+      const shaft = new T.CylinderGeometry(.0019, .0034, joint.distanceTo(tip) - .0002, 10)
+      const stick = add(g, shaft, plain('#a87a48', .45), [mid.x, mid.y, mid.z])
+      stick.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), tip.sub(joint).normalize())
+      rod(g, [end.x, end.y, end.z], [joint.x, joint.y, joint.z], .0035, plain('#7a1f18', .35), 10)
     }
   }
-  // Choy sum on one plate: pale stalks, dark leaves.
-  add(g, plateShape(.082), china(), [.015, 0, .075])
-  for (let k = 0; k < 11; k++) {
-    const x = -.025 + r() * .05, z = .04 + k * .007, y = .013 + r() * .012
-    wire(g, [[x, y, z], [x + .03, y + .006, z + (r() - .5) * .02], [x + .052, y, z + (r() - .5) * .02]], .0038, plain('#9cae62', .4))
-    const leaf = add(g, new T.SphereGeometry(1, 10, 8), plain(k % 2 ? '#2f5524' : '#41672c', .42), [x - .006, y + .002, z])
-    leaf.scale.set(.028, .005, .014)
-    leaf.rotation.set(r() - .5, r() * 2, r() - .5)
-  }
-  // A steamed fish with scallion over it.
-  add(g, plateShape(.09), china(), [.035, 0, -.105]).scale.z = .8
-  const body = add(g, new T.SphereGeometry(1, 24, 16), plain('#8d8a78', .25, .25), [.025, .02, -.105])
-  body.scale.set(.063, .015, .024)
-  const tail = add(g, new T.ConeGeometry(.022, .034, 3), plain('#6d6a58', .35, .2), [.095, .016, -.105])
-  tail.rotation.z = Math.PI / 2
-  tail.scale.x = .25
-  add(g, new T.SphereGeometry(.0035, 8, 6), plain('#e8e6da', .2), [-.018, .033, -.098])
-  for (let k = 0; k < 16; k++) {
-    const x = -.01 + r() * .07, z = -.115 + r() * .02
-    wire(g, [[x, .033, z], [x + .012, .037, z + (r() - .5) * .016], [x + .022, .034, z + (r() - .5) * .016]], .0014, plain(k % 3 ? '#5c8a34' : '#d8ddc0', .5))
-  }
+  const vegetables = greens(), fish = steamedFish()
+  vegetables.position.set(.017, 0, .065)
+  fish.position.set(.042, 0, -.103)
+  vegetables.add(plate(.082, false))
+  const oval = plate(.09, true)
+  oval.scale.z = .8
+  fish.add(oval)
+  g.add(vegetables, fish)
+
   // Soy sauce in a glass bottle with a red cap.
-  add(g, turned([[0, 0], [.022, 0], [.023, .008], [.023, .075], [.009, .1], [.009, .112], [0, .112]], 20), plain('#2a1408', .08), [-.135, 0, -.135])
-  add(g, turned([[0, .032], [.0238, .032], [.0238, .066], [0, .066]], 20), plain('#d9c9a0', .7), [-.135, 0, -.135])
-  rod(g, [-.135, .112, -.135], [-.135, .124, -.135], .0105, plain('#8f2218', .35), 16)
+  const bottle = turned([[0, 0], [.022, 0], [.023, .008], [.023, .075], [.009, .1], [.009, .112], [0, .112]], 20)
+  add(g, bottle, plain('#2a1408', .08), [-.12, 0, -.04])
+  add(g, turned([[.0238, .032], [.0238, .066]], 20), plain('#d9c9a0', .7), [-.12, 0, -.04])
+  rod(g, [-.12, .1121, -.04], [-.12, .124, -.04], .0105, plain('#8f2218', .35), 16)
   // The teapot: round belly, lid and knob, spout and a cane handle over the top.
-  const pot: XYZ = [-.115, 0, .055]
+  const pot: XYZ = [-.135, 0, .056]
   add(g, turned([[0, 0], [.038, 0], [.058, .022], [.063, .046], [.054, .07], [.032, .083], [.028, .084], [.026, .09], [.012, .096], [0, .097]]), china(), pot)
   add(g, new T.SphereGeometry(.009, 12, 8), plain('#2c4f86', .2), [pot[0], .102, pot[2]])
-  wire(g, [[pot[0] + .052, .035, pot[2]], [pot[0] + .08, .055, pot[2]], [pot[0] + .09, .078, pot[2]]], .0085, plain('#dde2da', .16))
+  wire(g, [[pot[0] - .052, .035, pot[2]], [pot[0] - .08, .055, pot[2]], [pot[0] - .09, .078, pot[2]]], .0085, plain('#dde2da', .16))
   wire(g, [[pot[0] - .046, .066, pot[2]], [pot[0] - .044, .125, pot[2]], [pot[0], .148, pot[2]], [pot[0] + .044, .125, pot[2]], [pot[0] + .046, .066, pot[2]]], .0045, plain('#8a6a3c', .6))
   return g
 }
