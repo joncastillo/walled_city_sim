@@ -24,6 +24,17 @@ class MergeRetryTest(unittest.TestCase):
         self.assertEqual(work.call_count, push_loop.MAX_MAIN_RETRIES + 1)
         self.assertIn('Accepted patches are still staged', log.call_args.args[0])
 
+    def test_main_advance_skips_the_bake_after_seams(self):
+        staged = [(1, ''), (1, ''), (0, 'abc'), (0, ''), (0, ''), (0, '')]
+        with patch.object(push_loop, 'prepare', return_value=True), patch.object(
+            push_loop, 'main_is_current', side_effect=[True, False]
+        ) as current, patch.object(push_loop, 'say'), patch.object(push_loop, 'run', side_effect=staged) as commands:
+            result = push_loop.check_and_push(reviewed=True)
+        self.assertIs(result, push_loop.MAIN_ADVANCED)
+        self.assertEqual(current.call_args_list, [call('abc'), call('abc')])
+        self.assertIn(call('npm run -s check:seams'), commands.call_args_list)
+        self.assertNotIn(call('npm run -s build'), commands.call_args_list)
+
     def test_regular_validation_failures_do_not_retry(self):
         with patch.object(push_loop, 'say') as log, patch.object(push_loop, 'check_and_push') as work:
             work.return_value = None
@@ -65,7 +76,9 @@ class MergeRecoveryTest(unittest.TestCase):
         staged = [(1, ''), (1, ''), (0, 'abc'), (0, ''), (0, ''), (1, 'Error: Overlapping two faces')]
         with TemporaryDirectory() as folder, patch.object(push_loop, 'prepare', return_value=True), patch.object(
             push_loop, 'FAILED', Path(folder) / 'failure.txt'
-        ), patch.object(push_loop, 'say'), patch.object(push_loop, 'run', side_effect=staged) as commands:
+        ), patch.object(push_loop, 'main_is_current', return_value=True), patch.object(
+            push_loop, 'say'
+        ), patch.object(push_loop, 'run', side_effect=staged) as commands:
             push_loop.check_and_push(reviewed=True)
             self.assertEqual(commands.call_count, len(staged))
             self.assertEqual(push_loop.FAILED.read_text(), 'Error: Overlapping two faces')

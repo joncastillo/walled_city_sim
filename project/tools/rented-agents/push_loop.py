@@ -57,6 +57,13 @@ def fetch_main():
     return code == 0
 
 
+def main_is_current(tested):
+    """True when the tested commit includes main, false when main needs merging, None on a fetch failure."""
+    if not fetch_main():
+        return None
+    return run(['git', 'merge-base', '--is-ancestor', 'origin/main', tested])[0] == 0
+
+
 def detached():
     code, _ = run(['git', 'symbolic-ref', '--quiet', 'HEAD'])
     return code == 1
@@ -142,6 +149,13 @@ def check_and_push(people=False, reviewed=False, retry_limit=None):
         return say('nothing new to push')
     tested = run(['git', 'rev-parse', 'HEAD'])[1]
     for name, command in [('tsc', 'npx tsc --noEmit'), ('modules', 'npm run -s check:modules'), ('seams', 'npm run -s check:seams'), ('build', 'npm run -s build')]:
+        if name in ('seams', 'build'):
+            # Pull before spending time loading the city, then again before baking its lightmaps.
+            current = main_is_current(tested)
+            if current is None:
+                return
+            if not current:
+                return MAIN_ADVANCED
         say('step:', name)
         code, out = run(command)
         if code:
@@ -174,9 +188,10 @@ def check_and_push(people=False, reviewed=False, retry_limit=None):
     bad = refused(ROOT)
     if bad:
         return say('NOT PUSHED, the release would refuse:', bad[:300])
-    if not fetch_main():
+    current = main_is_current(tested)
+    if current is None:
         return
-    if run(['git', 'merge-base', '--is-ancestor', 'origin/main', tested])[0]:
+    if not current:
         return MAIN_ADVANCED
     code, out = run(['git', 'push', 'origin', tested + ':refs/heads/main'])
     if code:
