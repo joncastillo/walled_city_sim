@@ -7,7 +7,7 @@ import { birdCage } from '../../../../../../components/household/bird-cage'
 import { corridorBags } from './bags'
 import { hungHanks } from '../../../../../../components/household/hung-bags'
 import { corridorUmbrellas } from './umbrella'
-import { cat } from '../../../../../../components/animals/cat'
+import { restingCat } from './resting-cat'
 import { seatedCat } from './seated-cat'
 import { corridor, doorZ, lot } from '../../plan'
 import { corridorHardware, doorTrim, plant } from './passage'
@@ -75,7 +75,7 @@ export function passage(kit: WingKit, n: number, y: number, ceiling: number) {
     put(n, corridorBags(), 'thing-hung-bags', wall + .02, y + 1.72, -14.6, Math.PI / 2)
     about(g, 'thing-cat', () => span(wall, wall + .24, -11.58, -10.78, y + .9, y + .93, wood))
     put(n, seatedCat(), 'thing-cat', wall + .16, y + .9306, -10.96, Math.PI / 2)
-    put(n, cat(1, .6, false, true), 'thing-cat', wall + .12, y + .93, -11.35, Math.PI / 2)
+    put(n, restingCat(), 'thing-cat', wall + .12, y + .9306, -11.35, Math.PI / 2)
     put(n, birdCage(.22, { hookTurn: Math.PI / 2 - .7 }), 'thing-bird-cage', x, cageHeight, cageZ, .7)
     solid(n, wall, wall + .24, -11.58, -10.78)
     solid(n, wall, wall + .18, -10.77, -9.51)
