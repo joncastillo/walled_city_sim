@@ -29,7 +29,8 @@ function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void
 // Six white squares, one black brush character each, up a steel post beside a shop (P06, left of the KENT sign). The
 // characters are read by eye from a small photograph as a Lee family dental clinic and may be wrong.
 const stackName = '\u{674e}\u{6c0f}\u{7259}\u{79d1}\u{8a3a}\u{6240}'
-export const nameStack = () => enamelNameStack({ name: stackName })
+// The post stands clear of the frontage. P06 does not establish a wall fixing.
+export const nameStack = () => enamelNameStack({ name: stackName, wallTies: false })
 
 // One 2 m length of kerb railing, as P03 shows at the junction. On the city side: dark green paint, square posts, a
 // top and a middle rail, and on some lengths a white board filling the lower half. Under the estate: a lighter, thinner
