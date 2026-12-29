@@ -1,9 +1,22 @@
 import { beginBenchmark, benchmarkParam, benchmarkResult, queueBenchmark, runGraphicsBenchmark } from './graphics-benchmark'
-import { readGraphics, saveGraphics, smallTouchDevice } from '../../engine/graphics-preferences'
+import { autoTextures, readGraphics, saveGraphics, smallTouchDevice, supportsWebGpuTier, type Tier } from '../../engine/graphics-preferences'
 
 const keys = ['engine', 'textures', 'ready', 'room', 'resolution', 'frames'] as const
 const urlKeys = [...keys, 'memory-target', 'arrival']
 const desktopOnly = ['ready', 'room', 'memory-target', 'arrival']
+
+// A browser can expose navigator.gpu without a working adapter. Never
+// make a person wait indefinitely for the check or change texture quality.
+async function adapterAvailable() {
+  let timer = 0
+  try {
+    const adapter = await Promise.race([
+      navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }),
+      new Promise<null>(resolve => { timer = window.setTimeout(() => resolve(null), 4000) }),
+    ])
+    return !!adapter && !adapter.info?.isFallbackAdapter
+  } catch { return false } finally { clearTimeout(timer) }
+}
 
 export function showGraphicsSetup(status: HTMLElement) {
   const url = new URL(location.href), params = url.searchParams
@@ -46,8 +59,17 @@ export function showGraphicsSetup(status: HTMLElement) {
   const arrival = params.get('arrival') ?? previous.get('arrival')
   for (const choice of options.querySelectorAll('input')) if (choice.value === arrival) choice.checked = true
   const report = benchmarkResult()
+  const rendererMessage = screen.querySelector<HTMLElement>('[data-renderer-message]')!
+  const automatic = renderer.querySelector<HTMLOptionElement>('[value="auto"]')!
+  const gpuChoice = renderer.querySelector<HTMLOptionElement>('[value="webgpu"]')!
   const webgpu = 'gpu' in navigator && !!navigator.gpu
-  renderer.options[1].disabled = !webgpu
+  const preference = params.get('engine') ?? previous.get('engine')
+  let probing = !mobile && webgpu, adapter = false, detected: Tier | undefined
+  gpuChoice.disabled = !webgpu
+  if (mobile) {
+    automatic.hidden = automatic.disabled = true
+    renderer.value = 'webgl'
+  }
   for (const key of keys) {
     const value = key === 'room' ? params.get('memory-target') ?? params.get(key) ?? previous.get('memory-target') :
       params.get(key) ?? previous.get(key)
@@ -92,6 +114,14 @@ export function showGraphicsSetup(status: HTMLElement) {
     }
   }
 
+  function compatible(tier: string, streamed: boolean) {
+    const level = tier === 'auto' && !mobile ? (detected ??= autoTextures()) : tier
+    return supportsWebGpuTier(level, streamed, mobile)
+  }
+  function resolvedEngine(tier: string, streamed: boolean) {
+    if (renderer.value !== 'auto') return renderer.value
+    return adapter && compatible(tier, streamed) ? 'webgpu' : 'webgl'
+  }
   function update() {
     const tier = textures.value
     const desktopAssets = textures.value === 'mid' || textures.value === 'high'
@@ -99,19 +129,32 @@ export function showGraphicsSetup(status: HTMLElement) {
     ready.value = mobile ? 'on' : ready.disabled ? 'off' : requestedReady
     room.disabled = ready.disabled || ready.value !== 'on'
     options.hidden = options.disabled = room.disabled
-    startTest.disabled = mobile
+    startTest.disabled = mobile || (probing && renderer.value === 'auto')
     message.textContent = ''
-    enter.disabled = false
+    enter.disabled = probing && renderer.value === 'auto'
     if (mobile) {
       message.textContent = tier === 'high' ? 'Ultra sharpens nearby surfaces up to 2048 pixels. It uses more memory and may close the tab. Choose Auto to go back.' :
         tier === 'mid' ? 'Mid sharpens nearby surfaces up to 1024 pixels while you walk.' :
         'The city streams in small pieces. Try Mid or Ultra for sharper surfaces.'
       return
     }
+    const streamed = ready.value === 'on'
+    const native = adapter && compatible(tier, streamed)
+    automatic.textContent = probing ? 'Auto (checking)' : native ? 'Auto (WebGPU)' : 'Auto (WebGL)'
+    if (detected) textures.options[0].textContent = 'Auto (' + ({ high: 'Ultra', mid: 'Mid', low: 'Low' })[detected] + ')'
+    const hint = !webgpu && preference === 'webgpu' ? 'This browser does not offer WebGPU. Auto will use WebGL.' :
+      !probing && renderer.value === 'auto' && !adapter ? 'No hardware WebGPU adapter was found. Auto will use WebGL.' :
+      adapter && renderer.value === 'auto' && !compatible(tier, streamed) ? 'Mid needs prebuilt scenery for WebGPU. Auto will keep Mid and use WebGL.' :
+      adapter && renderer.value === 'webgl' && compatible(tier, streamed) ? 'This device supports WebGPU. Choose Auto to use it.' :
+      !probing && renderer.value === 'webgpu' && !adapter ? 'The WebGPU check failed. You can still try it or select WebGL.' : ''
+    rendererMessage.hidden = !hint
+    rendererMessage.textContent = hint
     if (!desktopAssets) return
     if (!available.has(tier)) {
-      enter.disabled = ready.value === 'on'
-      if (enter.disabled) message.textContent = 'Checking prebuilt scenery...'
+      if (streamed) {
+        enter.disabled = true
+        message.textContent = 'Checking prebuilt scenery...'
+      }
       if (checking.has(tier)) return
       checking.add(tier)
       const controller = new AbortController()
@@ -133,33 +176,49 @@ export function showGraphicsSetup(status: HTMLElement) {
     update()
   })
   update()
+  if (probing) void adapterAvailable().then(available => {
+    adapter = available
+    probing = false
+    update()
+  })
 
   function go(benchmark = false) {
-    if (!benchmark && enter.disabled) return
+    if (benchmark ? startTest.disabled : enter.disabled) return
     const next = new URL(location.href), selected = new URLSearchParams()
     const tier = benchmark && textures.value !== 'mid' && textures.value !== 'high' ? 'high' : textures.value
     const streamed = benchmark || !ready.disabled && ready.value === 'on'
-    if (!mobile && renderer.value === 'webgpu' && !streamed && tier !== 'low' && tier !== 'high') {
+    const engine = resolvedEngine(tier, streamed)
+    if (engine === 'webgpu' && !compatible(tier, streamed)) {
       message.textContent = 'For WebGPU, choose Low, Ultra or prebuilt Mid. To keep this setting, choose WebGL.'
       return
     }
-    for (const key of [...urlKeys, 'graphics', 'safe', benchmarkParam]) next.searchParams.delete(key)
-    selected.set('engine', renderer.value)
+    for (const key of [...urlKeys, 'graphics', 'safe', 'graphics-retry', benchmarkParam]) next.searchParams.delete(key)
+    selected.set('engine', engine)
     if (tier !== 'auto') selected.set('textures', tier)
     if (streamed) selected.set('ready', 'on')
-    else if (tier === 'high' && renderer.value === 'webgpu') next.searchParams.delete('loading')
+    else if (engine === 'webgpu') next.searchParams.delete('loading')
     const entry = options.querySelector<HTMLInputElement>('input:checked')!.value
     if (!benchmark && streamed && entry !== 'stream') selected.set('arrival', entry)
     if (!benchmark && streamed && room.value !== 'auto') selected.set('memory-target', room.value)
     for (const key of ['resolution', 'frames']) if (field(key).value !== 'auto') selected.set(key, field(key).value)
     for (const [key, value] of selected) next.searchParams.set(key, value)
     if (benchmark) {
-      if (!queueBenchmark(renderer.value === 'webgpu' ? 'webgpu' : 'webgl', tier === 'mid' ? 'mid' : 'high')) {
+      if (!queueBenchmark(engine === 'webgpu' ? 'webgpu' : 'webgl', tier === 'mid' ? 'mid' : 'high')) {
         message.textContent = 'This browser has blocked the storage needed to keep benchmark checkpoints.'
         return
       }
       next.searchParams.set(benchmarkParam, 'on')
     } else {
+      if (!mobile && tier !== 'auto') {
+        // A deliberate quality choice supersedes a previous interrupted load.
+        try {
+          sessionStorage.removeItem('texture-limit')
+          sessionStorage.removeItem('loading-textures')
+        } catch { /* Optional. */ }
+      }
+      // The URL and crash report say what actually starts. Remember the choice
+      // separately so Auto can adapt when the hardware or asset set changes.
+      selected.set('engine', renderer.value)
       saveGraphics(selected)
       next.searchParams.set('graphics', 'play')
     }
@@ -176,6 +235,9 @@ export function showGraphicsSetup(status: HTMLElement) {
 export function graphicsSetupLink() {
   const link = document.querySelector<HTMLAnchorElement>('#graphics-setup-link')!
   const url = new URL(location.href)
+  if (url.searchParams.get('graphics') === 'play' && readGraphics().get('engine') === 'auto') {
+    url.searchParams.set('engine', 'auto')
+  }
   url.searchParams.set('graphics', 'setup')
   link.href = url.href
 }
