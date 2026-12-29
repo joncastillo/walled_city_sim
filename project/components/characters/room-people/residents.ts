@@ -2,6 +2,7 @@
 // other listens, drinks and looks round. At mahjong they draw and discard by turns. A cook stirs, tastes,
 // seasons and turns to talk. Someone folds the washing from a heap onto a pile. Each loop is about 45 to 50 s.
 import * as T from 'three'
+import { flatY, playingTile, rackPosition, tileGrip, washTile } from './mahjong'
 import { living, onDraw } from './live'
 import { figure } from '.'
 import { handsOf, rod } from './seated'
@@ -23,7 +24,6 @@ import playB from './play-b-motion.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 const china = new T.MeshStandardMaterial({ color: '#e9e5da', roughness: .35 })
-const ivory = new T.MeshStandardMaterial({ color: '#e6ddc2', roughness: .5 })
 const seatWood = new T.MeshStandardMaterial({ color: '#7a4a2a', roughness: .8 })
 
 function stool() {
@@ -131,26 +131,15 @@ function playWrist(beat: string, side: Side): Wrist | undefined {
 // Each turn a tile is drawn from the wall, looked at and put out in the middle, where it stays for the round.
 function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false) {
   const person = living(who, clothes, clip), { g, self, motion, run } = person
-  const back = new T.MeshStandardMaterial({ color: '#2f7a52', roughness: .5 })
-  // Ivory faces on a green back, a little over size so a turn can be followed from across the room.
-  const tile = () => {
-    const mesh = new T.Mesh(new T.BoxGeometry(.034, .016, .046), ivory)
-    const under = new T.Mesh(new T.BoxGeometry(.035, .008, .047), back)
-    under.position.y = -.011
-    return mesh.add(under)
-  }
   const spot = new T.Vector3()
-  const drawn = tile(), out = clip.beats.filter(beat => beat.pose.startsWith('discard'))
-  const discards = out.map((_, i) => {
-    const mesh = tile()
-    mesh.position.set(i * -.09, .745, .57)
-    return mesh
-  })
-  g.add(stool(), drawn, ...discards)
+  const out = clip.beats.filter(beat => beat.pose.startsWith('discard'))
+  const discards = out.map((_, i) => playingTile(deals ? 3 + i : 8 + i))
+  const flat = tileGrip(self, g, false), upright = tileGrip(self, g, true)
+  g.add(stool(), ...discards)
   // Their own hand, stood in a row before them with the faces their way. In each sorting spell a tile is picked
   // out of the row and put in the gap, which moves the gap to where it came from.
   const sorts = clip.beats.filter(beat => beat.pose === 'sort' && beat.hold > 2)
-  const each = 1.25, slot = (i: number) => (i - 6.5) * .027
+  const each = 1.25
   const moves: { at: number, from: number, to: number }[] = []
   // Slot 0 is at the right hand's end, where the row starts with its gap.
   let gap = 0
@@ -164,12 +153,7 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
   const cup = mug(), saucer = new T.Vector3(-.28, .767, .37)
   g.add(cup)
   const waiting = (pose: string) => pose === 'watch' || pose === 'sit'
-  const rack = Array.from({ length: 13 }, () => {
-    const mesh = new T.Mesh(new T.BoxGeometry(.025, .044, .012), ivory)
-    const under = new T.Mesh(new T.BoxGeometry(.026, .045, .008), back)
-    under.position.z = .01
-    return mesh.add(under)
-  })
+  const rack = Array.from({ length: 13 }, (_, i) => playingTile((i * 7 + (deals ? 0 : 2)) % 15, true))
   g.add(...rack)
   // Which tile stands in each slot once the moves before a time are made, and the move under way.
   const stands = (clock: number) => {
@@ -182,25 +166,9 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
     return { row, moving }
   }
   // The tiles stirred round in the middle between rounds. One player carries them for both.
-  const loose = deals ? Array.from({ length: 28 }, tile) : []
+  const loose = deals ? Array.from({ length: 28 }, (_, i) => discards[i % discards.length].clone()) : []
   if (deals) g.add(...loose)
   const wash = clip.beats.find(beat => beat.pose === 'wash')!
-  const tilt = new T.Quaternion(), frame = new T.Matrix4(), tip = new T.Vector3(), under = new T.Vector3()
-  const across = new T.Vector3(), ahead = new T.Vector3()
-  // Where a tile lies between the thumb and fingers (in g): its thickness along the pinch, its length running on
-  // from the hand past the finger ends.
-  const gripTile = (at: T.Vector3, turn: T.Quaternion) => {
-    self.tip('R', 'thumb', under)
-    self.tip('R', 'index', tip)
-    g.worldToLocal(under)
-    g.worldToLocal(tip)
-    at.lerpVectors(under, tip, .5)
-    across.subVectors(tip, under).normalize()
-    g.worldToLocal(self.bones.handR.getWorldPosition(ahead))
-    ahead.subVectors(at, ahead).projectOnPlane(across).normalize()
-    at.addScaledVector(ahead, .012)
-    turn.setFromRotationMatrix(frame.makeBasis(under.crossVectors(across, ahead), across, ahead))
-  }
   // What the fingers do when no tile is in them.
   const fingersFor = (name: string, side: Side, time: number) => {
     const phase = (side === 'L' ? 1.7 : 0) + (deals ? 0 : 2.4)
@@ -237,15 +205,7 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
         const take = ease((clock - taken) / .8) * ease((taken + 2.8 - clock) / .6)
         left.lerp(spot.set(-.08, .81, -Math.min(.62, 1.4 - lies(clock) - .03)), take)
       }
-      const { moving } = stands(clock)
-      // Both hands come down to the row while it is sorted.
-      if (now.beat === 'sort' && now.hold > 2) left.y -= .012 * work, right.y -= .02 * work
-      if (moving) {
-        // Out to the tile, over to the gap with it, and back. Model space has the row mirrored from g's.
-        const reach = ease(moving.s / .3) * ease((1 - moving.s) / .2), over = ease((moving.s - .35) / .4)
-        // The fingertips are about a hand's length inward of and ahead of the palm.
-        right.lerp(spot.set(.035 - T.MathUtils.lerp(slot(moving.from), slot(moving.to), over), .775 + .035 * Math.sin(Math.PI * over), -.28), reach)
-      }
+      if (now.beat === 'sort' && now.hold > 2) left.y -= .012 * work
       if (now.beat === 'wash') {
         // Wide circles with both hands, against each other.
         const u = held * 4.2
@@ -253,78 +213,76 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
         right.x -= .07 * Math.cos(u + 1.9) * work, right.z += .055 * Math.sin(u + 1.9) * work
       }
     })
-    const beat = now.beat, arrived = now.t >= now.travel
-    const holding = beat === 'see' || beat === 'draw' && arrived || beat.startsWith('discard') && !arrived
+    const beat = now.beat
     const laugh = beat === 'laugh' ? ease(now.t / .6) * ease((now.travel + now.hold - now.t) / .6) : 0
     const sip = waiting(now.pose) ? sipping(now) : null
     breathe(person, time, dt, beat === 'chat' ? 'talk' : beat, laugh)
     const list = clip.beats, before = list[(now.index + list.length - 1) % list.length].name, s = ease(now.t / now.travel)
     self.shape('L', change(fingersFor(before, 'L', time), fingersFor(beat, 'L', time), s))
-    // The tile is pinched between the thumb and two fingers: they stand open on the way to it, close as they
-    // arrive and let go once it is down. The same for each tile moved along their own row.
+    // Close on arrival and release only after the tile has settled.
     const clock = time % motion.duration
     const { row, moving } = stands(clock)
-    const drawnGrip = pinch(self, 'R', .03, true), rackGrip = pinch(self, 'R', .027)
+    const drawnGrip = flat.shape, rackGrip = upright.shape
     const held = now.t - now.travel
-    const closed = beat === 'draw' ? ease((now.t / now.travel - .7) / .3) : beat === 'see' ? 1 : beat.startsWith('discard') ? 1 - ease(held / .35) : 0
-    const ready = beat === 'draw' ? ease(now.t / now.travel / .6) * (1 - closed) : beat.startsWith('discard') ? Math.sin(Math.PI * Math.min(1, Math.max(0, held / .6))) : 0
+    const discarding = beat.startsWith('discard')
+    const closed = beat === 'draw' ? ease((now.t / now.travel - .7) / .3)
+      : beat === 'see' ? 1 : discarding ? 1 - ease(held / .2) : 0
+    const ready = beat === 'draw' ? ease(now.t / now.travel / .6)
+      : discarding ? ease((now.hold - held) / .3) : 0
     let right = change(fingersFor(before, 'R', time), fingersFor(beat, 'R', time), s)
-    if (ready > 0) right = mixShapes(right, opened(drawnGrip), ready)
+    if (ready > 0) right = mixShapes(right, opened(drawnGrip, .25), ready)
     if (closed > 0) right = mixShapes(right, drawnGrip, closed)
     if (moving) {
-      const near = ease(moving.s / .2) * ease((1 - moving.s) / .15), shut = ease((moving.s - .17) / .17) * ease((.93 - moving.s) / .15)
-      right = mixShapes(mixShapes(right, opened(rackGrip), near), rackGrip, shut)
+      const near = ease(moving.s / .13) * ease((1 - moving.s) / .1)
+      const shut = ease((moving.s - .14) / .11) * ease((.91 - moving.s) / .1)
+      right = mixShapes(mixShapes(right, opened(rackGrip, .25), near), rackGrip, shut)
     }
     self.shape('R', right)
     // By beat name: the poses of the two sides of the table are the same.
     for (const side of ['L', 'R'] as const) wristAct(clip.beats, now, self, side, playWrist)
     drink(self, g, cup, saucer, sip ?? drinking(0), .042, .045, right)
     g.updateMatrixWorld(true)
-    drawn.visible = holding || beat === 'draw'
-    drawn.position.set(-.12, .77, .5)
-    drawn.quaternion.identity()
-    if (holding) {
-      // Between the thumb and the fingers, lifting off the wall as they close on it and settling where it is put.
-      gripTile(spot, tilt)
-      const up = beat === 'draw' ? ease((now.t - now.travel) / .25) : 1
-      drawn.position.lerp(spot, up)
-      drawn.quaternion.slerp(tilt, up)
-      if (beat.startsWith('discard')) {
-        const down = ease((now.t / now.travel - .7) / .3), mine = out.findIndex(x => x.name === beat)
-        drawn.position.lerp(discards[mine].position, down)
-        drawn.quaternion.slerp(still, down)
+    const washing = clock - wash.start - wash.travel * .8, over = wash.hold + wash.travel * .2
+    // The same piece stays in play from the draw until the wash.
+    const turn = out.findIndex(b => clock < b.start + b.travel + b.hold)
+    discards.forEach((tile, i) => {
+      const active = i === turn && (beat === 'draw' || beat === 'see' || discarding)
+      tile.visible = active || clock >= out[i].start + out[i].travel && washing < 0
+      tile.position.set(-i * .09, flatY, .57)
+      tile.quaternion.identity()
+      if (!active) return
+      if (beat === 'draw') {
+        tile.position.set(-.12, flatY + .055 * ease(held / .42), .5)
+        flat.place(tile.position, ease(s / .85), .035 * (1 - s))
+      } else if (beat === 'see') {
+        tile.position.set(-.12, flatY + .055, .5)
+        flat.place(tile.position, 1 - s)
+        flat.carry(tile, ease(s / .12))
+      } else {
+        const land = ease((now.t / now.travel - .58) / .42)
+        tile.position.y += .055 * (1 - land)
+        const reach = ease(now.t / now.travel / .58)
+        flat.place(tile.position, reach * ease((now.hold - held) / .3), .04 * ease(held / .4))
+        flat.carry(tile, ease((1 - reach) / .12))
       }
-    }
+    })
     row.forEach((n, i) => {
       if (n < 0) return
       const mesh = rack[n]
-      // Laid down for the washing, then built up again one by one.
       mesh.visible = clock < wash.start + wash.travel || clock > wash.start + wash.travel + wash.hold - 1.4 + i * .12
-      mesh.position.set(slot(i), .743, .355)
-      mesh.quaternion.identity()
+      rackPosition(mesh.position, i, moving)
       if (moving?.from === i) {
-        const over = ease((moving.s - .35) / .4)
-        mesh.position.x = T.MathUtils.lerp(slot(moving.from), slot(moving.to), over)
-        mesh.position.y += .035 * Math.sin(Math.PI * over)
-        // With the fingers on it, it goes where they go, pinched near its top.
-        const carried = ease((moving.s - .3) / .14) * ease((.86 - moving.s) / .14)
-        pinched(self, g, 'R', spot)
-        spot.y -= .012
-        mesh.position.lerp(spot, carried)
+        const reach = ease(moving.s / .16) * ease((1 - moving.s) / .1)
+        const hover = 1 - ease(moving.s / .22) * ease((1 - moving.s) / .17)
+        upright.place(mesh.position, reach, .035 * hover)
       }
     })
     note.visible = clock > laughed.start + .2 && clock < wash.start
     note.position.set(-.08, .748, lies(clock))
-    const washing = clock - wash.start - wash.travel * .8, over = wash.hold + wash.travel * .2
     const stirring = washing > 0 && washing < over
-    out.forEach((beat, i) => discards[i].visible = clock >= beat.start + beat.travel && washing < 0)
     loose.forEach((mesh, i) => {
       mesh.visible = stirring
-      // Each drifts round at its own pace and is knocked about, some face up.
-      const turned = ease(washing / .8) * washing, angle = i * 2.4 + turned * (1.1 + .5 * (i % 3))
-      const out = .03 + .17 * Math.sqrt((i + .5) / 28) + .02 * Math.sin(turned * 3 + i)
-      mesh.position.set(out * Math.cos(angle), .746 + .004 * (i % 2), .7 + out * .8 * Math.sin(angle))
-      mesh.rotation.set(i % 4 ? Math.PI : 0, angle * 1.7 + i, 0)
+      if (stirring) washTile(mesh, i, washing)
     })
   })
   return g
