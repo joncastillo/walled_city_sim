@@ -307,10 +307,9 @@ minutes and was then closed. Pictures have no limit of their own yet.
 `?walk=` lets a phone walk a route by itself (`engine/auto-walk.ts`), to test this.
 
 On lighter graphics an iPhone or iPad gets Kwong Wing a storey at a time (see
-[Areas on lighter graphics](#areas-on-lighter-graphics)). Built whole it makes about
-519 MB of shapes before they are merged. What stands in the flats that keep their
-doors closed is left out: nobody can walk in there. What stands at the street windows
-stays.
+[Areas on lighter graphics](#areas-on-lighter-graphics)). The 33 flats on floors
+1 to 11 all stand open. The shell keeps what shows at the street windows. Each
+storey brings in its corridor and the contents of all three flats.
 
 A phone also loses its graphics ("graphics interrupted") when too many meshes sit
 on the graphics card. In Safari's engine each mesh cost about 130 KB there, far
