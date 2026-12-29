@@ -21,6 +21,7 @@
     { "pattern": "kowloon.joncastillo.dev/site-assets/*", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/unreal-scene/*", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/me", "zone_name": "joncastillo.dev" },
+    { "pattern": "kowloon.joncastillo.dev/api/contribute/mine*", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/buy", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/profile", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/cancel", "zone_name": "joncastillo.dev" },

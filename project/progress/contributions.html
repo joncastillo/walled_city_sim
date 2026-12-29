@@ -136,12 +136,18 @@
               </div>
             </div>
             <div id="helper-mode" class="mt-4 grid grid-cols-2 gap-2 sm:gap-3" role="group" aria-label="How the helper takes tasks"></div>
+            <p class="mt-2 text-sm text-muted">In either mode, pick a task to review its draft. Answer both questions to earn 10 extra Contributor Tokens when your helper submits the work. One bonus per task.</p>
             <details id="computer-details" class="mt-4 mb-0 border-t border-line pt-3">
               <summary class="cursor-pointer text-sm font-semibold">Your computer</summary>
               <p id="computer" class="text-sm"></p>
             </details>
             <div data-tab="helper" role="tabpanel">
             <p id="refine-rule" class="mt-4 text-sm text-muted" hidden></p>
+            <section id="helper-renders-box" class="mt-4 border-t border-line pt-4" aria-labelledby="latest-renders" hidden>
+              <h3 id="latest-renders" class="font-display text-lg">Your latest screenshots</h3>
+              <p id="helper-capture-note" class="mt-1 max-w-none text-sm text-muted" hidden>New screenshots appear here as your helper submits each result.</p>
+              <div id="helper-renders" class="mt-3 flex gap-3 overflow-x-auto pb-2" hidden></div>
+            </section>
             <!-- Every version made so far of the object the helper is on, each with its score, in a strip that scrolls sideways. -->
             <div id="helper-versions-box" class="mt-4 border-t border-line pt-4" hidden>
               <h3 class="font-display text-lg">This object so far</h3>

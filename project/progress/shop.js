@@ -33,7 +33,7 @@ function drawAccount() {
   totals.hidden = !wallet
   totals.replaceChildren()
   if (wallet) {
-    for (const [label, value] of [['Welcome credit', wallet.welcome || 0], ['From shared work', wallet.earned - (wallet.welcome || 0)], ['Spent', wallet.spent]]) {
+    for (const [label, value] of [['Welcome credit', wallet.welcome || 0], ['From shared work', wallet.earned - (wallet.welcome || 0) - (wallet.interactive || 0)], ['Interactive reviews', wallet.interactive || 0], ['Spent', wallet.spent]]) {
       totals.append(make('dt', '', label), make('dd', '', count(value)))
     }
   }

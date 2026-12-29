@@ -152,14 +152,15 @@ function helperCard(helper) {
   const pause = $('helper-pause')
   pause.textContent = bindHelperControls(helper, $('helper-controls'), pause, $('helper-stop'), change)
   $('helper-mode').replaceChildren(
-    choice('Automated', 'Your helper picks tasks from the queue.', mode === 'auto',
+    choice('Automated', 'Your picks come first. Then the helper follows the project queue.', mode === 'auto',
       () => change('helper', { mode: 'auto' }, true)),
-    choice('Interactive', 'Pick tasks and guide revisions.', mode === 'manual',
+    choice('Interactive', 'Your helper waits for you to pick each task.', mode === 'manual',
       () => change('helper', { mode: 'manual' }, true)))
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
   helperSettings(helper)
   drawEvidence(online || lost ? doing : null)
+  drawRenders(helper.renders || [], online && doing)
   $('helper-live').hidden = !online || stopping
   $('show-steps-line').hidden = !online
   if (stopping || !online) began = null
@@ -216,7 +217,7 @@ function picksList(picks, mode) {
   $('picks').hidden = !picks.length
   $('picks').replaceChildren(...picks.map((task, index) => pickLine(task, index + 1)))
   $('picks-hint').textContent = !picks.length ? 'Nothing picked yet. Open a group under Tasks waiting and press "Do this one".'
-    : (mode === 'manual' ? 'Your helper does these in this order.' : 'Your helper does these first, in this order.') + ' A task that is finished, by you or by anyone else, leaves the list by itself.'
+    : (mode === 'manual' ? 'Your helper works through your available picks in order.' : 'Your available picks come first, in this order.') + ' A task that is finished, by you or by anyone else, leaves the list by itself.'
 }
 
 // What the service last said, so that typing in the filter box draws the list again without asking anew.
@@ -292,6 +293,18 @@ async function flags() {
   marks = mine.counts
 }
 
+function drawRenders(shots, doing) {
+  const box = $('helper-renders-box'), strip = $('helper-renders')
+  const visual = ['rendering', 'characters', 'motion', 'map'].includes(doing?.kind)
+  box.hidden = !shots.length && !visual
+  $('helper-capture-note').hidden = !visual
+  const key = JSON.stringify(shots)
+  if (strip.dataset.shots === key) return
+  strip.dataset.shots = key
+  strip.hidden = !shots.length
+  strip.replaceChildren(...shots.map(shot => shotCard(shot, {})))
+}
+
 function drawEvidence(item) {
   const versions = item?.versions || [], references = item?.references || []
   const box = $('helper-versions-box'), strip = $('helper-versions'), photos = $('helper-references')
@@ -342,7 +355,7 @@ function referenceCard(ref) {
 
 function shotCard(shot, item) {
   const box = make('figure', 'w-44 shrink-0'), bad = marked.has(shot.id)
-  const label = shot.before ? 'Original' : { accepted: 'Accepted', best: 'Best so far', rejected: 'Not kept' }[shot.pick] || ''
+  const label = shot.before ? 'Original' : { pending: 'In review', accepted: 'Accepted', best: 'Best so far', rejected: 'Not kept' }[shot.pick] || ''
   const words = [shot.stage, shot.view].filter(Boolean).join(' / ') || 'Revision'
   const desc = [item.title, words, grade(shot.score), label].filter(Boolean).join(' / ')
   // Older Workers returned the board shot's ID without its URL.
