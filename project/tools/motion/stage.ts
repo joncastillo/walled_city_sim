@@ -1,8 +1,9 @@
 // Only the ground floor salon and its two people, for scoring their motion. Driven by score.mjs.
 import * as T from 'three'
+import { configureTextures, startsLow, tier } from '../../../engine/quality'
 import { loadPeople } from '../../components/characters/people'
 import { loadCushions } from '../../world/kowloon/studies/hairdresser/cushions'
-import { loadBarberProps, salonDay, salonShop } from '../../world/kowloon/shops/barber'
+import { loadBarberProps, loadHairdresser, salonDay, salonShop } from '../../world/kowloon/shops/barber'
 import { holdOf, palmOf } from '../../components/characters/people/pose'
 import { loadPainted } from '../../materials/painted'
 import { building } from '../../world/kowloon/buildings/mei-building'
@@ -11,11 +12,13 @@ const BONES = ['hips', 'torso', 'neck', 'head', 'armL', 'elbowL', 'handL', 'armR
   'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR'] as const
 
 async function open() {
-  await Promise.all([loadCushions(), loadBarberProps(), loadPainted()])
+  const renderer = new T.WebGLRenderer({ antialias: !startsLow(), preserveDrawingBuffer: true })
+  const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
+  await Promise.all([loadCushions(), loadBarberProps(), loadPainted(), loadHairdresser()])
   await loadPeople(true)
   const scene = new T.Scene()
   scene.background = new T.Color('#20180f')
-  const shop = building.shop, low = new URLSearchParams(location.search).has('low')
+  const shop = building.shop, low = tier === 'low' || new URLSearchParams(location.search).has('low')
   const salon = salonShop(scene, low, shop)
   const day = salonDay(shop, salon, low, [0, 0, .185])
   scene.add(day.client.model, day.model, ...day.extras)
@@ -24,7 +27,6 @@ async function open() {
   sun.position.set(shop.x + 3, 3, shop.z + 2.4)
   sun.target.position.set(shop.x + 1, .8, shop.z + .8)
   scene.add(sun, sun.target)
-  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
   renderer.setSize(400, 400)
   document.body.append(renderer.domElement)
   const camera = new T.PerspectiveCamera(50, 1, .05, 30)
@@ -180,6 +182,7 @@ async function open() {
     }
     return both.toDataURL('image/jpeg', .85)
   }
+  ready()
   Object.assign(window, { stage: {
     live, pair,
     duration: day.duration,
@@ -188,7 +191,7 @@ async function open() {
     size: (n: number) => renderer.setSize(n, n),
     name: (t: number) => day.seek(t, 0, null, t).beat,
     sample, strip, shot: (t: number, view: View) => shot(t, view).toDataURL('image/jpeg', .9),
-    eye, day,
+    eye, day, scene, T, tier,
   } })
 }
 open().catch(error => { console.error(error.stack || error); Object.assign(window, { stageError: String(error.stack || error) }) })
