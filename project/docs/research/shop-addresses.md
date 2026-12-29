@@ -58,11 +58,31 @@ but may use the same underlying material.
 - **Tung Tau Tsuen Road.** The [1987 facade][facade] supports a street of
   shops. It does not identify each shop's tenancy. See [street life](street-life.md).
 
+## 1989 directory leads
+
+The [New York Public Library inventory][nypl] lists Hong Kong, 1989 in
+**Box 2849**, World Telephone Directories, ReCAP 12-29923, General Reference
+Division. The Hong Kong entry ends on printed page 308. The Kowloon
+subheading follows on the next page. The inventory does not identify
+the language, geographic coverage or business section of the 1989 item.
+
+An [HKU survey report][survey], section 1.2.2, records using a 1989
+Kowloon/Sai Kung directory obtained by early release. That establishes
+a regional edition. The [commercial listing][directory] describes an
+English business edition. Do not assume all three records refer to the
+same volume. No subscriber pages have been verified.
+
+[NYPL accepts scanning inquiries][scan]. First ask for the title page,
+contents and coverage notes for Box 2849. Confirm whether it includes
+Kowloon businesses and whether the listings give building numbers and
+floors. If so, check barbers, general stores, food processors and clinics
+against the four address leads above. Record the page, printed business
+name, exact address, edition and date. Leave missing entries unresolved.
+
 ## Verification backlog
 
 - [ ] Inspect the Chinese and English business telephone directories for
-  1987-1990. An [English 1989 listing][directory] identifies a physical
-  edition. No directory pages have yet verified an address. Search street
+  1987-1990. Start with the directory leads above. Search street
   variants, proprietor and trading names. Record edition, page and floor.
 - [ ] Check the printed barber and fish factory profiles against the plan.
 - [ ] Compare the [Suenn Ho route maps][routes] with the corresponding footage.
@@ -79,3 +99,7 @@ but may use the same underlying material.
 [directory]: https://www.carousell.com.hk/p/%E9%A6%99%E6%B8%AF%E6%83%85%E6%87%B7-%E9%BB%83%E9%A0%81-%E9%A6%99%E6%B8%AF%E9%9B%BB%E8%A9%B1%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8-%E4%B8%80%E4%B9%9D%E5%85%AB%E4%B9%9D%E5%B9%B4%E5%95%86%E6%A5%AD%E9%9B%BB%E8%A9%B1%E7%B0%BF-%E8%8B%B1%E6%96%87%E7%89%88-yellow-pages-hong-kong-business-telephone-directory-1989-english-edition-1440024518/
 [routes]: https://www.mplus.org.hk/en/collection/archives/set-of-maps-relating-to-the-video-footage-kowloon-walled-city-research-project-ca17-2/
 [clearance]: https://www.mplus.org.hk/en/collection/objects/video-footage-kowloon-walled-city-research-project-cassette-12-phase-one-clearance-ca17-1-12/
+
+[nypl]: https://nyplorg-data-archives.s3.amazonaws.com/uploads/collection/pdf_finding_aid/GRDWorldTelDir.pdf#page=310
+[survey]: https://hub.hku.hk/bitstream/10722/54808/4/survey_v2.pdf#page=13
+[scan]: https://libguides.nypl.org/telephone/international
