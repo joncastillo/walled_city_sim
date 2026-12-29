@@ -39,12 +39,18 @@ async function identity(input) {
   return [...new Uint8Array(data)].map(n => n.toString(16).padStart(2, '0')).join('')
 }
 
+// The owner can recover both result IDs from a saved request even after
+// it falls off the recent jobs list. This has no effect on the queue.
+export async function cpuKeys(name, spec) {
+  const motion = await identity(['soma-walk', name, spec])
+  return { motion, bake: await identity(['bake-walk', motion]) }
+}
+
 export async function publishCpu(request, env, now, { tries }) {
   const job = await payload(request, 16384)
   const { name, spec } = job
   if (!only(job, ['name', 'spec']) || typeof name !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,59}$/.test(name) || !route(spec)) fail(400, 'Send a named walking route')
-  const motion = await identity(['soma-walk', name, spec])
-  const bake = await identity(['bake-walk', motion])
+  const { motion, bake } = await cpuKeys(name, spec)
   function add(id, recipe, input, parent) {
     const profile = recipes.get(recipe)
     return env.DB.prepare(`insert into cpu_tasks(id,name,kind,recipe,requires,input,parent,patience,created,updated)
