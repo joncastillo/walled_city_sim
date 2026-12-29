@@ -101,6 +101,14 @@ export async function recordCast(scene: T.Scene, box: Box | null, player: number
     }
     requestAnimationFrame(sample)
   })
+  // A broken frame loop can leave the actor rigs in a fixed pose while sampling still runs.
+  const animated = people.some(({ rows }) => rows.some(({ p, q, s }) =>
+    [p, q, s].some((values, index) => {
+      const width = index === 1 ? 4 : 3
+      return values.some((value, i) => i >= width && Math.abs(value - values[i % width]) > 1e-5)
+    })))
+  if (people.some(member => member.parts.length) && !animated)
+    throw Error('The cast did not move during pose sampling. Check the page error log before retrying.')
   const files: Member[] = [], failed: { file: string, error: string }[] = []
   for (const { file, label, node, at, rotation, scale, parts, rows, visible } of people) {
     const stage = new T.Scene(), actor = clone(node), bones: T.Bone[] = []

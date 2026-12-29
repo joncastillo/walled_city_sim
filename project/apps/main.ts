@@ -414,8 +414,6 @@ export async function start() {
   if (import.meta.env.DEV && query.has('castCapture')) {
     let last = performance.now()
     function animateCast(now: number) {
-      arrive?.()
-      arriveAreas?.()
       tick(now / 1000, Math.min(0.05, (now - last) / 1000))
       last = now
       requestAnimationFrame(animateCast)

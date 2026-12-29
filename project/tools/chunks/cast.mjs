@@ -31,7 +31,7 @@ console.log('Loading the original city scene (' + textures + ' textures).')
 const browser = await chromium.launch({ channel: 'chrome', args: card })
 try {
   const page = await browser.newPage({ viewport: { width: 480, height: 270 } })
-  page.on('pageerror', error => console.error('page error:', error.message))
+  page.on('pageerror', error => console.error('page error:', error.stack ?? error.message))
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
   await page.waitForFunction(() => window.__scene && document.querySelector('#startup')?.checkVisibility() === false, null,
     { timeout: 1200000, polling: 1000 })
