@@ -7,6 +7,9 @@ import { updateFloors } from '../../engine/scene-floor-light'
 import { viewSweep } from '../../engine/view-sweep'
 import { autoWalk } from '../../engine/auto-walk'
 import { emptyShapes, letGo } from '../../engine/let-go'
+import { forgetParts } from '../../engine/entities'
+import { freeAtOnce } from '../../engine/free-memory'
+import { loadMode } from '../../engine/load-mode'
 import { areasAhead, planAreas, settleAreaPlan, weigh, type Spot } from '../../engine/areas'
 import { growDesktopRoom, learnRoom, roomShare } from '../../engine/device-room'
 import { keepPlace, lastPlace } from '../../engine/last-place'
@@ -118,6 +121,16 @@ export async function explore(
   if (useReady && desktopReady && !ready && tier === 'mid' && params.get('engine') === 'webgpu') {
     throw Error('WebGPU needs prebuilt Mid scenery. Open Graphics setup and choose Ultra or WebGL.')
   }
+  // On Ultra, join the static pieces while the street goes up. Keep full
+  // precision and every interior. Export and inspection tools need the originals.
+  const inspect = import.meta.env.DEV && ((window as any).__noBake || (window as any).__areaExport ||
+    (window as any).__inspectRoomGeometry || (window as any).__watch)
+  const mergeDesktop = !ready && scene.userData.nativeWebGPU === true && tier === 'high' && loadMode === 'full' &&
+    !making && !inspect && !params.has('parts') && !params.has('checkWing') && !params.has('studyCapture') && params.get('merge') !== 'late'
+  if (mergeDesktop) {
+    forgetParts()
+    freeAtOnce(params.get('free') !== 'later')
+  }
   const builtBefore = new Set(scene.children)
   // Bound simultaneous decodes on mobile, including recovery and manual tier overrides.
   async function loadGroup(group: string, loaders: (() => Promise<unknown>)[]) {
@@ -220,7 +233,7 @@ export async function explore(
     if (ready.boxes) scene.add(ready.boxes)
     if (ready.simple) scene.add(ready.simple)
   } else {
-    conflicts = await street(scene, low, progress, fit, !byArea)
+    conflicts = await street(scene, low, progress, fit, !byArea, mergeDesktop)
     clearSalonDoor(scene, building.shop)
   }
   const fitLamps = making ? undefined : streetFixtures(scene, building.shop, bareBulb,

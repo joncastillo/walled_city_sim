@@ -246,6 +246,16 @@ finished street has the same 13,283,062 triangles in the same places as with `?m
 A piece that merges early gets its own copy of any shape that a waiting piece also uses, as
 the merge moves the shape itself.
 
+Full desktop WebGPU now also merges finished stretches when building High in
+the browser. It still builds the furnished storeys and uses full precision.
+The lane waits for its light map, and the lot waits for the old building to
+come down. The loader keeps the wall panels and, in development, the seam
+boxes before grouping the meshes. At the end it rejoins batches that share
+the original name, material, attributes and spatial cell, so the intermediate
+steps need no extra draws. Picking uses the original triangle ranges.
+`?merge=late` keeps the single final merge. Inspection tools, exports and
+`?parts` also keep the individual source records.
+
 The first runs on a real iPhone 14 Pro Max followed that day, watched over the local
 network. Safari closed the page in four places, and each has its own remedy, all on
 lighter graphics:

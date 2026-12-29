@@ -49,8 +49,8 @@ export function identity(node: Object3D): Part {
     name: own?.name || node.name || docOf(node) || node.type, references }
 }
 
-// Only scripts that study the scene read the records of merged parts. A phone cannot spare the memory: the street
-// has tens of thousands. Call before the scene is built.
+// Scene study scripts use the records of merged parts. Phone and full WebGPU
+// loading can omit them. Picking still has its triangle ranges in tag.ts.
 let keeping = true
 export function forgetParts() { keeping = false }
 export const keepsParts = () => keeping

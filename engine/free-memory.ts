@@ -1,6 +1,6 @@
 // Gives the memory of a finished list back at once. A browser only looks for memory that is no longer used now and
 // then. While the street was built, an iPhone 14 Pro Max held 1,316 MB for some 440 MB of shapes and pictures, close
-// to where iOS closes the page (2026-12-25). Off until a phone turns it on: a computer has the room.
+// to where iOS closes the page (2026-12-25). Enabled during phone and full WebGPU construction.
 // Only for lists that nothing will read again. The list is empty afterwards, also for anyone else who holds it.
 let on = false
 export function freeAtOnce(wanted = true) { on = wanted }

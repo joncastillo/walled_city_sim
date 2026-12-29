@@ -178,15 +178,18 @@ test('street weigh-ins count shared lists, material arrays and shared images onc
   assert.deepEqual(sceneWeight(group), { meshes: 2, meshMB: 2, pictureMB: 1, paintedMB: 0 })
 })
 
-test('early and late merges agree on every axis, including equal sides, UVs and tap names', async () => {
+async function objectKit() {
   const { build } = await import('esbuild')
   const { fileURLToPath } = await import('node:url')
   const { outputFiles } = await build({ write: false, bundle: true, format: 'esm', stdin: {
     resolveDir: fileURLToPath(new URL('../../engine/', import.meta.url)),
     contents: "export { Group, BoxGeometry, Mesh } from 'three'; export * from './objects'; export * from './tag'; export * from './free-memory'"
   } })
-  const { Group, Mesh, box, batch, docAt, freeAtOnce } =
-    await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'))
+  return import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'))
+}
+
+test('early and late merges agree on every axis, including equal sides, UVs and tap names', async () => {
+  const { Group, Mesh, box, batch, docAt, freeAtOnce } = await objectKit()
   freeAtOnce()
   const at = [2, 3, 4], shift = Math.abs(Math.sin(2 * 7 + 3 * 13 + 4 * 29))
   for (const size of [[2, 1, 3], [1, 3, 2], [3, 2, 1], [1, 1, 1]]) {
@@ -213,4 +216,54 @@ test('early and late merges agree on every axis, including equal sides, UVs and 
     assert.equal(docAt(early, 11), 'sign')
     assert.equal(docAt(late, 11), 'sign')
   }
+})
+
+test('stretches keep one draw per name, material and cell without rebaking transforms', async () => {
+  const { Group, tag, box, batch, stagedBatches, docAt, docParts, freeAtOnce } = await objectKit()
+  freeAtOnce()
+  const stages = stagedBatches()
+  const group = id => tag(new Group(), id)
+  const first = group('sign'), second = group('sign'), separate = group('pipe')
+  const left = tag(box(first, [1, 2, 2], [2, 1, 1], '#cf726b'), 'left')
+  const right = tag(box(second, [2, 2, 2], [2, 1, 1], '#ff9130'), 'right')
+  box(second, [21, 2, 2], [1, 1, 1], '#cf726b')
+  box(separate, [1, 2, 2], [1, 1, 1], '#cf726b')
+  const fan = new Group()
+  fan.userData.live = true
+  second.add(fan)
+  for (const part of [first, second, separate]) batch(part, true, undefined, true, stages)
+  const a = first.children[0], b = second.children[0]
+  const want = Object.fromEntries(['position', 'normal', 'uv', 'color'].map(key =>
+    [key, [...a.geometry.attributes[key].array, ...b.geometry.attributes[key].array]]))
+  assert.equal([...stages.finish()].length, 1)
+  assert.deepEqual([first.children.length, second.children.length, separate.children.length], [1, 2, 1])
+  assert.equal(fan.parent, second)
+  assert.ok(fan.matrixAutoUpdate)
+  assert.equal(a.geometry.index.count, 72)
+  for (const [key, values] of Object.entries(want)) assert.deepEqual([...a.geometry.attributes[key].array], values)
+  assert.equal(docAt(a, 11), 'left')
+  assert.equal(docAt(a, 12), 'right')
+  assert.deepEqual(docParts(a).map(p => p[2].toArray()), [[1, 2, 2], [2, 2, 2]])
+  assert.deepEqual(a.userData.parts.map(p => p.id), [left.uuid, right.uuid])
+  for (const source of [left, right]) assert.equal(source.geometry.attributes.uv.array.length, 48)
+  assert.equal([...stages.finish()].length, 0)
+})
+
+test('different materials, light map coordinates and storeys stay separate across stretches', async () => {
+  const { Group, box, batch, stagedBatches } = await objectKit()
+  const stages = stagedBatches()
+  const parts = []
+  for (let i = 0; i < 5; i++) {
+    const part = new Group()
+    const mesh = box(part, [1, 1, 1], [1, 1, 1], '#7799aa')
+    if (i === 1) {
+      mesh.material = mesh.material.clone()
+      mesh.material.transparent = true
+    }
+    if (i === 2) mesh.geometry.setAttribute('uv1', mesh.geometry.attributes.uv.clone())
+    batch(part, true, () => i === 3 ? '/up' : '/street', true, stages)
+    parts.push(part)
+  }
+  assert.equal([...stages.finish()].length, 1)
+  assert.deepEqual(parts.map(p => p.children.length), [1, 1, 1, 1, 0])
 })
