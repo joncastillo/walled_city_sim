@@ -123,7 +123,8 @@ function grime(floor: Floor, seed: number) {
     for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
       const x = (i / gw - .5) * wide, z = (j / gh - .5) * long
       const wet = wetness(floor, seed, x, z)
-      const v = 255 * T.MathUtils.lerp(.34 + .3 * fbm(x * 30, z * 30), .07, wet)
+      const scour = fbm(x * 24 + seed, z * 65)
+      const v = 255 * T.MathUtils.lerp(.23 + .42 * scour, .075 + .09 * scour, wet)
       img.data.set([v, v, v, 255], (j * gw + i) * 4)
     }
     c.putImageData(img, 0, 0)
@@ -132,74 +133,114 @@ function grime(floor: Floor, seed: number) {
   return { colour, gloss }
 }
 
-// Where the mortar repair lies: under 1 inside its ragged outline.
-const inPatch = ([px, pz]: At, x: number, z: number) => Math.hypot((x - px) / .15, (z - pz) / .11) + (fbm(x * 17, z * 17) - .5) * .9
+// Use the same perimeter for the repair and the missing setts. A centre test alone
+// leaves glazed corners sticking up through the feathered cement.
+function repairEdge(seed: number, a: number): At {
+  const x = Math.cos(a), z = Math.sin(a)
+  const scale = 1 + (fbm(x * 3 + seed, z * 3) - .5) * .7
+  return [-x * scale * .157, z * scale * .117]
+}
 
-// Every sett is a thin square of glazed body with a flat face and an eased arris. They came stuck to paper
-// in sheets, so joints run nearly true within a sheet and step where two meet. Some sit low or tipped, a few
-// are chipped or gone, a run has been made good from another batch, and those at the gully and kerb are cut.
+const repairSteps = 56
+const collarSteps = 72
+function collarRadius(cut: number, seed: number, u: number) {
+  const a = u * Math.PI * 2
+  const lip = fbm(Math.cos(a) * 4, Math.sin(a) * 4 + seed)
+  return cut + .005 + (lip - .5) * .022 + (noise((u % 1) * 70, seed) - .5) * .009
+}
+
+function clearance(steps: number, edge: (u: number) => At) {
+  const rim = Array.from({ length: steps }, (_, i) => edge(i / steps))
+  const reach = Math.max(...rim.map(([x, z]) => Math.hypot(x, z)))
+  return (x: number, z: number, radius: number) => {
+    if (Math.hypot(x, z) > reach + radius) return true
+    let inside = false
+    let [ax, az] = rim[rim.length - 1]
+    for (const [bx, bz] of rim) {
+      const dx = bx - ax, dz = bz - az
+      const t = T.MathUtils.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1)
+      if (Math.hypot(x - ax - t * dx, z - az - t * dz) < radius) return false
+      if ((az > z) !== (bz > z) && x < ax + (z - az) * dx / dz) inside = !inside
+      ax = bx
+      az = bz
+    }
+    return !inside
+  }
+}
+
+// The paper sheets share joint lines. Let the lines wander along a course, with a
+// wider mortar joint at sheet boundaries. All dimensions are in metres.
 function setts(floor: Floor, seed: number, kerb: At) {
   const { wide, long, drain, cut, patch } = floor
   const r = random(seed + 3)
+  const clear = clearance(repairSteps, u => repairEdge(seed, u * Math.PI * 2))
+  const outsideCollar = clearance(collarSteps, u => {
+    const a = u * Math.PI * 2, radius = collarRadius(cut, seed, u)
+    return [-Math.cos(a) * radius, Math.sin(a) * radius]
+  })
   const position: number[] = [], normal: number[] = [], uv: number[] = [], colour: number[] = [], index: number[] = []
-  const across = [-1, -.83, .83, 1] // the arris, then the flat face between
-  const n = across.length
-  const rows = Math.floor(long / PITCH), cols = Math.floor(wide / PITCH) + 1
-  const sheets = new Map<number, { x: number, z: number, turn: number }>()
-  const sheetAt = (col: number, row: number) => {
-    const key = Math.floor(col / SHEET) * 100 + Math.floor(row / SHEET)
-    let made = sheets.get(key)
-    if (!made) {
-      const q = random(seed + 500 + key)
-      sheets.set(key, made = { x: (q() - .5) * .0052, z: (q() - .5) * .0052, turn: (q() - .5) * .024 })
-    }
-    return made
-  }
+  const rows = Math.floor(long / PITCH), cols = Math.floor(wide / PITCH)
   const tone = new T.Color(), up = new T.Vector3()
+  const joint = (i: number, along: number, key: number) =>
+    i * PITCH + (noise(i * .36 + key, along * .09) - .5) * .006
+  const gap = (i: number) => (i % SHEET ? .00125 : .0021) + r() * .00075
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
-      const sheet = sheetAt(col, row)
-      // Each sheet turns about its own middle.
-      const fromX = (col % SHEET - SHEET / 2) * PITCH, fromZ = (row % SHEET - SHEET / 2) * PITCH
-      const cx = -wide / 2 + (col + .5) * PITCH + sheet.x - fromZ * sheet.turn + (r() - .5) * .0016
-      const cz = -long / 2 + (row + .5) * PITCH + sheet.z + fromX * sheet.turn + Math.sin(cx * 4.3 + seed) * .004 + (r() - .5) * .0016
-      const half = .0114 + r() * .0011, turn = -sheet.turn + (r() - .5) * .06, pick = r(), lost = r(), chip = r() < .07 ? Math.floor(r() * 4) : -1
-      const sunk = r() < .05 ? .001 : r() * .0003, tipX = (r() - .5) * .075, tipZ = (r() - .5) * .075, fire = r()
-      // The open ends break up raggedly; a few have lifted elsewhere.
-      const fromEnd = wide / 2 - Math.abs(cx)
-      if (lost < .008 || (fromEnd < .09 && lost < .55 * (1 - fromEnd / .09)) || cx - half < -wide / 2 || cx + half > wide / 2 || cz + half > long / 2) continue
-      if (Math.hypot(cx - drain[0], cz - drain[1]) < cut + .006 || inPatch(patch, cx, cz) < 1) continue
-      // Mostly one cream body, its firing uneven; ochre, grey-green and brown ones shot through it.
-      tone.set(pick > .955 ? '#697a68' : pick > .9 ? '#8c6a44' : pick > .76 ? '#b09762' : '#c4b48a').multiplyScalar(.9 + fire * .18)
-      if (Math.hypot((cx - wide * .12) / .13, (cz - long * .2) / .09) < .7 + fire * .6) tone.set('#a9b09a').multiplyScalar(.9 + fire * .15)
-      const base = position.length / 3, cos = Math.cos(turn), sin = Math.sin(turn)
-      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-        const rim = i === 0 || j === 0 || i === n - 1 || j === n - 1
-        let u = across[i] * half, v = across[j] * half
-        const corner = (i === 0 || i === n - 1) && (j === 0 || j === n - 1)
-        if (corner) { u *= .93; v *= .93 }
-        const chipped = chip >= 0 && i > n / 2 === chip % 2 > 0 && j > n / 2 === chip > 1
-        if (chipped && corner) { u *= .6; v *= .6 }
-        let x = cx + u * cos - v * sin, z = cz + u * sin + v * cos
-        const far = Math.hypot(x - drain[0], z - drain[1])
-        if (far < cut) { x = drain[0] + (x - drain[0]) * cut / far; z = drain[1] + (z - drain[1]) * cut / far }
-        if (x > kerb[0] - .004 && x < kerb[1] + .004) z = Math.max(z, -long / 2 + .023)
-        const y = rim ? BED : CROWN - sunk + u * tipX * .5 + v * tipZ * .5 - (chipped ? .0009 : 0)
-        position.push(x, y, z)
-        // The face is left flat to the light and only the arris turns away, so each catches it as one piece.
-        const lean = (k: number) => k === 0 ? -1 : k === n - 1 ? 1 : 0
-        const ou = lean(i), ov = lean(j)
-        up.set((ou * cos - ov * sin) * .9 - (tipX * cos - tipZ * sin) * .5, 1, (ou * sin + ov * cos) * .9 - (tipX * sin + tipZ * cos) * .5).normalize()
-        normal.push(up.x, up.y, up.z)
-        uv.push(x / wide + .5, .5 - z / long)
-        // The rim is stained by the joint; a chip shows the dull body under the glaze.
-        const shade = rim ? .76 : 1
-        if (chipped && corner) colour.push(.2, .17, .12)
-        else colour.push(tone.r * shade, tone.g * shade, tone.b * shade)
-        if (i && j) {
-          const a = base + j * n + i
-          index.push(a - n - 1, a - 1, a - n, a - n, a - 1, a)
+      const left = joint(col, row, seed) + gap(col) - wide / 2
+      const right = joint(col + 1, row, seed) - gap(col + 1) - wide / 2
+      const front = joint(row, col, seed + 41) + gap(row) - long / 2
+      const back = joint(row + 1, col, seed + 41) - gap(row + 1) - long / 2
+      const cx = (left + right) / 2, cz = (front + back) / 2
+      const hx = (right - left) / 2, hz = (back - front) / 2
+      const radius = Math.hypot(hx, hz), end = wide / 2 - Math.abs(cx)
+      const distance = Math.hypot(cx - drain[0], cz - drain[1])
+      if (r() < Math.max(.008, .55 * (1 - end / .09)) || end < hx + .003) continue
+      const behindKerb = right > kerb[0] - .005 && left < kerb[1] + .005
+      if (front < -long / 2 + (behindKerb ? .025 : 0) || back > long / 2) continue
+      if (!outsideCollar(cx - drain[0], cz - drain[1], radius + .001) || !clear(cx - patch[0], cz - patch[1], radius + .001)) continue
+
+      // Adjacent setts settle together. The lower lip around the gully takes more knocks.
+      const wear = 1 - T.MathUtils.smoothstep(distance - cut, .03, .18)
+      const dip = fbm(cx * 7 + seed, cz * 9)
+      const height = CROWN + (.5 - dip) * .0008 - wear * .00038 - r() ** 8 * .00065
+      const tipX = (r() - .5) * .043, tipZ = (r() - .5) * .043
+      const chip = r() < .055 + wear * .23 ? Math.floor(r() * 4) : -1
+      const pick = r(), batch = noise(Math.floor(col / SHEET) + seed, Math.floor(row / SHEET))
+      tone.set(pick > .955 ? '#697a68' : pick > .9 ? '#8c6a44' : pick > .76 ? '#b09762' : '#cebf99')
+      if (Math.hypot((cx - wide * .12) / .13, (cz - long * .2) / .09) < .7 + r() * .6) tone.set('#a9b09a')
+      tone.multiplyScalar(.81 + batch * .23 + r() * .16)
+
+      // Two points per corner give a real diagonal break. Both rings follow the
+      // same rays so even a deep chip leaves a continuous bevel down to the joint.
+      const base = position.length / 3
+      const face = .86 + r() * .055
+      for (let corner = 0; corner < 4; corner++) {
+        const sx = corner < 2 ? -1 : 1, sz = corner === 0 || corner === 3 ? -1 : 1
+        const broken = corner === chip
+        const bite = broken ? .35 + r() * .42 : .06 + r() * .12
+        for (let side = 0; side < 2; side++) {
+          const alongX = side === corner % 2
+          const u = sx * hx * (alongX ? 1 - bite : 1), v = sz * hz * (alongX ? 1 : 1 - bite)
+          for (const rim of [false, true]) {
+            const scale = rim ? 1 : face
+            const x = cx + u * scale, z = cz + v * scale
+            const y = T.MathUtils.clamp(height + (u * tipX + v * tipZ) * scale, BED + .0005, WATER - .00012)
+            position.push(x, rim ? BED + .00002 : y, z)
+            const slope = rim ? (y - BED) / ((1 - face) * (alongX ? hz : hx)) : 0
+            const turn = broken ? .7 : .22
+            up.set(sx * slope * (alongX ? turn : 1) - tipX, 1, sz * slope * (alongX ? 1 : turn) - tipZ).normalize()
+            normal.push(up.x, up.y, up.z)
+            uv.push(x / wide + .5, .5 - z / long)
+            const shade = rim ? .53 : 1
+            if (broken && rim) colour.push(.24, .14, .065)
+            else colour.push(tone.r * shade, tone.g * shade, tone.b * shade)
+          }
         }
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = base + i * 2, b = base + ((i + 1) % 8) * 2
+        index.push(a, a + 1, b, b, a + 1, b + 1)
+        if (i > 0 && i < 7) index.push(base, a, b)
       }
     }
   }
@@ -219,7 +260,9 @@ function water(floor: Floor, seed: number) {
   const geo = new T.PlaneGeometry(wide - .1, long - .03, Math.round(wide * 40), Math.round(long * 40))
   geo.rotateX(-Math.PI / 2).translate(0, WATER, .01)
   const p = geo.attributes.position, uv = geo.attributes.uv, index = geo.index!.array, keep: number[] = []
-  const clear = (i: number) => Math.hypot(p.getX(i) - drain[0], p.getZ(i) - drain[1]) > cut - .018 && inPatch(patch, p.getX(i), p.getZ(i)) > 1.2
+  const outsidePatch = clearance(repairSteps, u => repairEdge(seed, u * Math.PI * 2))
+  const clear = (i: number) => Math.hypot(p.getX(i) - drain[0], p.getZ(i) - drain[1]) > cut - .012
+    && outsidePatch(p.getX(i) - patch[0], p.getZ(i) - patch[1], .019)
   for (let i = 0; i < index.length; i += 3)
     if ([index[i], index[i + 1], index[i + 2]].every(clear)) keep.push(index[i], index[i + 1], index[i + 2])
   geo.setIndex(keep)
@@ -370,7 +413,11 @@ export function washFloor(wide = 1.8, long = 1.2, seed = 12, drainAt: At = [wide
   // Fired faces are never dead flat: a fine waviness breaks each highlight.
   const ripples = grit(seed + 9, 1)
   ripples.repeat.set(wide * 7, long * 7)
-  const glaze = new T.MeshStandardMaterial({ map: colour, color: '#f4eee0', vertexColors: true, roughness: 1, roughnessMap: gloss, bumpMap: ripples, bumpScale: .35, metalness: .08, envMap: lampSmears(), envMapIntensity: .95, emissive: '#c8b890', emissiveMap: colour, emissiveIntensity: .008 })
+  const glaze = new T.MeshStandardMaterial({
+    map: colour, color: '#f4eee0', vertexColors: true, roughness: 1, roughnessMap: gloss,
+    bumpMap: ripples, bumpScale: .09, metalness: 0, envMap: lampSmears(), envMapIntensity: .95,
+    emissive: '#c8b890', emissiveMap: colour, emissiveIntensity: .008,
+  })
   const mortar = new T.MeshStandardMaterial({ map: colour, vertexColors: true, roughness: .55, metalness: .08, bumpMap: grit(seed + 2, 12), bumpScale: 1.4, envMap: lampSmears(), envMapIntensity: .2 })
   const add = (geo: T.BufferGeometry, material: T.Material) => {
     const m = new T.Mesh(geo, material)
@@ -387,16 +434,16 @@ export function washFloor(wide = 1.8, long = 1.2, seed = 12, drainAt: At = [wide
   }), mortar)
   // The patch where a run of setts came up and was made good with a trowel.
   const [px, pz] = floor.patch
-  add(cement(floor, 56, 16, '#6c6554', seed + 9, (u, v) => {
-    const a = u * Math.PI * 2, ragged = v * (1 + (fbm(Math.cos(a) * 3 + seed, Math.sin(a) * 3) - .5) * .7)
-    const x = px - Math.cos(a) * ragged * .157, z = pz + Math.sin(a) * ragged * .117
+  add(cement(floor, repairSteps, 16, '#6c6554', seed + 9, (u, v) => {
+    const [dx, dz] = repairEdge(seed, u * Math.PI * 2)
+    const x = px + dx * v, z = pz + dz * v
     // Left humped in the middle, scraped by the trowel and feathered out over the bed.
     const trowel = (fbm(x * 14 + z * 9, z * 46) - .5) * .0036 + (noise(x * 120, z * 120) - .5) * .0008
     return [x, v > .99 ? BED + .0002 : .0038 + trowel * (1 - v * .5), z]
   }), mortar)
   // The cement collar the gully is bedded in.
-  add(cement(floor, 72, 6, '#575043', seed + 4, (u, v) => {
-    const a = u * Math.PI * 2, far = T.MathUtils.lerp(radius + .012, cut + .005 + (fbm(Math.cos(a) * 4, Math.sin(a) * 4 + seed) - .5) * .022 + (noise(u * 70, seed) - .5) * .009, v)
+  add(cement(floor, collarSteps, 6, '#575043', seed + 4, (u, v) => {
+    const a = u * Math.PI * 2, far = T.MathUtils.lerp(radius + .012, collarRadius(cut, seed, u), v)
     // Dished a little below the faces, so that the water stands in it.
     return [drainAt[0] - Math.cos(a) * far, v > .99 ? BED + .0003 : .0026 + (noise(u * 40, v * 5) - .5) * .0008, drainAt[1] + Math.sin(a) * far]
   }), mortar)

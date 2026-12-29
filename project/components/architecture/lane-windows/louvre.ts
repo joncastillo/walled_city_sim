@@ -11,6 +11,13 @@ import { noise } from './hewn'
 // chipped pier to the right. Built facing +z like the other lane windows; the plaster face stands at `face`.
 // Where render has dropped off, the coat and the pier are broken back in the geometry, not painted.
 const face = .046
+const pierOffset = .17, pierHalf = .1, pierY = -.02
+
+// Smooth unevenness along the height, -1 to 1.
+const wander = (y: number, phase: number) => Math.sin(y * 7.3 + phase) * .55
+  + Math.sin(y * 19 + phase * 2.7) * .3 + Math.sin(y * 53 + phase * 5.1) * .15
+// Distance from the opening to the side of the pier at window height y, in metres.
+const jamb = (y: number) => pierOffset - pierHalf + wander(y - pierY, 1) * .007
 
 // Old dark paint on wood: thinned to grey primer, flaked to bare timber, dusty along the top and run with water.
 function paint(base: string, r: () => number, lip = false) {
@@ -116,7 +123,7 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   const slats = ['#463b42', '#52464a', '#3d343c', '#584c4c'].map(tone => paint(tone, r, true)), frame = paint('#2c232a', r)
 
   // The skim coat has no straight side: it has let go in broad scallops and small snapped bites, most at the
-  // corners and along the foot. The right side runs behind the pier and stays whole.
+  // corners and along the foot. The right side follows the pier.
   const x0 = -w / 2 - .31, x1 = w / 2 + .1, y0 = -h / 2 - .25, y1 = h / 2 + .28, edge: [number, number][] = []
   // Where pieces of the face have dropped out, as centre and half sizes.
   const holes = [[-w / 2 - .11, -h / 2 - .07, .056, .062], [-w / 2 - .157, .02, .022, .062], [-w * .2, h / 2 + .095, .064, .029], [w * .27, -h / 2 - .12, .078, .036]]
@@ -148,6 +155,8 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
           if (near < 1) { x = cx + (x - cx) / near; y = cy + (y - cy) / near }
         }
       }
+      // Fit the last strip to the pier, leaving a narrow joint for the crumbled edge.
+      if (x > w / 2) x = w / 2 + (x - w / 2) / (x1 - w / 2) * (jamb(y) - .004)
       edge.push([x, y])
     }
   }
@@ -156,7 +165,9 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   const rings = edge.map(([x, y]) => {
     wide = Math.max(.014, Math.min(.05, wide + (r() - .5) * .016))
     const tx = Math.max(-w / 2 - .03, Math.min(w / 2, x)) - x, ty = Math.max(-h / 2 - .03, Math.min(h / 2 + .03, y)) - y, far = Math.hypot(tx, ty) || 1
-    const ring = (d: number, z: number) => [x + tx / far * d, y + ty / far * d, z]
+    // Only the thin skin has chipped back along the sheltered joint.
+    const depth = 1 - .78 * T.MathUtils.smoothstep(x - w / 2, 0, .055)
+    const ring = (d: number, z: number) => [x + tx / far * d * depth, y + ty / far * d * depth, z]
     return [[x, y, .0015], ring(wide * .3, .026 + r() * .012), ring(wide * .75 + .006, face)]
   })
   // Painted to the skin itself: blotches, cracks from the corners, patched render and the damp below the sill.
@@ -312,7 +323,11 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   // The conduit lies on the plaster, from a round box up over the head and into the pier.
   const steel = sheath('#4c4648', r), black = sheath('#29232a', r), grey = sheath('#5c5259', r), brown = sheath('#46342c', r)
   const lie = face + .0135, top = h / 2 + .16, cx = -w / 2 - .09
-  wire(o, [[cx, h * .28, lie], [cx, h * .42, lie], [cx + .012, h / 2 + .09, lie], [cx + .05, h / 2 + .14, lie], [-w / 2 + .03, top, lie], [w * .05, top, lie], [w * .3, top, lie], [w / 2 + .085, top, lie]], .012, steel)
+  const stop = w / 2 + jamb(top) - .003
+  wire(o, [
+    [cx, h * .28, lie], [cx, h * .42, lie], [cx + .012, h / 2 + .09, lie], [cx + .05, h / 2 + .14, lie],
+    [-w / 2 + .03, top, lie], [w * .05, top, lie], [w * .3, top, lie], [stop, top, lie],
+  ], .012, steel)
   const can = iron('#4c4648', r)
   bar([cx, h * .26, face + .001], [cx, h * .26, face + .028], .032, can, 18)
   bar([cx, h * .26, face + .028], [cx, h * .26, face + .033], .027, can, 18)
@@ -390,7 +405,7 @@ function sill(o: T.Object3D, w: number, h: number, m: T.Material, r: () => numbe
 // The pier that stands out to the right: rendered by hand, so its sides wander and swell. Its arrises are worn
 // round and knocked through to the bedding, and its ragged ends die back into the wall.
 function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => number) {
-  const tall = h + .5, half = .1, front = .06, back = -.068, low = tier === 'low'
+  const tall = h + .5, half = pierHalf, front = .06, back = -.068, low = tier === 'low'
   const map = canvasMap(256, 768, c => {
     skimGround(c, 256, 768, r)
     for (let i = 0; i < 30; i++) {
@@ -411,17 +426,17 @@ function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => 
     }
   })
   map.repeat.set(1 / .46, 1 / tall); map.offset.set(0, .5)
-  const skin = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.8, color: '#d8d2da', roughness: .95 })
+  const skin = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.8, vertexColors: true, roughness: .95 })
+  const exposed = coarse.clone()
+  exposed.vertexColors = true
 
-  // Smooth unevenness along the height, -1 to 1.
-  const wander = (y: number, phase: number) => Math.sin(y * 7.3 + phase) * .55 + Math.sin(y * 19 + phase * 2.7) * .3 + Math.sin(y * 53 + phase * 5.1) * .15
   // The outer side leans and hollows where the render was laid thin, so it never stands as a ruled line.
   const edgeAt = (y: number) => half + wander(y, 4) * .007 - Math.max(0, wander(y * .43, 2.2)) * .026 - Math.max(0, y) * .022
     // Lumps of the hand-thrown render, and lengths where a whole skin of it has sheared off the corner.
     - noise(y * 11, 3.1, .5) * .012 - T.MathUtils.smoothstep(noise(y * 5.5, 8.4, 2), .56, .66) * .022
   // A point of the cross section at 'u' metres round it from the left foot of the pier, with the way out of it.
   const section = (u: number, y: number) => {
-    const left = -half + wander(y, 1) * .007, right = edgeAt(y), face = front - .003 + wander(y, 2) * .003
+    const left = jamb(y + pierY) - pierOffset, right = edgeAt(y), face = front - .003 + wander(y, 2) * .003
     const round = [.016 + wander(y, 3) * .007, .018 + wander(y, 6) * .008]
     const runs = [face - round[0] - back, round[0] * Math.PI / 2, right - left - round[0] - round[1], round[1] * Math.PI / 2, face - round[1] - back]
     let k = 0, t = u * runs.reduce((a, b) => a + b) / .46
@@ -437,7 +452,7 @@ function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => 
   const breaks = [[.12, .33, .05, .085, .016], [.13, -.2, .03, .052, .011], [.33, .06, .046, .11, .015], [.34, -.46, .062, .09, .019],
     [.11, -.55, .048, .058, .014], [.34, .31, .06, .075, .046], [.36, -.14, .048, .04, .03], [.11, .2, .032, .07, .024], [.24, -.33, .042, .034, .009], [.33, .47, .028, .038, .01], [.12, .55, .022, .03, .009]]
   const across = low ? 48 : 84, up = low ? 100 : 210
-  const points: number[] = [], uv: number[] = [], bare: number[] = [], lie: number[] = []
+  const points: number[] = [], uv: number[] = [], bare: number[] = [], colors: number[] = []
   for (let j = 0; j <= up; j++) for (let i = 0; i <= across; i++) {
     const u = i / across * .46, y = (j / up - .5) * tall
     let [x, z, nx, nz] = section(u, y)
@@ -452,7 +467,7 @@ function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => 
       // On the flat front the face is pushed in. A corner snaps off along a slanting plane instead, so the
       // surface never folds over itself round the arris.
       if (bu > .16 && bu < .28) { deep = Math.max(deep, d * sink); continue }
-      const way = bu < .23 ? -1 : 1, corner = way < 0 ? -half + wander(y, 1) * .007 : edgeAt(y)
+      const way = bu < .23 ? -1 : 1, corner = way < 0 ? jamb(y + pierY) - pierOffset : edgeAt(y)
       const over = ((x - corner) * way + (z - front + .003)) * Math.SQRT1_2 + (d + .006) * sink
       if (over > cut) { cut = over; nx = way * Math.SQRT1_2; nz = Math.SQRT1_2 }
     }
@@ -467,9 +482,16 @@ function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => 
     z = back + (z - back) * keep
     // Head and foot have no sawn end: the render stops in bites and tongues.
     const short = noise(u * 17, Math.sign(y) * 5, 3) * .085 + noise(u * 70, Math.sign(y) * 9, 6) * .022
-    points.push(x, y - Math.sign(y) * short * Math.max(0, 1 - end / .12), z)
-    lie.push(u, y)
-    uv.push(u, y)
+    // Keep the return whole at the conduit and carry the sand grain to the broken ends at its original scale.
+    const shorten = T.MathUtils.lerp(u * .16, short, T.MathUtils.smoothstep(u, .065, .125))
+    const height = y - Math.sign(y) * shorten * Math.max(0, 1 - end / .12)
+    points.push(x, height, z)
+    uv.push(u, height)
+    // Grime stays in the joint and the pits. The exposed ridges retain the colour of the surrounding skim.
+    const recess = 1 - T.MathUtils.smoothstep(z, back, .037)
+    const pit = T.MathUtils.smoothstep(deep, .002, .022)
+    const tone = (1 - .44 * recess) * (1 - .32 * pit)
+    colors.push(tone, tone * (1 - .05 * recess), tone * (1 - .09 * recess))
     bare.push(deep > .004 ? 1 : 0)
   }
   const whole: number[] = [], broken: number[] = []
@@ -480,19 +502,18 @@ function pier(o: T.Object3D, w: number, h: number, coarse: T.Material, r: () => 
   const all = new T.BufferGeometry()
   all.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   all.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  all.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   all.setIndex([...whole, ...broken])
   all.computeVertexNormals()
   // Two meshes on the same points, so the normals run on across the edge of a break.
-  for (const [index, material] of [[whole, skin], [broken, coarse]] as const) {
+  for (const [index, material] of [[whole, skin], [broken, exposed]] as const) {
     let g = new T.BufferGeometry()
-    for (const name of ['position', 'normal', 'uv']) g.setAttribute(name, all.getAttribute(name))
-    // The bedding is mapped round the section, so it does not stretch down the sides of a break.
-    if (material === coarse) g.setAttribute('uv', new T.Float32BufferAttribute(lie, 2))
+    for (const name of ['position', 'normal', 'uv', 'color']) g.setAttribute(name, all.getAttribute(name))
     g.setIndex(index)
     // Snapped render is all small flat faces; the skim round it stays smooth.
-    if (material === coarse) { g = g.toNonIndexed(); g.computeVertexNormals() }
+    if (material === exposed) { g = g.toNonIndexed(); g.computeVertexNormals() }
     const m = new T.Mesh(g, material)
-    m.position.set(w / 2 + .17, -.02, .07)
+    m.position.set(w / 2 + pierOffset, pierY, .07)
     o.add(m)
   }
 }

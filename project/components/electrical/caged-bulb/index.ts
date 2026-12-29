@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { sideRadius, wireGuard } from './guard'
 import { random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { screw } from '../../household/ceiling-fan/fittings'
@@ -259,7 +260,7 @@ function halo() {
 }
 
 export function cagedBulb(reach = .2) {
-  const g = new T.Group(), radius = .105
+  const g = new T.Group()
   const iron = new T.MeshStandardMaterial({ map: rust(), roughness: .62, metalness: .6 })
   const brass = new T.MeshStandardMaterial({ color: '#a8874a', roughness: .34, metalness: .85, emissive: '#3a2608' })
   const add = (geometry: T.BufferGeometry, material: T.Material, y = 0) => {
@@ -300,12 +301,7 @@ export function cagedBulb(reach = .2) {
   add(dish, new T.MeshStandardMaterial({ map: chipped(), roughness: .32, metalness: .3 }))
   add(dish, new T.MeshStandardMaterial({ map: underside(), roughness: .35, side: T.BackSide, emissive: '#9a7636', emissiveMap: underside(), emissiveIntensity: 1 }), -.0015)
   add(new T.TorusGeometry(.134, .0036, 8, 48).rotateX(Math.PI / 2), iron, .04)
-  for (let i = 0; i < 8; i++) {
-    const a = i / 8 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a)
-    wire(g, [[c * .034, .069, s * .034], [c * .062, .068, s * .062], [c * .09, .059, s * .09], [c * radius, .043, s * radius], [c * radius * 1.01, .012, s * radius * 1.01], [c * radius * .93, -.038, s * radius * .93], [c * radius * .64, -.083, s * radius * .64], [c * .018, -.104, s * .018]], .003, iron)
-  }
-  for (const [y, r] of [[.038, radius * 1.01], [-.03, radius * .95], [-.083, radius * .64], [-.104, .019]] as const)
-    add(new T.TorusGeometry(r, .0035, 8, 40).rotateX(Math.PI / 2), iron, y)
+  const perch = wireGuard(g, iron)
   // The ribs are welded to a band clamped round the holder, drawn tight by a thumb screw.
   add(turned([[.0315, .063], [.036, .064], [.036, .074], [.0315, .075], [.0315, .063]], 32), iron)
   const pinch = Math.PI * 7 / 8, out = (r: number): [number, number, number] => [Math.cos(pinch) * r, .069, Math.sin(pinch) * r]
@@ -329,7 +325,7 @@ export function cagedBulb(reach = .2) {
   for (const [a, drop] of [[2.2, .022], [3.7, .034], [5.3, .018]]) {
     // Each thread ends on one of the eight guard wires.
     const tie = Math.round((a + .45) / (Math.PI / 4)) * Math.PI / 4
-    const path = [round(a, .133, .04), round((a + tie) / 2, .122, .038 - drop), round(tie, radius * 1.01, .012)]
+    const path = [round(a, .133, .04), round((a + tie) / 2, .122, .038 - drop), round(tie, sideRadius + .003, .012)]
     wire(g, path.map(p => p.toArray()), .00035, strand).userData.excludeFromBake = true
   }
   // Moths that came to the light and died there. Most lie where someone looking up can see them: two cling under the
@@ -347,7 +343,7 @@ export function cagedBulb(reach = .2) {
     const lean = (shadeHeight(r - .006) - shadeHeight(r + .006)) / .012
     settle(round(a, r, shadeHeight(r) + (over > 0 ? 0 : -.0022)), [over * Math.cos(a) * lean, over, over * Math.sin(a) * lean], spin, size)
   }
-  settle(round(3.4, .044, -.0915), [-Math.cos(3.4) * .43, 1, -Math.sin(3.4) * .43], 1.2)
+  settle(perch.point, perch.normal, .12)
   // The one in the web sits on a point of the sheet itself.
   settle(new T.Vector3().fromBufferAttribute(sheet.geometry.attributes.position as T.BufferAttribute, 6 * 13 + 5), [-.3, .2, 1], -1.1, .8)
   return g

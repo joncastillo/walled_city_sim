@@ -94,6 +94,24 @@ export function tyre() {
 
 export function chrome() {
   let metal = made.get('chrome')
-  if (!metal) made.set('chrome', metal = new T.MeshStandardMaterial({ color: '#c3c2ba', roughness: .3, metalness: .72, envMapIntensity: .75, emissive: '#c3c2ba', emissiveIntensity: .03 }))
+  if (metal) return metal
+  // Hairline scuffs and small dull pits break up the reflections on plated steel.
+  const roughnessMap = canvasMap(256, 128, c => {
+    const r = random(147)
+    c.fillStyle = '#525252'
+    c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 450; i++) {
+      c.fillStyle = i % 3 ? '#ffffff26' : '#12121250'
+      c.fillRect(r() * 256, r() * 128, 1 + r() * 26, .6)
+    }
+    c.fillStyle = '#bcbcbc'
+    for (let i = 0; i < 120; i++) c.fillRect(r() * 256, r() * 128, 1 + r(), 1)
+  })
+  roughnessMap.colorSpace = T.NoColorSpace
+  metal = new T.MeshStandardMaterial({
+    color: '#c3c2ba', roughnessMap, roughness: 1, metalness: .72, envMapIntensity: .75,
+    emissive: '#c3c2ba', emissiveIntensity: .03,
+  })
+  made.set('chrome', metal)
   return metal
 }

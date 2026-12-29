@@ -3,7 +3,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { lightGraphics, tier } from '../../../../engine/quality'
 import { hold } from '../../../materials/painted'
 import { drips, vehicle } from '../kit'
+import { fitHandles } from './handles'
 import { lorryMaterials, sign } from './materials'
+import { dressTyres } from './tyres'
 import full from './red-lorry.glb?url'
 import light from './red-lorry-low.glb?url'
 
@@ -30,7 +32,9 @@ export function redLorry(number = 'CK 4072') {
       const made = finish[(mesh.material as T.Material).name]
       if (made) mesh.material = made
       mesh.geometry = mesh.geometry.clone()
+      if (made === finish.tyre) dressTyres(mesh.geometry)
     })
+    fitHandles(body, finish)
     v.root.add(body)
     v.root.updateMatrixWorld(true)
   }
@@ -63,5 +67,7 @@ export function redLorry(number = 'CK 4072') {
     v.add(door, finish.doorpaint, 2.1, 1.08, s * .9775, 0, s > 0 ? 0 : Math.PI)
   }
   drips(v, 1.9, -.1, .6)
-  return v.done(5.9, 2.1)
+  return v.done(5.9, 2.1, {
+    radius: .37, front: [1.92, .815, .2], rear: [-1.45, .84, .19, .615],
+  })
 }

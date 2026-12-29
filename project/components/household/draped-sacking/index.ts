@@ -83,8 +83,10 @@ function fall(sack: Sack, behind: Behind, seed: number) {
     const i = Math.round(u * (across - 1)), j = Math.round(v * (down - 1))
     for (const k of [0, 1]) held.set((j + k) * across + i, [x, y - k * .014, hz + .012])
   }
+  // Start a swag between its two supports so the nail does not drag the whole sheet sideways.
+  const centre = sack.swag ? (hx + sack.swag[0]) / 2 : hx
   for (let n = 0; n < count; n++) {
-    p[n * 3] = hx + flat[n * 3]
+    p[n * 3] = centre + flat[n * 3]
     p[n * 3 + 1] = hy + flat[n * 3 + 1]
     p[n * 3 + 2] = hz + flat[n * 3 + 2] * 1.5 + (r() - .5) * .01
   }
@@ -106,10 +108,13 @@ function fall(sack: Sack, behind: Behind, seed: number) {
   const pins = [...held]
   const steps = 90
   for (let step = 0; step < steps; step++) {
+    // Take shorter time steps as the folds settle. The same grid covers every piece, so limit the
+    // fall per step in proportion to thread length or short rags stretch under their own weight.
+    const gravity = sack.long * (.00028 + .0039 * (1 - step / steps) ** 2)
     for (let n = 0; n < count * 3; n++) {
       const move = (p[n] - was[n]) * .9
       was[n] = p[n]
-      p[n] += move - (n % 3 === 1 ? .0042 : 0)
+      p[n] += move - (n % 3 === 1 ? gravity : 0)
     }
     // The hook draws its points in over the first part of the fall.
     const pull = Math.min(1, (step + 1) / 24)
@@ -129,7 +134,9 @@ function fall(sack: Sack, behind: Behind, seed: number) {
     for (const [n, to] of pins) for (let a = 0; a < 3; a++) p[n * 3 + a] += (to[a] - p[n * 3 + a]) * pull
     for (let n = 0; n < count * 3; n += 3) {
       const least = behind(p[n], p[n + 1])
-      if (p[n + 2] < least) p[n + 2] = least
+      // Ease the free cloth back against the layers below without pulling the head off the hook.
+      const gap = Math.max(0, p[n + 2] - least)
+      p[n + 2] = least + gap * (held.has(n / 3) ? 1 : .988)
     }
   }
   return p
@@ -166,7 +173,7 @@ function set(p: Float32Array, sack: Sack, behind: Behind, seed: number) {
       // A ridge with a soft back and a shorter face under it.
       const ridge = Math.exp(-((off / (b.half * (off < 0 ? .65 : 1.25))) ** 2)) * fade
       out += b.high * ridge
-      drop += b.high * ridge * .6
+      drop += b.high * ridge * .25
     }
     // The head stays as the hook has it.
     const free = Math.min(1, Math.max(0, (v - .1) / .2))
@@ -224,7 +231,7 @@ function stack(behind: Behind) {
   return { at, add }
 }
 
-// Jute or cotton woven by the thread, with slubs, old stains, a darned patch and a hem worn to a fringe.
+// Jute or cotton woven by the thread, with slubs, old stains, rubbed edges and a hem worn to a fringe.
 function weave({ tone, hessian, wide, long }: Sack, seed: number) {
   const r = random(seed), w = 512, h = Math.min(1024, Math.round(512 * long / wide / 64) * 64)
   return canvasMap(w, h, c => {
@@ -257,24 +264,15 @@ function weave({ tone, hessian, wide, long }: Sack, seed: number) {
       g.addColorStop(0, ['rgba(44,30,16,.42)', 'rgba(214,200,166,.16)', 'rgba(22,18,12,.34)'][i % 3]); g.addColorStop(1, 'rgba(70,52,30,0)')
       c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2)
     }
-    // Creases pressed in from being balled up: a dark trough beside a rubbed pale ridge, which the relief follows.
-    for (let i = 0; i < 26; i++) {
-      let x = r() * w, y = r() * h, turn = (r() - .5) * 2.6
-      const path = [[x, y]]
-      for (let k = 0; k < 5; k++) path.push([x += Math.sin(turn += (r() - .5) * .7) * 22, y += Math.cos(turn) * 22])
-      for (const [shift, tone, thick] of [[0, 'rgba(22,13,5,.34)', 5], [5, 'rgba(244,222,176,.2)', 4]] as const) {
-        c.strokeStyle = tone; c.lineWidth = thick; c.lineCap = 'round'; c.beginPath()
-        for (const [a, b] of path) c.lineTo(a + shift, b)
-        c.stroke()
+    // Abrasion follows the exposed edges, with broken pale fibres where the cloth rubs against the wall.
+    for (const side of [0, 1]) {
+      for (let i = 0; i < 170; i++) {
+        const x = side * w + (1 - 2 * side) * (6 + r() ** 2 * 22)
+        c.fillStyle = `rgba(234,213,169,${.05 + r() * .24})`
+        c.fillRect(x, r() * h, 1 + r() * 2, 3 + r() ** 2 * 34)
       }
     }
-    // A patch, stitched on round its edge.
-    const px = w * (.18 + r() * .4), py = h * (.42 + r() * .25), pw = w * .26, ph = h * .11
-    c.save(); c.translate(px, py); c.rotate((r() - .5) * .3)
-    c.fillStyle = 'rgba(40,30,20,.3)'; c.fillRect(0, 0, pw, ph)
-    c.strokeStyle = 'rgba(28,18,8,.75)'; c.lineWidth = 3; c.setLineDash([9, 8]); c.strokeRect(7, 7, pw - 14, ph - 14)
-    c.restore()
-    // Dirt taken up at the foot, and the turned hem along each side.
+    // Dirt taken up at the foot, from repeated handling.
     const foot = c.createLinearGradient(0, h * .62, 0, h)
     foot.addColorStop(0, 'rgba(28,20,10,0)'); foot.addColorStop(1, 'rgba(28,20,10,.55)')
     c.fillStyle = foot; c.fillRect(0, h * .62, w, h * .38)
@@ -372,7 +370,8 @@ export function drapedSacking(o: T.Object3D, sacks: readonly Sack[], behind: Beh
     const points = set(fall(sack, room.at, seed + n * 17), sack, room.at, seed + n * 29), geometry = sheet(points)
     room.add(geometry)
     const map = weave(sack, seed + n)
-    const cloth = new T.Mesh(geometry, new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: sack.hessian ? 2.4 : 1.4,
+    map.wrapS = map.wrapT = T.ClampToEdgeWrapping
+    const cloth = new T.Mesh(geometry, new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: sack.hessian ? .65 : .35,
       roughness: .97, side: T.DoubleSide, alphaTest: .5 }))
     const thread = new T.Mesh(trim(points, random(seed + n + 100)),
       new T.MeshStandardMaterial({ color: new T.Color(sack.tone).multiplyScalar(.5), roughness: 1 }))

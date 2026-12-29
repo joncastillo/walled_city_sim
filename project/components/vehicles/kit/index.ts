@@ -5,6 +5,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { streetReflection } from '../../../materials/shop-reflection'
 import { random } from '../../../../engine/objects'
 import { contactShadow } from '../contact-shadow'
+import { vehicleShadow, type RunningGear } from '../contact-shadow/vehicle'
 
 // Parts for the period road vehicles. Metres; nose toward +X, centred, tyres standing on y 0.
 // A vehicle is collected part by part and merged by material when done(), so each costs a handful of draws.
@@ -88,13 +89,14 @@ export function vehicle() {
     g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), way.normalize()))
     return add(g, m, ...a)
   }
-  const done = (length: number, width: number, shadow = true) => {
+  const done = (length: number, width: number, shadow: boolean | RunningGear = true) => {
     for (const [m, list] of parts) {
       for (const g of list) if (!g.attributes.uv) g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2))
       for (const g of list) g.clearGroups()
       root.add(new T.Mesh(mergeGeometries(list), m))
     }
-    if (shadow) root.add(contactShadow(length * 1.22, width * 1.5))
+    if (shadow === true) root.add(contactShadow(length * 1.22, width * 1.5))
+    else if (shadow) root.add(vehicleShadow(length, width, shadow))
     return root
   }
   return { root, add, box, rod, done }

@@ -23,7 +23,8 @@ export function riceSackStock(g: T.Group) {
   }
   // The back wall's face is at z .18 and the drinks case stands at x 6.08.
   const clear = (x: number, z: number) => z > .186 && x < 6.07 && Math.hypot(x - barrel[0], z - barrel[1]) > barrel[2]
-    && !underSack(x, z)
+    // Leave the neighbouring spill under the price card its full ellipse plus room for the grain ends.
+    && Math.hypot((x - 5.25) / .224, (z - .52) / .122) > 1 && !underSack(x, z)
   // Thick where the scoop passes over the front of each foot, trodden thin toward the lane.
   g.add(spiltRice([[5.44, .505, .11, .06, 520], [5.69, .46, .09, .12, 380], [5.93, .5, .1, .065, 260],
     [5.52, .57, .3, .18, 190], [5.8, .62, .27, .22, 90]], clear, 7))

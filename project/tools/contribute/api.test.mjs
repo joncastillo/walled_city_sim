@@ -161,6 +161,23 @@ test('a photo keeps its faces from the public, and lends them to characters only
   assert.equal((await call('GET', 'mine', { token })).data.work.filter(row => row.anonymize).length, 1)
 })
 
+test('original scenes and lines for Mei stay separate from fact checks', async () => {
+  const { call, join, env } = site(), token = await join('Storyteller'), owner = { token: 'owner-key' }
+  const body = { category: 'moment', place: 'Shop', when: 'Mei walks in', text: 'The shutters rattle.' }
+  assert.equal((await call('POST', 'ideas', { body })).status, 401)
+  for (const invalid of [{ category: 'scene' }, { text: '  ' }, { when: '' }, { place: '' }])
+    assert.equal((await call('POST', 'ideas', { token, body: { ...body, ...invalid } })).status, 400)
+  for (const category of ['moment', 'narration'])
+    assert.equal((await call('POST', 'ideas', { token, body: { ...body, category, basis: 'lived' } })).status, 201)
+  const pending = (await call('GET', 'pending', owner)).data
+  assert.deepEqual(pending.map(row => row.category).sort(), ['moment', 'narration'])
+  assert.ok(pending.every(row => !row.basis && row.text === 'When Mei walks in\nThe shutters rattle.'))
+  assert.deepEqual((await call('GET', 'filing', owner)).data.new, [])
+  assert.equal((await env.DB.prepare('select count(*) n from tasks').first()).n, 0)
+  const work = (await call('GET', 'mine', { token })).data.work
+  assert.deepEqual(work.map(row => row.category).sort(), ['moment', 'narration'])
+})
+
 test('a note states how the writer knows the place', async () => {
   const { call, join } = site(), token = await join('Resident')
   const note = { place: 'Mei building 2F', text: 'The stair landing had a shared tap on the left wall.', source: 'Lived on 3F from 1979 to 1986' }
@@ -1683,4 +1700,56 @@ test('old Linux rentals use their live container reading and retry on temporary 
   await worker.claim()
   assert.equal((await request(2)).status, 200)
   assert.equal((await request(3)).status, 200)
+})
+test('resident recollection drafts stay private until explicit submission and carry a lower evidence weight', async () => {
+  const { call, join } = site()
+  const token = await join('Resident'), other = await join('Visitor')
+  const admin = { token: 'owner-key' }
+  const memory = { category: 'equipment', place: 'Upper workshop', period: '1985-1989',
+    memory: 'A wooden treadle under a green workbench beside the doorway.' }
+  assert.equal((await call('GET', 'recollections', { token })).data.available, false)
+  assert.equal((await call('POST', 'recollections', { token, body: memory })).status, 503)
+  assert.equal((await call('POST', 'recollections/worker/claim', admin)).data.job, null)
+  assert.equal((await call('GET', 'recollections', { token })).data.available, true)
+  const first = await call('POST', 'recollections', { token, body: memory })
+  assert.equal(first.status, 201)
+  assert.equal(first.data.evidenceWeight, 0.35)
+  assert.equal(first.data.state, 'queued')
+  const id = first.data.id
+  assert.equal((await call('GET', 'recollections/draft?id=' + id, { token: other })).status, 404)
+  assert.equal((await call('POST', 'recollections', { token: other, body: { parent: id, correction: 'Make it blue.' } })).status, 404)
+  assert.equal((await call('POST', 'recollections/worker/claim', { token })).status, 401)
+  const taken = await call('POST', 'recollections/worker/claim', admin)
+  assert.equal(taken.data.job.id, id)
+  assert.equal((await call('POST', 'recollections/worker/claim', admin)).data.job, null)
+  const pngData = new Uint8Array(await png.arrayBuffer())
+  const finish = (key, lease) => call('PUT', 'recollections/worker/image?' + new URLSearchParams({ id: key, lease, seed: 49721 }),
+    { ...admin, bytes: pngData })
+  assert.equal((await finish(id, 'stale')).status, 409)
+  assert.equal((await finish(id, taken.data.job.claimed)).status, 200)
+  assert.equal((await call('GET', 'recollections/image?id=' + id, { token })).status, 200)
+  assert.equal((await call('GET', 'recollections/image?id=' + id, { token: other })).status, 404)
+  assert.deepEqual((await call('GET', 'recollections/worker/submitted', admin)).data.submissions, [])
+
+  const next = await call('POST', 'recollections', { token, body: { parent: id, correction: 'Make the treadle shorter.' } })
+  assert.equal(next.status, 201)
+  const revision = next.data.id
+  const claimed = await call('POST', 'recollections/worker/claim', admin)
+  assert.deepEqual(claimed.data.job.history.map(({ id, image }) => [id, image]), [[id, true], [revision, false]])
+  assert.equal((await finish(revision, claimed.data.job.claimed)).status, 200)
+  const send = consent => call('POST', 'recollections/submit?id=' + revision, { token, body: { consent } })
+  assert.equal((await send(false)).status, 400)
+  assert.equal((await send(true)).data.state, 'submitted')
+  assert.equal((await send(true)).data.state, 'submitted')
+  assert.deepEqual((await call('GET', 'recollections/worker/submitted', admin)).data.submissions.map(row => [row.id, row.seed]), [[revision, 49721]])
+  assert.equal((await call('POST', 'recollections/worker/imported?id=' + revision, { ...admin, body: { asset: 'b'.repeat(24) } })).status, 200)
+  assert.equal((await call('GET', 'recollections/draft?id=' + revision, { token })).data.state, 'imported')
+  const inside = await call('POST', 'recollections', { token, body: {
+    parent: revision, angle: 'inside', correction: 'Inside, the bench was to the left.',
+  } })
+  assert.equal(inside.status, 201)
+  assert.deepEqual([inside.data.series, inside.data.angle, inside.data.evidenceWeight], [id, 'inside', 0.35])
+  assert.equal((await call('POST', 'recollections', { token, body: {
+    parent: revision, angle: 'main', correction: 'Alter the submitted picture.',
+  } })).status, 409)
 })

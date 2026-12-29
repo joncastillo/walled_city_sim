@@ -1,8 +1,11 @@
+import { kentCase } from '../../../../components/signs/kent-face/case'
+import { kentRoughness } from '../../../../components/signs/kent-face/acrylic'
 import { kentFace } from '../../../../components/signs/kent-face'
 import { toothpasteBill } from '../../../../components/signs/toothpaste-bill'
 import * as T from 'three'
 import { box, rod, place, random, canvasMap, type Shop } from './kit'
 import { artMaterial } from './art'
+import { cornerAngle, fasciaPanel, fixingColumns, fixingRows } from './cola-fascia'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
 import { loadCrowd, loadPeople, person } from '../../../../components/characters/people'
 import { idle } from '../../../../components/characters/people/holds'
@@ -111,12 +114,12 @@ function streetWorn(c: CanvasRenderingContext2D, w: number, h: number, r: () => 
     run.addColorStop(0, 'rgba(62,40,20,.4)'); run.addColorStop(1, 'rgba(62,40,20,0)')
     c.save(); c.translate(x, i % 3 ? 0 : r() * h * .7); c.fillStyle = run; c.fillRect(0, 0, 1 + r() * 2.5, long); c.restore()
   }
-  for (const x of [w * .035, w * .5, w * .965]) for (const y of [h * .07, h * .93]) {
+  for (const u of fixingColumns) for (const v of fixingRows) {
+    const x = w * u, y = h * v
     const run = c.createLinearGradient(0, y, 0, y + h * .2)
     run.addColorStop(0, 'rgba(120,66,24,.7)'); run.addColorStop(1, 'rgba(120,66,24,0)')
     c.fillStyle = run; c.fillRect(x - 3, y, 6, h * .2)
     c.fillStyle = '#4a3a2c'; c.beginPath(); c.arc(x, y, h * .016, 0, 7); c.fill()
-    c.fillStyle = 'rgba(230,224,208,.7)'; c.beginPath(); c.arc(x - 2, y - 2, h * .006, 0, 7); c.fill()
   }
   // Paint knocked off along the bottom edge, down to primer and rust.
   for (let i = 0; i < 46; i++) {
@@ -126,8 +129,8 @@ function streetWorn(c: CanvasRenderingContext2D, w: number, h: number, r: () => 
 }
 
 // A sheet of grey corrugated tin sloping out under the boards, rusted at the drip edge.
-function tinCanopy(g: T.Object3D, x: number, y: number, z: number, width: number, seed: number) {
-  const r = random(seed), sheet = place(g, new T.Group(), x, y, z)
+function tinCanopy(g: T.Object3D, direction: -1 | 1, width: number, seed: number) {
+  const r = random(seed), sheet = place(g, new T.Group(), direction * width / 2, -.61, 0)
   sheet.rotation.x = .42
   const map = painted(256, 128, seed, (c, w, h) => {
     c.fillStyle = '#80847f'; c.fillRect(0, 0, w, h)
@@ -137,12 +140,18 @@ function tinCanopy(g: T.Object3D, x: number, y: number, z: number, width: number
   map.metalness = .35
   const geo = new T.PlaneGeometry(width, .55, Math.round(width / .019), 4), at = geo.getAttribute('position')
   for (let i = 0; i < at.count; i++) at.setZ(i, Math.sin(at.getX(i) / .076 * Math.PI * 2) * .011 - (at.getY(i) < -.2 ? Math.abs(Math.sin(at.getX(i) * 3.1)) * .02 : 0))
-  geo.computeVertexNormals()
   geo.rotateX(-Math.PI / 2)
+  // Taper the last corrugations up to the same mitre as the fascia.
+  for (let i = 0; i < at.count; i++) {
+    const distance = width / 2 + direction * at.getX(i)
+    const z = Math.cos(sheet.rotation.x) * at.getZ(i) + Math.sin(sheet.rotation.x) * at.getY(i)
+    const cut = .002 - z * Math.tan(cornerAngle / 2)
+    at.setX(i, at.getX(i) + direction * cut * Math.max(0, 1 - distance / .3))
+  }
+  geo.computeVertexNormals()
   map.side = T.DoubleSide
   sheet.add(new T.Mesh(geo, map))
-  box(sheet, [0, -.03, .24], [width, .022, .022], '#4a443c')
-  box(sheet, [0, -.03, -.2], [width, .022, .022], '#4a443c')
+  for (const z of [.24, -.2]) box(sheet, [direction * .04, -.045, z], [width - .08, .022, .022], '#4a443c')
 }
 
 export function colaStudy(): Shop {
@@ -189,25 +198,37 @@ export function colaStudy(): Shop {
     streetWorn(c, w, h, r)
   })
   const hung = place(g, new T.Group(), 0, 2.53, 0)
-  lightbox(place(hung, new T.Group(), -.93, 0, -.2), 1.87, .875, .2, front)
-  const turn = .66
-  const corner = place(hung, new T.Group(), 0, -.03, 0, turn)
-  corner.rotation.z = -.06
-  lightbox(place(corner, new T.Group(), .42, .02, -.18, .18), .84, .85, .18, side)
-  const board = place(corner, new T.Group(), 1.55, -.09, -.12)
-  board.rotation.z = -.09
-  lightbox(board, 1.46, .76, .12, name, '#c9c6ba')
+  const metal = painted(512, 256, 38, (c, w, h, r) => {
+    c.fillStyle = '#c8c5b9'
+    c.fillRect(0, 0, w, h)
+    weather(c, w, h, r, 1.6)
+    const dirt = c.createLinearGradient(0, h * .88, 0, h)
+    dirt.addColorStop(0, 'rgba(73,53,31,0)')
+    dirt.addColorStop(1, 'rgba(73,53,31,.48)')
+    c.fillStyle = dirt
+    c.fillRect(0, 0, w, h)
+  }, .53)
+  metal.metalness = .28
+  const corner = place(hung, new T.Group(), 0, 0, 0, cornerAngle)
+  fasciaPanel(place(hung, new T.Group(), -.936, 0, 0), 1.87, .875, .2, front, metal, 'right')
+  fasciaPanel(place(corner, new T.Group(), .421, 0, 0), .84, .875, .2, side, metal, 'left')
+  fasciaPanel(place(corner, new T.Group(), 1.58, -.0575, 0), 1.46, .76, .12, name, metal, 'none')
   // The white fitting at the left end, the grey tin canopy below and the dark block behind.
   box(hung, [-2.04, -.02, -.12], [.3, .82, .16], '#c4c6c0')
-  tinCanopy(g, -.99, 1.99, .02, 2.34, 34)
-  tinCanopy(corner, .93, -.55, -.02, 1.95, 37)
+  tinCanopy(hung, -1, 2.16, 34)
+  tinCanopy(corner, 1, 1.95, 37)
   // Angle iron carries the boards: a rail under each run and struts raked back to the block.
-  box(hung, [-.95, -.455, -.12], [2.0, .035, .05], '#4c463c')
-  box(corner, [1.14, -.45, -.14], [2.2, .035, .05], '#4c463c')
-  for (const [x, y] of [[-1.8, 2.92], [-.1, 2.92], [-1.8, 2.1], [-.1, 2.1]]) rod(g, [x, y, -.2], [x, y + .12, -1.4], .014, '#3e3a33', 6)
-  for (const [x, y] of [[.3, .36], [2.0, .24], [.3, -.42], [2.0, -.42]]) rod(corner, [x, y, -.2], [x, y + .08, -.6], .014, '#3e3a33', 6)
+  box(hung, [-.96, -.456, -.1], [1.82, .035, .05], '#4c463c')
+  box(corner, [1.17, -.456, -.085], [2.24, .035, .05], '#4c463c')
+  for (const x of [-1.8, -.1]) for (const y of [-.38, .21]) {
+    rod(hung, [x, y, -.203], [x, y + .08, -1.397], .014, '#3e3a33', 6)
+  }
+  for (const [x, depth] of [[.4, .2], [2, .12]]) for (const y of [-.38, .23]) {
+    const back = new T.Vector3(x, y, -depth - .009).applyAxisAngle(new T.Vector3(0, 1, 0), cornerAngle)
+    rod(hung, [back.x, y, back.z], [back.x, y + .035, -1.397], .014, '#3e3a33', 6)
+  }
   // The post in front.
-  rod(g, [-.62, 1.4, .2], [-.62, 2.14, .2], .045, '#3a403e', 8)
+  rod(g, [-.62, 1.4, .2], [-.62, 1.765, .2], .045, '#3a403e', 8)
   const wall = painted(1024, 512, 35, (c, w, h, r) => {
     c.fillStyle = '#2c3836'
     c.fillRect(0, 0, w, h)
@@ -242,25 +263,48 @@ export function kentStudy(): Shop {
   const g = new T.Group()
   const face = painted(1024, 820, 41, (c, w, h, r) => {
     c.save(); c.scale(2, 2); kentFace(c); c.restore()
-    weather(c, w, h, r, .5)
-  }, .4)
+    // Fine scuffs in the acrylic, most visible against the dark print.
+    for (let i = 0; i < 480; i++) {
+      const x = r() * w, y = r() * h
+      c.strokeStyle = i % 3 ? 'rgba(255,250,230,.14)' : 'rgba(75,54,38,.11)'
+      c.lineWidth = .5 + r()
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x + r() ** 3 * 26, y + r() * 7 - 3)
+      c.stroke()
+    }
+  }, .94)
+  face.roughnessMap = kentRoughness()
   face.emissive.set('#ffffff')
-  face.emissiveMap = face.map
-  face.emissiveIntensity = .18
-  const hung = place(g, new T.Group(), 0, 2.5, 0, -.06)
-  hung.rotation.z = -.008
-  lightbox(hung, .93, .735, .2, face, '#eceae2')
-  // Its brackets, the wet wall behind and the flex overhead.
-  for (const y of [.3, -.3]) rod(g, [-.6, 2.5 + y, -.02], [-.44, 2.5 + y, .1], .012, '#4a443a')
+  // Two broad pools of transmitted light fade under the metal returns.
+  face.emissiveMap = canvasMap(512, 410, c => {
+    c.drawImage(face.map!.image as HTMLCanvasElement, 0, 0, 512, 410)
+    c.globalCompositeOperation = 'multiply'
+    const light = c.createLinearGradient(0, 0, 0, 410)
+    light.addColorStop(0, '#626262')
+    light.addColorStop(.26, '#fafafa')
+    light.addColorStop(.5, '#c6c6c6')
+    light.addColorStop(.74, '#eeeeee')
+    light.addColorStop(1, '#595959')
+    c.fillStyle = light
+    c.fillRect(0, 0, 512, 410)
+  })
+  face.emissiveIntensity = .23
+  const enamel = painted(512, 64, 43, (c, w, h, r) => {
+    c.fillStyle = '#dedad0'
+    c.fillRect(0, 0, w, h)
+    weather(c, w, h, r, .16)
+  }, .48)
+  kentCase(place(g, new T.Group(), 0, 2.5, 0), face, enamel)
   const wall = painted(512, 512, 42, (c, w, h, r) => {
     c.fillStyle = '#5a5046'
     c.fillRect(0, 0, w, h)
     weather(c, w, h, r, 3)
   }, .9)
   place(g, new T.Mesh(new T.PlaneGeometry(3, 2.4), wall), 0, 2.5, -.08)
-  for (const [i, x] of [-.56, -.5, .53, .57].entries()) rod(g, [x, 1.9, .02 * (i % 2)], [x + .02, 3.1, 0], .009 + (i % 2) * .006, '#2a241c')
+  for (const [i, x] of [-.56, -.52, .53, .57].entries()) rod(g, [x, 1.9, .02 * (i % 2)], [x + .02, 3.1, 0], .009 + (i % 2) * .006, '#2a241c')
   rod(g, [-.5, 2.93, .14], [.55, 2.9, .12], .016, '#7a6648')
-  rod(g, [-.2, 2.9, .12], [.5, 2.95, .2], .01, '#d8d0bc')
+  rod(g, [-.2, 2.9, .18], [.5, 2.95, .2], .01, '#d8d0bc')
   return { group: g, footprint: { width: 1.2, depth: .25 }, solids: [] }
 }
 
@@ -341,6 +385,27 @@ export function nameBoardStudy(): Shop {
   return { group: g, footprint: { width: 2.34, depth: .1 }, solids: [] }
 }
 
+// Cut the paper, its shadow and the paste at the post without squeezing the printed picture.
+function fitBill(bill: ReturnType<typeof toothpasteBill>, edge: number) {
+  const slope = Math.tan(bill.rotation.z)
+  const stop = (edge - bill.position.x) / Math.cos(bill.rotation.z)
+  bill.traverse(part => {
+    if (!(part instanceof T.Mesh)) return
+    const { position, uv } = part.geometry.attributes
+    const { width } = part.geometry.parameters
+    const dx = part === bill ? 0 : part.position.x
+    const dy = part === bill ? 0 : part.position.y
+    for (let i = 0; i < position.count; i++) {
+      const right = stop + (position.getY(i) + dy) * slope - dx
+      const u = uv.getX(i) * Math.min(1, .5 + right / width)
+      uv.setX(i, u)
+      position.setX(i, (u - .5) * width)
+      if (part === bill) position.setZ(i, bill.userData.lift(u, uv.getY(i)))
+    }
+    part.geometry.computeVertexNormals()
+  })
+}
+
 export function toothBillStudy(): Shop {
   const g = new T.Group(), hung = place(g, new T.Group(), 0, 1.5, 0)
   const marble = painted(512, 1024, 61, (c, w, h, r) => {
@@ -354,10 +419,13 @@ export function toothBillStudy(): Shop {
   }, .35)
   place(hung, new T.Mesh(new T.PlaneGeometry(.62, 1.2), marble), -.06, 0, 0)
   // The dark post stands proud and hides the right of the bill, as in the photograph.
-  box(hung, [.158, 0, .025], [.028, 1.2, .05], '#1c2420')
-  box(hung, [.2, 0, .006], [.06, 1.2, .012], '#4a5a50')
-  place(hung, toothpasteBill(.3, .565), .02, -.045, .006).rotation.z = -.012
-  place(hung, new T.Mesh(new T.PlaneGeometry(.044, .22), new T.MeshBasicMaterial({ color: '#5e1c20' })), -.147, -.08, .009)
+  const postEdge = .144
+  box(hung, [postEdge + .014, 0, .0255], [.028, 1.2, .05], '#1c2420')
+  box(hung, [.203, 0, .0065], [.06, 1.2, .012], '#4a5a50')
+  const bill = place(hung, toothpasteBill(.3, .565), .02, -.045, .0025)
+  bill.rotation.z = -.012
+  fitBill(bill, postEdge - .001)
+  place(hung, new T.Mesh(new T.PlaneGeometry(.044, .22), new T.MeshBasicMaterial({ color: '#5e1c20' })), -.161, -.08, .009)
   return { group: g, footprint: { width: .65, depth: .1 }, solids: [] }
 }
 

@@ -5,10 +5,11 @@ import { box, random, rod, wire, type XYZ } from '../../../../../engine/objects'
 import { junctionBox } from '../../../../components/electrical/junction-box'
 import { gateValve } from '../../../../components/plumbing/gate-valve'
 import { coupling } from '../../../../components/plumbing/pipe-fittings'
-import { limeCrust, wallPatch } from '../../../../components/plumbing/made-good'
+import { wallPatch } from '../../../../components/plumbing/made-good'
 import { aged } from '../../../../materials/oxidation'
 import { cableSheath, limePlaster, pipePaint, sawnTimber, settleDust, waterMark } from '../../../../materials/service-finishes'
 import { stain } from '../../../../materials/stains'
+import { boundJoint } from './cover-c-joint'
 import { projections } from './plan'
 
 type Insulator = (g: T.Object3D, x: number, y: number, z: number, out: number) => void
@@ -199,54 +200,6 @@ function deadFlex(g: T.Object3D, wall: Wall, y: number, from: number, to: number
     box(g, [off(wall, .0066), heights[i], z], [.0118, .014, .005], staple)
 }
 
-// A joint that has been bound with rag and wire, furred with lime, and still drips.
-function weep(g: T.Object3D, x: number, y: number, z: number, radius: number) {
-  const rag = limePlaster('#6d6450').clone()
-  rag.side = T.DoubleSide
-  const binding = aged('#4a3a2a')
-  const salt = limePlaster('#b9b59c'), green = limePlaster('#66745a')
-  const water = new T.MeshStandardMaterial({ color: '#c9d4d2', roughness: .03, metalness: .2, transparent: true, opacity: .62 })
-  const wrap = new T.CylinderGeometry(radius * 1.45, radius * 1.45, .058, 22, 10, true)
-  const p = wrap.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const a = Math.atan2(p.getZ(i), p.getX(i)), h = p.getY(i)
-    // Folds wound on a slant, pinched at both ends.
-    const swell = (1 + .09 * Math.sin(a * 2 + h * 330) + .05 * Math.sin(a * 6 - h * 140)) * (1 - (h / .029) ** 4 * .14)
-    p.setXYZ(i, p.getX(i) * swell, h + .004 * Math.sin(a * 3) * Math.sign(h), p.getZ(i) * swell)
-  }
-  wrap.computeVertexNormals()
-  const cloth = new T.Mesh(wrap, rag)
-  cloth.rotation.x = Math.PI / 2
-  cloth.position.set(x, y, z + .052)
-  g.add(cloth)
-  for (let i = 0; i < 6; i++) {
-    const turn = new T.Mesh(new T.TorusGeometry(radius * 1.55, .0018, 5, 22), binding)
-    turn.position.set(x, y, z + .034 + i * .0065 + (i > 2 ? .006 : 0))
-    turn.rotation.set((i % 3 - 1) * .06, (i % 2 ? 1 : -1) * .12, 0)
-    g.add(turn)
-  }
-  // The twisted ends of the wire.
-  wire(g, [[x + radius * 1.55, y, z + .05], [x + radius * 2, y + .006, z + .054], [x + radius * 2.05, y + .016, z + .05]], .0014, binding)
-  // The loose end of the rag, heavy with water, clear of the small pipe below.
-  const tail = new T.PlaneGeometry(.03, .1, 5, 14), q = tail.attributes.position, r = random(83)
-  for (let i = 0; i < q.count; i++) {
-    const v = .5 - q.getY(i) / .1, frayed = v > .99 ? r() * .014 : 0
-    q.setXYZ(i, q.getX(i) * (1 - v * .55), q.getY(i) - .05 + frayed, Math.sin(q.getX(i) * 210 + v * 9) * .006)
-  }
-  tail.computeVertexNormals()
-  const end = new T.Mesh(tail, rag)
-  end.position.set(x + radius * 1.6, y - radius * .2, z + .055)
-  end.rotation.y = Math.PI / 2
-  g.add(end)
-  g.add(limeCrust([x, y, z], radius * 1.2, .07, radius * 1.2 + .022, [salt, green], 80))
-  const drop = new T.Mesh(new T.SphereGeometry(.0046, 10, 8), water)
-  drop.scale.y = 1.45
-  // Hanging from the longest spike.
-  drop.position.set(x, y - radius * 1.2 - .0275, z - .021)
-  drop.userData.excludeFromBake = true
-  g.add(drop)
-}
-
 // A few cables twisted loosely together and lashed, slung from a reel insulator on each wall.
 function bundle(g: T.Object3D, insulator: Insulator, z: number, sag: number, seed: number) {
   const r = random(seed), block = sawnTimber(), tape = cableSheath('#4a4740')
@@ -312,8 +265,7 @@ export function coverCServices(g: T.Object3D, insulator: Insulator) {
   const valve = gateValve({ radius: main.radius, turn: -Math.PI / 2 - .45, wheel: '#8c2a1e', dry: true, seed: 71 })
   valve.position.set(x, tap, 4.99)
   g.add(valve)
-  coupling(g, [x, leak, 5.52], 'z', main.radius, aged('#66503a'))
-  weep(g, x, leak, 5.52, main.radius)
+  g.add(boundJoint(x, leak, 5.52, main.radius))
   // Where the drip lands on the smaller line it has furred it with lime and turned the paint green.
   const splash = smallY(5.5), furred = off(west, stand + small.radius), r = random(96)
   const salt = limePlaster('#b9b59c'), green = limePlaster('#66745a'), grain = new T.SphereGeometry(1, 8, 6)

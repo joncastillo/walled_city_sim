@@ -12,6 +12,8 @@ import { waterCan } from '../../../../components/household/water-can'
 import * as T from 'three'
 import { standpipeWall, stucco } from './standpipe-wall'
 import { standpipePost } from './standpipe-post'
+import { standpipeTee } from './standpipe-tee'
+import { standpipeLeg } from './standpipe-leg'
 import { standpipePipework } from './standpipe-pipework'
 import { standpipeMan } from './standpipe-man'
 import { standpipeDoorway } from './standpipe-doorway'
@@ -79,34 +81,39 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   g.add(tag(standpipePost(-.257), 'lane-standpipe-post'))
   const taps = g.children.length
   const galv = galvanised()
-  rod(g,[-.98,.765,-.26],[.99,.765,-.26],.028,iron,16)
-  for (const x of [-.96,.98]) rod(g,[x,0,-.26],[x,.765,-.26],.024,iron)
+  const thread = galv.clone()
+  thread.color.set('#c59c72')
+  thread.roughness = .38
+  const railFinish = galv.clone()
+  railFinish.color.set('#c6bba7')
+  railFinish.roughness = .64
+  const centres = [-.84, -.52, .35, .66, .89]
+  let start = -.98
+  for (const end of [...centres.map(x => x - .05), .99]) {
+    const shape = new T.CylinderGeometry(.028, .028, end - start, 24, 1, true)
+    const uv = shape.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setY(i, (start + uv.getY(i) * (end - start)) / .17)
+    const rail = new T.Mesh(shape, railFinish)
+    rail.rotation.z = -Math.PI / 2
+    rail.position.set((start + end) / 2, .765, -.26)
+    g.add(rail)
+    start = end + .1
+  }
+  for (const x of [-.95, .9635]) standpipeLeg(g, x)
   const rng = random(33)
-  for (const [i,x] of [-.84,-.52,.35,.66,.89].entries()) {
-    rod(g,[x,.765,-.26],[x,.765,-.31],.019,iron)
+  for (const [i, x] of centres.entries()) {
+    standpipeTee(g, x, galv, thread)
     bibCock(g,[x,.765,-.36])
     if (i === 1) runningWater(scene,new T.Vector3(x,.854,z-.36),new T.Vector3(x,.68,z-.43),bucketAt.water,true,bucketAt.radius)
     else {
       // A cast cross head on the spindle, turned a different way on each tap.
       const head = new T.Group()
-      head.position.set(x,.856,-.36)
+      head.position.set(x, .765 + .076 + .016 * .82, -.36)
       head.rotation.y = i * .7
       head.scale.setScalar(.82)
       crossHead(head)
       g.add(head)
     }
-    // A cast tee with a raised bead at each mouth, then the socket that takes the cock.
-    const fitting = (profile: [number, number][], at: number, turn: 'run' | 'branch', sides = 24) => {
-      const shape = new T.LatheGeometry(profile.map(([r, along]) => new T.Vector2(r, along)), sides)
-      if (turn === 'run') shape.rotateZ(-Math.PI/2)
-      else shape.rotateX(-Math.PI/2)
-      const part = new T.Mesh(shape, galv)
-      part.position.set(x, .765, at)
-      g.add(part)
-    }
-    fitting([[.027,-.05],[.0345,-.049],[.037,-.045],[.037,-.038],[.0315,-.033],[.0305,0],[.0315,.033],[.037,.038],[.037,.045],[.0345,.049],[.027,.05]], -.26, 'run')
-    fitting([[.026,0],[.025,.022],[.0305,.026],[.0305,.034],[.028,.037],[.019,.0375]], -.26, 'branch')
-    fitting([[.019,0],[.025,.001],[.025,.016],[.019,.018]], -.297, 'branch', 6)
     // A hose pushed on the nose is held by a screw clip.
     if (i !== 1) {
       const clip = new T.Mesh(new T.CylinderGeometry(.019,.019,.011,24,1,true),galv)
@@ -224,7 +231,8 @@ export function standpipe(shell: T.Group, z: number, scene:T.Scene) {
   const bucket = g.children.length
   standpipeBucket(g)
   for (const part of g.children.slice(bucket)) shadeLift(tag(part, 'lane-standpipe-post'), .09, true)
-  railDrips(g, [[-.8,.73,-.26],[-.48,.73,-.26],[.31,.73,-.26],[.93,.73,-.26],[-.84,.742,-.306],[.66,.742,-.306]])
+  railDrips(g, [[-.8,.7263,-.26],[-.56,.7263,-.26],[.31,.7263,-.26],[.93,.7263,-.26],
+    [-.84,.73954,-.295],[.66,.73954,-.295]])
   const high = g.children.length
   for(let i=0;i<5;i++){
     const v=1.74+i*.17

@@ -5,6 +5,7 @@ import { painted } from '../../../../materials/painted'
 import { scan } from '../../../../materials/scans'
 import { clothCut, cottonFace, cutCloth, neckband, overLine, pegs, sagging, seams, sockCut, stripes, topCut, trousersCut, vestCut } from '../../../../components/household/rooftop-washing'
 import { plain } from '../../../../components/household/cloth/print'
+import { cageWindow } from './walls-cage-window'
 import { leafBlade, leafFinishes, sprig } from './walls-plants'
 
 // A green cage with three round-headed bays, a shelf of pots and washing (P43). It faces +z with its back on a
@@ -138,22 +139,7 @@ function room(o: T.Object3D, r: Random) {
   back.position.set(0, 1.07, .012); o.add(back)
   const timber = painted('teal', '#6a9a8a', .7), iron = made('#2c2620', .6, .6)
 
-  // A casement window: frame, sill, two leaves of small panes with dim glass behind.
-  const pane = canvasMap(256, 256, c => {
-    const g = c.createLinearGradient(0, 0, 0, 256)
-    g.addColorStop(0, '#26343a'); g.addColorStop(1, '#0c1212')
-    c.fillStyle = g; c.fillRect(0, 0, 256, 256)
-    // A drawn-back curtain inside, the sky's slant across the panes, and grime in the corners.
-    for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? 'rgba(150,132,104,.55)' : 'rgba(96,80,62,.55)'; c.fillRect(i * 9, 0, 9, 256) }
-    c.fillStyle = 'rgba(170,196,204,.1)'; c.beginPath(); c.moveTo(110, 0); c.lineTo(180, 0); c.lineTo(100, 256); c.lineTo(50, 256); c.fill()
-    for (let i = 0; i < 500; i++) { c.fillStyle = 'rgba(150,134,108,' + r() * .18 + ')'; c.fillRect(r() * 256, 256 - r() * r() * 110, 1 + r() * 4, 1 + r() * 3) }
-  })
-  const glass = new T.MeshStandardMaterial({ map: pane, roughness: .12, metalness: .2 })
-  box(o, [-.98, 1.51, .016], [.62, .66, .004], glass)
-  for (const x of [-1.305, -.99, -.97, -.655]) box(o, [x, 1.51, .031], [x === -.99 || x === -.97 ? .018 : .04, .66, .022], timber)
-  for (const y of [1.165, 1.855]) box(o, [-.98, y, .032], [.7, .032, .028], timber)
-  for (const x of [-1.145, -.815]) for (const y of [1.4, 1.63]) box(o, [x, y, .025], [.29, .014, .01], timber)
-  box(o, [-.98, 1.139, .045], [.76, .018, .06], timber)
+  cageWindow(o, timber, r)
 
   // Blue door at the right: planks, ledges, hinges and a knob in a timber frame.
   const blue = new T.MeshStandardMaterial({ map: painted('teal').map, color: '#8c9cd0', emissive: '#2a3a70', emissiveIntensity: .18, roughness: .8 })

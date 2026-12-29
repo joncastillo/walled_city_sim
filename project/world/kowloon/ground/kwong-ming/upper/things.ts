@@ -64,7 +64,7 @@ export function things(g: T.Group) {
   }
 
   // By the door of Mei's flat, and on the crates in the lane.
-  put(umbrella('#7a2a30', .72), 'thing-umbrella', -8.55, homeY + 1.66, -2.275, Math.PI)
+  put(umbrella('#7a2a30', .72, 1), 'thing-umbrella', -8.55, homeY + 1.66, -2.275, Math.PI)
   const [a, b, c, d] = westCrate
   put(cat(1, .5), 'thing-cat', b - .13, .682, (c + d) / 2, -Math.PI / 2)
 }

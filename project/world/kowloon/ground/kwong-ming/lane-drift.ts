@@ -2,6 +2,8 @@ import * as T from 'three'
 import { tag } from '../../../../../engine/tag'
 import { box, random, rod } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { angleIron } from '../../../../components/props/angle-iron'
+import { surfaceSpots } from './lane-surfaces'
 import { serviceCanopy } from '../../../../components/electrical/service-canopy'
 import { ajarDoor } from '../../../../components/architecture/ajar-door'
 import { snackWrapper } from '../../../../components/street/snack-wrapper'
@@ -9,6 +11,7 @@ import { newsprint, wrapper } from '../../../../components/props/street-litter/p
 import { centerAt } from '../tung-tau-tsuen/approach/plan'
 import { gateHalfWidth } from '../tung-tau-tsuen/shops/plan'
 import { litterScrap } from './litter-scrap'
+import { troddenNewspaper } from './trodden-newspaper'
 
 // What public/references/city3.jpg shows round the louvred door (lane-iron-frames), seen looking south from
 // z -29.6: the closed roof of pipes, the lamp high on the right, rubbish trodden along the floor, a heap of flattened
@@ -22,7 +25,11 @@ export function laneDrift(g: T.Group, rest: (x: number, z: number) => number) {
     return [x, rest(x, z), z]
   }
   const canopy = serviceCanopy({ half: gateHalfWidth, reach: 3 })
-  canopy.position.set(centerAt(-26.4), 0, -26.4)
+  // Match the shear of the passage walls at both ends of the canopy.
+  const canopyZ = -26.4
+  canopy.matrixAutoUpdate = false
+  canopy.matrix.makeTranslation(centerAt(canopyZ), 0, canopyZ)
+  canopy.matrix.elements[8] = centerAt(canopyZ + .5) - centerAt(canopyZ - .5)
   g.add(tag(canopy, 'lane-pipe-canopy'))
   lamp(g, centerAt(-26.3) - gateHalfWidth + .42, 2.04, -26.3)
 
@@ -48,9 +55,11 @@ export function laneDrift(g: T.Group, rest: (x: number, z: number) => number) {
     return new T.Mesh(shape.rotateX(-Math.PI / 2), material)
   }
   const film = (color: string) => new T.MeshStandardMaterial({ color, roughness: .34, side: T.DoubleSide, flatShading: true })
-  litter(snackWrapper(), .72, near + .25, .5)
+  litter(snackWrapper(), .72, near + .17, .5)
   litter(crumpled(film('#cfcdc4'), .2, .3, .09), .28, near + .45, -.6)
-  litter(crumpled(newsprint(1), .34, .27, .02), -.62, near + .7, .3)
+  // Keep the old 8 by 7 sheet draws so the wrappers and scraps stay put.
+  for (let i = 0; i < 56; i++) r()
+  litter(troddenNewspaper(), -.62, near + .83, .3)
   // The clump at the right foot of the picture: film, a green wrapper, a purple one, peel and a dark rag.
   for (let i = 0; i < 26; i++) {
     const color = ['#9aa19c', '#4f8a3a', '#b9bdb6', '#5c3f78', '#a8762c', '#23262a'][i % 6]
@@ -78,9 +87,19 @@ export function laneDrift(g: T.Group, rest: (x: number, z: number) => number) {
   for (const s of [-1, 1]) rod(tin, [s * .056, .033, 0], [s * .061, .033, 0], .035, '#8d8f8a', 18)
   litter(tin, .62, -26.55, .9)
   heap(g, at(.8, -25.35), r)
-  // A length of rusty angle iron fallen out from the right hand wall.
-  const a = at(-.98, -26.15), b = at(-.35, -27.5)
-  tag(rod(g, [a[0], a[1] + .46, a[2]], [b[0], b[1] + .014, b[2]], .016, '#4a2e1f', 6), 'lane-drift-litter')
+
+  // city3: lean on solid render between the opening and the broken patch on the jamb.
+  // Match the grille's 4 mm wall offset and 160 mm render face in lane-surfaces.
+  const { wall, z } = surfaceSpots.stairGrille
+  const head = new T.Vector3(.32, .46, .162)
+    .applyAxisAngle(new T.Vector3(0, 1, 0), Math.PI / 2 + wall.yaw)
+    .add(new T.Vector3(wall.x + .004, 0, z))
+  const foot = new T.Vector3(...at(-.35, -27.5))
+  const bar = angleIron(foot.distanceTo(head))
+  bar.name = 'leaning-bar'
+  bar.position.copy(foot)
+  bar.lookAt(head)
+  g.add(tag(bar, 'lane-drift-litter'))
 }
 
 // Flattened cartons and sacking leant on the wall, a dull red cloth thrown over the top.

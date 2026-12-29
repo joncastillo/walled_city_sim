@@ -7,8 +7,10 @@ import { alleySigns, facing, rounded } from './passage-signs'
 import { aged } from '../../../../materials/oxidation'
 import { glossy } from '../../../../materials/shop-reflection'
 
-const WALL = .7, SKIN = WALL - .005, FRONT = .694, BACK = -1.19, TALL = 2.586
+const WALL = .7, SKIN = WALL - .005, FRONT = .694, BACK = -1.19, TALL = 2.584
+// Inferred splay above the stacked trays. The lower wall follows the bench.
 const DOOR = { near: -.74, far: -1.14, height: 1.97 }
+const TURN = .30, SPRING = 1.40, JAMB = DOOR.near + .03
 
 type Stain = { z: number, y: number, rx: number, ry: number, tone: string }
 // Grey render with pour mottling, damp runs, black mould rising from the floor and the marks the photo shows.
@@ -78,7 +80,7 @@ function windows(g: T.Object3D) {
       // The middle light stands open on a green lit room, barred.
       facing(g, inner, tall, glow('#4c7a58', .7), WALL - .014, y, z)
       for (const k of [-.28, .02, .3]) rod(g, [WALL - .052, y - tall / 2, z + k * inner], [WALL - .052, y + tall / 2, z + k * inner + .012], .0055, bar, 8)
-      rod(g, [WALL - .062, y + .02, z - inner / 2], [WALL - .062, y - .015, z + inner / 2], .0055, bar, 8)
+      rod(g, [WALL - .065, y + .02, z - inner / 2], [WALL - .065, y - .015, z + inner / 2], .0055, bar, 8)
     } else {
       const pane = canvasMap(256, 256, c => {
         const r = random(1700 + i)
@@ -120,7 +122,7 @@ function door(g: T.Object3D) {
   facing(g, wide - .02, height - .02, leaf, WALL - .012, (height - .02) / 2, mid)
   // Frame: two jambs and a head standing proud of the render.
   for (const z of [near + .012, far - .012]) box(g, [WALL - .027, height / 2, z], [.05, height, .032], steel)
-  box(g, [WALL - .028, height + .019, mid], [.054, .036, wide + .08], steel)
+  box(g, [WALL - .028, height + .019, mid], [.054, .036, wide + .056], steel)
   // Hinges and the pale bolt strip down the far jamb, the left one as the lane sees it.
   for (const y of [.28, 1.18, 1.72]) {
     box(g, [WALL - .058, y, far - .006], [.012, .075, .03], dark)
@@ -134,32 +136,74 @@ function door(g: T.Object3D) {
   rod(g, [WALL - .012, 1.13, near - .07], [WALL - .022, 1.13, near - .07], .019, bright, 14)
   rod(g, [WALL - .022, 1.13, near - .07], [WALL - .024, 1.13, near - .07], .005, dark, 8)
   // The painted wall over the door, grey-green and cracked.
-  const green = cement(BACK, near + .04, TALL - height - .037, '#647265', 2209)
-  facing(g, near + .04 - BACK, TALL - height - .037, green, SKIN - .002, (TALL + height + .037) / 2, (near + .04 + BACK) / 2)
+  const green = cement(BACK, JAMB - .002, TALL - height - .037, '#647265', 2209)
+  facing(g, JAMB - .002 - BACK, TALL - height - .037, green, SKIN - .002, (TALL + height + .037) / 2, (JAMB - .002 + BACK) / 2)
+}
+
+// Keep the same texture coordinates across the fold, including the damp below the sill.
+function wallFace(g: T.Object3D, render: T.Material, bottom: number, top: number) {
+  const sheet = new T.PlaneGeometry(FRONT - JAMB, top - bottom)
+  const uv = sheet.attributes.uv
+  for (let i = 0; i < uv.count; i++) {
+    const z = JAMB + uv.getX(i) * (FRONT - JAMB)
+    uv.setXY(i, (z - BACK) / (FRONT - BACK), (bottom + uv.getY(i) * (top - bottom)) / TALL)
+  }
+  place(g, new T.Mesh(sheet, render), SKIN, (top + bottom) / 2, (FRONT + JAMB) / 2, -Math.PI / 2)
+}
+
+// Turn the render and its fittings together about the street edge. Close the wedge
+// with a rough underside and a narrow return to the door, clear of the steel jamb.
+function upperWall(g: T.Object3D, render: T.Material) {
+  const pivot = place(g, new T.Group(), SKIN, 0, FRONT, TURN)
+  const face = place(pivot, new T.Group(), -SKIN, 0, -FRONT)
+  wallFace(face, render, SPRING, TALL)
+
+  const span = FRONT - JAMB
+  const x = SKIN - span * Math.sin(TURN), z = FRONT - span * Math.cos(TURN)
+  const depth = Math.hypot(SKIN - x, z - JAMB)
+  const side = new T.PlaneGeometry(depth, TALL - SPRING)
+  const rough = cement(0, depth, TALL - SPRING, '#726c6d', 2206)
+  place(g, new T.Mesh(side, rough), (SKIN + x) / 2, (TALL + SPRING) / 2, (JAMB + z) / 2,
+    Math.atan2(JAMB - z, x - SKIN))
+
+  const underside = new T.BufferGeometry()
+  underside.setAttribute('position', new T.Float32BufferAttribute([
+    SKIN, SPRING, FRONT, x, SPRING, z, SKIN, SPRING, JAMB,
+  ], 3))
+  underside.setAttribute('uv', new T.Float32BufferAttribute([1, 1, 0, (z - JAMB) / span, 1, 0], 2))
+  underside.computeVertexNormals()
+  g.add(new T.Mesh(underside, rough))
+
+  alleySigns(face, SKIN)
+  windows(face)
+  wire(face, [[SKIN - .012, 2.57, .68], [SKIN - .02, 2.55, .2], [SKIN - .014, 2.575, -.4],
+    [SKIN - .012, 2.55, JAMB + .012]], .006, '#131110')
+  return face
 }
 
 export function alleyWall(g: T.Object3D) {
-  // The render, stopping at the door's far jamb and again above it, so the leaf sits in an opening.
   const render = cement(BACK, FRONT, TALL, '#858086', 2201, [
+    // Rust washed down from the lower ear of the box and the plate fixings.
+    { z: -.585, y: 1.427, rx: .012, ry: .038, tone: '#67381c48' },
+    { z: .026, y: 1.518, rx: .009, ry: .058, tone: '#713f222c' },
+    { z: .494, y: 1.536, rx: .012, ry: .035, tone: '#60341938' },
     { z: -.6, y: 1.24, rx: .11, ry: .24, tone: '#2c222474' },
     { z: .57, y: 1.1, rx: .05, ry: .8, tone: '#1e181c70' },
     { z: .66, y: .9, rx: .09, ry: .9, tone: '#100c1090' },
     { z: .3, y: .62, rx: .4, ry: .2, tone: '#3a2c3450' },
     { z: -.2, y: 2.08, rx: .45, ry: .09, tone: '#1a141660' },
   ])
-  const sheet = new T.PlaneGeometry(FRONT - DOOR.near, TALL)
-  const uv = sheet.attributes.uv, from = (DOOR.near - BACK) / (FRONT - BACK)
-  for (let i = 0; i < uv.count; i++) uv.setX(i, from + uv.getX(i) * (1 - from))
-  place(g, new T.Mesh(sheet, render), SKIN, TALL / 2, (FRONT + DOOR.near) / 2, -Math.PI / 2)
+  wallFace(g, render, .001, SPRING)
+  const upper = upperWall(g, render)
 
   // The foot of the wall swells out in a rounded plinth, black where it meets the floor.
-  const low = cement(DOOR.near + .03, FRONT, .44, '#6c646c', 2203, [{ z: 0, y: .02, rx: 1.2, ry: .18, tone: '#0a0808c0' }])
+  const low = cement(JAMB, FRONT, .44, '#6c646c', 2203, [{ z: 0, y: .02, rx: 1.2, ry: .18, tone: '#0a0808c0' }])
   const shape = new T.Shape()
   shape.moveTo(0, 0)
   shape.lineTo(.052, 0)
   shape.bezierCurveTo(.064, .2, .058, .34, .03, .39)
   shape.quadraticCurveTo(.012, .425, 0, .44)
-  const long = FRONT - DOOR.near - .03
+  const long = FRONT - JAMB
   const bulge = new T.ExtrudeGeometry(shape, { depth: long, bevelEnabled: false, curveSegments: 10 })
   // Extruded along z, standing out towards -x; its picture is laid on from the front.
   bulge.scale(-1, 1, 1)
@@ -170,26 +214,25 @@ export function alleyWall(g: T.Object3D) {
   for (let i = 0; i < index.length; i += 3) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]]
   bulge.setIndex(index)
   bulge.computeVertexNormals()
-  place(g, new T.Mesh(bulge, low), SKIN - .001, 0, DOOR.near + .03)
+  place(g, new T.Mesh(bulge, low), SKIN - .001, .001, JAMB)
 
   // A raised seam runs down the render near the street corner, and the corner beside the door is chipped.
   const seam = cement(0, .1, 1.5, '#837d82', 2204)
-  const ridge = rod(g, [SKIN - .001, .44, .575], [SKIN - .001, 1.93, .6], .008, seam, 10)
-  ridge.scale.x = .5
-  const r = random(2205), arris = cement(0, .2, 2, '#7a757a', 2206)
-  const corner = new T.BoxGeometry(.014, 1.5, .026, 2, 60, 2), edge = corner.attributes.position
+  for (const [parent, bottom, top, start, end] of [
+    [g, .452, SPRING - .002, .575, .591],
+    [upper, SPRING + .002, 1.93, .591, .6],
+  ] as const) {
+    const ridge = rod(parent, [SKIN - .005, bottom, start], [SKIN - .005, top, end], .008, seam, 10)
+    ridge.scale.x = .5
+  }
+  const r = random(2205)
+  const corner = new T.BoxGeometry(.014, .946, .026, 2, 60, 2), edge = corner.attributes.position
   for (let i = 0; i < edge.count; i++) {
     const y = edge.getY(i), bite = Math.max(0, Math.sin(y * 23) * Math.sin(y * 7.3 + 1) - .35) + r() * .08
     edge.setZ(i, edge.getZ(i) * (1 - .75 * Math.min(1, bite)))
     if (edge.getX(i) < 0) edge.setX(i, edge.getX(i) * (1 - .6 * Math.min(1, bite)))
   }
   corner.computeVertexNormals()
-  place(g, new T.Mesh(corner, arris), SKIN - .004, 1.19, DOOR.near + .075)
-
-  alleySigns(g, SKIN)
-
-  windows(g)
+  place(g, new T.Mesh(corner, seam), SKIN - .008, .918, JAMB + .022)
   door(g)
-  // A slack black lead over the windows, clipped to the render.
-  wire(g, [[SKIN - .012, 2.57, .68], [SKIN - .02, 2.55, .2], [SKIN - .014, 2.575, -.4], [SKIN - .012, 2.55, -1.1]], .006, '#131110')
 }

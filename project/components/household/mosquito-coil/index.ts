@@ -2,13 +2,10 @@
 import { coilStandWear } from './stand-wear'
 //mosquito-coil>
 import * as T from 'three'
-import { box, random, rod } from '../../../../engine/objects'
+import { random } from '../../../../engine/objects'
 import { coilEnd, coilHeight, coilReach, joined, sweep, tinted } from './stick'
-import { textureURL } from '../../../../engine/quality'
+export { coilBox } from './carton'
 import { canvasMap } from '../../../materials/canvas-map'
-
-const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
-let label: T.Texture | undefined
 
 // A burning coil on a tin stand, standing on y = 0. Keep it out of batched groups and call drift each frame.
 export function mosquitoCoil() {
@@ -95,38 +92,4 @@ export function mosquitoCoil() {
   coilStandWear(g)
   //mosquito-coil>
   return { model: g, drift }
-}
-
-// A flat box of ten coils, standing on edge, front towards +Z. `seed` fades and dents each a little.
-// One material to a mesh: the street's merging passes drop a box that carries one to each face.
-const faces = new Map<number, [T.Material, T.Material]>()
-export function coilBox(seed = 0) {
-  const g = new T.Group()
-  const tone = seed % 3
-  let found = faces.get(tone)
-  if (!found) {
-    const shade = ['#ffffff', '#e4d9c2', '#cfc6b4'][tone]
-    if (!label) {
-      const file = 'prop-coil-box.webp', map = new T.TextureLoader().load(textureURL(file, maps['./textures/' + file]))
-      map.colorSpace = T.SRGBColorSpace
-      map.anisotropy = 4
-      label = map
-    }
-    const print = new T.MeshStandardMaterial({ map: label, color: shade, roughness: .62 })
-    const card = new T.MeshStandardMaterial({ color: new T.Color('#21603a').multiply(new T.Color(shade)), roughness: .8 })
-    faces.set(tone, found = [card, print])
-  }
-  const body = new T.Mesh(new T.BoxGeometry(.128, .128, .032), found[0])
-  body.position.y = .064
-  g.add(body)
-  for (const s of [1, -1]) {
-    const face = new T.Mesh(new T.PlaneGeometry(.127, .127), found[1])
-    face.position.set(0, .064, s * .0163)
-    face.rotation.y = s > 0 ? 0 : Math.PI
-    g.add(face)
-  }
-  // The end flap's cut line and thumb notch on top.
-  box(g, [0, .1283, .006], [.124, .0005, .001], '#0f2a1a')
-  rod(g, [0, .1282, .0155], [0, .1287, .0155], .006, '#0f2a1a', 12)
-  return g
 }

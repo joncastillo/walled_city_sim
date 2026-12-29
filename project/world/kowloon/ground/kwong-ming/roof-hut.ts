@@ -208,11 +208,11 @@ export function roofHut() {
 
   // Walls to the right: a low one and two tall wet ones.
   masonry(built, 541, [1.245, 2.195], [-.3, -.1], 1.1)
-  castBlock(built, 9, 1.74, 1.12, -.2, .97, .045, .26, worn)
+  castBlock(built, 9, 1.725, 1.1225, -.2, .96, .045, .26, worn)
   masonry(built, 542, [1.3, 2.3], [-1, -.8], 2.0, { tone: [118, 120, 112] })
-  castBlock(built, 10, 1.8, 2.02, -.9, 1.04, .045, .25, worn)
+  castBlock(built, 10, 1.8, 2.0225, -.9, 1.04, .045, .25, worn)
   masonry(built, 543, [2.5, 2.7], [-.55, .95], 2.3, { tone: [124, 122, 114] })
-  castBlock(built, 11, 2.6, 2.32, .2, .26, .045, 1.56, worn)
+  castBlock(built, 11, 2.6, 2.3225, .2, .26, .045, 1.56, worn)
 
   // Welded frames on the slab for aerials and washing: uneven, some bent over.
   for (let i = 0; i <= 10; i++) {

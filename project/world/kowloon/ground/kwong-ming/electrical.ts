@@ -3,77 +3,72 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { box, rod, wire } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
-import { boardFace, castBack, dial, leadSeal, mounting } from './meter-fittings'
+import { boardFace, castBack, meterWindow, leadSeal, mounting } from './meter-fittings'
 
 // For each pattern, the z in the meter's own frame of the board face its cast back lies on.
 const seats = [-.081, -.042, -.027]
 
-// The dial's glass, bowed, in front of whichever body carries it.
-function glazing(id:number, wide:number, high:number) {
-  const glass = new T.PlaneGeometry(wide,high,8,1)
-  const vertices = glass.attributes.position
-  for (let i = 0; i < vertices.count; i++) {
-    const x = vertices.getX(i) / (wide/2)
-    vertices.setZ(i,.009 * (1-x*x))
-  }
-  glass.computeVertexNormals()
-  return new T.Mesh(glass, dial(id))
+// Build forward from the casting, keeping the lid and cable anchors in their original positions.
+function housing(unit: T.Group, plate: number, front: number, width: number, height: number, radius: number, paint: T.Material) {
+  const back = plate + .0005
+  const body = new T.Mesh(new RoundedBoxGeometry(width, height, front - back, 2, radius), paint)
+  body.position.z = (back + front) / 2
+  unit.add(body)
 }
 
 // The two cables that come off a meter's head, each gland and run a little different.
 // head is the z at which both cables come together above the meter.
-function tails(unit: T.Group, id:number, top:number, spread:number, steel:T.Material, seal:string, head:number) {
+function tails(unit: T.Group, id:number, top:number, spread:number, depth:number, steel:T.Material, seal:string, head:number) {
   for (const side of [-1,1]) {
     const x = side*spread
-    rod(unit,[x,top,0],[x,top+.034,0],.022,steel,12)
-    wire(unit,[[x,top+.034,0],[x+.03*Math.sin(id*3+side),top+.09,0],[x*.35+.03*Math.sin(id),.38,head+.002],[0,.48,head]],.012,seal)
+    rod(unit,[x,top,depth],[x,top+.034,depth],.014,steel,12)
+    wire(unit, [
+      [x,top+.034,depth], [x+.03*Math.sin(id*3+side),top+.09,depth],
+      [x*.35+.03*Math.sin(id),.38,head+.002], [0,.48,head],
+    ], .012, seal)
   }
 }
 
 // The older round meter: a drum on a cast back with its terminals boxed below.
 function drumMeter(unit: T.Group, id:number, head:number) {
   const shell = aged(['#2b2723','#55524a','#3a2c22'][id%3]), rim = aged('#8d7a58'), steel = aged('#756454'), seal = '#252422'
-  box(unit,[0,0,-.03],[.25,.36,.06],shell)
-  castBack(unit,.133,.188,.014,seats[1],shell)
-  rod(unit,[0,.055,0],[0,.055,.105],.122,shell,28)
-  const ring = new T.Mesh(new T.TorusGeometry(.104,.014,8,28), rim)
-  ring.position.set(0,.055,.108)
+  const plate = castBack(unit,.133,.188,.014,seats[1],shell)
+  housing(unit, plate, 0, .25, .36, .009, shell)
+  rod(unit,[0,.055,.0005],[0,.055,.1],.122,shell,40)
+  // A rolled brass lip surrounds the recessed face. Keep the glass corners inside the bore.
+  const profile = [[.119,.101],[.119,.108],[.115,.115],[.108,.118],[.098,.118],[.092,.114],[.092,.101],[.119,.101]]
+  const ring = new T.Mesh(new T.LatheGeometry(profile.map(([r,z]) => new T.Vector2(r,z)), 40), rim)
+  ring.rotation.x = Math.PI / 2
+  ring.position.y = .055
   unit.add(ring)
-  rod(unit,[0,.055,.1],[0,.055,.107],.094,aged('#1e1c19'),24)
-  const window = glazing(id,.15,.09)
-  window.position.set(0,.07,.109)
+  const recess = new T.Mesh(new T.CircleGeometry(.091, 40), aged('#1e1c19'))
+  recess.position.set(0, .055, .107)
+  unit.add(recess)
+  meterWindow(unit, id, .144, .084, .059, .107)
   leadSeal(unit,.065,-.123,.072)
-  unit.add(window)
-  // The edge of the turning disc, seen through its slot.
-  box(unit,[0,0,.11],[.09,.014,.004],steel)
-  box(unit,[.012*Math.sin(id*5),0,.1125],[.007,.011,.002],new T.MeshLambertMaterial({color:'#8a2a1c'}))
-  const lid = new T.Mesh(new RoundedBoxGeometry(.19,.11,.07,2,.014), aged('#34302a'))
-  lid.position.set(0,-.123,.03)
+  const lid = new T.Mesh(new RoundedBoxGeometry(.19,.11,.064,2,.014), aged('#34302a'))
+  lid.position.set(0,-.123,.0325)
   unit.add(lid)
-  for (const x of [-.065,.065]) rod(unit,[x,-.123,.064],[x,-.123,.073],.008,rim,8)
-  for (const x of [-.105,.105]) for (const y of [-.16,.16]) rod(unit,[x,y,0],[x,y,.008],.008,steel,8)
-  tails(unit,id,.18,.058,steel,seal,head)
+  for (const x of [-.065,.065]) rod(unit,[x,-.123,.065],[x,-.123,.073],.008,rim,8)
+  for (const x of [-.105,.105]) for (const y of [-.16,.16]) rod(unit,[x,y,.0005],[x,y,.008],.008,steel,8)
+  tails(unit,id,.1805,.058,-.015,steel,seal,head)
 }
 
 // A tall moulded case with a small window, a rounded head and a screwed terminal flap.
 function mouldedMeter(unit: T.Group, id:number, head:number) {
   const shell = aged(['#3b2a20','#232220','#4a3b2a'][id%3]), brass = aged('#9a8050'), steel = aged('#756454'), seal = '#252422'
-  const body = new T.Mesh(new RoundedBoxGeometry(.228,.43,.11,3,.045), shell)
-  body.position.z = .01
-  unit.add(body)
-  castBack(unit,.121,.217,.045,seats[2],shell)
-  box(unit,[0,.075,.068],[.18,.13,.008],brass)
-  box(unit,[0,.075,.074],[.162,.112,.006],new T.MeshLambertMaterial({color:'#17150f'}))
-  const window = glazing(id,.15,.098)
-  window.position.set(0,.075,.078)
-  unit.add(window)
-  const flap = new T.Mesh(new RoundedBoxGeometry(.2,.14,.03,2,.01), aged('#2e241c'))
-  flap.position.set(0,-.115,.07)
+  const plate = castBack(unit,.121,.217,.045,seats[2],shell)
+  housing(unit, plate, .065, .228, .43, .024, shell)
+  box(unit,[0,.075,.0695],[.18,.13,.008],brass)
+  box(unit,[0,.075,.0755],[.162,.112,.003],new T.MeshLambertMaterial({color:'#17150f'}))
+  meterWindow(unit, id, .15, .098, .075, .077)
+  const flap = new T.Mesh(new RoundedBoxGeometry(.2,.14,.019,2,.01), aged('#2e241c'))
+  flap.position.set(0,-.115,.075)
   unit.add(flap)
-  for (const x of [-.072,.072]) rod(unit,[x,-.155,.084],[x,-.155,.092],.01,brass,10)
-  rod(unit,[0,-.012,.064],[0,-.012,.076],.017,aged('#6e2f22'),14)
+  for (const x of [-.072,.072]) rod(unit,[x,-.155,.085],[x,-.155,.092],.01,brass,10)
+  rod(unit,[0,-.012,.0655],[0,-.012,.076],.017,aged('#6e2f22'),14)
   leadSeal(unit,.072,-.155,.091)
-  tails(unit,id,.213,.055,steel,seal,head)
+  tails(unit,id,.2155,.055,.025,steel,seal,head)
 }
 
 // lone: on its own board on a wall, with the fuses it feeds. The meters of a bank share one board.
@@ -82,18 +77,18 @@ export function electrical(g: T.Group, side: number, z: number, id = Math.round(
   unit.position.set(side * 1.29, 1.75, z)
   unit.rotation.y = -side * Math.PI/2
   g.add(unit)
-  // The mounting's boards are 18 mm thick, and their face is the seat.
+  // Allow 17 mm of timber and 1 mm behind it for the wall stain.
   if (lone) mounting(unit, id, seats[kind] - .018)
   if (kind === 1) { drumMeter(unit,id,head); return unit }
   if (kind === 2) { mouldedMeter(unit,id,head); return unit }
   const casePaint = aged(['#717a70','#837a67','#536661','#747677','#57605a'][id%5])
   const steel = aged('#756454')
   const seal = '#252422'
-  box(unit, [0,0,-.035], [.29,.4,.128], casePaint)
-  castBack(unit,.1505,.207,.012,seats[0],casePaint)
-  box(unit, [0,0,.031], [.282,.392,.006], seal)
+  const plate = castBack(unit,.1505,.207,.012,seats[0],casePaint)
+  housing(unit, plate, .0275, .29, .4, .009, casePaint)
+  box(unit, [0,0,.0305], [.282,.392,.005], seal)
   const lid = new T.Mesh(new RoundedBoxGeometry(.295,.404,.028,2,.012), casePaint)
-  lid.position.z = .047
+  lid.position.z = .0475
   unit.add(lid)
 
   const hood = new T.Shape()
@@ -105,37 +100,28 @@ export function electrical(g: T.Group, side: number, z: number, id = Math.round(
   hood.lineTo(.107,-.06)
   hood.quadraticCurveTo(0,-.071,-.109,-.059)
   const cover = new T.Mesh(new T.ExtrudeGeometry(hood, {
-    depth: .054, bevelThickness: .009, bevelSize: .008, bevelSegments: 2, curveSegments: 5,
+    depth: .044, bevelThickness: .009, bevelSize: .008, bevelSegments: 2, curveSegments: 5,
   }), aged('#36352e'))
-  cover.position.set(0,.084,.061)
+  cover.position.set(0,.084,.071)
   unit.add(cover)
 
-  box(unit, [0,.085,.125], [.175,.114,.011], seal)
-  const glass = new T.PlaneGeometry(.154,.094,8,1)
-  const vertices = glass.attributes.position
-  for (let i = 0; i < vertices.count; i++) {
-    const x = vertices.getX(i) / .077
-    vertices.setZ(i,.009 * (1-x*x))
-  }
-  glass.computeVertexNormals()
-  const window = new T.Mesh(glass, dial(id))
-  window.position.set(0,.085,.131)
-  unit.add(window)
+  box(unit, [0,.085,.128], [.175,.114,.007], seal)
+  meterWindow(unit, id, .154, .094, .085, .1315)
   for (const x of [-.12,.12]) {
     for (const y of [-.17,.17]) {
-      rod(unit,[x,y,.061],[x,y,.067],.007,steel,8)
-      box(unit,[x,y,.0675],[.01,.002,.0015],seal).rotation.z = x*6+y+id*1.9
+      rod(unit,[x,y,.062],[x,y,.067],.007,steel,8)
+      box(unit,[x,y,.0677],[.01,.002,.0008],seal).rotation.z = x*6+y+id*1.9
     }
-    rod(unit,[x*.68,.201,0],[x*.68,.235,0],.022,steel,12)
+    rod(unit,[x*.68,.2005,0],[x*.68,.235,0],.022,steel,12)
     wire(unit,[[x*.68,.235,0],[x*.68,.29,0],[x*.24+.018*Math.sin(id),.38,head+.002],[0,.48,head]],.012,seal)
   }
   for (const h of [-.133,-.107,-.081,-.055,-.029]) {
-    box(unit,[0,h,.062],[.168,.012,.003],seal)
-    box(unit,[0,h+.006,.067],[.172,.005,.014],casePaint).rotation.x = .42
+    box(unit,[0,h,.0624],[.168,.012,.001],seal)
+    box(unit,[0,h+.006,.071],[.172,.005,.014],casePaint).rotation.x = .42
   }
   for (const y of [-.119,.119])
-    rod(unit,[-.147,y-.033,.042],[-.147,y+.033,.042],.01,steel,8)
-  box(unit,[.139,-.022,.051],[.027,.071,.031],steel)
+    rod(unit,[-.155,y-.033,.042],[-.155,y+.033,.042],.007,steel,8)
+  box(unit,[.139,-.022,.067],[.027,.071,.01],steel)
   leadSeal(unit,.12,-.17,.07)
   return unit
 }
@@ -181,7 +167,7 @@ export function meterBank(parent:T.Group, units:string[]) {
         })
         const tag=new T.Mesh(new T.PlaneGeometry(.10,.042),new T.MeshLambertMaterial({map:label}))
         // The moulded pattern's terminal flap stands further out than the others' fronts.
-        tag.position.set(-.055,-.083,kind===2 ? .087 : .077)
+        tag.position.set(-.055,-.083,kind===2 ? .087 : .080)
         tag.rotation.z=.13*Math.cos(id*5)
         unit.add(tag)
       }

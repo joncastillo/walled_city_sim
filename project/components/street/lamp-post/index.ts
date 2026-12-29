@@ -4,7 +4,8 @@ import { rod } from '../../../../engine/objects'
 import { poolGain } from '../../../engine/lighting/look'
 import { canvasMap } from '../../../materials/canvas-map'
 import { once, steel } from './finishes'
-import { lantern, refractor } from './lantern'
+import { lantern } from './lantern'
+import { refractor, prisms } from './bowl'
 import { mast } from './mast'
 
 // 0 by day, 1 at night. The weather sets it; lamp heads and light pools follow it.
@@ -35,7 +36,10 @@ const poolMap = () => canvasMap(128, 128, c => {
 // The bowl glass: it takes the light of the street by day and glows from within after dark.
 const bowlGlass = once(() => {
   const map = refractor()
-  const material = new T.MeshStandardMaterial({ color: '#c4c2b2', map, emissive: '#ffb863', emissiveMap: map, roughness: .14, metalness: .15 })
+  const material = new T.MeshStandardMaterial({
+    color: '#d5d4c8', map, emissive: '#ffb863', emissiveMap: map, roughness: .22,
+    bumpMap: prisms(), bumpScale: .00065,
+  })
   material.onBeforeCompile = shader => {
     shader.uniforms.lamp = lampLevel
     shader.fragmentShader = 'uniform float lamp;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>',

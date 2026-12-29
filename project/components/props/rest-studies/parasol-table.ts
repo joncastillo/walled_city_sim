@@ -7,6 +7,9 @@ import { kettle } from '../kettle'
 import { floorMark, joined, oldConcrete, oldTimber, paintedSteel } from './finish'
 
 const GORES = 8
+const SEATS = [-1, 1].map((side, i) => ({ x: side * .7, z: i ? .12 : -.06, yaw: side * .25 }))
+const MUGS = [[.2, .12, .5, .6], [.14, -.22, -1.9, .25]]
+const POT = [-.2, -.1]
 
 // Cotton duck left out for years: a fine weave, grey mildew, pale fold lines and specks of roof soot.
 function weave(c: CanvasRenderingContext2D, r: () => number, w: number, h: number) {
@@ -81,6 +84,19 @@ function canvasCloth(seed: number) {
       for (const d of [-8, 8]) { c.beginPath(); c.moveTo(x + d, 0); c.lineTo(x + d, 512); c.stroke() }
       c.setLineDash([])
     }
+    // The doubled hem catches dirt along the fold. Leave the last 12% for the hanging cloth.
+    for (const y of [451, 507]) {
+      c.fillStyle = 'rgba(32,24,15,.54)'
+      c.fillRect(0, y - 4, 2048, 8)
+      c.strokeStyle = 'rgba(205,188,147,.48)'
+      c.lineWidth = 1
+      c.setLineDash([3, 2])
+      c.beginPath()
+      c.moveTo(0, y - 2)
+      c.lineTo(2048, y - 2)
+      c.stroke()
+      c.setLineDash([])
+    }
     // A patch of newer cloth sewn over a tear, not quite square to the weave.
     c.save()
     c.translate(640, 330); c.rotate(.08)
@@ -92,7 +108,8 @@ function canvasCloth(seed: number) {
     c.strokeRect(6, 6, 80, 62)
     c.restore()
   })
-  return new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .96, map, bumpMap: map, bumpScale: .8 })
+  map.wrapT = T.ClampToEdgeWrapping
+  return new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .96, map, bumpMap: map, bumpScale: .24 })
 }
 
 // Plain duck for a stool seat, rubbed dark where people sit.
@@ -111,15 +128,32 @@ function seatCanvas(tone: string, seed: number) {
   return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .7, roughness: .96, side: T.DoubleSide })
 }
 
-// A sheet swept round the pole. at(t) gives the radius and height at t from 0 to 1; each panel sags between ribs.
-function canopy(steps: number, at: (t: number, between: number, a: number) => [number, number], material: T.Material) {
-  const each = 14, across = GORES * each, position: number[] = [], uv: number[] = [], index: number[] = []
+// One continuous skin. Closely spaced rows turn the canvas over the rim and back under the hem.
+function canopy(material: T.Material) {
+  const each = 24, across = GORES * each, position: number[] = [], uv: number[] = [], index: number[] = []
+  // Drop, outward offset and texture row, measured from the last row of the sloping panels.
+  const skirt = [[.025, .003, 451], [.075, .0035, 454], [.14, 0, 458], [.42, 0, 475],
+    [.72, 0, 493], [.91, 0, 503], [.97, .002, 507], [1, 0, 510], [1, -.003, 511]]
+  const rows = 20, steps = rows + skirt.length
   for (let j = 0; j <= steps; j++) {
+    const t = Math.min(j / rows, 1)
+    const [radius, height] = rib(t)
     for (let i = 0; i <= across; i++) {
       const a = i / across * Math.PI * 2, between = Math.sin((i % each) / each * Math.PI)
-      const [r, y] = at(j / steps, between, a)
+      const fold = Math.sin(a * 23 + t * 11) * Math.sin(a * 7 - t * 17)
+      const slack = Math.max(0, 1 - Math.abs(a - 2.75) / .35)
+      let r = radius * (1 - .06 * between * t)
+      let y = height - .058 * between * Math.sin(Math.PI * t) + .006 * t * between * fold
+      let row = t * 448
+      if (j > rows) {
+        const [drop, turn, v] = skirt[j - rows - 1]
+        const pleat = .012 * Math.sin(a * 31 + drop * .7) + .006 * Math.cos(a * 19)
+        r += turn + drop * (.012 + between * (.012 + pleat))
+        y -= drop * (.05 + .055 * between + .006 * Math.sin(a * 17) + .05 * slack)
+        row = v
+      }
       position.push(Math.sin(a) * r, y, Math.cos(a) * r)
-      uv.push(i / across, 1 - j / steps)
+      uv.push(i / across, 1 - row / 512)
     }
   }
   for (let j = 0; j < steps; j++) {
@@ -138,39 +172,20 @@ function canopy(steps: number, at: (t: number, between: number, a: number) => [n
 
 const RADIUS = .82
 // Radius and height of the canvas from the crown (t 0) to the rib ends (t 1).
-const rib = (t: number): [number, number] => [.03 + t * (RADIUS - .03), 1.94 - .34 * t - .09 * t * t]
+const rib = (t: number): [number, number] => [.0345 + t * (RADIUS - .0345), 1.94 - .34 * t - .09 * t * t]
 
 // The parasol: pole in a concrete-filled tin, eight ribs and stretchers, a sagging canvas with a scalloped valance.
 function parasol(iron: T.Material, pole: T.Material) {
   const g = new T.Group(), cloth = canvasCloth(63)
-  const tape = new T.MeshStandardMaterial({ color: '#3b3122', roughness: .95 })
-  // Slack cloth: a hollow between each pair of ribs, and small creases pulling toward the seams.
-  const panel = (t: number, between: number, a: number): [number, number] => {
-    const [r, y] = rib(t), crease = .006 * t * between * Math.sin(a * 23 + t * 11) * Math.sin(a * 7 - t * 17)
-    return [r * (1 - .06 * between * t), y - .058 * between * Math.sin(Math.PI * Math.min(1, t * 1.08)) + crease]
-  }
-  g.add(canopy(16, panel, cloth))
+  g.add(canopy(cloth))
   const [rim, hem] = rib(1)
-  // The valance hangs from the canopy's own rim; one scallop has lost its stiffening and droops.
-  const edge = (t: number, between: number, a: number): [number, number] => {
-    const [r, y] = panel(1, between, a), slack = Math.max(0, 1 - Math.abs(a - 2.75) / .35)
-    return [r + t * (.012 * (1 + between) + .006 * Math.sin(a * 31)), y - t * (.05 + .055 * between + .006 * Math.sin(a * 17) + .05 * slack)]
-  }
-  g.add(canopy(4, edge, cloth))
-  // Bound edges along the rim seam and the foot of the valance.
-  for (const t of [0, 1]) {
-    wire(g, Array.from({ length: 113 }, (_, i): XYZ => {
-      const a = i / 112 * Math.PI * 2, [r, y] = edge(t, Math.sin((i % 14) / 14 * Math.PI), i === 112 ? 0 : a)
-      return [Math.sin(a) * r, y, Math.cos(a) * r]
-    }), .0045, tape)
-  }
   for (let i = 0; i < GORES; i++) {
     const a = i * Math.PI * 2 / GORES, out = (r: number, y: number): XYZ => [Math.sin(a) * r, y, Math.cos(a) * r]
-    wire(g, [0, .25, .5, .75, 1].map(t => { const [r, y] = rib(t); return out(r, y - .012) }), .006, iron)
+    wire(g, [0, .25, .5, .75, .976].map(t => { const [r, y] = rib(t); return out(r, y - .012) }), .006, iron)
     const [r, y] = rib(.55)
     rod(g, out(.035, 1.42), out(r, y - .014), .005, iron, 6)
     const tip = new T.Mesh(new T.SphereGeometry(.011, 8, 6), iron)
-    tip.position.set(...out(rim + .004, hem - .012))
+    tip.position.set(...out(rim - .012, hem - .008))
     g.add(tip)
   }
   rod(g, [0, 1.39, 0], [0, 1.45, 0], .042, iron, 14)
@@ -199,7 +214,7 @@ function parasol(iron: T.Material, pole: T.Material) {
 }
 
 // Table boards: weathered brown, open grain, cup rings and a grey bloom where the rain lies.
-function boardWood(seed: number) {
+function boardWood(seed: number, top: number, lean: [number, number]) {
   const r = random(seed)
   const map = canvasMap(1024, 1024, c => {
     c.fillStyle = '#54402b'; c.fillRect(0, 0, 1024, 1024)
@@ -223,14 +238,18 @@ function boardWood(seed: number) {
       const from = r() * 7
       c.beginPath(); c.arc(260 + r() * 500, 260 + r() * 500, 42 * 1024 / 900, from, from + 3 + r() * 3.2); c.stroke()
     }
-    weave(c, r, 1024, 1024)
+    // Project onto the wood itself. Open joints and the pole hole admit light.
+    castShade(c, top, lean, .9, 1024)
+    for (const [x, z, radius] of [[...POT, .1], ...MUGS.map(([x, z]) => [x, z, .055]), [0, 0, .048]]) {
+      stain(c, (.5 + x / .9) * 1024, (.5 + z / .9) * 1024, radius * 1300, '12,8,4', .85)
+    }
   })
-  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: .78 })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .22, roughness: .78 })
 }
 
 // The round top: five boards with open joints in a tin band, on two battens, bored for the parasol pole.
-function tableTop(top: number, iron: T.Material) {
-  const g = new T.Group(), board = boardWood(24), R = .44, bore = .025, thick = .032, gap = .0022
+function tableTop(top: number, iron: T.Material, lean: [number, number]) {
+  const g = new T.Group(), board = boardWood(24, top, lean), R = .44, bore = .025, thick = .032, gap = .0022
   const cuts = [-R, -.262, -.09, .09, .262, R]
   for (let k = 0; k < 5; k++) {
     const x0 = cuts[k] + (k ? gap : .004), x1 = cuts[k + 1] - (k < 4 ? gap : .004), shape = new T.Shape()
@@ -242,7 +261,7 @@ function tableTop(top: number, iron: T.Material) {
     const geometry = new T.ExtrudeGeometry(shape, { depth: thick - .004, bevelThickness: .002, bevelSize: .0016, bevelOffset: -.0016, bevelSegments: 1, curveSegments: 24 })
       .rotateX(-Math.PI / 2)
     const at = geometry.attributes.position, uv = geometry.attributes.uv
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, at.getX(i) / .9 + .5 + k * .13, at.getZ(i) / .9 + .5 + k * .37)
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, .5 + at.getX(i) / .9, .5 - at.getZ(i) / .9)
     const plank = new T.Mesh(geometry, board)
     // No two boards have worn quite level.
     plank.position.y = top - thick + .002 - (k % 2) * .0012
@@ -268,42 +287,61 @@ function tableTop(top: number, iron: T.Material) {
   collar.position.y = top + .0055
   g.add(collar)
   // Nail heads over the battens.
-  for (const x of [-.34, -.3, -.05, .05, .14, .3, .34]) for (const z of [-.097, .097]) {
+  for (const x of [-.34, -.3, -.05, .05, -.14, .14, .3, .34]) for (const z of [-.097, .097]) {
     const nail = new T.Mesh(new T.CylinderGeometry(.005, .005, .0016, 8), iron)
-    nail.position.set(x, top + .0004, z)
+    const boardY = Math.abs(x) === .14 ? top - .0012 : top
+    nail.position.set(x, boardY + .0009, z)
     g.add(nail)
   }
   return g
 }
 
-// The shade the parasol and the table throw, painted on a flat sheet lying at height y. The roofs stand above the
-// sun's shadow camera, so nothing there is shaded by the game. lean is the shade's travel in X and Z per metre of fall.
-function shade(y: number, lean: [number, number], geometry: T.BufferGeometry, size: number, table: boolean) {
-  const px = 512 / size
-  const map = canvasMap(512, 512, c => {
-    const onto = (x: number, h: number, z: number): [number, number] =>
-      [(x + lean[0] * (h - y) + size / 2) * px, (z + lean[1] * (h - y) + size / 2) * px]
-    const fill = (points: [number, number][]) => { c.beginPath(); for (const p of points) c.lineTo(...p); c.closePath(); c.fill() }
-    const disc = (radius: number, h: number) => Array.from({ length: 32 }, (_, i) =>
-      onto(Math.sin(i / 32 * Math.PI * 2) * radius, h, Math.cos(i / 32 * Math.PI * 2) * radius))
-    c.filter = 'blur(2.5px)'
-    c.fillStyle = c.strokeStyle = '#080a10'
-    // The canopy: its rim with the hollows between the ribs, and the cone up to the crown.
-    const [r, h] = rib(1), rim = Array.from({ length: GORES * 6 }, (_, i) => {
-      const a = i / (GORES * 6) * Math.PI * 2, far = r * (1 - .06 * Math.sin((i % 6) / 6 * Math.PI))
-      return onto(Math.sin(a) * far, h - .05, Math.cos(a) * far)
-    })
-    fill(rim)
-    const crown = onto(0, 1.95, 0)
-    for (let i = 0; i < rim.length; i++) fill([crown, rim[i], rim[(i + 1) % rim.length]])
-    if (!table) {
-      if (y < .7) fill(disc(.446, .72))
-      c.lineWidth = .044 * px
-      c.beginPath(); c.moveTo(...onto(0, 0, 0)); c.lineTo(...onto(0, 1.45, 0)); c.stroke()
+// The roof is above the shadow camera. Project the same silhouette onto each receiving surface.
+function castShade(c: CanvasRenderingContext2D, y: number, lean: [number, number], size: number, pixels: number) {
+  const px = pixels / size
+  const onto = (x: number, h: number, z: number): [number, number] =>
+    [(x + lean[0] * (h - y) + size / 2) * px, (z + lean[1] * (h - y) + size / 2) * px]
+  const fill = (points: [number, number][]) => {
+    c.beginPath()
+    for (const p of points) c.lineTo(...p)
+    c.closePath()
+    c.fill()
+  }
+  c.save()
+  c.fillStyle = c.strokeStyle = '#080a10'
+  c.filter = 'blur(' + px * .012 + 'px)'
+  c.globalAlpha = y > .7 ? .36 : 1
+  const [r, h] = rib(1)
+  fill(Array.from({ length: GORES * 12 }, (_, i) => {
+    const a = i / (GORES * 12) * Math.PI * 2, sag = Math.sin((i % 12) / 12 * Math.PI)
+    const far = r * (1 - .06 * sag)
+    const drop = lean[0] * Math.sin(a) + lean[1] * Math.cos(a) < 0 ? .05 + .055 * sag : 0
+    return onto(Math.sin(a) * far, h - drop, Math.cos(a) * far)
+  }))
+  if (y < .7) {
+    c.filter = 'blur(1.4px)'
+    fill(Array.from({ length: 48 }, (_, i) => onto(Math.sin(i * Math.PI / 24) * .446, .72, Math.cos(i * Math.PI / 24) * .446)))
+    for (const { x, z, yaw } of SEATS) {
+      const point = (u: number, v: number, height: number) =>
+        onto(x + u * Math.cos(yaw) + v * Math.sin(yaw), height, z + v * Math.cos(yaw) - u * Math.sin(yaw))
+      fill([point(-.16, -.14, .426), point(.16, -.14, .426), point(.16, .14, .426), point(-.16, .14, .426)])
+      c.lineWidth = .024 * px
+      for (const d of [-1, 1]) for (const e of [-1, 1]) {
+        const v = e * .15 + d * .012
+        c.beginPath()
+        c.moveTo(...point(-d * .15, v, .012))
+        c.lineTo(...point(d * .15, v, .406))
+        c.stroke()
+      }
     }
-  })
-  const uv = geometry.attributes.uv, at = geometry.attributes.position
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, at.getX(i) / size + .5, .5 - at.getZ(i) / size)
+  }
+  c.restore()
+}
+
+function roofShade(lean: [number, number]) {
+  const y = .0056, size = 3.2
+  const geometry = new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2)
+  const map = canvasMap(512, 512, c => castShade(c, y, lean, size, 512))
   const sheet = new T.Mesh(geometry, new T.MeshBasicMaterial({ map, transparent: true, opacity: .58, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -3 }))
   sheet.position.y = y
@@ -311,9 +349,11 @@ function shade(y: number, lean: [number, number], geometry: T.BufferGeometry, si
   return sheet
 }
 
+const seatHeight = (x: number) => .426 - .035 * (1 - (x / .16) ** 2)
+
 // A folding stool: two crossed tube frames pinned at the middle under a sagging canvas seat.
 function foldingStool(iron: T.Material, cloth: T.Material) {
-  const g = new T.Group(), high = .43, wide = .15, deep = .15
+  const g = new T.Group(), high = .426, wide = .15, deep = .15
   for (const d of [-1, 1]) {
     const z = d * .012
     for (const e of [-1, 1]) {
@@ -326,9 +366,9 @@ function foldingStool(iron: T.Material, cloth: T.Material) {
     rod(g, [-d * wide, .045, -deep], [-d * wide, .045, deep], .007, iron, 8)
   }
   for (const e of [-1, 1]) rod(g, [0, high / 2, e * (deep - .03)], [0, high / 2, e * (deep + .025)], .009, iron, 8)
-  const seat = new T.PlaneGeometry(wide * 2 + .02, deep * 1.85, 12, 4).rotateX(-Math.PI / 2)
+  const seat = new T.PlaneGeometry(wide * 2 + .02, deep * 1.85, 24, 4).rotateX(-Math.PI / 2)
   const at = seat.attributes.position
-  for (let i = 0; i < at.count; i++) at.setY(i, high - .004 - .035 * (1 - (at.getX(i) / (wide + .01)) ** 2))
+  for (let i = 0; i < at.count; i++) at.setY(i, seatHeight(at.getX(i)))
   seat.computeVertexNormals()
   g.add(new T.Mesh(seat, cloth))
   const shade = contactShadow(.4, .4)
@@ -344,7 +384,7 @@ export function parasolTable(lean: [number, number] = [0, 0]) {
   g.add(parasol(iron, pole))
   // A round top of boards with a tin band, on three legs that meet on a ring.
   const top = .72
-  g.add(tableTop(top, iron))
+  g.add(tableTop(top, iron, lean))
   for (let i = 0; i < 3; i++) {
     const a = i * Math.PI * 2 / 3 + .5, out = (far: number, y: number): XYZ => [Math.sin(a) * far, y, Math.cos(a) * far]
     rod(g, out(.3, .012), out(.11, top - .036), .017, iron, 10)
@@ -359,12 +399,12 @@ export function parasolTable(lean: [number, number] = [0, 0]) {
   }
   const pot = kettle()
   pot.scale.setScalar(.8)
-  pot.position.set(-.2, top, -.1)
+  pot.position.set(POT[0], top + .0002, POT[1])
   pot.rotation.y = .6
   g.add(pot)
-  for (const [x, z, yaw, tea] of [[.2, .12, .5, .6], [.14, -.22, -1.9, .25]]) {
+  for (const [x, z, yaw, tea] of MUGS) {
     const mug = enamelMug(tea)
-    mug.position.set(x, top, z)
+    mug.position.set(x, top - .001, z)
     mug.rotation.y = yaw
     g.add(mug)
   }
@@ -378,42 +418,52 @@ export function parasolTable(lean: [number, number] = [0, 0]) {
     c.fillStyle = 'rgba(120,90,40,.16)'; c.fillRect(0, 0, 256, 192)
   })
   const paper = new T.Mesh(new T.BoxGeometry(.25, .006, .19), new T.MeshStandardMaterial({ map: news, roughness: .9 }))
-  paper.position.set(-.04, top + .003, .22)
+  paper.position.set(-.04, top + .0049, .22)
   paper.rotation.y = -.35
   g.add(paper)
   const saucer = new T.Mesh(new T.LatheGeometry([[0, 0], [.035, .001], [.062, .016], [.058, .018], [.034, .006], [0, .005]]
     .map(([x, y]) => new T.Vector2(x, y)), 28), paintedSteel('#9c9a8e', 1.2, 27))
-  saucer.position.set(-.05, top + .006, .22)
+  saucer.position.set(-.05, top + .008, .22)
   g.add(saucer)
-  for (let i = 0; i < 26; i++) {
-    const shell = new T.Mesh(new T.SphereGeometry(.007, 6, 4).scale(1, .25, .6), oldTimber('#3a281c', 28))
-    shell.position.set(-.05 + (r() - .5) * .06, top + .016 + r() * .004, .22 + (r() - .5) * .06)
+  // Leave space between the husks and follow the shallow slope of the dish.
+  const husks: T.Vector2[] = []
+  for (let i = 0; i < 70; i++) {
+    const point = new T.Vector2(r() - .5, r() - .5).multiplyScalar(.054)
+    if (point.length() > .026 || husks.some(other => other.distanceTo(point) < .0142)) continue
+    husks.push(point)
+    const shell = new T.Mesh(new T.SphereGeometry(.007, 8, 6).scale(1, .25, .6), oldTimber('#3a281c', 28))
+    shell.position.set(point.x, .007 + point.length() / 34, point.y)
     shell.rotation.y = r() * 6
-    g.add(shell)
+    saucer.add(shell)
   }
   const seatCloth = [seatCanvas('#6b5c40', 64), seatCanvas('#3f5263', 65)]
-  for (const [i, s] of [-1, 1].entries()) {
+  for (const [i, { x, z, yaw }] of SEATS.entries()) {
     const seat = foldingStool(iron, seatCloth[i])
-    seat.position.set(s * .7, 0, i ? .12 : -.06)
-    seat.rotation.y = s * .25
+    seat.position.set(x, 0, z)
+    seat.rotation.y = yaw
     g.add(seat)
   }
-  // A palm leaf fan left on one stool.
+  // The palm leaf bends into the sling. The stem projects over the open end, clear of the side rails.
   const fan = new T.Group(), palm = oldTimber('#82693c', 29)
-  const leaf = new T.Mesh(new T.CircleGeometry(.11, 24).scale(1, 1.1, 1).rotateX(-Math.PI / 2), palm)
-  fan.add(leaf)
-  for (let i = -4; i <= 4; i++) rod(fan, [0, .002, .11], [Math.sin(i * .24) * .11, .002, -Math.cos(i * .24) * .11], .0018, oldTimber('#7a6236', 30), 4)
-  rod(fan, [0, .002, .1], [0, .002, .21], .008, palm, 8)
-  fan.position.set(.69, .408, .1)
-  fan.rotation.set(0, .9, .02)
+  const leaf = new T.RingGeometry(.002, .11, 64, 10).rotateX(-Math.PI / 2)
+  const points = leaf.attributes.position
+  for (let i = 0; i < points.count; i++) {
+    const x = points.getX(i), z = points.getZ(i) * 1.1
+    const angle = Math.atan2(x, .125 - z)
+    const fold = .002 * (1 - Math.cos(angle * 32)) * Math.min(1, (.125 - z) * 8)
+    points.setXYZ(i, x, seatHeight(x) + .001 + fold, z)
+  }
+  leaf.computeVertexNormals()
+  fan.add(new T.Mesh(leaf, palm))
+  rod(fan, [0, .401, .122], [0, .405, .21], .007, palm, 8)
+  fan.position.set(SEATS[1].x, 0, SEATS[1].z)
+  fan.rotation.y = SEATS[1].yaw
   g.add(fan)
   const under = contactShadow(.85, .85)
   g.add(under)
   const rings = floorMark(1.9, 1.3, '80,66,44', .2, 63)
   g.add(rings)
   const joint = joined(g)
-  // Added after joining, which leaves contact sheets alone: the shade on the roof and on the table.
-  joint.add(shade(.0056, lean, new T.PlaneGeometry(3.2, 3.2).rotateX(-Math.PI / 2), 3.2, false))
-  joint.add(shade(top + .0009, lean, new T.CircleGeometry(.437, 48).rotateX(-Math.PI / 2), .9, true))
+  joint.add(roofShade(lean))
   return joint
 }

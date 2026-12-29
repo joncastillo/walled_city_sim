@@ -233,6 +233,14 @@ function broken(geometry: T.BufferGeometry, edge: number, depth: number) {
   return geometry
 }
 
+// The unprinted side of the wrapper, also visible on loose torn pieces.
+export function teaPaper() {
+  materials()
+  const sheet = paper.clone() as T.MeshStandardMaterial
+  sheet.side = T.DoubleSide
+  return sheet
+}
+
 // The sampling brick: paper opened flat under it, a corner broken off and crumbs left lying.
 export function openTeaBrick(seed = 3) {
   materials()
@@ -246,9 +254,7 @@ export function openTeaBrick(seed = 3) {
     at.setZ(i, curl + .0009 * ridge)
   }
   spread.computeVertexNormals()
-  const sheet = paper.clone() as T.MeshStandardMaterial
-  sheet.side = T.DoubleSide
-  mesh(g, spread.rotateX(-Math.PI / 2), sheet, 0, .0006)
+  mesh(g, spread.rotateX(-Math.PI / 2), teaPaper(), 0, .0006)
   // The block rests on the paper; its far end is ragged.
   const block = rounded([.054, .0155, .044], .004, [16, 8, 14])
   mesh(g, broken(block, .054, .0045), leaf, -.014, .0165)

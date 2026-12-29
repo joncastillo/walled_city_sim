@@ -57,6 +57,17 @@ function joints(u: number, h: number) {
   return { column, step, crack: (1 - smooth(0, .028, Math.abs(column - .5))) * smooth(.3, .55, fbm(u, h, 40, 20, 616, 2)) }
 }
 
+// Follow the same split down from the neck in both the rock surface and its weathering.
+function neckSplit(u: number, under: number, column: number) {
+  const centre = .722 + under * .05 + (column - .5) * .008
+  const distance = Math.abs(u - centre)
+  const depth = smooth(.3, .02, under)
+  return {
+    recess: smooth(.011, 0, distance) * depth,
+    shadow: smooth(.005, 0, distance) * depth,
+  }
+}
+
 const haze = [126, 146, 166]
 function paint() {
   const wide = 1536, tall = 384
@@ -78,7 +89,7 @@ function paint() {
         const grass = smooth(-.07, .07, fbm(u, h, 26, 10, 587) - .5 + (h - .56) * .5 - (.55 - here) * .5 - .02)
 
         // Tree crowns: the nearest of the jittered centres round this texel, domed, lit from above.
-        const px = u * 330 + (fbm(u, h, 200, 50, 586, 2) - .5) * 2.4, py = h * 66
+        const px = u * 432 + (fbm(u, h, 200, 50, 586, 2) - .5) * 2.4, py = h * 63
         const ix = Math.floor(px), iy = Math.floor(py)
         let best = 9, dx = 0, dy = 0, id = 0
         for (let j = iy - 1; j <= iy + 1; j++) for (let i = ix - 1; i <= ix + 1; i++) {
@@ -113,8 +124,8 @@ function paint() {
           // Benches catch the light on their lips and lie in shadow under them; scrub roots along them.
           stone = stone.map(t => t * (1 + smooth(.7, .95, step) * .16 - smooth(.22, 0, step) * .34))
           stone = mix(stone, [50, 48, 48], crack * .65)
-          const cleft = Math.max(0, 1 - Math.abs(u - .722 - (top - h) * .05 - (column - .5) * .008) / .005) * smooth(.3, .02, under)
-          stone = mix(stone, [46, 46, 46], cleft * .85)
+          const { recess, shadow } = neckSplit(u, under, column)
+          stone = mix(stone, [46, 46, 46], shadow * .55 + recess * .28)
           const scrub = smooth(.53, .6, fbm(u, h, 150, 40, 611, 3)) * smooth(.45, .1, step) * smooth(.015, .05, under)
           stone = mix(stone, [58 * crown, 70 * crown, 46 * crown], scrub)
           tone = mix(tone, stone, bare)
@@ -133,21 +144,30 @@ function paint() {
 
 // How far the rock stands out of the slope: the whole head proud of the ridge, its brow turned to the west,
 // with buttresses and benches on it for the sun to model.
-function rockRelief(u: number, h: number) {
+function rockRelief(u: number, h: number, top: number) {
   const rock = crag(u, h)
   if (!rock) return 0
   const { column, step } = joints(u, h)
   const head = smooth(.66, .682, u) * (1 - smooth(.7, .724, u)), mane = smooth(.72, .74, u) * (1 - smooth(.76, .81, u))
-  return rock * ((head * 9 + mane * 6) * smooth(.6, .75, h) + (column - .5) * 16 + step * 1.8)
+  const { recess } = neckSplit(u, top - h, column)
+  return rock * ((head * 9 + mane * 6) * smooth(.6, .75, h) + (column - .5) * 16 + step * 1.8 - recess * 6)
 }
 
 // A hillside standing on y = 0, its crest set back 60 and its spurs standing out of the slope.
-function hillside(height: (u: number) => number, wide: number, high: number, relief = (_u: number, _h: number) => 0, across = 480, up = 64) {
-  const geo = new T.PlaneGeometry(1, 1, across, up), p = geo.attributes.position, uv = geo.attributes.uv
+function hillside(height: (u: number) => number, wide: number, high: number,
+  relief = (_u: number, _h: number, _top: number) => 0,
+  across = 480, up = 64, extra = 0) {
+  const geo = new T.PlaneGeometry(1, 1, across + extra, up), p = geo.attributes.position, uv = geo.attributes.uv
   for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) + .5, v = p.getY(i) + .5, top = height(u), h = v * top
+    // Double the sampling across the crag only, keeping the original grid on either side.
+    const x = i % (across + extra + 1)
+    const u = (x - T.MathUtils.clamp((x - across * .65) / 2, 0, extra)) / across
+    const v = p.getY(i) + .5, top = height(u), h = v * top
     const swell = v * (1 - v) * 4
-    p.setXYZ(i, (u - .5) * wide, h * high, -v * v * 60 + (spur(u, h) - .45) * 17 * swell + relief(u, h))
+    // Soften the narrow folds under the canopy without flattening the broad spurs.
+    const fold = (spur(u - .003, h) + 2 * spur(u, h) + spur(u + .003, h)) * .25 - .45
+    const slope = -v * v * 60 + fold * 11 * swell
+    p.setXYZ(i, (u - .5) * wide, h * high, slope + relief(u, h, top))
     uv.setXY(i, u, h)
   }
   geo.computeVertexNormals()
@@ -160,7 +180,7 @@ export function ridgeHills() {
   const all = new T.Group()
   // The filmic light on High is much stronger than the plain light below it, and leans blue.
   const skin = new T.MeshStandardMaterial({ map: paint(), color: tier === 'high' ? '#4d4741' : '#aaa7a2', roughness: 1, side: T.DoubleSide })
-  all.add(new T.Mesh(hillside(crest, ridgeWide, ridgeHigh, rockRelief), skin))
+  all.add(new T.Mesh(hillside(crest, ridgeWide, ridgeHigh, rockRelief, 480, 64, 80), skin))
   // The farther range, blue with distance, its folds only just showing.
   const folds = canvasMap(512, 128, c => {
     const image = c.createImageData(512, 128)

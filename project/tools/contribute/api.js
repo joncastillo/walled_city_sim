@@ -8,6 +8,7 @@ import { AVATAR_PRICE_UNIT, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
 import { isSiteAdmin, accounts, signedIn } from './accounts.js'
 import { clearQuestions, questionRoute } from './questions.js'
 import creatures from '../rented-agents/creatures.json' with { type: 'json' }
+import { recollectionRoute } from './recollections.js'
 import { objectEvidence, recentRenders } from './evidence.js'
 
 const json = (body, status = 200, cache = 'no-store') => Response.json(body, { status, headers: { 'cache-control': cache } })
@@ -225,6 +226,19 @@ async function photo(request, env, who, now) {
   const privatePhoto = form.get('private') !== '0', useFaces = form.get('use_faces') === '1'
   return pending(env, who, now, 'photo', { text, source, place: clean(form.get('place'), 120),
     image: await keep(env, form.get('image')), private: +privatePhoto, anonymize: +!useFaces })
+}
+
+// Original writing goes to the project for review. It has no historical
+// basis and must never start an automatic fact check or correction.
+async function idea(request, env, who, now) {
+  const input = await request.json().catch(() => null)
+  const category = input?.category
+  if (category !== 'moment' && category !== 'narration') fail(400, 'Choose a moment or a narration')
+  const place = clean(input.place, 120), when = clean(input.when, 180), text = clean(input.text, 1600)
+  if (!place || !when || !text) fail(400, 'Include a place, what sets the scene in motion and your idea')
+  return pending(env, who, now, 'note', {
+    place, category, text: 'When ' + when + '\n' + text, source: 'Original creative suggestion',
+  })
 }
 
 async function note(request, env, who, now) {
@@ -1496,7 +1510,7 @@ async function judged(env, now, id, verdict, reason) {
 // filed is the scene-database task of a report. filed_state says whether that task is open or done.
 // A report whose fix already waits for the owner is not filed.
 async function filing(url, env) {
-  const from = " from contributions x join contributors c on c.id=x.contributor where x.kind='note' and "
+  const from = " from contributions x join contributors c on c.id=x.contributor where x.kind='note' and coalesce(x.category,'') not in ('moment','narration') and "
   const whole = 'select x.id,x.at,x.state,x.category,x.place,x.target,x.text,x.basis,x.source,x.x,x.y,x.z,x.facing,x.tx,x.ty,x.tz,x.triage,x.triage_note,x.filed,x.filed_state,c.name' + from
   const id = url.searchParams.get('id')
   if (id) return json(await env.DB.prepare(whole + '(x.id=? or x.filed=?)').bind(id, id).first() || fail(404, 'No report has that ID'))
@@ -1718,6 +1732,7 @@ const websiteRoutes = new Map([
   })],
   ['GET /api/contribute/mine', (request, env, who, now) => mine(env, who, now, new URL(request.url).searchParams.get('summary') === '1')],
   ['GET /api/contribute/mine/work', async (request, env, who) => json(await sentBy(env, who, start(new URL(request.url))))],
+  ['POST /api/contribute/ideas', idea],
   ['POST /api/contribute/buy', buy],
   ['POST /api/contribute/profile', profile],
   ['POST /api/contribute/cancel', cancelTask],
@@ -1750,9 +1765,17 @@ const ownerRoutes = new Map([
 export async function websiteContributor(request, env, now = new Date().toISOString()) {
   const route = request.method + ' ' + new URL(request.url).pathname
   const respond = websiteRoutes.get(route), admin = ownerRoutes.get(route)
-  if (!respond && !admin) return null
+  const path = new URL(request.url).pathname
+  const recollection = path === '/api/contribute/recollections' || path.startsWith('/api/contribute/recollections/')
+  if (!respond && !admin && !recollection) return null
   try {
     if (!env.DB) fail(503, 'Contributions are unavailable')
+    if (recollection) {
+      const action = path.slice('/api/contribute/recollections'.length)
+      const worker = action.startsWith('/worker/')
+      const who = worker ? await websiteOwner(request, env) : await member(request, env, now)
+      return await recollectionRoute(request, env, who, now, action, { json, fail, clean, count, imageType })
+    }
     if (admin) {
       await websiteOwner(request, env)
       return await admin(request, env, now)

@@ -10,6 +10,9 @@ export function oldBoards(g: T.Group) {
     const mesh = new T.Mesh(geometry, finish)
     mesh.position.set(...at)
     mesh.rotation.set(...turn)
+    // Rest the lowest part of each uneven cut just above the floor.
+    mesh.position.y += .001 - new T.Box3().setFromObject(mesh, true).min.y
+    mesh.castShadow = mesh.receiveShadow = true
     g.add(mesh)
     return mesh
   }
@@ -20,7 +23,7 @@ export function oldBoards(g: T.Group) {
     p.setZ(i, p.getZ(i) + .004 * Math.sin(x * 62) + .002 * Math.sin(y * 23 + x * 9) + .09 * fold * fold)
   }
   sheet.computeVertexNormals()
-  add(sheet, zinc, [-.58, .46, -.1], [-.14, .06, -.16])
+  add(sheet, zinc, [-.612, 0, -.145], [-.38, 0, 0])
   // Timber: end cuts are never square, and old nails stay in.
   const plank = (w: number, h: number, d: number, seed: number, tint: string) => {
     const geometry = new RoundedBoxGeometry(w, h, d, 2, Math.min(h, d) * .18), at = geometry.attributes.position, uv = geometry.attributes.uv
@@ -37,26 +40,13 @@ export function oldBoards(g: T.Group) {
     const { geometry, finish } = plank(w, h, d, seed, tint), mesh = add(geometry, finish, at, turn)
     for (const s of [-1, 1]) {
       const head = new T.Mesh(nail, iron)
-      head.position.set(s * (w / 2 - .035), s * h * .18, d / 2 + .001)
+      head.position.set(s * (w / 2 - .035), s * h * .18, d / 2 + .0018)
       mesh.add(head)
     }
   }
-  // Two loose planks side by side, leaning the way the old slab did.
-  const lean = new T.Group()
-  lean.position.set(-.52, .24, .14)
-  lean.rotation.set(-.55, .1, .08)
-  g.add(lean)
-  for (const [i, tint] of ['#c2b49c', '#a89a84'].entries()) {
-    const { geometry, finish } = plank(.56 - i * .05, .145, .024, i + 2, tint), mesh = new T.Mesh(geometry, finish)
-    mesh.position.set(i * .018, i * .152 - .076, i * .004)
-    mesh.rotation.z = i * .025
-    lean.add(mesh)
-    for (const s of [-1, 1]) {
-      const head = new T.Mesh(nail, iron)
-      head.position.set(s * .23, .02 * s, .0135)
-      mesh.add(head)
-    }
-  }
-  board(.66, .065, .09, 5, '#8a6c50', [-.45, .09, .3], [0, 0, .09])
-  board(.3, .16, .2, 7, '#94785a', [.28, .08, .24], [0, 0, 0])
+  // Stand the planks on their cut ends, short of the folded corner of the zinc.
+  board(.49, .145, .024, 2, '#c2b49c', [-.715, 0, -.05], [-.61, 0, Math.PI / 2])
+  board(.42, .145, .024, 3, '#a89a84', [-.554, 0, -.041], [-.64, 0, Math.PI / 2])
+  board(.66, .065, .09, 5, '#8a6c50', [-.46, 0, .265], [0, .025, 0])
+  board(.3, .16, .15, 7, '#94785a', [.28, 0, .284], [0, 0, 0])
 }

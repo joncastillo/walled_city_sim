@@ -2,6 +2,7 @@
 // scoop, bran dust and spilt grain. P39 shows the trays, heaps and slats; the four names are recorded in
 // tools/shop-view/art-jobs.json. The joinery, the grades of rice and the prices are inferred.
 import { T, box, rod, place, random, canvasMap } from './kit'
+import { kernel, riceHeap, topGrains } from './rice-heap'
 import { art } from './art'
 import { glossy } from '../../../../materials/shop-reflection'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -24,7 +25,7 @@ const prices = ['4.2', '4.5', '3.8', '3.2']
 
 // The packed grain under the loose pieces: the same colours, with shadow between them.
 const finishes = new Map<number, T.MeshStandardMaterial>()
-function bed(i: number) {
+function bed(i: number, grains: T.Vector3[]) {
   let made = finishes.get(i)
   if (made) return made
   const { tones, long, wide } = grades[i]
@@ -35,46 +36,78 @@ function bed(i: number) {
     c.fillRect(0, 0, 512, 384)
     // 512 pixels span the .296 m of the tray.
     const rx = long * 1730, ry = wide * 1730
+    const heights = ['#a0a0a0', '#c8c8c8', '#f0f0f0']
     for (let k = 0; k < 5600; k++) {
       const x = s() * 512, y = s() * 384, turn = s() * Math.PI
-      for (const [dy, fill] of [[2, relief ? '#202020' : '#2a1c0c40'], [0, relief ? ['#a0a0a0', '#c8c8c8', '#f0f0f0'][k % 3] : tones[k % 4]]] as const) {
+      const face = relief ? heights[k % 3] : tones[k % 4]
+      for (const [dy, fill] of [[2, relief ? '#202020' : '#2a1c0c40'], [0, face]] as const) {
         c.fillStyle = fill
         c.beginPath()
         c.ellipse(x, y + dy, rx, ry, turn, 0, Math.PI * 2)
         c.fill()
       }
     }
+    if (relief) return
+    // Short contact shadows under the raised grains, in the bed's UV coordinates.
+    const shadow = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+    shadow.addColorStop(0, '#39230985')
+    shadow.addColorStop(1, '#39230900')
+    c.fillStyle = shadow
+    for (const grain of grains) {
+      c.setTransform(8, 0, 0, 8, (grain.x / .296 + .5) * 512, (grain.z / .206 + .5) * 384)
+      c.fillRect(-1, -1, 2, 2)
+    }
+    c.resetTransform()
   })
   const bumpMap = paint(true)
   bumpMap.colorSpace = T.NoColorSpace
-  finishes.set(i, made = new T.MeshStandardMaterial({ map: paint(false), bumpMap, bumpScale: 1.1, roughness: .72 }))
+  made = new T.MeshStandardMaterial({ map: paint(false), bumpMap, bumpScale: .24, roughness: .72, vertexColors: true })
+  finishes.set(i, made)
   return made
 }
 
-// The surface of the rice in a tray: a heap poured towards the back that slumps to the rails, with the
-// hollow a scoop left near the front.
-function surface(x: number, z: number, seed: number) {
-  const cone = Math.max(0, 1 - Math.hypot(x / .158, (z + .012) / .118))
-  const dip = Math.max(0, 1 - Math.hypot((x - .05 * Math.sin(seed * 2.3)) / .065, (z - .056) / .042))
-  return .014 + .07 * cone * (1 - .22 * cone ** 5) - .016 * dip ** .7 * Math.min(1, cone * 4) +
-    .0018 * Math.sin(x * 91 + seed) * Math.sin(z * 103 - seed) + .0007 * Math.sin(x * 260) * Math.sin(z * 230 + seed)
-}
-
 // Loose grains, each with its own lie and shade, scattered by 'at' on to whatever they rest on.
-const grainShape = new T.OctahedronGeometry(1, 0)
+const grainShape = kernel()
 const chalk = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .58 })
-function scatter(count: number, seed: number, grade: Grade, at: (s: () => number, p: T.Vector3) => void, tilt = .7) {
+function scatter(
+  count: number, seed: number, grade: Grade, at: (s: () => number, p: T.Vector3, k: number) => void,
+  tilt = .7, level?: (x: number, z: number) => number,
+) {
   const mesh = new T.InstancedMesh(grainShape, chalk, count), s = random(seed), spot = new T.Object3D(), colour = new T.Color()
+  const normal = new T.Vector3(), up = new T.Vector3(0, 1, 0), offset = new T.Vector3()
+  const points = grainShape.attributes.position
+  const loose: T.Vector3[] = []
+  let placed = 0
   for (let k = 0; k < count; k++) {
-    at(s, spot.position)
-    spot.rotation.set((s() - .5) * tilt, s() * 6.3, (s() - .5) * tilt)
+    at(s, spot.position, k)
+    if (!level) {
+      // Spills and rail grains share one plane per batch. Keep their footprints apart.
+      const clearance = (2.3 * grade.long) ** 2
+      if (loose.some(p => p.distanceToSquared(spot.position) < clearance)) continue
+      loose.push(spot.position.clone())
+    }
+    if (!level) spot.rotation.set((s() - .5) * tilt, s() * 6.3, (s() - .5) * tilt)
     // One in twelve is a broken piece.
     const broken = s() < .085 ? .5 : 1
     spot.scale.set(grade.long * (.85 + s() * .3) * broken, grade.wide * .82, grade.wide)
+    if (level) {
+      const { x, z } = spot.position, h = .003
+      normal.set(level(x - h, z) - level(x + h, z), 2 * h, level(x, z - h) - level(x, z + h)).normalize()
+      spot.quaternion.setFromUnitVectors(up, normal)
+      spot.rotateY(s() * Math.PI)
+      // Rest the lowest point on the bed, even where the slope changes under one grain.
+      let y = -Infinity
+      for (let j = 0; j < points.count; j++) {
+        offset.fromBufferAttribute(points, j).multiply(spot.scale).applyQuaternion(spot.quaternion)
+        y = Math.max(y, level(x + offset.x, z + offset.z) - offset.y)
+      }
+      spot.position.y = y + .00005
+    }
     spot.updateMatrix()
-    mesh.setMatrixAt(k, spot.matrix)
-    mesh.setColorAt(k, colour.set(grade.tones[Math.floor(s() * 4)]))
+    mesh.setMatrixAt(placed, spot.matrix)
+    mesh.setColorAt(placed++, colour.set(grade.tones[Math.floor(s() * 4)]))
   }
+  mesh.count = placed
   mesh.raycast = () => {}
   return mesh
 }
@@ -145,9 +178,9 @@ function priceCard(price: string, seed: number) {
 }
 
 // A tin scoop: a half-round trough with a closed back, rolled edges, a few grains in it and a wooden grip.
-function tinScoop() {
+function tinScoop(bedMaterial: T.MeshStandardMaterial) {
   const scoop = new T.Group(), tin = glossy({ color: '#c6c8bd', side: T.DoubleSide }, .5), edge = glossy({ color: '#8d8f86' }, .4)
-  const trough = new T.CylinderGeometry(.034, .03, .09, 24, 1, true, Math.PI, Math.PI).rotateZ(Math.PI / 2)
+  const trough = new T.CylinderGeometry(.03, .034, .09, 24, 1, true, Math.PI, Math.PI).rotateZ(Math.PI / 2)
   scoop.add(new T.Mesh(trough, tin))
   place(scoop, new T.Mesh(new T.CircleGeometry(.03, 24, Math.PI, Math.PI), tin), -.045, 0, 0, -Math.PI / 2)
   for (const e of [-1, 1]) rod(scoop, [-.045, 0, e * .03], [.045, 0, e * .034], .0022, edge, 8)
@@ -156,13 +189,23 @@ function tinScoop() {
   rod(scoop, [-.128, .019, 0], [-.138, .022, 0], .0125, glossy({ color: '#533419' }, .2), 12)
   const load = new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), at = load.attributes.position
   const heap = (x: number, z: number) => Math.sqrt(Math.max(0, 1 - x * x - z * z)) * (1 + .2 * Math.sin(x * 7 + 1) * Math.sin(z * 5))
-  for (let i = 0; i < at.count; i++) at.setXYZ(i, at.getX(i) * .038, heap(at.getX(i), at.getZ(i)) * .01, at.getZ(i) * .025)
+  // Cut a small patch from the same rice texture at the scale of the tray.
+  const uv = load.attributes.uv
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), z = at.getZ(i)
+    at.setXYZ(i, x * .038, heap(x, z) * .01, z * .021)
+    uv.setXY(i, .5 + x * .038 / .323, .5 - z * .021 / .237)
+  }
   load.computeVertexNormals()
-  place(scoop, new T.Mesh(load, new T.MeshStandardMaterial({ color: '#bdb496', roughness: .8 })), .001, -.022, 0)
-  scoop.add(scatter(lightGraphics ? 160 : 520, 911, grades[0], (s, p) => {
-    const far = Math.sqrt(s()), turn = s() * 6.3, x = Math.cos(turn) * far, z = Math.sin(turn) * far
-    p.set(.001 + x * .039, -.0212 + heap(x, z) * .01, z * .025)
-  }))
+  const rice = bedMaterial.clone()
+  rice.vertexColors = false
+  place(scoop, new T.Mesh(load, rice), .001, -.021, 0)
+  const level = (x: number, z: number) => -.021 + heap((x - .001) / .038, z / .021) * .01
+  scoop.add(scatter(12, 911, grades[0], (s, p, k) => {
+    const x = (k % 5 - 2) * .011 + (k >= 10 ? .016 : 0)
+    const z = (Math.floor(k / 5) - 1) * .0105
+    p.set(x + s() * .001, level(x, z), z)
+  }, 0, level))
   return scoop
 }
 
@@ -173,14 +216,19 @@ export function riceTrays(g: T.Object3D, r: () => number) {
 
   // The stand: a panelled front between square legs, under a board that carries the sloped bearers.
   box(g, [.62, .335, -1.175], [.98, .55, .41], wood)
-  for (const x of [.13, .45, .79, 1.11]) box(g, [x, .31, -.962], [.04, .62, .022], rail)
-  for (const y of [.075, .575]) box(g, [.62, y, -.962], [1.02, .055, .016], rail)
-  for (const x of [.135, 1.105]) for (const z of [-.985, -1.365]) box(g, [x, .03, z], [.055, .06, .055], dark)
+  const posts = [.13, .45, .79, 1.11]
+  for (const [i, x] of posts.entries()) {
+    box(g, [x, .335, -.959], [.04, .5496, .0216], rail)
+    if (!i) continue
+    const left = posts[i - 1]
+    for (const y of [.088, .575]) box(g, [(left + x) / 2, y, -.9618], [x - left - .0404, .055, .016], rail)
+  }
+  for (const x of [.135, 1.105]) for (const z of [-.985, -1.365]) box(g, [x, .0319, z], [.055, .0558, .055], dark)
   box(g, [.62, .622, -1.173], [1.04, .024, .436], rail)
   dust(g, .62, .6346, -1.173, 1.02, .42, 31, .5)
 
   // Each row rests on wedges cut to the slope of its trays.
-  const slope = .34, sin = Math.sin(slope), cos = Math.cos(slope)
+  const slope = .34, cos = Math.cos(slope)
   const rows = [{ y: .725, z: -.99 }, { y: .85, z: -1.25 }]
   for (const row of rows) {
     const under = (z: number) => row.y - .044 / cos - Math.tan(slope) * (z - row.z) - .001
@@ -200,40 +248,61 @@ export function riceTrays(g: T.Object3D, r: () => number) {
     const tray = place(g, new T.Group(), x, row.y, row.z)
     tray.rotation.x = slope
     tray.scale.set(1.09, 1.25, 1.15)
-    box(tray, [0, -.02, 0], [.32, .03, .23], wood)
-    for (const e of [-1, 1]) box(tray, [e * .155, .012, 0], [.014, .056, .23], rail)
-    for (const e of [-1, 1]) box(tray, [0, .012, e * .11], [.296, .056, .014], rail)
+    box(tray, [0, -.0256, 0], [.324, .0188, .234], wood)
+    for (const e of [-1, 1]) box(tray, [e * .155, .012, 0], [.014, .056, .234], rail)
+    for (const e of [-1, 1]) box(tray, [0, .012, e * .11], [.2958, .056, .014], rail)
     // Years of hands and scoops have taken the edge of the front lip back to bare wood.
-    rod(tray, [-.146, .0392, .1164], [.146, .0392, .1164], .0022, worn, 8)
-    for (const ex of [-.155, .155]) for (const ez of [-.103, .103]) rod(tray, [ex, .0398, ez], [ex, .0418, ez], .003, iron, 8)
+    rod(tray, [-.146, .0409, .116], [.146, .0409, .116], .00085, worn, 8)
+    for (const ex of [-.155, .155]) for (const ez of [-.103, .103]) {
+      rod(tray, [ex, .0401, ez], [ex, .0418, ez], .003, iron, 8)
+    }
 
     // Bran along the four rails, and grains caught on them.
-    dust(tray, 0, .0404, .1078, .29, .0108, 40, 1.1)
-    dust(tray, 0, .0404, -.11, .29, .0136, 46, 1.4, Math.PI)
-    for (const e of [-1, 1]) dust(tray, e * .155, .0404, 0, .2, .0134, 52, 1.2, Math.PI / 2)
+    dust(tray, 0, .0404, .1088, .29, .0108, 40 + i, 1.1)
+    dust(tray, 0, .0404, -.11, .29, .0136, 46 + i, 1.4, Math.PI)
+    for (const e of [-1, 1]) dust(tray, e * .155, .0404, 0, .2, .0134, 52 + i, 1.2, Math.PI / 2)
     tray.add(scatter(lightGraphics ? 20 : 45, 700 + i, { ...grade, long: grade.long * .75, wide: grade.wide * .75 }, (s, p) => {
       const a = s() < .5, e = s() < .5 ? -1 : 1
       // Most lie near the corners, out of reach of a sleeve.
       const t = (s() < .5 ? -1 : 1) * (1 - s() * s())
-      p.set(a ? t * .14 : e * (.152 + s() * .006), .0412, a ? e * (.107 + s() * .006) : t * .095)
+      const y = .0405 + grade.wide * .71
+      p.set(a ? t * .14 : e * (.152 + s() * .006), y, a ? e * (.107 + s() * .004) : t * .095)
     }, .1))
 
-    const heap = new T.PlaneGeometry(.296, .206, 56, 40).rotateX(-Math.PI / 2), at = heap.attributes.position
-    for (let j = 0; j < at.count; j++) at.setY(j, surface(at.getX(j), at.getZ(j), i))
-    heap.computeVertexNormals()
-    tray.add(new T.Mesh(heap, bed(i)))
-    // Whole grains over the bed give the heap its depth and break up its outline.
-    tray.add(scatter(lightGraphics ? 600 : 2400, 800 + i, grade, (s, p) => {
-      const px = (s() - .5) * .29, pz = (s() - .5) * .198
-      p.set(px, surface(px, pz, i) + grade.wide * (.3 + s() * .9), pz)
-    }))
+    const { geometry, level } = riceHeap(i)
+    const grains = topGrains(i, level, random(800 + i), lightGraphics)
+    const rice = bed(i, grains)
+    tray.add(new T.Mesh(geometry, rice))
+    tray.add(scatter(grains.length, 880 + i, grade, (_, p, k) => p.copy(grains[k]), 0, level))
+
+    if (i === 0) {
+      // Fit the tin to the hollow in tray coordinates, keeping its handle inside the lip.
+      const scoop = tinScoop(rice)
+      scoop.scale.set(1 / tray.scale.x, 1 / tray.scale.y, 1 / tray.scale.z)
+      scoop.rotation.y = .18
+      scoop.position.set(.018, 0, .048)
+      scoop.updateMatrix()
+      const point = new T.Vector3()
+      let rest = 0
+      for (const part of scoop.children) {
+        if (!(part instanceof T.Mesh) || part instanceof T.InstancedMesh) continue
+        part.updateMatrix()
+        const points = part.geometry.attributes.position
+        for (let j = 0; j < points.count; j++) {
+          point.fromBufferAttribute(points, j).applyMatrix4(part.matrix).applyMatrix4(scoop.matrix)
+          rest = Math.max(rest, level(point.x, point.z) - point.y)
+        }
+      }
+      scoop.position.y = rest + .0004
+      tray.add(scoop)
+    }
 
     if (i < 4) {
       // A lath stuck in the heap: the name above, the price on a card below it.
       const slat = place(g, new T.Group(), x + .085, row.y + .215, row.z - .03, -.1)
       slat.scale.setScalar(.84)
       slat.rotation.z = (r() - .5) * .1
-      box(slat, [0, -.012, -.0045], [.058, .34, .006], '#b59a68')
+      box(slat, [0, -.023, -.0045], [.058, .362, .006], '#b59a68')
       place(slat, art('tag-' + (i + 1), .05, .242), 0, .034, 0)
       const card = place(slat, priceCard(prices[i], i), 0, -.119, .0006)
       card.rotation.z = (r() - .5) * .06
@@ -241,21 +310,11 @@ export function riceTrays(g: T.Object3D, r: () => number) {
     }
   }
 
-  // The scoop left in the hollow of the first tray, lying with the slope.
-  const spot = new T.Vector3(.02, surface(.02, .048, 0) + .025, .048)
-  const front = new T.Group()
-  front.position.set(.26, rows[0].y, rows[0].z)
-  front.rotation.x = slope
-  front.scale.set(1.09, 1.25, 1.15)
-  front.updateMatrix()
-  const scoop = tinScoop()
-  scoop.position.copy(spot.applyMatrix4(front.matrix))
-  scoop.rotation.set(slope, .55, .06, 'XYZ')
-  g.add(scoop)
-
   // Spilt rice and bran on the ledge of the lower rail, on the board between the wedges and on the floor.
   const spilt = grades[0]
-  g.add(scatter(lightGraphics ? 90 : 260, 622, spilt, (s, p) => p.set([.17, .49, .83][Math.floor(s() * 3)] + s() * .23, .6041, -.967 + s() * .011), .05))
+  g.add(scatter(lightGraphics ? 90 : 260, 622, spilt, (s, p) => {
+    p.set([.17, .49, .83][Math.floor(s() * 3)] + s() * .23, .6041, -.967 + s() * .011)
+  }, .05))
   dust(g, .62, .6029, -.962, 1.0, .015, 33, 1.3)
   g.add(scatter(lightGraphics ? 100 : 320, 623, spilt, (s, p) => {
     const x = .14 + s() * .96
@@ -268,5 +327,8 @@ export function riceTrays(g: T.Object3D, r: () => number) {
   }, .1))
   for (const [i, x] of [.3, .45].entries()) dust(g, x, .0044 + i * .0002, -.868, .32, .14, 35 + i, 2.2, 0, true)
   // Bran and scuffing low on the panels, between the legs, where sacks and shins have rubbed.
-  for (const [i, x] of [.29, .62, .95].entries()) place(g, new T.Mesh(new T.PlaneGeometry(.27, .16), bran(60 + i, .27, .16, 1.6, true)), x, .18, -.9694)
+  for (const [i, x] of [.29, .62, .95].entries()) {
+    const film = new T.Mesh(new T.PlaneGeometry(.27, .16), bran(60 + i, .27, .16, 1.6, true))
+    place(g, film, x, .18, -.9694)
+  }
 }

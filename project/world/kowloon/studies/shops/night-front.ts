@@ -1,3 +1,4 @@
+import { foldedGate } from './night-gate'
 import { person } from '../../../../components/characters/people'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 import { box, rod, random, canvasMap, T, type Shop } from './kit'
@@ -166,7 +167,7 @@ export function nightFrontStudy(): Shop {
     box(g, [px((x0 + x1) / 2), py(243), .04], [(x1 - x0) / 130, 363 / 130, .09], pier)
     box(g, [px(x0 + 6), py(243), .095], [12 / 130, 363 / 130, .02], render(640 + x0, '#5a5048'))
   }
-  for (const [x0, x1, y0] of [[462, 556, 90], [606, 796, 72], [880, 1008, 95]]) {
+  for (const [x0, x1, y0] of [[462, 556, 90], [880, 1008, 95]]) {
     const frame = flat('#2c4a44', .1)
     for (const x of [x0 + 3, x1 - 3]) box(g, [px(x), py((y0 + 420) / 2), .03], [.05, (420 - y0) / 130, .09], frame)
     box(g, [px((x0 + x1) / 2), py(y0 + 3), .04], [(x1 - x0) / 130, .055, .1], '#c8c8b8')
@@ -176,11 +177,7 @@ export function nightFrontStudy(): Shop {
   const bar = flat('#47534e', .06, .5)
   for (let x = 468; x < 520; x += 11) rod(g, [px(x), py(160), .05], [px(x), py(416), .05], .008, bar, 6)
   for (const y of [165, 260, 410]) rod(g, [px(464), py(y), .058], [px(520), py(y), .058], .01, bar, 6)
-  for (let i = 0; i < 7; i++) {
-    const x = 610 + i * 7
-    rod(g, [px(x), py(80), .05], [px(x), py(416), .05], .007, bar, 5)
-    for (let y = 100; y < 400; y += 60) rod(g, [px(x), py(y), .052], [px(x + 7), py(y + 30), .052], .004, bar, 4)
-  }
+  foldedGate(g, px(606), px(796), py(72), 7 / 130)
   // Three small lit panes over the bills, the teal gate and its awning rail.
   for (const x of [158, 207, 256]) {
     block(x, x + 44, 128, 202, .02, face(128, 192, 622 + x, (c, s) => {

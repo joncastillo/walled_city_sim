@@ -184,11 +184,23 @@ export function handbill(c: CanvasRenderingContext2D, bill: Handbill) {
     // Headline down the right, services down the left, the picture beside them.
     text(first, 356, 312, 188, kai)
     text(second, 356, 504, 188, kai)
-    services.forEach((words, k) => [...words.replace(/ /g, '')].slice(0, 8).forEach((ch, i) =>
-      text(ch, 182 - k * 62, 180 + i * 47, 42, hei)))
+    const columns = services.map(words => [...words.replace(/ /g, '')])
+    if (picture === 'drain') {
+      // The south passage copy has nine characters in one column. Leave room for the cut below.
+      const pitch = Math.min(47, 270 / Math.max(...columns.map(column => column.length)))
+      columns.forEach((column, k) => column.forEach((ch, i) =>
+        text(ch, 182 - k * 62, 133 + (i + 1) * pitch, pitch - 5, hei)))
+    } else {
+      columns.forEach((column, k) => column.slice(0, 8).forEach((ch, i) =>
+        text(ch, 182 - k * 62, 180 + i * 47, 42, hei)))
+    }
     if (picture) {
       c.save()
-      if (picture === 'drain') {
+      if (picture === 'steelyard') {
+        // Fit the beam below the service columns and left of the second headline character.
+        c.translate(154, 451)
+        c.scale(.84, .84)
+      } else if (picture === 'drain') {
         // Below the short service columns, clear of the large type and phone rule.
         c.translate(154, 474)
         c.scale(.66, .66)
@@ -205,7 +217,12 @@ export function handbill(c: CanvasRenderingContext2D, bill: Handbill) {
     text(second, 362, high, 172, layout === 2 ? hei : kai)
     if (picture) {
       c.save()
-      if (picture === 'leak') {
+      if (picture === 'drain') {
+        // Allow for descenders below the headline and the first line of small type.
+        const scale = layout === 2 ? .74 : .86
+        c.translate(256, layout === 2 ? 188 : 376)
+        c.scale(scale, scale)
+      } else if (picture === 'leak') {
         c.translate(244, 189)
         c.scale(.78, .78)
       } else {

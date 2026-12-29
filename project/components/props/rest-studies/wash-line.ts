@@ -1,3 +1,4 @@
+import { cordRadius, lineFolds, type Cut } from './line-folds'
 import * as T from 'three'
 import { suspend } from '../../../../engine/cloth'
 import { box, rod, wire, random, type XYZ } from '../../../../engine/objects'
@@ -7,7 +8,6 @@ import { scan } from '../../../materials/scans'
 // P60: a wash line sagging across the gap from a low hook up to a pulley, hung close with small clothes.
 // Every garment hangs from its top edge at the origin and fills a box one unit wide and one unit long.
 
-type Cut = 'shirt' | 'trousers' | 'towel' | 'shorts'
 type Point = [number, number]
 // A strip of cloth between four corners (top left, top right, bottom left, bottom right) with its depth.
 type Panel = { at: [Point, Point, Point, Point], lift?: number }
@@ -72,7 +72,7 @@ function shape(cut: Cut, wide: number, long: number, seed: number) {
 // The dyed weave with its seams, fastenings and wear, painted over the same unit box as the cut.
 function finish(cut: Cut, color: string, seed: number) {
   const r = random(seed), S = 512
-  return new T.MeshStandardMaterial({ roughness: .96, side: T.DoubleSide, map: canvasMap(S, S, c => {
+  return new T.MeshStandardMaterial({ roughness: .96, side: T.DoubleSide, map: canvasMap(cut === 'shirt' ? 2 * S : S, S, c => {
     c.fillStyle = color
     c.fillRect(0, 0, S, S)
     const line = (points: Point[], style: string, width: number, dash: number[] = []) => {
@@ -86,10 +86,38 @@ function finish(cut: Cut, color: string, seed: number) {
       line(points.map(([x, y]) => [x + .008, y] as Point), 'rgba(255,250,236,.28)', 2)
       line(points.map(([x, y]) => [x - .009, y] as Point), 'rgba(40,28,18,.4)', 1.4, [5, 4])
     }
+    // Creases wrung into the cloth, each a dark side and a light side.
+    for (let i = 0; i < 34; i++) {
+      const x = r() - .5, y = -r(), dx = (r() - .5) * .18, dy = -.03 - r() * .2
+      line([[x, y], [x + dx * .6, y + dy * .5], [x + dx, y + dy]], 'rgba(40,30,22,.11)', 5 + r() * 8)
+      line([[x + .018, y], [x + dx * .6 + .018, y + dy * .5], [x + dx + .018, y + dy]], 'rgba(255,248,232,.11)', 3 + r() * 5)
+    }
+    // Weave, then old stains, and the damp that has drained down to the hem.
+    for (let i = 0; i < 5200; i++) {
+      c.fillStyle = r() < .5 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.08)'
+      c.fillRect(r() * S, r() * S, r() < .5 ? 1 : 7, r() < .5 ? 7 : 1)
+    }
+    for (let i = 0; i < 16; i++) {
+      const x = r() * S, y = r() * S, g = c.createRadialGradient(x, y, 2, x, y, 24 + r() * 60)
+      g.addColorStop(0, 'rgba(84,62,36,.17)'); g.addColorStop(1, 'rgba(84,62,36,0)')
+      c.fillStyle = g; c.fillRect(0, 0, S, S)
+    }
+    const damp = c.createLinearGradient(0, S * .58, 0, S)
+    damp.addColorStop(0, 'rgba(40,36,34,0)'); damp.addColorStop(1, 'rgba(40,36,34,.24)')
+    c.fillStyle = damp; c.fillRect(0, S * .58, S, S * .42)
     if (cut === 'shirt') {
       for (const s of [-1, 1]) {
         seam([[s * .25, -.02], [s * .21, -.12], [s * .24, -.3]])
-        seam([[s * .38, -.53], [s * .48, -.4]])
+        seam([[s * .38, -.42], [s * .47, -.31]])
+      }
+      seam([[-.3, -.955], [0, -.955], [.3, -.955]])
+      // Copy the worn cotton before adding the front placket, buttons and pocket.
+      c.drawImage(c.canvas, 0, 0, S, S, S, 0, S, S)
+      c.save()
+      c.translate(S, 0)
+      seam([[-.32, -.19], [0, -.22], [.32, -.19]])
+      c.restore()
+      for (const s of [-1, 1]) {
         c.fillStyle = 'rgba(255,250,236,.22)'
         c.beginPath(); c.moveTo(256, 34); c.lineTo(256 + s * 14, 4); c.lineTo(256 + s * 70, 8); c.lineTo(256 + s * 38, 62); c.closePath(); c.fill()
         line([[0, -.066], [s * .075, -.12], [s * .137, -.015]], 'rgba(40,28,18,.5)', 3)
@@ -101,7 +129,6 @@ function finish(cut: Cut, color: string, seed: number) {
         c.fillStyle = 'rgba(245,238,220,.8)'; c.beginPath(); c.arc(S / 2 - 1, -y * S - 1, 3, 0, 7); c.fill()
       }
       seam([[-.2, -.27], [-.07, -.27], [-.07, -.42], [-.135, -.46], [-.2, -.42], [-.2, -.27]])
-      seam([[-.32, -.92], [0, -.95], [.31, -.91]])
     } else if (cut === 'trousers' || cut === 'shorts') {
       const waist = cut === 'shorts' ? .11 : .075, crotch = cut === 'shorts' ? -.5 : -.34
       c.fillStyle = 'rgba(30,20,12,.14)'; c.fillRect(0, 0, S, waist * S)
@@ -124,36 +151,7 @@ function finish(cut: Cut, color: string, seed: number) {
       seam([[-.45, 0], [-.46, -.98]])
       seam([[.44, 0], [.45, -.94]])
     }
-    // Creases wrung into the cloth, each a dark side and a light side.
-    for (let i = 0; i < 34; i++) {
-      const x = r() - .5, y = -r(), dx = (r() - .5) * .18, dy = -.03 - r() * .2
-      line([[x, y], [x + dx * .6, y + dy * .5], [x + dx, y + dy]], 'rgba(40,30,22,.11)', 5 + r() * 8)
-      line([[x + .018, y], [x + dx * .6 + .018, y + dy * .5], [x + dx + .018, y + dy]], 'rgba(255,248,232,.11)', 3 + r() * 5)
-    }
-    // Weave, then old stains, and the damp that has drained down to the hem.
-    for (let i = 0; i < 5200; i++) {
-      c.fillStyle = r() < .5 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.08)'
-      c.fillRect(r() * S, r() * S, r() < .5 ? 1 : 7, r() < .5 ? 7 : 1)
-    }
-    for (let i = 0; i < 16; i++) {
-      const x = r() * S, y = r() * S, g = c.createRadialGradient(x, y, 2, x, y, 24 + r() * 60)
-      g.addColorStop(0, 'rgba(84,62,36,.17)'); g.addColorStop(1, 'rgba(84,62,36,0)')
-      c.fillStyle = g; c.fillRect(0, 0, S, S)
-    }
-    const damp = c.createLinearGradient(0, S * .58, 0, S)
-    damp.addColorStop(0, 'rgba(40,36,34,0)'); damp.addColorStop(1, 'rgba(40,36,34,.24)')
-    c.fillStyle = damp; c.fillRect(0, S * .58, S, S * .42)
   }) })
-}
-
-// A sprung wooden peg gripping the line: two jaws crossed at a wire coil.
-function peg(g: T.Object3D, x: number, y: number, z: number, wood: T.Material, tilt: number) {
-  const clip = new T.Group()
-  clip.position.set(x, y, z)
-  clip.rotation.z = tilt
-  g.add(clip)
-  for (const s of [-1, 1]) box(clip, [0, -.008, s * .007], [.012, .072, .007], wood).rotation.x = s * .09
-  rod(clip, [-.009, .002, 0], [.009, .002, 0], .005, '#77726a', 8)
 }
 
 // One piece in a cloth of the caller's own, its top edge at the origin.
@@ -162,30 +160,57 @@ export const hanging = (cut: Cut, wide: number, long: number, material: T.Materi
 export function sagLine(span = 2) {
   const g = new T.Group()
   const iron = new T.MeshStandardMaterial({ ...scan('rusty_metal_02'), color: '#4a4640', roughness: .8, metalness: .2 })
-  const wood = new T.MeshStandardMaterial({ color: '#9a7c55', roughness: .85 })
-  const at = (u: number) => u * .26 * span - .26 * u * (1 - u) * span
-  const line: XYZ[] = Array.from({ length: 33 }, (_, i) => [(i / 32 - .5) * span, at(i / 32), 0])
-  wire(g, line, .007, '#2b2824')
-  wire(g, line.map(([x, y]) => [x, y + .035, -.015] as XYZ), .004, '#57524a')
-  const hung: [Cut, number, number, string][] = [['towel', .2, .27, '#cfc9ba'], ['towel', .15, .28, '#aeb6bc'], ['towel', .2, .26, '#d8d3c6'],
-    ['shirt', .24, .3, '#c9c4b8'], ['shorts', .18, .19, '#56606e'], ['shirt', .22, .26, '#a9564c'], ['shirt', .22, .28, '#dcd8ce'],
-    ['trousers', .17, .42, '#6e6a62'], ['towel', .15, .34, '#c8b496'], ['shorts', .14, .2, '#ddd8ca'], ['towel', .1, .22, '#8f7f70'], ['shirt', .19, .25, '#b9c4c2']]
-  const r = random(61)
-  hung.forEach(([cut, wide, long, color], i) => {
-    const u = i < 9 ? .09 + i * .102 : [.345, .65, .755][i - 9], x = (u - .5) * span, front = i < 9 ? .004 : .05
-    const slope = Math.atan((at(u + .03) - at(u - .03)) / (.06 * span))
-    const cloth = hanging(cut, wide * 1.25, long * 1.42, finish(cut, color, 60 + i), i * 7)
-    cloth.position.set(x, at(u) - (cut === 'towel' ? .004 : .02), front)
-    cloth.rotation.z = slope * .55 + (r() - .5) * .05
-    suspend(cloth, wide, long, .02, .015)
-    g.add(cloth)
-    for (const s of [-.3, .3]) peg(g, x + s * wide, at(u + s * wide / span) - (cut === 'towel' ? 0 : .012), front + .012, wood, slope + (r() - .5) * .3)
+  const wood = new T.MeshStandardMaterial({ color: '#b59970', roughness: .85 })
+  const at = (x: number) => .26 * (x + span / 2) ** 2 / span
+  const line: XYZ[] = Array.from({ length: 33 }, (_, i) => {
+    const x = (i / 32 - .5) * span
+    return [x, at(x), 0]
   })
-  for (const end of [0, 1]) {
-    const x = (end - .5) * span, y = at(end)
-    box(g, [x + (end ? .03 : -.03), y - .14, -.02], [.06, .6, .06], iron)
+  // Trim both tube ends to the vertical supports, even where the cord climbs steeply.
+  const run = (points: XYZ[], radius: number, color: string) => {
+    const tube = wire(g, points, radius, new T.MeshStandardMaterial({ color, roughness: .94 }))
+    const { position, uv } = tube.geometry.attributes
+    for (let i = 0; i < position.count; i++) {
+      const u = uv.getX(i)
+      if (u === 0 || u === 1) position.setX(i, (u - .5) * (span - .0002))
+    }
+  }
+  run(line, cordRadius, '#b3a587')
+  run(line.map(([x, y]) => [x, y + .045, -.028]), .003, '#867b66')
+
+  // Keep the small wash in a single row, with free space between neighbouring sleeves.
+  const hung: [Cut, number, number, string][] = [
+    ['towel', .2, .35, '#cfc9ba'], ['towel', .15, .39, '#aeb6bc'], ['towel', .2, .34, '#d8d3c6'],
+    ['shorts', .14, .24, '#ddd8ca'], ['shirt', .24, .31, '#c9c4b8'], ['shorts', .18, .24, '#56606e'],
+    ['shirt', .22, .26, '#a9564c'], ['towel', .1, .29, '#8f7f70'], ['shirt', .22, .28, '#dcd8ce'],
+    ['shirt', .19, .25, '#b9c4c2'], ['trousers', .17, .54, '#6e6a62'], ['towel', .15, .43, '#c8b496'],
+  ]
+  const scale = Math.min(1, span / 2.56)
+  const gap = (span - hung.reduce((sum, [, w]) => sum + w * scale, 0)) / (hung.length + 3)
+  let left = -span / 2 + 2 * gap
+  hung.forEach(([cut, w, length, color], i) => {
+    const width = w * scale, x = left + width / 2
+    left += width + gap
+    const geo = lineFolds(cut, width, length, i * 2.4, dx => at(x + dx) - at(x))
+    const cloth = new T.Mesh(geo, finish(cut, color, 60 + i))
+    cloth.position.set(x, at(x), 0)
+    suspend(cloth, width, length, .025 + at(left - gap) - at(x - width / 2), .012, cut === 'towel' ? 2 : 1)
+    g.add(cloth)
+    for (const side of [-1, 1]) {
+      const px = x + side * width * (cut === 'shirt' ? .235 : .31)
+      const clip = new T.Group()
+      clip.position.set(px, at(px), 0)
+      clip.rotation.z = Math.atan(.52 * (px / span + .5))
+      g.add(clip)
+      for (const face of [-1, 1]) box(clip, [0, .014, face * .00865], [.01, .051, .007], wood)
+      rod(clip, [-.007, .017, 0], [.007, .017, 0], .0051, '#77726a', 10)
+    }
+  })
+  for (const end of [-1, 1]) {
+    const x = end * span / 2, y = at(x)
+    box(g, [x + end * .03, y - .14, -.02], [.06, .6, .06], iron)
     const pulley = new T.Mesh(new T.TorusGeometry(.04, .012, 8, 20), iron)
-    pulley.position.set(x, y, 0)
+    pulley.position.set(x + end * .03, y + .022, .0225)
     g.add(pulley)
   }
   return g

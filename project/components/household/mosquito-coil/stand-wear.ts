@@ -1,14 +1,16 @@
+import { fallenAsh } from './fallen-ash'
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { coilEnd, coilHeight, coilReach, joined, sweep, tinted } from './stick'
+import { coilEnd, coilHeight, coilReach, joined, tinted } from './stick'
 
 // The coil stands on a stamped tin support in an old tin lid, with its fallen ash, the matches and their box
 // beside it. y = 0 is the floor.
 const lidRadius = .072, lidFloor = .0022
 
 // Seen from above: canvas x is the model's x, canvas y is its z, 128 px to the lid's radius.
-function lidMap(r: () => number) {
+type Ash = ReturnType<typeof fallenAsh>
+function lidMap(r: () => number, ash: Ash) {
   const px = 128 / lidRadius
   return canvasMap(256, 256, c => {
     c.fillStyle = '#a39d8b'; c.fillRect(0, 0, 256, 256)
@@ -41,6 +43,7 @@ function lidMap(r: () => number) {
       c.fillStyle = ['#d2cec4a0', '#8f8a80a0', '#b8b3a880'][i % 3]
       c.fillRect(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, .7 + r() * 1.8, .7 + r() * 1.4)
     }
+    ash.shade(c, px)
     // The coil's own shade, straight below it.
     c.filter = 'blur(4px)'; c.strokeStyle = '#120a0470'; c.lineWidth = .009 * px; c.lineCap = 'round'
     c.beginPath()
@@ -52,7 +55,7 @@ function lidMap(r: () => number) {
   })
 }
 
-function tinLid(r: () => number) {
+function tinLid(r: () => number, ash: Ash) {
   // Underside, pressed wall, rolled bead, then back down inside.
   const profile = [[0, .0006], [.064, .0006], [.0677, .0015], [.0692, .0045], [.0694, .0105], [.0712, .0117], [.0713, .0134],
     [.07, .0142], [.0686, .0136], [.0682, .0108], [.067, .0045], [.0645, .0025], [.06, lidFloor], [0, lidFloor]]
@@ -65,54 +68,30 @@ function tinLid(r: () => number) {
       const dent = Math.max(0, Math.cos(a - 2.3)) ** 24
       at.setXYZ(i, x * (1 + .008 * Math.sin(2 * a + 1)), y - (y > .008 ? dent * .0035 : 0), z * (1 + .008 * Math.sin(2 * a + 1)))
     }
-    uv.setXY(i, .5 + x / lidRadius / 2, .5 - z / lidRadius / 2)
+    // Unroll the steep inside wall into the outer band of the map.
+    const radius = far > .06 ? .06 + (far - .06) * .55 + (y - lidFloor) * .5 : far
+    uv.setXY(i, .5 + Math.cos(a) * radius / lidRadius / 2, .5 - Math.sin(a) * radius / lidRadius / 2)
   }
   geometry.computeVertexNormals()
-  return new T.Mesh(geometry, new T.MeshStandardMaterial({ map: lidMap(r), metalness: .4, roughness: .46 }))
+  return new T.Mesh(geometry, new T.MeshStandardMaterial({ map: lidMap(r, ash), metalness: .4, roughness: .46 }))
 }
 
 // A cross of thin tin with one tongue bent up through the slot in the coil's eye; the eye rests on its shoulders.
 function support() {
-  const shoulder = coilHeight - .0018
-  const outline = [[-.0045, .0028], [.0045, .0028], [.0042, shoulder], [.00275, shoulder], [.00275, .0424], [-.00275, .0424],
+  const base = lidFloor + .00008, shoulder = coilHeight - .00185
+  const cross = [[-17,-3.5], [-3.5,-3.5], [-3.5,-17], [3.5,-17], [3.5,-3.5], [17,-3.5],
+    [17,3.5], [3.5,3.5], [3.5,17], [-3.5,17], [-3.5,3.5], [-17,3.5]].map(([x, z]) => new T.Vector2(x / 1000, z / 1000))
+  const foot = new T.ExtrudeGeometry(new T.Shape(cross), { depth: .0006, bevelEnabled: false })
+  foot.rotateX(-Math.PI / 2).translate(0, base, 0)
+  const root = base + .00064
+  const outline = [[-.0045, root], [.0045, root], [.0042, shoulder], [.00275, shoulder], [.00275, .0424], [-.00275, .0424],
     [-.00275, shoulder], [-.0042, shoulder]].map(([x, y]) => new T.Vector2(x, y))
   const tongue = new T.ExtrudeGeometry(new T.Shape(outline), { depth: .0006, bevelEnabled: false }).translate(0, 0, -.0003).rotateY(Math.PI / 2)
   return joined([
     tongue,
-    new T.BoxGeometry(.034, .0006, .007).translate(0, .0026, 0),
-    new T.BoxGeometry(.007, .0009, .034).translate(0, .00275, 0),
-    new T.BoxGeometry(.003, .0006, .0055).translate(.0015, .0427, 0),
+    foot,
+    new T.BoxGeometry(.003, .0006, .0055).translate(.0015, .04274, 0),
   ], new T.MeshStandardMaterial({ color: '#8d887a', metalness: .55, roughness: .42 }))
-}
-
-// Burnt lengths lie on the lid in the curve they burnt in; small flakes have spilt over the rim.
-function fallenAsh(r: () => number) {
-  const tones = ['#c6c2b8', '#a9a59c', '#8a867e', '#d5d1c8'].map(tone => new T.Color(tone))
-  const parts: T.BufferGeometry[] = []
-  for (const [from, to] of [[.5, 1.02], [1.3, 1.52], [2.1, 2.85]]) {
-    parts.push(sweep(18, t => {
-      const a = coilEnd + T.MathUtils.lerp(from, to, t), d = .06 + Math.sin(t * 9 + from) * .0005
-      return new T.Vector3(Math.cos(a) * d, lidFloor + .0019, Math.sin(a) * d)
-    }, t => {
-      const thin = (.75 + r() * .3) * (t === 0 || t === 1 ? .55 : 1)
-      return [.0055 * thin, .0032 * thin]
-    }, () => tones[Math.floor(r() * tones.length)]))
-  }
-  const flake = (x: number, y: number, z: number, s: number) => {
-    const geometry = new T.IcosahedronGeometry(s, 0).scale(1, .4, .6 + r()).rotateY(r() * 6.3)
-    parts.push(tinted(geometry.translate(x, y + s * .4, z), tones[Math.floor(r() * tones.length)]))
-  }
-  for (let i = 0; i < 70; i++) {
-    const a = coilEnd + r() * 4.6 - .9, d = .022 + r() ** .6 * .04
-    flake(Math.cos(a) * d, lidFloor, Math.sin(a) * d, .0005 + r() ** 2 * .0017)
-  }
-  for (let i = 0; i < 46; i++) {
-    const a = coilEnd + (r() - .3) * 3.6, d = .076 + r() ** 2 * .036, x = Math.cos(a) * d, z = Math.sin(a) * d
-    // Keep clear of the matchbox, the matches and the chest.
-    if (Math.hypot(x + .098, z - .028) < .045 || (x < -.03 && z < -.03) || x < -.12) continue
-    flake(x, .0004, z, .0004 + r() ** 2 * .0012)
-  }
-  return joined(parts, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }))
 }
 
 // Square wooden splints: the spent ones are charred and shrunk at one end.
@@ -200,5 +179,6 @@ function floorShade() {
 
 export function coilStandWear(g: T.Group) {
   const r = random(4471)
-  g.add(tinLid(r), support(), fallenAsh(r), matches(), matchbox(r), ...floorShade())
+  const ash = fallenAsh(random(4472), lidFloor)
+  g.add(tinLid(r, ash), support(), ash.mesh, matches(), matchbox(r), ...floorShade())
 }

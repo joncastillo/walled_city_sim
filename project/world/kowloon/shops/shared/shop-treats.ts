@@ -1,6 +1,6 @@
 //<money-tin
 //<net-balls
-import { ballTags } from './ball-tags'
+import { ballTag } from './ball-tags'
 //net-balls>
 import { moneyPulley } from './money-pulley'
 //money-tin>
@@ -8,7 +8,7 @@ import { sections } from './said'
 import * as T from 'three'
 import { beerCrate, riceBarrel } from '../../../../components/retail/bulk'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
-import { comicLine, lollipops, moneyTin, netBalls, pinwheels } from '../../../../components/retail/toys'
+import { comicLine, lollipops, moneyTin, netBag, pinwheels } from '../../../../components/retail/toys'
 import { rod } from '../../../../../engine/objects'
 
 export function shopTreats(g: T.Group) {
@@ -19,10 +19,12 @@ export function shopTreats(g: T.Group) {
     g.add(piece)
   }
   rod(g, [2.2, 2.5, 1.52], [4.4, 2.5, 1.52], .008, '#8b6a41', 6)
-  put(netBalls(3, 2), 2.66, 2.5, 1.52)
-  put(netBalls(2, 5), 3.98, 2.5, 1.54)
   //<net-balls
-  ballTags(g)
+  for (const [x, count, seed, price] of [[2.66, 3, 2, '$1.5'], [3.98, 2, 5, '$2']] as const) {
+    const { group, tie } = netBag(count, seed)
+    ballTag(group, tie, price)
+    put(group, x, 2.5, 1.52)
+  }
   //net-balls>
   said('shop-net-balls')
   put(pinwheels(), 3.6, 2.5, 1.52, Math.PI)
@@ -43,7 +45,7 @@ export function shopTreats(g: T.Group) {
     rod(g, [x, .688, 1.2875], [x, .688, 1.2645], .0022, '#77756c', 6)
   }
   said('shop-comics')
-  put(riceBarrel('\u{7d72}\u{82d7}\u{7c73}', '$3'), 4.73, 0, .27)
+  put(riceBarrel('\u{7d72}\u{82d7}\u{7c73}', '$3', .19, .56, 'worn'), 4.73, .0004, .27)
   said('shop-rice-silk')
   put(riceBarrel('\u{7cef}\u{7c73}', '$4', .175, .5), 5.12, 0, .29)
   said('shop-rice-glutinous')
@@ -53,7 +55,8 @@ export function shopTreats(g: T.Group) {
     const crate = beerCrate(color, name, full, i === 2 ? 'FFEFFEFFFFF-FFFFFEEFF-FF' : '')
     // Only the bottom crate meets the floor.
     if (i === 0) crate.add(contactShadow(.54, .4, .0021))
-    put(crate, 4.14 + (i % 2) * .012, i * .25, 1.64, Math.PI + (i - 1) * .05)
+    // Keep all four feet on the pads below, including the unchanged top case.
+    put(crate, 4.14 + (i % 2) * .002, i * .25, 1.64, Math.PI + i * .025)
     said(i < 2 ? 'shop-beer-crate' : 'shop-soda-crate')
   }
 }

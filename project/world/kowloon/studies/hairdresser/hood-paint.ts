@@ -1,35 +1,48 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { paintedMap } from '../../../../materials/painted'
 import { random } from '../../../../../engine/objects'
 
 // The finishes of the hood dryer, made once and shared by every dryer. All wear here is inferred.
 
 // Old cream enamel, faded unevenly, with dust, scratches and chips through to the primer and rust.
-function enamelPaint() {
+// Replay the same seed for a linear map with height in red and roughness in green.
+function enamelPaint(surface = false) {
   return canvasMap(1024, 512, c => {
     const r = random(1958)
-    c.fillStyle = '#d6d2c2'; c.fillRect(0, 0, 1024, 512)
+    c.fillStyle = surface ? '#cd7600' : '#deded5'; c.fillRect(0, 0, 1024, 512)
     // Soft patches of nicotine and hairspray film.
     for (let i = 0; i < 90; i++) {
       const x = r() * 1024, y = r() * 512, s = 20 + r() * 90
-      const g = c.createRadialGradient(x, y, 0, x, y, s)
-      g.addColorStop(0, i % 3 ? 'rgba(150,122,70,.13)' : 'rgba(236,236,226,.14)'); g.addColorStop(1, 'rgba(150,122,70,0)')
-      c.fillStyle = g; c.fillRect(x - s, y - s, s * 2, s * 2)
+      const film = surface ? '205,210,0' : i % 3 ? '151,131,96' : '245,245,235'
+      // Wrap the film around the back seam of the shell.
+      for (const cx of [x, x < 512 ? x + 1024 : x - 1024]) {
+        if (cx + s < 0 || cx - s > 1024) continue
+        const g = c.createRadialGradient(cx, y, 0, cx, y, s)
+        g.addColorStop(0, `rgba(${film},.16)`)
+        g.addColorStop(1, `rgba(${film},0)`)
+        c.fillStyle = g
+        c.fillRect(cx - s, y - s, s * 2, s * 2)
+      }
     }
-    for (let i = 0; i < 5000; i++) { c.fillStyle = 'rgba(74,62,42,.2)'; c.fillRect(r() * 1024, r() * 512, 1, 1) }
+    c.fillStyle = surface ? 'rgba(245,245,0,.35)' : 'rgba(74,62,42,.2)'
+    for (let i = 0; i < 5000; i++) c.fillRect(r() * 1024, r() * 512, 1, 1)
     c.lineWidth = .8
     for (let i = 0; i < 160; i++) {
       const x = r() * 1024, y = r() * 512
-      c.strokeStyle = i % 2 ? 'rgba(96,84,60,.3)' : 'rgba(250,248,236,.4)'
+      c.strokeStyle = surface ? 'rgba(90,225,0,.65)' : i % 2 ? 'rgba(96,84,60,.3)' : 'rgba(250,248,236,.4)'
       c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * 46, y + (r() - .5) * 12); c.stroke()
     }
     // Chips: a yellowed halo, grey primer, then a rusty heart.
     for (let i = 0; i < 46; i++) {
       // Most sit low on the profile, round the mouth and the crown, where the hood gets knocked.
       const x = r() * 1024, y = i < 20 ? r() * 40 : i < 34 ? 470 + r() * 42 : r() * 512, s = 1.5 + r() * r() * 7
-      for (const [grow, fill] of [[1.9, 'rgba(150,112,58,.35)'], [1, '#77756c'], [.55, '#5c3a26']] as const) {
-        c.fillStyle = fill; c.beginPath()
+      const layers = [
+        [1.6, 'rgba(150,112,58,.24)', '#c59b00'],
+        [1, '#77756c', '#72d400'],
+        [.55, '#5c3a26', '#30ed00'],
+      ] as const
+      for (const [grow, fill, relief] of layers) {
+        c.fillStyle = surface ? relief : fill; c.beginPath()
         for (let k = 0; k < 9; k++) {
           const a = k / 9 * Math.PI * 2, d = s * grow * (.55 + r() * .7)
           c.lineTo(x + Math.cos(a) * d * 1.3, y + Math.sin(a) * d)
@@ -61,18 +74,29 @@ function diffuserPaint() {
   })
 }
 
-// Cloth braid round the flex: two sets of strands crossing, grimed in bands.
-function braidPaint() {
-  const map = canvasMap(64, 64, c => {
-    c.fillStyle = '#2e251d'; c.fillRect(0, 0, 64, 64)
-    c.lineWidth = 3
-    for (let k = -64; k < 128; k += 8) {
-      c.strokeStyle = '#5d4c38'; c.beginPath(); c.moveTo(k, 0); c.lineTo(k + 64, 64); c.stroke()
-      c.strokeStyle = 'rgba(14,11,8,.75)'; c.beginPath(); c.moveTo(k + 4, 0); c.lineTo(k - 60, 64); c.stroke()
+// Each diagonal bundle passes over one crossing and under the next.
+// The tile covers one circumference of the 11 mm flex.
+function braidPaint(height = false) {
+  const size = 128
+  const map = canvasMap(size, size, c => {
+    const image = c.createImageData(size, size)
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const a = (x + y) / 16, b = (x - y) / 16
+      const left = Math.sin(Math.PI * a), right = Math.sin(Math.PI * b)
+      const lift = left * right
+      const first = Math.abs(left) * (.65 + .35 * lift + .08 * Math.cos(6 * Math.PI * a))
+      const second = Math.abs(right) * (.65 - .35 * lift + .08 * Math.cos(6 * Math.PI * b))
+      const ridge = Math.max(first, second)
+      const tone = 36 + ridge * (55 + 5 * lift)
+      const i = (y * size + x) * 4
+      image.data[i] = height ? 190 * ridge : tone
+      image.data[i + 1] = tone * .83
+      image.data[i + 2] = tone * .66
+      image.data[i + 3] = 255
     }
+    c.putImageData(image, 0, 0)
   })
-  // About one repeat each centimetre along the flex.
-  map.repeat.set(55, 2)
+  if (height) map.colorSpace = T.NoColorSpace
   return map
 }
 
@@ -92,14 +116,12 @@ function runsPaint() {
 
 let made: ReturnType<typeof build> | undefined
 function build() {
-  // The gate scan's roughness and relief give the enamel its pitting.
-  const rough = paintedMap('gate', 'rough'), pits = paintedMap('gate', 'normal')
-  for (const t of [rough, pits]) t.wrapS = t.wrapT = T.RepeatWrapping
+  const surface = enamelPaint(true)
+  surface.colorSpace = T.NoColorSpace
   return {
-    // Not metallic: under the warm tube a metallic cream read as brass.
-    enamel: new T.MeshPhysicalMaterial({
-      map: enamelPaint(), roughness: .6, roughnessMap: rough, normalMap: pits, normalScale: new T.Vector2(.18, .18),
-      metalness: 0, clearcoat: .7, clearcoatRoughness: .18, envMapIntensity: .6,
+    enamel: new T.MeshStandardMaterial({
+      map: enamelPaint(), roughness: 1, roughnessMap: surface,
+      bumpMap: surface, bumpScale: .00036, metalness: 0, envMapIntensity: .5,
     }),
     // Tinted acrylic, clear enough to see the diffuser through it.
     visor: new T.MeshPhongMaterial({
@@ -109,7 +131,7 @@ function build() {
     liner: new T.MeshStandardMaterial({ color: '#9b998f', roughness: .45, metalness: .5, side: T.DoubleSide }),
     vinyl: new T.MeshStandardMaterial({ color: '#4a3024', roughness: .48 }),
     bakelite: new T.MeshStandardMaterial({ color: '#211813', roughness: .28 }),
-    braid: new T.MeshStandardMaterial({ map: braidPaint(), roughness: .85 }),
+    braid: new T.MeshStandardMaterial({ map: braidPaint(), bumpMap: braidPaint(true), bumpScale: .00042, roughness: .83 }),
     runs: new T.MeshStandardMaterial({ map: runsPaint(), roughness: .9, transparent: true, depthWrite: false }),
   }
 }

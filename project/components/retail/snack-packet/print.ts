@@ -8,6 +8,7 @@ import { random } from '../../../../engine/objects'
 export const SNACKS = 6
 // Share of the height taken by each heat seal.
 export const SEAL = .09
+export const TEETH = 18
 const W = 384, H = 768, EDGE = H * SEAL
 const SERIF = '"Noto Serif CJK HK", "PMingLiU", "Songti TC", serif'
 const SANS = '"Noto Sans CJK HK", "Microsoft JhengHei", "PingFang HK", sans-serif'
@@ -112,11 +113,13 @@ function seals(c: Ctx, r: Rand) {
   for (const top of [0, H - EDGE]) {
     c.fillStyle = 'rgba(225,222,210,.16)'
     c.fillRect(0, top, W, EDGE)
-    for (let x = 3; x < W; x += 9) {
-      c.fillStyle = 'rgba(255,250,232,.3)'
-      c.fillRect(x, top + 5, 3, EDGE - 10)
-      c.fillStyle = 'rgba(20,8,0,.22)'
-      c.fillRect(x + 4, top + 5, 3, EDGE - 10)
+    // Short bars of rubbed ink on the raised ribs, clear of the cut teeth.
+    for (let i = 0; i < TEETH; i++) {
+      const x = W * (.01 + .98 * (i + .5) / TEETH)
+      c.fillStyle = 'rgba(255,250,232,.17)'
+      c.fillRect(x - 2, top + 10, 4, EDGE - 20)
+      c.fillStyle = 'rgba(20,8,0,.12)'
+      c.fillRect(x + 3, top + 10, 2, EDGE - 20)
     }
     c.fillStyle = 'rgba(20,8,0,.3)'
     c.fillRect(0, top ? top : EDGE - 3, W, 3)
@@ -170,10 +173,11 @@ function front(c: Ctx, s: Snack, r: Rand) {
     c.arc(W / 2, 468, 520, i * Math.PI / 9, (i + 1) * Math.PI / 9)
     c.fill()
   }
+  const bandInk = s.piece === 'cracker' || s.piece === 'pea' ? s.deep : '#fff6de'
   // Brand on a lozenge under the top seal.
   oval(c, W / 2, 122, 112, 36, 0, s.ink)
   oval(c, W / 2, 122, 104, 30, 0, s.band)
-  words(c, s.brand, W / 2, 124, 38, '#fff6de', SERIF, 180, 900)
+  words(c, s.brand, W / 2, 124, 38, bandInk, SERIF, 180, 900)
   // The name, large, with a dark keyline set a little off register.
   const size = Math.min(86, 350 / s.name.length)
   c.lineJoin = 'round'
@@ -186,8 +190,12 @@ function front(c: Ctx, s: Snack, r: Rand) {
   words(c, s.name, W / 2, 210, size, s.ink, SERIF, W - 40, 900)
   c.fillStyle = s.band
   c.fillRect(34, 264, W - 68, 40)
-  words(c, s.english, W / 2, 285, 26, '#fff6de', SANS, W - 90)
-  // The food heaped on a plate.
+  words(c, s.english, W / 2, 285, 28, bandInk, SANS, W - 90)
+  // Leave room for the small print above the bottom gathers.
+  c.save()
+  c.translate(W / 2, 441)
+  c.scale(.84, .84)
+  c.translate(-W / 2, -468)
   oval(c, W / 2, 468, 156, 150, 0, s.ink)
   oval(c, W / 2, 468, 146, 140, 0, round(c, W / 2, 468, 150, '#fffaf0', '#eadfc4', '#b9a781'))
   const many = s.piece === 'pea' || s.piece === 'plum' ? 34 : s.piece === 'squid' ? 11 : 19
@@ -196,15 +204,15 @@ function front(c: Ctx, s: Snack, r: Rand) {
     const at = i * 2.4, far = Math.sqrt((many - i) / many) * 100
     food(c, s.piece, W / 2 + Math.cos(at) * far, 468 + Math.sin(at) * far * .9, (r() - .5) * 2.4, r)
   }
-  c.fillStyle = s.deep
-  c.fillRect(0, 626, W, H - EDGE - 626)
-  // Dark lettering where the ground is pale.
-  const small = s.piece === 'peanut' ? '#3a1c10' : '#fbf1d8'
-  words(c, '淨重 40 克', 108, 647, 28, small, SANS, 160)
-  words(c, '香港製造', 280, 647, 28, small, SERIF, 160)
-  words(c, '成份：' + s.stuff, W / 2, 678, 21, small, SANS, W - 30, 500)
-  seals(c, r)
+  c.restore()
   wear(c, r)
+  c.fillStyle = '#f8edcf'
+  c.fillRect(26, 576, W - 52, 88)
+  const small = '#362013'
+  words(c, '淨重 40 克', 111, 601, 32, small, SANS, 160)
+  words(c, '香港製造', 273, 601, 32, small, SANS, 160)
+  words(c, '成份：' + s.stuff, W / 2, 641, 26, small, SANS, W - 70, 600)
+  seals(c, r)
 }
 
 function back(c: Ctx, s: Snack, r: Rand) {
@@ -230,11 +238,10 @@ function relief(c: Ctx) {
   const r = random(419)
   c.fillStyle = '#808080'
   c.fillRect(0, 0, W, H)
-  for (const top of [0, H - EDGE]) for (let x = 3; x < W; x += 9) {
-    c.fillStyle = '#c4c4c4'
-    c.fillRect(x, top + 5, 4, EDGE - 10)
-    c.fillStyle = '#404040'
-    c.fillRect(x + 4, top + 5, 4, EDGE - 10)
+  for (const top of [0, H - EDGE]) for (let i = 0; i < TEETH; i++) {
+    const x = W * (.01 + .98 * (i + .5) / TEETH)
+    c.fillStyle = '#989898'
+    c.fillRect(x - 2, top + 10, 4, EDGE - 20)
   }
   c.filter = 'blur(2px)'
   c.lineCap = 'round'

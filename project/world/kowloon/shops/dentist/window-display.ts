@@ -99,17 +99,20 @@ function toothCards(low: boolean) {
     const card = toothCard({ width: wide, height: tall, teeth: 8, seed: i, back: true, face, detail: low ? 0 : 1 })
     // Feet in the track, leaning back on the casts, none quite square to its neighbour.
     const lean = .3 + [.02, -.03, 0, .04, .01, -.02][i]
-    card.position.set(x, deck + .003 + tall / 2 * Math.cos(lean), 4.929 - tall / 2 * Math.sin(lean))
     card.rotation.set(-lean, [0, .02, -.015, -.03, .02, 0][i], [.012, -.02, .006, -.014, .018, -.008][i])
+    // Seat the lowest corner above the tarnished slips, including the roll and backing thickness.
+    const foot = new T.Box3().setFromObject(card, true).min.y
+    card.position.set(x, deck + .0046 - foot, 4.928 - tall / 2 * Math.sin(lean))
     if (i === 1) {
       const edge = new T.Mesh(new T.BoxGeometry(wide - .003, .0024, .0056), new T.MeshStandardMaterial({ color: '#b49a72', roughness: .8 }))
-      edge.position.set(0, tall / 2 + .001, -.004)
+      edge.position.set(0, tall / 2 + .0013, -.002)
       card.add(edge)
     }
     if (i === 3) {
-      const scrap = foil(.022)
-      scrap.position.set(-wide / 2 + .011, tall / 2 - .007, .009)
+      const scrap = foil(.016)
       scrap.rotation.z = .35
+      const bounds = new T.Box3().setFromObject(scrap, true)
+      scrap.position.set(-wide / 2 + .007, tall / 2 - .003, .0001 - bounds.min.z)
       card.add(scrap)
     }
     g.add(card)

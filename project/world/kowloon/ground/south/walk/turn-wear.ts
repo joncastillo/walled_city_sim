@@ -49,7 +49,10 @@ export function turnWear(face: T.Group, length: number, out: number, seed: numbe
     let bill
     if (trade === 'tailor') bill = wornHandbill(.19, .28, seed * 17 + i, { ...print, number: meiWaPhone })
     else {
-      bill = pastedPaper(.19, .28, seed + i, paper, c => { handbill(c, { ...print, number }); grime(c, seed * 13 + i) })
+      bill = pastedPaper(.19, .28, seed + i, paper, c => {
+        handbill(c, { ...print, number })
+        grime(c, seed * 13 + i, trade === 'drains')
+      })
       pasteSmear(bill, .19, .28, seed + i)
       if ((i + seed) % 3 === 0) dogEar(bill, .19, .28, seed + i, .018, .6, paper)
     }
@@ -62,10 +65,12 @@ export function turnWear(face: T.Group, length: number, out: number, seed: numbe
 }
 
 // Months on a damp wall: yellow patches, dirty runs, mould freckles and a browned foot.
-function grime(c: CanvasRenderingContext2D, seed: number) {
+function grime(c: CanvasRenderingContext2D, seed: number, drains: boolean) {
   const r = random(seed), { width: w, height: h } = c.canvas
   for (let i = 0; i < 26; i++) {
-    const x = r() * w, y = r() * h, size = 30 + r() * 110, fade = c.createRadialGradient(x, y, 0, x, y, size)
+    // Let damp creep in from the open edges, leaving the service columns readable.
+    const u = r(), x = w * (drains ? Math.round(u) * .76 + u * .24 : u)
+    const y = r() * h, size = 30 + r() * 110, fade = c.createRadialGradient(x, y, 0, x, y, size)
     const tone = i % 3 ? '122,90,40' : '64,60,38'
     fade.addColorStop(0, 'rgba(' + tone + ',' + (.1 + r() * .26) + ')')
     fade.addColorStop(1, 'rgba(' + tone + ',0)')
@@ -83,7 +88,7 @@ function grime(c: CanvasRenderingContext2D, seed: number) {
     c.fillStyle = 'rgba(46,34,16,' + r() * .5 + ')'
     c.beginPath(); c.arc(r() * w, h - r() ** 2 * h, .6 + r() ** 3 * 4, 0, 6.3); c.fill()
   }
-  const foot = c.createLinearGradient(0, h, 0, h * .68)
+  const foot = c.createLinearGradient(0, h, 0, h * (drains ? .88 : .68))
   foot.addColorStop(0, 'rgba(66,46,20,.45)')
   foot.addColorStop(1, 'rgba(66,46,20,0)')
   c.fillStyle = foot

@@ -2,17 +2,69 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { rod, type XYZ } from '../../../../engine/objects'
 import { contactShadow } from '../../vehicles/contact-shadow'
-import { floorMark, joined, oldConcrete, oldTimber, paintedSteel, rope } from './finish'
+import { floorMark, joined, oldConcrete, oldTimber, paintedSteel } from './finish'
 
-// P61: the swing put up on a roof. Two pipe posts in cast footings, raked stays, a top rail joined with screwed
-// elbows, two hemp ropes on shackles and a board knotted through them. Base at the origin, the seat facing +Z.
+const tilt = .022, seatY = .45, bore = .201, top = 1.55
+
+// Round the exposed edges and bevel the mouths of both holes. Grain follows the length of the plank.
+function plank() {
+  const outline = new T.Shape()
+  outline.moveTo(-.215, -.091)
+  outline.lineTo(.215, -.091)
+  outline.quadraticCurveTo(.226, -.091, .226, -.08)
+  outline.lineTo(.226, .08)
+  outline.quadraticCurveTo(.226, .091, .215, .091)
+  outline.lineTo(-.215, .091)
+  outline.quadraticCurveTo(-.226, .091, -.226, .08)
+  outline.lineTo(-.226, -.08)
+  outline.quadraticCurveTo(-.226, -.091, -.215, -.091)
+  for (const x of [-bore, bore]) {
+    const hole = new T.Path()
+    hole.absarc(x, 0, .019, 0, Math.PI * 2, true)
+    outline.holes.push(hole)
+  }
+  const geo = new T.ExtrudeGeometry(outline, {
+    depth: .024, bevelSize: .004, bevelThickness: .004, bevelSegments: 3, curveSegments: 10,
+  })
+  geo.translate(0, 0, -.012).rotateX(-Math.PI / 2)
+  const { position, uv, normal } = geo.attributes
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), z = position.getZ(i), y = position.getY(i)
+    const face = Math.abs(normal.getY(i)) > .7
+    uv.setXY(i, .5 + (Math.abs(normal.getX(i)) > .7 ? z : x) / .46, .5 + (face ? z : y) / .19)
+  }
+  return new T.Mesh(geo, oldTimber('#8a6a46'))
+}
+
+// Wind three ridges into one rope skin, including the length inside the bore.
+function hangingLine(x: number, seatHeight: number, hemp: T.Material) {
+  const bottom = seatHeight - .102
+  const height = top - .157 - bottom
+  const geo = new T.CylinderGeometry(1, 1, height, 15, 144)
+  const { position, uv } = geo.attributes
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i) + height / 2
+    const u = Math.atan2(position.getX(i), position.getZ(i)) / (Math.PI * 2), v = y / height
+    const turn = u - v * height / .13
+    const tail = Math.max(0, 1 - y / .029) ** 2
+    const rise = Math.max(0, (y - .12) / (height - .12))
+    const radius = .0108 + .0015 * Math.cos(6 * Math.PI * turn) - .002 * tail
+    position.setXYZ(i, position.getX(i) * radius + x + Math.sign(x) * (.013 * tail - .011 * rise),
+      y + bottom, position.getZ(i) * radius + .012 * (1 - rise) + .016 * tail)
+    uv.setXY(i, v * 5, turn)
+  }
+  geo.computeVertexNormals()
+  return new T.Mesh(geo, hemp)
+}
+
+// P61 rooftop swing. Base at the origin in metres, seat facing +Z.
 export function roofSwing() {
-  const g = new T.Group(), top = 1.55, half = .55
+  const g = new T.Group(), half = .55
   const paint = paintedSteel('#7f918c'), bare = paintedSteel('#6a5445', 2.5, 12), foot = oldConcrete('#a49f90')
-  const hemp = oldTimber('#8d7752', 21), board = oldTimber('#8a6a46')
-  const tube = (from: XYZ, to: XYZ, r: number, m: T.Material = paint) => rod(g, from, to, r, m, 14)
-  const ring = (at: XYZ, r: number, gauge: number, turn: XYZ = [0, 0, 0], m: T.Material = bare) => {
-    const mesh = new T.Mesh(new T.TorusGeometry(r, gauge, 8, 18), m)
+  const hemp = oldTimber('#8d7752', 21)
+  const tube = (from: XYZ, to: XYZ, r: number, m: T.Material = paint) => rod(g, from, to, r, m, 18)
+  const ring = (at: XYZ, r: number, gauge: number, turn: XYZ, m: T.Material = bare) => {
+    const mesh = new T.Mesh(new T.TorusGeometry(r, gauge, 8, 24), m)
     mesh.position.set(...at)
     mesh.rotation.set(...turn)
     g.add(mesh)
@@ -23,56 +75,89 @@ export function roofSwing() {
     g.add(mesh)
     return mesh
   }
-  // A cast pad with its plate and two anchor nuts, rust bled into the concrete round them.
   const footing = (x: number, w: number, d: number) => {
-    block([x, .035, 0], [w, .07, d], foot, .018)
-    block([x, .074, 0], [w * .5, .009, d * .42], bare, .003)
-    for (const s of [-1, 1]) tube([x + s * w * .18, .076, s * d * .12], [x + s * w * .18, .095, s * d * .12], .011, bare)
+    block([x, .035, 0], [w, .07, d], foot, .014)
+    block([x, .075, 0], [w * .6, .009, d * .52], bare, .002)
+    for (const s of [-1, 1]) {
+      const a = x + s * w * .2, z = s * d * .16
+      tube([a, .080, z], [a, .083, z], .013, bare)
+      rod(g, [a, .0835, z], [a, .094, z], .009, bare, 6)
+      tube([a, .0945, z], [a, .098, z], .005, bare)
+    }
     const stain = floorMark(w * 1.7, d * 1.7, '96,56,26', .42, 7)
-    stain.position.set(x, .002, 0)
-    const shade = contactShadow(w * 1.45, d * 1.45)
+    stain.position.set(x, -.0007, 0)
+    const shade = contactShadow(w * 1.45, d * 1.45, -.0003)
     shade.position.x = x
     g.add(stain, shade)
   }
+  const seat = new T.Group()
+  seat.position.set(0, seatY, .012)
+  seat.rotation.z = tilt
+  seat.add(plank())
+  g.add(seat)
+  const across: XYZ = [0, Math.PI / 2, 0]
   for (const s of [-1, 1]) {
     const x = s * half, out = s * (half + .6)
     footing(x, .26, .3)
-    tube([x, .07, 0], [x, top - .045, 0], .034)
-    // The wet foot has lost its paint.
-    tube([x, .074, 0], [x, .2, 0], .0348, bare)
-    ring([x, .09, 0], .037, .009, [Math.PI / 2, 0, 0])
-    // Elbow: a short bend with a collar at each mouth.
-    const bend = new T.Mesh(new T.TorusGeometry(.045, .042, 12, 12, Math.PI / 2), paint)
+    tube([x, .080, 0], [x, .105, 0], .046, bare)
+    tube([x, .1055, 0], [x, .20, 0], .035, bare)
+    tube([x, .2005, 0], [x, 1.301, 0], .034)
+    tube([x, 1.3015, 0], [x, 1.36, 0], .043, bare)
+    tube([x, 1.3605, 0], [x, top - .066, 0], .034)
+    tube([x, top - .0655, 0], [x, top - .0455, 0], .048, bare)
+    const bend = new T.Mesh(new T.TorusGeometry(.045, .042, 16, 12, Math.PI / 2), paint)
     bend.position.set(x - s * .045, top - .045, 0)
     bend.rotation.y = s > 0 ? 0 : Math.PI
     g.add(bend)
-    ring([x, top - .052, 0], .04, .009, [Math.PI / 2, 0, 0])
-    ring([x - s * .052, top, 0], .04, .009, [0, Math.PI / 2, 0])
-    // The stay, clamped round the post and bolted to its own small pad.
+    tube([x - s * .0455, top, 0], [x - s * .0655, top, 0], .048, bare)
+
+    // Shear the stay along X so both ends land flat on the steel.
     footing(out, .15, .17)
-    tube([x, top * .86, 0], [out, .075, 0], .018)
-    ring([x, top * .86, 0], .04, .011, [Math.PI / 2, 0, 0])
-    tube([x + s * .02, top * .86, -.055], [x + s * .02, top * .86, .055], .008, bare)
-    // Rope: an eye strap round the rail, a shackle through it, the hemp served where it turns back.
+    block([x + s * .069, 1.331, 0], [.051, .058, .052], bare, .005)
+    const stay = tube([out, .080, 0], [out, 1.3015, 0], .018)
+    const shift = s * (.069 - .6)
+    stay.geometry.applyMatrix4(new T.Matrix4().makeShear(0, 0, shift / 1.2215, 0, 0, 0))
+    stay.position.x += shift / 2
+
+    // Each link turns through the open centre of the preceding one.
     const at = s * .19
-    ring([at, top, 0], .04, .01, [0, Math.PI / 2, 0])
-    ring([at, top - .062, 0], .024, .007)
-    rope(g, [[at, top - .082, 0], [at + s * .004, top * .62, .006], [at + s * .012, .475, .012]], .0115, hemp)
-    tube([at, top - .14, 0], [at + s * .0006, top - .09, .0005], .015, hemp)
-    // Through the board and stopped with a knot.
-    tube([at + s * .012, .475, .012], [at + s * .012, .42, .012], .009, hemp)
-    for (const [dy, tilt] of [[0, .4], [-.014, -.5]]) ring([at + s * .012, .412 + dy, .012], .012, .009, [Math.PI / 2 + tilt, 0, 0], hemp)
-    tube([at + s * .012, .41, .012], [at + s * .03, .35, .03], .005, hemp)
+    ring([at, top - .013, 0], .056, .009, across)
+    ring([at, top - .076, 0], .034, .006, [0, 0, 0])
+    const loop = new T.CatmullRomCurve3([
+      [-.1565, -.009], [-.148, -.009], [-.113, -.021], [-.094, 0],
+      [-.113, .021], [-.148, .009], [-.1565, .009],
+    ].map(([dy, z]) => new T.Vector3(at, top + dy, z)))
+    g.add(new T.Mesh(new T.TubeGeometry(loop, 32, .008, 10), hemp))
+    for (let i = 0; i < 6; i++) ring([at, top - .161 - i * .005, 0], .015, .0024, [Math.PI / 2, 0, 0], hemp)
+    const y = seatY + s * bore * Math.sin(tilt)
+    g.add(hangingLine(s * bore, y, hemp))
+    // Two turns around the standing end, tight against the underside.
+    const turns = Array.from({ length: 41 }, (_, i) => {
+      const a = i * Math.PI / 10
+      return new T.Vector3(s * (bore + .022 * Math.cos(a)), y - .026 - .001 * i, .012 + .022 * Math.sin(a))
+    })
+    const knot = new T.TubeGeometry(new T.CatmullRomCurve3(turns), 56, .0088, 10)
+    g.add(new T.Mesh(knot, hemp))
+    for (const end of [0, 1]) {
+      const cap = new T.Mesh(new T.CircleGeometry(.0088, 10), hemp)
+      cap.position.copy(turns[end * 40])
+      cap.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), knot.tangents[end * 56].clone().multiplyScalar(end ? 1 : -1))
+      g.add(cap)
+    }
+
+    const cleat = block([s * .14, -.0255, 0], [.035, .018, .17], oldTimber('#6d5438', 31), .005)
+    seat.add(cleat)
+    for (const z of [-.052, .052]) rod(seat, [s * .14, .0165, z], [s * .14, .0185, z], .006, bare)
   }
-  tube([-half + .045, top, 0], [half - .045, top, 0], .033)
-  // The seat hangs a hair out of level, its edges worn round, two cleats screwed under it.
-  const seat = block([0, .45, .012], [.46, .032, .19], board, .013)
-  seat.rotation.z = .022
-  for (const x of [-.14, .14]) block([x, .427 + x * .022, .012], [.035, .018, .17], oldTimber('#6d5438', 31), .005)
-  for (const x of [-.14, .14]) for (const z of [-.04, .064]) tube([x, .466 + x * .022, z], [x, .4685 + x * .022, z], .006, bare)
-  // Heels have scraped the slab pale and grimy beneath.
-  const scuff = floorMark(.62, .42, '74,62,46', .24)
-  scuff.position.set(0, .0025, .06)
-  g.add(scuff)
-  return joined(g)
+  tube([-half + .066, top, 0], [half - .066, top, 0], .033)
+  for (const s of [-1, 1]) {
+    const scuff = floorMark(.26, .62, '74,62,46', .10, 4 + s)
+    scuff.position.set(s * .118, .0005 + s * .0002, .11)
+    g.add(scuff)
+  }
+  joined(g)
+  for (const part of g.children) {
+    if (part instanceof T.Mesh && !part.material.transparent) part.castShadow = part.receiveShadow = true
+  }
+  return g
 }

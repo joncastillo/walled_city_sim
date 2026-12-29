@@ -1,3 +1,4 @@
+import { ties } from './canvas'
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -83,7 +84,42 @@ export function boards() {
   })
 }
 
-// Proofed canvas: weave, creases from folding worn pale along the ridge, seams, patches and roped wear.
+// Red is thread height, green is roughness. Keep stains out of the relief and
+// share the same weave across paint colours. The folded hems trap dry road grit.
+export function sheetSurface() {
+  const map = once('canvas-relief', 1024, 1024, c => {
+    const r = random(173)
+    c.fillStyle = '#78bd00'
+    c.fillRect(0, 0, 1024, 1024)
+    for (let i = 0; i < 1024; i += 3) {
+      c.fillStyle = i % 2 ? '#80c200' : '#70ba00'
+      c.fillRect(i, 0, 1, 1024)
+      c.fillRect(0, i, 1024, 1)
+    }
+    for (const y of [0, 1000]) {
+      c.fillStyle = '#86e400'
+      c.fillRect(0, y, 1024, 24)
+      c.fillStyle = '#96dc00'
+      c.fillRect(0, y + (y ? 1 : 21), 1024, 2)
+    }
+    for (const x of [268, 700]) {
+      c.fillStyle = '#89bf00'
+      c.fillRect(x, 0, 10, 1024)
+      c.fillStyle = '#9bd400'
+      for (const d of [2, 8]) {
+        for (let y = 0; y < 1024; y += 12) c.fillRect(x + d - 1, y, 2, 7)
+      }
+    }
+    for (const u of ties) {
+      c.fillStyle = 'rgba(128,230,0,.55)'
+      for (let i = 0; i < 600; i++) c.fillRect(u * 1024 + (r() - r()) * 19, r() * 1024, 2, 3 + r() * 14)
+    }
+  })
+  map.colorSpace = T.NoColorSpace
+  return map
+}
+
+
 export function sheetMap(color: string) {
   return once('sheet' + color, 1024, 1024, c => {
     const r = random(911)
@@ -96,17 +132,19 @@ export function sheetMap(color: string) {
     }
     for (let x = 0; x < 1024; x += 3) { c.fillStyle = x % 2 ? 'rgba(10,12,6,.07)' : 'rgba(255,250,225,.04)'; c.fillRect(x, 0, 1, 1024) }
     for (let y = 0; y < 1024; y += 3) { c.fillStyle = y % 2 ? 'rgba(10,12,6,.07)' : 'rgba(255,250,225,.04)'; c.fillRect(0, y, 1024, 1) }
-    for (let i = 0; i < 120; i++) {
-      const x = r() * 1024, y = r() * 1024, a = r() * Math.PI, far = 30 + r() * 130
-      c.lineWidth = 1 + r() * 2
-      for (const [shift, ink] of [[0, 'rgba(212,212,180,.28)'], [3, 'rgba(8,10,4,.3)']] as const) {
-        c.strokeStyle = ink; c.beginPath(); c.moveTo(x, y + shift); c.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far + shift); c.stroke()
+    // Broken patches of pale fibres where the ropes have scuffed the proofing.
+    for (const u of ties) {
+      const x = u * 1024
+      const rub = c.createLinearGradient(x - 23, 0, x + 23, 0)
+      rub.addColorStop(0, 'rgba(194,182,139,0)')
+      rub.addColorStop(.5, 'rgba(194,182,139,.34)')
+      rub.addColorStop(1, 'rgba(194,182,139,0)')
+      c.fillStyle = rub
+      c.fillRect(x - 23, 0, 46, 1024)
+      for (let i = 0; i < 480; i++) {
+        c.fillStyle = i % 3 ? 'rgba(222,207,163,.24)' : 'rgba(47,36,20,.26)'
+        c.fillRect(x + (r() - r()) * 21, r() * 1024, 1 + r(), 1 + r() * 8)
       }
-    }
-    // The wear the three ropes have rubbed into it.
-    for (const u of [.14, .5, .85]) {
-      c.fillStyle = 'rgba(190,184,150,.26)'; c.fillRect(u * 1024 - 12, 0, 24, 1024)
-      c.fillStyle = 'rgba(30,24,14,.3)'; c.fillRect(u * 1024 - 22, 0, 8, 1024)
     }
     c.setLineDash([7, 5]); c.lineWidth = 2; c.strokeStyle = 'rgba(206,196,160,.55)'
     for (const x of [268, 700]) {

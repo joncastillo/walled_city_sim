@@ -155,26 +155,46 @@ function pane(o: T.MeshStandardMaterialParameters) {
 
 // The screen: a film of dust everywhere the two wipers do not reach.
 function screenGlass() {
-  const W = 1024, H = 384, halfWide = .896, low = 1.43, tall = .65
+  const W = 1024, H = 384, low = 1.43, tall = .65
+  // Follow the narrowing screen_map in red-lorry.py, including the wrapped corners.
+  const u = (z: number, y: number) => (.5 + z / (2 * (.925 - .075 * (y - 1.36)))) * W
+  const v = (y: number) => H - (y - low) / tall * H
   const draw = (alpha: boolean) => canvasMap(W, H, c => {
     const r = random(61)
-    const u = (z: number) => (z + halfWide) / (2 * halfWide) * W, v = (y: number) => H - (y - low) / tall * H
-    c.fillStyle = alpha ? '#8c8c8c' : '#15140f'
+    c.fillStyle = alpha ? '#989898' : '#15140f'
     c.fillRect(0, 0, W, H)
     for (let i = 0; i < 2600; i++) {
       c.fillStyle = alpha ? 'rgba(200,200,200,.3)' : 'rgba(70,64,50,.4)'
       c.fillRect(r() * W, H - r() * r() * H, 1 + r() * 2, 1 + r() * 2)
     }
-    // Each blade sweeps a sector from its pivot; inside it the glass is clean, with dirt ridged at the rim.
-    for (const [z, far] of [[.62, .66], [-.12, .66]]) {
-      const x = u(z), y = v(1.4), rad = far / tall * H
-      const sector = () => { c.beginPath(); c.moveTo(x, y); c.ellipse(x, y, far / (2 * halfWide) * W, rad, 0, Math.PI * 1.04, Math.PI * 1.8); c.closePath() }
-      sector()
-      c.fillStyle = alpha ? '#5a5a5a' : '#000000'
+    // Rotate both ends of each parked blade about its spindle. The turn
+    // angle is estimated. Leave the unswept patch around each pivot dusty.
+    for (const pivot of [.62, -.12]) {
+      const trace = (t: number, reverse = false) => {
+        const dz = -.13 - .45 * t, dy = .06 + .085 * t
+        for (let i = 0; i <= 48; i++) {
+          const a = 1.94 * (reverse ? 48 - i : i) / 48
+          const z = pivot + dz * Math.cos(a) + dy * Math.sin(a)
+          const y = 1.41 + dy * Math.cos(a) - dz * Math.sin(a)
+          c.lineTo(u(z, y), v(y))
+        }
+      }
+      c.beginPath()
+      trace(1)
+      trace(0, true)
+      c.closePath()
+      c.strokeStyle = alpha ? '#bcbcbc' : '#292419'
+      c.lineWidth = 4
+      c.stroke()
+      c.fillStyle = alpha ? '#414141' : '#030403'
       c.fill()
-      c.strokeStyle = alpha ? 'rgba(130,130,130,.35)' : 'rgba(62,57,46,.4)'
-      c.lineWidth = 9
-      c.beginPath(); c.ellipse(x, y, far / (2 * halfWide) * W, rad, 0, Math.PI * 1.04, Math.PI * 1.8); c.stroke()
+      c.strokeStyle = alpha ? 'rgba(160,160,160,.14)' : 'rgba(48,43,33,.17)'
+      for (let i = 0; i < 34; i++) {
+        c.beginPath()
+        trace(r())
+        c.lineWidth = .5 + r() * 1.3
+        c.stroke()
+      }
     }
     const foot = c.createLinearGradient(0, H, 0, H - 60)
     foot.addColorStop(0, alpha ? 'rgba(190,190,190,.9)' : 'rgba(100,90,68,.9)'); foot.addColorStop(1, 'rgba(100,90,68,0)')
@@ -183,7 +203,8 @@ function screenGlass() {
   })
   const map = draw(false), alphaMap = draw(true)
   alphaMap.colorSpace = T.NoColorSpace
-  return pane({ map, alphaMap, roughness: .03, envMapIntensity: 3 })
+  // Dust also softens the reflected street outside the blade tracks.
+  return pane({ map, alphaMap, roughnessMap: alphaMap, roughness: .38, envMapIntensity: 2 })
 }
 
 // A flat painted piece on its own picture: the plates and the maker's name. It takes the street's reflection like
@@ -217,7 +238,7 @@ export function lorryMaterials(): Record<string, T.Material> {
     lining: std({ color: '#4a2420', roughness: .7 }),
     under: std({ map: chassis, roughness: .82, metalness: .25 }),
     rubber: std({ color: '#262523', roughness: .86 }),
-    tyre: std({ map: mottled('#232220', '104,94,76', '10,10,9', 73), roughness: .93 }),
+    tyre: std({ map: mottled('#232220', '104,94,76', '10,10,9', 73), vertexColors: true, roughness: .86 }),
     flap: std({ map: mottled('#24231f', '110,94,68', '10,10,9', 74, 1.6), roughness: .9 }),
     gap: std({ color: '#100d0b', roughness: .9 }),
     screen: screenGlass(),

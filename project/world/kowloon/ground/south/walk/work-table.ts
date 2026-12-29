@@ -33,17 +33,54 @@ function boards(seed: number, worked: boolean) {
       const x = 120 + r() * 800, y = 80 + r() * 170, a = (r() - .5) * 1.1, long = 6 + r() ** 2 * 60
       c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * long, y + Math.sin(a) * long); c.stroke()
     }
-    c.strokeStyle = 'rgba(52,28,12,.5)'
-    for (const [x, y] of [[96, 190], [130, 172], [880, 80]]) { c.lineWidth = 3 + r() * 3; c.beginPath(); c.arc(x, y, 34, r() * 6, r() * 6 + 4.6); c.stroke() }
+    // The texture is stretched twice as far in depth as in width. Break up the damp rim
+    // where the grain has taken the tea unevenly.
+    for (const [x, y] of [[84, 196], [121, 174], [880, 80]]) {
+      for (let i = 0; i < 36; i++) {
+        const a = r() * 6.28, radius = 33 + r() * 5
+        c.strokeStyle = 'rgba(52,28,12,.23)'
+        c.lineWidth = .5 + r() * 1.5
+        c.beginPath()
+        c.ellipse(x, y, radius, radius * .46, 0, a, a + r() * 1.2)
+        c.stroke()
+      }
+    }
+    for (let i = 0; i < 750; i++) {
+      const x = 100 + r() * 770, y = 247 - r() ** 2 * 70
+      c.fillStyle = r() < .65 ? 'rgba(42,19,8,.46)' : 'rgba(244,207,142,.42)'
+      c.fillRect(x, y, 1 + r() ** 3 * 6, .4 + r())
+    }
   })
+}
+
+// Dull exposed fibres at the front, smoother patches of surviving finish further back.
+// Keep the height variation independent of the colour of the tea and dye stains.
+function boardRelief(seed: number) {
+  const map = canvasMap(1024, 256, c => {
+    const r = random(seed)
+    const wear = c.createLinearGradient(0, 90, 0, 256)
+    wear.addColorStop(0, '#acacac')
+    wear.addColorStop(1, '#ededed')
+    c.fillStyle = wear
+    c.fillRect(0, 0, 1024, 256)
+    for (let i = 0; i < 2200; i++) {
+      c.fillStyle = r() < .5 ? 'rgba(40,40,40,.18)' : 'rgba(255,255,255,.32)'
+      c.fillRect(r() * 1024, r() * 256, 2 + r() ** 3 * 90, .4 + r())
+    }
+  })
+  map.colorSpace = T.NoColorSpace
+  return map
 }
 
 // A home-made work table: four boards on an apron frame with low stretchers, a drawer to the front (+z) and a
 // cleaning rag over one end. Stands on y = 0 with its top face at `h`.
 export function workTable(w: number, d: number, h: number) {
   const g = new T.Group(), r = random(6107)
-  const finish = (map: T.Texture, roughness: number) => new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.4, roughness })
-  const top = finish(boards(6108, true), .5), frame = finish(boards(6109, false), .62)
+  const relief = boardRelief(6110)
+  const top = new T.MeshStandardMaterial({
+    map: boards(6108, true), bumpMap: relief, bumpScale: .00065, roughnessMap: relief, roughness: 1,
+  })
+  const frame = new T.MeshStandardMaterial({ map: boards(6109, false), bumpMap: relief, bumpScale: .0007, roughness: .82 })
   const dark = new T.MeshStandardMaterial({ color: '#1c1108', roughness: .8 })
   const iron = new T.MeshStandardMaterial({ color: '#4a3c2e', roughness: .45, metalness: .7 })
   const add = (size: [number, number, number], at: [number, number, number], material: T.Material, edge = .004) => {
@@ -56,9 +93,17 @@ export function workTable(w: number, d: number, h: number) {
   // Each board takes its own strip of the sheet, so the wear runs across them as one top.
   const boardDepth = d / 4
   for (let i = 0; i < 4; i++) {
-    const long = w - r() * .012, board = add([long, .028, boardDepth - .004], [(r() - .5) * .006, h - .014 - r() * .0015, -d / 2 + (i + .5) * boardDepth], top, .006)
-    const uv = board.geometry.attributes.uv, p = board.geometry.attributes.position
-    for (let k = 0; k < uv.count; k++) uv.setXY(k, p.getX(k) / w + .5, (p.getZ(k) + board.position.z) / -d + .5)
+    const long = w - r() * .012
+    const centre = -d / 2 + (i + .5) * boardDepth
+    const board = add([long, .028, boardDepth - .004], [(r() - .5) * .006, h - .014, centre], top, .006)
+    const { uv, position: p, normal } = board.geometry.attributes
+    for (let k = 0; k < uv.count; k++) {
+      // Carry the grain around the eased edge instead of stretching one texel down the side.
+      const down = .014 - p.getY(k)
+      const x = p.getX(k) + board.position.x + normal.getX(k) * down
+      const z = p.getZ(k) + centre + normal.getZ(k) * down
+      uv.setXY(k, x / w + .5, .5 - z / d)
+    }
     // Nails into the frame at both ends.
     for (const e of [-1, 1]) {
       const x = e * (w / 2 - .05), z = board.position.z + (r() - .5) * .03

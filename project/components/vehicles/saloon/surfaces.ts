@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { saloonTyre } from './tyre'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { streetReflection } from '../../../materials/shop-reflection'
@@ -189,7 +190,7 @@ const recipes: Record<string, (hatch: boolean) => T.Material> = {
   bumper: hatch => std(hatch ? '#4a4c4b' : '#262827', .6, 0, .3),
   rubber: () => std('#111110', .82),
   // Old tyres turn grey-brown with road dust.
-  tyre: () => std('#232220', .93),
+  tyre: hatch => hatch ? std('#232220', .93) : saloonTyre(),
   under: () => new T.MeshStandardMaterial({ color: '#0f0e0c', roughness: .95, side: T.DoubleSide }),
   rust: () => std('#46352a', .8, .35),
   lamp_red: () => lens('#8a1208'),
@@ -203,4 +204,7 @@ const recipes: Record<string, (hatch: boolean) => T.Material> = {
   wheel: () => std('#131312', .5, 0, .2),
   tissue: () => std('#d9b4ac', .7),
 }
-export const finishFor = (name: string, hatch: boolean) => share(name + (name === 'bumper' || name === 'seat' ? hatch : ''), () => (recipes[name] ?? recipes.trim)(hatch))
+export function finishFor(name: string, hatch: boolean) {
+  const separate = name === 'bumper' || name === 'seat' || name === 'tyre'
+  return share(name + (separate ? hatch : ''), () => (recipes[name] ?? recipes.trim)(hatch))
+}

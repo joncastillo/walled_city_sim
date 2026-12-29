@@ -97,32 +97,4 @@ export function paperBag(width: number, drop: number, neck: number, turn: number
   return g
 }
 
-// A string bag of oranges: the fruit settled in the bottom and the knotted net drawn tight round them.
-export function netBag(neck: number, turn: number) {
-  const g = new T.Group(), r = random(Math.round(turn * 997) + 3), z = .085, floor = neck - .24, string = plain('#8d3a2c', .85)
-  const peel = plain('#cf7a1e', .55), stem = plain('#46521f', .8)
-  for (const [x, y, out] of [[-.031, 0, -.012], [.033, .004, .004], [0, .001, .034], [-.012, .05, .012], [.026, .056, -.014], [0, .098, .004]]) {
-    const fruit = new T.Mesh(new T.SphereGeometry(.034, 18, 14).scale(1, .93, 1), peel)
-    fruit.position.set(x, floor + .035 + y, z + out)
-    fruit.rotation.set(r() - .5, r() * 6, r() - .5)
-    g.add(fruit)
-    const cap = new T.Mesh(new T.SphereGeometry(.005, 6, 5).scale(1, .5, 1), stem)
-    cap.position.set(0, .0315, 0)
-    fruit.add(cap)
-  }
-  // Two families of cords wind opposite ways and cross in diamonds.
-  const profile = [[.004, .002], [.05, .014], [.069, .046], [.07, .075], [.052, .115], [.034, .15], [.012, .19], [.006, .24]]
-  for (const way of [-1, 1]) for (let i = 0; i < 9; i++) {
-    const points = profile.map(([radius, y], k): [number, number, number] => {
-      const a = i / 9 * Math.PI * 2 + way * k * .42
-      return [Math.cos(a) * radius * 1.06, floor + y, z + Math.sin(a) * radius * .92]
-    })
-    wire(g, points, .0016, string)
-  }
-  wire(g, [[0, neck, z], [-.02, neck / 2, (z + hang) / 2], [0, .003, hang + .008], [.02, neck / 2, (z + hang) / 2], [0, neck, z]], .0032, string)
-  const tie = new T.Mesh(new T.TorusGeometry(.009, .0045, 8, 16), string)
-  tie.rotation.x = Math.PI / 2
-  tie.position.set(0, neck, z)
-  g.add(tie)
-  return g
-}
+export { netBag } from './net-bag'

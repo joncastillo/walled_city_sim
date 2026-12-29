@@ -9,11 +9,10 @@ import { tag as narrated } from '../../../../../engine/tag'
 // Story: Uncle Keung's meter, on the wall beside the lane sink, has failed, so he trades by candlelight.
 // The meter street.ts hangs there, and the point before its lid where the arc jumps.
 const meter = { x: 1.405, y: 1.75, z: 4.38 }
-const arcAt = new T.Vector3(-.012, -.012, .092)
 const stands: [number, number, number, number][] = [[3.235, .888, 1.375, .12], [3.83, .888, 1.265, .075], [.925, .85, 1.54, .1]]
 
 // What the hot metal can land on or strike, as boxes in the arc's own frame.
-function solids() {
+function solids(arcAt: T.Vector3) {
   // From a box in the meter's frame.
   const near = (x: number[], y: number[], z: number[]) =>
     new T.Box3(new T.Vector3(x[0], y[0], z[0]).sub(arcAt), new T.Vector3(x[1], y[1], z[1]).sub(arcAt))
@@ -24,6 +23,7 @@ function solids() {
     near([-.148, .148], [-.202, .202], [-.099, .075]), // meter case and louvres
     near([-.12, .12], [.01, .17], [.05, .14]), // dial hood
     near([-.075, .075], [-.314, -.236], [-.07, .096]), // fuse carriers
+    near([.029, .06], [-.049, .001], [.06, .104]), // curled return sleeve
     // The wash basin: the bowl's floor and its four walls, so a spark can drop into it.
     lane([1.05, 1.43], [.57, .645], [3.17, 3.87]),
     lane([.986, 1.05], [.58, .834], [3.1, 3.94]),
@@ -31,7 +31,10 @@ function solids() {
     lane([1.05, 1.43], [.58, .834], [3.1, 3.17]),
     lane([1.05, 1.43], [.58, .834], [3.87, 3.94]),
     lane([1.35, 1.5], [.815, 1.03], [3.64, 3.74]), // basin tap
-    lane([1.27, 1.5], [0, 3.3], [4.63, 4.81]), // pier and riser pipe
+    // The riser projects 42 mm from the pier. Allow for its wider sockets and clamps.
+    lane([1.33, 1.49], [0, 3.26], [4.63, 4.81]),
+    lane([1.244, 1.332], [0, 3.33], [4.676, 4.764]),
+    lane([1.2, 1.38], [0, .06], [4.632, 4.808]), // mortar foot
     lane([1.5, 1.7], [0, 3.4], [2.5, 6]), // wall
   ].map(box => box.expandByScalar(.002))
 }
@@ -76,18 +79,16 @@ export function powerCut(scene: T.Scene) {
   burnt.position.set(meter.x, meter.y, meter.z)
   burnt.rotation.y = -Math.PI / 2
   scene.add(burnt)
-  const fault = sparks(70, 5, meter.y + arcAt.y - .006, solids())
-  fault.model.position.copy(arcAt)
-  burnt.add(fault.model)
   soot(burnt)
   // The failed wires have burnt out through the lid: charred sleeves with the bare copper showing at the ends.
   const sleeve = new T.MeshStandardMaterial({ color: '#141110', roughness: .8 }), copper = new T.MeshStandardMaterial({ color: '#b9703a', metalness: .8, roughness: .35 })
   const hole = new T.MeshStandardMaterial({ color: '#030202', roughness: 1 })
   // An ember still glows in each burnt end.
   const ember = new T.MeshBasicMaterial({ color: '#ff6a1a' })
+  const tips: T.Vector3[] = []
   const runs = [
     [[-.034, -.006, .0645], [-.038, -.008, .08], [-.018, -.012, .09]],
-    [[.034, -.006, .0645], [.044, -.008, .082], [.058, -.032, .09], [.042, -.078, .088]],
+    [[.034, -.006, .0645], [.044, -.008, .082], [.052, -.032, .094], [.036, -.042, .097]],
   ]
   for (const [i, run] of runs.entries()) {
     const path = new T.CatmullRomCurve3(run.map(v => new T.Vector3(...v)))
@@ -96,18 +97,34 @@ export function powerCut(scene: T.Scene) {
     burn.position.set(run[0][0], run[0][1], .0618)
     burnt.add(burn)
     const end = path.getPoint(1), along = path.getTangent(1)
+    const cut = new T.Mesh(new T.CircleGeometry(.0062, 9), sleeve)
+    cut.position.copy(end)
+    cut.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), along)
+    burnt.add(cut)
+    // Splay the strands from separate points on the cut face. The longest pair feeds the arc.
+    const across = new T.Vector3(-along.y, along.x, 0).normalize()
+    const outward = new T.Vector3().crossVectors(along, across)
     for (let k = 0; k < 4; k++) {
-      const strand = new T.Vector3((k % 2 ? 1 : -1) * .35, (k < 2 ? 1 : -1) * .35, 0).add(along).normalize()
-      const wire = new T.Mesh(new T.CylinderGeometry(.0009, .0009, .022, 4), copper)
-      wire.position.copy(end).addScaledVector(strand, .01)
+      const offset = across.clone().multiplyScalar(k % 2 ? .002 : -.002).addScaledVector(outward, k < 2 ? -.002 : .002)
+      const root = end.clone().add(offset)
+      const strand = along.clone().addScaledVector(offset, 85).normalize()
+      const length = [.012, .016, .021, .014][k]
+      const wire = new T.Mesh(new T.CylinderGeometry(.00065, .0009, length, 7), copper)
+      wire.position.copy(root).addScaledVector(strand, length / 2)
       wire.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), strand)
+      if (k === 2) tips.push(root.addScaledVector(strand, length))
       wire.name = 'strand-' + i
       burnt.add(wire)
     }
-    const glow = new T.Mesh(new T.SphereGeometry(.0042, 8, 6), ember)
-    glow.position.copy(end).addScaledVector(along, .004)
+    const glow = new T.Mesh(new T.SphereGeometry(.0013, 8, 6), ember)
+    glow.position.copy(tips[i])
     burnt.add(glow)
   }
+  const [arcAt, returnTip] = tips
+  const gap = returnTip.clone().sub(arcAt)
+  const fault = sparks(70, 5, meter.y + arcAt.y - .006, solids(arcAt), gap)
+  fault.model.position.copy(arcAt)
+  burnt.add(fault.model)
   // Beads of melted metal have run down and set on the lid and the slats below the fault.
   const bead = new T.MeshStandardMaterial({ color: '#8a8478', metalness: .9, roughness: .3 })
   for (const [x, y, face, size] of [[.01, -.013, .061, .0028], [.012, -.049, .0745, .0045], [.016, -.075, .0745, .0032],

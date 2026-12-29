@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { finishEquipment } from './equipment'
 import { dentistChair } from '../../../../components/props/dentist-chair'
 import { tag } from '../../../../../engine/tag'
 
@@ -19,8 +20,6 @@ export function fitChair(room: T.Group) {
   const toRoom = room.matrixWorld.clone().invert(), p = new T.Vector3()
   room.traverse(o => {
     const mesh = o as T.Mesh, name = (mesh.material as T.Material | undefined)?.name ?? ''
-    // The unit and lamp arm are the same yellowed enamel as the chair, a shade off the white tiles behind them.
-    if (mesh.isMesh && /clinic_enamel/.test(name)) { const paint = mesh.material as T.MeshStandardMaterial; paint.color.set('#e2d6b4'); paint.roughness = .3 }
     if (!mesh.isMesh || !/clinic_(vinyl|foot|enamel)|shop_vcol/.test(name)) return
     const source = mesh.geometry, place = source.getAttribute('position'), matrix = toRoom.clone().multiply(mesh.matrixWorld)
     const index = source.index?.array ?? Array.from({ length: place.count }, (_, i) => i)
@@ -46,6 +45,7 @@ export function fitChair(room: T.Group) {
     for (const [key, attribute] of Object.entries(source.attributes)) mesh.geometry.setAttribute(key, attribute)
     mesh.geometry.setIndex(keep)
   })
+  finishEquipment(room)
   const made = dentistChair()
   made.position.copy(at); made.rotation.y = turn
   room.add(tag(made, 'shop-dentist-chair'))

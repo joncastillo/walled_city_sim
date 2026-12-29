@@ -34,14 +34,28 @@ export function drainCut(c: CanvasRenderingContext2D, ink: string, paper: string
 
   // One continuous spring with a hooked inner end and a screw head on the free end.
   const coil = new Path2D('M45 -5 Q50 -21 66 -22')
+  const ribs = new Path2D()
+  let spacing = 0
   for (let i = 0; i <= 240; i++) {
     const angle = i * Math.PI / 40 - Math.PI / 2, radius = 23 + i * .16
-    coil.lineTo(66 + radius * Math.cos(angle), -2 + radius * .88 * Math.sin(angle))
+    const dx = Math.cos(angle), dy = .88 * Math.sin(angle)
+    const x = 66 + radius * dx, y = -2 + radius * dy
+    coil.lineTo(x, y)
+    // Short oblique glints on the wound wire, spaced by distance along the spring.
+    spacing += radius * Math.PI / 40
+    if (spacing >= 8) {
+      spacing -= 8
+      ribs.moveTo(x - 2 * dx, y - 2 * dy)
+      ribs.lineTo(x + 2 * dx - 2 * dy, y + 2 * dy + 2 * dx)
+    }
   }
   coil.bezierCurveTo(114, -58, 154, -19, 136, 28)
   c.lineWidth = 9
   c.strokeStyle = ink
   c.stroke(coil)
+  c.strokeStyle = paper
+  c.lineWidth = 1.8
+  c.stroke(ribs)
   stroke('M134 25 Q155 39 125 36 Q147 53 115 48 Q133 63 107 59 L99 67', 5)
   // A narrow binding wraps the turns together.
   solid('M7 -39 L20 -57 L62 -24 L49 -8Z')

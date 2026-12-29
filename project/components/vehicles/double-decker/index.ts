@@ -5,6 +5,7 @@ import { textureURL, tier } from '../../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 import { hold } from '../../../materials/painted'
 import { streetReflection } from '../../../materials/shop-reflection'
+import { wheelFinish, wheelUVs } from './wheels'
 import fullURL from './bus.glb?url'
 import lowURL from './bus-low.glb?url'
 
@@ -96,8 +97,8 @@ function materials() {
     lens_clear: lens('#dfe8e6', .22),
     lens_amber: lens('#e08a12', .86),
     lens_red: lens('#8e120c', .88),
-    tyre: std('#24221f', .88, 0, { envMapIntensity: .2 }),
-    rim: std('#6e211a', .55, .45),
+    tyre: std('#ffffff', .88, 0, { map: wheelFinish(true), envMapIntensity: .2 }),
+    rim: std('#ffffff', .55, .45, { map: wheelFinish(false) }),
     seat: std('#24483c', .5),
     skin: std('#8f6248', .7),
     hair: std('#14100d', .55),
@@ -119,7 +120,9 @@ function fill(bus: T.Group) {
     const name = (part.material as T.Material).name
     if (!look[name]) throw Error('The bus model has no look for ' + name)
     // Its own copy of the shape: batching moves a mesh's points.
-    bus.add(new T.Mesh(part.geometry.clone(), look[name]))
+    const geometry = part.geometry.clone()
+    if (name === 'tyre' || name === 'rim') wheelUVs(geometry)
+    bus.add(new T.Mesh(geometry, look[name]))
   })
 }
 

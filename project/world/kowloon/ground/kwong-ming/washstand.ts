@@ -1,10 +1,11 @@
+import { rimDrops } from './washstand-wet'
 import { basinGlaze } from './washbasin-glaze'
 import { washstandFittings } from './washstand-fittings'
 import { sections } from '../../shops/shared/said'
 import { runningWater } from './running-water'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { box, random, rod, wire } from '../../../../../engine/objects'
+import { box, rod, wire } from '../../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { swanTap } from '../../../../components/plumbing/bib-tap'
 
@@ -87,9 +88,33 @@ function basinGeometry() {
   return geometry
 }
 
+// The feed turns out of the wall below the splash marks. Fit the open top
+// to the rising underside of the bowl instead of running through the enamel.
+function supplyPipe(basin: T.Mesh, iron: T.Material) {
+  const path = new T.CurvePath<T.Vector3>()
+  const wall = new T.Vector3(1.499, .083, tapZ)
+  const start = new T.Vector3(1.479, .083, tapZ)
+  const end = new T.Vector3(1.449, .113, tapZ)
+  path.add(new T.LineCurve3(wall, start))
+  path.add(new T.CubicBezierCurve3(start, new T.Vector3(1.4624, .083, tapZ), new T.Vector3(1.449, .0964, tapZ), end))
+  path.add(new T.LineCurve3(end, new T.Vector3(1.449, .55, tapZ)))
+  const segments = 80, sides = 16
+  const pipe = new T.TubeGeometry(path, segments, .013, sides)
+  const points = pipe.attributes.position
+  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, 1, 0), 0, .25)
+  for (let i = segments * (sides + 1); i < points.count; i++) {
+    ray.ray.origin.fromBufferAttribute(points, i)
+    const hit = ray.intersectObject(basin, false)[0]
+    if (hit) points.setY(i, hit.point.y - .0003)
+  }
+  return new T.Mesh(pipe, iron)
+}
+
 export function washstand(g: T.Group, scene:T.Scene) {
   const said = sections(g), poured = sections(scene)
-  g.add(new T.Mesh(basinGeometry(), basinGlaze()))
+  const basin = new T.Mesh(basinGeometry(), basinGlaze())
+  g.add(basin)
+  rimDrops(g, basin)
   const iron = aged('#6d5946')
   const brass = aged('#8c8060')
   for (const z of [3.21, 3.83]) {
@@ -108,7 +133,7 @@ export function washstand(g: T.Group, scene:T.Scene) {
 
   swanTap(g, [1.43, .815, tapZ])
   runningWater(scene,new T.Vector3(1.43,1.006,tapZ),new T.Vector3(1.204,.904,tapZ),.692,false)
-  rod(g, [1.449, 0.083, tapZ], [1.449, 0.812, tapZ], 0.013, iron)
+  g.add(supplyPipe(basin, iron))
   // The rubber plug on its bead chain, and a worn bar of laundry soap on the deck.
   const bead = new T.SphereGeometry(.0048, 8, 6), steel = new T.MeshStandardMaterial({ color: '#b8b8b0', metalness: .85, roughness: .3 })
   // It is made fast to a stud on the rim, lies over the lip and down the bowl to the plug beside the waste.

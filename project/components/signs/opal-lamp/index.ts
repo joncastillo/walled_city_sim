@@ -17,6 +17,47 @@ export function opalLampSize({ top, foot, high }: Pick<OpalLamp, 'top' | 'foot' 
   return { wide, deep: wide * .8, narrow, shallow: narrow * .8, lip: { y: high / 2 - .007, z: wide * .8 + .0135 }, crown: high / 2 + .03 }
 }
 
+// Red holds surface height and green holds roughness. Keep the light and debris behind the glass out of both.
+function glassFinish(seed: number) {
+  const map = canvasMap(768, 320, c => {
+    const r = random(seed + 2)
+    for (let pane = 0; pane < 3; pane++) {
+      c.save()
+      c.translate(pane * 256, 0)
+      c.fillStyle = 'rgb(40,82,0)'
+      c.fillRect(0, 0, 256, 320)
+      // Dust collects on the margins, especially just above the bottom rail.
+      for (const [x, y, dx, dy] of [[0, 0, 16, 0], [256, 0, -16, 0], [0, 0, 0, 14], [0, 320, 0, -39]]) {
+        const dirt = c.createLinearGradient(x, y, x + dx, y + dy)
+        dirt.addColorStop(0, 'rgba(62,205,0,.95)')
+        dirt.addColorStop(1, 'rgba(62,205,0,0)')
+        c.fillStyle = dirt
+        c.fillRect(0, 0, 256, 320)
+      }
+      // Rain beads leave smoother tracks below the lip.
+      for (let i = 0; i < 95; i++) {
+        const x = 5 + r() * 246, y = 6 + r() ** 1.6 * 301, radius = .8 + r() ** 3 * 2.3
+        if (radius > 2) {
+          const track = c.createLinearGradient(x, 0, x, y)
+          track.addColorStop(0, 'rgba(40,40,0,0)')
+          track.addColorStop(1, 'rgba(40,40,0,.65)')
+          c.fillStyle = track
+          c.fillRect(x - radius * .6, 0, radius * 1.2, y)
+        }
+        const bead = c.createRadialGradient(x, y, 0, x, y, radius)
+        bead.addColorStop(0, 'rgb(235,29,0)')
+        bead.addColorStop(.65, 'rgb(179,35,0)')
+        bead.addColorStop(1, 'rgba(40,50,0,0)')
+        c.fillStyle = bead
+        c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+      }
+      c.restore()
+    }
+  })
+  map.colorSpace = T.NoColorSpace
+  return map
+}
+
 // One picture holds the three panes that can be seen: left side, front, right side.
 function paneMap(seed: number) {
   const W = 512, H = 640
@@ -130,10 +171,39 @@ function sheet(corners: T.Vector3[], bow: number, u0 = 0, u1 = 1) {
   return geometry
 }
 
+// Fit the glass inside the opening. A sloping fillet of putty joins its edge to the iron.
+function glazing([a, b, c, d]: T.Vector3[], normal: T.Vector3) {
+  const across = b.clone().sub(a).normalize()
+  const rise = d.clone().sub(a)
+  const height = rise.addScaledVector(across, -rise.dot(across)).length()
+  const inset = (extra: number, depth: number) => {
+    const low = (.0093 + extra) / height, high = 1 - (.0113 + extra) / height
+    const side = across.clone().multiplyScalar(.0115 + extra)
+    return [
+      a.clone().lerp(d, low).add(side), b.clone().lerp(c, low).sub(side),
+      b.clone().lerp(c, high).sub(side), a.clone().lerp(d, high).add(side),
+    ].map(p => p.addScaledVector(normal, depth))
+  }
+  const rim = inset(0, .0012), glass = inset(.005, -.0025)
+  const points: T.Vector3[] = []
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4
+    points.push(rim[i], rim[j], glass[j], rim[i], glass[j], glass[i])
+  }
+  const bevel = new T.BufferGeometry().setFromPoints(points)
+  bevel.computeVertexNormals()
+  bevel.setAttribute('uv', new T.Float32BufferAttribute(points.flatMap(p => [p.x + p.z, p.y]), 2))
+  return { glass, bevel }
+}
+
 export function opalLamp({ top, foot, high, wall, seed = 47 }: OpalLamp) {
   const g = new T.Group(), { wide, deep, narrow, shallow, lip, crown } = opalLampSize({ top, foot, high })
-  const map = paneMap(seed)
-  const opal = new T.MeshStandardMaterial({ map, color: '#9d978a', emissive: '#ffe6bc', emissiveMap: map, emissiveIntensity: .5, roughness: .34, bumpMap: map, bumpScale: .15 })
+  const map = paneMap(seed), finish = glassFinish(seed)
+  const opal = new T.MeshStandardMaterial({
+    map, color: '#9d978a', emissive: '#ffe6bc', emissiveMap: map, emissiveIntensity: .5,
+    roughnessMap: finish, roughness: 1, bumpMap: finish, bumpScale: .0012,
+  })
+  const putty = new T.MeshStandardMaterial({ color: '#675842', roughness: .88 })
   const iron = aged('#443a2e'), tin = aged('#5b5446')
   const dark = new T.MeshStandardMaterial({ color: '#17120d', roughness: .9 })
   const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
@@ -162,6 +232,7 @@ export function opalLamp({ top, foot, high, wall, seed = 47 }: OpalLamp) {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * across / grain + du, uv.getY(i) * up / grain + dv)
     return geometry
   }
+  const stud = new T.SphereGeometry(.004, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2)
   const rivet = new T.SphereGeometry(.0045, 8, 6)
 
   const y0 = -high / 2, y1 = high / 2
@@ -177,7 +248,11 @@ export function opalLamp({ top, foot, high, wall, seed = 47 }: OpalLamp) {
     const pane = ['left', 'front', 'right'].indexOf(name)
     // The back against the wall is plain tin.
     if (pane < 0) add(trueSize(sheet(corners, 0), wide * 2, high), tin)
-    else add(sheet(corners.map(p => p.clone().addScaledVector(n, -.0025)), .0035, pane / 3, (pane + 1) / 3), opal)
+    else {
+      const { glass, bevel } = glazing(corners, n)
+      add(sheet(glass, .0035, pane / 3, (pane + 1) / 3), opal)
+      add(bevel, putty)
+    }
     // The angle iron round the face: uprights stop short of the rails, so no two lie in one plane.
     const inward = (from: T.Vector3, to: T.Vector3, by: number) => from.clone().addScaledVector(to.clone().sub(from).normalize(), by)
     for (const [low, up, other] of [[a, d, b], [b, c, a]]) {
@@ -192,8 +267,8 @@ export function opalLamp({ top, foot, high, wall, seed = 47 }: OpalLamp) {
       add(rivet, iron, at.x, at.y, at.z).scale.setScalar(.9)
     }
     if (pane >= 0) for (const [low, up, other] of [[a, d, b], [b, c, a]]) {
-      const at = low.clone().lerp(up, .5).addScaledVector(other.clone().sub(low).normalize(), .014).addScaledVector(n, .0036)
-      add(rivet, iron, at.x, at.y, at.z)
+      const at = low.clone().lerp(up, .5).addScaledVector(other.clone().sub(low).normalize(), .0055).addScaledVector(n, .0034)
+      add(stud, iron, at.x, at.y, at.z).quaternion.setFromUnitVectors(v(0, 0, 1), n)
     }
   }
 

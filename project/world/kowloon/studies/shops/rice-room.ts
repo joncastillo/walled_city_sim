@@ -1,103 +1,13 @@
 // The shell of the rice store, after P39: worn floor, limewashed walls, ceiling and the back wall with
 // the passage mouth left open. The wear and fittings are inferred from shops of the period.
 import { T, box, rod, plaster, place, random, canvasMap, wire } from './kit'
+import { brokenArris } from '../../../../components/architecture/wall-decay/arris'
+import { plinth } from '../../../../components/architecture/wall-decay/plinth'
 import { concreteFloor } from '../../../../materials/concrete'
 import { glossy } from '../../../../materials/shop-reflection'
 
-// Limewash over render, width by height in metres: damp climbing from the floor, hand grime, flakes lifted off the
-// worst patches and cracks. The height map gives the flakes and cracks their relief.
-// flake sets the lifted edge of a flaked patch (its colour and relief) and the render bared inside it.
-const paleFlake = { lip: '#e8e2d0b0', rise: '#d8d8d8', core: '#6e685a' }
-export function limewash(width: number, tone: string, seed: number, height = 2.6, flake = paleFlake) {
-  const S = 384, W = Math.round(width * S), H = Math.round(height * S)
-  const paint = (relief: boolean) => canvasMap(W, H, c => {
-    const r = random(seed)
-    c.fillStyle = relief ? '#9a9a9a' : tone
-    c.fillRect(0, 0, W, H)
-    const soft = (color: string, x: number, y: number, reach: number) => {
-      const fade = c.createRadialGradient(x, y, 0, x, y, reach)
-      fade.addColorStop(0, color)
-      fade.addColorStop(1, color.slice(0, 7) + '00')
-      c.fillStyle = fade
-      c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
-    }
-    // Brush mottling in the wash.
-    for (let i = 0; i < 260; i++) {
-      const color = i % 2 ? (relief ? '#b0b0b018' : '#f0ead81c') : (relief ? '#80808018' : '#5a50401c')
-      soft(color, r() * W, r() * H, 20 + r() * 90)
-    }
-    // Runs from the floor above.
-    for (let i = 0; i < 26; i++) {
-      const x = r() * W, long = H * (.15 + r() * .55), wide = 3 + r() * 16
-      const run = c.createLinearGradient(0, 0, 0, long)
-      run.addColorStop(0, '#4a32184c')
-      run.addColorStop(1, '#4a321800')
-      if (!relief) { c.fillStyle = run; c.fillRect(x, 0, wide, long) }
-    }
-    // Rising damp: a brown tide line, darker and mouldy below it.
-    for (let x = 0; x < W; x += 9) {
-      const top = H - S * (.34 + .09 * Math.sin(x / 83 + seed) + .05 * Math.sin(x / 31) + r() * .04)
-      if (!relief) {
-        const damp = c.createLinearGradient(0, top, 0, H)
-        damp.addColorStop(0, '#5a432880')
-        damp.addColorStop(.08, '#3c32222c')
-        damp.addColorStop(1, '#14100ac8')
-        c.fillStyle = damp
-        c.fillRect(x, top, 9, H - top)
-      }
-    }
-    for (let i = 0; i < 700; i++) if (!relief) soft('#10120a58', r() * W, H - r() ** 3 * S * .55, 2 + r() * 9)
-    // Shoulders and hands have darkened a band at counter height.
-    if (!relief) for (let i = 0; i < 90; i++) soft('#3a2a1822', r() * W, H - S * (.75 + r() * .5), 14 + r() * 44)
-    // Flaked patches, thickest low down: grey render inside a pale lifted edge.
-    for (let i = 0; i < 16; i++) {
-      const cx = r() * W, cy = i < 10 ? H - r() * S * .8 : r() * H, size = 8 + r() ** 2 * 62
-      const points: [number, number][] = []
-      let reach = 1
-      for (let j = 0; j < 46; j++) {
-        // The edge wanders, with small bites out of it.
-        reach = Math.max(.5, Math.min(1.15, reach + (r() - .5) * .32))
-        const a = j / 46 * Math.PI * 2, d = size * reach * (.9 + r() * .2)
-        points.push([cx + Math.cos(a) * d * 1.3, cy + Math.sin(a) * d * .75])
-      }
-      const trace = (dy: number) => {
-        c.beginPath()
-        points.forEach(([x, y], j) => j ? c.lineTo(x, y + dy) : c.moveTo(x, y + dy))
-        c.closePath()
-      }
-      trace(2.5)
-      c.fillStyle = relief ? flake.rise : flake.lip
-      c.fill()
-      trace(0)
-      c.fillStyle = relief ? '#404040' : flake.core
-      c.fill()
-      c.save()
-      c.clip()
-      for (let j = 0; j < size * 5; j++) {
-        c.fillStyle = j % 2 ? (relief ? '#202020' : '#3a342866') : (relief ? '#707070' : '#a29a8666')
-        c.fillRect(cx + (r() - .5) * size * 2.6, cy + (r() - .5) * size * 1.6, 1 + r() * 3, 1 + r() * 3)
-      }
-      c.restore()
-    }
-    // Cracks wander down from the ceiling and out of the patches.
-    for (let i = 0; i < 9; i++) {
-      let x = r() * W, y = i % 2 ? 0 : r() * H
-      c.strokeStyle = relief ? '#202020' : '#2a241a90'
-      c.lineWidth = .7 + r() * 1.3
-      c.beginPath()
-      c.moveTo(x, y)
-      for (let j = 0; j < 14; j++) c.lineTo(x += (r() - .5) * 34, y += r() * 24)
-      c.stroke()
-    }
-    for (let i = 0; i < W * H / 90; i++) {
-      c.fillStyle = i % 2 ? (relief ? '#c0c0c030' : '#fff8e41c') : (relief ? '#60606030' : '#1c140c24')
-      c.fillRect(r() * W, r() * H, 1 + r() * 2, 1 + r() * 2)
-    }
-  })
-  const bumpMap = paint(true)
-  bumpMap.colorSpace = T.NoColorSpace
-  return new T.MeshStandardMaterial({ map: paint(false), bumpMap, bumpScale: 1.4, roughness: .94 })
-}
+import { roomWash } from './rice-wash'
+export { limewash } from './rice-wash'
 
 // Grime gathered where a surface meets another: dark along the lower edge of the strip, fading out.
 function crease(length: number) {
@@ -118,6 +28,18 @@ function crease(length: number) {
   return strip
 }
 
+function wornEdge(wall: T.Mesh, side: '+x' | '-x', seed: number, height: number) {
+  brokenArris(wall, [side, '+z'], { from: -1.29, to: height - 1.3, seed, deepest: .019 })
+  // Sample a wall-thickness strip on the return instead of squeezing a whole wall onto it.
+  const { width, depth } = (wall.geometry as T.BoxGeometry).parameters
+  const { normal, uv } = wall.geometry.attributes
+  const axis = width < depth ? 2 : 0
+  const scale = Math.min(width, depth) / Math.max(width, depth)
+  for (let i = 0; i < uv.count; i++) {
+    if (Math.abs(normal.getComponent(i, axis)) > .5) uv.setX(i, .5 + (uv.getX(i) - .5) * scale)
+  }
+}
+
 export function room(g: T.Group, back: number) {
   const floor = concreteFloor()
   floor.color.set('#857c6c')
@@ -125,29 +47,32 @@ export function room(g: T.Group, back: number) {
   box(g, [0, -.04, back / 2], [3.3, .08, -back], floor)
   // The left wall is limewash, much paler than the rest.
   const depth = -back
-  box(g, [-1.71, 1.3, back / 2], [.12, 2.6, depth], limewash(depth, '#b2ad9d', 7))
-  box(g, [1.71, 1.3, back / 2], [.12, 2.6, depth], limewash(depth, '#6e695c', 8))
-  box(g, [-1.36, 1.3, back - .06], [.82, 2.6, .12], limewash(.82, '#a9a494', 9))
-  box(g, [.86, 1.3, back - .06], [1.82, 2.6, .12], limewash(1.82, '#69655a', 11))
-  box(g, [-.5, 2.35, back - .06], [.9, .5, .12], limewash(.9, '#605c52', 13))
+  const left = box(g, [-1.71, 1.3, back / 2], [.12, 2.6, depth], roomWash(depth, '#b2ad9d', 7, 'damp'))
+  const right = box(g, [1.71, 1.3, back / 2], [.12, 2.6, depth], roomWash(depth, '#6e695c', 8))
+  const west = box(g, [-1.36, 1.3, back - .06], [.82, 2.6, .12], roomWash(.82, '#a9a494', 9))
+  const east = box(g, [.86, 1.3, back - .06], [1.82, 2.6, .12], roomWash(1.82, '#69655a', 11))
+  // Cut into the plaster at the two entrances. Stop below the lintel at the passage.
+  wornEdge(left, '+x', 391, 2.4)
+  wornEdge(right, '-x', 392, 2.4)
+  wornEdge(west, '+x', 393, 2.08)
+  wornEdge(east, '-x', 394, 2.08)
+  box(g, [-.5, 2.35, back - .06], [.9, .5, .12], roomWash(.9, '#605c52', 13, 'lintel'))
   box(g, [0, 2.66, (back - .12) / 2], [3.54, .12, -back + .12], plaster('#4a4338', 9))
 
-  // Grime in the angles of floor and wall.
-  for (const [length, x, z, yaw] of [[depth, -1.648, back / 2, Math.PI / 2], [depth, 1.648, back / 2, -Math.PI / 2],
-    [.7, -1.3, back + .002, 0], [1.6, .86, back + .002, 0]]) {
-    place(g, crease(length), x, .045, z, yaw)
+  // Leave the chipped corners clear. The floor strips start beyond the 14 mm cement face.
+  const end = depth / 2 - .025
+  plinth(left, '+x', -end, end, -1.299, .09, 391, '#756e60')
+  plinth(right, '-x', -end, end, -1.299, .09, 392, '#655e52')
+  for (const [length, x, z, yaw] of [
+    [depth - .13, -1.634, back / 2 + .04, Math.PI / 2], [depth - .13, 1.634, back / 2 + .04, -Math.PI / 2],
+    [.65, -1.3, back + .002, 0], [1.6, .86, back + .002, 0],
+  ]) {
+    if (!yaw) place(g, crease(length), x, .046, z, 0)
     const flat = place(g, new T.Group(), x, .0035, z, yaw)
     const laid = crease(length)
     laid.rotation.x = -Math.PI / 2
     laid.position.z = .045
     flat.add(laid)
-  }
-  // A cement skirting, broken away in places.
-  const cement = plaster('#5c574b', 14, 2.4), r = random(391)
-  for (const x of [-1.642, 1.642]) for (let z = -.02; z > back + .1;) {
-    const run = .14 + r() * .3, h = .075 + r() * .025
-    box(g, [x, h / 2, z - run / 2], [.018, h, Math.min(run, z - back) - .008], cement)
-    z -= run
   }
 
   // Trodden scraps, grit and rice spilt across the floor, and the dark stains by the passage mouth.

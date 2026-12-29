@@ -1,4 +1,4 @@
-import { T, box, rod, canvasMap, random, place } from './kit'
+import { T, rod, canvasMap, random, place } from './kit'
 import { characters, inside, type Dab } from './redsign-post-name'
 import { lightGraphics } from '../../../../../engine/quality'
 
@@ -106,14 +106,15 @@ function brush(c: CanvasRenderingContext2D, list: Dab[], colour: string, grow = 
 }
 
 // Black lacquer over fir: the grain telling through, rubbed to brown where hands and loads go by.
-function lacquer(c: CanvasRenderingContext2D, seed: number) {
+function lacquer(c: CanvasRenderingContext2D, seed: number, relief = false) {
   const r = random(seed)
-  c.fillStyle = '#211f1e'
+  c.fillStyle = relief ? '#805e00' : '#292522'
   c.fillRect(0, 0, TW, TH)
   // Long grain, wandering a little.
   for (let i = 0; i < 300; i++) {
     let x = r() * TW, y = r() * TH - 200
-    c.strokeStyle = i % 3 ? '#08070760' : '#6a554420'
+    const grain = i % 3 ? '#08070760' : '#6a554420'
+    c.strokeStyle = relief ? (i % 3 ? '#58900060' : '#a5670040') : grain
     c.lineWidth = 1 + r() * 3.5
     c.beginPath()
     c.moveTo(x, y)
@@ -132,7 +133,8 @@ function lacquer(c: CanvasRenderingContext2D, seed: number) {
   // Soft clouding where the coats are uneven.
   for (let i = 0; i < 70; i++) {
     const x = r() * TW, y = r() * TH, reach = 40 + r() * 160, cloud = c.createRadialGradient(x, y, 0, x, y, reach)
-    cloud.addColorStop(0, i % 2 ? '#4a403828' : '#05050560')
+    const cloudColour = i % 2 ? '#4a403828' : '#05050560'
+    cloud.addColorStop(0, relief ? (i % 2 ? '#80990070' : '#80380070') : cloudColour)
     cloud.addColorStop(1, '#211f1e00')
     c.fillStyle = cloud
     c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
@@ -142,12 +144,13 @@ function lacquer(c: CanvasRenderingContext2D, seed: number) {
     const side = r() < .5, x = i % 3 ? (side ? r() ** 3 * 60 : TW - r() ** 3 * 70) : r() * TW
     const y = i % 5 === 0 ? py(1.05 + (r() - .5) * .5) : i % 5 === 1 ? TH - r() ** 2.4 * 560 : r() * TH
     const size = 1.5 + r() ** 3 * (i % 3 ? 14 : 6)
-    patch(x, y, size, size * (1.5 + r() * 2.5), ['#6b4a2e90', '#8a6a46a0', '#4a3222c0'][i % 3])
+    const colour = ['#6b4a2e90', '#8a6a46a0', '#4a3222c0'][i % 3]
+    patch(x, y, size, size * (1.5 + r() * 2.5), relief ? '#48cc00cc' : colour)
   }
   // Scuffs from crates and bicycles, low down.
   for (let i = 0; i < 46; i++) {
     const x = r() * TW, y = py(.2 + r() * .75)
-    c.strokeStyle = '#a8906c55'
+    c.strokeStyle = relief ? '#529e0090' : '#a8906c55'
     c.lineWidth = .8 + r() * 1.6
     c.beginPath()
     c.moveTo(x, y)
@@ -157,12 +160,12 @@ function lacquer(c: CanvasRenderingContext2D, seed: number) {
   // Dust, fly specks and the mud splashed up from the lane.
   for (let i = 0; i < 5200; i++) {
     const low = i % 3 === 0, y = low ? TH - r() ** 2.8 * 620 : r() * TH
-    c.fillStyle = low ? '#8a7a624c' : i % 2 ? '#b0a08c1c' : '#05040355'
+    c.fillStyle = relief ? '#97bc0060' : low ? '#8a7a624c' : i % 2 ? '#b0a08c1c' : '#05040355'
     c.fillRect(r() * TW, y, 1 + r() * 4, 1 + r() * 3)
   }
   const mud = c.createLinearGradient(0, py(.42), 0, TH)
   mud.addColorStop(0, '#5a4c3a00')
-  mud.addColorStop(1, '#5a4c3a8c')
+  mud.addColorStop(1, relief ? '#84cf00be' : '#5a4c3a8c')
   c.fillStyle = mud
   c.fillRect(0, py(.42), TW, TH - py(.42))
 }
@@ -218,27 +221,28 @@ function chalk(c: CanvasRenderingContext2D) {
   }
 }
 
-// Red filled into the cuts, with a pale line round each. Also marks roughness: grey is duller.
-function lettering(c: CanvasRenderingContext2D) {
+// Red filled into the cuts, with a pale line round each. The mesh already carries the depth of the cuts.
+function lettering(c: CanvasRenderingContext2D, relief = false) {
   const r = random(1929)
   const [xing, heung, zaai] = characters
   for (const { dabs } of [xing, heung]) {
-    brush(c, dabs, '#c2b08c', .0038)
-    brush(c, dabs, '#9c2416')
+    brush(c, dabs, relief ? '#869300' : '#c2b08c', .0038)
+    brush(c, dabs, relief ? '#807c00' : '#9c2416')
   }
   // 齋, at hand and load height, has almost faded out.
-  brush(c, zaai.dabs, '#5c2015')
+  brush(c, zaai.dabs, relief ? '#80a600' : '#5c2015')
   // Flaked filling and paint, dirt lying in the foot of each cut.
   for (const { dabs, y } of characters) {
     const faded = y === zaai.y
     for (let i = 0; i < (faded ? 300 : 130); i++) {
       const d = dabs[Math.floor(r() * dabs.length)], size = .0006 + r() ** 3 * .0042
       const x = TW / 2 + (d.x + (r() - .5) * d.r * 2.6) * PX, top = py(d.y + (r() - .5) * d.r * 2.6)
-      c.fillStyle = ['#211f1ec0', '#6b4a2e90', '#5a160ed0', '#211f1ec0'][i % 4]
+      c.fillStyle = relief ? '#50c800bc' : ['#211f1ec0', '#6b4a2e90', '#5a160ed0', '#211f1ec0'][i % 4]
       c.beginPath()
       for (let k = 0; k < 8; k++) c.lineTo(x + Math.cos(k * .785) * size * PX * (.4 + r()), top + Math.sin(k * .785) * size * PY * (.4 + r()))
       c.fill()
     }
+    if (relief) continue
     // One fill for the whole character, so the overlaps do not stack into stripes.
     c.fillStyle = '#1a100a40'
     c.beginPath()
@@ -266,10 +270,26 @@ function faces() {
     chalk(c)
   }, false, 1024)
   const sides = canvasMap(TW, TH, c => lacquer(c, 1931), false, 512)
-  const finish = (skin: T.CanvasTexture) => new T.MeshStandardMaterial({ map: skin, bumpMap: skin, bumpScale: .5, roughness: .4,
-    // The study's lamps are dropped in the street, so the post carries a little of its own colour.
-    emissive: '#ffffff', emissiveMap: skin, emissiveIntensity: .12 })
-  return [finish(map), finish(sides)]
+  // Replay the seeded wear at half resolution. Red holds fine relief, green holds roughness.
+  // Keep chalk and painted shadows out of the height field.
+  const finish = (skin: T.CanvasTexture, seed: number, carved: boolean) => {
+    const detail = canvasMap(TW / 2, TH / 2, c => {
+      c.scale(.5, .5)
+      lacquer(c, seed, true)
+      if (carved) lettering(c, true)
+    }, false, carved ? 512 : 256)
+    detail.colorSpace = T.NoColorSpace
+    if (carved) {
+      skin.wrapS = skin.wrapT = T.ClampToEdgeWrapping
+      detail.wrapS = detail.wrapT = T.ClampToEdgeWrapping
+    }
+    return new T.MeshStandardMaterial({
+      map: skin, bumpMap: detail, bumpScale: .001, roughnessMap: detail, roughness: 1,
+      // The study's lamps are dropped in the street, so the post carries a little of its own colour.
+      emissive: '#ffffff', emissiveMap: skin, emissiveIntensity: .12,
+    })
+  }
+  return [finish(map, 1928, true), finish(sides, 1931, false)]
 }
 
 // Dressed granite: a speckle of feldspar and mica, blackened and splashed.
@@ -323,22 +343,30 @@ export function namePost() {
   g.add(block(.003, .0008, .11, stone))
   g.add(block(.004, 2.13, 2.145, side), block(.008, 2.1455, 2.158, side))
   const iron = new T.MeshStandardMaterial({ color: '#3c2a1c', roughness: .62, metalness: .55 })
-  // A thin, rusted metal angle nailed down the lane-side arris, sprung off the wood in two places.
+  // Fold the sheet around the corner in street metres. The inside bend clears the timber.
+  const fold = new T.Shape()
+  fold.moveTo(.009, -.0023)
+  fold.absarc(.001, .001, .0033, -Math.PI / 2, -Math.PI, true)
+  fold.lineTo(-.0023, .012)
+  fold.lineTo(-.0011, .012)
+  fold.absarc(.001, .001, .0021, Math.PI, Math.PI * 1.5, false)
+  fold.lineTo(.009, -.0011)
+  fold.closePath()
   const tin = new T.MeshStandardMaterial({ color: '#77736a', roughness: .48, metalness: .7 })
   const r = random(1934)
-  for (const [y0, y1, tilt] of [[.16, .66, .006], [.662, 1.52, -.0012], [1.522, 2.1, .0008]] as const) {
-    const length = y1 - y0
-    box(g, [-HALF + .008, (y0 + y1) / 2, .0026], [.018, length, .0018], tin).rotation.z = tilt
-    box(g, [-HALF - .003, (y0 + y1) / 2, -.0052], [.003, length, .0132], tin)
-    for (let y = y0 + .03; y < y1; y += .16 + r() * .04) {
-      const x = -HALF + .008 - (y - (y0 + y1) / 2) * tilt
-      rod(g, [x, y, .0036], [x, y, .0062], .0035, iron, 8)
+  for (const [y0, y1] of [[.16, .66], [.662, 1.52], [1.522, 2.1]]) {
+    const strip = new T.ExtrudeGeometry(fold, { depth: y1 - y0, bevelEnabled: false, curveSegments: 4 })
+    strip.rotateX(-Math.PI / 2).scale(WIDE, 1, 1).translate(-HALF, y0, 0)
+    g.add(new T.Mesh(strip, tin))
+    for (let y = y0 + .03; y < y1 - .005; y += .16 + r() * .04) {
+      const x = -HALF + .005 * WIDE
+      rod(g, [x, y, .0024], [x, y, .004], .0034, iron, 10).scale.x = WIDE
     }
   }
-  // Coach screws at head and foot, their washers bleeding rust.
+  // Compensate for the shop's width so the washers stay round. Leave the heads clear of their caps.
   for (const y of [.19, 2.075]) for (const x of [-.135, .14]) {
-    rod(g, [x, y, .0004], [x, y, .0022], .011, iron, 14)
-    rod(g, [x, y, .0022], [x, y, .0075], .0055, iron, 6)
+    rod(g, [x, y, .0002], [x, y, .002], .011, iron, 20).scale.x = WIDE
+    rod(g, [x, y, .0021], [x, y, .0074], .0055, iron, 6).scale.x = WIDE
   }
   // Flakes of lacquer lifting at the foot, curled off the wood.
   const flake = new T.MeshStandardMaterial({ color: '#17110e', roughness: .34, side: T.DoubleSide })
@@ -350,8 +378,9 @@ export function namePost() {
       at.setXYZ(k, at.getX(k) * (1 - .4 * Math.abs(at.getY(k)) / size), at.getY(k) * (1 + .5 * Math.sin(k * 7 + i)), u * u * (.003 + r() * .002))
     }
     geometry.computeVertexNormals()
-    // Each a hair further out than the last, so two that cross never share a plane. All stand above the screws.
-    place(g, new T.Mesh(geometry, flake), -.15 + r() * .29, .24 + r() ** 1.6 * .42, .0012 + i * .00009).rotation.z = (r() - .5) * 2
+    // Stagger the curls in separate bands so their lifted tips cannot cross.
+    const x = -.14 + r() * .28, y = .24 + i * .032 + r() * .003
+    place(g, new T.Mesh(geometry, flake), x, y, .00015).rotation.z = (r() - .5) * .65
   }
   return g
 }

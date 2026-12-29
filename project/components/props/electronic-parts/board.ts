@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { shopFinish } from '../../../materials/shop-finish'
+import { coilCan, transformer } from './board-coils'
 import { electrolytic, ferriteAerial, partFinishes, resistor } from '.'
 
 // The printed board out of a transistor set, lying parts upward on the cut ends of its leads: ferrite aerial in
@@ -55,15 +56,12 @@ export function radioBoard(seed = 2207) {
   }
   hold(-.064, row, .023, .023)
   for (const [x, core] of [[-.038, '#b3271e'], [-.014, '#d8b23a'], [.01, '#e6e0cf'], [.034, '#1c1a16']] as const) {
-    box(g, [x, top + .0063, row], [.0105, .0126, .0105], f.tin)
-    rod(g, [x, top + .0126, row], [x, top + .0131, row], .003, core, 10)
-    box(g, [x, top + .0132, row], [.0042, .0003, .0008], '#14110c')
+    coilCan(g, x, top, row, core)
     hold(x, row, .014, .014)
   }
   // Driver and output transformers: laminated core, taped winding across it.
   for (const [x, z, size, tape] of [[.066, row, 1, '#c9a23a'], [.064, row + .026, .8, '#a5431f']] as const) {
-    box(g, [x, top + .008 * size, z], [.019 * size, .016 * size, .0075 * size], f.plate)
-    box(g, [x, top + .0085 * size, z], [.011 * size, .0125 * size, .0175 * size], tape)
+    transformer(g, x, top, z, size, tape)
     hold(x, z, .021 * size, .02 * size)
   }
 

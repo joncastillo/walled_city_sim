@@ -127,9 +127,31 @@ function age(c: CanvasRenderingContext2D, r: () => number, bill: Handbill) {
   }
 }
 
+// Keep the same grid as the paper so layOver raises the shadow over earlier bills too.
+// A loose edge casts a wider, paler shadow than the parts pressed into the paste.
+function contactShadow(sheet: T.Mesh<T.PlaneGeometry, T.MeshStandardMaterial>) {
+  const geometry = sheet.geometry.clone()
+  const { position: at, uv } = geometry.attributes
+  const { width, height } = geometry.parameters
+  const colours = new T.BufferAttribute(new Float32Array(at.count * 4), 4)
+  for (let i = 0; i < at.count; i++) {
+    const lift = at.getZ(i)
+    // Shift the torn outline in UV space so the two grids stay aligned over steep creases.
+    at.setZ(i, lift - .00025)
+    uv.setXY(i, Math.max(0, uv.getX(i) - lift * .36 / width), Math.min(1, uv.getY(i) + lift * .65 / height))
+    colours.setXYZW(i, 0, 0, 0, .48 / (1 + 160 * lift))
+  }
+  geometry.setAttribute('color', colours)
+  const shade = new T.Mesh(geometry, new T.MeshBasicMaterial({
+    map: sheet.material.map, vertexColors: true, transparent: true, depthWrite: false,
+  }))
+  shade.raycast = () => {}
+  sheet.add(shade)
+}
+
 export function wornHandbill(width: number, height: number, seed: number, bill: Handbill,
   // Which corner has let go: -1 or 1 across, then up.
-  corner?: [-1 | 1, -1 | 1]) {
+  corner?: [-1 | 1, -1 | 1], layered = false) {
   const r = random(seed * 7919 + 13)
   r(); r()
   const w = 512, h = Math.round(w * height / width)
@@ -183,7 +205,8 @@ export function wornHandbill(width: number, height: number, seed: number, bill: 
   geometry.computeVertexNormals()
   const sheet = new T.Mesh(geometry, new T.MeshStandardMaterial({ map, roughness: .84,
     bumpMap: cockle(Math.round(256 * height / width), seed), bumpScale: .9, alphaTest: .48, side: T.DoubleSide }))
-  sheetShadow(sheet, width, height, .0002)
+  if (layered) contactShadow(sheet)
+  else sheetShadow(sheet, width, height, .0002)
   pasteSmear(sheet, width, height, seed)
   return sheet
 }

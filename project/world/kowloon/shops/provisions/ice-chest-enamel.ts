@@ -16,7 +16,7 @@ export function chestEnamel() {
   rough.colorSpace = T.NoColorSpace
   weathered(map, 'signpaint', .55)
   // Chips are rougher than the glaze and sit a little below it.
-  made = new T.MeshStandardMaterial({ map, roughnessMap: rough, roughness: 1, bumpMap: rough, bumpScale: -.6,
+  made = new T.MeshStandardMaterial({ map, roughnessMap: rough, roughness: 1, bumpMap: rough, bumpScale: -.12,
     metalness: .08, envMapIntensity: .45 })
   return made
 }
@@ -56,7 +56,25 @@ function paint(c: CanvasRenderingContext2D, gloss: boolean) {
     c.fill()
   }
   // Glaze gone yellow in patches.
-  for (let i = 0; i < 70; i++) blot(r() * wide, foot + r() * tall, .02 + r() * .06, gloss ? 'rgba(130,130,130,.12)' : 'rgba(150,122,66,.07)')
+  const yellow = gloss ? 'rgba(130,130,130,.12)' : 'rgba(150,122,66,.07)'
+  for (let i = 0; i < 70; i++) blot(r() * wide, foot + r() * tall, .02 + r() * .06, yellow)
+  // Soft contact shade beneath the projecting lid and pressed steel fittings.
+  if (!gloss) {
+    const lip = c.createLinearGradient(0, 0, 0, .048 * px)
+    lip.addColorStop(0, 'rgba(43,35,22,.48)')
+    lip.addColorStop(1, 'rgba(43,35,22,0)')
+    c.fillStyle = lip
+    c.fillRect(0, 0, w, .048 * px)
+    for (const u of [front + side / 2, front + side * 1.5]) {
+      for (const y of [.29, .37, .45]) {
+        const shade = c.createLinearGradient(0, Y(y - .009), 0, Y(y - .023))
+        shade.addColorStop(0, 'rgba(56,40,24,.32)')
+        shade.addColorStop(1, 'rgba(56,40,24,0)')
+        c.fillStyle = shade
+        c.fillRect(X(u - .116), Y(y - .009), .232 * px, .014 * h / tall)
+      }
+    }
+  }
   // A run of rust or dirty water, fading as it falls.
   const run = (u: number, y: number, long: number, thick: number, strength: number) => {
     const fall = c.createLinearGradient(0, Y(y), 0, Y(y - long))
@@ -64,7 +82,7 @@ function paint(c: CanvasRenderingContext2D, gloss: boolean) {
     fall.addColorStop(0, `rgba(${tone},${strength})`)
     fall.addColorStop(1, `rgba(${tone},0)`)
     c.fillStyle = fall
-    c.fillRect(X(u), Y(y), thick * px, long * px)
+    c.fillRect(X(u), Y(y), thick * px, long * h / tall)
   }
   // Glaze knocked off: a rust stain, then the dark steel inside it.
   const chip = (u: number, y: number, size: number) => {
@@ -76,22 +94,38 @@ function paint(c: CanvasRenderingContext2D, gloss: boolean) {
   const faces = [[0, front], [front, side], [front + side, side]]
   for (const [from, across] of faces) {
     // Down the corners, where crates and knees strike it.
-    for (let i = 0; i < 26; i++) chip(from + (i % 2 ? across - .028 - r() ** 2 * .03 : .028 + r() ** 2 * .03), foot + r() ** 1.4 * tall, .003 + r() ** 3 * .012)
-    // Wet floor: rust creeping up from the foot.
-    for (let i = 0; i < 46; i++) blot(from + r() * across, foot + r() ** 2.5 * .09, .006 + r() * .016, gloss ? 'rgba(200,200,200,.6)' : `rgba(${112 + r() * 40},${58 + r() * 24},24,${.3 + r() * .4})`)
-    for (let i = 0; i < 9; i++) chip(from + .03 + r() * (across - .06), foot + .015 + r() * .05, .004 + r() * .01)
-    // Under the lid seam, where the cold sweats and drips.
-    for (let i = 0; i < 9; i++) run(from + .02 + r() * (across - .04), foot + tall - .004, .05 + r() ** 2 * .3, .002 + r() * .006, .18 + r() * .25)
+    for (let i = 0; i < 26; i++) {
+      const inset = .028 + r() ** 2 * .03
+      chip(from + (i % 2 ? across - inset : inset), foot + r() ** 1.4 * tall, .002 + r() ** 3 * .007)
+    }
+    // Both passes must draw the same random numbers, even for the rust tint.
+    for (let i = 0; i < 46; i++) {
+      const tint = `rgba(${112 + r() * 40},${58 + r() * 24},24,${.3 + r() * .4})`
+      blot(from + r() * across, foot + r() ** 2.5 * .09, .006 + r() * .016, gloss ? 'rgba(200,200,200,.6)' : tint)
+    }
+    for (let i = 0; i < 9; i++) chip(from + .03 + r() * (across - .06), foot + .015 + r() * .05, .004 + r() * .008)
+    // Condensation beneath the lid seam.
+    for (let i = 0; i < 9; i++) {
+      run(from + .02 + r() * (across - .04), foot + tall - .004, .05 + r() ** 2 * .3, .002 + r() * .006, .18 + r() * .25)
+    }
+    if (from > 0) {
+      for (const dz of [-.075, .075]) {
+        const u = from + across / 2 + dz
+        chip(u, .639, .0035)
+        run(u - .002, .639, .045 + .04 * r(), .004, .38)
+      }
+    }
     // Stray knocks.
     for (let i = 0; i < 7; i++) chip(from + r() * across, foot + r() * tall, .0018 + r() * .004)
   }
   // Round the door's edges.
   for (let i = 0; i < 30; i++) {
     const s = r(), edge = i % 3
-    chip(edge === 0 ? .065 + s * .58 : edge === 1 ? .065 : .645, edge === 0 ? .18 + (r() < .7 ? 0 : .555) : .19 + s * .54, .0018 + r() * .0045)
+    const u = edge === 0 ? .065 + s * .58 : edge === 1 ? .065 : .645
+    chip(u, edge === 0 ? .18 + (r() < .7 ? 0 : .555) : .19 + s * .54, .0018 + r() * .0045)
   }
   // Below the tap, the drips have left a brown tongue.
-  for (let i = 0; i < 6; i++) run(.074 + r() * .02, .11, .05, .004 + r() * .006, .6)
+  for (let i = 0; i < 6; i++) run(.074 + r() * .02, .111, .051, .004 + r() * .006, .6)
   // Hands: grey grime by the door handle and under both side handles.
   for (const [u, y] of [[.555, .47], [front + side / 2, .6], [front + side * 1.5, .6]]) for (let i = 0; i < 30; i++)
     blot(u + (r() - .5) * .09, y + (r() - .5) * .14, .008 + r() * .018, gloss ? 'rgba(70,70,70,.1)' : 'rgba(74,62,44,.075)')

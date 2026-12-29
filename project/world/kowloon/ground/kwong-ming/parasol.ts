@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { random } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { contact } from '../../../../components/props/rubbish/contact'
-import { bake, block, mottled, stick, vec } from './roof-kit'
+import { stand } from './parasol-frame'
+import { block, mottled, stick, vec } from './roof-kit'
 
 // P57 (a cutaway drawing of the City): a red and white sunshade among the pots on a roof. Stands on y = 0.
 
@@ -29,12 +29,24 @@ function canvasCloth() {
     const bleach = c.createLinearGradient(0, 0, 0, 256)
     bleach.addColorStop(0, 'rgba(255,238,220,.34)'); bleach.addColorStop(.6, 'rgba(255,238,220,.06)'); bleach.addColorStop(1, 'rgba(60,44,30,.16)')
     c.fillStyle = bleach; c.fillRect(0, 0, 1024, 256)
-    for (let i = 0; i < 46; i++) {
-      const x = r() * 1024, y = 140 + r() * 110, w = 14 + r() * 50
-      c.strokeStyle = 'rgba(96,74,44,' + (.08 + r() * .18) + ')'; c.lineWidth = 1 + r() * 2.5
-      c.beginPath(); c.ellipse(x, y, w, w * (.2 + r() * .3), 0, Math.PI * .05, Math.PI * .95); c.stroke()
+    // Water runs down the weave and collects at the fold above the skirt.
+    for (let i = 0; i < 380; i++) {
+      const x = r() * 1024, y = 220 - r() ** 2 * 155
+      const stain = c.createLinearGradient(0, y, 0, 224)
+      stain.addColorStop(0, '#60462800')
+      stain.addColorStop(1, '#6046281a')
+      c.fillStyle = stain
+      c.fillRect(x, y, 1 + r() * 7, 224 - y)
     }
-    for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? '#00000014' : '#ffffff18'; c.fillRect(r() * 1024, r() * 256, 1, 3) }
+    for (let i = 0; i < 9000; i++) {
+      c.fillStyle = i % 2 ? '#00000010' : '#ffffff14'
+      c.fillRect(r() * 1024, r() * 256, 1, 3)
+    }
+    c.fillStyle = '#492c2055'
+    c.fillRect(0, 222, 1024, 2)
+    c.fillRect(0, 251, 1024, 1)
+    c.fillStyle = '#f5e6cd88'
+    for (let x = 0; x < 1024; x += 4) c.fillRect(x, 250, 2, 1)
     for (let i = 0; i <= GORES; i++) {
       c.fillStyle = 'rgba(40,18,14,.4)'; c.fillRect(i * wide - 2, 0, 4, 256)
       c.fillStyle = 'rgba(240,232,214,.5)'
@@ -60,13 +72,26 @@ function cover(material: T.Material) {
       faces.push(a, a + 1, b, b, a + 1, b + 1)
     }
   }
+  const across = 24
   for (let g = 0; g < GORES; g++) {
-    sheet(10, 10, (i, j) => [canopy(g, i / 10, j / 10), (g + i / 10) / GORES, 1 - j / 10 * .86])
-    // The valance: a short skirt cut in two scallops a gore.
-    sheet(16, 1, (i, j) => {
-      const p = canopy(g, i / 16, 1)
-      if (j) { p.y -= .055 + .045 * Math.abs(Math.sin(i / 16 * Math.PI * 2)); p.x *= 1.008; p.z *= 1.008 }
-      return [p, (g + i / 16) / GORES, j ? 0 : .12]
+    // Leave the crown open for the ferrule. Use the same vertices on both sides of the fold.
+    sheet(across, 12, (i, j) => {
+      const u = i / across, v = .05 + .95 * j / 12
+      const p = canopy(g, u, v)
+      if (!j) p.multiplyScalar(.04 / Math.hypot(p.x, p.z)).setY(RISE - .0015)
+      return [p, (g + u) / GORES, 1 - v * .875]
+    })
+    // A loose skirt gathers under each stretched panel and turns back at the bottom.
+    const rows = [0, .34, .72, .91, .96, 1]
+    sheet(across, rows.length - 1, (i, j) => {
+      const u = i / across, t = rows[j], p = canopy(g, u, 1)
+      const wave = Math.sin(2 * Math.PI * u)
+      const fold = Math.sin(u * Math.PI) * Math.sin(10 * Math.PI * u + g * 1.7 + t * .6)
+      const flare = t * (.008 + .013 * fold) + (j === 4 ? .003 : 0)
+      p.x *= 1 + flare
+      p.z *= 1 + flare
+      p.y -= t * (.054 + .046 * Math.abs(wave) + .006 * wave * Math.cos(g) + .004 * fold)
+      return [p, (g + u) / GORES, .125 - t * .121]
     })
   }
   const geo = new T.BufferGeometry()
@@ -78,55 +103,32 @@ function cover(material: T.Material) {
 }
 
 export function parasol({ deck: withRoof = true } = {}) {
-  const all = new T.Group(), top = new T.Group(), foot = new T.Group()
+  const all = new T.Group(), top = new T.Group()
   const map = canvasCloth()
-  top.add(cover(new T.MeshStandardMaterial({ map, roughness: .85, side: T.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .1 })))
-  const steel = mottled(575, '#9a9c98', '#5a3c28', '#d0d2ce', { size: 128, roughness: .4, metalness: .65 })
-  const rust = mottled(518, '#5a382a', '#21130c', '#9a6444', { size: 128, roughness: .65, metalness: .4 })
-  const wood = mottled(576, '#8a6038', '#3c2412', '#bc9060', { size: 64, roughness: .5 })
-  const frame = new T.Group()
-  // Ribs under the seams with their tips standing proud of the hem, and a stretcher to each from the runner.
-  for (let g = 0; g < GORES; g++) {
-    const rib = Array.from({ length: 9 }, (_, i) => canopy(g, 0, i / 8).add(vec(0, -.009, 0)))
-    for (let i = 0; i < 8; i++) stick(frame, rib[i], rib[i + 1], .006, steel, 5)
-    block(frame, rib[8].x * 1.015, rib[8].y, rib[8].z * 1.015, .018, .018, .018, wood)
-    stick(frame, vec(0, -.03, 0), rib[5], .005, rust, 5)
-  }
-  for (const [y, radius, tall] of [[-.03, .036, .07], [RISE - .03, .04, .06]]) {
-    const hub = new T.Mesh(new T.CylinderGeometry(radius, radius, tall, 12), rust)
-    hub.position.y = y
-    frame.add(hub)
-  }
-  const cap = new T.Mesh(new T.ConeGeometry(.055, .06, 12), rust)
-  cap.position.y = RISE + .025
-  const knob = new T.Mesh(new T.SphereGeometry(.026, 10, 8), wood)
-  knob.position.y = RISE + .07
-  frame.add(cap, knob)
-  stick(frame, vec(0, -.36, 0), vec(0, RISE, 0), .018, steel, 10)
-  top.add(bake(frame))
-  // The canopy tips on its collar, leaning to keep the low sun off the seats.
+  const weave = canvasMap(512, 256, c => {
+    const r = random(572)
+    for (let y = 0; y < 256; y += 2) {
+      c.fillStyle = '#888888'
+      c.fillRect(0, y, 512, 2)
+      for (let x = y % 4; x < 512; x += 4) {
+        c.fillStyle = r() < .5 ? '#aaaaaa' : '#bbbbbb'
+        c.fillRect(x, y, 2, 1)
+      }
+    }
+  })
+  top.add(cover(new T.MeshStandardMaterial({
+    map, roughness: .91, side: T.DoubleSide, bumpMap: weave, bumpScale: .22,
+    emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .055,
+  })))
   top.position.set(0, 1.93, 0)
   top.rotation.set(.38, 0, .15)
   all.add(top)
-
-  const collar = top.position.clone().add(vec(0, -.36, 0).applyEuler(top.rotation))
-  stick(foot, vec(.06, .08, -.1), collar, .022, steel, 10)
-  const joint = new T.Mesh(new T.CylinderGeometry(.034, .034, .09, 12), rust)
-  joint.position.copy(collar)
-  joint.rotation.copy(top.rotation)
-  foot.add(joint)
-  stick(foot, collar.clone().add(vec(0, 0, .02)), collar.clone().add(vec(.02, -.02, .09)), .008, rust, 5)
-  // A cast concrete block in an old tyre holds it against the wind off the harbour.
-  const tyre = new T.Mesh(new T.TorusGeometry(.19, .065, 10, 28).rotateX(Math.PI / 2), mottled(577, '#232426', '#0a0a0b', '#55564f', { size: 128 }))
-  tyre.position.set(.06, .065, -.1)
-  const cement = mottled(58, '#8f9092', '#484a4c', '#c0c2c2', { size: 64 })
-  const plug = new T.Mesh(new T.CylinderGeometry(.17, .17, .1, 20), cement)
-  plug.position.set(.06, .06, -.1)
-  const socket = new T.Mesh(new T.CylinderGeometry(.04, .045, .12, 12), rust)
-  socket.position.set(.06, .16, -.1)
-  foot.add(tyre, plug, socket)
-  all.add(bake(foot))
-  contact(all, .7, .7).position.set(.06, .006, -.1)
+  const ribs = Array.from({ length: GORES }, (_, g) =>
+    Array.from({ length: 9 }, (_, i) => {
+      const v = i === 0 ? .041 / REACH : i === 8 ? .96 : i / 8
+      return canopy(g, 0, v).add(vec(0, -.012, 0))
+    }))
+  stand(all, top, RISE, ribs)
   if (withRoof) drawnRoof(all)
   return all
 }

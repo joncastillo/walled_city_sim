@@ -1,3 +1,5 @@
+import { kentDirt } from './acrylic'
+
 // The face of a tobacco store's KENT box sign as it reads in P06: the store's name in white on an orange-red band,
 // a cream castle on a blue square and the brand in thin spaced grey capitals. Drawn on 512 by 410 units; the
 // caller scales the canvas and adds its own wear.
@@ -32,5 +34,6 @@ export function kentFace(c: CanvasRenderingContext2D) {
   line(230, 278, 186, 278, 186, 348, 231, 348); line(186, 312, 224, 312)
   line(266, 352, 266, 276, 326, 350, 326, 274)
   line(350, 278, 424, 278); line(387, 278, 387, 352)
+  kentDirt(c)
   c.restore()
 }

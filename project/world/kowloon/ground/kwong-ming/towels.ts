@@ -1,14 +1,13 @@
 import * as T from 'three'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { random, rod } from '../../../../../engine/objects'
-import { aged } from '../../../../materials/oxidation'
+import { random } from '../../../../../engine/objects'
+import { lightGraphics } from '../../../../../engine/quality'
 import { tag } from '../../../../../engine/tag'
 import { suspend } from '../../../../../engine/cloth'
-import { contactShadow } from '../../../../components/vehicles/contact-shadow'
+import { rail, towelRail } from './towel-rail'
 
 // Three washing towels on the rail by the standpipe basin. The prints are inferred from common
 // Hong Kong towels of the time, the "good morning" towel among them.
-const rail = { x: 1.31, y: 2.18, wall: 1.5 }
 // Where each towel's flat-woven border lies, in rows of its 512-row picture. The pile stops there.
 const borders = [[368, 484], [376, 434], [388, 432]]
 
@@ -16,9 +15,20 @@ const borders = [[368, 484], [376, 434], [388, 432]]
 function terry(kind: number) {
   const r = random(93 + kind * 17)
   const [top, foot] = borders[kind]
-  const loops: [number, number, number][] = []
-  for (let y = 0; y < 512; y += 4) for (let x = 0; x < 256; x += 4)
-    if (y < top || y > foot) loops.push([x + r() * 3, y + r() * 3, r()])
+  // Patchy wear flattens the nap and fades the dye where hands rub the cloth.
+  const wear = Array.from({ length: 6 }, () => ({ x: 30 + r() * 196, y: 145 + r() * 208, size: 20 + r() * 36 }))
+  const loops: [number, number, number, number][] = []
+  for (let y = 8; y < 502; y += 3) for (let x = 10; x < 244; x += 3) {
+    if (y >= top - 2 && y <= foot) continue
+    let nap = .45 + .55 * r()
+    for (const patch of wear) nap *= .3 + .7 * T.MathUtils.smoothstep(Math.hypot(x - patch.x, y - patch.y), 0, patch.size)
+    loops.push([x + r() * 2, y + r() * 2, nap, (r() - .5) * 1.6])
+  }
+  const tuft = (c: CanvasRenderingContext2D, x: number, y: number, nap: number, angle: number) => {
+    c.beginPath()
+    c.ellipse(x, y, .72 + .55 * nap, 1 + .85 * nap, angle, 0, Math.PI * 2)
+    c.fill()
+  }
 
   const map = canvasMap(256, 512, c => {
     c.fillStyle = ['#e4dccb', '#c98b76', '#6f8d99'][kind]
@@ -41,14 +51,19 @@ function terry(kind: number) {
         c.beginPath(); c.arc(x + (p ? 8 * Math.cos(p * 1.256) : 0), 393 + (p ? 8 * Math.sin(p * 1.256) : 0), p ? 5 : 4, 0, 7); c.fill()
       }
     } else {
-      for (let x = 14; x < 256; x += 48) { c.fillStyle = '#d9dccf80'; c.fillRect(x, 0, 9, 512); c.fillStyle = '#33505e80'; c.fillRect(x + 15, 0, 4, 512) }
+      for (let x = 14; x < 256; x += 48) {
+        c.fillStyle = '#d9dccf80'
+        c.fillRect(x, 0, 9, 512)
+        c.fillStyle = '#33505e80'
+        c.fillRect(x + 15, 0, 4, 512)
+      }
       for (const [y, h] of [[392, 20], [424, 6]]) band(y, h, '#d5d6c6')
     }
-    for (const [x, y, s] of loops) {
-      c.fillStyle = `rgba(48,36,24,${.16 + s * .2})`
-      c.fillRect(x, y + 1.8, 2.8, 1.8)
-      c.fillStyle = `rgba(255,250,236,${.18 + s * .34})`
-      c.fillRect(x, y, 2.2, 2)
+    for (const [x, y, nap, angle] of loops) {
+      c.fillStyle = `rgba(48,36,24,${.08 + nap * .15})`
+      tuft(c, x, y + .7, nap, angle)
+      c.fillStyle = `rgba(255,250,236,${.06 + nap * .18})`
+      tuft(c, x, y, nap, angle)
     }
     // The ribs of the flat weave, and the stitched hems.
     for (let y = top; y < foot; y += 3) band(y, 1, 'rgba(70,52,34,.15)')
@@ -63,7 +78,7 @@ function terry(kind: number) {
       c.fillRect(x - size, y - size, size * 2, size * 2)
     }
     for (let i = 0; i < 26; i++) blot(r() * 256, 120 + r() * 250, 14 + r() * 42, 'rgba(92,74,48,.17)', 'rgba(92,74,48,0)')
-    for (let i = 0; i < 5; i++) blot(40 + r() * 176, 160 + r() * 170, 18 + r() * 26, 'rgba(226,216,196,.22)', 'rgba(226,216,196,0)')
+    for (const { x, y, size } of wear) blot(x, y, size, 'rgba(226,216,196,.22)', 'rgba(226,216,196,0)')
     for (let i = 0; i < 4; i++) {
       c.fillStyle = 'rgba(58,44,30,.34)'
       c.fillRect(20 + r() * 190, 60 + r() * 280, 8 + r() * 22, 1.4)
@@ -78,10 +93,10 @@ function terry(kind: number) {
   const normalMap = canvasMap(256, 512, c => {
     c.fillStyle = '#606060'
     c.fillRect(0, 0, 256, 512)
-    for (const [x, y, s] of loops) {
-      const tone = Math.round(140 + s * 110)
+    for (const [x, y, nap, angle] of loops) {
+      const tone = Math.round(96 + nap * 150)
       c.fillStyle = `rgb(${tone},${tone},${tone})`
-      c.beginPath(); c.arc(x + 1, y + 1, 1.3 + s * .8, 0, 7); c.fill()
+      tuft(c, x, y, nap, angle)
     }
     for (let y = top; y < foot; y++) { c.fillStyle = y % 3 ? '#707070' : '#404040'; c.fillRect(0, y, 256, 1) }
     for (const x of [2, 244]) { c.fillStyle = '#b0b0b0'; c.fillRect(x, 0, 10, 512) }
@@ -100,26 +115,29 @@ function terry(kind: number) {
     }
     c.putImageData(image, 0, 0)
   })
+  for (const texture of [map, normalMap]) texture.wrapS = texture.wrapT = T.ClampToEdgeWrapping
   normalMap.colorSpace = T.NoColorSpace
   return { map, normalMap }
 }
 
 // A thick strip folded over the rail: a tail behind, the fold over the top and the long face in front.
 // Local frame: x along the rail, +Z toward the lane, origin level with the rail's middle and .024 before it.
-// The pile's loops along the edges and the loose threads are part of the same mesh, so they move with it.
+// The loops and bound edges are part of the same mesh, so they move with it.
 function draped(kind: number, width: number, length: number, tail: number, phase: number) {
-  const across = 26, over = .029, back = length * tail
+  const across = 26, over = .028, back = length * tail
   const r = random(61 + kind)
   const rows: [number, number][] = []   // part and share of that part
   for (let i = 0; i <= 10; i++) rows.push([0, i / 10])
-  for (let i = 1; i <= 7; i++) rows.push([1, i / 7])
-  for (let i = 1; i <= 40; i++) rows.push([2, i / 40])
+  for (let i = 1; i <= 12; i++) rows.push([1, i / 12])
+  for (let i = 1; i < 40; i++) rows.push([2, i / 40])
+  for (const inset of [.012, .007, .003, 0]) rows.push([2, 1 - inset / length])
   const curled = Math.sin(phase * 2.3) > 0 ? 1 : -1
   const middle = rows.map(([part, t]) => Array.from({ length: across + 1 }, (_, i) => {
     const u = i / across - .5
     if (part === 0) {
       const drop = back * (1 - t)
-      return new T.Vector3(u * width * (1 - .05 * Math.sin(drop * 9)), -drop, -.024 - over - .004 * Math.sin(u * 19 + phase) * Math.min(1, drop * 9))
+      const ripple = .004 * Math.sin(u * 19 + phase) * Math.min(1, drop * 9)
+      return new T.Vector3(u * width * (1 - .05 * Math.sin(drop * 9)), -drop, -.024 - over - ripple)
     }
     if (part === 1) {
       const a = Math.PI * (1 - t)
@@ -132,7 +150,7 @@ function draped(kind: number, width: number, length: number, tail: number, phase
     const curl = .02 * T.MathUtils.smoothstep(u * curled, .24, .5) * T.MathUtils.smoothstep(t, .72, 1)
     // The weight draws the sides in at the waist and lets one corner hang lower.
     const narrow = 1 - .11 * Math.sin(Math.min(1, t * 1.25) * Math.PI) * (.7 + .3 * Math.sin(phase * 3))
-    return new T.Vector3(u * width * narrow + .008 * Math.sin(drop * 11 + phase),
+    return new T.Vector3(u * width * narrow + .008 * grow * Math.sin(drop * 11 + phase),
       -drop - t * t * (.022 * u * Math.sin(phase * 2 + 1) + .006 * Math.sin(u * 21)) + curl * .5,
       -.024 + over + (fold + crease + curl + .022) * grow)
   }))
@@ -152,7 +170,10 @@ function draped(kind: number, width: number, length: number, tail: number, phase
     // The pile gives the cloth its depth; the woven border and the hems are pressed thinner.
     const row = 512 * (1 - down(part, t))
     const flat = part === 2 && row > top && row < foot || part === 2 && t > .97 || part === 0 && t < .05
-    const thick = flat ? .0038 : i === 0 || i === across ? .005 : .0066 + lumps[j][i] * .0018
+    const hem = part === 2 && length * (1 - t) <= .008
+    const onRail = part === 1 || part === 0 && t === 1
+    const pile = i === 0 || i === across ? .005 : .0066 + lumps[j][i] * .0018
+    const thick = onRail ? .007 : hem ? .0058 : flat ? .0038 : pile
     const p = middle[j][i].clone().addScaledVector(n, side * thick / 2)
     position.push(p.x, p.y, p.z)
     uv.push(i / across, down(part, t))
@@ -171,43 +192,52 @@ function draped(kind: number, width: number, length: number, tail: number, phase
   for (let j = 0; j < rows.length - 1; j++) rim.push(j * stride + across)
   for (let i = across; i > 0; i--) rim.push((rows.length - 1) * stride + i)
   for (let j = rows.length - 1; j > 0; j--) rim.push(j * stride)
-  rim.forEach((a, k) => { const b = rim[(k + 1) % rim.length]; quad(a, b, sheet + a, sheet + b) })
-
-  // One small pointed piece: a loop of pile or an end of thread.
-  const sliver = (points: T.Vector3[], u: number, v: number, s: number) => {
-    const first = position.length / 3
-    points.forEach((p, k) => {
-      position.push(p.x, p.y, p.z)
-      uv.push(u + (k === 1 ? .008 : 0), v + (k === 2 ? .004 : 0))
-      color.push(s, s, s)
-    })
-    index.push(first, first + 1, first + 2)
-  }
-  const at = (k: number) => middle[Math.floor(k / stride)][k % stride]
-  // The point one step in from an edge point, to tell which way is out.
-  const inner = (k: number) => {
-    const j = Math.floor(k / stride), i = k % stride
-    return middle[j === 0 ? 1 : j === rows.length - 1 ? j - 1 : j][i === 0 ? 1 : i === across ? i - 1 : i]
-  }
+  // Round the binding out past the cut edge, with a little puckering between stitches.
+  const point = (k: number) => new T.Vector3().fromArray(position, 3 * k)
+  const binding = position.length / 3
   rim.forEach((a, k) => {
-    const b = rim[(k + 1) % rim.length]
-    const out = at(a).clone().sub(inner(a)).add(at(b)).sub(inner(b)).normalize()
-    const [part, t] = rows[Math.floor(a / stride)]
-    for (const start of [.02, .5]) {
-      const from = at(a).clone().lerp(at(b), start), to = at(a).clone().lerp(at(b), start + .44)
-      const tip = from.clone().lerp(to, r()).addScaledVector(out, .0016 + r() * .0028)
-      tip.z += (r() - .5) * .004
-      sliver([from, to, tip], (a % stride) / across, down(part, t), shade(part, at(a)))
-    }
+    const before = rim[(k + rim.length - 1) % rim.length], after = rim[(k + 1) % rim.length]
+    const p = point(a), q = point(a + sheet)
+    const tangent = point(after).sub(point(before)).normalize()
+    const out = tangent.cross(q.clone().sub(p)).normalize()
+    p.lerp(q, .5).addScaledVector(out, .0012 + r() * .0009)
+    position.push(p.x, p.y, p.z)
+    uv.push(uv[a * 2], uv[a * 2 + 1])
+    const tone = color[3 * a] * (.83 + r() * .13)
+    color.push(tone, tone, tone)
   })
-  // Loose ends along the two worn hems.
-  for (const j of [0, rows.length - 1]) for (let k = 0; k < (j ? 22 : 8); k++) {
-    const i = 1 + Math.floor(r() * (across - 1))
-    const from = middle[j][i].clone()
-    from.x += (r() - .5) * .012
-    const to = from.clone().add(new T.Vector3(.0011, 0, 0))
-    const tip = from.clone().add(new T.Vector3((r() - .5) * .008, -.006 - r() * r() * .024, (r() - .5) * .006))
-    sliver([from, to, tip], i / across, down(rows[j][0], rows[j][1]), shade(rows[j][0], from))
+  rim.forEach((a, k) => {
+    const next = (k + 1) % rim.length, b = rim[next]
+    quad(a, b, binding + k, binding + next)
+    quad(binding + k, binding + next, sheet + a, sheet + b)
+  })
+
+  // A few pulled loops break the silhouette in raking views. Both feet sit
+  // on the same triangle, clear of the next tuft even in a deep fold.
+  if (!lightGraphics) for (let j = 0; j < rows.length - 1; j++) {
+    const [part, t] = rows[j], row = 512 * (1 - down(part, t))
+    if (part !== 2 || row > 496 || (row > top - 14 && row < foot)) continue
+    for (let i = 0; i < across; i++) {
+      if (r() > .48) continue
+      const a = j * stride + i, root = point(a)
+      const along = point(a + 1).sub(root), drop = point(a + stride).sub(root)
+      const normal = drop.clone().cross(along).normalize()
+      const start = .12 + r() * .32, lift = .001 + r() ** 3 * .002
+      const first = position.length / 3
+      for (let step = 0; step <= 3; step++) {
+        const v = .14 + step * .105
+        const height = step === 0 || step === 3 ? 0 : lift
+        for (const u of [start, start + .055]) {
+          const p = root.clone().addScaledVector(drop, v).addScaledVector(along, u).addScaledVector(normal, height)
+          position.push(p.x, p.y, p.z)
+          uv.push((i + u) / across, T.MathUtils.lerp(uv[a * 2 + 1], uv[(a + stride) * 2 + 1], v))
+          const tone = color[3 * a] * (height ? 1.09 : .78)
+          color.push(tone, tone, tone)
+        }
+        const k = first + step * 2
+        if (step) quad(k - 2, k, k - 1, k + 1)
+      }
+    }
   }
 
   const geometry = new T.BufferGeometry()
@@ -219,70 +249,8 @@ function draped(kind: number, width: number, length: number, tail: number, phase
   return geometry
 }
 
-// The brown streak that rust from a bracket's lower screw leaves on the tiles.
-function weep() {
-  const r = random(211)
-  return new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2,
-    map: canvasMap(64, 256, c => {
-      for (let i = 0; i < 9; i++) {
-        const x = 24 + r() * 16, long = 60 + r() * 190
-        const run = c.createLinearGradient(0, 0, 0, long)
-        run.addColorStop(0, 'rgba(112,56,22,.55)')
-        run.addColorStop(1, 'rgba(112,56,22,0)')
-        c.fillStyle = run
-        c.fillRect(x, r() * 14, 1 + r() * 4, long)
-      }
-      for (let i = 0; i < 140; i++) {
-        c.fillStyle = 'rgba(96,44,16,.35)'
-        c.fillRect(32 + (r() - .5) * r() * 40, r() * r() * 70, 1 + r() * 2, 1 + r() * 2)
-      }
-    }) })
-}
-
-// A flat-iron bracket: a screwed wall plate, a level arm, a curled brace and an eye that holds the rail.
-function bracket(scene: T.Scene, z: number, iron: T.Material, screw: T.Material, streak: T.Material) {
-  const add = <M extends T.Object3D>(part: M) => { scene.add(tag(part, 'towel')); return part }
-  // The plate stands just clear of the tiles.
-  const face = rail.wall - .0085
-  const outline = new T.Shape()
-  outline.absarc(0, .085, .016, 0, Math.PI, false)
-  outline.absarc(0, -.085, .016, Math.PI, Math.PI * 2, false)
-  const plate = add(new T.Mesh(new T.ExtrudeGeometry(outline, { depth: .005, bevelEnabled: false, curveSegments: 8 }), iron))
-  plate.rotation.y = -Math.PI / 2
-  plate.position.set(rail.wall - .0035, rail.y - .07, z)
-  for (const y of [.084, -.084]) {
-    const head = add(new T.Mesh(new T.SphereGeometry(.0075, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), screw))
-    head.rotation.z = Math.PI / 2
-    head.scale.y = .6
-    head.position.set(face + .0002, rail.y - .07 + y, z)
-  }
-  const long = face - rail.x + .012
-  const arm = add(new T.Mesh(new T.BoxGeometry(long, .007, .022), iron))
-  arm.position.set(face + .001 - long / 2, rail.y - .0335, z)
-  const eye = add(new T.Mesh(new T.TorusGeometry(.028, .004, 8, 28), iron))
-  eye.position.set(rail.x, rail.y, z)
-  eye.scale.z = 2
-  const curve = new T.CatmullRomCurve3([[face + .002, rail.y - .135], [face - .03, rail.y - .128], [face - .085, rail.y - .085],
-    [rail.x + .05, rail.y - .047], [rail.x + .026, rail.y - .038], [rail.x + .019, rail.y - .052], [rail.x + .029, rail.y - .06],
-    [rail.x + .036, rail.y - .053]].map(([x, y]) => new T.Vector3(x, y, 0)))
-  const brace = add(new T.Mesh(new T.TubeGeometry(curve, 40, .0042, 6), iron))
-  brace.position.z = z
-  brace.scale.z = 2
-  const shadow = add(contactShadow(.1, .28, 0))
-  shadow.rotation.set(0, -Math.PI / 2, 0)
-  shadow.position.set(rail.wall - .0028, rail.y - .08, z)
-  const rust = add(new T.Mesh(new T.PlaneGeometry(.07, .42), streak))
-  rust.rotation.y = -Math.PI / 2
-  rust.position.set(rail.wall - .0017, rail.y - .36, z)
-}
-
 export function hangTowels(scene: T.Scene) {
-  const iron = aged('#706753')
-  tag(rod(scene, [rail.x, rail.y, 2.42], [rail.x, rail.y, 4.12], .024, iron, 16), 'towel')
-  // Two brackets, outside the towels so that nothing passes through the cloth, and a cap on each rail end.
-  const worn = aged('#8b8271'), screw = aged('#6e4128'), streak = weep()
-  for (const z of [2.47, 4.07]) bracket(scene, z, worn, screw, streak)
-  for (const z of [2.42, 4.12]) tag(rod(scene, [rail.x, rail.y, z - .008], [rail.x, rail.y, z + .008], .029, iron, 16), 'towel')
+  towelRail(scene)
   ;[2.72, 3.2, 3.7].forEach((z, i) => {
     const width = [.37, .42, .39][i], length = .66 + [0, .09, .04][i]
     const geometry = draped(i, width, length, [.48, .37, .57][i], i * 2.3 + .6)

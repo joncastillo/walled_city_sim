@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { utensils } from './utensils'
 import { box, random, rod, wire, type XYZ } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -103,58 +104,74 @@ export function litRoom({ width = .84, high = 2.18, deep = .4, seed = 961, aside
     c.fillStyle = 'rgba(255,190,90,.5)'; c.fillRect(0, 16, w, 4); c.fillRect(0, h - 40, w, 3)
     speck(c, w, h, q, '#300004')
   }, 1.1)
-  const front = back + .19, cx = -.13, wide = .42
-  box(things, [cx, .315, (back + front) / 2 - .012], [wide - .02, .63, front - back - .03], red)
+  // Keep the stand near the opening in deeper recesses. Leave space behind for the heater pipes.
+  const stand = new T.Group()
+  stand.position.y = .0015
+  things.add(stand)
+  const rear = Math.max(back, -.39)
+  const front = rear + .19, cx = -.07, wide = .42
+  box(stand, [cx, .316, (rear + front) / 2 - .012], [wide - .02, .63, front - rear - .03], red)
   const drape = new T.PlaneGeometry(wide, .57, 32, 6), at = drape.attributes.position
   for (let i = 0; i < at.count; i++) {
     const x = at.getX(i), down = .5 - at.getY(i) / .57
     at.setZ(i, Math.sin(x * 74 + 1) * .007 * (.2 + down))
   }
   drape.computeVertexNormals()
-  const cloth = new T.Mesh(drape, red); cloth.position.set(cx, .345, front); things.add(cloth)
-  box(things, [cx, .641, (back + front) / 2], [wide + .02, .022, front - back - .006], tone('#5a0c08', .4))
-  box(things, [cx, .03, front + .014], [wide - .04, .06, .03], tone('#4a0806', .35))
+  const cloth = new T.Mesh(drape, red); cloth.position.set(cx, .345, front); stand.add(cloth)
+  box(stand, [cx, .641, (rear + front) / 2], [wide + .02, .022, front - rear - .006], tone('#5a0c08', .4))
+  box(stand, [cx, .031, front + .014], [wide - .04, .058, .03], tone('#4a0806', .35))
 
   // A candle-shaped electric lamp on a turned foot, and a second small amber light low beside it.
   const flameAt: XYZ = [cx - .03, .325, front + .05]
   const foot = new T.Mesh(new T.LatheGeometry([[0, 0], [.028, 0], [.028, .008], [.009, .02], [.011, .06], [.02, .075], [.008, .085], [.008, .14], [0, .14]].map(p => new T.Vector2(...p as [number, number])), 14), tone('#8c1a10', .5, .3))
-  foot.position.set(flameAt[0], .15, flameAt[2]); things.add(foot)
-  box(things, [cx, .141, front + .045], [.2, .018, .08], tone('#3a0806', .3))
+  foot.position.set(flameAt[0], .1505, flameAt[2]); stand.add(foot)
+  const lacquer = tone('#3a0806', .3, .4)
+  box(stand, [cx, .141, front + .052], [.24, .018, .08], lacquer)
+  for (const side of [-1, 1]) {
+    box(stand, [cx + side * .095, .096, front + .02], [.016, .071, .015], lacquer)
+  }
   const flame = new T.Mesh(new T.LatheGeometry([[0, 0], [.009, .006], [.013, .02], [.01, .036], [0, .058]].map(p => new T.Vector2(...p as [number, number])), 12), new T.MeshBasicMaterial({ color: new T.Color('#ffd98a').multiplyScalar(1.8) }))
-  flame.position.set(flameAt[0], .288, flameAt[2]); things.add(flame)
+  flame.position.set(flameAt[0], .291, flameAt[2]); stand.add(flame)
   const amber = new T.Mesh(new T.SphereGeometry(.009, 10, 8), new T.MeshBasicMaterial({ color: new T.Color('#ff8a20').multiplyScalar(1.5) }))
-  amber.position.set(cx + .1, .185, front + .05); things.add(amber)
+  amber.position.set(cx + .1, .1895, front + .05); stand.add(amber)
   const cup = new T.Mesh(new T.CylinderGeometry(.018, .013, .03, 12), tone('#c8b070', .3, .3, .6))
-  cup.position.set(cx + .1, .165, front + .05); things.add(cup)
-  for (let i = 0; i < 3; i++) rod(things, [cx + .09 + i * .008, .18, front + .044], [cx + .085 + i * .013, .27, front + .04], .0012, tone('#b05030', .4), 4)
-
-  // Heaped on top: pan lids, ladle handles, chopsticks, a rag and a red-rimmed bowl.
-  const bits = [tone('#b8bab8', .25, .3, .7), tone('#e4e0d4', .35, .5), tone('#8a1a14', .35), tone('#565452', .15, .4, .6)]
-  for (let i = 0; i < 44; i++) {
-    const x = cx - .17 + r() * .34, z = back + .03 + r() * .13, y = .656 + r() * .075 * (1 - Math.abs(x - cx) / .2)
-    const long = .04 + r() * .1, a = r() * Math.PI, m = bits[i % 4]
-    if (i % 7 === 0) {
-      const lid = new T.Mesh(new T.CylinderGeometry(.03 + r() * .02, .035 + r() * .02, .008, 16), m)
-      lid.position.set(x, y, z); lid.rotation.set((r() - .5) * .8, 0, (r() - .5) * .8); things.add(lid)
-    } else rod(things, [x - Math.cos(a) * long / 2, y, z], [x + Math.cos(a) * long / 2, y + (r() - .5) * .05, z + Math.sin(a) * .02], .003 + r() * .005, m, 6)
+  cup.position.set(cx + .1, .1655, front + .05); stand.add(cup)
+  const sticks = tone('#b05030', .4)
+  for (const side of [-1, 0, 1]) {
+    const start: XYZ = [cx + .1 + side * .008, .181, front + .038]
+    rod(stand, start, [cx + .1 + side * .013, .27, front + .039], .0012, sticks, 4)
   }
-  const rag = new T.Mesh(new T.IcosahedronGeometry(.06, 2), tone('#d6d0c4', .3, 1))
-  const rp = rag.geometry.attributes.position
-  for (let i = 0; i < rp.count; i++) { const k = 1 + Math.sin(rp.getX(i) * 190) * Math.sin(rp.getY(i) * 170 + rp.getZ(i) * 150) * .22; rp.setXYZ(i, rp.getX(i) * k, rp.getY(i) * k, rp.getZ(i) * k) }
-  rag.geometry.computeVertexNormals(); rag.scale.set(1.5, .55, 1); rag.position.set(cx + .06, .675, back + .11); things.add(rag)
 
-  // Loose red and black straps lying on the floor before it.
+  utensils(stand, cx, .6525, rear + .095)
+
+  // The loose lengths curl up at their ends. Keep them beside the plinth, clear of the lamp shelf.
+  const webbing = [tone('#761913', .22, .88), tone('#271919', .16, .95)]
   for (let i = 0; i < 6; i++) {
-    const x = -.34 + i * .032, z = -.11 + r() * .04
-    box(things, [x, .006 + (i % 3) * .0022, z], [.018, .006, .14 + r() * .05], tone(i % 2 ? '#7c1410' : '#1c1210', .3)).rotation.y = .5 + (r() - .5) * .3
+    const strip = new T.PlaneGeometry(.016, .16, 2, 24)
+    const points = strip.attributes.position
+    for (let j = 0; j < points.count; j++) {
+      const t = points.getY(j) / .16 + .5, edge = points.getX(j)
+      const bend = Math.sin(t * 5 + .3 * i)
+      const lift = (.004 + .003 * (i % 3)) * t ** 8 + .002 * bend ** 2
+      points.setXYZ(j, edge + .012 * bend, .002 + lift + edge * edge * 8, -.012 - (.16 - .007 * (i % 3)) * t)
+    }
+    strip.computeVertexNormals()
+    const strap = new T.Mesh(strip, webbing[i % 2])
+    strap.position.x = -.392 + i * .022
+    things.add(strap)
   }
-  wire(things, [[-.36, .02, -.03], [-.24, .012, -.02], [-.16, .014, -.09], [-.3, .02, -.15]], .006, tone('#8c1c14', .35))
 
   // Cables gathered at the head and run down the hinge side.
   const flex = tone('#24201e', .1, .6)
   for (let i = 0; i < 5; i++) {
     const x = .2 + i * .028, z = back + .02 + i * .006
-    wire(g, [[x - .16, high - .02, -.06 - i * .03], [x - .03, high - .14 - i * .02, z + .03], [x + .02, high - .42 - r() * .1, z], [x + .03 + r() * .03, 1.42 + r() * .12, z]], .006 + (i % 2) * .003, i === 3 ? tone('#d0ccc0', .3) : flex)
+    const end = 1.42 + r() * .095
+    wire(g, [
+      [x - .16, high - .02, -.06 - i * .03],
+      [x - .03, high - .14 - i * .02, z + .055],
+      [x + .02, (high - .24 + end) / 2, z + .008],
+      [x + .035 + r() * .008, end, z],
+    ], .006 + (i % 2) * .003, i === 3 ? tone('#d0ccc0', .3) : flex)
   }
   return g
 }

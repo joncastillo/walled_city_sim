@@ -4,7 +4,7 @@ import { freezerFrost } from './freezer-frost'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { box, glow, rod } from '../../../../engine/objects'
-import { aged } from '../../../materials/oxidation'
+import { freezerLid, motorCover } from './freezer-hardware'
 import { frozenCuts } from './frozen-cuts'
 import { glossy } from '../../../materials/shop-reflection'
 import { good } from '../goods'
@@ -26,6 +26,7 @@ function badge(g:T.Group,name:string,sub:string,y:number,z:number,width:number){
   const sign=enamel(name,width,.144,'#8d3526','#efdda7',0,sub)
   sign.position.set(0,y,z)
   g.add(sign)
+  return sign
 }
 
 export function drinksCase(powered=true){
@@ -63,19 +64,19 @@ export function drinksCase(powered=true){
 
 export function meatFreezer(){
   const g=new T.Group()
-  const body=new T.Mesh(new RoundedBoxGeometry(.764,.679,.586,2,.032),aged('#c2bfa6'))
-  body.position.y=.379
+  const shell = pbrFinish(maps, 'prop-fridge-enamel', { color: '#c6c3a8', envMapIntensity: .5, metalness: .1 })
+  const body = new T.Mesh(new RoundedBoxGeometry(.764, .67, .586, 2, .016), shell)
+  body.position.y = .375
   g.add(body)
-  for(const x of [-.304,.304]) for(const z of [-.23,.23])
-    box(g,[x,.023,z],[.074,.046,.074],trim)
-  badge(g,'\u51cd\u8089','FROZEN MEAT',.465,.299,.396)
-  for(let i=0;i<8;i++) box(g,[.26,.153+i*.019,.295],[.143,.008,.007],trim)
-  for(const s of [-1,1]){
-    box(g,[s*.362,.802,0],[.042,.17,.588],aged('#557877'))
-    box(g,[0,.802,s*.271],[.68,.17,.046],aged('#557877'))
-    box(g,[s*.166,.886+s*.009,0],[.35,.012,.5],glass)
-    box(g,[s*.267,.904+s*.009,0],[.021,.024,.21],trim)
+  for (const x of [-.304, .304]) for (const z of [-.23, .23]) {
+    rod(g, [x, .0045, z], [x, .016, z], .035, trim, 16)
+    rod(g, [x, .0164, z], [x, .0396, z], .025, shell, 16)
   }
+  // Keep the existing price board clear of the enamel plate.
+  box(g, [.088, .465, .296], [.399, .147, .005], trim)
+  badge(g,'\u51cd\u8089','FROZEN MEAT',.465,.299,.396).position.x = .088
+  motorCover(g, shell)
+  freezerLid(g)
   frozenCuts(g)
   //<meat-freezer
   freezerFrost(g)

@@ -71,7 +71,8 @@ function tiles() {
 
 // Water standing on the paving: a damp margin that is matt, and pools in the middle that mirror.
 function puddle() {
-  // The same ragged shapes go into the colour and into the gloss.
+  const surface = new T.PlaneGeometry(.56, .5, 56, 50)
+  // Use one outline for colour, gloss and the shallow rise from damp paving to standing water.
   const shapes = () => {
     const r = random(31)
     const margin = outline(r, S * .5, S * .5, S * .34, S * .35, .12)
@@ -83,17 +84,14 @@ function puddle() {
     })
     return { margin, pools, splashes }
   }
+  const { margin, pools, splashes } = shapes()
   const map = canvasMap(S, S, c => {
-    const { margin, pools, splashes } = shapes()
     fill(c, margin, 'rgba(34,32,24,.26)')
     c.strokeStyle = 'rgba(112,100,70,.3)'
     c.lineWidth = 3
     c.stroke(margin)
     for (const pool of pools) {
       fill(c, pool, 'rgba(22,26,22,.38)')
-      c.strokeStyle = 'rgba(196,196,176,.24)'
-      c.lineWidth = 1.5
-      c.stroke(pool)
     }
     for (const [x, y, size] of splashes) spot(c, x, y, size, size, 'rgba(28,28,20,.34)')
     // Suds, grit and a few black hairs left by the last wash.
@@ -101,15 +99,27 @@ function puddle() {
     for (let i = 0; i < 260; i++) spot(c, S * (.5 + (r() - .5) * .44), S * (.5 + (r() - .5) * .5), .5 + r() * 1.8, .5 + r() * 1.5, i % 4 ? 'rgba(92,82,52,.5)' : 'rgba(226,228,214,.45)')
   })
   const gloss = canvasMap(S, S, c => {
-    const { margin, pools, splashes } = shapes()
     c.fillStyle = 'rgb(0,230,0)'
     c.fillRect(0, 0, S, S)
     fill(c, margin, 'rgb(0,128,0)')
     for (const pool of pools) fill(c, pool, 'rgb(0,10,0)')
+    // Sample the gloss before adding isolated splashes. Only standing water rises.
+    const pixels = c.getImageData(0, 0, S, S).data
+    const { position, uv } = surface.attributes
+    for (let i = 0; i < position.count; i++) {
+      const x = Math.round(uv.getX(i) * S), y = Math.round((1 - uv.getY(i)) * S)
+      if (x < 3 || y < 3 || x >= S - 3 || y >= S - 3) continue
+      let wet = 0
+      for (const dx of [-3, 3]) for (const dy of [-3, 3]) {
+        if (pixels[4 * ((y + dy) * S + x + dx) + 1] < 64) wet++
+      }
+      position.setZ(i, wet * .00042)
+    }
+    surface.computeVertexNormals()
     for (const [x, y, size] of splashes) spot(c, x, y, size, size, 'rgb(0,30,0)')
   })
   gloss.colorSpace = T.NoColorSpace
-  return material(map, { roughnessMap: gloss, roughness: 1 })
+  return new T.Mesh(surface, material(map, { roughnessMap: gloss, roughness: 1 }))
 }
 
 export function washstandWet(g: T.Group, wall: number) {
@@ -119,17 +129,51 @@ export function washstandWet(g: T.Group, wall: number) {
   splash.position.set(wall - .002, .55, 3.52)
   g.add(splash)
   // Kept between the foot plates of the stand.
-  const pool = new T.Mesh(new T.PlaneGeometry(.56, .5), puddle())
+  const pool = puddle()
   pool.rotation.x = -Math.PI / 2
   pool.position.set(1.19, .004, 3.52)
   g.add(pool)
-  // Drops gathered on the underside of the rolled rim, along the lane front.
-  const water = new T.MeshStandardMaterial({ color: '#c4d0cc', roughness: .03, metalness: .1, transparent: true, opacity: .55, depthWrite: false })
-  const bead = new T.SphereGeometry(.0042, 10, 8)
-  for (const [z, size] of [[3.33, .8], [3.47, 1.15], [3.515, .65], [3.66, 1]]) {
-    const drop = new T.Mesh(bead, water)
-    drop.scale.set(size, size * 1.35, size)
-    drop.position.set(1.24 - .2375, .764 - size * .001, z)
-    g.add(drop)
+}
+
+// Trace the contact ring against the actual underside, including its cast irregularities.
+// Only the neck follows the slope. The weight of the water pulls the bulb straight down.
+export function rimDrops(g: T.Group, basin: T.Mesh) {
+  const water = new T.MeshStandardMaterial({
+    color: '#b5c4c0', roughness: .06, transparent: true, opacity: .38, depthWrite: false,
+  })
+  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, 1, 0), 0, .08)
+  const sides = 12
+  const vertices: number[] = [], faces: number[] = []
+  for (const [z, size, stretch] of [[3.33, .0023, 1], [3.47, .0032, 1.3], [3.515, .0018, .85], [3.66, .0027, 1.1]]) {
+    const circle = Array.from({ length: sides }, (_, i) => {
+      const angle = i * Math.PI * 2 / sides
+      return [Math.cos(angle) * size, Math.sin(angle) * size]
+    })
+    const x = 1.0025
+    const heights = circle.map(([dx, dz]) => {
+      ray.ray.origin.set(x + dx, .72, z + dz)
+      return ray.intersectObject(basin, false)[0]?.point.y
+    })
+    if (heights.some(h => h === undefined)) continue
+    const low = Math.min(...heights)
+    const start = vertices.length / 3
+    for (const [radius, depth] of [[1, 0], [.67, .5], [.81, 1.1], [.95, 1.55], [.85, 1.98], [.52, 2.3]]) {
+      const row = vertices.length / 3
+      circle.forEach(([dx, dz], i) => {
+        const y = depth === 0 ? heights[i] - .00005 : low - depth * size * stretch
+        vertices.push(x + dx * radius, y, z + dz * radius)
+        if (row === start) return
+        const a = row + i, b = row + (i + 1) % sides
+        faces.push(a - sides, b - sides, a, a, b - sides, b)
+      })
+    }
+    const tip = vertices.length / 3
+    vertices.push(x, low - 2.44 * size * stretch, z)
+    for (let i = 0; i < sides; i++) faces.push(tip - sides + i, tip - sides + (i + 1) % sides, tip)
   }
+  const drops = new T.BufferGeometry()
+  drops.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  drops.setIndex(faces)
+  drops.computeVertexNormals()
+  g.add(new T.Mesh(drops, water))
 }

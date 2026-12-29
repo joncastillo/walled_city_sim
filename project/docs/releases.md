@@ -14,8 +14,8 @@ release refreshes it from the scene database. Reference photos and cutouts come
 from approved public studies when neither image is private.
 
 - To test the build and package it without uploading, run
-  `npm run release:site -- --dry-run`. On Windows PowerShell, use
-  `npm.cmd run release:site -- --dry-run` to pass the flag through.
+  `npm run release:site:check`. This command passes the dry-run flag directly,
+  including in Windows PowerShell.
 - The website Worker serves the welcome page and `/development_log`. The old
   `/progress/` address redirects to the development log. Missing shared
   assets use the existing `joncastillo-kowloon` Worker. The website also

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { scatterPeelings } from './ginger-peelings'
 import { random } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import type { restingPlace } from './resting'
@@ -73,14 +73,14 @@ function paintFinishes() {
     flesh: new T.MeshStandardMaterial({ map: flesh, bumpMap: flesh, bumpScale: .5, roughness: .45 }),
     wood: new T.MeshStandardMaterial({ map: wood, bumpMap: wood, bumpScale: .5, roughness: .6 }),
     steel: new T.MeshStandardMaterial({ map: steel, roughness: .38, metalness: .75 }),
-    earth: new T.MeshStandardMaterial({ color: '#4a3522', roughness: 1 }),
-    flake: new T.MeshStandardMaterial({ color: '#cdb78a', roughness: .9, side: T.DoubleSide }),
+    earth: new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
+    flake: new T.MeshStandardMaterial({ map: skin, vertexColors: true, roughness: .9, side: T.DoubleSide }),
   }
 }
 
 // A broken-off thumb of ginger lying on its side, the break towards +x and tipped up to show.
 function knob(seed: number) {
-  const r = random(seed), rows = 14, sides = 18, long = .03 + r() * .008, thick = .0105 + r() * .002
+  const r = random(seed), rows = 20, sides = 28, long = .03 + r() * .008, thick = .0105 + r() * .002
   const phase = r() * 6.3
   const ring = (t: number, a: number) => {
     // Swollen between the ring scars, blunt at the growing tip.
@@ -89,7 +89,10 @@ function knob(seed: number) {
     // A side bud.
     const bud = .65 * Math.exp(-((t - .55) ** 2) / .012 - (1 - Math.cos(a - .5)) / .12)
     const wide = thick * full * (lumps + bud)
-    return new T.Vector3((.5 - t) * long, Math.sin(a) * wide * .82, Math.cos(a) * wide)
+    // A torn lip and a slight crook through the length of the root.
+    const lip = .00055 * Math.sin(5 * a + phase) + .0003 * Math.cos(9 * a)
+    const crook = .002 * Math.sin(t * Math.PI)
+    return new T.Vector3((.5 - t) * long + lip * (1 - t) ** 8, Math.sin(a) * wide * .82, Math.cos(a) * wide + crook)
   }
   const position: number[] = [], uv: number[] = [], index: number[] = []
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= sides; i++) {
@@ -98,19 +101,37 @@ function knob(seed: number) {
   }
   for (let j = 0; j < rows; j++) for (let i = 0; i < sides; i++) {
     const a = j * (sides + 1) + i, b = a + sides + 1
-    index.push(a, a + 1, b, a + 1, b + 1, b)
+    index.push(a, a + 1, b)
+    if (j < rows - 1) index.push(a + 1, b + 1, b)
   }
   const body = new T.BufferGeometry()
   body.setAttribute('position', new T.Float32BufferAttribute(position, 3))
   body.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   body.setIndex(index)
   body.computeVertexNormals()
-  const face: number[] = [long / 2, 0, 0], faceUv: number[] = [.5, .5], faceIndex: number[] = []
-  for (let i = 0; i <= sides; i++) {
-    const a = i / sides * Math.PI * 2
-    face.push(...ring(0, a).toArray())
-    faceUv.push(.5 + Math.cos(a) * .49, .5 + Math.sin(a) * .49)
-    if (i < sides) faceIndex.push(0, i + 2, i + 1)
+  // The UV seam and the single growing tip share normals across their duplicate vertices.
+  const normals = body.attributes.normal
+  for (let j = 0; j < rows; j++) {
+    const start = j * (sides + 1), end = start + sides
+    const n = new T.Vector3().fromBufferAttribute(normals, start)
+    n.add(new T.Vector3().fromBufferAttribute(normals, end)).normalize()
+    for (const k of [start, end]) normals.setXYZ(k, n.x, n.y, n.z)
+  }
+  for (let k = rows * (sides + 1); k < normals.count; k++) normals.setXYZ(k, -1, 0, 0)
+
+  // The softer core sits slightly below the ragged outer fibres. Share the exact rim with the skin.
+  const face: number[] = [long / 2 - .0006, 0, 0], faceUv: number[] = [.5, .5], faceIndex: number[] = []
+  for (const scale of [.32, .64, .89, 1]) {
+    const start = face.length / 3
+    for (let i = 0; i < sides; i++) {
+      const a = i / sides * Math.PI * 2, edge = ring(0, a)
+      const depth = scale === 1 ? 0 : (1 - scale) * .0006 + (r() - .5) * .00055
+      face.push(edge.x - depth, edge.y * scale, edge.z * scale)
+      faceUv.push(.5 + Math.cos(a) * .49 * scale, .5 + Math.sin(a) * .49 * scale)
+      const k = start + i, next = start + (i + 1) % sides
+      if (start === 1) faceIndex.push(0, next, k)
+      else faceIndex.push(k - sides, next - sides, k, k, next - sides, next)
+    }
   }
   const cut = new T.BufferGeometry()
   cut.setAttribute('position', new T.Float32BufferAttribute(face, 3))
@@ -134,10 +155,10 @@ function knife() {
     return mesh
   }
   slab([[-.04, -.0045], [-.036, -.0062], [-.004, -.0052], [0, -.0046], [0, .0046], [-.004, .0054], [-.036, .0052], [-.04, .003]], .005, .0012, wood)
-  slab([[.0014, -.0052], [.03, -.0058], [.044, -.0015], [.046, .0036], [.0014, .0042]], .0007, .00025, steel).position.y = .0024
+  slab([[.00155, -.0052], [.03, -.0058], [.044, -.0015], [.046, .0036], [.00155, .0042]], .0007, .00025, steel).position.y = .0024
   for (const x of [-.029, -.012]) {
     const rivet = new T.Mesh(new T.CylinderGeometry(.0016, .0016, .0006, 10), steel)
-    rivet.position.set(x, .0063, 0)
+    rivet.position.set(x, .00655, 0)
     g.add(rivet)
   }
   return g
@@ -153,7 +174,7 @@ export function cutGinger(g: T.Group, at: T.Vector3, floor: number, bed: ReturnT
   g.add(blade)
   bed.lay(blade)
   // Turned so each break faces the walker, at -z.
-  for (const [dx, dz, turn, seed] of [[.058, -.036, 2.45, 41], [.07, .006, 3.05, 87], [.034, -.052, 1.95, 133]]) {
+  for (const [dx, dz, turn, seed] of [[.058, -.036, 2.45, 41], [.07, .006, 3.05, 87], [.011, -.031, 1.95, 133]]) {
     const { body, cut } = knob(seed), piece = new T.Group()
     piece.add(new T.Mesh(body, skin), new T.Mesh(cut, flesh))
     piece.position.set(at.x + dx, at.y, at.z + dz)
@@ -165,26 +186,5 @@ export function cutGinger(g: T.Group, at: T.Vector3, floor: number, bed: ReturnT
 
 // Dried earth and flakes of shed skin, only where the weave is bare. Call once everything has been laid.
 export function gingerLitter(g: T.Group, at: T.Vector3, floor: number, bed: ReturnType<typeof restingPlace>) {
-  const { earth, flake } = finishes ??= paintFinishes(), r = random(901)
-  const grit: T.BufferGeometry[] = [], flakes: T.BufferGeometry[] = []
-  for (let i = 0; i < 220; i++) {
-    const a = r() * 6.3, d = Math.sqrt(r()) * .086, size = .0006 + r() ** 3 * .0018
-    if (!bed.bare(Math.cos(a) * d, Math.sin(a) * d)) continue
-    grit.push(new T.DodecahedronGeometry(size).scale(1, .55, .8 + r() * .5).rotateY(r() * 6)
-      .translate(Math.cos(a) * d, floor + size * .4, Math.sin(a) * d))
-  }
-  for (let i = 0; i < 36; i++) {
-    const a = r() * 6.3, d = Math.sqrt(r()) * .08, scrap = new T.PlaneGeometry(.004 + r() * .007, .003 + r() * .004, 3, 1)
-    if (!bed.bare(Math.cos(a) * d, Math.sin(a) * d)) continue
-    const p = scrap.attributes.position
-    for (let k = 0; k < p.count; k++) p.setZ(k, p.getX(k) ** 2 * 60 + (r() - .5) * .0006)
-    flakes.push(scrap.rotateX(-Math.PI / 2 + .12).rotateY(r() * 6).translate(Math.cos(a) * d, floor + .0011, Math.sin(a) * d))
-  }
-  for (const [parts, material] of [[grit, earth], [flakes, flake]] as const) {
-    if (!parts.length) continue
-    const mesh = new T.Mesh(mergeGeometries(parts), material)
-    mesh.position.copy(at)
-    g.add(mesh)
-    parts.forEach(part => part.dispose())
-  }
+  scatterPeelings(g, at, floor, bed, finishes ??= paintFinishes())
 }

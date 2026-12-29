@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { jarLid } from './lid'
 import { random } from '../../../../engine/objects'
 import { shopReflection } from '../../../materials/shop-reflection'
 
@@ -81,48 +81,60 @@ function slip(name: string, seed: number) {
 // tint browns the plastic of an old jar; a new one is left white.
 export function preserveJar({ half, height, contents, name, seed, tint = '#ffffff' }: { half: number, height: number, contents: T.Mesh, name: string, seed: number, tint?: string }) {
   const g = new T.Group(), r = random(seed)
-  const points = [[0, .006], [half * .8, .003], [half * .93, 0], [half, .012], [half, height * .76], [half * .96, height * .84],
-    [half * .8, height * .92], [half * .72, height * .945], [half * .72, height]].map(([x, y]) => new T.Vector2(x, y))
+  // Form the beads in the wall itself. Keep the neck inside the lip of the lid.
+  const shoulder = height * .76
+  const points = [
+    [0, .006], [half * .8, .003], [half * .93, 0], [half, .011],
+    [half + .0012, .013], [half + .0012, .014], [half, .016],
+    [half, shoulder - .002], [half + .0012, shoulder], [half, shoulder + .002],
+    [half * .96, height * .84], [half * .8, height * .92], [half * .72, height * .945],
+    [half * .74, height * .955], [half * .72, height * .965], [half * .72, height],
+  ].map(([x, y]) => new T.Vector2(x, y))
   const sharp = (y: number) => y < height * .8 ? 5 : 5 - 3 * Math.min(1, (y - height * .8) / (height * .14))
-  // Pieces that would push through the plastic are pressed against it.
-  contents.geometry.scale(.97, 1, .97)
-  const at = contents.geometry.getAttribute('position')
+  // Fit the actual heap, including tilted fruit and the raised ends of the peel.
+  const fill = contents.geometry
+  fill.computeBoundingBox()
+  const { min, max } = fill.boundingBox!
+  const floor = .0063
+  const rise = Math.min(1, (shoulder - floor) / (max.y - min.y))
+  contents.position.y += floor - min.y * rise
+  fill.scale(.97, rise, .97)
+  const at = fill.getAttribute('position')
   for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), z = at.getZ(i), reach = (half - .0035) * square(Math.atan2(z, x), 5), d = Math.hypot(x, z)
-    if (d > reach) { at.setX(i, x * reach / d); at.setZ(i, z * reach / d) }
+    const x = at.getX(i), z = at.getZ(i)
+    const reach = (half - .0035) * square(Math.atan2(z, x), 5)
+    const d = Math.hypot(x, z)
+    if (d > reach) {
+      at.setX(i, x * reach / d)
+      at.setZ(i, z * reach / d)
+    }
   }
-  contents.geometry.computeBoundingSphere()
-  contents.position.y += .006
+  fill.computeBoundingBox()
+  fill.computeBoundingSphere()
   contents.castShadow = contents.receiveShadow = true
   ;(contents.material as T.MeshStandardMaterial).color.set('#a8988a')
   // A trace of their own glow keeps a shop's lift light from washing the dark fruit out to grey.
   ;(contents.material as T.MeshStandardMaterial).emissive.set('#0c0502')
   g.add(contents)
   const plastic = new T.MeshStandardMaterial({ map: clouding(), color: tint, transparent: true, depthWrite: false, roughness: .08, metalness: .05, envMapIntensity: 1.6, emissive: '#d8d0b0', emissiveIntensity: .012 })
-  g.add(new T.Mesh(squared(new T.LatheGeometry(points, 64), sharp), plastic))
-  // The thin plastic's clouding would fade its own reflections, so the lamps and doorway are laid over it on a
-  // second skin that only adds light. It stands just clear of the body and stops above the foot.
+  const body = squared(new T.LatheGeometry(points, 64), sharp)
+  // Extra rows at the beads must not stretch the dust up the sides.
+  const uv = body.getAttribute('uv')
+  for (let i = 0; i < uv.count; i++) uv.setY(i, body.getAttribute('position').getY(i) / height)
+  g.add(new T.Mesh(body, plastic))
+  // Keep the reflection skin just outside the moulded wall.
   const shine = new T.MeshStandardMaterial({ color: '#000000', roughness: .09, envMap: shopReflection(), envMapIntensity: 3.5,
     transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })
   g.add(new T.Mesh(squared(new T.LatheGeometry(points.slice(3), 64), sharp).scale(1.007, 1, 1.007), shine))
-  // Moulded ridges at the foot and shoulder, and the threaded neck.
-  const rings = [[half * .99, .014], [half * .99, height * .76], [half * .74, height * .955], [half * .74, height * .985]]
-  const ridge = new T.MeshStandardMaterial({ color: '#dcd8c4', transparent: true, opacity: .34, depthWrite: false, roughness: .1 })
-  g.add(new T.Mesh(mergeGeometries(rings.map(([x, y]) => squared(new T.TorusGeometry(x, .0016, 5, 64).rotateX(Math.PI / 2).translate(0, y, 0), () => sharp(y))))!, ridge))
-  // The lid: a wide low cap with a fluted skirt, a rolled top and a shallow dish, rubbed pale on the edge.
-  const cap = half * .84, red = new T.MeshStandardMaterial({ color: '#a3170f', roughness: .34 })
-  const lid: T.BufferGeometry[] = [new T.LatheGeometry([[cap, 0], [cap, .026], [cap * .97, .031], [cap * .9, .033], [cap * .84, .0295], [cap * .3, .0305], [0, .031]].map(([x, y]) => new T.Vector2(x, y)), 48),
-    new T.TorusGeometry(cap, .0026, 6, 48).rotateX(Math.PI / 2).translate(0, .002, 0)]
-  for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2; lid.push(new T.CylinderGeometry(.0017, .0017, .022, 5).translate(Math.sin(a) * cap, .014, Math.cos(a) * cap)) }
-  const top = new T.Mesh(mergeGeometries(lid)!, red)
-  top.position.y = height - .008; top.rotation.y = r() * 6; top.castShadow = true
-  g.add(top)
-  const rubbed = new T.Mesh(new T.TorusGeometry(cap * .93, .0009, 4, 40, 1.4 + r()), new T.MeshStandardMaterial({ color: '#d88a70', roughness: .5 }))
-  rubbed.rotation.set(Math.PI / 2, 0, r() * 6); rubbed.position.y = height - .008 + .033
-  g.add(rubbed)
+  const lid = jarLid(half, Math.floor(r() * 0xffffffff))
+  lid.position.y = height - .008
+  lid.rotation.y = r() * Math.PI * 2
+  g.add(lid)
   // The paper slip follows the front face and wraps a little round one corner.
-  const wide = half * 1.02, tall = height * .6, paper = new T.PlaneGeometry(wide, tall, 14, 1).rotateY(Math.PI), p = paper.getAttribute('position')
+  const paper = new T.PlaneGeometry(half * 1.02, height * .6, 14, 1).rotateY(Math.PI)
+  const p = paper.getAttribute('position')
   const shift = (r() < .5 ? -1 : 1) * half * .42
+  paper.rotateZ((r() - .5) * .05)
   for (let i = 0; i < p.count; i++) {
     const a = Math.atan2(-1, (p.getX(i) + shift) / half), k = square(a, 5) * (half + .0012)
     p.setXYZ(i, Math.cos(a) * k, p.getY(i), Math.sin(a) * k)
@@ -130,7 +142,7 @@ export function preserveJar({ half, height, contents, name, seed, tint = '#fffff
   paper.computeVertexNormals()
   const map = slip(name, seed)
   const label = new T.Mesh(paper, new T.MeshStandardMaterial({ map, alphaTest: .5, roughness: .75, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .05, side: T.DoubleSide }))
-  label.position.y = height * .41; label.rotation.z = (r() - .5) * .05
+  label.position.y = height * .41
   g.add(label)
   return g
 }

@@ -9,7 +9,7 @@ import { tier } from '../../../../engine/quality'
 // hang down to about -0.44 m, 0.28 m wide and 5 cm proud. The bag's cut and size are inferred: no photograph
 // of this wad is on record.
 
-const HALF_HEM = .132, HALF_ARM = .104, ARMPIT = .66, TOP = .014
+const HALF_HEM = .132, HALF_ARM = .104, ARMPIT = .66, PIN = .0021, EYE = PIN + .00015, CROWN = .015
 const step = (from: number, to: number, x: number) => T.MathUtils.smoothstep(x, from, to)
 
 type Layer = { long: number, wide: number, slide: number, turn: number, front: number, phase: number }
@@ -18,25 +18,29 @@ type Layer = { long: number, wide: number, slide: number, turn: number, front: n
 // nail, small cross creases, and a belly where the film falls slack.
 function surface(x: number, y: number) {
   const out = Math.hypot(x, y), angle = Math.atan2(x, .03 - y)
-  const pleat = Math.sin(angle * 15 + .7) * .0055 + Math.sin(angle * 34 + 2.3 + y * 9) * .002
+  const pleat = Math.sin(angle * 12 + .7) * .0055 + Math.sin(angle * 23 + 2.3 + y * 9) * .0016
   const crease = Math.sin(y * 83 + x * 37) * Math.sin(x * 61 - y * 29 + 1.4) * .0015
-  return .014 + (pleat + crease) * step(.03, .15, out) + .006 * step(.08, .32, out)
+  return .014 + (pleat + crease) * step(.045, .18, out) + .006 * step(.08, .32, out)
 }
 
 // One bag as a single sheet: the body to the armpits, then the two handles parting round the U of the neck.
 // The rows share their vertices, so the light runs on across the whole bag.
 function bagGeometry(layer: number, bag: Layer) {
-  const half = tier === 'low' ? 10 : 18, cols = half * 2
-  const bodyRows = tier === 'low' ? 14 : 28, handleRows = tier === 'low' ? 10 : 20
+  const detail = tier !== 'low' && bag.front === 1
+  const half = detail ? 34 : tier === 'low' ? 12 : 18, cols = half * 2
+  const bodyRows = detail ? 52 : tier === 'low' ? 18 : 28
+  const handleRows = detail ? 30 : tier === 'low' ? 14 : 20
+  const bendRows = tier === 'low' ? 4 : 8
   const position: number[] = [], uv: number[] = [], colour: number[] = [], index: number[] = []
   const armpit = -(1 - ARMPIT) * bag.long, sin = Math.sin(bag.turn), cos = Math.cos(bag.turn)
 
-  // `side` is which handle a vertex belongs to; `rise` runs from the armpit (0) to the handle's end (1).
-  const vertex = (px: number, py: number, u: number, v: number, side: number, rise: number, edge: number) => {
+  const vertex = (px: number, py: number, u: number, v: number, edge: number) => {
     const x = px * cos - py * sin + bag.slide * step(0, .12, -py), y = px * sin + py * cos
-    // The handle ends press together on the nail; one handle of each bag lies over the other there.
-    const gap = T.MathUtils.lerp(.0031, .002, rise)
-    let z = surface(x, y) + layer * gap + Math.max(0, side) * step(.3, .8, rise) * .001
+    // The stack compresses at the pin. The folded sides lift clear on the loose outer bag.
+    const gap = T.MathUtils.lerp(.002, .0031, step(.02, .16, -y))
+    let z = surface(x, y) + layer * gap
+    const tuck = Math.exp(-(((Math.abs(u) - .68) / .052) ** 2))
+    z += bag.front * .0024 * tuck * (1 - step(.5, .68, v))
     // The front bag's loose corner has curled away from the rest.
     z += bag.front * .014 * step(.2, 1, u) * (1 - step(0, .26, v)) ** 2
     position.push(x, y, z)
@@ -53,8 +57,8 @@ function bagGeometry(layer: number, bag: Layer) {
     const hang = T.MathUtils.lerp(-bag.long, armpit, t)
     // The hem is pressed straight but hangs a little unevenly, and the neck dips between the handles.
     const wave = (1 - t) ** 3 * (Math.sin(u * 4 + bag.phase) * .0045 + Math.abs(u) ** 3 * .007)
-    const dip = t ** 6 * .012 * Math.max(0, 1 - (u / .4) ** 2)
-    vertex(u * width, hang + wave - dip, u, v, 0, 0, Math.max(step(.88, 1, Math.abs(u)), step(.012, 0, v)))
+    const dip = t ** 6 * .012 * Math.max(0, 1 - (u / .4) ** 2) ** 2
+    vertex(u * width, hang + wave - dip, u, v, Math.max(step(.88, 1, Math.abs(u)), 1 - step(0, .012, v)))
   }
   const row = cols + 1
   const quad = (a: number, b: number, c: number, d: number) => index.push(a, b, d, a, d, c)
@@ -63,27 +67,29 @@ function bagGeometry(layer: number, bag: Layer) {
     quad(a, a + 1, a + row, a + row + 1)
   }
 
-  const shoulders = bodyRows * row
+  const shoulders = bodyRows * row, rows = handleRows + bendRows
   for (const side of [-1, 1]) {
     // The handle's columns of the armpit row, then its own rows up to the end.
     const first = side < 0 ? 0 : half, base = position.length / 3
-    for (let j = 1; j <= handleRows; j++) {
-      const rise = (j / handleRows) ** 1.5
-      // Outer edge draws in to the nail; the inner one opens into the neck and closes again above it.
-      const outer = HALF_ARM * bag.wide * (1 - rise) ** .9 + .017 * rise ** .6
-      const inner = .052 * Math.sqrt(1 - (1 - rise) ** 2) * (1 - step(.3, .97, rise)) - .006 * step(.7, 1, rise)
+    // Continue the two straps round the shaft in quarter circles. Their last edges
+    // meet along the top of the nail, with separate UVs for the welded ends.
+    for (let j = 1; j <= rows; j++) {
+      const rise = Math.min(1, (j / handleRows) ** 1.5)
+      const bend = Math.max(0, j - handleRows) / bendRows * Math.PI / 2
+      const outer = (HALF_ARM * bag.wide - CROWN) * (1 - rise) ** 1.15 + CROWN
+      const inner = EYE * rise + .046 * Math.sqrt(1 - (1 - rise) ** 2) * (1 - step(.22, .98, rise))
       for (let i = 0; i <= half; i++) {
         const across = side < 0 ? 1 - i / half : i / half
-        const px = side * T.MathUtils.lerp(inner, outer, across)
-        const py = T.MathUtils.lerp(armpit, TOP, rise) - (1 - rise) ** 6 * .012 * Math.max(0, 1 - (px / (HALF_ARM * .4)) ** 2)
-          // Rounded corners on the welded end.
-          - step(.85, 1, rise) * (across * 2 - 1) ** 4 * .006
-        // The strap is a narrow tuck of film: it rounds over toward both edges.
+        const radius = T.MathUtils.lerp(inner, outer, across)
+        const px = j === rows ? 0 : side * radius * Math.cos(bend)
+        const dip = (1 - rise) ** 6 * .012 * Math.max(0, 1 - (px / (HALF_ARM * bag.wide * .4)) ** 2) ** 2
+        const py = armpit * (1 - rise) - dip + radius * Math.sin(bend)
         const u = (i + first) / half - 1
-        vertex(px, py, u, ARMPIT + rise * (1 - ARMPIT), side, rise, step(.8, 1, Math.abs(across * 2 - 1)) * step(.08, .25, rise))
+        const v = T.MathUtils.lerp(ARMPIT, .97, rise) + .06 * bend / Math.PI
+        vertex(px, py, u, v, step(.8, 1, Math.abs(across * 2 - 1)) * step(.08, .25, rise))
       }
     }
-    for (let j = 0; j < handleRows; j++) for (let i = 0; i < half; i++) {
+    for (let j = 0; j < rows; j++) for (let i = 0; i < half; i++) {
       const under = j ? base + (j - 1) * (half + 1) + i : shoulders + first + i
       const over = base + j * (half + 1) + i
       quad(under, under + 1, over, over + 1)
@@ -119,20 +125,24 @@ function filmMaterial() {
     band(c, 'rgba(255,255,255,.6)', 0, .025, w, 2)
     band(c, 'rgba(40,0,0,.3)', 0, .975, w, 9)
   })
-  // Thin film crinkles into small flat facets with soft edges, not into scratches. The pack was pressed folded.
+  // A pinched line in the film tapers at both ends. Pair a ridge with a shallow trough
+  // so the highlight changes sides as the viewer walks past.
   const relief = canvasMap(w, h, c => {
     c.fillStyle = '#808080'
     c.fillRect(0, 0, w, h)
-    c.filter = 'blur(1.6px)'
-    for (let i = 0; i < 1100; i++) {
-      const x = r() * w, y = r() * h, size = 7 + r() ** 2 * 34, turn = r() * 6
-      c.fillStyle = i % 2 ? 'rgba(255,255,255,.16)' : 'rgba(0,0,0,.16)'
-      c.beginPath()
-      for (let k = 0; k < 3; k++) {
-        const a = turn + k * 2.1 + r() * .8
-        c[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * size * .6, y + Math.sin(a) * size * 1.7)
+    c.filter = 'blur(1px)'
+    for (let i = 0; i < 480; i++) {
+      const x = r() * w, y = r() * h, length = 8 + r() ** 2 * 55
+      const lean = (r() - .5) * length + (x / w - .5) * length * .5
+      const bow = (r() - .5) * 12
+      for (const offset of [-1, 1]) {
+        c.fillStyle = offset > 0 ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.18)'
+        c.beginPath()
+        c.moveTo(x, y)
+        c.quadraticCurveTo(x + lean / 2 + bow, y + length / 2, x + lean, y + length)
+        c.quadraticCurveTo(x + lean / 2 + bow + offset * 5, y + length / 2, x, y)
+        c.fill()
       }
-      c.fill()
     }
     // Each pressed fold is a ridge with its hollow below, wandering a little where the film has since slackened.
     for (const v of [.23, .46]) for (const [ink, drop] of [['rgba(255,255,255,.4)', 0], ['rgba(0,0,0,.3)', 5]] as const) {
@@ -156,16 +166,17 @@ function filmMaterial() {
     for (const x of [w * .16, w * .84]) band(c, '#e0e0e0', x, ARMPIT / 2, 4, h * ARMPIT)
     for (const v of [.035, .975]) band(c, '#484848', 0, v, w, 6)
   })
+  colour.wrapT = relief.wrapT = T.ClampToEdgeWrapping
   relief.colorSpace = T.NoColorSpace
   film = new T.MeshStandardMaterial({
-    color: '#b4221a', map: colour, emissive: '#ad2119', emissiveIntensity: .03, roughness: .38, bumpMap: relief, bumpScale: 2.6,
+    color: '#b4221a', map: colour, roughness: .72, roughnessMap: relief, bumpMap: relief, bumpScale: .002,
     side: T.DoubleSide, vertexColors: true,
   })
   return film
 }
 
 // A wire nail, browned with rust, its flat head holding the wad on.
-function nail() {
+function nail(count: number) {
   if (!rust) {
     const r = random(907)
     rust = new T.MeshStandardMaterial({
@@ -179,14 +190,15 @@ function nail() {
       }),
     })
   }
-  const from = new T.Vector3(0, -.002, -.008), to = new T.Vector3(0, .004, .056)
-  const along = to.clone().sub(from), up = new T.Vector3(0, 1, 0)
-  const turn = new T.Quaternion().setFromUnitVectors(up, along.clone().normalize())
-  const shaft = new T.CylinderGeometry(.0021, .0021, along.length(), 10)
-  shaft.applyQuaternion(turn).translate(...from.clone().add(to).multiplyScalar(.5).toArray())
-  const head = new T.CylinderGeometry(.0055, .0048, .0018, 18)
-  head.applyQuaternion(turn).translate(...to.toArray())
-  return new T.Mesh(mergeGeometries([shaft, head]), rust)
+  // Turn the shank and rolled rim as one surface. Start just clear of the wall.
+  const tip = .014 + .002 * count
+  const profile = [
+    new T.Vector2(PIN, .0003), new T.Vector2(PIN, tip),
+    new T.Vector2(.005, tip), new T.Vector2(.0055, tip + .0004),
+    new T.Vector2(.0055, tip + .0015), new T.Vector2(.0049, tip + .0019), new T.Vector2(0, tip + .002),
+  ]
+  const nail = new T.LatheGeometry(profile, 24).rotateX(Math.PI / 2)
+  return new T.Mesh(nail, rust)
 }
 
 let cast: T.MeshBasicMaterial | undefined
@@ -209,7 +221,7 @@ function shade(long: number) {
     }),
   })
   const sheet = new T.Mesh(new T.PlaneGeometry(.36, long + .1), cast)
-  sheet.position.set(.012, -long / 2 - .024, .001)
+  sheet.position.set(.012, -long / 2 - .024, .0002)
   return sheet
 }
 
@@ -224,6 +236,6 @@ export function hungBags({ count = 9, seed = 37, long = .42 } = {}) {
     front: i === count - 1 ? 1 : 0,
     phase: r() * 6,
   }))
-  g.add(new T.Mesh(mergeGeometries(layers), filmMaterial()), nail(), shade(long))
+  g.add(new T.Mesh(mergeGeometries(layers), filmMaterial()), nail(count), shade(long))
   return g
 }

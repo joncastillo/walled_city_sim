@@ -1,43 +1,67 @@
-// A leak that has run down plaster from a door head, painted for one narrow decal: a damp patch at the top,
-// wandering runs that dry to a brown rim, and salt crusted where they stop. The wear is inferred.
-export function paintHeadLeak(c: CanvasRenderingContext2D, r: () => number) {
-  const { width: W, height: H } = c.canvas
-  const blot = (x: number, y: number, size: number, rgb: string, alpha: number) => {
-    const g = c.createRadialGradient(x, y, 0, x, y, size)
-    g.addColorStop(0, `rgba(${rgb},${alpha})`); g.addColorStop(.7, `rgba(${rgb},${alpha * .7})`); g.addColorStop(1, `rgba(${rgb},0)`)
-    c.fillStyle = g; c.fillRect(x - size, y - size, size * 2, size * 2)
-  }
-  // Where it gathers under the head.
-  for (let i = 0; i < 28; i++) blot(W * (.18 + .64 * r()), H * r() ** 2 * .12, 8 + r() * 26, '58,44,24', .22 + r() * .2)
-  for (let i = 0; i < 9; i++) {
-    let x = W * (.14 + .72 * r())
-    const long = H * (.22 + .74 * r() ** 1.3), wide = 5 + r() * 18
-    for (let y = 0; y < long; y += 3) {
-      x = Math.max(W * .08, Math.min(W * .92, x + (r() - .5) * 2.6))
-      const fade = 1 - y / long, half = wide * (.35 + .65 * fade) / 2 * (.85 + .3 * r())
-      c.fillStyle = `rgba(86,66,36,${.14 + .24 * fade})`
-      c.fillRect(x - half, y, half * 2, 3)
-      // The dirt is left at the two sides as the run dries.
-      c.fillStyle = `rgba(74,42,16,${.25 + .4 * fade})`
-      c.fillRect(x - half, y, 1.6, 3)
-      c.fillRect(x + half - 1.6, y, 1.6, 3)
+import * as T from 'three'
+import { random } from '../../../../../engine/objects'
+import { canvasMap } from '../../../../materials/canvas-map'
+import { fbm, smooth } from '../../../../materials/lattice-noise'
+
+// Inferred seepage. Work in metres so a run on the broad stall wall has the same grain as one on a narrow reveal.
+export function headLeak(width: number, height: number, seed: number) {
+  const r = random(seed)
+  const w = Math.round(width * 600), h = Math.round(height * 600)
+  const surface = new ImageData(w, h)
+  const count = Math.ceil(width / .045)
+  const runs = Array.from({ length: count }, (_, i) => ({
+    centre: width * (.12 + .76 * (i + .2 + .6 * r()) / count),
+    radius: .004 + .009 * r(),
+    length: height * (i === Math.floor(count / 2) ? .91 : .17 + .61 * r() ** 1.4),
+    phase: r(),
+  }))
+
+  const map = canvasMap(w, h, c => {
+    const colour = c.createImageData(w, h)
+    for (let j = 0; j < h; j++) {
+      const v = j / (h - 1), y = v * height
+      // The damp fans out under the head, then follows a few paths through the pores.
+      const paths = runs.map(run => ({
+        x: run.centre + .015 * (fbm(run.phase, v, 7, 9, seed) - .5),
+        radius: run.radius * (1 - .65 * Math.min(1, y / run.length)),
+        end: y - run.length,
+      }))
+      for (let i = 0; i < w; i++) {
+        const u = i / (w - 1), x = u * width
+        const cloud = fbm(u, v, count, Math.round(height * 22), seed + 1)
+        const grit = fbm(u, v, Math.round(width * 130), Math.round(height * 130), seed + 2, 2)
+        const grain = grit - .5 + .45 * (r() - .5)
+        let distance = y - .105 * cloud
+        for (const path of paths) {
+          const across = Math.abs(x - path.x + .008 * (cloud - .5))
+          distance = Math.min(distance, Math.hypot(across, Math.max(0, path.end)) - path.radius)
+        }
+        // The outer drying line traps dirt. Only scattered grains of salt stand proud of it.
+        distance += .006 * grain
+        const damp = 1 - smooth(-.008, .016, distance)
+        const rim = 1 - smooth(0, .004, Math.abs(distance))
+        const salt = rim * smooth(.08, .36, grain) * smooth(.08, .45, v)
+        const wet = (1 - smooth(-.012, .003, distance)) * (1 - v)
+        const source = smooth(0, .008 + .033 * (1 - cloud), y)
+        const fade = source * smooth(0, .014, Math.min(x, width - x)) * (1 - smooth(.94, 1, v))
+        const tone = 85 + 30 * grain - 21 * rim - 12 * wet + 150 * salt
+        const k = (j * w + i) * 4
+        colour.data[k] = tone
+        colour.data[k + 1] = tone - 15
+        colour.data[k + 2] = tone - 32
+        colour.data[k + 3] = 255 * fade * (.32 * damp + .16 * rim + .13 * wet + .32 * salt)
+        surface.data[k] = 100 + 44 * grain + 120 * salt
+        surface.data[k + 1] = 238 - 126 * wet
+        surface.data[k + 3] = 255
+      }
     }
-    blot(x, long, wide * .55, '82,52,22', .32)
-    for (let k = 0; k < 16; k++) {
-      c.fillStyle = `rgba(206,196,172,${.15 + r() * .35})`
-      const size = .8 + r() * r() * 2.4
-      c.fillRect(x + (r() - .5) * wide * 1.5, long + (r() - .35) * 12, size, size)
-    }
-  }
-  // Seepage has no ruled edge: wear the top and sides of the sheet away unevenly, so the decal's outline never shows.
-  c.globalCompositeOperation = 'destination-out'
-  const fade = (x0: number, y0: number, x1: number, y1: number) => {
-    const g = c.createLinearGradient(x0, y0, x1, y1)
-    g.addColorStop(0, '#000'); g.addColorStop(1, '#0000')
-    c.fillStyle = g; c.fillRect(0, 0, W, H)
-  }
-  fade(0, 0, 0, H * .07); fade(0, 0, W * .12, 0); fade(W, 0, W * .88, 0)
-  for (let i = 0; i < 40; i++) blot(W * r(), H * .07 * r() * r(), 7 + r() * 20, '0,0,0', .5 + r() * .5)
-  for (const x of [0, W]) for (let i = 0; i < 14; i++) blot(x, H * .35 * r(), 8 + r() * 22, '0,0,0', .6 + r() * .4)
-  c.globalCompositeOperation = 'source-over'
+    c.putImageData(colour, 0, 0)
+  })
+  // Red carries height, green carries roughness. Clamp so the wet head cannot bleed into the dry tail.
+  const relief = canvasMap(w, h, c => c.putImageData(surface, 0, 0))
+  relief.colorSpace = T.NoColorSpace
+  for (const texture of [map, relief]) texture.wrapS = texture.wrapT = T.ClampToEdgeWrapping
+  return new T.MeshStandardMaterial({
+    map, roughnessMap: relief, bumpMap: relief, bumpScale: .0008, transparent: true, depthWrite: false,
+  })
 }

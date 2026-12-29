@@ -59,18 +59,31 @@ function lettering() {
     c.drawImage(art, sx / 768 * art.width, 0, wide / 768 * art.width, art.height, x0 + to * k, 0, drawn * k, H)
   // Blank ground first, from the guide's empty top right corner.
   c.drawImage(art, art.width * .56, 0, art.width * .4, art.height * .27, 0, 0, W, H)
-  set(391, 377, 391)
-  set(0, 290, -42)
-  set(292, 98, 233, 80)
+  // Keep both crops whole. Leave a six-unit gutter between them and room for the
+  // widest pipe collar on the tilted panel, including the shop's half-width scale.
+  set(0, 290, -44, 256)
+  set(292, 98, 218, 77)
+  set(391, 377, 402, 366)
 
   const picture = c.getImageData(0, 0, W, H), relief = feel.c.createImageData(W, H)
   const ragged = noise(2831, 5), thin = noise(2832, 17), bristle = noise(2833, 3), grain = noise(2834, 2.5), lumps = noise(2835, 22)
   const p = picture.data, h = relief.data
-  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
-    // How red the pixel is, from bare ground (0) to full paint (1).
-    const red = Math.min(1, Math.max(0, (p[i] - (p[i + 1] + p[i + 2]) / 2 - 45) / 80))
+  // Keep the original pigment mask separate as the colour pixels change below.
+  // Tighten only stroke edges, leaving the guide's variation within each stroke.
+  const pigment = new Uint8ClampedArray(W * H)
+  for (let j = 0; j < pigment.length; j++) {
+    const i = j * 4
+    pigment[j] = (p[i] - (p[i + 1] + p[i + 2]) / 2 - 45) * 255 / 80
+  }
+  for (let y = 0, j = 0; y < H; y++) for (let x = 0; x < W; x++, j++) {
+    const i = j * 4, red = pigment[j] / 255
+    let edge = red
+    if (red > 0 && red < 1 && x >= 2 && x < W - 2 && y >= 2 && y < H - 2) {
+      const around = pigment[j - 2] + pigment[j + 2] + pigment[j - 2 * W] + pigment[j + 2 * W]
+      edge += .65 * (red - around / (4 * 255))
+    }
     const g = grain(x, y)
-    let paint = Math.min(1, Math.max(0, (red + (ragged(x, y) - .5) * .5 * (red > .04 ? 1 : 0) - .32) / .36))
+    let paint = Math.min(1, Math.max(0, (edge + (ragged(x, y) - .5) * .5 * (red > .04 ? 1 : 0) - .32) / .36))
     paint *= paint * (3 - 2 * paint)
     // Dry bristles drag the colour thin, and the high grains of the render wear through it.
     paint *= 1 - Math.max(0, thin(x, y) - .55) * 1.3 * bristle(x * 4, y / 5)
@@ -123,7 +136,14 @@ function paint(base: HTMLCanvasElement, lit: boolean, h?: CanvasRenderingContext
       c.fillRect(x, y, w, long)
     }
     for (let i = 0; i < 46; i++) run(r() * W, 0, 2 + r() * 12, 100 + r() ** 2 * 800, i % 3 ? '#4a321c4c' : '#2a20183c')
-    for (const x of [-.11, -.02, .175, .52]) run(px(x), py(x > .4 ? 1.46 : 1.4), 5 + r() * 8, 140 + r() * 220, '#7a360ca0')
+    for (const x of [-.11, -.02]) run(px(x), py(1.4), 5 + r() * 8, 140 + r() * 220, '#7a360ca0')
+    // Lower pipe bracket at (.16, .62), mapped back through the panel tilt and scale.
+    const clipX = px(.158), clipY = py(.621)
+    blob(clipX, clipY, 21, 12, '#42281760', 2870)
+    blob(clipX, clipY, 14, 8, '#22180ec0', 2871)
+    run(clipX - 9, clipY + 3, 3 + r() * 2, 95 + r() * 75, '#81360899')
+    run(clipX + 5, clipY + 2, 2, 76, '#62310c88')
+    run(px(.52), py(1.46), 5 + r() * 8, 140 + r() * 220, '#7a360ca0')
     // Broad blotches where water got behind the paint: orange at the heart, a darker tide round it.
     for (let i = 0; i < 46; i++) {
       const x = r() ** 1.5 * W, y = r() * H, size = 26 + r() ** 2 * 120, stain = c.createRadialGradient(x, y, size * .1, x, y, size)

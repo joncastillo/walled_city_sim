@@ -43,11 +43,27 @@ export function clearDial(face: T.Group, card: T.Material, chrome: T.Material, b
   // The number label sits in its own chrome ring under a shallow clear button.
   ring(.0322, .0014, .0105, chrome)
   add(new T.SphereGeometry(.09, 40, 6, 0, Math.PI * 2, 0, Math.asin(.031 / .09)), clear, .0125 - Math.sqrt(.09 ** 2 - .031 ** 2))
-  // The finger stop: a bent steel tongue that rises from outside the wheel and hooks in over it.
-  const hook = [[.0745, .004], [.074, .017], [.067, .021], [.055, .0195], [.043, .018]]
-    .map(([r, y]) => new T.Vector3(-.866 * r, y, -.5 * r))
-  add(new T.TubeGeometry(new T.CatmullRomCurve3(hook), 24, .0022, 8), chrome)
-  add(new T.SphereGeometry(.0022, 10, 8), chrome).position.copy(hook[4])
+  // A folded steel stop. Its lower tab turns in towards the bezel, clear of the rotating wheel.
+  const strip = new T.Shape()
+  strip.moveTo(.0708, .003)
+  strip.lineTo(.0735, .003)
+  strip.quadraticCurveTo(.076, .003, .076, .0055)
+  strip.lineTo(.076, .017)
+  strip.quadraticCurveTo(.076, .022, .071, .022)
+  strip.lineTo(.046, .021)
+  strip.quadraticCurveTo(.042, .021, .042, .017)
+  strip.lineTo(.0435, .017)
+  strip.quadraticCurveTo(.0435, .0195, .046, .0195)
+  strip.lineTo(.071, .0205)
+  strip.quadraticCurveTo(.0745, .0205, .0745, .017)
+  strip.lineTo(.0745, .0055)
+  strip.quadraticCurveTo(.0745, .0045, .0735, .0045)
+  strip.lineTo(.0708, .0045)
+  strip.closePath()
+  const stop = new T.ExtrudeGeometry(strip, {
+    depth: .007, bevelSize: .0003, bevelOffset: -.0003, bevelThickness: .0003, bevelSegments: 2, curveSegments: 5,
+  })
+  add(stop.translate(0, 0, -.0035).rotateY(5 * Math.PI / 6), chrome)
 }
 
 // A handle waisted in the middle that swells into the two cups, a little broader than it is deep.

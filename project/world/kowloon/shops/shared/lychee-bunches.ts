@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fallenShell, lycheeStone } from './lychee-scraps'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 import { tier } from '../../../../../engine/quality'
@@ -85,6 +86,16 @@ function rind() {
     emissive: '#5c1016', emissiveIntensity: .16 })
 }
 
+// A unit fruit for instancing. The caller owns the transform, the cached rind stays unchanged.
+function lycheeGeometry(upper: boolean, pick: number) {
+  const index = pick > .92 ? 5 + (pick > .96 ? 1 : 0) : Math.floor(pick / .92 * 5)
+  return shaped(upper)[index]
+}
+
+export function lycheeModel(upper: boolean, pick: number) {
+  return new T.Mesh(lycheeGeometry(upper, pick), rind())
+}
+
 // Puts a modelled lychee in the place of each scanned one, at the same size and lie, with stalk stubs on the upper fruit.
 export function lycheeSkins(fruit: T.Object3D[]) {
   const r = random(2903), meshes = fruit.filter((piece): piece is T.Mesh => piece instanceof T.Mesh)
@@ -96,7 +107,7 @@ export function lycheeSkins(fruit: T.Object3D[]) {
     const upper = piece.position.y > floor + .012, pick = r()
     piece.geometry.dispose()
     // Most are red; one in a dozen has browned.
-    piece.geometry = shaped(upper)[pick > .92 ? 5 + (pick > .96 ? 1 : 0) : Math.floor(pick / .92 * 5)]
+    piece.geometry = lycheeGeometry(upper, pick)
     piece.material = rind()
     piece.scale.multiply(size)
     if (upper) {
@@ -120,7 +131,7 @@ function twig() {
 }
 
 // An opened shell: the rind with a torn mouth, pale and damp inside. Base at its origin, about 36 mm across.
-function husk(n: number, seed: number) {
+function tornRind(n: number, seed: number) {
   const r = random(seed), outer = knobbed(tier === 'low' ? 1 : 2, n), at = outer.attributes.position, index = outer.index!
   const phase = r() * 6.3, kept: number[] = []
   for (let i = 0; i < index.count; i += 3) {
@@ -130,6 +141,11 @@ function husk(n: number, seed: number) {
     if (y < .56 + .13 * Math.sin(a * 3 + phase) + .07 * Math.sin(a * 7 + phase * 2)) kept.push(index.getX(i), index.getX(i + 1), index.getX(i + 2))
   }
   outer.setIndex(kept)
+  return outer
+}
+
+function husk(n: number, seed: number) {
+  const outer = tornRind(n, seed)
   const g = new T.Group(), shell = new T.Mesh(outer, rind())
   const lining = new T.Mesh(outer.clone(), new T.MeshStandardMaterial({ color: '#b49482', roughness: .5, side: T.BackSide }))
   lining.geometry.scale(.91, .93, .91).translate(0, .035, 0)
@@ -224,43 +240,30 @@ const SPOTS_TWIG = [[-.015, -.026, .5], [.037, .094, 2.6], [-.168, -.071, 4.9]]
 // What gets dropped under the tray: torn shells, spat-out stones, one lost fruit and bits of stalk, on the shop floor
 // (y 0). The spots keep clear of the trodden leaves and the stall's posts.
 export function lycheeLitter(g: T.Group, x: number, z: number) {
-  const shade = (px: number, pz: number, size: number, lift: number) => {
-    const patch = contactShadow(size, size, lift)
-    patch.position.x = px; patch.position.z = pz
-    g.add(patch)
-  }
-  // Sets a piece down so its lowest point is just clear of the floor.
-  const rest = (piece: T.Object3D, px: number, pz: number) => {
-    piece.position.set(px, 0, pz)
-    piece.position.y = .0012 - new T.Box3().setFromObject(piece, true).min.y
-    g.add(piece)
+  // Centre both the piece and its shadow on the footprint after tipping it over.
+  const rest = (piece: T.Mesh, dx: number, dz: number, lift: number) => {
+    const bounds = new T.Box3().setFromObject(piece, true)
+    const centre = bounds.getCenter(new T.Vector3()), size = bounds.getSize(new T.Vector3())
+    const patch = contactShadow(size.x * 1.18, size.z * 1.18, lift)
+    patch.position.set(x + dx, lift, z + dz)
+    piece.position.set(x + dx - centre.x, .00045 - bounds.min.y, z + dz - centre.z)
+    g.add(piece, patch)
   }
   SPOTS_HUSK.forEach(([dx, dz, lean, turn], i) => {
-    const shell = husk([5, 0, 6, 3][i], 51 + i)
+    const shell = fallenShell(tornRind([5, 0, 6, 3][i], 51 + i), i)
     shell.scale.multiplyScalar(i === 2 ? .85 : .95)
     shell.rotation.set(lean, turn, lean * .3)
-    rest(shell, x + dx, z + dz)
-    shade(x + dx, z + dz, .038, .0006 + i * .00005)
+    rest(shell, dx, dz, .00012 + i * .00003)
   })
-  const stone = new T.MeshPhysicalMaterial({ color: '#3a170a', roughness: .24, clearcoat: .5 })
-  const scar = new T.MeshStandardMaterial({ color: '#a8906c', roughness: .8 })
   SPOTS_STONE.forEach(([dx, dz, turn], i) => {
-    const seed = new T.Group(), body = new T.Mesh(new T.SphereGeometry(1, 18, 12), stone)
-    body.scale.set(.0058, .0052, .0098)
-    // The pale scar where it sat on the stalk.
-    const end = new T.Mesh(new T.SphereGeometry(1, 10, 6), scar)
-    end.scale.set(.0028, .0026, .0014)
-    end.position.z = .0093
-    seed.add(body, end)
+    const seed = lycheeStone(i)
     seed.rotation.y = turn
-    rest(seed, x + dx, z + dz)
-    shade(x + dx, z + dz, .017, .0009 + i * .00005)
+    rest(seed, dx, dz, .00024 + i * .00003)
   })
   const lost = new T.Mesh(shaped(true)[1], rind())
   lost.scale.set(.033, .035, .033)
   lost.rotation.set(1.35, 2.1, 0)
-  rest(lost, x + SPOT_LOST[0], z + SPOT_LOST[1])
-  shade(x + SPOT_LOST[0], z + SPOT_LOST[1], .036, .0011)
+  rest(lost, SPOT_LOST[0], SPOT_LOST[1], .00033)
   SPOTS_TWIG.forEach(([dx, dz, turn]) => {
     const px = x + dx, pz = z + dz, ax = Math.cos(turn) * .028, az = Math.sin(turn) * .028
     rod(g, [px - ax, .0034, pz - az], [px, .0034, pz], .0022, twig(), 6)

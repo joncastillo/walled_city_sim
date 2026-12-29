@@ -43,14 +43,11 @@ export function frozenCuts(g: T.Group) {
   const bone = new T.MeshStandardMaterial({ color: '#d8cbb0', roughness: .5 })
   const film = new T.MeshStandardMaterial({ color: '#cfe0e4', roughness: .16, metalness: 0, envMapIntensity: .9, transparent: true, opacity: .16, depthWrite: false })
   // The liner floor, and two tiers of bags piled on it.
-  box(g, [0, .718, 0], [.68, .012, .5], '#c9d2d0')
+  box(g, [0, .715, 0], [.682, .009, .498], '#c9d2d0')
   for (let i = 0; i < 17; i++) {
     const upper = i >= 11
-    const x = upper ? -.23 + (i - 11) * .092 + (r() - .5) * .03 : -.245 + (i % 4) * .163 + (r() - .5) * .025
-    const z = upper ? (r() - .5) * .26 : -.155 + Math.floor(i / 4) * .155 + (r() - .5) * .025
     const bag = new T.Group()
-    bag.position.set(x, upper ? .806 : .757, z)
-    bag.rotation.set((r() - .5) * (upper ? .3 : .12), (r() - .5) * 1.3, (r() - .5) * (upper ? .3 : .12))
+    bag.rotation.y = (r() - .5) * .48
     const kind = (i * 7 + 3) % 3
     if (kind === 0) {
       // A rack of ribs, the bone ends showing along one side.
@@ -80,13 +77,29 @@ export function frozenCuts(g: T.Group) {
     tie.position.set(.072, .004, 0)
     tie.rotation.y = Math.PI / 2
     bag.add(neck, tie)
+    // Fit the turned parcels including their ties. The last lower row has only three.
+    const slot = upper ? i - 11 : i
+    const columns = upper || i >= 8 ? 3 : 4
+    const row = upper ? Math.floor(slot / 3) : Math.floor(slot / 4)
+    const column = !upper && i >= 8 ? i - 8 : slot % columns
+    const pitch = .624 / columns
+    const bounds = new T.Box3().setFromObject(bag, true)
+    const size = bounds.getSize(new T.Vector3())
+    const centre = bounds.getCenter(new T.Vector3())
+    const scale = Math.min((pitch - .004) / size.x, (upper ? .198 : .143) / size.z, 1)
+    bag.scale.set(scale, .075 / size.y, scale)
+    bag.position.set(
+      (column - (columns - 1) / 2) * pitch - centre.x * scale,
+      (upper ? .7955 : .72) - bounds.min.y * bag.scale.y,
+      (upper ? (row - .5) * .205 : (row - 1) * .149) - centre.z * scale,
+    )
     g.add(bag)
   }
 
   // A crust of frost along the four walls of the liner, thickest under the lid.
   const frost = new T.MeshStandardMaterial({ color: '#dfeaee', roughness: .85, emissive: '#232d32' })
   for (const [long, side] of [[true, -1], [true, 1], [false, -1], [false, 1]] as const) {
-    const length = long ? .672 : .495
+    const length = long ? .682 : .448
     const strip = new T.BoxGeometry(long ? length : .014, .052, long ? .014 : length, long ? 48 : 2, 3, long ? 2 : 36)
     const at = strip.attributes.position
     for (let i = 0; i < at.count; i++) {
@@ -98,7 +111,7 @@ export function frozenCuts(g: T.Group) {
     }
     strip.computeVertexNormals()
     const crust = new T.Mesh(strip, frost)
-    crust.position.set(long ? 0 : side * .336, .852, long ? side * .244 : 0)
+    crust.position.set(long ? 0 : side * .329, .849, long ? side * .237 : 0)
     g.add(crust)
   }
 }

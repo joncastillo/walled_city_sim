@@ -4,7 +4,7 @@ const atEdge = (card, direction) => direction < 0 ? card.scrollTop <= 1
   : card.scrollHeight - card.clientHeight - card.scrollTop <= 1
 const editing = target => target.closest('select, input, textarea, [contenteditable]')
 
-export function sectionScroll(frame, dialogs = {}) {
+export function sectionScroll(frame, destinations = {}) {
   const cards = [...frame.querySelectorAll('.city-page > section')]
   const links = [...frame.querySelectorAll('.section-switch a')]
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -59,7 +59,7 @@ export function sectionScroll(frame, dialogs = {}) {
   }
 
   function followLink() {
-    const hash = dialogs[location.hash] ? '#help' : location.hash
+    const hash = destinations[location.hash] || location.hash
     show(Math.max(0, links.findIndex(link => link.hash === hash)), active >= 0)
   }
 

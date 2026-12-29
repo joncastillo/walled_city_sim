@@ -87,14 +87,14 @@ export function estateMarket(scene: T.Object3D, root: T.Group, blockers: Block[]
     [at('office') + .2, 1.05, -.15, 'clerk', { top: '#d9d6cc', bottom: '#2f3138' }, 'bag', ['watch']],
     [-8.6, 3.85, .1, 'elder', { top: '#8a8f7a', bottom: '#3a3632', rolled: true }, 'sit', ['hat', 'pouch']],
     [4.9, 3.8, -.3, 'porter', { top: '#d6d0c0', bottom: '#40382f', vest: 'shorts' }, 'reach', ['apron', 'towel']],
-    [8.4, 3.95, .25, 'mum', { top: '#4f6076', bottom: '#33353a' }, 'sit', ['hat']],
+    [8.4, 3.95, .25, 'mum', { jacket: '#4f6076', bottom: '#33353a' }, 'sit', ['hat']],
     [-15.4, 3.95, -.1, 'clerk', { top: '#c9c2b0', bottom: '#3b3a36', vest: 'trousers' }, 'reach', ['apron']],
     [14.8, 3.95, .15, 'elder', { top: '#6d7468', bottom: '#2f2e2b', rolled: true }, 'sit', ['pouch']],
     [-21.3, 3.95, -.2, 'porter', { top: '#6f7f8a', bottom: '#3a3530', vest: 'shorts' }, 'hips', ['apron', 'hat']],
-    [-14.2, 1.5, Math.PI + .2, 'mum', { top: '#7a5a52', bottom: '#34343a' }, 'bag', []],
+    [-14.2, 1.5, Math.PI + .2, 'mum', { jacket: '#7a5a52', bottom: '#34343a' }, 'bag', []],
     [-6.2, 1.55, Math.PI - .5, 'elder', { top: '#9a8f7c', bottom: '#3d3a34', rolled: true }, 'back', ['watch']],
     [1.2, 1.45, Math.PI / 2, 'barber', { top: '#d2cdbf', bottom: '#2c2d33', rolled: true }, 'reach', []],
-    [2.2, 1.5, -Math.PI / 2, 'mum', { top: '#5f7f78', bottom: '#2e2f34' }, 'bag', []],
+    [2.2, 1.5, -Math.PI / 2, 'mum', { jacket: '#5f7f78', bottom: '#2e2f34' }, 'bag', []],
     [12.6, 1.4, Math.PI + .3, 'porter', { top: '#c7b08a', bottom: '#40382f', vest: 'shorts' }, 'carry', ['towel']],
     [-18.4, 1.5, Math.PI / 2 + .2, 'clerk', { top: '#e0dccf', bottom: '#2f3138', rolled: true }, 'bag', []],
     [9.2, 1.55, Math.PI, 'barber', { top: '#d8d2c0', bottom: '#4a4a3f', vest: 'shorts' }, 'bag', ['hat']],
@@ -103,12 +103,16 @@ export function estateMarket(scene: T.Object3D, root: T.Group, blockers: Block[]
   const faces = ['food-carrier', 'man-bicycle-shop', 'man-parts-shop', 'man-office', 'seller-hat', 'seller-apron-a', 'woman-seller', 'seller-apron-b', 'seller-pouch', 'seller-hips', 'shopper-woman-a', 'man-hands-back', 'shopper-reaching', 'shopper-woman-b', 'carrier', 'shopper-man-bag', 'shopper-hat']
   for (const [i, [x0, out, turn, who, clothes, doing, wear]] of people.entries()) {
     if (low && i > 2) continue
-    const x = fit('person', x0, out, .26, .26), z = front + out, seed = 100 + i, man = person(who, { ...clothes, ...lookFor(who, seed), face: `market-${faces[i]}` })
+    const x = fit('person', x0, out, .26, .26), z = front + out, seed = 100 + i
+    const man = person(who, {
+      ...clothes, ...lookFor(who, seed), face: `market-${faces[i]}`,
+      ownSkin: !!(clothes.vest || clothes.rolled),
+    })
     man.model.position.set(x, .09, z)
     man.model.rotation.y = turn
     man.model.scale.set(...buildFor(who, seed))
-    // A hat or towel of the trade already dresses some of them.
-    if (!wear.includes('towel') && !wear.includes('watch')) accessorise(man, who, seed)
+    // Keep the random wristwatch out of the long cuffs.
+    if (!clothes.jacket && !wear.includes('towel') && !wear.includes('watch')) accessorise(man, who, seed)
     group.add(man.model)
     const under = contactShadow(.62, .62, .005)
     under.position.set(x, .095, z)

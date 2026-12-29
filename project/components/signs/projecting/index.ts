@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { splitCase, frameRunoff } from './split-case'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { weathered } from '../../../materials/painted'
@@ -9,6 +10,8 @@ export type Board = {
   lines:string[], ink?:string, paper?:string, light?:number,
   // A wide black frame that slopes in from the case to the acrylic face.
   tapered?:boolean,
+  // A tall tapered board with separate acrylic sheets and folded metal returns.
+  splitCase?:boolean,
   // A CSS font stack for the lettering. It must be loaded before the board is built.
   font?:string,
 }
@@ -21,6 +24,7 @@ export function projecting(board:Board, wall:number) {
   const W=portrait?(board.tapered?256:160):512, H=Math.round(W*h/w)
   // A tall painted case takes its face in two sheets; the joint falls between the third and fourth characters.
   const joint=board.tapered&&portrait&&h>1.5?.03+.94*3/Array.from(lines[0]).length:0
+  const split=board.splitCase && joint>0 && joint<1
   const texture=canvasMap(W,H,c=>{
     c.fillStyle=paper
     c.fillRect(0,0,W,H)
@@ -74,6 +78,10 @@ export function projecting(board:Board, wall:number) {
     const rng=random(Math.round(100*x))
     c.fillStyle='#57281432'
     for(let i=0;i<200;i++)c.fillRect(rng()*W,rng()*H,1+rng()*2,1+rng()*5)
+    if(split){
+      frameRunoff(c,W,H,joint)
+      return
+    }
     c.strokeStyle='#5c331d88'
     c.lineWidth=4
     c.strokeRect(4,4,W-8,H-8)
@@ -102,9 +110,15 @@ export function projecting(board:Board, wall:number) {
   const g=new T.Group()
   g.position.set(x,y,z)
   const metal=aged('#533e32')
-  const face=new T.MeshBasicMaterial({map:texture,color:new T.Color('#ffe2c9').multiplyScalar(board.light??.84)})
+  const glow=new T.Color('#ffe2c9').multiplyScalar(board.light??.84)
   // The tapered dentist boards are cased in black paint, not bare rusting metal.
   const black=board.tapered?chippedBlack(Math.round(61*(x+y))):metal
+  if(split){
+    for(const side of [-1,1]) g.add(taperedFrame(w,h,side,black,true))
+    splitCase(g,w,h,wall-z,joint,texture,glow,black,metal)
+    return g
+  }
+  const face=new T.MeshBasicMaterial({map:texture,color:glow})
   box(g,[0,0,0],[.126,h+.046,w+.046],black)
   for(const side of [-1,1]){
     const panel=new T.Mesh(new T.PlaneGeometry(w,h),face)
@@ -204,9 +218,11 @@ function chippedBlack(seed:number) {
 
 // One mitred ring round a face: a flat lip beside the acrylic, a slope out to
 // the case edge and a short return onto the case.
-function taperedFrame(w:number,h:number,side:number,material:T.Material) {
+function taperedFrame(w:number,h:number,side:number,material:T.Material,folded=false) {
   // [distance outward from the face edge, distance from the box centre]
-  const profile=[[-.004,.066],[-.004,.088],[.018,.088],[.06,.064],[.06,.05]]
+  const profile=folded
+    ? [[-.004,.066],[-.004,.085],[-.001,.088],[.016,.088],[.021,.087],[.057,.066],[.06,.062],[.06,.05]]
+    : [[-.004,.066],[-.004,.088],[.018,.088],[.06,.064],[.06,.05]]
   const corner=(out:number,depth:number,k:number)=>{
     const [u,v]=[[-1,-1],[1,-1],[1,1],[-1,1]][k%4]
     return [side*depth,v*(h/2+out),-side*u*(w/2+out)]

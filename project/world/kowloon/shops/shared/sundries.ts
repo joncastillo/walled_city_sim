@@ -96,33 +96,60 @@ function standWood() {
   return new T.MeshStandardMaterial({map,roughness:.4})
 }
 
-// The sealed tin on its moulded stand, on a bracket shelf at the back of the counter.
-export function storyTin(g:T.Group){
-  const wood=reclaimed(1)
-  const dark=polished??=standWood()
-  box(g,[2.856,.663,1.709],[.226,.024,.118],wood)
-  rod(g,[2.743,.663,1.768],[2.969,.663,1.768],.012,wood,10)
-  for(const x of [2.753,2.959]){
-    box(g,[x,.753,1.667],[.02,.156,.034],wood)
-    rod(g,[x,.652,1.66],[x,.586,1.65],.008,wood,8)
-    rod(g,[x,.652,1.75],[x,.592,1.652],.007,wood,8)
-    // Screws hold the upright to the counter's back.
-    for(const y of [.704,.813]) rod(g,[x,y,1.683],[x,y,1.686],.0045,'#4b3b28',10)
+// Cut the shelf and its brackets from side profiles in metres. The rounded nose
+// belongs to the board so there is no buried cylinder along the front edge.
+function shelfPart(g: T.Group, profile: T.Shape, x: number, width: number, wood: T.Material) {
+  const geo = new T.ExtrudeGeometry(profile, { depth: width, bevelEnabled: false, curveSegments: 8 })
+  geo.rotateY(-Math.PI / 2)
+  const { position, normal, uv } = geo.attributes
+  for (let i = 0; i < position.count; i++) {
+    const end = Math.abs(normal.getX(i)) > .9
+    const u = end ? position.getZ(i) : position.getX(i)
+    const v = Math.abs(normal.getY(i)) > .7 ? position.getZ(i) : position.getY(i)
+    uv.setXY(i, (u + x) / wood.userData.grain, v / wood.userData.grain)
   }
-  const tin=new T.Group()
-  tin.position.set(2.846,.675,1.718)
-  tin.rotation.y=.19
+  const part = new T.Mesh(geo, wood)
+  part.position.x = x + width / 2
+  g.add(part)
+}
+
+// The sealed tin on its moulded stand, on a bracket shelf at the back of the counter.
+export function storyTin(g: T.Group) {
+  const wood = reclaimed(1)
+  const dark = polished ??= standWood()
+  const board = new T.Shape()
+  board.moveTo(1.651, .651)
+  board.lineTo(1.768, .651)
+  board.absarc(1.768, .663, .012, -Math.PI / 2, Math.PI / 2, false)
+  board.lineTo(1.651, .675)
+  shelfPart(g, board, 2.856, .226, wood)
+
+  // The uprights clear the freezer's rear trim at z = 1.656.
+  const brace = new T.Shape()
+  brace.moveTo(1.651, .586)
+  brace.lineTo(1.662, .586)
+  brace.lineTo(1.757, .6507)
+  brace.lineTo(1.651, .6507)
+  for (const x of [2.754, 2.958]) {
+    shelfPart(g, brace, x, .018, wood)
+    box(g, [x, .753, 1.666], [.018, .1554, .018], wood)
+    for (const y of [.704, .813]) rod(g, [x, y, 1.6752], [x, y, 1.678], .0045, '#4b3b28', 12)
+  }
+  const tin = new T.Group()
+  tin.position.set(2.846, .6753, 1.718)
+  tin.rotation.y = .19
   g.add(tin)
-  // A low stand with a moulded edge on four stub feet.
-  for(const x of [-.058,.058]) for(const z of [-.032,.032]) rod(tin,[x,0,z],[x,.007,z],.007,dark,8)
-  const step=(y:number,w:number,d:number,h:number)=>{
-    const slab=new T.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(.004,h/2)),dark)
-    slab.position.y=y
+  for (const x of [-.058, .058]) for (const z of [-.032, .032]) {
+    rod(tin, [x, 0, z], [x, .0066, z], .007, dark, 12)
+  }
+  const step = (base: number, w: number, d: number, h: number, radius: number) => {
+    const slab = new T.Mesh(new RoundedBoxGeometry(w, h, d, 2, radius), dark)
+    slab.position.y = base + h / 2
     tin.add(slab)
   }
-  step(.012,.15,.096,.01)
-  step(.02,.136,.084,.008)
-  const can=opiumTin()
-  can.position.y=.024
+  step(.0068, .15, .096, .009, .0035)
+  step(.016, .136, .084, .008, .0015)
+  const can = opiumTin()
+  can.position.y = .0242
   tin.add(can)
 }

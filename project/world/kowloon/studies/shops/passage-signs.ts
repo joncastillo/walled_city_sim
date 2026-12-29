@@ -25,12 +25,12 @@ export function alleySigns(g: T.Object3D, skin: number) {
   // The enamel plate on four screws, standing a few millimetres off the wall.
   rounded(g, .008, .325, .52, glossy({ color: '#b9b5a8' }, .3), skin - .009, 1.72, .26, .003)
   const plate = art('xicheng-plate', .516, .322)
-  plate.position.set(skin - .0155, 1.72, .26)
+  plate.position.set(skin - .0135, 1.72, .26)
   plate.rotation.y = -Math.PI / 2
   g.add(plate)
   for (const y of [-.135, .135]) for (const z of [-.234, .234]) {
-    rod(g, [skin - .0145, 1.72 + y, .26 + z], [skin - .0185, 1.72 + y, .26 + z], .0085, aged('#4a4038'), 12)
-    box(g, [skin - .019, 1.72 + y, .26 + z], [.0012, .0026, .012], '#15110e').rotation.x = .5 + z + y
+    rod(g, [skin - .014, 1.72 + y, .26 + z], [skin - .0185, 1.72 + y, .26 + z], .0085, aged('#4a4038'), 12)
+    box(g, [skin - .0193, 1.72 + y, .26 + z], [.0012, .0026, .012], '#15110e').rotation.x = .5 + z + y
   }
 
   // A small rusty iron box screwed up beside the door: lid, hasp and two ears.
@@ -39,7 +39,7 @@ export function alleySigns(g: T.Object3D, skin: number) {
   rounded(g, .06, .022, .112, lip, skin - .031, 1.646, z, .005)
   box(g, [skin - .048, 1.6, z], [.006, .055, .022], lip)
   place(g, new T.Mesh(new T.TorusGeometry(.008, .0025, 6, 14), aged('#6a5a46')), skin - .054, 1.572, z, Math.PI / 2)
-  box(g, [skin - .046, 1.52, z], [.003, .012, .06], '#120c08')
+  box(g, [skin - .047, 1.52, z], [.003, .012, .06], '#120c08')
   for (const y of [1.455, 1.675]) {
     box(g, [skin - .004, y, z], [.004, .024, .02], iron)
     rod(g, [skin - .006, y, z], [skin - .01, y, z], .0045, aged('#8a7a62'), 8)

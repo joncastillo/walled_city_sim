@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { brokenPane } from './broken-pane'
 import { box, random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -44,22 +45,13 @@ export function ajarDoor({ width = .46, high = 2.02, seed = 17 } = {}) {
   leaf.position.set(-width / 2, 0, .045)
   leaf.rotation.y = -.16
   g.add(leaf)
-  const w = width * .68
-  for (const x of [.022, w - .022]) box(leaf, [x, high / 2, 0], [.044, high - .02, .034], iron)
-  for (const y of [.05, .5, 1.02, 1.3, high - .04]) box(leaf, [w / 2, y, 0], [w, .075, .036], iron)
+  const w = width * .68, stile = .044, rail = .075, lower = 1.02, upper = 1.3
+  for (const x of [stile / 2, w - stile / 2]) box(leaf, [x, high / 2, 0], [stile, high - .02, .034], iron)
+  for (const y of [.05, .5, lower, upper, high - .04]) box(leaf, [w / 2, y, 0], [w, rail, .036], iron)
   box(leaf, [w / 2, .53, -.006], [w - .06, .94, .014], iron)
-  // The pane: hammered glass, the lower corner knocked out of it.
-  const glass = canvasMap(128, 128, c => {
-    const q = random(seed + 9)
-    c.fillStyle = '#4c5c62'; c.fillRect(0, 0, 128, 128)
-    for (let i = 0; i < 420; i++) { c.fillStyle = q() < .5 ? '#c8dce040' : '#0a121650'; c.beginPath(); c.ellipse(q() * 128, q() * 128, 2 + q() * 5, 1.5 + q() * 4, q() * 3, 0, 7); c.fill() }
-  })
-  const shape = new T.Shape([[0, .09], [.3, 0], [.55, .06], [1, 0], [1, 1], [0, 1]].map(([u, v]) => new T.Vector2((u - .5) * (w - .09), (v - .5) * .21)))
-  const pane = new T.ShapeGeometry(shape), uv = pane.attributes.uv
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / (w - .09) + .5, uv.getY(i) / .21 + .5)
-  const glazed = new T.Mesh(pane, new T.MeshStandardMaterial({ map: glass, bumpMap: glass, bumpScale: 3, roughness: .15, metalness: .2, transparent: true, opacity: .86, side: T.DoubleSide }))
-  glazed.position.set(w / 2, 1.16, .006)
-  leaf.add(glazed)
+  const pane = brokenPane(w - 2 * stile, upper - lower - rail, seed + 9)
+  pane.position.set(w / 2, (lower + upper) / 2, .004)
+  leaf.add(pane)
   for (let x = .075; x < w - .05; x += .042) rod(leaf, [x, 1.33, .008], [x + (r() - .5) * .006, high - .08, .008], .0065, iron, 6)
   box(leaf, [w - .065, 1.02, .03], [.07, .03, .02], '#77807e')
   for (const y of [.3, high - .3]) rod(leaf, [0, y - .045, .012], [0, y + .045, .012], .014, '#5a6468', 8)

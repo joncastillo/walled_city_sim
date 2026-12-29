@@ -28,13 +28,16 @@ export function roofScenery(put: Put) {
   }
   on(sized(aerialMasts(49), .8), 2, 1.3)
   on(sized(aerialMasts(53), .7), 7, 1.1, .7)
-  on(washingLine(), 9, 3.3)
+  // Keep the rear arms clear of the swing at 3.5 and the basin inside the slab ending at 5.72.
+  on(washingLine(), 9, 4.95)
   // P60: a dentist's name on the front edge of a tall roof, read from across the road. Which roof it stood on is
   // not known; the photograph is of another side of the City.
-  on(rooftopSign('\u7259\u91ab\u9673\u570b\u7965', { lift: .9, braced: false }), 3, .34, Math.PI)
+  const sign = rooftopSign('\u7259\u91ab\u9673\u570b\u7965', { lift: .9, braced: false })
+  put(sign, 'road-roof-shed', roofAt(3).x, roofTop(3), gate.z + .34, Math.PI)
   on(sized(roofHut(), .55), 8, 2.6, Math.PI)
   on(sized(pergola(70), .48), 4, 2.95)
-  on(parasol({ deck: false }), 1, 1.6)
+  // South of the pots, west of the cushion. The rear slab ends 10 mm below roofTop.
+  put(parasol({ deck: false }), 'road-roof-shed', roofAt(1).x - .42, roofTop(1) - .009, gate.z + 4.3)
   // Swan neck lamps at the two ends of the road, past where anyone walks, reaching out over it.
   for (const x of [road.west - 1, road.east + 1]) put(swanNeckLamp(8), 'road-lamp-post', gate.x + x, 0, gate.z + road.farCurb - .4, Math.PI / 2)
   // The view north over the estate, shrunk and brought near so that it falls inside the camera's reach.
@@ -46,6 +49,7 @@ export function roofScenery(put: Put) {
     piece.traverse(o => {
       if (!(o instanceof T.Mesh) || !(o.geometry instanceof T.BoxGeometry)) return
       k++
+      if (o.userData.fixedRoof) return // Keep the core and deck aligned with the merged tank room.
       // Long decimals: with .618 and the like, two boxes 500 apart in the list got the same nudge.
       o.position.x += ((k * .6180339887) % 1 - .5) * .14
       o.position.y += ((k * .4142135623) % 1 - .5) * .14

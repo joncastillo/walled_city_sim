@@ -3,7 +3,6 @@ import { broom, type BroomKind } from '../../../../components/household/broom'
 import { aged } from '../../../../materials/oxidation'
 import cardUrl from './prints/broom-price.webp'
 import { cartonCard } from '../../../../components/retail/carton-card'
-import { wire } from '../../../../../engine/objects'
 import { tag } from '../../../../../engine/tag'
 
 // Brooms for sale stand head up in a drum inside the window, out of the rain.
@@ -38,39 +37,52 @@ export function broomRack(g: T.Group) {
   card.updateMatrix()
   sign.add(card)
 
-  const twine = new T.MeshLambertMaterial({ color: '#a98c58' })
-  const loop = (y: number, tube: number, tipX: number, tipZ: number) => {
-    const ring = new T.Mesh(new T.TorusGeometry(radius(y) + tube, tube, 5, 64), twine)
-    ring.rotation.set(Math.PI / 2 + tipX, tipZ, 0)
-    ring.position.y = y
-    sign.add(ring)
+  const twine = new T.MeshLambertMaterial({ color: '#b99b69', vertexColors: true })
+  // Sample by control point so a tight turn gets as much detail as a long drop.
+  function cord(path: T.Vector3[], size: number, steps: number) {
+    const curve = new T.CatmullRomCurve3(path)
+    curve.getPointAt = curve.getPoint
+    curve.getTangentAt = curve.getTangent
+    const tube = new T.TubeGeometry(curve, steps, size, 6)
+    const colors = []
+    for (let i = 0; i <= steps; i++) for (let j = 0; j <= 6; j++) {
+      const tone = .83 + .16 * Math.cos(j * Math.PI * 2 / 3 - i * 1.7)
+      colors.push(tone, tone, tone)
+    }
+    tube.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+    sign.add(new T.Mesh(tube, twine))
   }
-  // Two turns that have not stayed side by side.
-  const tied = .328
-  loop(tied, .0019, 0, 0)
-  loop(tied + .003, .0017, .012, -.009)
-  // The knot sits off to one side, its two ends hanging.
-  const side = .95, out = radius(tied) + .004
-  const knot: [number, number, number] = [Math.sin(side) * out, tied, Math.cos(side) * out]
-  const lump = new T.Mesh(new T.TorusKnotGeometry(.0042, .0018, 32, 5), twine)
-  lump.position.set(...knot)
-  lump.rotation.y = side
-  sign.add(lump)
-  for (const [turn, drop] of [[-.04, .034], [.05, .024]])
-    wire(sign, [knot, [Math.sin(side + turn) * out, tied - drop * .5, Math.cos(side + turn) * out],
-      [Math.sin(side + turn * 1.6) * (out - .001), tied - drop, Math.cos(side + turn * 1.6) * (out - .001)]], .0012, twine)
 
-  // Each string drops behind the board, comes through its hole and is knotted on the face.
+  // Two turns of one cord. Allow for the straight chords between samples
+  // on the tapered tin. The loose ends turn out before dropping past the band.
+  const tied = .328, pitch = .0039, side = .95
+  const around = (angle: number, y: number, lift: number) => {
+    const reach = radius(y) + lift
+    return new T.Vector3(Math.sin(angle) * reach, y, Math.cos(angle) * reach)
+  }
+  const band = [around(side - .09, tied - .034, .004), around(side - .04, tied - .006, .005)]
+  for (let i = 0; i <= 128; i++) {
+    const lift = .0021 + .0008 * Math.max(0, 1 - Math.min(i, 128 - i) / 2)
+    band.push(around(side + i * Math.PI / 32, tied + pitch * i / 64, lift))
+  }
+  band.push(around(side + .035, tied + .006, .007), around(side + .05, tied - .002, .007),
+    around(side + .075, tied - .024, .004))
+  cord(band, .0017, (band.length - 1) * 2)
+
+  // Work in card space through the bore. Curl each free end back round its
+  // own stem to make a stopper, then let it hang clear of the bent liner.
   for (const [i, hole] of holes.entries()) {
-    const back = hole.clone().add(new T.Vector3(0, 0, -thick / 2 - .0012)).applyMatrix4(card.matrix)
-    const front = hole.clone().add(new T.Vector3(0, 0, thick / 2 + .0016)).applyMatrix4(card.matrix)
-    const reach = radius(tied) + .002, from = new T.Vector3(back.x, tied, Math.sqrt(reach * reach - back.x * back.x))
-    wire(sign, [from.toArray(), from.clone().lerp(back, .6).toArray(), back.toArray(), front.toArray()], .0013, twine)
-    const stop = new T.Mesh(new T.TorusKnotGeometry(.0028, .0014, 32, 5), twine)
-    stop.position.copy(front)
-    sign.add(stop)
-    wire(sign, [front.toArray(), [front.x + (i ? .004 : -.003), front.y - .008, front.z + .001],
-      [front.x + (i ? .005 : -.007), front.y - (i ? .017 : .013), front.z]], .0011, twine)
+    const point = (x: number, y: number, z: number) =>
+      hole.clone().add(new T.Vector3(i ? x : -x, y, z)).applyMatrix4(card.matrix)
+    const back = point(0, 0, -thick / 2 - .005)
+    const angle = Math.asin(back.x / (radius(tied) + .0021))
+    const height = tied + pitch * (angle - side + 2 * Math.PI) / (2 * Math.PI)
+    const start = around(angle, height - .0029, .00225)
+    const path = [start, start.clone().lerp(back, .8), back, point(0, 0, 0),
+      point(0, 0, .006), point(.003, 0, .008), point(.0045, .003, .006),
+      point(0, .0045, .004), point(-.004, .001, .004), point(-.003, -.003, .004),
+      point(.002, -.004, .0045), point(.005, -.008, .004), point(i ? .004 : .008, i ? -.017 : -.013, .004)]
+    cord(path, .0012, (path.length - 1) * 5)
   }
   //broom-price>
 }

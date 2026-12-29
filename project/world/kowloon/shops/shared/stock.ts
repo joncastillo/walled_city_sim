@@ -1,5 +1,6 @@
 //<dried-shrimp
 import { repaint } from '../../../../materials/painted'
+import { wholeShrimpCard } from './whole-shrimp-card'
 import { shrimpBin } from './dried-shrimp'
 //dried-shrimp>
 import * as T from 'three'
@@ -166,15 +167,20 @@ export function dryGoods(into:T.Group,y:number,seed:number) {
       continue
     }
     //card-gamngau>
-    const card=new T.Mesh(cockled(i?.124:.088,i?.062:.118,i),cards[i])
-    // The dried shrimp card carries the seller's drawing.
-    repaint(card,i?'cardhagon':'cardhaamai')
+    if(i===2){
+      const label=wholeShrimpCard(seed)
+      label.position.set(-.171,y+.1223,z)
+      g.add(tag(label,'shop-card-hagon'))
+      continue
+    }
+    const card=new T.Mesh(cockled(.088,.118,i),cards[i])
+    repaint(card,'cardhaamai')
     card.position.set(-.13,y+.224,z+.01*Math.cos(seed+i))
     rod(g,[-.14,y+.11,z],[-.119,y+.215,z],.003,'#a18155',5)
     card.rotation.set(0,-Math.PI/2,0)
     card.rotateX(-.41)
     card.rotateZ(.115*Math.sin(i+seed))
-    g.add(tag(card, i?'shop-card-hagon':'shop-card-haamai'))
+    g.add(tag(card, 'shop-card-haamai'))
   }
 }
 

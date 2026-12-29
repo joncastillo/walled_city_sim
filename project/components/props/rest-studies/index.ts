@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, rod, wire, random, type XYZ } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { scan } from '../../../materials/scans'
-import { hanging } from './wash-line'
+import { oldConcrete, oldTimber, paintedSteel } from './finish'
 
 export { bambooWash } from './bamboo-wash'
 export { cageRack } from './cage-rack'
@@ -35,7 +35,6 @@ function fabric(color: string, seed: number, print?: (c: CanvasRenderingContext2
   }) })
 }
 const metal = (color: string) => new T.MeshStandardMaterial({ ...scan('rusty_metal_02'), color, roughness: .8, metalness: .2 })
-const concrete = (color: string) => new T.MeshStandardMaterial({ ...scan('concrete_floor_worn_001'), color, roughness: .95 })
 function add(g: T.Object3D, geo: T.BufferGeometry, material: T.Material, at: XYZ) {
   const mesh = new T.Mesh(geo, material)
   mesh.position.set(...at)
@@ -43,73 +42,7 @@ function add(g: T.Object3D, geo: T.BufferGeometry, material: T.Material, at: XYZ
   return mesh
 }
 
-// P12: a flat floral cushion left on the slab, soft in the middle and pinched along its seams: a faded print,
-// a piped edge, two sunk buttons, a split corner with the cotton showing and the dirt of the roof on it.
-export function floralCushion() {
-  const g = new T.Group(), wide = .72, long = .48
-  const print = fabric('#8a5a52', 12, (c, r) => {
-    for (let i = 0; i < 110; i++) {
-      c.fillStyle = i % 3 ? '#4f6650b0' : '#32483cb0'
-      c.beginPath(); c.ellipse(r() * 256, r() * 256, 8 + r() * 9, 3 + r() * 2.5, r() * 6, 0, 7); c.fill()
-    }
-    for (let i = 0; i < 16; i++) {
-      const x = (i % 4) * 64 + 14 + r() * 36, y = Math.floor(i / 4) * 64 + 14 + r() * 36, size = 13 + r() * 9
-      const [petal, heart] = [['#d8c4ac', '#a83c30'], ['#b8524a', '#e0b860'], ['#c8988c', '#6a2420'], ['#d8d0c0', '#b88a30']][i % 4]
-      for (let k = 0; k < 6; k++) {
-        const a = k / 6 * Math.PI * 2 + i
-        c.fillStyle = petal
-        c.beginPath(); c.ellipse(x + Math.cos(a) * size * .55, y + Math.sin(a) * size * .55, size * .56, size * .34, a, 0, 7); c.fill()
-        c.strokeStyle = '#3a1c1860'; c.lineWidth = 1; c.stroke()
-      }
-      c.fillStyle = heart
-      c.beginPath(); c.arc(x, y, size * .34, 0, 7); c.fill()
-    }
-    // Sun bleaching, then water marks with their tide lines and ground-in grit.
-    c.fillStyle = 'rgba(214,200,176,.2)'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 7; i++) {
-      const x = r() * 256, y = r() * 256, size = 18 + r() * 34
-      c.fillStyle = 'rgba(70,48,26,.14)'; c.strokeStyle = 'rgba(60,38,18,.16)'; c.lineWidth = 3
-      c.beginPath(); c.ellipse(x, y, size, size * (.5 + r() * .4), r() * 3, 0, 7); c.fill(); c.stroke()
-    }
-    for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(36,28,18,${r() * .4})`; c.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2) }
-  }, 1500)
-  // Where the two faces of cloth lie at u, v (-1 to 1 across and along).
-  const at = (u: number, v: number, up: number) => {
-    const puff = Math.max(0, 1 - u ** 4) * Math.max(0, 1 - v ** 4)
-    const button = Math.exp(-(((u - .36) ** 2 + v * v) / .03)) + Math.exp(-(((u + .36) ** 2 + v * v) / .03))
-    const crease = .006 * Math.sin(u * 9 + v * 4) * puff + .004 * Math.sin(v * 13 - u * 5) * puff
-      + .007 * Math.sin(Math.atan2(v * long, u * wide) * 22) * (1 - puff) * puff * 3
-    return new T.Vector3(u * wide / 2 * (1 - .07 * (1 - v * v)),
-      .022 + (up > 0 ? .08 * puff ** .6 * (1 - .62 * button) * (1 - .18 * Math.exp(-(u * u + v * v) / .3)) : -.018 * puff ** .7) + up * crease,
-      v * long / 2 * (1 - .09 * (1 - u * u)))
-  }
-  for (const up of [1, -1]) {
-    const geo = new T.PlaneGeometry(2, 2, 48, 32).rotateX(-Math.PI / 2 * up)
-    const p = geo.attributes.position
-    for (let i = 0; i < p.count; i++) { const q = at(p.getX(i), p.getZ(i), up); p.setXYZ(i, q.x, q.y, q.z) }
-    geo.computeVertexNormals()
-    add(g, geo, print, [0, 0, 0])
-  }
-  const edge: T.Vector3[] = []
-  for (const [from, to] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]])
-    for (let k = 0; k < 16; k++) edge.push(at(from[0] + (to[0] - from[0]) * k / 16, from[1] + (to[1] - from[1]) * k / 16, 1))
-  add(g, new T.TubeGeometry(new T.CatmullRomCurve3(edge, true), 256, .007, 6, true), fabric('#5a3a36', 14), [0, 0, 0])
-  for (const u of [-.36, .36]) add(g, new T.SphereGeometry(.015, 14, 8).scale(1, .45, 1), fabric('#6a342e', 15), [at(u, 0, 1).x, at(u, 0, 1).y + .003, at(u, 0, 1).z])
-  // Tufts of grey wadding pushing out of the split corner.
-  const wadding = new T.MeshStandardMaterial({ color: '#837b6a', roughness: 1 }), r = random(16), corner = at(.93, .92, 1)
-  for (let i = 0; i < 16; i++) {
-    const tuft = add(g, new T.IcosahedronGeometry(.004 + r() * .005, 1), wadding, [corner.x - .02 + r() * .045, corner.y - .006 + r() * .012, corner.z - .016 + r() * .03])
-    tuft.scale.set(1 + r(), .5, 1 + r() * .6)
-  }
-  // The shade it holds against the slab.
-  const shade = add(g, new T.PlaneGeometry(wide * 1.25, long * 1.3), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasMap(64, 64, c => {
-    const fade = c.createRadialGradient(32, 32, 12, 32, 32, 32)
-    fade.addColorStop(0, 'rgba(0,0,0,.55)'); fade.addColorStop(1, 'rgba(0,0,0,0)')
-    c.fillStyle = fade; c.fillRect(0, 0, 64, 64)
-  }) }), [0, .002, 0])
-  shade.rotation.x = -Math.PI / 2
-  return g
-}
+export { floralCushion } from './cushion'
 
 // What shows behind the court windows: four households side by side, each lit and furnished its own way.
 function courtRooms(r: () => number) {
@@ -161,134 +94,142 @@ function courtRooms(r: () => number) {
   })
 }
 
+// A short return behind the rail, a half turn over it and a longer, creased front.
+function railTowel(g: T.Group, x: number, y: number, w: number, h: number, tone: string) {
+  const z = .119
+  const cloth = fabric(tone, Math.round(x * 100) + 700)
+  cloth.emissive.set(tone)
+  cloth.emissiveIntensity = .1
+  const shape = new T.PlaneGeometry(w, h, 24, 16)
+  const { position, uv } = shape.attributes
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i), row = Math.round((1 - uv.getY(i)) * 16)
+    const angle = Math.max(0, Math.min(1, (row - 3) / 6)) * Math.PI
+    const fall = row < 3 ? (3 - row) * .32 / 3 : Math.max(0, row - 9) / 7
+    const fold = Math.sin(19 * u + x + fall * .8) + .4 * Math.sin(33 * u - x)
+    const drop = fall * (h + .008 * fold + .018 * (u - .5))
+    position.setXYZ(i, (u - .5) * w, .014 * Math.sin(angle) - drop, -.014 * Math.cos(angle) + fall * .009 * fold)
+    uv.setY(i, 1 - (row < 3 ? .32 - fall : .32 + angle * .014 / h + fall) / (1.32 + Math.PI * .014 / h))
+  }
+  shape.computeVertexNormals()
+  add(g, shape, cloth, [x, y, z])
+}
+
 // P30: the barred windows that ring the court, lit green from the tubes inside.
 export function barredWindowBand(width = 3.6, height = 1.15) {
   const g = new T.Group(), r = random(30)
-  // Iron and concrete take a little of the green that spills from the glass, so they read in the dark court.
-  const lift = (m: T.MeshStandardMaterial, tone: string, amount: number) => { m.emissive = new T.Color(tone); m.emissiveIntensity = amount; return m }
-  const iron = lift(metal('#2c332d'), '#2a4a2e', .05), frame = lift(concrete('#6b7162'), '#2c4a32', .08)
-  add(g, new T.PlaneGeometry(width, height), new T.MeshBasicMaterial({ map: courtRooms(r), color: '#d8d8d8' }), [0, height / 2, 0])
-  // Timber sashes behind the bars, each light framed, and two casements swung out into the court.
-  const timber = lift(concrete('#52604a'), '#2a4a2e', .06)
-  for (let i = 0; i <= 10; i++) box(g, [-width / 2 + i * width / 10, height / 2, .012], [.035, height, .022], timber)
-  // The rails are a hair thinner than the uprights, so the two never share a face.
-  for (const y of [.02, height * .68, height - .02]) box(g, [0, y, .012], [width, .035, .018], timber)
-  const glass = new T.MeshStandardMaterial({ color: '#4c6a54', transparent: true, opacity: .45, roughness: .15, metalness: .3, emissive: '#1c3a24', depthWrite: false, side: T.DoubleSide })
-  for (const [x, turn] of [[-width * .1, -.7], [width * .3, -.45]] as const) {
-    const leaf = new T.Group(); leaf.position.set(x, 0, .11); leaf.rotation.y = turn; g.add(leaf)
-    const w = width / 10 - .03, high = height * .66
-    for (const dx of [0, w]) box(leaf, [dx, high / 2 + .03, 0], [.026, high, .022], timber)
-    for (const y of [.04, high / 2, high]) box(leaf, [w / 2, y, 0], [w, .026, .022], timber)
-    add(leaf, new T.PlaneGeometry(w, high - .04), glass, [w / 2, high / 2 + .02, 0])
+  const finish = (source: T.MeshStandardMaterial, grain: number, spill: number) => {
+    const m = source.clone()
+    m.userData.grain = grain
+    m.emissive.set('#315338')
+    m.emissiveIntensity = spill
+    return m
   }
-  for (let x = -width / 2; x <= width / 2 + .001; x += width / 30) rod(g, [x, 0, .06], [x, height, .06], .009, iron, 6)
-  for (const y of [.02, height * .36, height * .72, height - .02]) box(g, [0, y, .06], [width, .022, .022], iron)
-  for (const x of [-width / 2, -width * .3, width * .08, width / 2]) box(g, [x, height / 2, .065], [.05, height, .03], iron)
-  for (let x = -width * .47; x < -width * .31; x += .06) rod(g, [x, .1, .085], [x, height - .1, .085], .007, iron, 5)
-  for (const y of [.1, height * .5, height - .1]) box(g, [-width * .39, y, .085], [width * .17, .025, .02], iron)
-  // Rust where the rails cross the bars.
-  const rust = lift(metal('#8a4c2a'), '#3a2414', .2)
-  for (let x = -width / 2; x <= width / 2 + .001; x += width / 30) for (const y of [.02, height * .36, height * .72]) if (r() < .45) box(g, [x, y, .073], [.018 + r() * .012, .024 + r() * .02, .004], rust)
-  // Cloths and a towel thrown over the middle rail to dry.
-  for (const [x, w, h, color] of [[-.95, .3, .34, '#8a8c80'], [-.55, .18, .26, '#7c4a40'], [.55, .34, .46, '#9aa090'], [1.45, .22, .3, '#48586c']] as const) {
-    const cloth = hanging('towel', w, h, lift(fabric(color, Math.round(x * 100) + 700) as T.MeshStandardMaterial, color, .1), x * 7)
-    cloth.position.set(x, height * .72 + .012, .1); g.add(cloth)
-    rod(g, [x - w * .5, height * .72 + .014, .086], [x + w * .5, height * .72 + .014, .086], .012, '#3a3c34', 6)
+  const iron = finish(paintedSteel('#384037', 1.4, 30), .46, .06)
+  const frame = finish(oldConcrete('#777968', 30), .78, .1)
+  const timber = finish(oldTimber('#52604a', 30), .55, .06)
+  const room = new T.MeshBasicMaterial({ map: courtRooms(r), color: '#d8d8d8' })
+  add(g, new T.PlaneGeometry(width, height), room, [0, height / 2, 0])
+
+  // The concrete returns start 20 mm outside the picture. Leave a reveal beside each end post.
+  const half = width / 2, jamb = half + .02, postWidth = .05
+  const jambWidth = .13, span = 2 * (jamb + jambWidth)
+  const outer = jamb - .01 - postWidth / 2
+  const posts = [-outer, -width * .3, width * .08, outer]
+  box(g, [0, -.09, .09], [span, .18, .24], frame)
+  box(g, [0, height + .14, .12], [span, .28, .3], frame)
+  for (const side of [-1, 1]) {
+    box(g, [side * (jamb + jambWidth / 2), height / 2, .08], [jambWidth, height - .006, .2], frame)
   }
-  box(g, [0, -.09, .09], [width + .3, .18, .24], frame)
-  for (let i = 0; i < 40; i++) box(g, [(r() - .5) * width, .01 + r() * .02, .15 + r() * .06], [.04 + r() * .09, .01 + r() * .03, .03], i % 3 ? '#4a4b3c' : '#8b8a74')
-  // Tins of spring onion and an enamel basin kept on the sill.
-  for (const [x, rad, h, color] of [[-1.5, .055, .13, '#8a3c30'], [-1.36, .045, .1, '#8c8a78'], [.12, .11, .05, '#b0b4a4'], [1.02, .06, .12, '#3c5a68']] as const) {
-    rod(g, [x, 0, .17], [x, h, .17], rad, lift(metal(color), color, .12), 14)
-    if (rad < .1) for (let k = 0; k < 9; k++) rod(g, [x + (r() - .5) * rad, h, .17 + (r() - .5) * rad], [x + (r() - .5) * .12, h + .08 + r() * .16, .17 + (r() - .5) * .08], .004, '#3f6a34', 4)
+
+  // Rain darkens the lip and leaves tapering trails down the face of the sill.
+  const stains = canvasMap(1024, 64, c => {
+    const fade = c.createLinearGradient(0, 0, 0, 64)
+    fade.addColorStop(0, 'rgba(24,31,17,.48)')
+    fade.addColorStop(1, 'rgba(24,31,17,0)')
+    c.fillStyle = fade
+    c.fillRect(0, 0, 1024, 64)
+    for (let i = 0; i < 60; i++) {
+      const x = r() * 1024, w = 1 + r() * 6, length = 8 + r() * 56
+      const trail = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+      trail.addColorStop(0, 'rgba(17,25,12,.46)')
+      trail.addColorStop(1, 'rgba(17,25,12,0)')
+      c.save()
+      c.translate(x, 0)
+      c.scale(w, length)
+      c.fillStyle = trail
+      c.fillRect(-1, 0, 2, 1)
+      c.restore()
+    }
+  })
+  const damp = new T.MeshBasicMaterial({ map: stains, transparent: true, depthWrite: false })
+  add(g, new T.PlaneGeometry(span, .178), damp, [0, -.09, .212])
+
+  // Separate the sash, vertical ironwork and cross rails in depth.
+  const bay = width / 10
+  for (let i = 0; i <= 10; i++) box(g, [i * bay - half, height / 2, .013], [.035, height - .006, .02], timber)
+  for (const y of [.022, height * .68, height - .022]) box(g, [0, y, .032], [width, .035, .014], timber)
+  for (const x of posts) box(g, [x, height / 2, .052], [postWidth, height - .008, .02], iron)
+  for (let i = 1; i < 30; i++) {
+    const x = width * (i / 30 - .5)
+    if (posts.some(post => Math.abs(x - post) < postWidth / 2 + .012)) continue
+    rod(g, [x, .01, .052], [x, height - .01, .052], .009, iron, 8)
   }
-  box(g, [0, height + .14, .12], [width + .3, .28, .3], frame)
-  for (const s of [-1, 1]) box(g, [s * (width / 2 + .1), height / 2, .08], [.16, height, .2], frame)
-  // Damp has run down from the sill and the head in dark tongues.
-  const runs = new T.MeshStandardMaterial({ color: '#141c14', roughness: .5 })
-  for (let i = 0; i < 26; i++) { const long = .03 + r() * r() * .15; box(g, [(r() - .5) * width, -long / 2 - .002, .211], [.012 + r() * .05, long, .002], runs) }
+  // The narrower bars in the left light sit halfway between the main bars.
+  for (let i = 0; i < 6; i++) {
+    const x = -half + (i + .5) * width / 30
+    rod(g, [x, .1, .052], [x, height - .1, .052], .007, iron, 6)
+  }
+  for (const y of [.1, height * .5, height - .1]) {
+    box(g, [(posts[0] + posts[1]) / 2, y, .074], [posts[1] - posts[0], .018, .02], iron)
+  }
+  const railY = height * .72
+  for (const y of [.02, height * .36, railY, height - .02]) box(g, [0, y, .074], [width, .022, .02], iron)
+
+  const glass = new T.MeshStandardMaterial({
+    color: '#4c6a54', transparent: true, opacity: .45, roughness: .15, metalness: .3,
+    emissive: '#1c3a24', depthWrite: false, side: T.DoubleSide
+  })
+  for (const [x, turn] of [[-bay, -.7], [3 * bay, -.45]]) {
+    const leaf = new T.Group()
+    leaf.position.set(x, .04, .108)
+    leaf.rotation.y = turn
+    g.add(leaf)
+    const w = bay - .03, high = height * .66
+    for (const dx of [0, w]) box(leaf, [dx, high / 2, 0], [.026, high, .022], timber)
+    for (const y of [.013, high / 2, high - .013]) box(leaf, [w / 2, y, 0], [w - .03, .026, .022], timber)
+    for (const y of [high / 4 + .0065, high * .75 - .0065]) {
+      add(leaf, new T.PlaneGeometry(w - .03, high / 2 - .043), glass, [w / 2, y, 0])
+    }
+  }
+
+  for (const [x, w, h, tone] of [
+    [-.95, .3, .34, '#8a8c80'], [-.55, .18, .26, '#7c4a40'], [.55, .34, .46, '#9aa090'], [1.52, .22, .3, '#48586c']
+  ] as const) {
+    const end = w / 2 + .015
+    for (const dx of [-end, end]) box(g, [x + dx, railY, .096], [.016, .021, .02], iron)
+    rod(g, [x - end, railY, .119], [x + end, railY, .119], .011, iron)
+    railTowel(g, x, railY, w, h, tone)
+  }
+
+  // Keep the tins and shallow basin inside the sill edge and clear of the open leaves.
+  const green = new T.MeshStandardMaterial({ color: '#506c38', roughness: .68 })
+  for (const [x, radius, h, tone] of [
+    [-1.5, .051, .13, '#8a3c30'], [-1.36, .045, .1, '#8c8a78'], [.12, .058, .05, '#b0b4a4'], [.92, .054, .12, '#3c5a68']
+  ] as const) {
+    const tin = finish(paintedSteel(tone, .5), .24, .12)
+    const profile = [[0, .002], [radius * .82, .002], [radius, h - .005], [radius, h], [radius - .004, h],
+      [radius - .004, h - .005], [radius * .76, .012], [0, .012]]
+    add(g, new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b)), 20), tin, [x, 0, .147])
+    if (h < .08) continue
+    rod(g, [x, .015, .147], [x, h - .012, .147], radius * .72, '#392e22', 18)
+    for (let k = 0; k < 9; k++) {
+      const a = k * Math.PI * 2 / 9, dx = Math.cos(a), dz = Math.sin(a)
+      const reach = .04 + r() * .018
+      rod(g, [x + dx * .02, h - .01, .147 + dz * .02], [x + dx * reach, h + .08 + r() * .16, .147 + dz * reach], .004, green, 5)
+    }
+  }
   return g
 }
 
-// P45: the white painted board of a western medicine doctor, brush lettering in black. Painted planks, so the
-// joints show through, with the paint yellowed, crazed and flaked at the edges and rust run down from the screws.
-export function doctorBoard() {
-  const g = new T.Group(), r = random(45), wide = 1.6, high = .3
-  const face = canvasMap(1600, 300, c => {
-    c.fillStyle = '#d9d4c4'
-    c.fillRect(0, 0, 1600, 300)
-    for (let i = 0; i < 240; i++) {
-      const x = r() * 1600, y = r() * 300, size = 8 + r() * r() * 110, fade = c.createRadialGradient(x, y, 0, x, y, size)
-      const tone = i % 3 ? '150,118,62' : '246,243,232'
-      fade.addColorStop(0, `rgba(${tone},${.05 + r() * .12})`); fade.addColorStop(1, `rgba(${tone},0)`)
-      c.fillStyle = fade; c.fillRect(x - size, y - size, size * 2, size * 2)
-    }
-    // Three planks: the joints have opened through the paint.
-    for (const y of [101, 202]) {
-      c.strokeStyle = 'rgba(66,50,34,.55)'; c.lineWidth = 2.5
-      c.beginPath(); c.moveTo(0, y)
-      for (let x = 0; x <= 1600; x += 80) c.lineTo(x, y + (r() - .5) * 3)
-      c.stroke()
-    }
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.lineJoin = c.lineCap = 'round'
-    c.font = '900 236px "KaiTi", "STKaiti", "Kaiti TC", "DFKai-SB", "AR PL UKai TW", "Noto Serif CJK TC", serif'
-    for (const [i, letter] of [...'西醫陳詠蘭'].entries()) {
-      c.save()
-      c.translate(184 + i * 308 + (r() - .5) * 12, 158 + (r() - .5) * 10)
-      c.rotate((r() - .5) * .07)
-      c.transform(.97, -.05, -.04, 1, 0, 0)
-      // A red drop shadow laid first, as sign writers did, then the black stroke over it.
-      c.fillStyle = '#8c2a1c'; c.fillText(letter, 6, 6)
-      c.fillStyle = c.strokeStyle = '#14110f'; c.lineWidth = 4
-      c.fillText(letter, 0, 0)
-      c.strokeText(letter, 0, 0)
-      c.restore()
-    }
-    // Crazing and long grain cracks over paint and lettering alike.
-    for (let i = 0; i < 150; i++) {
-      let x = r() * 1600, y = r() * 300
-      c.strokeStyle = 'rgba(92,76,54,.35)'; c.lineWidth = .8
-      c.beginPath(); c.moveTo(x, y)
-      for (let k = 0; k < 4; k++) { x += 8 + r() * 14; y += (r() - .5) * 7; c.lineTo(x, y) }
-      c.stroke()
-    }
-    // Flakes gone to bare grey wood, mostly along the edges and joints.
-    for (let i = 0; i < 260; i++) {
-      const x = r() * 1600, edge = [r() * r() * 24, 300 - r() * r() * 34, 101, 202, r() * 300][i % 5], y = edge + (r() - .5) * 6
-      c.fillStyle = i % 4 ? '#8a7a62' : '#6a5a46'
-      c.beginPath()
-      for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28, reach = (.5 + r()) * (i % 17 ? 4 : 13); c[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * reach * 1.6, y + Math.sin(a) * reach * .7) }
-      c.fill()
-    }
-    // Rain streaks from the hood and rust from each screw head.
-    for (let i = 0; i < 60; i++) {
-      const x = r() * 1600, long = 30 + r() * r() * 240, run = c.createLinearGradient(0, 0, 0, long)
-      run.addColorStop(0, 'rgba(78,66,48,.26)'); run.addColorStop(1, 'rgba(78,66,48,0)')
-      c.fillStyle = run; c.fillRect(x, 0, 2 + r() * 9, long)
-    }
-    for (const x of [25, 1575]) for (const y of [25, 275]) {
-      const run = c.createLinearGradient(0, y, 0, y + 90)
-      run.addColorStop(0, 'rgba(132,66,20,.75)'); run.addColorStop(1, 'rgba(132,66,20,0)')
-      c.fillStyle = run; c.fillRect(x - 6, y, 9, 90)
-      c.fillStyle = 'rgba(120,62,22,.5)'; c.beginPath(); c.arc(x, y, 14, 0, 7); c.fill()
-    }
-  })
-  face.anisotropy = 8
-  box(g, [0, high / 2, -.012], [wide + .03, high + .02, .02], metal('#6d665c'))
-  // A raised batten frame and the screws that hold the board to it.
-  for (const e of [-1, 1]) {
-    box(g, [0, high / 2 + e * (high / 2 + .008), .004], [wide + .044, .022, .022], metal('#4c3a2c'))
-    box(g, [e * (wide / 2 + .011), high / 2, .004], [.022, high, .022], metal('#4c3a2c'))
-    for (const s of [-1, 1]) rod(g, [e * (wide / 2 - .025), high / 2 + s * (high / 2 - .025), .001], [e * (wide / 2 - .025), high / 2 + s * (high / 2 - .025), .008], .009, '#3a332b', 8)
-  }
-  add(g, new T.PlaneGeometry(wide, high), new T.MeshStandardMaterial({ map: face, bumpMap: face, bumpScale: .5, roughness: .55 }), [0, high / 2, 0])
-  for (const x of [-.55, .55]) box(g, [x, high + .012, .004], [.05, .04, .01], metal('#777066'))
-  // A folded tin rain hood over the board, and bird lime and rain runs below it.
-  box(g, [0, high + .05, .035], [wide + .12, .008, .1], metal('#5d5a52')).rotation.x = .34
-  box(g, [0, high + .03, .083], [wide + .12, .024, .006], metal('#4c4a44'))
-  for (const x of [-.7, -.35, 0, .35, .7]) box(g, [x, high + .034, .02], [.022, .03, .05], metal('#3a332b'))
-  for (const [x, long] of [[-.62, .09], [-.19, .05], [.27, .13], [.66, .07]]) box(g, [x, -.02 - long / 2, .002], [.012, long, .002], metal('#6a4a2e'))
-  return g
-}
+export { doctorBoard } from './doctor-board'

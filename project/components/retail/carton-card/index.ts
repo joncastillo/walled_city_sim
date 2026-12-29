@@ -114,15 +114,40 @@ export function cartonCard(url: string, width = .2, height = .13, seed = 7) {
     uv.push(x / width + .5, y / height + .5)
   }
 
+  // Leave two small windows in the grid. Triangulate just these patches around
+  // the punctures so the rest of the sheet keeps its regular bending grid.
+  const at = (i: number, j: number) => j * (across + 1) + i
+  const starts = [3, across - 7]
+  const index: number[] = []
+  for (let j = 0; j < up; j++) for (let i = 0; i < across; i++) {
+    if (j >= 11 && j < 13 && starts.some(k => i >= k && i < k + 4)) continue
+    const a = at(i, j), b = a + 1, d = at(i, j + 1), e = d + 1
+    index.push(a, b, e, a, e, d)
+  }
+  const cuts: number[][] = []
+  const holes = starts.map((k, side) => {
+    const x = (side ? 1 : -1) * width * .36, y = height * .36
+    const patch = [at(k, 11), at(k + 1, 11), at(k + 2, 11), at(k + 3, 11), at(k + 4, 11), at(k + 4, 12),
+      at(k + 4, 13), at(k + 3, 13), at(k + 2, 13), at(k + 1, 13), at(k, 13), at(k, 12)]
+    // The cord pulls the torn paper up. Lift the ragged lip towards the viewer.
+    const cut = Array.from({ length: 12 }, (_, n) => {
+      const angle = -n * Math.PI / 6, radius = .0031 + r() * .00045
+      const px = x + radius * Math.cos(angle), py = y + radius * 1.14 * Math.sin(angle)
+      uv.push(px / width + .5, py / height + .5)
+      return grid.push(new T.Vector3(px, py, bend(px, py) + r() * .00065)) - 1
+    })
+    cuts.push(cut)
+    const xy = (i: number) => new T.Vector2(grid[i].x, grid[i].y)
+    const ids = [...patch, ...cut]
+    for (const triangle of T.ShapeUtils.triangulateShape(patch.map(xy), [cut.map(xy)]))
+      index.push(...triangle.map(i => ids[i]))
+    return new T.Vector3(x, y, bend(x, y))
+  })
+
   const sheet = (side: 1 | -1, map: T.Texture, material: T.MeshLambertMaterialParameters) => {
     const geo = new T.BufferGeometry().setFromPoints(grid.map(p => new T.Vector3(p.x, p.y, p.z + side * thick / 2)))
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-    const index: number[] = []
-    for (let j = 0; j < up; j++) for (let i = 0; i < across; i++) {
-      const a = j * (across + 1) + i, b = a + 1, d = a + across + 1, e = d + 1
-      index.push(...side > 0 ? [a, b, e, a, e, d] : [a, e, b, a, d, e])
-    }
-    geo.setIndex(index)
+    geo.setIndex(side > 0 ? index : index.slice().reverse())
     geo.computeVertexNormals()
     g.add(new T.Mesh(geo, new T.MeshLambertMaterial({ map, ...material })))
   }
@@ -132,7 +157,6 @@ export function cartonCard(url: string, width = .2, height = .13, seed = 7) {
   sheet(-1, reverse(seed), {})
 
   // The cut edge, walked anticlockwise as seen from the front.
-  const at = (i: number, j: number) => grid[j * (across + 1) + i]
   const rim = [
     ...Array.from({ length: across }, (_, i) => at(i, 0)),
     ...Array.from({ length: up }, (_, j) => at(across, j)),
@@ -141,8 +165,8 @@ export function cartonCard(url: string, width = .2, height = .13, seed = 7) {
   ]
   const points: number[] = [], wrap: number[] = []
   let along = 0
-  rim.forEach((a, i) => {
-    const b = rim[(i + 1) % rim.length], next = along + a.distanceTo(b) / .012
+  for (const loop of [rim, ...cuts]) loop.forEach((id, i) => {
+    const a = grid[id], b = grid[loop[(i + 1) % loop.length]], next = along + a.distanceTo(b) / .012
     const corner = (p: T.Vector3, u: number, v: number) => {
       points.push(p.x, p.y, p.z + (v - .5) * thick)
       wrap.push(u, v)
@@ -157,18 +181,6 @@ export function cartonCard(url: string, width = .2, height = .13, seed = 7) {
   edge.computeVertexNormals()
   g.add(new T.Mesh(edge, new T.MeshLambertMaterial({ map: flutes() })))
 
-  // Holes poked through with a nail: a dark bore inside a raised collar of torn paper.
-  const holes = [-1, 1].map(s => new T.Vector3(s * width * .36, height * .36, bend(s * width * .36, height * .36)))
-  const bore = new T.MeshLambertMaterial({ color: '#1c140c' }), collar = new T.MeshLambertMaterial({ color: '#b59666' })
-  for (const hole of holes) {
-    const dark = new T.Mesh(new T.CircleGeometry(.0034, 12), bore)
-    dark.position.set(hole.x, hole.y, hole.z + thick / 2 + .0002)
-    const lip = new T.Mesh(new T.TorusGeometry(.0037, .0008, 5, 12), collar)
-    lip.position.copy(dark.position)
-    // Lie along the bowed face, or half of each would sink into the board.
-    dark.rotation.y = lip.rotation.y = Math.atan(.056 * hole.x / width ** 2)
-    g.add(dark, lip)
-  }
   // Hole centres are on the middle of the board, for whatever string goes through them.
   return { card: g, holes, thick }
 }

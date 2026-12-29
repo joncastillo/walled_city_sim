@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { random } from '../../../../../engine/objects'
-import { artWash } from '../../../../materials/art-wash'
 import { canvasMap } from '../../../../materials/surfaces'
 
 const W = 2048, H = 1024
@@ -17,7 +16,7 @@ function wearMarks() {
   // A run wanders as it goes and thins toward its end. `down` is 1 outside the basin, -1 in the bowl.
   const run = (x: number, y: number, long: number, wide: number, rgb: string, down: 1 | -1): Run => {
     const path: Point[] = [[x, y]]
-    for (let i = 1; i <= 12; i++) path.push([x += (r() - .5) * 7, y + long * down * i / 12])
+    for (let i = 1; i <= 12; i++) path.push([x += (r() - .5) * Math.min(4, long / 32), y + long * down * i / 12])
     return { path, wide, rgb }
   }
   const runs: Run[] = []
@@ -40,19 +39,47 @@ function wearMarks() {
     chips.push({ edge, x, y, size })
   }
 
-  // Crazing: small closed cells, only in patches where hot water and knocks have worked the glaze.
+  // Fractures run to an older break. Split each patch across its long axis, then lose
+  // the outer ends in intact enamel. The perimeter itself is never drawn.
   const cracks: Point[][] = []
-  for (const [u, v, across, up] of [[.09, .7, 9, 7], [.29, .76, 8, 6], [.5, .62, 11, 4], [.46, .29, 7, 8], [.66, .73, 6, 5], [.84, .31, 6, 6]]) {
-    const grid: Point[][] = Array.from({ length: up }, (_, j) => Array.from({ length: across }, (_, i) =>
-      [u * W + (i - across / 2 + r() * .8) * 24, at(v) + (j - up / 2 + r() * .8) * 22] as Point))
-    for (let j = 0; j < up; j++) for (let i = 0; i < across; i++) {
-      for (const next of [grid[j][i + 1], grid[j + 1]?.[i]]) {
-        const edge = i === 0 || j === 0 || i === across - 1 || j === up - 1
-        if (!next || r() < (edge ? .55 : .18)) continue
-        const from = grid[j][i]
-        cracks.push([from, [(from[0] + next[0]) / 2 + (r() - .5) * 7, (from[1] + next[1]) / 2 + (r() - .5) * 7], next])
-      }
+  function split(cell: Point[], depth: number) {
+    const xs = cell.map(p => p[0]), ys = cell.map(p => p[1])
+    const width = Math.max(...xs) - Math.min(...xs), height = Math.max(...ys) - Math.min(...ys)
+    if (!depth || width * height < 220 + r() * 620) return
+    const angle = (width > height ? 0 : Math.PI / 2) + (r() - .5) * 1.65
+    const d = cell.map(([x, y]) => x * Math.cos(angle) + y * Math.sin(angle))
+    const cut = T.MathUtils.lerp(Math.min(...d), Math.max(...d), .32 + r() * .36)
+    const left: Point[] = [], right: Point[] = [], ends: Point[] = []
+    cell.forEach((p, i) => {
+      const j = (i + 1) % cell.length
+      const below = d[i] < cut
+      const side = below ? left : right
+      side.push(p)
+      if (below === (d[j] < cut)) return
+      const t = (cut - d[i]) / (d[j] - d[i])
+      const hit: Point = [T.MathUtils.lerp(p[0], cell[j][0], t), T.MathUtils.lerp(p[1], cell[j][1], t)]
+      left.push(hit)
+      right.push(hit)
+      ends.push(hit)
+    })
+    if (ends.length !== 2) return
+    const [a, b] = ends
+    const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 9)
+    const path: Point[] = [a]
+    for (let i = 1; i < steps; i++) {
+      path.push([T.MathUtils.lerp(a[0], b[0], i / steps) + r() * 2 - 1, T.MathUtils.lerp(a[1], b[1], i / steps) + r() * 2 - 1])
     }
+    path.push(b)
+    cracks.push(path)
+    split(left, depth - 1)
+    split(right, depth - 1)
+  }
+  for (const [u, v, rx, ry] of [[.09, .7, 98, 52], [.29, .76, 88, 48], [.5, .62, 112, 36],
+    [.46, .29, 79, 39], [.66, .73, 63, 36], [.84, .31, 66, 32]]) {
+    split(Array.from({ length: 11 }, (_, i) => {
+      const a = i * Math.PI * 2 / 11
+      return [u * W + Math.cos(a) * rx, at(v) + Math.sin(a) * ry]
+    }), 7)
   }
   return { runs, chips, cracks }
 }
@@ -88,13 +115,32 @@ function shape(c: CanvasRenderingContext2D, chip: Chip, scale: number, fill: str
   c.closePath()
   c.fill()
 }
-// Three strokes of falling width, each shorter than the last, leave a soft edged trail that thins away.
-function trail(c: CanvasRenderingContext2D, { path, wide }: Run, stroke: (layer: number) => string) {
-  c.lineCap = c.lineJoin = 'round'
-  around(c, () => {
-    for (const [layer, size, part] of [[0, 2.4, 13], [1, 1.2, 10], [2, .45, 7]])
-      line(c, path.slice(0, part), wide * size, stroke(layer))
+// A faint wash between two mineral edges. Vary the width and break the crust
+// at the same places in both maps, including the bead left at the lower end.
+function trail(c: CanvasRenderingContext2D, { path, wide, rgb }: Run, relief: boolean) {
+  const r = random(Math.floor(path[0][0] * 100))
+  const left: Point[] = [], right: Point[] = []
+  path.forEach(([x, y], i) => {
+    const radius = wide * (.4 + .48 * r()) * (1 - .68 * i / 12)
+    left.push([x - radius, y])
+    right.push([x + radius, y])
   })
+  const tint = (alpha: number) => `rgba(${relief ? '150,164,0' : rgb},${alpha})`
+  around(c, () => {
+    c.beginPath()
+    for (const [x, y] of [...left, ...right.slice().reverse()]) c.lineTo(x, y)
+    c.fillStyle = tint(.085)
+    c.fill()
+  })
+  for (const edge of [left, right]) {
+    for (let i = 1; i < edge.length; i++) {
+      if (r() < .24) continue
+      const stroke = tint(.09 + r() * .24)
+      around(c, () => line(c, [edge[i - 1], edge[i]], 1.1, stroke))
+    }
+  }
+  const [x, y] = path[path.length - 1]
+  dot(c, x, y, wide * .45, wide * .62, tint(.23))
 }
 
 function paintColour(c: CanvasRenderingContext2D, { runs, chips, cracks }: ReturnType<typeof wearMarks>) {
@@ -111,7 +157,7 @@ function paintColour(c: CanvasRenderingContext2D, { runs, chips, cracks }: Retur
   }
   for (let i = 0; i < 9000; i++) dot(c, r() * W, r() * H, .5 + r() * 1.1, .5 + r() * 1.1, i % 3 ? 'rgba(74,62,38,.24)' : 'rgba(250,246,226,.3)')
   c.lineCap = 'round'
-  for (const crack of cracks) around(c, () => line(c, crack, .9, 'rgba(92,70,36,.34)'))
+  for (const crack of cracks) around(c, () => line(c, crack, .75, 'rgba(92,70,36,.26)'))
   // The tide line where water stands: a thin dark edge over a wider milky film, broken here and there.
   for (let x = 0; x < W; x += 2) {
     const y = at(.722) + Math.sin(x * .0092) * 5 + Math.sin(x * .043) * 2
@@ -121,12 +167,7 @@ function paintColour(c: CanvasRenderingContext2D, { runs, chips, cracks }: Retur
     if (x % 6 === 0) dot(c, x, at(.97) + r() * 24, 4 + r() * 10, 5 + r() * 12, 'rgba(84,72,44,.17)')
     if (x % 4 === 0) dot(c, x, at(.385) + r() * 16, 3 + r() * 8, 2 + r() * 6, 'rgba(90,76,46,.11)')
   }
-  for (const each of runs) {
-    trail(c, each, layer => `rgba(${each.rgb},${[.07, .12, .15][layer]})`)
-    // The dirt settles in a bead where the run dried.
-    const [x, y] = each.path[12]
-    dot(c, x, y, each.wide * .6, each.wide * .8, `rgba(${each.rgb},.22)`)
-  }
+  for (const each of runs) trail(c, each, false)
   for (const chip of chips) {
     // Rust bleeds under the glaze round each break, which shows the dark ground coat and then iron.
     around(c, () => {
@@ -164,9 +205,9 @@ function paintRelief(c: CanvasRenderingContext2D, { runs, chips, cracks }: Retur
   // Dull, dry blotches where soap has dried on.
   for (let i = 0; i < 500; i++) dot(c, r() * W, r() * H, 6 + r() * 26, 4 + r() * 18, 'rgba(128,120,0,.14)')
   c.lineCap = 'round'
-  for (const crack of cracks) around(c, () => line(c, crack, 1.2, 'rgba(96,90,0,.6)'))
+  for (const crack of cracks) around(c, () => line(c, crack, 1, 'rgba(96,90,0,.36)'))
   for (let x = 0; x < W; x += 2) dot(c, x, at(.722) + Math.sin(x * .0092) * 5 + Math.sin(x * .043) * 2, 3, 3, 'rgba(142,140,0,.3)')
-  for (const each of runs) trail(c, each, () => 'rgba(140,118,0,.16)')
+  for (const each of runs) trail(c, each, true)
   for (const chip of chips) around(c, () => {
     shape(c, chip, 1.2, 'rgb(150,56,0)')
     shape(c, chip, 1.02, 'rgb(96,120,0)')
@@ -184,7 +225,5 @@ export function basinGlaze() {
   // A standard material takes the scene's light as its neighbours do.
   const glaze = new T.MeshStandardMaterial({ map, color: '#cbc7b8', roughnessMap: relief, roughness: 1, bumpMap: relief, bumpScale: 1.2, metalness: 0,
     emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .025, side: T.DoubleSide })
-  // The shared wash is laid by world position and reads as print if strong, so it only mottles here.
-  artWash(glaze, { name: 'basinglaze', tile: .42, mean: [.749, .727, .698], amount: .14 })
   return glaze
 }

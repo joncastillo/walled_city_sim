@@ -14,6 +14,7 @@ import { tracedBlocks } from './traced-blocks'
 import { noticeAt, points } from './plan'
 import { upperFaces } from './upper-faces'
 import { threshold } from './threshold'
+import { stairOpening } from '../../kwong-ming/stair-threshold'
 import { surfaceSpots } from '../../kwong-ming/lane-surfaces'
 import { northBox } from '../../kwong-ming/end-runs'
 import { cableFixings } from './cable-fixings'
@@ -124,13 +125,36 @@ export function approach(shell: T.Group) {
       face.position.set(side * half, 0, -length / 2)
       face.rotation.y = -side * Math.PI / 2
       // Bills go on the bare strip at the far end of every other bay.
-      wallWear(face, length, Array.from({ length: count }, (_, j) => side * (length / 2 - (j + .93) * span)).filter((_, j) => j % 2 === 0), i * 3 + side)
+      const stair = surfaceSpots.threshold
+      const centre = stair.z - a.z
+      const cut = i === 1 && side === stair.side
+        ? { left: centre - stairOpening.half, right: centre + stairOpening.half } : undefined
+      const bills = Array.from({ length: count }, (_, j) => side * (length / 2 - (j + .93) * span))
+      wallWear(face, length, bills.filter((_, j) => j % 2 === 0), i * 3 + side, cut)
       g.add(tag(face, 'road-passage-walls'))
       about(g, 'road-passage-walls', () => lowerExtras(g, length, side))
       for (let j = 0; j < count; j++) {
         const z = -(j + 0.5) * span
         const x = side * half
-        tag(box(g, [x + side * 0.08, 1.3, z], [0.16, 2.6, span], r() > 0.24 ? plaster : tiles), 'road-passage-walls')
+        const finish = r() > .24 ? plaster : tiles
+        const lo = z - span / 2, hi = z + span / 2
+        if (cut && lo < cut.right && hi > cut.left) {
+          // Only the two wall skins. The stair owns the reveals and soffit across the wall thickness.
+          const panel = (from: number, to: number, bottom: number) => {
+            if (from >= to) return
+            const part = box(g, [x + .08, (bottom + 2.6) / 2, (from + to) / 2], [.16, 2.6 - bottom, to - from], finish)
+            const geometry = part.geometry
+            // BoxGeometry starts with the +X and -X faces.
+            geometry.setIndex(Array.from(geometry.index!.array.slice(0, 12)))
+            geometry.clearGroups()
+            tag(part, 'road-passage-walls')
+          }
+          panel(lo, cut.left, 0)
+          panel(Math.max(lo, cut.left), Math.min(hi, cut.right), stairOpening.height)
+          panel(cut.right, hi, 0)
+        } else {
+          tag(box(g, [x + side * .08, 1.3, z], [.16, 2.6, span], finish), 'road-passage-walls')
+        }
         const door = 0.72 + 0.42 * r()
         // A studied door or window takes this bay: the plain one is still drawn, but left out.
         const covered = Object.values(surfaceSpots).some(s => s.wall.yaw && s.side === side && Math.abs(a.z + z - s.z) < door / 2 + .6)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { blades, screenBars } from './ironwork'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -193,31 +194,15 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
   // Door: stiles, rails, two banks of blades over a black backing and the chalked panel between them.
   slab([0, height / 2, -.05], [door, height, .02], dark)
   for (const s of [-1, 1]) slab([s * (door / 2 - .035), (height + .03) / 2, 0], [.07, height - .03, .07], frame, [.3, 1])
-  for (const y of [.076, .82, 1.6, height - .04]) slab([0, y, 0], [door, y < .1 ? .088 : .09, .072], frame, [.9, .1])
-  // Each blade is one pressed strip, its lower edge rolled outward, none hung quite true and some knocked in.
-  const profile = [[.044, 0], [.036, .001], [-.033, 0], [-.042, .003], [-.0455, .009], [-.042, .013]]
-  const section = new T.Shape([...profile.map(([y, z]) => new T.Vector2(z + .0025, y)), ...[...profile].reverse().map(([y, z]) => new T.Vector2(z - .0025, y))])
-  const blade = (y: number) => {
-    const long = door - .125, geometry = new T.ExtrudeGeometry(section, { depth: long, steps: 24, bevelEnabled: false })
-    geometry.rotateY(-Math.PI / 2).translate(long / 2, 0, 0)
-    const p = geometry.attributes.position, uv = geometry.attributes.uv, u = r() * .6, v = r() * .2
-    const at = (r() - .5) * long, dent = r() < .35 ? .006 + r() * .007 : .0012, sag = r() * .003
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), h = p.getY(i), middle = 1 - (2 * x / long) ** 2
-      uv.setXY(i, u + (x / long + .5) * .4, v + (h / .09 + .5) * .75)
-      p.setXYZ(i, x, h - sag * middle, p.getZ(i) - dent * Math.exp(-(((x - at) / .04) ** 2)) * Math.max(0, .5 - h / .09))
-    }
-    geometry.computeVertexNormals()
-    const m = new T.Mesh(geometry, slat)
-    m.position.set((r() - .5) * .006, y, .022)
-    m.rotation.set(-.62 + (r() - .5) * .16, 0, (r() - .5) * .025)
-    o.add(m)
+  const leafWidth = door - .141
+  for (const y of [.076, .82, 1.6, height - .04]) {
+    const railHeight = y < .1 ? .088 : .09
+    slab([0, y, 0], [leafWidth, railHeight, .072], frame, [.9, .1])
   }
-  for (const [from, to] of [[.125, .77], [1.66, height - .1]]) {
-    const n = Math.round((to - from) / .095)
-    for (let i = 0; i < n; i++) blade(from + (i + .5) * (to - from) / n)
-  }
-  slab([0, 1.21, -.008], [door - .12, .7, .03], iron(seed + 20, '#3a5868', .15, 256, 384, c => {
+  const bladePaint = muddy(slat.clone())
+  bladePaint.vertexColors = true
+  blades(o, leafWidth, height, bladePaint, seed + 31)
+  slab([0, 1.21, -.008], [leafWidth, .688, .03], iron(seed + 20, '#3a5868', .15, 256, 384, c => {
     const q = random(seed + 71)
     chalkCode(c, 'B1/6A', 124, 72, 52, -.14, q); chalkCode(c, 'W5+68', 122, 252, 56, -1.34, q)
   }))
@@ -258,22 +243,23 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
   slab([0, height + .018, .002], [door, .022, .05], frame, [.9, .04])
   slab([0, height + .086, .002], [door, .024, .05], frame, [.9, .04])
   const vent = iron(seed + 11, '#4a4540', 1.3, 64, 128)
-  for (let x = -door / 2 + .04; x < door / 2 - .02; x += .055) rod(o, [x, height + .02, .004], [x + (r() - .5) * .008, height + .085, .004], .0065, vent, 10)
+  for (let x = -door / 2 + .04; x < door / 2 - .02; x += .055) {
+    rod(o, [x, height + .030, .004], [x + (r() - .5) * .006, height + .073, .004], .0065, vent, 10)
+  }
   const left = -door / 2 - screen - .06, right = -door / 2 - .06
   slab([(left + right) / 2, height / 2, -.09], [screen, height, .02], dark)
   for (const x of [left, right]) slab([x, (height + .098) / 2, .03], [.07, height + .098, .07], frame, [.3, 1])
   const barPaint = muddy(iron(seed + 12, '#66757a', .8, 64, 1024)), barRusted = muddy(iron(seed + 13, '#6a5148', 1.8, 64, 1024))
-  for (let x = left + .09, i = 0; x < right - .05; x += .085, i++) {
-    const radius = i % 4 ? .012 : .022, lean = (r() - .5) * .012
-    rod(o, [x, .7, .005], [x + lean, height + .097, .005], radius, i % 3 ? barPaint : barRusted, 14)
-    // A weld collar where each bar passes the middle rail and the foot of the screen.
-    for (const y of [.748, 1.722]) rod(o, [x + lean * (y - .7) / (height - .6), y - .006, .005], [x + lean * (y - .7) / (height - .6), y + .006, .005], radius + .004, barRusted, 14)
-  }
-  for (const y of [.72, 1.75, height + .05]) slab([(left + right) / 2, y, .03], [screen, .045, .03], frame, [.9, .06])
+  const rails = [.72, 1.75, height + .05]
+  for (const y of rails) slab([(left + right) / 2, y, .013], [screen - .071, .045, .064], frame, [.9, .06])
+  screenBars(o, left, right, rails, barPaint, barRusted, seed + 39)
   // A small shutter grid behind the bars, and the chalked plate under them.
-  for (let y = 1.3; y < 2.1; y += .06) slab([right - .26, y, -.05], [.34, .022, .02], slat, [.4, .4])
+  for (let y = 1.3; y < 2.1; y += .06) slab([right - .26, y, -.05], [.315, .022, .02], slat, [.4, .4])
   for (const x of [right - .43, right - .09]) slab([x, 1.69, -.044], [.024, .84, .028], frame, [.1, .4])
-  slab([(left + right) / 2, .34, .02], [screen - .05, .68, .04], muddy(iron(seed + 4, '#3c5c70', .4, 320, 256, c => chalkCode(c, 'W6/17', 146, 92, 42, -.2, random(seed + 73)))))
+  const platePaint = muddy(iron(seed + 4, '#3c5c70', .4, 320, 256, c => {
+    chalkCode(c, 'W6/17', 146, 92, 42, -.2, random(seed + 73))
+  }))
+  slab([(left + right) / 2, .349, .02], [screen - .071, .696, .04], platePaint)
   rod(o, [left, .72, .077], [right, .93, .077], .012, rusty, 12)
   // An orange bloom runs down the jamb past the upper louvres.
   const bloom = new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .8, map: canvasMap(64, 512, c => {
@@ -287,9 +273,6 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
     }
   }) })
   const jamb = new T.Mesh(new T.PlaneGeometry(.066, 1.2), bloom); jamb.position.set(door / 2 - .035, height - .68, .0378); o.add(jamb)
-  // Rust blooms down the middle of the screen, and dirt and scraps gather at the threshold.
-  rod(o, [left + .28, .76, .04], [left + .28, 1.45, .04], .026, barRusted, 16)
-  for (const y of [.79, 1.42]) slab([left + .28, y, .036], [.076, .022, .046], rusty, [.5, .1])
   // Grit, broken render and torn paper trodden against the foot of the screen.
   const grit = [stoneFinish('#3a3026', .9), stoneFinish('#6f6b60', .85)]
   const scrap = new T.MeshStandardMaterial({ color: '#4b4537', roughness: .95, side: T.DoubleSide })
@@ -310,18 +293,16 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
       o.add(paper)
     }
   }
-  // Paint has rubbed to bright steel on the arrises and the lip of each blade, so the iron reads in the dim lane.
+  // Paint has rubbed to bright steel on the arrises, so the iron reads in the dim lane.
   const rubbed = new T.MeshStandardMaterial({ color: '#66777a', roughness: .38, metalness: .65 })
   const edge = (x: number, y: number, z: number, w: number, h: number) => slab([x, y, z], [Math.max(.003, w * (w < h ? .6 : 1)), Math.max(.003, h * (h < w ? .6 : 1)), .003], rubbed)
   for (const x of [-door / 2 + .004, -door / 2 + .066, door / 2 - .066, door / 2 - .004, left + .032, right + .032]) {
     for (let y = .1 + r() * .2; y < height - .2; y += .2 + r() * .45) edge(x, y, x < -door / 2 ? .068 : .037, .006, .05 + r() * .22)
   }
-  for (const y of [.117, .863, 1.643]) for (let x = -door / 2 + .08; x < door / 2 - .1; x += .12 + r() * .1) edge(x + .04, y, .037, .03 + r() * .07, .006)
-  for (const [from, to] of [[.125, .77], [1.66, height - .1]]) {
-    const n = Math.round((to - from) / .095)
-    for (let i = 0; i < n; i++) {
-      const y = from + (i + .5) * (to - from) / n, long = (door - .14) * (.35 + r() * .65)
-      edge((r() - .5) * (door - .14 - long), y - .035, .05, long, .006)
+  for (const y of [.113, .858, 1.638]) {
+    for (let x = -leafWidth / 2 + .008; x < leafWidth / 2 - .04; x += .12 + r() * .1) {
+      const length = Math.min(.03 + r() * .07, leafWidth / 2 - .008 - x)
+      edge(x + length / 2, y, .0378, length, .006)
     }
   }
   // Paint lifts in curled flakes where the wet gets under it: thickest at the foot, a few about the lock.
