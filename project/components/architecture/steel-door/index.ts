@@ -5,6 +5,7 @@ import { box, random, rod, wire, type XYZ } from '../../../../engine/objects'
 import { tier } from '../../../../engine/quality'
 import { aged } from '../../../materials/oxidation'
 import { painted } from '../../../materials/painted'
+import { letterCase } from './letter-case'
 import { sheetSkin } from './sheet-skin'
 import { doorSkin } from './skin'
 
@@ -230,19 +231,10 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
     .map(([y, z]) => new T.Vector3(side, grip + y, z)))
   g.add(new T.Mesh(new T.TubeGeometry(pull, 24, .0085, tier === 'low' ? 6 : 10), stud))
 
-  // Sheet letter box: a folded case of bare, rusting sheet with a slot, its flap hung askew and four screws.
-  const tin = sheetSkin('tin')
-  const shell = new T.Mesh(new RoundedBoxGeometry(.25, .17, .0548, 2, .006), tin)
-  shell.position.set(-.07, post, .0446)
-  g.add(shell)
-  box(g, [-.07, post + .034, .0724], [.17, .016, .0006], hollow)
-  const flap = bar([-.07, post + .047, .0768], [.184, .017, .0022], tin, .001)
-  flap.rotation.set(-.42, 0, -.018)
-  rod(g, [-.162, post + .056, .0748], [.022, post + .056, .0748], .0032, iron, 8)
+  letterCase(g, post, stud, hollow)
   // A card holder under the slot, the card long since faded.
   bar([-.07, post - .028, .073], [.092, .046, .0016], brass, .0006)
-  box(g, [-.07, post - .028, .0742], [.074, .03, .0004], '#a89e83')
-  for (const x of [-.11, .11]) for (const y of [-.066, .066]) head(-.07 + x, post + y, .072, .0046, stud)
+  for (const x of [-.11, .11]) for (const y of [-.066, .066]) head(-.07 + x, post + y, .0722, .0046, stud)
 
   // Peephole in a raised brass collar.
   rod(g, [0, height * .755, .0172], [0, height * .755, .022], .017, brass, 16)
