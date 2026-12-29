@@ -11,6 +11,8 @@ export type HandShape = Record<FingerName, FingerBend> & {
   thumb: ThumbBend,
   /** Fingers fanned apart (radians at the outer fingers). */
   spread: number,
+  /** Turn about the palm normal in an insert shot, in radians. */
+  pinchYaw?: number,
   /** One finger turned sideways on its own, away from the thumb (radians), on top of the fan. */
   aside?: Partial<Record<FingerName, number>>,
 }
@@ -50,8 +52,9 @@ export function mixShapes(a: HandShape, b: HandShape, t: number): HandShape {
   const mix = <N extends number[]>(x: N, y: N) => x.map((v, i) => v + (y[i] - v) * t) as N
   const aside: Partial<Record<FingerName, number>> = {}
   for (const f of FINGERS) aside[f] = (a.aside?.[f] ?? 0) + ((b.aside?.[f] ?? 0) - (a.aside?.[f] ?? 0)) * t
+  const pinchYaw = T.MathUtils.lerp(a.pinchYaw ?? 0, b.pinchYaw ?? 0, t)
   return { index: mix(a.index, b.index), middle: mix(a.middle, b.middle), ring: mix(a.ring, b.ring), little: mix(a.little, b.little),
-    thumb: mix(a.thumb, b.thumb), spread: a.spread + (b.spread - a.spread) * t, aside }
+    thumb: mix(a.thumb, b.thumb), spread: a.spread + (b.spread - a.spread) * t, aside, pinchYaw }
 }
 
 /** How far a point is from the surface of a held thing, in metres and in the hand joint's own space. Negative inside. */

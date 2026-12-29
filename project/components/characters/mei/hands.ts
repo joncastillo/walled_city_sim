@@ -83,7 +83,16 @@ const SPAN = shape([.2, .35, .25], [.9, 1.05, .55], [1.05, 1.2, .62], [1.15, 1.2
 /** The ready and closed shapes for a knob this many metres across: a key stays a pinch, a big dial opens the hand. */
 export function turnShapes(across: number) {
   const wide = T.MathUtils.clamp((across - .01) / .034, 0, 1), { ready, on } = TOUCH.turn
-  return { ready: mixShapes(ready, SPAN, wide), on: mixShapes(on, ready, wide) }
+  const approach = mixShapes(ready, SPAN, wide), grip = mixShapes(on, ready, wide)
+  // On the test set the black cap stands only 6 mm proud of its wider skirt.
+  // Turn the hand sideways so both pads reach the lip together. Keep the
+  // loose fingers clear of the ribs as the wrist rolls.
+  const dial = T.MathUtils.smoothstep(across, .026, .043)
+  if (!dial) return { ready: approach, on: grip }
+  const open = shape([.43, .7, .39], [.94, 1.07, .54], [1.07, 1.21, .6], [1.15, 1.27, .66], [.26, .46, .1, .12])
+  const held = shape([.48, .79, .46], [1.03, 1.19, .61], [1.15, 1.29, .66], [1.23, 1.32, .69], [.35, .37, .13, .14])
+  open.pinchYaw = held.pinchYaw = .8
+  return { ready: mixShapes(approach, open, dial), on: mixShapes(grip, held, dial) }
 }
 
 /** Her hand before it sets out to touch something. */
