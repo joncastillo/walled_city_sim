@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { pegStay } from './peg-stay'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -301,74 +302,96 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
   cement.vertexColors = true
   // The bottom rail, where rain and washing water stand.
   const scaled = paintedSteel(seed + 9, 70)
-  // A rolled steel section: a flat flange with a narrower rib standing off it. Rails sit a little prouder than
-  // stiles, so no two faces share a plane where they cross.
+  // Rails fit between the stiles. Leave a hairline at each joint and under the raised rib.
+  const half = .015, gap = .0004
   const stile = (p: T.Object3D, x: number, low: number, top: number, z = 0) => {
-    section(p, [x, (low + top) / 2, z - .004], [.03, top - low, .027], steel, cut)
-    section(p, [x, (low + top) / 2, z + .0135], [.011, top - low - .012, .009], steel, cut)
+    section(p, [x, (low + top) / 2, z - .004], [2 * half, top - low, .027], steel, cut)
+    section(p, [x, (low + top) / 2, z + .014], [.011, top - low - .012, .0084], steel, cut)
   }
   const rail = (p: T.Object3D, left: number, right: number, y: number, z = .004, finish = steel) => {
-    section(p, [(left + right) / 2, y, z - .004], [right - left, .03, .027], finish, cut)
-    section(p, [(left + right) / 2, y, z + .0135], [right - left - .034, .011, .009], finish, cut)
+    const span = right - left - 2 * gap, x = (left + right) / 2
+    section(p, [x, y, z - .004], [span, 2 * half, .027], finish, cut)
+    section(p, [x, y, z + .014], [span - .005, .011, .0084], finish, cut)
   }
   // The head of a fixing screw on a stile's rib where a rail crosses it, its slot turned as it was left.
   const screw = (p: T.Object3D, x: number, y: number, z = 0) => {
-    rod(p, [x, y, z + .0178], [x, y, z + .0205], .0046, rusted, 10)
-    const slot = box(p, [x, y, z + .0207], [.0074, .0012, .0006], '#17110c')
+    rod(p, [x, y, z + .0185], [x, y, z + .0205], .0046, rusted, 10)
+    const slot = box(p, [x, y, z + .021], [.0074, .0012, .0006], '#17110c')
     slot.rotation.z = cut() * Math.PI
   }
-  // A pane set in its bead of old putty.
-  const pane = (p: T.Object3D, x: number, y: number, w: number, h: number, warm: number, lift: number, silt: number, crack?: [number, number]) => {
+  // Measure the glass between the inside edges of the uprights and the centres of the two rails.
+  function pane(p: T.Object3D, left: number, right: number, low: number, top: number,
+    warm: number, lift: number, silt: number, crack?: [number, number]) {
+    const x = (left + right) / 2, y = (low + top) / 2
+    const w = right - left - 2 * gap, h = top - low - 2 * (half + gap)
     box(p, [x, y, -.01], [w, h, .008], pebbled(r, warm, lift, w, h, crack, silt))
     puttyBead(p, x, y, w, h, -.006, putty, knife)
   }
-  const upper = new T.Group(); upper.position.y = .425; o.add(upper)
-  for (const x of [-.15, .15]) stile(upper, x, 0, height - .413)
-  for (const y of [.275, .615, height - .425]) rail(upper, -.163, .163, y)
-  for (const [low, top, silt] of [[0, .275, .55], [.275, .615, .3], [.615, height - .425, .12]]) pane(upper, 0, (low + top) / 2, .27, top - low - .03, .75, .2, silt, low === .275 ? [.6, .28] : undefined)
-  // The lowest lights run the whole width, under both the column and the open leaf. Their frame beds on the sill.
-  const foot = new T.Group(); o.add(foot)
-  pane(foot, -.09, .245, .47, .35, .4, .17, .7)
-  pane(foot, -.425, .245, .15, .35, .15, .09, .4)
-  for (const y of [.063, .425]) rail(foot, -.533, .16, y, .006, y < .2 ? scaled : steel)
-  for (const x of [-.335, .155]) stile(foot, x, .047, .42, .002)
-  // One jamb from the sill to the head carries the frame the open leaf closes into.
-  stile(o, -.515, .047, height + .045)
-  // The room behind the leaf, with two security bars.
+  const upper = new T.Group()
+  upper.position.y = .425
+  o.add(upper)
+  const head = height - upper.position.y
+  for (const x of [-.15, .15]) stile(upper, x, half + gap, head + half)
+  for (const y of [.275, .615, head]) rail(upper, -.135, .135, y)
+  pane(upper, -.135, .135, 0, .275, .75, .2, .55)
+  pane(upper, -.135, .135, .275, .615, .75, .2, .3, [.6, .28])
+  pane(upper, -.135, .135, .615, head, .75, .2, .12)
+
+  // The transom runs over both lower lights. Only the left jamb continues past it.
+  const foot = new T.Group()
+  o.add(foot)
+  pane(foot, -.32, .14, .063, .425, .4, .17, .7)
+  pane(foot, -.5, -.35, .063, .425, .15, .09, .4)
+  for (const x of [-.335, .155]) stile(foot, x, .063 + half + gap, .425 - half - gap, .002)
+  rail(foot, -.5, .17, .063, .006, scaled)
+  rail(foot, -.5, .17, .425, .006)
+  stile(o, -.515, .048, height + .02)
   rail(o, -.533, .17, height + .036, .002)
-  const room = roomGlow(o, .365, height - .39, { x: -.335, y: (height + .43) / 2, z: -.035, seed: seed + 4, tone: [128, 100, 70], lampAt: [.3, .4] }).material
+  // The room behind the leaf, with two security bars.
+  const room = roomGlow(o, .365, height - .39, {
+    x: -.335, y: (height + .43) / 2, z: -.035, seed: seed + 4, tone: [128, 100, 70], lampAt: [.3, .4],
+  }).material
   // A lamp is on somewhere inside, so the opening is dim rather than a black hole.
   room.emissive.set('#ffffff'); room.emissiveMap = room.map; room.emissiveIntensity = .55
-  for (const x of [-.472, -.29]) rod(o, [x, .43, -.02], [x, height + .03, -.02], .007, steel, 8)
+  for (const x of [-.472, -.29]) rod(o, [x, .441, -.02], [x, height + .02, -.02], .007, steel, 8)
 
-  const leaf = new T.Group(); leaf.position.set(-.175, .46, .01); leaf.rotation.y = open; o.add(leaf)
-  const inner = new T.Group(); inner.position.y = -.46; leaf.add(inner)
-  for (const x of [-.34, 0]) stile(inner, x, .44, height + .012)
-  for (const y of [.46, .76, 1.08, height - .004]) rail(inner, -.345, .005, y)
-  for (const [low, top] of [[.46, .76], [.76, 1.08], [1.08, height - .004]]) pane(inner, -.17, (low + top) / 2, .31, top - low - .028, .2, .11, low < .5 ? .45 : .2)
+  const inner = new T.Group()
+  const hinge = new T.Vector3(-.176, 0, .014)
+  inner.rotation.y = open
+  inner.position.set(-.023, 0, 0).applyEuler(inner.rotation).add(hinge)
+  o.add(inner)
+  for (const x of [-.34, 0]) stile(inner, x, .445, height + .011)
+  for (const y of [.46, .76, 1.08, height - .004]) rail(inner, -.325, -.015, y)
+  for (const [low, top] of [[.46, .76], [.76, 1.08], [1.08, height - .004]]) {
+    pane(inner, -.325, -.015, low, top, .2, .11, low < .5 ? .45 : .2)
+  }
   for (const x of [-.15, .15]) for (const y of [.275, .615]) screw(upper, x, y)
-  for (const x of [-.335, .155]) for (const y of [.063, .425]) screw(foot, x, y, .002)
+  for (const x of [-.335, .145]) for (const y of [.063, .425]) screw(foot, x, y, .006)
   for (const y of [.76, 1.08]) screw(inner, -.34, y)
   // Butt hinges on the hung side and a cockspur handle.
   for (const y of [.58, height - .14]) {
-    rod(o, [-.175, y - .045, .032], [-.175, y + .045, .032], .01, steel, 10)
-    for (const e of [-.048, .048]) rod(o, [-.175, y + e - .004, .032], [-.175, y + e + .004, .032], .0125, steel, 10)
+    for (const offset of [-.03, 0, .03]) {
+      const at = y + offset
+      rod(o, [hinge.x, at - .0147, hinge.z], [hinge.x, at + .0147, hinge.z], .006, steel, 12)
+      // The outer knuckles strap to the fixed rib, the middle one turns with the sash.
+      if (offset) section(o, [-.1633, at, .014], [.0128, .025, .006], steel, cut)
+      else box(inner, [.016, at, 0], [.0015, .025, .008], steel)
+    }
+    for (const sign of [-1, 1]) {
+      const end = y + sign * .045
+      rod(o, [hinge.x, end, hinge.z], [hinge.x, end + sign * .003, hinge.z], .007, brassWorn, 12)
+    }
   }
-  rod(inner, [-.325, .9, .02], [-.325, .9, .055], .012, brassWorn, 10)
-  wire(inner, [[-.325, .9, .052], [-.322, .87, .062], [-.3, .825, .06]], .007, brassWorn)
-  // A point on the leaf, given in the leaf's own frame, seen from the window's.
-  const onLeaf = (x: number, y: number, z: number) => new T.Vector3(x, 0, z).applyAxisAngle(new T.Vector3(0, 1, 0), open).add(new T.Vector3(-.175, y, .01))
-  // The peg stay: a pierced bar from the leaf's bottom rail to a peg on the frame.
-  const arm = onLeaf(-.23, .485, .03), peg = new T.Vector3(-.3, .485, .035)
-  const tip = arm.clone().lerp(peg, 1.45)
-  rod(o, [arm.x, arm.y, arm.z], [tip.x, tip.y, tip.z], .0045, brassWorn, 8)
-  rod(o, [peg.x, .435, .03], [peg.x, .498, .035], .0045, steel, 8)
-  rod(o, [arm.x, .465, arm.z], [arm.x, .492, arm.z], .006, steel, 8)
+  rod(inner, [-.34, .9, .0186], [-.34, .9, .054], .009, brassWorn, 12)
+  wire(inner, [[-.34, .9, .0615], [-.332, .87, .066], [-.3, .825, .06]], .007, brassWorn)
+  const onLeaf = (x: number, y: number, z: number) =>
+    new T.Vector3(x, y, z).applyEuler(inner.rotation).add(inner.position)
+  pegStay(o, inner, onLeaf(-.23, .481, -.035), steel, brassWorn)
   // A cord from the handle of the open leaf, sagging across the fixed light to an eye on the frame.
-  const hook = onLeaf(-.323, .886, .058)
+  const hook = onLeaf(-.326, .886, .066)
   const twine = new T.MeshStandardMaterial({ color: '#8a7d62', roughness: .96, emissive: '#8a7d62', emissiveIntensity: .03 })
-  wire(o, [[hook.x, hook.y, hook.z], [(hook.x + .13) / 2, .6, .12], [.13, .44, .038]], .002, twine)
-  rod(o, [.13, .44, .015], [.13, .44, .043], .007, steel, 8)
+  wire(o, [[hook.x, hook.y, hook.z], [(hook.x + .13) / 2, .6, .12], [.13, .4345, .038]], .002, twine)
+  rod(o, [.13, .425, .0246], [.13, .425, .043], .007, steel, 8)
   // Shade where the frame stands off the wall.
   wallShade(o, .72, height, { x: -.18, y: height / 2 + .02, z: -.042, strength: .55 })
   // The cracked pane is held with two strips of brown tape, one lapped over the other, clear of the glass.
@@ -383,7 +406,7 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
   // The frame is bedded in mortar down both jambs, between sill and lintel, wherever there is wall to hold it.
   makingGood(o, -.533, -1, leftWallFrom, height + .05, cement, seed + 10)
   makingGood(o, .171, 1, .0475, height + .05, cement, seed + 11)
-  sillRuns(o, -.18, -.02, .78, .46, -.038, seed + 5)
+  sillRuns(o, -.18, -.041, .78, .46, -.038, seed + 5)
   // A telephone lead run flat on the wall, from one joint box over the head, down past the right jamb, to another
   // below the sill. Saddles pin it.
   const lead = new T.MeshStandardMaterial({ color: '#4c4a42', roughness: .5, emissive: '#100f0c' })
