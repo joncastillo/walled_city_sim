@@ -1594,6 +1594,10 @@ test('CPU work is owner-published, limited to active rentals and independent of 
   const saved = await owner(walk)
   assert.equal(saved.status, 201)
   assert.equal((await owner(walk)).data.added, false)
+  const dashboard = (await call('GET', 'queue', { token: volunteer })).data
+  assert.equal(dashboard.motions[0].waiting, 1)
+  assert.equal(dashboard.open.length, 0)
+  assert.ok(!JSON.stringify(dashboard).includes(saved.data.motion))
   assert.equal((await owner({ ...walk, spec: { keys: walk.spec.keys, from: walk.spec.from } })).data.added, false)
   assert.equal((await owner({ ...walk, command: 'unexpected' })).status, 400)
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'AI task', brief: 'B' } })

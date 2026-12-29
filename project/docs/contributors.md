@@ -140,6 +140,12 @@ or weekly reserve returns unfinished work immediately or at lease expiry
 (two minutes). The CPU worker cannot keep the AI session or idle timer
 alive. It never uses model tokens, local VRAM or a volunteer's machine.
 
+On the contributions page, open Motion on spare CPUs under Tasks waiting.
+Each motion and its check count once. The list shows active work and the
+last 24 hours of checks and failures. Expired leases count as waiting.
+The model filter and manual picks apply only to contributor tasks.
+A checked motion still needs a review on its character in the scene.
+
 The installation uses the private SOMA v6 FP32 model under
 `.local/motionbricks/motionbricks/assets/onnx/soma/` and skeleton at
 `.local/fable-fleet/motion/skel.json`. Set `SOMA_MODEL` and `SOMA_SKEL`

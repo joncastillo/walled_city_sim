@@ -1,6 +1,7 @@
 // Public contributor service: sign in, send photos and notes, claim agent tasks, and read the boards.
 // Reviewed work and completed attempts count towards contributor totals. See docs/contributors.md.
 import { claimCpu, cpuStatus, publishCpu, updateCpu } from './compute.js'
+import { motionActivity } from './motion-activity.js'
 import { KINDS, checkRequirements, fits, gb, machine, requirements, shortfall } from './resources.js'
 import { periods, periodOf, weekStart } from './periods.js'
 import { AVATAR_PRICE_UNIT, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
@@ -918,11 +919,12 @@ async function dashboard(env, who, now) {
   const has = machine(read(who.hardware))
   // A picked task that is no longer waiting or being worked on was done or closed, so it leaves the list.
   await env.DB.prepare("delete from picks where contributor=? and task not in (select id from tasks where state in ('open','claimed'))").bind(who.id).run()
-  const [open, busy, picks, renders] = await Promise.all([
+  const [open, busy, picks, renders, motions] = await Promise.all([
     waiting(env, who, now, ['claude', 'codex'], true),
     env.DB.prepare('select t.id, t.title, t.kind, t.requires, t.model, t.source, t.object_key, t.previous, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by (t.contributor=?) desc, t.step_at desc limit 30").bind(now, who.id).all(),
     env.DB.prepare('select t.id, t.title, t.kind, t.requires, t.model, t.contributor, t.state, t.lease_until, ' + WHO + ' from picks p join tasks t on t.id=p.task left join contributors c on c.id=t.contributor where p.contributor=? order by p.at, p.rowid').bind(who.id).all(),
     recentRenders(env, who.id, mark),
+    motionActivity(env, now),
   ])
   const chosen = new Set(picks.results.map(row => row.id)), held = row => row.state === 'claimed' && row.lease_until > now
   const mine = busy.results.find(row => row.contributor === who.id)
@@ -953,6 +955,7 @@ async function dashboard(env, who, now) {
     // model is the name of the model the task is for (empty: any). yours is false when the helper is set to another one.
     // How many tasks wait in all. The list below holds the ones this page shows.
     waiting: total?.n ?? open.length,
+    motions,
     limited: stopped.map(row => ({ shown: row.shown, yours: row.id === who.id, kind: row.kind, until: row.until })),
     open: open.map(row => {
       const reason = who.hardware && shortfall(row.requires, has)

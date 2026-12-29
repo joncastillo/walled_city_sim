@@ -4,6 +4,7 @@ import { $, call, count, make, post } from './contributor.js'
 import { limitWords, usageTools } from './helper-sign.js'
 import { showHeaderHelper } from './site-header.js'
 import { helperFeedback } from './helper-feedback.js'
+import { drawMotions } from './motion-queue.js'
 import { bindHelperControls } from './helper-controls.js'
 import { crossfade } from './view-transition.js'
 import { wholeRating } from '../../tools/workflow/rating.js'
@@ -227,6 +228,7 @@ const taskModel = task => task.model || 'No specific model'
 
 function drawQueue(view) {
   const typed = $('queue-filter').value.toLowerCase().split(/\s+/).filter(Boolean)
+  drawMotions(view.motions, typed)
   const select = $('queue-model'), model = select.value
   const models = [...new Set(view.open.map(taskModel).concat(model || []))].sort()
   if (models.join('\n') !== select.dataset.models) {
@@ -260,8 +262,8 @@ function drawQueue(view) {
     return group
   }))
   $('queue').hidden = !shown.length
-  $('queue-hint').textContent = !waits ? 'No task is waiting right now.'
-    : !shown.length ? 'No tasks match these filters.'
+  $('queue-hint').textContent = !waits ? 'No contributor tasks are waiting.'
+    : !shown.length ? 'No contributor tasks match these filters.'
     : view.helper.mode === 'manual' ? 'Choose a task to add it to your list.' : ''
 }
 
