@@ -25,7 +25,11 @@ export function laneDrift(g: T.Group, rest: (x: number, z: number) => number) {
     return [x, rest(x, z), z]
   }
   const canopy = serviceCanopy({ half: gateHalfWidth, reach: 3 })
-  canopy.position.set(centerAt(-26.4), 0, -26.4)
+  // Match the shear of the passage walls at both ends of the canopy.
+  const canopyZ = -26.4
+  canopy.matrixAutoUpdate = false
+  canopy.matrix.makeTranslation(centerAt(canopyZ), 0, canopyZ)
+  canopy.matrix.elements[8] = centerAt(canopyZ + .5) - centerAt(canopyZ - .5)
   g.add(tag(canopy, 'lane-pipe-canopy'))
   lamp(g, centerAt(-26.3) - gateHalfWidth + .42, 2.04, -26.3)
 
