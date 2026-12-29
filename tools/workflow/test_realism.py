@@ -54,6 +54,83 @@ class Realism(unittest.TestCase):
             lease=self.maker,
         )
 
+    def submit_view(self, name):
+        run("claim", lease=self.maker)
+        render = self.asset(name)
+        run("submit", self.key, render, "fixed", lease=self.maker)
+        task = run("claim", lease=self.checker)[0]
+        return render, task
+
+    def test_weighted_surfaces_and_rejected_attempts(self):
+        self.crop()
+        self.start()
+        guide = self.asset("guide")
+        for i in range(4):
+            render, task = self.submit_view(f"view{i}")
+            observed = dict.fromkeys(task["quality_criteria"], 80)
+            if i:
+                basis = task["visual_reference"]
+                self.assertEqual(basis["generated"]["asset"], guide)
+                self.assertNotIn("observed", basis)
+                self.assertNotIn("wear", basis["generated"])
+                self.assertIsNone(task["best"])
+                with self.assertRaisesRegex(ValueError, "baseline"):
+                    run("score", self.key, json.dumps(observed), render, "wear", lease=self.checker)
+            weighted = dict(observed=observed, generated_reference=guide, generated={"wear": 30})
+            if i == 1:
+                for change in (dict(generated={"color": 30}), dict(generated_reference=self.asset("other"))):
+                    with self.assertRaisesRegex(ValueError, "baseline"):
+                        run("score", self.key, json.dumps(weighted | change), render, "wear", lease=self.checker)
+            status = run("score", self.key, json.dumps(weighted), render, "wear", lease=self.checker)
+            self.assertEqual(status, "processed" if i == 3 else "open")
+        scores = run("report", "demo")["scores"]
+        self.assertEqual(len(scores), 4)
+        for score in scores:
+            grades = json.loads(score["grades"])
+            self.assertEqual(grades["wear"], 70)
+            self.assertEqual(grades["likeness"], 80)
+            self.assertEqual(score["score"], 80 - 10 / len(grades))
+            saved = json.loads(score["detail"].split("Visual reference v1: ")[1])
+            self.assertEqual(saved["generated"], {"wear": 30})
+            self.assertEqual(saved["observed"], observed)
+
+    def test_existing_scores_and_nonvisual_criteria_are_protected(self):
+        self.crop()
+        self.start()
+        render, task = self.submit_view("existing")
+        observed = dict.fromkeys(task["quality_criteria"], 75)
+        weighted = dict(observed=observed, generated_reference=self.asset("guide"), generated={"wear": 30})
+        for change in (dict(generated={"likeness": 90}), dict(generated={"scale": 70}), dict(generated={"wear": 101}),
+                       dict(generated_reference=render), dict(generated_reference="missing"), dict(generated={})):
+            with self.assertRaises(ValueError):
+                run("score", self.key, json.dumps(weighted | change), render, "wear", lease=self.checker)
+        run("score", self.key, json.dumps(observed), render, "wear", lease=self.checker)
+        render, task = self.submit_view("new")
+        with self.assertRaisesRegex(ValueError, "unweighted"):
+            run("score", self.key, json.dumps(weighted), render, "wear", lease=self.checker)
+        run("score", self.key, json.dumps(observed), render, "wear", lease=self.checker)
+        self.assertEqual([r["score"] for r in run("report", "demo")["scores"]], [75, 75])
+
+
+    def test_period_and_generated_references(self):
+        self.crop()
+        self.start()
+        render, task = self.submit_view("both")
+        observed = dict.fromkeys(task["quality_criteria"], 80)
+        weighted = dict(observed=observed, period_reference=self.asset("street"), year=1991, source="Nathan Road",
+                        period={"construction": 60, "wear": 60}, generated_reference=self.asset("guide"), generated={"wear": 20})
+        for change in (dict(year=1984), dict(year=1994), dict(period={"likeness": 88}), dict(source=""),
+                       dict(period_reference=weighted["generated_reference"]), dict(generated={"construction": 90})):
+            with self.assertRaises(ValueError):
+                run("score", self.key, json.dumps(weighted | change), render, "sign", lease=self.checker)
+        run("score", self.key, json.dumps(weighted), render, "sign", lease=self.checker)
+        score = run("report", "demo")["scores"][0]
+        grades = json.loads(score["grades"])
+        self.assertEqual(grades["construction"], 74)
+        self.assertEqual(grades["wear"], 68)
+        self.assertEqual(grades["likeness"], 80)
+        self.assertIn("Nathan Road", score["detail"])
+
     def test_scene_color(self):
         self.crop()
         self.start()
