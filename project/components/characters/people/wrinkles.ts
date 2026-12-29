@@ -1,5 +1,6 @@
 import * as T from 'three'
 
+import { skinLight, softenPaint } from './fitted-skin'
 import { features, portrait } from './portrait'
 import { fittedLid, lidCoordinates } from './lid-shape'
 import type { PortraitFit } from './fit-surface'
@@ -116,20 +117,6 @@ function pores(seed: number) {
   return tile
 }
 
-// Spread the diffuse term near grazing angles, with a little more travel in
-// red. Specular reflections and shadows still follow the unmodified light.
-function skinLight(fragment: string) {
-  const light = T.ShaderChunk.lights_physical_pars_fragment.replace(
-    'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
-    `
-      vec3 width = vec3(.55, .47, .41);
-      vec3 wrap = clamp((dot(geometryNormal, directLight.direction) + width) / (1. + width), 0., 1.);
-      reflectedLight.directDiffuse += wrap * directLight.color * BRDF_Lambert(material.diffuseColor);
-    `,
-  )
-  return fragment.replace('#include <lights_physical_pars_fragment>', light)
-}
-
 export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name: PersonName,
   fit?: PortraitFit) {
   const fitted = !!fit
@@ -139,7 +126,7 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
   const blink = {value:0}
   const mask = creaseMap(low, name)
   const tile = pores(portrait[name].seed)
-  const finish = features(name, low, fitted)
+  const finish = features(name, low, fit)
   material.roughness = 1
   // The red channel carries brow pigment. A plain grey roughness fallback
   // would darken the entire face instead of just the brows and lashes.
@@ -149,7 +136,7 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
   // Direct light, soft fill and pigment contrast for each display path.
   const bounce = { value: new T.Vector3() }
   material.onBeforeRender = (renderer, scene) => {
-    const contrast = portrait[name].detail
+    const contrast = fit?.krea ? 0 : portrait[name].detail
     if (!scene.userData.exposure) bounce.value.set(1, 0, contrast)
     else if (name !== 'keeper') bounce.value.set(.93, .07, contrast)
     else if (renderer.getRenderTarget()) bounce.value.set(.17, .15, .69)
@@ -160,6 +147,7 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
       shader.fragmentShader = skinLight(shader.fragmentShader)
       lidCoordinates(shader, fit.lid)
     }
+    if (fit?.krea) softenPaint(shader, fit.krea.filter)
     shader.uniforms.lidClosure = blink
     shader.uniforms.shopBounce = bounce
     shader.uniforms.poreDepth = { value: grain }
@@ -228,7 +216,7 @@ export function addWrinkles(material: T.MeshPhysicalMaterial, low: boolean, name
       #include <opaque_fragment>
     `)
   }
-  material.customProgramCacheKey = () => fitted ? 'fitted-skin' : 'face-relief-v3'
+  material.customProgramCacheKey = () => fit?.krea ? 'cast-portrait' : fitted ? 'fitted-skin' : 'face-relief-v3'
   material.needsUpdate = true
   material.addEventListener('dispose', () => { mask.dispose(); tile.dispose(); finish.dispose() })
   return (pose: Record<string, number>) => {

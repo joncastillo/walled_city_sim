@@ -4,7 +4,11 @@ import { closeLid, type LidShape } from './lid-shape'
 export type PortraitFit = {
   lid: LidShape
   tuck?: number
-  warmth?: number
+  warmth: number
+  krea?: {
+    filter: number
+    brow: [height: number, arch: number, tilt: number, density: number]
+  }
   grain: number
   closure: number
   iris: [width: number, height: number, centreY: number]
@@ -13,7 +17,7 @@ export type PortraitFit = {
 // The back of the neck is a separate UV island on the 5,371 point
 // child head. Match the split edge to the rest of the neck. The cast
 // already gives each pair identical joint weights.
-const nape = [
+export const nape = [
   [64, 5344], [1495, 5345], [36, 5346], [1496, 5369], [253, 5370], [1404, 5368], [10, 5348],
   [1401, 5357], [11, 5350], [1405, 5359], [12, 5360], [1397, 5367], [8, 5365],
 ]
@@ -41,8 +45,22 @@ export function fitSurface(mesh: T.Mesh, geometry: T.BufferGeometry, fit: Portra
   const offset = mesh.name === 'boyHead' ? -.037 : 0
   const seam = mesh.name === 'meiHead' && position.count === 5371 ? nape : []
   for (const [i, j] of seam) position.setXYZ(j, position.getX(i), position.getY(i), position.getZ(i))
+  // The lower edge is fitted to the boy's crew neck. Five points on
+  // one side have more neck influence than their matching shirt points.
+  if (mesh.name === 'boyHead' && position.count === 4876) {
+    const weights = geometry.attributes.skinWeight
+    for (const i of [1276, 587, 3019, 588]) weights.setXY(i, .9, .1)
+    weights.setXY(1241, .95, .05)
+  }
   geometry.computeVertexNormals()
   for (let i = 0; i < normal.count; i++) {
+    // The Krea neck and the knot of hair share a corner of the atlas.
+    // Compress only the lower nape into the clear strip above the knot.
+    const u = uv.getX(i), row = uv.getY(i) * 1200
+    if (fit.krea && position.getZ(i) < .099 && position.getY(i) < 1.14 && row > 645 && u > .61) {
+      const taper = T.MathUtils.smoothstep(u, .61, .725)
+      uv.setY(i, (row - .73 * (row - 645) * taper) / 1200)
+    }
     // Retain continuous normals across the split UV seams on the scalp and neck.
     const weight = T.MathUtils.smoothstep(position.getZ(i) - offset, -.026, -.01)
     old.fromBufferAttribute(previous, i)

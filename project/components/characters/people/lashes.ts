@@ -63,6 +63,8 @@ export function upperLashes(head: T.SkinnedMesh, shape: LidShape, blink: number)
   mesh.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   mesh.setAttribute('color', new T.Float32BufferAttribute(colour, 4))
   mesh.setIndex(indices)
+  // The WebGPU morph pass reads normals even on an unlit material.
+  mesh.computeVertexNormals()
   mesh.morphAttributes.position = [new T.Float32BufferAttribute(delta, 3)]
   mesh.morphTargetsRelative = true
   mesh.computeBoundingSphere()

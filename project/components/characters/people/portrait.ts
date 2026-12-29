@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { browStrokes } from './fitted-skin'
+import type { PortraitFit } from './fit-surface'
 import type { PersonName } from './index'
 
 // Coordinates use the common 1200 px head layout. Measurements are art direction.
@@ -101,9 +103,10 @@ export const portrait: Record<PersonName, Profile> = {
 
 // Green stores linear roughness. Red adds fine brow and lash strokes.
 // The texture covers a 600 px square centered on the face in atlas space.
-export function features(name: PersonName, low: boolean, fitted = false) {
+export function features(name: PersonName, low: boolean, fit?: PortraitFit) {
   const p = portrait[name]
-  const fittedMei = name === 'mei' && fitted
+  const fittedMei = name === 'mei' && !!fit
+  const shape = fit?.krea?.brow
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = low ? 384 : 1024
   const pen = canvas.getContext('2d')!
@@ -143,7 +146,7 @@ export function features(name: PersonName, low: boolean, fitted = false) {
     pen.lineWidth = 1.7
     pen.strokeStyle = 'rgb(0,62,0)'
     pen.stroke()
-    if (fitted) {
+    if (fit) {
       // The lower rim sits just outside the opening in the fitted atlas.
       // A thin line of lower roughness picks up only light reaching the lid.
       pen.beginPath()
@@ -153,9 +156,15 @@ export function features(name: PersonName, low: boolean, fitted = false) {
       pen.strokeStyle = 'rgb(0,48,0)'
       pen.stroke()
     }
+    // Follow this portrait's arch. Short inner hairs point up and
+    // the longer outer ones lie along the brow towards the temple.
+    if (shape) {
+      browStrokes(pen, next, shape, side, eye)
+      continue
+    }
     // The original cast texture has stronger painted brows than the portrait.
     const brow = fittedMei ? p.brow - 2 : p.brow
-    pen.strokeStyle = name === 'mei' && !fitted ? 'rgba(170,177,0,.22)' : 'rgba(170,177,0,.58)'
+    pen.strokeStyle = name === 'mei' && !fit ? 'rgba(170,177,0,.22)' : 'rgba(170,177,0,.58)'
     for (let i = 0; i < 124; i++) {
       const u = next() * 2 - 1
       const x = eye + side * u * 48
