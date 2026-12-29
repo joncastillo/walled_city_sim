@@ -142,7 +142,11 @@ export function lidSkin(seed: number) {
       const i = y * W + (x + slide) % W
       const cloud = f.cloud[i], patch = f.patch[i], fine = f.fine[i]
       // Metres from the middle: the sheet covers .44 m.
-      const far = Math.hypot(x / size - .5, y / size - .5) * .44
+      const dx = (x / size - .5) * .44, dz = (y / size - .5) * .44
+      const far = Math.hypot(dx, dz)
+      // Water wicks under the strap ends. Oxide spreads unevenly past their edges.
+      const edge = Math.hypot(Math.max(0, Math.abs(Math.abs(dx) - .048) - .008), Math.max(0, Math.abs(dz) - .009))
+      const seep = smooth(.009, 0, edge + (fine - .5) * .004)
       set(zincTone)
       blend(chalk, smooth(.5, .72, cloud) * .7)
       blend(dull, smooth(.5, .28, cloud))
@@ -152,7 +156,10 @@ export function lidSkin(seed: number) {
       blend(mud, banked * smooth(.3, .66, patch) * .75)
       blend(slop, smooth(.075, .02, far + (patch - .5) * .09) * .6)
       blend([142, 134, 112], smooth(.45, .75, patch * .5 + fine * .5) * .35)
-      rust(patch + (fine - .5) * .28 + banked * .07 - .04, fine)
+      rust(patch + (fine - .5) * .28 + banked * .07 + seep * .28 - .04, fine)
+      // Handling rubs the projecting beads bright in short patches.
+      const ridge = Math.min(Math.abs(far - .063), Math.abs(far - .120), Math.abs(far - .213))
+      blend([184, 183, 170], smooth(.0025, 0, ridge) * smooth(.36, .65, patch) * .55)
       const o = (y * size + x) * 4
       d[o] = color[0]; d[o + 1] = color[1]; d[o + 2] = color[2]; d[o + 3] = 255
     }
