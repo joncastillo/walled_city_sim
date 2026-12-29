@@ -10,7 +10,7 @@ import { paintSeep, STUB, TOP, WIDE, type Sheet } from './seep-paint'
 // Water from a broken waste stub: damp stain, rust, runs, peeling limewash, salts and moss at the foot. Invented.
 // Metres. The stain fills WIDE by TOP on the wall; the stub stays under the 2.36 ceiling of the covered way.
 // The painted sheet lies this far off the wall face, plus its own relief.
-const CLEAR = .002
+const CLEAR = .002, SAG = .2
 
 // Merges parts that each carry one colour into one mesh's geometry.
 function joined(parts: [T.BufferGeometry, string][]) {
@@ -96,7 +96,7 @@ function blotch(x: number, y: number, z: number) {
 // What is left of the branch, cast in one: the socket hub with its bead, the barrel snapped unevenly and the
 // bore open into the dark. Pitted, scaled with rust and crusted with lime underneath. Its axis is y, out of the wall.
 function casting(side: number, radius: number, long: number, r: () => number) {
-  const around = 72, bore = radius * .76
+  const around = 72
   // One long tongue left standing, and small irregular bites between.
   const rim = Array.from({ length: around }, (_, i) => {
     const a = i / around * Math.PI * 2
@@ -132,16 +132,39 @@ function casting(side: number, radius: number, long: number, r: () => number) {
       colours.push(tone.r, tone.g, tone.b)
     }
   })
+  // Cut small windows in the straight stretches of the hub and barrel. Each
+  // lime root reuses its window's exact perimeter, including the casting pits.
+  const bottom = side > 0 ? around / 2 : around
+  const vertex = (k: number, i: number) => k * around + (i + around) % around
+  const open = new Set<number>()
+  function root(section: number, offset: number, span: number, width: number) {
+    const row = section * steps + 1, col = bottom + offset
+    const edge: T.Vector3[] = []
+    const push = (y: number, x: number) => edge.push(new T.Vector3().fromArray(points, vertex(row + y, col + x) * 3))
+    for (let y = 0; y < span; y++) {
+      push(y, 0)
+      for (let x = 0; x < width; x++) open.add(vertex(row + y, col + x))
+    }
+    for (let x = 0; x < width; x++) push(span, x)
+    for (let y = span; y > 0; y--) push(y, width)
+    for (let x = width; x > 0; x--) push(0, x)
+    return edge
+  }
+  const down = new T.Vector3(0, -1, 0).applyAxisAngle(new T.Vector3(0, 0, 1), -side * (Math.PI / 2 + SAG))
+  const main = drip(root(12, -2, 4, 4), down, .046, r)
+  const deposits = [main, drip(root(12, 3, 2, 2), down, .016, r),
+    drip(root(5, -4, 4, 2), down, .011, r), drip(root(5, 1, 4, 2), down, .023, r),
+    drip(root(4, -1, 3, 2), down, .009, r)]
   for (let k = 0; k < fine.length - 1; k++) for (let i = 0; i < around; i++) {
-    const a = k * around + i, b = k * around + (i + 1) % around
-    index.push(a, a + around, b + around, a, b + around, b)
+    const a = vertex(k, i), b = vertex(k, i + 1)
+    if (!open.has(a)) index.push(a, a + around, b + around, a, b + around, b)
   }
   const made = new T.BufferGeometry()
   made.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   made.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
   made.setIndex(index)
   made.computeVertexNormals()
-  return made
+  return { iron: made, deposits, tip: main.tip }
 }
 
 // A ragged collar of cement round the pipe where it was once made good: gritty, pitted, cracked and part gone.
@@ -204,27 +227,39 @@ function makeGood(side: number, radius: number, r: () => number) {
   return made
 }
 
-// A lime icicle: gritty, knuckled where it grew in fits, tapering to a wet rusty point.
-function drip(long: number, wide: number, r: () => number) {
-  const steps = 18, around = 11
-  const profile = Array.from({ length: steps + 1 }, (_, i) => {
-    const t = i / steps
-    return new T.Vector2(i === steps ? 0 : wide * (1 - .72 * t ** .7) * (.8 + .22 * Math.sin(t * 23 + long * 900) + r() * .3), -long * t)
-  }).reverse()
-  const made = new T.LatheGeometry(profile, around)
-  const at = made.attributes.position, colours: number[] = []
-  const pale = new T.Color('#877c62'), stained = new T.Color('#4d2d17'), grimy = new T.Color('#4f4938'), tone = new T.Color()
-  for (let i = 0; i < at.count; i++) {
-    const t = -at.getY(i) / long, turn = Math.floor(i / (steps + 1)) % around
-    // Ridged down its length, and grown crooked as the water found new sides.
-    const ridge = 1 + .22 * Math.sin(turn / around * Math.PI * 6 + t * 4)
-    at.setXYZ(i, at.getX(i) * ridge + Math.sin(t * 5) * wide * .45 * t, at.getY(i), at.getZ(i) * ridge)
-    tone.lerpColors(pale, grimy, .5 + .5 * Math.sin(t * 19 + turn * 1.9)).lerp(stained, t ** 3)
-    colours.push(tone.r, tone.g, tone.b)
+// Shrink the uneven footprint as the deposit grows vertically below the tilted pipe.
+function drip(edge: T.Vector3[], down: T.Vector3, length: number, r: () => number) {
+  const centre = edge.reduce((sum, p) => sum.add(p), new T.Vector3()).divideScalar(edge.length)
+  const tip = centre.clone().addScaledVector(down, length)
+  tip.z += (r() - .5) * length * .09
+  const points: number[] = [], colours: number[] = [], index: number[] = []
+  const chalk = new T.Color('#998d72'), dirt = new T.Color('#564c35'), rust = new T.Color('#492813')
+  const count = edge.length, steps = 18, phase = r() * Math.PI * 2
+  const ridges = edge.map(() => r() - .5)
+  for (let k = 0; k < steps; k++) {
+    const t = k / steps, axis = centre.clone().lerp(tip, t)
+    const band = Math.sin(phase + t * 22) * Math.sin(t * Math.PI)
+    const width = (1 - t ** .55) * (1 + band * .14)
+    edge.forEach((p, i) => {
+      const scale = width * (1 + ridges[i] * .34 * t)
+      const point = k ? p.clone().sub(centre).multiplyScalar(scale).add(axis) : p
+      points.push(point.x, point.y, point.z)
+      const tone = chalk.clone().lerp(dirt, .38 + ridges[i] * .4 - band * .2 + r() * .17)
+      tone.lerp(rust, t ** 3)
+      colours.push(tone.r, tone.g, tone.b)
+      const a = k * count + i, b = k * count + (i + 1) % count
+      if (k + 1 === steps) index.push(a, b, steps * count)
+      else index.push(a, b, b + count, a, b + count, a + count)
+    })
   }
-  made.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
-  made.computeVertexNormals()
-  return made
+  points.push(tip.x, tip.y, tip.z)
+  colours.push(rust.r, rust.g, rust.b)
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geometry.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
+  geometry.setIndex(index)
+  geometry.computeVertexNormals()
+  return { geometry, tip }
 }
 
 // side: 1 for the east wall, -1 for the west. Returns where water leaves the broken pipe.
@@ -246,7 +281,7 @@ export function seep(scene: T.Scene, side: number, z: number) {
   const pipe = new T.Group()
   pipe.position.set(side * 1.5, STUB, z)
   // Local y runs out of the wall and a little down.
-  pipe.rotation.z = side * (Math.PI / 2 + .2)
+  pipe.rotation.z = side * (Math.PI / 2 + SAG)
   add(pipe)
   // Its own faint light, or the shade lift below would wash the mortar's colours out to white.
   const cement = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, emissive: '#100e09',
@@ -256,22 +291,14 @@ export function seep(scene: T.Scene, side: number, z: number) {
   collar.position.set(side * 1.5, STUB, z)
   collar.rotation.z = side * Math.PI / 2
   add(collar)
-  pipe.add(new T.Mesh(casting(side, radius, long, r),
+  const { iron, deposits, tip } = casting(side, radius, long, r)
+  pipe.add(new T.Mesh(iron,
     new T.MeshStandardMaterial({ vertexColors: true, roughness: .72, metalness: .2, emissive: '#120b07' })))
+  const lime = new T.MeshStandardMaterial({ vertexColors: true, roughness: .54, emissive: '#0e0c08' })
+  const crust = mergeGeometries(deposits.map(d => d.geometry))
+  for (const d of deposits) d.geometry.dispose()
+  pipe.add(new T.Mesh(crust, lime))
   shadeLift(pipe, .12)
-
-  pipe.updateMatrixWorld(true)
-  const lime = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, emissive: '#0e0c08' })
-  // Lime icicles hang unevenly from the underside of the broken lip.
-  for (const [along, length, wide, across] of [[.07, .046, .0055, -.006], [.064, .019, .0046, .011], [.052, .011, .005, -.018],
-    [.045, .024, .0036, .008], [.038, .013, .0055, -.012]]) {
-    const under = pipe.localToWorld(new T.Vector3(0, along, 0))
-    const nub = new T.Mesh(drip(length, wide, r), lime)
-    // Its root sits just inside the skin of the hub or barrel, round to one side by `across`.
-    const skin = radius * (along < .056 ? 1.2 : 1)
-    nub.position.set(under.x, under.y - Math.sqrt(skin * skin - across * across) + .0012, z + across)
-    add(nub)
-  }
 
   const fewer = lightGraphics ? .4 : 1
   // Skins of limewash still hanging by one edge round the patches they are leaving.
@@ -283,7 +310,5 @@ export function seep(scene: T.Scene, side: number, z: number) {
   add(new T.Mesh(moss(side, z, Math.round(330 * fewer), lightGraphics ? 8 : 20),
     new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: T.DoubleSide, emissive: '#060803' })))
 
-  const mouth = pipe.localToWorld(new T.Vector3(0, long - .012, 0))
-  mouth.y -= radius
-  return mouth
+  return pipe.localToWorld(tip)
 }
