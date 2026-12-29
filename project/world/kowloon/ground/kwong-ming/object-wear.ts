@@ -2,8 +2,9 @@ import * as T from 'three'
 import { random } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { windowWashing } from './window-washing'
+import { repairDoor, workshop } from '../../shops/shared/workshop-plan'
+import { headLeak } from './head-leak'
 import { pearScraps } from './pear-scraps'
-import { paintHeadLeak } from './head-leak'
 
 // Small decals that seat one object each: contact shade under and behind it, runs below it, wet at its foot
 // and crumbs around it. Every entry is keyed by the object's tag. Placement is measured in the game; the wear is inferred.
@@ -18,8 +19,12 @@ export const objectMarks: Record<string, Mark[]> = {
   'lane-lit-window': [['runs', -1.375, 17.25, -4.4, 0.95, 0.9, 1.5708]],
   'lane-overhang': [['wet', 0.15, 0.012, -5.0, 1.0, 1.6], ['wet', -0.3, 0.013, 1.5, 0.8, 1.2]],
   'lane-wall-patched': [['runs', 1.475, 2.45, -9.4, 1.1, 1.3, -1.5708], ['runs', 1.475, 2.2, -13.2, 0.9, 1.5, -1.5708], ['runs', 1.475, 2.4, -16.2, 1.0, 1.2, -1.5708]],
-  // Water from the head of the repair doorway: down both reveals behind the frame, and down the plaster inside the stall.
-  'lane-wall-plaster': [['leak', 1.62, 1.755, -6.827, 0.11, 0.68, 0], ['leak', 1.62, 1.775, -5.603, 0.11, 0.64, 3.1416], ['leak', 1.703, 1.55, -5.3, 0.42, 1.1, 1.5708]],
+  // Stay behind the stops and just under the hairline cracks, which sit 2.2 mm off the plaster.
+  'lane-wall-plaster': [
+    ['leak', 1.62, 1.759, repairDoor[0] + .001, .11, .68, 0],
+    ['leak', 1.62, 1.779, repairDoor[1] - .001, .11, .64, Math.PI],
+    ['leak', workshop.front + .001, 1.56, repairDoor[1] + .26, .36, 1.08, Math.PI / 2],
+  ],
   'shop-black-telephones': [['floor', 2.22, 0.775, -0.93, 0.78, 0.4]],
   'shop-broom-price': [['floor', 1.43, 0.008, 2.2, 0.46, 0.46]],
   'shop-cigarettes': [['floor', 2.09, 0.8915, 2.36, 0.72, 0.24]],
@@ -47,7 +52,7 @@ export const objectMarks: Record<string, Mark[]> = {
   // The standpipe pool and contact shade follow the mortar in south/walk/standpipe-fittings.
   'shop-repair-telephone': [['floor', 2.86, 0.8482, -6.84, 0.31, 0.31, -.42]],
   'shop-standpipe': [['wet', 18.5, 0.008, 15.95, 1.0, 0.85], ['floor', 18.55, 0.009, 15.9, 0.45, 0.4]],
-  'shop-story-tin': [['floor', 2.85, 0.677, 1.71, 0.2, 0.13]],
+  'shop-story-tin': [['floor', 2.846, 0.67515, 1.718, 0.166, 0.084, .19]],
 }
 
 // A shallow pool spreads from under the front lip into the gap beside the produce rack.
@@ -75,7 +80,12 @@ function freezerWater(c: CanvasRenderingContext2D, r: () => number) {
 }
 
 const made = new Map<string, T.Material>()
-export function markMaterial(kind: Kind) {
+export function markMaterial(kind: Kind, width = .11, height = .68, yaw = 0) {
+  if (kind === 'leak') {
+    const key = `leak-${width}-${height}-${yaw}`
+    if (!made.has(key)) made.set(key, headLeak(width, height, 626 + Math.round(yaw * 2)))
+    return made.get(key)!
+  }
   const look: Kind = kind === 'wall' ? 'floor' : kind
   let found = made.get(look)
   if (found) return found
@@ -92,7 +102,6 @@ export function markMaterial(kind: Kind) {
       fall.addColorStop(0, `rgba(${tone},.82)`); fall.addColorStop(1, `rgba(${tone},0)`)
       c.fillStyle = fall; c.fillRect(x, 0, wide, long)
     } else if (look === 'condensation') freezerWater(c, r)
-    else if (look === 'leak') paintHeadLeak(c, r)
     else if (look === 'wet') for (let i = 0; i < 26; i++) {
       c.fillStyle = `rgba(12,14,12,${.3 + r() * .4})`
       c.beginPath(); c.ellipse(128 + (r() - .5) * 150, 128 + (r() - .5) * 150, 8 + r() * 42, 6 + r() * 30, r() * 3, 0, 7); c.fill()
@@ -114,7 +123,7 @@ export function markMaterial(kind: Kind) {
     : look === 'wet' ? new T.MeshStandardMaterial({ ...settings, roughness: .06, metalness: .2 })
     : look === 'bits' || look === 'hair' ? new T.MeshLambertMaterial({ ...settings, alphaTest: .15 })
     // Stains take the wall's own light: unlit rust glows in a shaded corner. Contact shade stays unlit.
-    : look === 'runs' || look === 'leak' ? new T.MeshLambertMaterial(settings) : new T.MeshBasicMaterial(settings)
+    : look === 'runs' ? new T.MeshLambertMaterial(settings) : new T.MeshBasicMaterial(settings)
   made.set(look, found)
   return found
 }
@@ -151,7 +160,7 @@ export function objectWear() {
   const root = new T.Group()
   const plane = new T.PlaneGeometry(1, 1)
   for (const [id, marks] of Object.entries(objectMarks)) for (const [kind, x, y, z, w, h, yaw = 0] of marks) {
-    const mark = new T.Mesh(plane, markMaterial(kind))
+    const mark = new T.Mesh(plane, markMaterial(kind, w, h, yaw))
     mark.position.set(x, y, z)
     if (kind === 'wall' || kind === 'runs' || kind === 'leak') mark.rotation.y = yaw
     else mark.rotation.set(-Math.PI / 2, 0, yaw)
