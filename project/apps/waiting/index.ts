@@ -2,7 +2,7 @@ import { cards } from './cards'
 import { cowboy } from './cowboy'
 import { pong } from './pong'
 import { postman } from './postman'
-import { mixed, quiz } from './quiz'
+import { mixed } from './mixed'
 
 // Something to do on the loading screen: small games in a random order. When one is lost or finished, the next begins.
 // The games are plain page elements, as loading needs all the memory and most of the time.
@@ -11,7 +11,7 @@ import { mixed, quiz } from './quiz'
 // 'over' with its last words when it is lost or finished, and returns a function that stops it. Take a touch at
 // 'pointerdown': a click comes late while the page is busy.
 export type WaitingGame = (box: HTMLElement, say: (words: string) => void, over: (words: string) => void) => () => void
-export const games: Record<string, WaitingGame> = { postman, cards, pong, cowboy, quiz }
+export const games: Record<string, WaitingGame> = { postman, cards, pong, cowboy }
 // Time to read the last words.
 const pause = 2600
 
@@ -23,7 +23,7 @@ export function waitingGame(root: HTMLElement) {
   const panel = document.createElement('div'), note = document.createElement('p')
   panel.className = 'waiting-panel'
   note.className = 'waiting-note'
-  note.textContent = 'Loading the city into GPU memory takes time. Play a quick game while you wait.'
+  note.textContent = 'The city takes a while to load. Play a quick game while you wait.'
   words.className = 'waiting-words'
   panel.append(note, box, words)
   root.append(panel)

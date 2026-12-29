@@ -1,4 +1,4 @@
-import { mixed } from './quiz'
+import { mixed } from './mixed'
 import type { WaitingGame } from './index'
 
 // Each pair lights two shop windows. Across or down, a complete power line restores one fuse.

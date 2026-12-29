@@ -1,4 +1,7 @@
-import { games } from './index'
+import { games as waitingGames, type WaitingGame } from './index'
+import { quiz } from './quiz'
+
+const games: Record<string, WaitingGame> = { ...waitingGames, quiz }
 
 const query = new URLSearchParams(location.search).get('game') || 'cards'
 const name = Object.hasOwn(games, query) ? query : 'cards'

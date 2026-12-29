@@ -1,7 +1,11 @@
 /* The small games to play while waiting (waiting/index.ts). */
 #startup .waiting { box-sizing: border-box; max-width: 300px; margin: 1.4rem auto 0 }
 #startup .waiting-panel { margin: 1rem auto 0; max-width: 340px; text-align: center }
-#startup .waiting-note { margin: 0 auto .6rem; padding: 0; border: 0; color: #ffe9cc; font: 14px/1.4 system-ui, sans-serif }
+#startup .waiting-note { margin: 0 auto .6rem; padding: 0; border: 0; color: #ffe9cc; font: 14px/1.4 system-ui, sans-serif; animation: waiting-note-fade .45s ease 5s forwards }
+@keyframes waiting-note-fade { to { opacity: 0; visibility: hidden } }
+@media (prefers-reduced-motion: reduce) {
+  #startup .waiting-note { animation-duration: 0s }
+}
 #startup .waiting-panel .waiting { margin: 0 auto }
 #startup .waiting button {
   position: static; transform: none; min-width: 0; padding: 0; border: 1px solid #3b352a; border-radius: 1px;
