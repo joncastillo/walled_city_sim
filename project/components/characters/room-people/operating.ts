@@ -13,7 +13,22 @@ import nurseMotion from './nurse-motion.json'
 // The wait before the operation. The doctor looks over and wipes the forceps and glances at the clock; the nurse
 // holds the patient's hand, wrings out a cloth from a basin to wipe their brow, takes their pulse and strokes their hair; the patient breathes
 // unevenly, turns their head to the nurse and away and grips back. The two clips share one timing.
-const linen = new T.MeshStandardMaterial({ color: '#e9e6dc', roughness: .95 })
+const gauzeRadius = .019
+
+// The folds gather under the fingers and flare a little at the uneven ends.
+function foldedGauze() {
+  const cloth = new T.CylinderGeometry(gauzeRadius, gauzeRadius, .06, 32, 12, true)
+  const folds = cloth.attributes.position
+  for (let i = 0; i < folds.count; i++) {
+    const x = folds.getX(i), y = folds.getY(i), z = folds.getZ(i)
+    const a = Math.atan2(z, x), edge = (y / .03) ** 4
+    const crease = .5 + .5 * Math.sin(5 * a + y * 42 + .6 * Math.sin(3 * a))
+    const r = 1 - .075 * crease ** 3 + edge * (.055 + .035 * Math.cos(3 * a))
+    folds.setXYZ(i, x * r, y + .003 * Math.sin(2 * a) + .001 * Math.sin(7 * a), z * r)
+  }
+  cloth.computeVertexNormals()
+  return new T.Mesh(cloth, new T.MeshStandardMaterial({ color: '#e4e1d6', roughness: .95, side: T.DoubleSide }))
+}
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 
@@ -26,15 +41,7 @@ function doctor() {
   const h = hands(g, self), { bones } = self
   const tool = b1Part(g, 'ovum-forceps') ? g.children[g.children.length - 1] : null
   tool?.scale.setScalar(1.2)
-  // A square of gauze folded round the blades.
-  const rag = new T.Mesh(new T.CylinderGeometry(.017, .02, .06, 10, 4, true), linen)
-  const folds = rag.geometry.attributes.position
-  for (let i = 0; i < folds.count; i++) {
-    const a = Math.atan2(folds.getZ(i), folds.getX(i)), r = 1 + .16 * Math.sin(a * 3 + folds.getY(i) * 140)
-    folds.setXYZ(i, folds.getX(i) * r * 1.15, folds.getY(i) + .005 * Math.sin(a * 2), folds.getZ(i) * r * .7)
-  }
-  rag.geometry.computeVertexNormals()
-  rag.material = new T.MeshStandardMaterial({ color: '#e4e1d6', roughness: .95, side: T.DoubleSide })
+  const rag = foldedGauze()
   g.add(rag)
   const v = () => new T.Vector3()
   const rings = v(), axis = v(), spread = v(), flatWay = v(), wipeAt = v(), pocket = v(), held = v(), gaze = v(), gazeTo = v(), q = v(), out = v()
@@ -43,14 +50,17 @@ function doctor() {
   // finger lies along the shank and the shanks run on past the hand.
   const fingers = fingering(self), fitted = ringFit(self)
   // The gauze is squeezed round the blades in the left fist, which lies across them.
-  const rag_at = self.jointsIn('L', 'middle', POSES.loose)[0].clone().addScaledVector(palmOf('L'), .03).add(new T.Vector3(0, -.006, 0)), fist = fistRound(self, 'L', rag_at, .019)
+  const palm = palmOf('L'), acrossPalm = v().crossVectors(palm, v().set(0, -1, 0))
+  const ragAt = self.jointsIn('L', 'middle', POSES.loose)[0].clone().addScaledVector(palm, .03)
+  ragAt.y -= .006
+  const fist = fistRound(self, 'L', ragAt, gauzeRadius, acrossPalm)
   const thumbway = v(), ahead = v(), inward = v()
   // A left hand turned so that the gauze in it lies round a bar running along `axis`.
   function around(point: T.Vector3, axis: T.Vector3, towards: T.Vector3, weight: number) {
     thumbway.copy(axis).negate()
     ahead.copy(towards).addScaledVector(thumbway, -towards.dot(thumbway)).normalize()
     inward.copy(palmRound('L', ahead, thumbway))
-    h.place('L', point, way(ahead), way(inward), weight, rag_at)
+    h.place('L', point, way(ahead), way(inward), weight, ragAt)
   }
   const ahead0 = new T.Vector3(-.75, -.05, .66)
   let gazing = 0
@@ -66,13 +76,17 @@ function doctor() {
       const wiping = (beat: string) => beat === 'brow' || beat === 'pulse'
       const lift = now.beat === 'talk' || now.beat === 'look' ? turning : waiting(now.beat) ? 1 : now.beat === 'pulse' || now.beat === 'ready' ? 1 - turning : 0
       right.y += .2 * lift
-      right.z -= .05 * lift
+      // Draw back towards the coat as the arm settles over the drape.
+      right.z += .015 * lift
       // High enough to be clear of the draped knee while being wiped.
       right.y += .08 * (wiping(now.beat) ? turning : now.beat === 'talk' || now.beat === 'look' ? 1 - turning : 0)
       if (now.beat === 'comfort' || now.beat === 'ready') {
         right.y += .014 * Math.sin(after * 1.7) * work
         right.x += .018 * Math.sin(after * 1.1) * work
       }
+      // Ease into a lower limit even between beats, when the clip dips before the lift catches up.
+      const low = 1.21 - right.y
+      right.y += .5 * (low + Math.hypot(low, .024))
       breathe(self, time + 1.7, .9, 1.35)
     })
     const { beat, t, travel, hold } = now, stop = travel + hold, after = t - travel
@@ -90,22 +104,25 @@ function doctor() {
     const turning = soft(t / (travel + .3))
     axis.fromArray(aims[before]).normalize().lerp(q.fromArray(aims[beat]).normalize(), turning)
     // Turned a little one way and the other to catch the light.
-    const roll = Math.sin(time * .9) * (is('comfort') || is('ready') ? .5 : .15)
+    const rollAmount = (name: string) => name === 'comfort' || name === 'ready' ? .5 : .15
+    const roll = Math.sin(time * .9) * T.MathUtils.lerp(rollAmount(before), rollAmount(beat), turning)
     axis.x += .07 * Math.sin(time * .9)
     axis.normalize()
     h.place('R', null, way(axis), [.9, .1 + .5 * roll, -.25], 1)
 
     // The gauze: out of the coat pocket, along the blades and back, and put away again.
     at(bones.hips, -.15, .03, -.125, pocket)
-    const toBlades = wiping ? soft((t - 1.1) / 1.2) * (1 - soft((t - stop + 1.2) / 1.2)) : 0
-    const toPocket = wiping ? soft(t / 1.05) : 0
-    const out_ = wiping && t > 1.05
+    // Finish the return before releasing the cloth. Keep the hand at the pocket through both grip changes.
+    const toPocket = wiping ? during(t, 0, stop, .85, .5) : 0
+    const carried = wiping && t >= 1 && t < stop - .75
+    const toBlades = wiping ? during(t, 1.1, stop - .85, 1.2, 1.15) : 0
     // Where the forceps are in the hand: their rings' middle, and the way their blades run.
     h.inHand('R', fitted.origin, rings)
     h.dirInHand('R', fitted.along, axis)
     if (wiping) {
-      h.place('L', pocket, [0, -1, .15], [-1, 0, -.2], toPocket * (1 - soft((t - stop + .7) / .7)), rag_at)
-      const stroke = .232 + .062 * Math.sin((t - 2.3) * 2.3)
+      h.place('L', pocket, [0, -1, .15], [-1, 0, -.2], toPocket, ragAt)
+      const pressure = during(t, 2.3, stop - 2, .45)
+      const stroke = .232 + pressure * .062 * Math.sin((t - 2.3) * 2.3)
       wipeAt.copy(rings).addScaledVector(axis, stroke)
       around(wipeAt, axis, ahead0, toBlades)
     }
@@ -118,7 +135,7 @@ function doctor() {
     if (talking && t > travel) bones.head.rotateX(-.06 * Math.max(0, Math.sin(t * 4.1)))
     fingers('R', fitted.shape, time, dt)
     // The left hand opens to take the gauze from the pocket, shuts on it, and opens again when it is put back.
-    const L = wiping && t > .55 && t < stop - .2 ? (t > .95 && t < stop - .5 ? fist : POSES.open)
+    const L = wiping && t > .45 && t < stop - .35 ? (t > .85 && t < stop - .75 ? fist : POSES.open)
       : talking > .4 ? POSES.offer : POSES.loose
     fingers('L', L, time, dt, L === fist ? 0 : 1)
     // Eyes on the tool while looking it over and wiping it, on the table while talking.
@@ -140,12 +157,13 @@ function doctor() {
       tool.quaternion.setFromRotationMatrix(basis.makeBasis(spread, axis, flatWay.crossVectors(spread, axis)))
       tool.position.copy(rings)
     }
-    rag.visible = out_
-    if (out_) {
-      // In the fingers on its way; round the blades once it is there.
-      // It lies along the fist, so it is round the blades once the hand has brought it there.
-      h.inHand('L', rag_at, rag.position)
-      rag.quaternion.setFromUnitVectors(q.set(0, 1, 0), h.dirInHand('L', thumbway.set(0, 0, -1), out))
+    rag.visible = carried
+    if (carried) {
+      // Lock both the long axis and the creases to the grip as the wrist turns.
+      h.inHand('L', ragAt, rag.position)
+      h.dirInHand('L', acrossPalm, out)
+      h.dirInHand('L', palm, inward)
+      rag.quaternion.setFromRotationMatrix(basis.makeBasis(inward, out, q.crossVectors(inward, out)))
     }
   })
   // A point given from a bone, in the group's own space.
