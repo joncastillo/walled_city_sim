@@ -13,11 +13,11 @@ function temples(batch: Locks) {
       const deep = rand(), off = 2 * rand() - 1, high = side > 0 ? 5 : 0
       const fine = i > (side > 0 ? 29 : 20)
       const end = (side < 0 ? 1149 : 1147) + 56 * rand()
-      const bow = 2.33 * Math.cos(i * 1.71) + (side < 0 ? 1.4 : -2.5)
+      const bow = 2.6 * Math.cos(i * 1.71) + (side < 0 ? 1 : -.83)
       const path = [
-        [-7 * side, 1280, -29], [33, 1254 + high + 7 * off, -36 + off * 5], [49, 1239 + high + off * 10, -22 + off * 6],
-        [60 + deep * 7 + bow, 1219, -14 + off * 6], [58 + deep * 7 + bow, 1196, -5 + off * 9],
-        [55 + deep * 6 + bow * .6, (end + 1196) / 2, -1 + off * 8], [54 + deep * 6 - bow, end, 8 + off * 13],
+        [-7 * side, 1280, -29], [33, 1254 + high + 7 * off, -36 + off * 5], [48, 1239 + high + off * 10, -26 + off * 8],
+        [60 + deep * 7 + bow, 1219, -16 + off * 8], [58 + deep * 7 + bow, 1196, -7 + off * 11],
+        [55 + deep * 6 + bow * .6, (end + 1196) / 2, -2 + off * 10], [54 + deep * 6 - bow, end, 8 + off * 13],
       ].map(([x, y, z]) => new T.Vector3(side * (x + 2 * off), y, z))
       const r = fine ? .065 + rand() * .084 : .39 + rand() * (side > 0 ? 1.13 : .83)
       batch.lock(path, t => r * (1 - t ** 1.6) ** 1.43, 24, fine ? 3 : 5, 1.03 + rand() * .65, .62, 1)
@@ -31,14 +31,17 @@ function temples(batch: Locks) {
         const part = T.MathUtils.smoothstep(j, 1, 6)
         return new T.Vector3(side * (x + (q - .48) * part * 6), y, z + part * 18 * f)
       })
-      const radius = i < 13 ? .45 + .64 * loose() : .055 + .075 * loose()
+      const radius = i < 13 ? .56 + .98 * loose() : .055 + .075 * loose()
       batch.lock(path, t => radius * (1 - t ** 2) ** 1.38, 26, 3, .96 + loose() * .72, .77, 1)
     }
     // Fine hair gathers between the temple and the front of the ear.
     for (let i = 0; i < 56; i++) {
       const f = rand(), d = (f - .45) * 14 + (side > 0 ? 4 : 0)
+      // Most of the group falls in front. A few stray hairs skim the upper ear.
+      const curl = 5.5 * (.5 + .5 * Math.sin(i * 8.1)) ** 2
       const path = [[-10 * side,1272,-30], [22,1258 + d,-40], [44,1239 + d,-30],
-        [55,1220 + d,-16], [59,1205 + d,1], [60,1192 + d,7], [59 + rand() * 6,1167 + rand() * 26,10 + d]]
+        [55 + curl,1220 + d,-15], [60 + curl,1205 + d,2 + 2 * curl], [60 + curl,1192 + d,7 + 3 * curl],
+        [59 + rand() * 6,1167 + rand() * 26 + 2.1 * curl,10 + d + 4 * curl]]
         .map(([x,y,z]) => new T.Vector3(side * (x + f * 6), y, z + 3 * rand()))
       const r = i > 14 ? .076 : .28 + rand() * .42
       batch.lock(path, t => r * Math.sin(t * Math.PI) ** .93, 23, 3, .99 + rand() * .43)
@@ -99,10 +102,10 @@ export function hair(model: T.Object3D, bones: Bones, bag: T.Group | null) {
   root.position.setFromMatrixPosition(head.skeleton.boneInverses[head.skeleton.bones.indexOf(bones.head)])
   bones.head.add(root)
   const cap = locks(), tail = locks(), look = hairMaterial()
-  look.roughness = .495
-  look.bumpScale = .143
-  look.specularIntensity = .188
-  look.anisotropy = .65
+  look.roughness = .481
+  look.bumpScale = .225
+  look.specularIntensity = .165
+  look.anisotropy = .38
   crown(cap)
   temples(cap)
   const path = bag ? overBag : tailPath

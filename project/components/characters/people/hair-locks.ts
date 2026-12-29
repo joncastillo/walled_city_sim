@@ -13,10 +13,14 @@ function fibres(tips: boolean) {
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const t = y / height * Math.PI * 2
-      const u = x + Math.sin(t + x * .01227) * 2 + .48 * Math.sin(t * 3 + x * .06136)
+      // The longer lengths catch light unevenly. A second, finer bend
+      // breaks up the parallel bands across the brushed side of a part.
+      const wave = Math.sin(t * 3 + x * .06136)
+      const u = x + Math.sin(t + x * .01227) * 2 + (tips ? .48 * wave : .96 * wave + .32 * Math.sin(t * 5 + x * .254))
       const i = (Math.floor(u) + width) % width
       const v = T.MathUtils.lerp(fibre[i], fibre[(i + 1) % width], u - Math.floor(u))
-      const tone = 8 + 36 * v + 3.8 * Math.cos(u * .11 + t) + 2.8 * Math.sin(u * .245 + t)
+      const tone = tips ? 8 + 36 * v + 3.8 * Math.cos(u * .11 + t) + 2.8 * Math.sin(u * .245 + t)
+        : 7 + (19 + 29 * rand()) * v + 1.5 * Math.cos(u * .11 + t) + .9 * Math.sin(u * .245 + t)
       const density = tips ? 1 - T.MathUtils.smoothstep(y, lengths[i] - 5, lengths[i] + 4)
         : T.MathUtils.smoothstep(y, root[i] - 2, root[i] + 2)
       const skin = tips ? 0 : 1 - T.MathUtils.smoothstep(y - root[i], 0, 6)

@@ -43,7 +43,7 @@ function panel(side: number) {
     const row = u
     const bendAt = T.MathUtils.smoothstep(u, .111, .24) * (1 - T.MathUtils.smoothstep(u, .25, .96))
     const curve = Math.sin(Math.PI * .5 * Math.min(1, j / 10)) * (1 - T.MathUtils.smoothstep(j, 10, 34))
-    u += bendAt * curve * (side < 0 ? .264 : .206)
+    u += bendAt * curve * (side < 0 ? .216 : .17)
     const p = columns[j].getPoint(T.MathUtils.clamp(u, 0, 1))
     if (j < 5 && u > .15 && u < .53) p.z -= 1.96 * Math.sin(j * Math.PI / 5) * Math.sin((u - .15) * Math.PI / .38)
     // Soften the change of direction where the high crown meets the part.
@@ -92,14 +92,14 @@ function panel(side: number) {
     p.x += side * 1.8 * outer * T.MathUtils.smoothstep(Math.abs(p.x), 38, 59)
     // The short visible part turns toward the ear before the roots
     // disappear under the crown. Rotate around the centre of the head.
-    const partTurn = .167 * T.MathUtils.smoothstep(row, .075, .149)
-      * (1 - T.MathUtils.smoothstep(row, .152, .225)) * (1 - T.MathUtils.smoothstep(j, 1, 11))
+    const partTurn = .14 * T.MathUtils.smoothstep(row, .06, .145)
+      * (1 - T.MathUtils.smoothstep(row, .15, .228)) * (1 - T.MathUtils.smoothstep(j, 1, 11))
     const x = p.x, y = p.y - 1217
     p.x = x * Math.cos(partTurn) - y * Math.sin(partTurn)
     p.y = 1217 + y * Math.cos(partTurn) + x * Math.sin(partTurn)
     n.subVectors(p, core).multiply(shape).normalize()
     const turn = side + Math.sin(row * 31 + t * 3)
-    const ridge = .29 * Math.sin(58 * row + turn) + .097 * Math.sin(135 * row + turn)
+    const ridge = .16 * Math.sin(58 * row + turn) + .078 * Math.sin(135 * row + turn)
     return p.addScaledVector(n, (lift + ridge) * Math.sin(Math.PI * t) ** .64)
   }
 }
@@ -132,11 +132,11 @@ export function crown(batch: Locks) {
     smooth(grid)
     for (let i = 0; i <= rows; i++) {
       const u = i / rows
-      const shade = .94 + .22 * Math.sin(84 * u + side) + .10 * Math.sin(219 * u)
-      const root = .024 * (1 - T.MathUtils.smoothstep(u, .123, .187))
-        + .01845 * (1 - T.MathUtils.smoothstep(u, .191, .289))
+      const shade = .84 + .071 * Math.sin(84 * u + side) + .077 * Math.sin(219 * u)
+      const root = .0165 * (1 - T.MathUtils.smoothstep(u, .092, .17))
+        + .030 * (1 - T.MathUtils.smoothstep(u, .2, .28))
       for (let j = 0; j <= 36; j++) {
-        const trail = u * 1.87 + .147 * side + .003 * Math.sin(40 * u + .21 * j)
+        const trail = u * 1.5 + .147 * side + .0047 * Math.sin(29 * u + .2 * j)
         const p = grid[i][j]
         const arc = T.MathUtils.smoothstep(j, 0, 1.65) * (1 - T.MathUtils.smoothstep(j, 2, 13))
         batch.point(p, trail, .91 * j / 36 + root + .023 * arc, shade)
@@ -145,37 +145,38 @@ export function crown(batch: Locks) {
     batch.connect(start, rows, 36, side < 0)
     // Short, irregular growth breaks the edge of the part and the temple.
     for (let i = 0; i < 127; i++) {
-      const u = .139 + rand() * .373, lift = .3 + rand() * 2.1, length = 3 + Math.floor(rand() * 5)
+      const u = .127 + rand() * .344, lift = .3 + rand() * 2.1, length = 3 + Math.floor(rand() * 5)
       const hair = Array.from({ length: length + 1 }, (_, j) => surface(u, j, lift))
       const root = hair[0]
-      root.y -= .96 + rand() ** 2 * 6.1
-      root.x -= side * rand() * (u < .26 ? 6 : 4.2)
+      root.y -= 1.1 + rand() ** 2 * 6.3
+      root.x -= side * (.35 + rand() * (u < .265 ? 6.1 : 3.8))
       root.z += .24 + rand() * .36
-      hair[1].y -= rand() * 1.13
-      const r = .046 + rand() * .093
-      batch.lock(hair, t => r * Math.sin(Math.PI * t) ** .65, 7, 3, 2.3 + rand() * 2.1)
+      hair[1].y -= rand() * .47
+      const r = .039 + rand() * .067
+      batch.lock(hair, t => r * Math.sin(Math.PI * t) ** .75, 7, 3, 2.6 + rand() * 2.4)
     }
     // Short soft hairs sit ahead of the thicker roots and soften the
     // line against the skin while the larger lengths turn back.
     for (let i = 0; i < 88; i++) {
       const u = .18 + fringe() * .38
       const line = Array.from({ length: 6 }, (_, j) => surface(u, j, .1))
-      const stretch = 1.5 + 7.5 * fringe()
+      const stretch = 1.2 + 7.6 * fringe() ** 1.45
+      const spread = 1.4 * Math.sin(i * 7.14)
       for (let j = 0; j < 5; j++) {
         const w = (5 - j) / 5
-        line[j].x -= side * (.6 + stretch * .39) * w
-        line[j].y -= stretch * w
-        line[j].z -= w * 3.9
+        line[j].x -= side * (.3 + stretch * .09) * w + spread * w * w
+        line[j].y -= stretch * w * w * (1.19 + .3 * spread)
+        line[j].z -= w * 2.85
       }
-      const r = .046 + fringe() * .076
-      batch.lock(line, t => r * Math.sin(t * Math.PI) ** .51, 6, 3, 1.44 + fringe() * 1.81)
+      const r = .039 + fringe() * .064
+      batch.lock(line, t => r * Math.sin(t * Math.PI) ** .77, 6, 3, 1.44 + fringe() * 1.81)
     }
     // Fine curved hairs just above the brushed surface, rooted at different depths.
     for (let i = 0; i < 73; i++) {
-      const u = .032 + rand() * .925, lift = .56 + rand() ** 2.7 * 4.65, arc = rand() * .01
+      const u = .032 + rand() * .925, lift = .72 + rand() ** 2.25 * 4.36, arc = (rand() - .5) * .042
       const hair = Array.from({ length: 16 }, (_, j) => surface(u + arc * Math.sin(j / 4), 2 + j * 2, lift))
       const r = .045 + rand() * .08
-      batch.lock(hair, t => r * Math.sin(Math.PI * t) ** .45, 25, 3, .84 + rand() * 1.1)
+      batch.lock(hair, t => r * Math.sin(Math.PI * t) ** .45, 25, 3, 1.7 + rand() * 1.5)
     }
   }
 }
