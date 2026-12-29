@@ -18,6 +18,7 @@ helper now and sends patches, so that step is gone. pull.py is still there for s
 import json, os, pathlib, re, subprocess, sys, time
 
 from allow_check import refused
+from merge_status import failure_line, startup_timed_out
 
 HOST = pathlib.Path(__file__).resolve().parents[3]
 STATE = pathlib.Path(os.environ.get('KOWLOON_MERGE_STATE') or HOST / '.local' / 'fable-fleet').resolve()
@@ -115,6 +116,7 @@ def round_(people=False, reviewed=False, retry_limit=None):
 
 def check_and_push(people=False, reviewed=False, retry_limit=None):
     """Apply or resume the requested patches and check the result before attempting one push."""
+    say('preparing merge:', 'fetching main')
     if not prepare():
         return
     size = retry_limit if reviewed else max(1, min(MOST_BATCH, int(read(BATCH, {}).get('size', 4))))
@@ -123,18 +125,20 @@ def check_and_push(people=False, reviewed=False, retry_limit=None):
     batch = 'all' if size is None else 'up to %d' % size
     which = ['--all', '--reviewed'] if reviewed else ['--all'] if people else []
     more = {'ids': 'reviewed' if reviewed else 'contributors' if people else 'own'}      # what to ask for when this round leaves patches behind
-    code, count = run(['git', 'rev-list', '--count', 'origin/main..HEAD'])
-    if code or not count.isdecimal():
-        return say('NOT PUSHED: could not count the staged commits.', count[:300])
-    staged = int(count)
+    staged, issue = run(['git', 'diff', '--quiet', 'origin/main', 'HEAD'])
+    if staged not in (0, 1):
+        return say('NOT PUSHED: could not compare the merge checkout with main.', issue[:300])
     if staged:
-        say('Checking', staged, 'staged commits before trying more patches.')
+        say('Checking staged changes before trying more patches.')
     else:
         code, merged = run([sys.executable, PATCH_TOOL, *limit, *which])
         say('contributors (%s%s):' % (batch, ', accepted by the owner' if reviewed else ''), ' | '.join(merged.splitlines())[:700])
         if code:
             return say('NOT PUSHED: the contributor merge command failed.')
-    if run('git rev-list --count origin/main..HEAD')[1] == '0':
+    changed, issue = run(['git', 'diff', '--quiet', 'origin/main', 'HEAD'])
+    if changed not in (0, 1):
+        return say('NOT PUSHED: could not verify the staged changes.', issue[:300])
+    if not changed:
         return say('nothing new to push')
     tested = run(['git', 'rev-parse', 'HEAD'])[1]
     for name, command in [('tsc', 'npx tsc --noEmit'), ('modules', 'npm run -s check:modules'), ('seams', 'npm run -s check:seams'), ('build', 'npm run -s build')]:
@@ -142,7 +146,7 @@ def check_and_push(people=False, reviewed=False, retry_limit=None):
         code, out = run(command)
         if code:
             FAILED.write_text(out, encoding='utf-8')
-            if name == 'seams' and 'Overlapping' in out:
+            if not reviewed and name == 'seams' and not startup_timed_out(out) and re.search(r'(?m)^(?:Error: )?Overlapping ', out):
                 # A contributor's patch that is not on main yet is the likely cause: no check looked at its faces before.
                 # Take those patches back and go round again at once, so the workers' own work still reaches main.
                 # The check names both parts of each overlap. When they point to one patch, only that one comes out.
@@ -153,15 +157,11 @@ def check_and_push(people=False, reviewed=False, retry_limit=None):
                 removed = re.search(r': (\d+) taken back', taken)
                 if removed and int(removed[1]):
                     retry = dict(more, at='after taking patches back')
-                    if 'the check named' in taken:
-                        if reviewed and retry_limit is not None:
-                            retry['limit'] = retry_limit
-                    elif reviewed:
-                        retry['limit'] = max(1, int(removed[1]) // 2)
-                    else:
+                    if 'the check named' not in taken:
                         resize(size // 2)
                     ASKED.write_text(json.dumps(read(ASKED, []) + [retry]), encoding='utf-8')
-            return say('NOT PUSHED,', name, 'fails:', (re.search(r'AssertionError[^\n]*|error TS[^\n]*|ERROR: [^\n]*', out) or [out[-300:]])[0][:300], '(all of it: .local/fable-fleet/push-fail.txt)')
+            reason = 'Game startup timed out.' if name == 'seams' and startup_timed_out(out) else failure_line(out)
+            return say('NOT PUSHED,', name, 'fails:', reason)
     # run() trims its output, so the first line may have lost its leading space: take the name after the status letters.
     dirty = [line.split(None, 1)[1] for line in run('git status --porcelain')[1].splitlines()]
     lights = [name for name in dirty if re.search(r'surface-light\.(json|webp)$', name)]
@@ -208,6 +208,7 @@ def read(path, default):
 
 
 def main(wait):
+    os.environ.setdefault('SEAM_START_TIMEOUT_MS', '900000')
     os.environ.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='core.hooksPath', GIT_CONFIG_VALUE_0=os.devnull,
                       KOWLOON_MERGE_STATE=str(STATE))
     if not LOG.parent.is_dir():
@@ -236,7 +237,7 @@ def main(wait):
                 round_()
                 last = time.time()
         except Exception as problem:
-            say(type(problem).__name__, str(problem)[:200])
+            say('NOT PUSHED: merge worker stopped this round:', type(problem).__name__, str(problem)[:200])
         time.sleep(20)
 
 

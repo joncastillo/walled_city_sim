@@ -243,6 +243,9 @@ class Page(BaseHTTPRequestHandler):
             return self.send(200, review.listing(fresh='fresh' in ask))
         if url.path == '/api/review/status':
             return self.send(200, review.status())
+        if url.path == '/api/review/failure':
+            output = review.failed_output()
+            return self.send(200 if output else 404, output or 'No check output is available.', 'text/plain')
         if url.path == '/api/review/patch':
             found = review.details(mid) if re.fullmatch(r'[0-9a-f-]{36}', mid) else None
             return self.send(200 if found else 404, found or {'error': 'no such patch'})

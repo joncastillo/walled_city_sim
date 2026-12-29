@@ -258,7 +258,7 @@ def merge(everyone):
         # title, own (the helper's score after its work) and checked (its score of the try before) feed refine_queue.py.
         previous = record.get(key, {})
         rounds = (0 if reopen_kwong_wing(row, previous, picked) else previous.get('rounds', 0)) + (key not in commits)
-        hopeless = key not in commits and (rounds >= LEFT_ROUNDS or left[key].startswith(NEVER))
+        hopeless = picked is None and key not in commits and (rounds >= LEFT_ROUNDS or left[key].startswith(NEVER))
         record[key] = {'name': row['name'], 'task': row.get('task'), 'tokens': row.get('tokens'), 'at': row.get('at'), 'model': row.get('model'),
                        'title': row.get('title') or '', 'own': number('score'), 'checked': number('checked'), 'words': ' '.join(text.split())[:300],
                        'state': 'merged' if key in commits else 'dropped' if hopeless else 'left', 'commit': commits.get(key), 'why': left[key],

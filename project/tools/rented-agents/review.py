@@ -13,6 +13,7 @@ Pictures and the work board come from the service's store and are kept in .local
 """
 import json, os, pathlib, re, subprocess, sys, threading, time
 from collections import deque
+from merge_status import progress
 
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'package.json').exists())
 HERE = ROOT / '.local' / 'fable-fleet'
@@ -20,6 +21,7 @@ CACHE = HERE / 'review-cache'
 VERDICTS, RECORD, ASKED = HERE / 'review.json', HERE / 'contrib.json', HERE / 'merge-requests.json'
 BUSY = HERE / 'checkout-busy.txt'      # while this file is there, someone merges by hand: the loop is not started
 LOOP, MODE = HERE / 'push-loop.pid', HERE / 'merge-mode.json'
+FAILURE = HERE / 'push-fail.txt'
 SENT_BACK = 'Sent back by the owner: '      # the service hands a note that starts so to the next helper (api.js)
 STORE = 'kowloon-contributions/work/'
 sys.path.insert(0, str(ROOT / 'project' / 'tools' / 'contribute'))
@@ -168,10 +170,24 @@ def status():
     if asked and not BUSY.exists() and not loop_runs():
         start_loop()      # a request that had to wait is taken up once the checkout is free
     conflicts = conflicted()
-    return {'loop': loop_runs(), 'busy': BUSY.read_text(encoding='utf-8').strip() if BUSY.exists() else '',
-            'last': recent[-1] if recent else '', 'log': recent,
-            'asked': asked, 'conflicted': len(conflicts), 'conflictIds': list(conflicts),
+    loop = loop_runs()
+    try:
+        busy = BUSY.read_text(encoding='utf-8').strip()
+    except FileNotFoundError:
+        busy = ''
+    last = recent[-1] if recent else ''
+    return {'loop': loop, 'busy': busy, 'last': last, 'log': recent, 'asked': asked,
+            'progress': progress(last, recent, asked, loop, busy, failed_output() if ' fails:' in last else ''),
+            'conflicted': len(conflicts), 'conflictIds': list(conflicts),
             'sentBack': sum(said.get('verdict') == 'reject' for said in read(VERDICTS, {}).values())}
+
+
+def failed_output():
+    try:
+        with FAILURE.open(encoding='utf-8', errors='replace') as output:
+            return output.read(250_000)
+    except OSError:
+        return ''
 
 
 def details(key):
@@ -222,6 +238,8 @@ def judge(key, verdict, reason=''):
         row = next((row for row in waiting() if row['id'] == key), None)
         if not row:
             return 'that patch no longer waits'
+        if verdict != 'accept' and read(RECORD, {}).get(key, {}).get('state') == 'merged':
+            return 'This patch is already applied in the local merge checkout. Its approval is kept while the checks are pending.'
         if verdict == 'reject':
             reason = ' '.join(reason.split())[:240]
             if len(reason) < 3:
