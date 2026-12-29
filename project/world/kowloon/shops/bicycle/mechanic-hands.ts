@@ -84,9 +84,10 @@ export function mechanicHands(self: Person, crew: T.Group, things: Things) {
     () => self.wrap(side, inHand(side, solid()), { most: HAND_SHAPES.wrapThin, free: POSES.loose, ...how })
   const is = (pose: HandShape): Fit => () => pose
 
-  // The thumb has further to come than round a thicker handle, to clamp the flat shank.
-  const clamp: HandShape = { ...HAND_SHAPES.wrapThin, thumb: [1.25, -.3, .95, .95] }
-  const spanner = (side: Side) => wrap(side, things.spanner, { from: OPEN, most: clamp, free: HAND_SHAPES.wrapThin })
+  // wrap bends the thumb but keeps its starting spread. Bring it in over the index before closing.
+  const gathered: HandShape = { ...HAND_SHAPES.flat, thumb: [.9, -.12, 0, 0] }
+  const clamp: HandShape = { ...HAND_SHAPES.wrapThin, thumb: [1.25, -.12, .95, .95] }
+  const spanner = (side: Side) => wrap(side, things.spanner, { from: gathered, most: clamp, free: clamp })
   const tyre = (side: Side) => wrap(side, () => things.rearTyre, { from: DRAPE, most: OVER, free: POSES.loose })
   const pedal = (side: Side) => wrap(side, things.pedal, { from: DRAPE, most: OVER, free: OVER })
   const rag = (side: Side) => wrap(side, things.rag, { from: OPEN, most: OVER })
@@ -113,7 +114,13 @@ export function mechanicHands(self: Person, crew: T.Group, things: Things) {
   const onStay = on('pedalL', 5, pedal('L')), pedalR = on('pedalR', 37.9, pedal('R'))
   // The swipe that spins the wheel, and the flat hand that stops it.
   const onTop = on('swipe', 1.42, tyre('R')), drag = on('drag', 7.3, tyre('R')), rim = on('rim', 9, pinchRim)
-  const holdR = on('spannerR', 23, spanner('R')), nut = on('nut', 28, spanner('R'))
+  const holdR = on('spannerR', 23, spanner('R'))
+  // Sample the loaded wrist and the faster return separately. Reuse the fits on all five strokes.
+  const ready = on('ready', 27, spanner('R')), pull = on('pull', 27.4, spanner('R'))
+  const bite = on('bite', 27.744, spanner('R')), reset = on('reset', 28.02, spanner('R'))
+  const stroke = (t: number): Track => [
+    [t + .4, pull], [t + .744, bite], [t + .84, bite], [t + 1.02, reset], [t + 1.2, ready],
+  ]
   const caughtL = on('caught', 23.75, spanner('L')), holdL = on('spannerL', 37.9, spanner('L'))
   const thighL = on('thighL', 28, onLeg('L')), thighR = on('thighR', 2.7, onLeg('R'))
   const ragL = on('ragL', 43, rag('L')), ragR = on('ragR', 43, rag('R'))
@@ -126,7 +133,9 @@ export function mechanicHands(self: Person, crew: T.Group, things: Things) {
     [11.9, pinch], [12.3, push], [13.6, push], [13.9, pinch], [14.0, pinch], [14.3, loose],
     [14.55, thighR], [15.2, thighR], [15.85, loose], [16.45, loose], [17.25, long], [18.1, long], [18.65, loose], [19.4, rest],
     // The spanner: open over it, closed on it as it leaves the counter.
-    [20.9, rest], [21.55, open], [21.78, open], [22.12, holdR], [26.2, holdR], [26.6, nut], [35.3, nut], [35.75, holdR],
+    [20.9, rest], [21.55, open], [21.78, open], [22.12, holdR], [26.2, holdR], [26.6, ready],
+    [27, ready], ...stroke(27), ...stroke(28.2), ...stroke(29.4),
+    [32.9, ready], ...stroke(32.9), ...stroke(34.1), [35.75, holdR],
     [35.9, holdR], [36.15, open],
     [36.45, pedalR], [39.35, pedalR], [39.65, open], [39.78, open], [40.05, holdR], [41.2, holdR], [41.5, open],
     [41.75, open], [42.0, open], [42.45, ragR], [44.4, ragR], [44.8, loose], [45.2, loose], [45.45, flat],
