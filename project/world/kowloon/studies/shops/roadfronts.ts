@@ -5,6 +5,7 @@ import { toothpasteBill } from '../../../../components/signs/toothpaste-bill'
 import * as T from 'three'
 import { box, rod, place, random, canvasMap, type Shop } from './kit'
 import { artMaterial } from './art'
+import { cornerAngle, fasciaPanel, fixingColumns, fixingRows } from './cola-fascia'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
 import { loadCrowd, loadPeople, person } from '../../../../components/characters/people'
 import { idle } from '../../../../components/characters/people/holds'
@@ -113,12 +114,12 @@ function streetWorn(c: CanvasRenderingContext2D, w: number, h: number, r: () => 
     run.addColorStop(0, 'rgba(62,40,20,.4)'); run.addColorStop(1, 'rgba(62,40,20,0)')
     c.save(); c.translate(x, i % 3 ? 0 : r() * h * .7); c.fillStyle = run; c.fillRect(0, 0, 1 + r() * 2.5, long); c.restore()
   }
-  for (const x of [w * .035, w * .5, w * .965]) for (const y of [h * .07, h * .93]) {
+  for (const u of fixingColumns) for (const v of fixingRows) {
+    const x = w * u, y = h * v
     const run = c.createLinearGradient(0, y, 0, y + h * .2)
     run.addColorStop(0, 'rgba(120,66,24,.7)'); run.addColorStop(1, 'rgba(120,66,24,0)')
     c.fillStyle = run; c.fillRect(x - 3, y, 6, h * .2)
     c.fillStyle = '#4a3a2c'; c.beginPath(); c.arc(x, y, h * .016, 0, 7); c.fill()
-    c.fillStyle = 'rgba(230,224,208,.7)'; c.beginPath(); c.arc(x - 2, y - 2, h * .006, 0, 7); c.fill()
   }
   // Paint knocked off along the bottom edge, down to primer and rust.
   for (let i = 0; i < 46; i++) {
@@ -128,8 +129,8 @@ function streetWorn(c: CanvasRenderingContext2D, w: number, h: number, r: () => 
 }
 
 // A sheet of grey corrugated tin sloping out under the boards, rusted at the drip edge.
-function tinCanopy(g: T.Object3D, x: number, y: number, z: number, width: number, seed: number) {
-  const r = random(seed), sheet = place(g, new T.Group(), x, y, z)
+function tinCanopy(g: T.Object3D, direction: -1 | 1, width: number, seed: number) {
+  const r = random(seed), sheet = place(g, new T.Group(), direction * width / 2, -.61, 0)
   sheet.rotation.x = .42
   const map = painted(256, 128, seed, (c, w, h) => {
     c.fillStyle = '#80847f'; c.fillRect(0, 0, w, h)
@@ -139,12 +140,18 @@ function tinCanopy(g: T.Object3D, x: number, y: number, z: number, width: number
   map.metalness = .35
   const geo = new T.PlaneGeometry(width, .55, Math.round(width / .019), 4), at = geo.getAttribute('position')
   for (let i = 0; i < at.count; i++) at.setZ(i, Math.sin(at.getX(i) / .076 * Math.PI * 2) * .011 - (at.getY(i) < -.2 ? Math.abs(Math.sin(at.getX(i) * 3.1)) * .02 : 0))
-  geo.computeVertexNormals()
   geo.rotateX(-Math.PI / 2)
+  // Taper the last corrugations up to the same mitre as the fascia.
+  for (let i = 0; i < at.count; i++) {
+    const distance = width / 2 + direction * at.getX(i)
+    const z = Math.cos(sheet.rotation.x) * at.getZ(i) + Math.sin(sheet.rotation.x) * at.getY(i)
+    const cut = .002 - z * Math.tan(cornerAngle / 2)
+    at.setX(i, at.getX(i) + direction * cut * Math.max(0, 1 - distance / .3))
+  }
+  geo.computeVertexNormals()
   map.side = T.DoubleSide
   sheet.add(new T.Mesh(geo, map))
-  box(sheet, [0, -.03, .24], [width, .022, .022], '#4a443c')
-  box(sheet, [0, -.03, -.2], [width, .022, .022], '#4a443c')
+  for (const z of [.24, -.2]) box(sheet, [direction * .04, -.045, z], [width - .08, .022, .022], '#4a443c')
 }
 
 export function colaStudy(): Shop {
@@ -191,25 +198,37 @@ export function colaStudy(): Shop {
     streetWorn(c, w, h, r)
   })
   const hung = place(g, new T.Group(), 0, 2.53, 0)
-  lightbox(place(hung, new T.Group(), -.93, 0, -.2), 1.87, .875, .2, front)
-  const turn = .66
-  const corner = place(hung, new T.Group(), 0, -.03, 0, turn)
-  corner.rotation.z = -.06
-  lightbox(place(corner, new T.Group(), .42, .02, -.18, .18), .84, .85, .18, side)
-  const board = place(corner, new T.Group(), 1.55, -.09, -.12)
-  board.rotation.z = -.09
-  lightbox(board, 1.46, .76, .12, name, '#c9c6ba')
+  const metal = painted(512, 256, 38, (c, w, h, r) => {
+    c.fillStyle = '#c8c5b9'
+    c.fillRect(0, 0, w, h)
+    weather(c, w, h, r, 1.6)
+    const dirt = c.createLinearGradient(0, h * .88, 0, h)
+    dirt.addColorStop(0, 'rgba(73,53,31,0)')
+    dirt.addColorStop(1, 'rgba(73,53,31,.48)')
+    c.fillStyle = dirt
+    c.fillRect(0, 0, w, h)
+  }, .53)
+  metal.metalness = .28
+  const corner = place(hung, new T.Group(), 0, 0, 0, cornerAngle)
+  fasciaPanel(place(hung, new T.Group(), -.936, 0, 0), 1.87, .875, .2, front, metal, 'right')
+  fasciaPanel(place(corner, new T.Group(), .421, 0, 0), .84, .875, .2, side, metal, 'left')
+  fasciaPanel(place(corner, new T.Group(), 1.58, -.0575, 0), 1.46, .76, .12, name, metal, 'none')
   // The white fitting at the left end, the grey tin canopy below and the dark block behind.
   box(hung, [-2.04, -.02, -.12], [.3, .82, .16], '#c4c6c0')
-  tinCanopy(g, -.99, 1.99, .02, 2.34, 34)
-  tinCanopy(corner, .93, -.55, -.02, 1.95, 37)
+  tinCanopy(hung, -1, 2.16, 34)
+  tinCanopy(corner, 1, 1.95, 37)
   // Angle iron carries the boards: a rail under each run and struts raked back to the block.
-  box(hung, [-.95, -.455, -.12], [2.0, .035, .05], '#4c463c')
-  box(corner, [1.14, -.45, -.14], [2.2, .035, .05], '#4c463c')
-  for (const [x, y] of [[-1.8, 2.92], [-.1, 2.92], [-1.8, 2.1], [-.1, 2.1]]) rod(g, [x, y, -.2], [x, y + .12, -1.4], .014, '#3e3a33', 6)
-  for (const [x, y] of [[.3, .36], [2.0, .24], [.3, -.42], [2.0, -.42]]) rod(corner, [x, y, -.2], [x, y + .08, -.6], .014, '#3e3a33', 6)
+  box(hung, [-.96, -.456, -.1], [1.82, .035, .05], '#4c463c')
+  box(corner, [1.17, -.456, -.085], [2.24, .035, .05], '#4c463c')
+  for (const x of [-1.8, -.1]) for (const y of [-.38, .21]) {
+    rod(hung, [x, y, -.203], [x, y + .08, -1.397], .014, '#3e3a33', 6)
+  }
+  for (const [x, depth] of [[.4, .2], [2, .12]]) for (const y of [-.38, .23]) {
+    const back = new T.Vector3(x, y, -depth - .009).applyAxisAngle(new T.Vector3(0, 1, 0), cornerAngle)
+    rod(hung, [back.x, y, back.z], [back.x, y + .035, -1.397], .014, '#3e3a33', 6)
+  }
   // The post in front.
-  rod(g, [-.62, 1.4, .2], [-.62, 2.14, .2], .045, '#3a403e', 8)
+  rod(g, [-.62, 1.4, .2], [-.62, 1.765, .2], .045, '#3a403e', 8)
   const wall = painted(1024, 512, 35, (c, w, h, r) => {
     c.fillStyle = '#2c3836'
     c.fillRect(0, 0, w, h)
