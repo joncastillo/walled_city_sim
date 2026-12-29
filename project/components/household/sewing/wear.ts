@@ -10,11 +10,12 @@ const canvas = `
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(grey), vec3(.55, .48, .34), .45), .2 + fade * .35);
   float spill = wFbm(wearAt * vec3(5.5, 9., 6.5) + 11.);
   diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .62, .44), smoothstep(.55, .62, spill) * .75);
-  diffuseColor.rgb *= mix(vec3(1.), vec3(.55, .42, .28), smoothstep(.04, 0., abs(spill - .565)) * .7);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.55, .42, .28), (1. - smoothstep(0., .04, abs(spill - .565))) * .7);
   float run = smoothstep(.52, .75, wFbm(wearAt * vec3(34., 4., 34.)));
   diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .53, .42), run * .7 * (1. - smoothstep(.4, .9, abs(wearUp.y))));
   diffuseColor.rgb *= 1. - .25 * smoothstep(.45, .7, wFbm(wearAt * 17.));
-  wearRough = .96;
+  wearRough = .9 + .08 * run;
+  wearBump = .00035 * wNoise(wearAt * 240.) - .00018 * run;
 `
 
 // Carton board that has been used over and over: soft brown patches, a damp skirt off the floor, hand grime, scuffs.
