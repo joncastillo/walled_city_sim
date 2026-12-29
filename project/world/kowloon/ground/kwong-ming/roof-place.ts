@@ -28,7 +28,8 @@ export function roofScenery(put: Put) {
   }
   on(sized(aerialMasts(49), .8), 2, 1.3)
   on(sized(aerialMasts(53), .7), 7, 1.1, .7)
-  on(washingLine(), 9, 3.3)
+  // Keep the rear arms clear of the swing at 3.5 and the basin inside the slab ending at 5.72.
+  on(washingLine(), 9, 4.95)
   // P60: a dentist's name on the front edge of a tall roof, read from across the road. Which roof it stood on is
   // not known; the photograph is of another side of the City.
   on(rooftopSign('\u7259\u91ab\u9673\u570b\u7965', { lift: .9, braced: false }), 3, .34, Math.PI)
