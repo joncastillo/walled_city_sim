@@ -188,7 +188,11 @@ export function handbill(c: CanvasRenderingContext2D, bill: Handbill) {
       text(ch, 182 - k * 62, 180 + i * 47, 42, hei)))
     if (picture) {
       c.save()
-      if (picture === 'drain') {
+      if (picture === 'steelyard') {
+        // Fit the beam below the service columns and left of the second headline character.
+        c.translate(154, 451)
+        c.scale(.84, .84)
+      } else if (picture === 'drain') {
         // Below the short service columns, clear of the large type and phone rule.
         c.translate(154, 474)
         c.scale(.66, .66)

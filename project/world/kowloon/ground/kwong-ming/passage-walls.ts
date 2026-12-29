@@ -54,6 +54,14 @@ function bill(sheet: number) {
   const paper = ['#d9d1b4', '#c5694a', '#d0ae55', '#cfd1c6', '#d8a9a0', '#b9c4a8'][Math.floor(r() * 6)]
   const ink = paper === '#c5694a' ? '#1f140c' : r() < .5 ? '#8a2018' : '#1c1a16'
   const number = '3-' + (20 + Math.floor(r() * 79)) + ' ' + String(Math.floor(r() * 10000)).padStart(4, '0')
+  if (ids[trade] === 'buyer') {
+    // Lift the outer corner of each spread, away from the telephone line.
+    const buyer = wornHandbill(.24, .34, seed, {
+      firm: names[trade][firm], head, services: services(line), number, picture: pictures[trade][firm], layout: firm, paper, ink,
+    }, [firm === 1 ? 1 : -1, firm === 1 ? -1 : 1], true)
+    buyer.name = translation
+    return tag(buyer, 'poster-bill-buyer')
+  }
   // The tailors' bills are built torn and worn in their own right, with the number left whole.
   if (ids[trade] === 'tailor') {
     // Each lets go on the side where no other sheet is pasted beside it.
@@ -67,8 +75,8 @@ function bill(sheet: number) {
   const map = canvasMap(256 * scale, 360 * scale, c => {
     c.scale(scale, scale)
     // Ragged edges, sometimes with a corner or the lower half ripped away.
-    // Keep the buyer and drain numbers on the paper.
-    const torn = r() < .3 ? 250 + r() * 60 : 350, low = drains || ids[trade] === 'buyer' ? 350 : torn
+    // Keep the drain numbers on the paper.
+    const torn = r() < .3 ? 250 + r() * 60 : 350, low = drains ? 350 : torn
     c.beginPath()
     c.moveTo(6 + r() * 8, 6 + (r() < .25 ? 40 : 0))
     for (let x = 16; x < 250; x += 8) c.lineTo(x, 4 + r() * 4)
@@ -180,7 +188,7 @@ function bill(sheet: number) {
   mesh.name = translation
   loosen(mesh, seed, .008, true)
   pasteSmear(mesh, .24, .34, seed)
-  if ([3, 0, 5, 4].includes(trade)) mesh.userData.loose = { side: r() < .5 ? -1 : 1, size: .026 + r() * .016, paper }
+  if ([0, 5].includes(trade)) mesh.userData.loose = { side: r() < .5 ? -1 : 1, size: .026 + r() * .016, paper }
   tag(mesh, 'poster-bill-' + ids[trade])
   return mesh
 }
