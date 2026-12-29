@@ -5,6 +5,7 @@ import { road } from './road-plan'
 import { kit, tone } from './road-kit'
 import { random } from '../../../../engine/objects'
 import { hydrant } from '../../../components/street/hydrant'
+import { kentRoughness } from '../../../components/signs/kent-face/acrylic'
 import { kentFace } from '../../../components/signs/kent-face'
 
 // Kerbside things copied from two 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06):
@@ -288,7 +289,7 @@ export function kentSign() {
     map.needsUpdate = true
   })
   // Lit from inside, so the face glows a little even by day.
-  const face = new T.MeshStandardMaterial({ roughness: .28, emissive: '#57534a', emissiveMap: map, map })
+  const face = new T.MeshStandardMaterial({ roughness: .86, roughnessMap: kentRoughness(), emissive: '#57534a', emissiveMap: map, map })
   k.tube(iron, 0, 2.5, 0, .05, .065, 5)
   k.add(turned([[0, 0], [.13, 0], [.11, .09], [.066, .12]]), iron, 0, 0, 0)
   bolts(k, rim, .014, .11, 4)

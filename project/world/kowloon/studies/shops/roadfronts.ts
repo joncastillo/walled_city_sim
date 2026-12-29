@@ -1,3 +1,5 @@
+import { kentCase } from '../../../../components/signs/kent-face/case'
+import { kentRoughness } from '../../../../components/signs/kent-face/acrylic'
 import { kentFace } from '../../../../components/signs/kent-face'
 import { toothpasteBill } from '../../../../components/signs/toothpaste-bill'
 import * as T from 'three'
@@ -242,25 +244,48 @@ export function kentStudy(): Shop {
   const g = new T.Group()
   const face = painted(1024, 820, 41, (c, w, h, r) => {
     c.save(); c.scale(2, 2); kentFace(c); c.restore()
-    weather(c, w, h, r, .5)
-  }, .4)
+    // Fine scuffs in the acrylic, most visible against the dark print.
+    for (let i = 0; i < 480; i++) {
+      const x = r() * w, y = r() * h
+      c.strokeStyle = i % 3 ? 'rgba(255,250,230,.14)' : 'rgba(75,54,38,.11)'
+      c.lineWidth = .5 + r()
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x + r() ** 3 * 26, y + r() * 7 - 3)
+      c.stroke()
+    }
+  }, .94)
+  face.roughnessMap = kentRoughness()
   face.emissive.set('#ffffff')
-  face.emissiveMap = face.map
-  face.emissiveIntensity = .18
-  const hung = place(g, new T.Group(), 0, 2.5, 0, -.06)
-  hung.rotation.z = -.008
-  lightbox(hung, .93, .735, .2, face, '#eceae2')
-  // Its brackets, the wet wall behind and the flex overhead.
-  for (const y of [.3, -.3]) rod(g, [-.6, 2.5 + y, -.02], [-.44, 2.5 + y, .1], .012, '#4a443a')
+  // Two broad pools of transmitted light fade under the metal returns.
+  face.emissiveMap = canvasMap(512, 410, c => {
+    c.drawImage(face.map!.image as HTMLCanvasElement, 0, 0, 512, 410)
+    c.globalCompositeOperation = 'multiply'
+    const light = c.createLinearGradient(0, 0, 0, 410)
+    light.addColorStop(0, '#626262')
+    light.addColorStop(.26, '#fafafa')
+    light.addColorStop(.5, '#c6c6c6')
+    light.addColorStop(.74, '#eeeeee')
+    light.addColorStop(1, '#595959')
+    c.fillStyle = light
+    c.fillRect(0, 0, 512, 410)
+  })
+  face.emissiveIntensity = .23
+  const enamel = painted(512, 64, 43, (c, w, h, r) => {
+    c.fillStyle = '#dedad0'
+    c.fillRect(0, 0, w, h)
+    weather(c, w, h, r, .16)
+  }, .48)
+  kentCase(place(g, new T.Group(), 0, 2.5, 0), face, enamel)
   const wall = painted(512, 512, 42, (c, w, h, r) => {
     c.fillStyle = '#5a5046'
     c.fillRect(0, 0, w, h)
     weather(c, w, h, r, 3)
   }, .9)
   place(g, new T.Mesh(new T.PlaneGeometry(3, 2.4), wall), 0, 2.5, -.08)
-  for (const [i, x] of [-.56, -.5, .53, .57].entries()) rod(g, [x, 1.9, .02 * (i % 2)], [x + .02, 3.1, 0], .009 + (i % 2) * .006, '#2a241c')
+  for (const [i, x] of [-.56, -.52, .53, .57].entries()) rod(g, [x, 1.9, .02 * (i % 2)], [x + .02, 3.1, 0], .009 + (i % 2) * .006, '#2a241c')
   rod(g, [-.5, 2.93, .14], [.55, 2.9, .12], .016, '#7a6648')
-  rod(g, [-.2, 2.9, .12], [.5, 2.95, .2], .01, '#d8d0bc')
+  rod(g, [-.2, 2.9, .18], [.5, 2.95, .2], .01, '#d8d0bc')
   return { group: g, footprint: { width: 1.2, depth: .25 }, solids: [] }
 }
 
