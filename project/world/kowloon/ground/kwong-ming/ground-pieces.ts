@@ -330,12 +330,30 @@ export function groundPieces(shell: T.Group) {
   const spill = litterSpill(1.15, .95, 3)
   for (const piece of spill.children) piece.position.y += laneHeight(piece.position.x, 4.15 + piece.position.z) - laneHeight(0, 4.15)
   put(skyLit(spill), 'lane-litter', 0, laneHeight(0, 4.15), 4.15)
+  // Standing water and a broken corner of slab along the walls (P24).
+  // The shop fronts stand out to about .85 m from the middle, so these lie in the walkway: water is flat.
+  const pools = [
+    [-.42, 1.15, .6, 1.3], [.36, -.35, .5, 1], [-.3, 3.9, .55, 1.1], [.34, 6.3, .5, .9], [-.12, -6.45, .5, .8],
+  ].map(([x, z, wide, long], i) => {
+    const pool = ground.puddle(wide, long, 21 + i, 1.3)
+    put(pool, 'lane-pavement', x, laneHeight(x, z) + .004, z)
+    return pool
+  })
+  const corner = brokenCorner()
+  put(corner, 'lane-broken-slab', -.7, 0, 1.9, .2)
   // Feet carry the spill up and down the alley, so it joins the drifts and does not stop in one band. This
   // is a reading of P23, with no recorded extent.
-  const solid: T.Box3[] = []
   shell.updateMatrixWorld(true)
-  shell.traverse(o => { if (o.userData.lie === 'hard') solid.push(new T.Box3().setFromObject(o).translate(new T.Vector3(0, 0, -4.4))) })
-  put(skyLit(troddenLitter(1.44, 4.6, 5, (x, z) => laneHeight(x, 4.4 + z), solid)), 'lane-litter', 0, 0, 4.4)
+  const trailZ = 4.4
+  const toTrail = new T.Vector3(0, 0, -trailZ)
+  const solid = [...pools, corner].map(o => new T.Box3().setFromObject(o).translate(toTrail))
+  shell.traverse(o => {
+    // Include soft sheets and the spill's loose shreds as well as rigid pieces.
+    if (o.userData.lie || (o.parent === spill && o instanceof T.Mesh))
+      solid.push(new T.Box3().setFromObject(o, true).translate(toTrail))
+  })
+  const trail = troddenLitter(1.44, 4.6, 5, (x, z) => laneHeight(x, trailZ + z), solid)
+  put(skyLit(trail), 'lane-litter', 0, 0, trailZ)
   // North of the toilet the walls close in to .7 m and the floor steps up. Each scrap sits on its own
   // step, and stays paler than the rest because hardly any light reaches this end.
   for (const [i, [side, z]] of [[-1, -7.55], [1, -8.2], [-1, -9.1], [1, -9.7]].entries()) {
@@ -343,11 +361,6 @@ export function groundPieces(shell: T.Group) {
     for (const scrap of drift.children) scrap.position.y += laneHeight(x - side * scrap.position.x, z - side * scrap.position.z) - laneHeight(x, z) + .012
     put(dim(drift), 'lane-litter', x, laneHeight(x, z), z, side < 0 ? 0 : Math.PI)
   }
-  // Standing water and a broken corner of slab along the walls (P24).
-  // The shop fronts stand out to about .85 m from the middle, so these lie in the walkway: water is flat.
-  for (const [i, [x, z, wide, long]] of [[-.42, 1.15, .6, 1.3], [.36, -.35, .5, 1], [-.3, 3.9, .55, 1.1], [.34, 6.3, .5, .9], [-.12, -6.45, .5, .8]].entries())
-    put(ground.puddle(wide, long, 21 + i, 1.3), 'lane-pavement', x, laneHeight(x, z) + .004, z)
-  put(brokenCorner(), 'lane-broken-slab', -.7, 0, 1.9, .2)
 
   // The dark, smooth wet concrete of a delivery workshop (P35), across the whole floor of the repair stall.
   const stallNorth = noodleBay.north + repairShift, stallSouth = workshop.partition
