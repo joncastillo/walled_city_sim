@@ -5,19 +5,22 @@
 /goal Verify each required character's likeness, body, clothing and rig.
 
 Start when the cast, references and layout scale are stable. Work alongside
-REFINE if useful. Follow [people and faces](subtasks/_workflow_characters_people-and-animals.md).
-Paint a new face with Krea on the project's
-rigged base head. Make a face with a reference picture as a portrait head. Work
-in the owner's order, one person at a time. Match body
-proportions, hair and period clothing. Time and score each try. Stop a
-person after two tries bring no gain.
-Check the desktop, laptop and phone versions.
+REFINE if useful. Use the [run procedure](subtasks/_workflow_shared_run.md).
+Claim the task and check the time and spending limits before generation.
+Work in the owner's order, one person at a time.
 
-Read the previous grades and fix the largest defect first. Compare the
-dressed guide to the photo before painting. Check [physical fit](subtasks/_workflow_shared_checks.md#physical-fit).
-Log each step with note. Use present and independent judge as in the
-run guide. Hand verified rigs to [MOTION](07_WORKFLOW_MOTION.md).
+1. Read the brief, previous grades and [people and faces](subtasks/_workflow_characters_people-and-animals.md).
+   Keep a chosen identity and hairstyle. For a new design, follow the host
+   project's face guide. If choosing from original portraits, make the
+   portraits first, then fit the rig to the selection.
+2. Compare the dressed guide with the reference. Fit the neutral head,
+   proportions, period clothing and hair. Keep the rig expressive. Check
+   [physical fit](subtasks/_workflow_shared_checks.md#physical-fit).
+3. Check the same person in play on desktop, laptop and phone. Compare
+   both profiles and the front at talking distance. Watch a full blink,
+   speech and movement. Check hair, clothing and contact with props.
+4. Time each try. Log progress with `note`. Use `present` and independent
+   `judge` as in the run guide. Fix the largest defect first. Keep the best
+   after two tries without a gain. Record remaining faults and the next step.
 
-Start or resume characters with the [run procedure](subtasks/_workflow_shared_run.md).
-Claim scene tasks, check time and spend before generation, and record
-remaining mismatches and the next action when stopping.
+Hand verified rigs to [MOTION](07_WORKFLOW_MOTION.md).

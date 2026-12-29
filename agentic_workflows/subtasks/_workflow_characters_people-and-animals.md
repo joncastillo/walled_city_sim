@@ -15,7 +15,8 @@ gait and hand contact. Use a species-specific rig for animals.
 
 1. Follow the character design and age in the scene brief. When refining
    a rig, preserve topology, joint names and existing expression channels.
-   Check proportions against anatomical references.
+   Check proportions against anatomical references. Vary age, build,
+   height and appearance across the cast.
 2. Capture the neutral grey head at front, profile and three-quarter.
    Check skull volume, ear placement, socket depth, eyelid thickness,
    lip seal, teeth clearance and the neck junction. Correct anatomy on
@@ -42,45 +43,55 @@ gait and hand contact. Use a species-specific rig for animals.
 
 ## Face and likeness
 
-There are two ways to make a face. The host project's face guide names the
-base head and the tools.
+Choose the source before shaping the head. Follow the host project's face
+guide for allowed images, tools, rig and budget. Record the source, rights,
+age, distinguishing features and what was inferred. Keep a fictional
+identity marked fictional even when it has a portrait.
 
-- A new face, with no picture to copy: paint it with Krea over flat guide
-  views of the project's rigged base head. That head already talks and blinks.
-- A face with a reference picture: make a portrait head. Its 3D shape comes
-  from the picture, and the picture is laid on it. Follow the steps below.
-  Talking and blinking must be added before it goes into the game.
+- For a supplied or chosen likeness, use that reference. Keep the person's
+  hairstyle, skin tone and markings unless the brief changes them.
+- For an original portrait selection, generate distinct neutral candidates
+  from the brief alone. Use comparable light and framing. Number them and
+  record the model, seed and settings. Keep the selection separate from
+  alternates. A rejected head should not condition the next set.
+- For an invented face with no portrait, use the host's cast method, such
+  as painting flat guides of a rigged head with Krea.
 
-Work in the order the owner gives. Finish one person before the next.
-Aim for a first scored head within 30 minutes. Record the time taken.
+Work in the owner's order, one person at a time. Aim for a first scored
+head within 30 minutes. Record the time taken.
 
-1. Identify the character from the brief. Record the source photos, their
-   angles and what is unclear. For fictional people, follow the approved
-   design. Vary the cast: age, build, height and looks.
-2. Take one sharp front picture of the person, in soft, shadowless light on a
-   plain background. Shadows and deep folds get painted onto the skin and make
-   the face look older and thinner.
-3. Make a copy with the hair pulled back and shape the head from it. Make one
-   to three shapes and keep the best.
-4. Fit the shape to the picture in small smooth steps. Check the grey head
-   from the front, 45 degrees and the side after each change.
-5. Lay the picture onto the face. Paint the sides and back to match.
-6. Make hair that holds from every side.
-7. Set the body to the reference: height, build and skin tone.
-8. Add talking and blinking. Render a smile, talk, blink, surprise, anger and
-   laugh. Check teeth, lids and eyes stay in place.
-9. Let the build make the desktop, laptop and phone versions.
-10. Look at the head in the game before scoring: front, the photo's
-    angle, a blink and an open mouth, at talking distance. Capture the
-    present head from the same cameras. Replace the present head only
-    when the new one looks better from the front as well as the side.
-    Until then keep it on a branch.
-    At every look, check by eye: ears keep a natural shape, sideburns are
-    sharp, the hair has no break or join, closed eyelids match the skin, and
-    the skin has detail for the age without shine.
-11. Score the head with the parts below. Use measured face points and a
-    separate scorer. Ask the scorer three times and average. Show a
-    progress page with pictures, model tags and times.
+1. Use a sharp, neutral front view in soft even light. Keep the original
+   angle. Get matching three-quarter and profile views. For tied or long
+   hair, check the part, hairline, tie and back. Mark generated views as
+   inferred. Reject views that change the face. Use pulled-back hair only
+   as a fitting aid.
+2. Fit the neutral shape in small steps. Preserve a compatible talking,
+   blinking rig or add these controls to a custom head. Move the eyes,
+   teeth and mouth with the skull. Check the grey mesh from the front,
+   45 degrees and both sides. Measure landmark spacing and depth. For a
+   child, check age-specific proportions, cheek volume below the eyes,
+   jaw, chin, neck and body together. Check the slope of the nose.
+3. Wrap the colour to the sides, ears and neck. Match exposed hands under
+   the same light. Keep skin detail appropriate to the age. Preserve
+   natural asymmetry. Leave smiles and frowns to the rig.
+4. Fit the hair and clothing to the moving body. Check the silhouette
+   from behind, roots and individual strands close up. Anchor ties and
+   seams. Test motion, wind where supported, and settling after a stop.
+   Check the shoulders, collar, straps and bag for intersections.
+5. Watch gaze, speech, smile, frown, surprise, anger and laughter, then
+   return to rest. Step through the blink. The fold should follow the
+   person's lid and relax on closure. Check for stretched skin, doubled
+   lashes and visible iris or glint through either lid from both sides.
+6. Compare the current and candidate rigs from matched cameras in the game.
+   Check the original angle, front and both profiles at talking distance,
+   then normal play. Repeat under room lighting on each supported tier.
+   Verify the loaded identity, hair and expression rig after streaming.
+   Check distant simplification and near detail at actual output resolution.
+   Keep the candidate on a branch until it improves both front and profile.
+7. Score the head with the parts below. Use measured face points and a
+   separate scorer. Ask the scorer three times and average. Show a
+   progress page with pictures, model tags and times. Use the run guide's
+   separate whole-character grades for `judge`.
 
 | Part | Weight |
 | --- | --- |
