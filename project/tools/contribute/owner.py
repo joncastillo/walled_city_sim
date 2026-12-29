@@ -71,10 +71,10 @@ if __name__ == '__main__':
         parser.error('This command needs a value. See the examples above.')
     if args.command == 'motion':
         # Only route data is submitted. The SOMA model never goes to the public site.
-        route = Path(first) if first else Path(__file__).resolve().parent.parent / 'keung-motion' / 'route.json'
-        for name, spec in json.loads(route.read_text(encoding='utf-8')).items():
+        from motion_routes import walks
+        for name, spec in walks(first).items():
             saved = call('POST', 'compute/jobs', {'name': name, 'spec': spec})
-            print(name, 'queued' if saved['added'] else 'already registered', saved['motion'])
+            print(name, 'CPU only', 'queued' if saved['added'] else 'already registered', saved['motion'])
     elif args.command == 'cpu':
         report = call('GET', 'compute/jobs')
         for row in report['machines']:
@@ -86,7 +86,7 @@ if __name__ == '__main__':
             need = task['requires']
             progress = ('best %s, %s/%s without a gain' % (task['best'], task['misses'], task['patience'])
                         if task['recipe'] == 'soma-walk' else 'from ' + task['parent'][:10])
-            print('%s  %s  %s  %s  %s  %s cores / %s GiB RAM / %s GiB VRAM / %s GiB disk  %s tries, %s' % (
+            print('%s  %s  %s  %s  %s  CPU only, %s cores / %s GiB RAM / %s GiB VRAM / %s GiB disk  %s tries, %s' % (
                 task['id'], task['kind'], task['recipe'], task['name'], task['state'], need['cores'], need['ram'],
                 need['vram'], need['disk'], task['attempts'], progress))
     elif args.command == 'cpu-result':

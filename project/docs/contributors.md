@@ -151,10 +151,15 @@ Run these owner commands from the project directory.
 
 | Command | Purpose |
 | --- | --- |
-| `python tools/contribute/owner.py motion` | Queue the four Uncle Keung walking routes. Identical inputs are skipped. |
+| `python tools/contribute/owner.py motion` | Queue CPU-only walks and checks for Uncle Keung and the salon barber. Identical inputs are skipped. |
 | `python tools/contribute/owner.py motion ROUTES.json` | Queue compatible named walks with the same skeleton, units and scoring rules. |
 | `python tools/contribute/owner.py cpu` | Show the last capacity reports, jobs, best scores and consecutive attempts without gain. |
 | `python tools/contribute/owner.py cpu-result JOB_ID` | Download the best take or checked frames into private `.local/motion-results/` for review. |
+
+The default batch reads the existing Uncle Keung routes and the salon's
+station plan. It sends coordinates, facing directions and timings. The
+salon uses a different playback table. Apply its own foot planting and
+narrow-passage arm adjustments to the winning joint data before preview.
 
 The service records the owner's current refinement count when each route
 is published. A lower unrounded fault score is a gain. The baseline does
