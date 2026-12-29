@@ -150,6 +150,24 @@ function smear() {
   })
 }
 
+// Use the same wipe marks for reflections. Clean patches stay sharper than the dusty edges.
+let polish: T.Texture | undefined
+function crystalRoughness() {
+  if (!polish) {
+    polish = canvasMap(256, 256, c => {
+      c.drawImage(smear().image, 0, 0, 256, 256)
+      c.globalCompositeOperation = 'source-in'
+      c.fillStyle = '#ffffff'
+      c.fillRect(0, 0, 256, 256)
+      c.globalCompositeOperation = 'destination-over'
+      c.fillStyle = '#626262'
+      c.fillRect(0, 0, 256, 256)
+    })
+    polish.colorSpace = T.NoColorSpace
+  }
+  return polish
+}
+
 // Dust lying on the top of the case: soft clumps that thin out toward both ends and both edges.
 let lint: T.Texture | undefined
 function settled() {
@@ -167,11 +185,39 @@ function settled() {
   })
 }
 
-// A moulded rim turned about +Z: back edge on the wall, a rolled lip, then a step down to the dial.
-function rim(r: number, back: number, front: number) {
-  const profile = [[r + .012, back], [r + .0145, back + .006], [r + .0145, front - .008], [r + .0125, front - .002],
-    [r + .008, front + .0012], [r + .0035, front - .0004], [r + .0015, front - .005], [r - .001, front - .0075], [r - .002, back + .016]]
-  return new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 56).rotateX(Math.PI / 2)
+// Turn the two halves of the round case as one surface with a recessed joint.
+// The square version seats on the flat part of the back plate, inside its rolled edge.
+function rim(r: number, style: ClockStyle, front: number) {
+  const body = style === 'round' ? [
+    [r + .011, .0005], [r + .013, .002], [r + .0145, .006],
+    [r + .0145, .014], [r + .014, .0148], [r + .0131, .0152],
+    [r + .0131, .016], [r + .0141, .0164], [r + .0145, .0172],
+  ] : [[r + .0105, .0196], [r + .013, .021], [r + .0145, .023]]
+  const profile = [...body, [r + .0145, front - .008], [r + .0125, front - .002],
+    [r + .008, front + .0012], [r + .0035, front - .0004], [r + .002, front - .005],
+    [r + .002, .0203], [r + .0017, .02]]
+  const geo = new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 56)
+  // Keep the scuffs at a similar scale around the circumference and across the lip.
+  let distance = 0
+  for (const [i, [x, y]] of profile.entries()) {
+    if (i) distance += Math.hypot(x - profile[i - 1][0], y - profile[i - 1][1])
+    for (let j = 0; j <= 56; j++) geo.attributes.uv.setXY(j * profile.length + i, j / 7, distance * 10)
+  }
+  return geo.rotateX(Math.PI / 2)
+}
+
+// A small fluted thumbwheel under the lower edge, behind the joint.
+function settingWheel(bottom: number) {
+  const geo = new T.CylinderGeometry(.006, .0056, .004, 40)
+  const pos = geo.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i)
+    if (Math.cos(20 * Math.atan2(x, z)) < 0) pos.setXYZ(i, x * .88, pos.getY(i), z * .88)
+  }
+  geo.computeVertexNormals()
+  const wheel = new T.Mesh(geo, new T.MeshStandardMaterial({ color: '#40382c', map: worn(), roughness: .54, flatShading: true }))
+  wheel.position.set(0, -bottom - .0022, .008)
+  return wheel
 }
 
 function blade(length: number, tail: number, width: number, tip: number) {
@@ -192,7 +238,7 @@ export function wallClock(style: ClockStyle = 'round', color = '#a8322a', option
   const g = new T.Group(), r = .116, front = .036
   const kind = [...color].reduce((n, ch) => n + ch.charCodeAt(0), 0) % brands.length
   const shell = new T.MeshStandardMaterial({ color, map: worn(), roughness: .48, side: T.DoubleSide })
-  const face = new T.Mesh(new T.CircleGeometry(r, 56), dial(kind))
+  const face = new T.Mesh(new T.CircleGeometry(r + .0017, 56), dial(kind))
   face.position.z = .02
   g.add(face)
   if (style === 'square') {
@@ -202,8 +248,9 @@ export function wallClock(style: ClockStyle = 'round', color = '#a8322a', option
     plate.position.z = .0099
     g.add(plate)
   }
-  g.add(new T.Mesh(rim(r, style === 'square' ? .016 : 0, front), shell))
-  const gilt = new T.Mesh(new T.TorusGeometry(r - .0012, .0016, 6, 72), new T.MeshStandardMaterial({ color: '#b39a62', metalness: .8, roughness: .34 }))
+  g.add(new T.Mesh(rim(r, style, front), shell))
+  const brass = new T.MeshStandardMaterial({ color: '#b39a62', map: worn(), metalness: .55, roughness: .38 })
+  const gilt = new T.Mesh(new T.TorusGeometry(r, .0016, 8, 56), brass)
   gilt.position.z = .022
   g.add(gilt)
   const shade = new T.MeshBasicMaterial({ color: '#2a1c0c', transparent: true, opacity: .2, depthWrite: false })
@@ -215,7 +262,7 @@ export function wallClock(style: ClockStyle = 'round', color = '#a8322a', option
       new T.MeshStandardMaterial({ color: tone, roughness: .42, metalness: .25 }))
     pivot.position.z = z
     pivot.add(mesh)
-    shadow.position.set(.0022 + (z - .02) * .25, -.0028 - (z - .02) * .3, .0204)
+    shadow.position.set(.0022 + (z - .02) * .25, -.0028 - (z - .02) * .3, .0203 + (z - .023) * .2)
     shadow.add(new T.Mesh(new T.ShapeGeometry(shape), shade))
     g.add(pivot, shadow)
     return (angle: number) => { pivot.rotation.z = shadow.rotation.z = angle }
@@ -225,15 +272,18 @@ export function wallClock(style: ClockStyle = 'round', color = '#a8322a', option
   const needle = blade(r * .84, r * .26, .0022, .0012)
   const weight = new T.Shape().absarc(0, -r * .2, .0058, 0, Math.PI * 2)
   const seconds = hand(needle, .027, '#b3261c'), counter = hand(weight, .0275, '#b3261c')
-  rod(g, [0, 0, .02], [0, 0, .029], .0062, '#b39a62', 16)
-  rod(g, [0, 0, .029], [0, 0, .031], .0028, '#26211c', 10)
+  // The spindle is hidden between the leaves. Only its rolled cap sits above the second hand.
+  const cap = [[.0062, .0276], [.0062, .0287], [.0055, .0296], [.003, .0296], [.0026, .029]]
+  g.add(new T.Mesh(new T.LatheGeometry(cap.map(([x, y]) => new T.Vector2(x, y)), 24).rotateX(Math.PI / 2), brass))
+  rod(g, [0, 0, .028], [0, 0, .0293], .0025, '#26211c', 16)
   // A shallow domed crystal. Black and added to what is behind it, so it shows only what it reflects.
-  const bowl = .42, arc = Math.asin((r + .001) / bowl)
+  const bowl = .42, radius = r + .0018, arc = Math.asin(radius / bowl)
   const dome = new T.SphereGeometry(bowl, 56, 10, 0, Math.PI * 2, 0, arc)
   // The grime is laid on as seen from the front.
   const at = dome.attributes.position, uv = dome.attributes.uv
-  for (let i = 0; i < at.count; i++) uv.setXY(i, .5 + at.getX(i) / (2 * r + .002), .5 - at.getZ(i) / (2 * r + .002))
-  const glass = new T.Mesh(dome, new T.MeshStandardMaterial({ color: '#000000', roughness: .08, transparent: true,
+  for (let i = 0; i < at.count; i++) uv.setXY(i, .5 + at.getX(i) / (2 * radius), .5 - at.getZ(i) / (2 * radius))
+  const glass = new T.Mesh(dome, new T.MeshStandardMaterial({
+    color: '#000000', roughness: .42, roughnessMap: crystalRoughness(), transparent: true,
     blending: T.AdditiveBlending, depthWrite: false, fog: false }))
   const grimed = new T.Mesh(dome, new T.MeshStandardMaterial({ map: smear(), roughness: .34, transparent: true, depthWrite: false }))
   for (const [i, pane] of [glass, grimed].entries()) {
@@ -245,19 +295,20 @@ export function wallClock(style: ClockStyle = 'round', color = '#a8322a', option
   const top = style === 'square' ? .135 : r + .0145
   const dust = new T.MeshStandardMaterial({ map: settled(), roughness: 1, transparent: true, depthWrite: false })
   if (style === 'square') {
-    const felt = new T.Mesh(new T.PlaneGeometry(.245, .016).rotateX(-Math.PI / 2), dust)
-    felt.position.set(0, top + .0004, .0095)
+    const felt = new T.Mesh(new T.PlaneGeometry(.245, .003).rotateX(-Math.PI / 2), dust)
+    felt.position.set(0, top + .0004, .0099)
     g.add(felt)
   } else {
-    const felt = new T.Mesh(new T.CylinderGeometry(r + .0149, r + .0149, .02, 24, 1, true, Math.PI - .55, 1.1).rotateX(Math.PI / 2), dust)
-    felt.position.z = .016
+    const felt = new T.Mesh(new T.CylinderGeometry(r + .0149, r + .0149, .0104, 24, 1, true, Math.PI - .55, 1.1).rotateX(Math.PI / 2), dust)
+    felt.position.z = .0226
     g.add(felt)
   }
-  const loop = new T.Mesh(new T.TorusGeometry(.011, .0022, 5, 14), shell)
-  loop.position.set(0, top + .008, .006)
+  if (style === 'round') g.add(settingWheel(top))
+  const loop = new T.Mesh(new T.TorusGeometry(.011, .0022, 6, 12, Math.PI), shell)
+  loop.position.set(0, top + .0005, .009)
   g.add(loop)
-  rod(g, [0, top + .016, .0004], [0, top + .016, .012], .0022, '#8b8c84', 8)
-  rod(g, [0, top + .016, .012], [0, top + .016, .0135], .0042, '#6f6a5e', 10)
+  rod(g, [0, top + .0068, .0004], [0, top + .0068, .012], .0022, '#8b8c84', 8)
+  rod(g, [0, top + .0068, .0122], [0, top + .0068, .0135], .0042, '#6f6a5e', 10)
 
   const set = (h: number, m: number, s: number) => {
     seconds(-s * Math.PI / 30)
