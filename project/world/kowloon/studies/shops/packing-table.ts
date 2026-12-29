@@ -12,19 +12,55 @@ import { aged } from '../../../../materials/oxidation'
 const TOP = .72, WALL = .7
 const matte = (color: string, roughness = .85) => new T.MeshStandardMaterial({ color, roughness })
 
-// A folding table: boards on two battens, an apron, and crossed steel legs pinned in the middle.
+// Inferred folding frame for P36. Keep the foot positions inside the clear patches in packing-litter.ts.
 function table(g: T.Object3D, z: number, length: number, seed: number) {
-  const r = random(seed), woods = [reclaimed(4), reclaimed(1)], steel = aged('#3a332a'), rubber = matte('#17140f', .9)
-  for (let i = 0; i < 4; i++) box(g, [.104 + i * .164, TOP - .014, z], [.16, .028 - r() * .001, length], woods[(i + seed) % 2])
-  for (const x of [.04, .66]) box(g, [x, TOP - .053, z], [.022, .05, length - .08], woods[0])
-  for (const e of [-1, 1]) box(g, [.35, TOP - .053, z + e * (length / 2 - .05)], [.6, .05, .022], woods[1])
-  for (const e of [-length / 2 + .08, length / 2 - .08]) {
-    rod(g, [.09, .012, z + e], [.6, TOP - .06, z + e], .013, steel, 10)
-    rod(g, [.6, .012, z + e - .022], [.09, TOP - .06, z + e - .022], .013, steel, 10)
-    rod(g, [.345, .366, z + e - .034], [.345, .366, z + e + .016], .008, glossy({ color: '#8a8a80' }, .4), 8)
-    for (const [x, dz] of [[.09, 0], [.6, -.022]]) rod(g, [x, 0, z + e + dz], [x, .02, z + e + dz], .019, rubber, 10)
+  const woods = [reclaimed(4), reclaimed(1)], steel = aged('#3a332a')
+  const rubber = matte('#231f19', .92), bright = glossy({ color: '#877c69' }, .32)
+  const underside = TOP - .028, railBottom = underside - .051
+  const centre = .345, spread = .255, radius = .012, offset = .015
+  const floor = .001, mount = railBottom - .005, pivot = (floor + mount) / 2
+  const end = length / 2 - .08
+
+  for (let i = 0; i < 4; i++) {
+    box(g, [.104 + i * .164, TOP - .014, z], [.16, .028, length], woods[(i + seed) % 2])
   }
-  rod(g, [.345, .366, z - length / 2 + .06], [.345, .366, z + length / 2 - .1], .007, steel, 8)
+  for (const x of [.04, .66]) box(g, [x, railBottom + .025, z], [.022, .05, length - .08], woods[0])
+
+  // A horizontal cut through a sloping round tube is an ellipse. Shear the rings together
+  // so the rubber sole sits flat and the other end meets the underside of its shoe.
+  function legSection(side: number, depth: number, low: number, high: number, width: number, finish: T.Material) {
+    const slope = side * spread / (pivot - floor)
+    const x = centre + slope * ((low + high) / 2 - pivot)
+    const part = rod(g, [x, low, depth], [x, high, depth], width, finish, 12)
+    part.geometry.applyMatrix4(new T.Matrix4().set(
+      Math.hypot(1, slope), slope, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 0,
+      0, 0, 0, 1,
+    ))
+  }
+
+  const axis = z - .011
+  for (const e of [-1, 1]) {
+    const joint = axis + e * end
+    box(g, [centre, railBottom + .025, joint], [.584, .05, .074], woods[1])
+    for (const side of [-1, 1]) {
+      const depth = joint + side * offset
+      // Keep the long tube above floorContact's 50 mm cutoff. Only the boot casts a contact patch.
+      legSection(side, depth, floor, .051, .017, rubber)
+      legSection(side, depth, .0515, mount - .0005, radius, steel)
+      box(g, [centre + side * spread, mount + .002, depth], [.046, .004, .035], steel)
+    }
+
+    // Only the exposed hardware. The spacer, outer washer and hex head stop short of the tube skins.
+    const spacer = offset - radius - .0003
+    rod(g, [centre, pivot, joint - spacer], [centre, pivot, joint + spacer], .009, bright, 12)
+    const face = joint + e * (offset + radius + .0003)
+    rod(g, [centre, pivot, face], [centre, pivot, face + e * .002], .011, steel, 12)
+    rod(g, [centre, pivot, face + e * .0023], [centre, pivot, face + e * .008], .007, bright, 6)
+  }
+  const reach = end - offset - radius - .0003
+  rod(g, [centre, pivot, axis - reach], [centre, pivot, axis + reach], .007, steel, 10)
 }
 
 // A wrinkled preserved plum: a lumpy ball shaded smooth.
