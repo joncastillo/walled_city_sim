@@ -111,8 +111,8 @@ function topDust(g: T.Group, size: number) {
 
 // A square floor fan, switched off. Base at the origin, front faces +Z. Pass a tint to repaint it,
 // and handle = false where something stands on top.
-export function boxFan(size = .5, tint = '#8a9477', handle = true) {
-  const g = new T.Group(), shell = enamel(tint), half = size / 2, mouth = size * .43
+export function boxFan(size = .5, tint = '#8a9477', handle = true, streaked = false) {
+  const g = new T.Group(), shell = enamel(tint, streaked), half = size / 2, mouth = size * .43
   casing(g, size, mouth, shell)
   const liner = new T.Mesh(new T.CylinderGeometry(mouth, mouth, .126, 40, 1, true), duct)
   liner.rotation.x = Math.PI / 2

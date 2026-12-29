@@ -4,10 +4,29 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 const enamels = new Map<string, T.MeshStandardMaterial>()
 
+// Trace the same broken trail in colour and roughness, tapering away from a chip.
+function runs(c: CanvasRenderingContext2D, x: number, y: number, size: number, rough: boolean) {
+  const length = size * 8
+  const wash = c.createLinearGradient(x, y, x, y + length)
+  const pigment = rough ? '235,235,235' : '103,46,14'
+  wash.addColorStop(0, `rgba(${pigment},.52)`)
+  wash.addColorStop(.4, `rgba(${pigment},.22)`)
+  wash.addColorStop(1, `rgba(${pigment},0)`)
+  c.fillStyle = wash
+  c.beginPath()
+  c.moveTo(x - size * .48, y)
+  c.quadraticCurveTo(x, y + length * .25, x - 1, y + length)
+  c.lineTo(x + 1, y + length)
+  c.quadraticCurveTo(x + size * .5, y + length * .3, x + size * .33, y)
+  c.fill()
+}
+
 // Stove enamel over pressed steel: chips at the rim, rust bleeding down, dust settled low.
-export function enamel(tint: string) {
-  let made = enamels.get(tint)
+export function enamel(tint: string, streaked = false) {
+  const key = streaked ? tint + '-streaked' : tint
+  let made = enamels.get(key)
   if (made) return made
+  const stains: [number, number, number][] = []
   const map = canvasMap(512, 512, c => {
     const r = random(83)
     c.fillStyle = tint
@@ -39,7 +58,10 @@ export function enamel(tint: string) {
       c.strokeStyle = 'rgba(216,206,172,.7)'
       c.lineWidth = 1.2
       c.stroke()
-      if (i % 9 === 0) {
+      if (streaked && y < 480 && size > 4 && i % 3 === 0) {
+        stains.push([x, y, size])
+        runs(c, x, y, size, false)
+      } else if (!streaked && i % 9 === 0) {
         c.fillStyle = 'rgba(122,66,28,.22)'
         c.fillRect(x - 1, y, 2 + size * .3, 20 + r() * 60)
       }
@@ -71,10 +93,14 @@ export function enamel(tint: string) {
       c.fillStyle = grey(62, .7)
       c.beginPath(); c.ellipse(x, 224, 21, 17, 0, 0, 7); c.fill()
     }
+    if (streaked) {
+      c.scale(.5, .5)
+      for (const [x, y, size] of stains) runs(c, x, y, size, true)
+    }
   })
   shine.colorSpace = T.NoColorSpace
   made = new T.MeshStandardMaterial({ map, roughnessMap: shine, roughness: 1, metalness: .2 })
-  enamels.set(tint, made)
+  enamels.set(key, made)
   return made
 }
 

@@ -12,7 +12,7 @@ import { art, artMaterial } from './art'
 import { boardCounter, slopedChest, cashBox, enamelMug } from './tobacco-counter'
 import { iceFreezer } from './tobacco-freezer'
 import { scrawlPlinth } from './tobacco-scrawl'
-import { boxFan } from '../../../../components/household/box-fan'
+import { boxFan, cordExit } from '../../../../components/household/box-fan'
 import { telephone } from '../../../../components/props/telephone'
 import { glossy } from '../../../../materials/shop-reflection'
 import { reclaimed } from '../../../../materials/reclaimed'
@@ -255,10 +255,17 @@ export function tobacco(): Shop {
   for (let i = 0; i < 6; i++) box(g, [.93, .08 + i * .132, -1.12], [.34, .1, .3], wood)
   for (const x of [.772, 1.088]) for (const z of [-1.258, -.982]) box(g, [x, .4, z], [.03, .8, .03], wood)
   box(g, [.93, .79, -1.12], [.35, .022, .31], wood)
-  // An old fan, its casing browned. It stands on its own feet on the crate.
-  place(g, boxFan(.42, '#8a6e48'), .89, .801, -1.08, -.12)
-  // Its cloth flex loops down behind.
-  wire(g, [[1.08, .86, -1.12], [1.17, .7, -1.02], [1.12, .3, -.98], [1.16, .03, -.9]], .006, '#2a241c')
+  // Leave the folded cloth clear on the left and both runners on the crate lid.
+  const fanSize = .332
+  const fan = place(g, boxFan(fanSize, '#8a6e48', true, true), .945, .802, -1.092, -.11)
+  // The flex bends behind the rear guard, then drops over the right edge of the lid.
+  fan.updateMatrix()
+  const exit = new T.Vector3(...cordExit(fanSize)).applyMatrix4(fan.matrix)
+  wire(g, [
+    exit.toArray(), [exit.x + .002, exit.y, exit.z - .012], [.92, .824, -1.218],
+    [1.01, .807, -1.202], [1.096, .809, -1.166], [1.123, .799, -1.145],
+    [1.158, .59, -1.08], [1.133, .29, -.99], [1.16, .03, -.9],
+  ], .0036, '#2a241c')
   said('lane-tobacco-fan')
   // The front chest, its sloped glass lid running out towards the viewer.
   place(g, slopedChest(), -.3, 0, -.36, .22)
