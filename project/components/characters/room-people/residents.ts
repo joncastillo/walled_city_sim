@@ -5,6 +5,7 @@ import * as T from 'three'
 import { flatY, playingTile, rackPosition, tileGrip, washTile } from './mahjong'
 import { living, onDraw } from './live'
 import { figure } from '.'
+import { readerBook } from './reader-book'
 import { handsOf, rod } from './seated'
 import { inHand, newHold, placeHand, sip as drink, wristAct, type Wrist } from './hands'
 import type { Side } from '../people/skeleton'
@@ -502,37 +503,17 @@ function reader() {
     g.close(side, .4)
   }
   g.update(0, .5)
-  const book = new T.Group()
-  const cover = new T.MeshStandardMaterial({ color: '#8c3a2c', roughness: .8 }), leaf = new T.MeshStandardMaterial({ color: '#e6dfca', roughness: .9 })
-  for (const s of [-1, 1]) {
-    const half = new T.Group()
-    half.add(new T.Mesh(new T.BoxGeometry(.11, .15, .004), cover))
-    const page = new T.Mesh(new T.BoxGeometry(.102, .14, .006), leaf)
-    page.position.z = -.005
-    half.add(page)
-    for (let i = 0; i < 5; i++) {
-      const line = new T.Mesh(new T.BoxGeometry(.006, .1, .001), wood)
-      line.position.set(-.036 + i * .018, 0, -.0085)
-      half.add(line)
-    }
-    half.position.x = s * .054
-    half.rotation.y = s * .28
-    book.add(half)
-  }
-  book.position.set(0, .33, .3)
-  book.rotation.x = .55
-  // The leaf being turned, hinged at the spine and lying just clear of the pages.
-  const hinge = new T.Group()
-  const sheet = new T.Mesh(new T.PlaneGeometry(.1, .138), new T.MeshStandardMaterial({ color: '#e6dfca', roughness: .9, side: T.DoubleSide }))
-  sheet.position.x = .05
-  hinge.position.z = -.0115
-  hinge.add(sheet)
-  book.add(hinge)
+  const { book, turn, corner: paper } = readerBook()
   g.add(book)
 
   // They go on living: breath, the eyes down one column after another, a leaf taken over from left to right,
   // a look up at the room now and then, and the feet rolled out and in.
   const hips0 = g.bones.hips.quaternion.clone(), torso0 = g.bones.torso.quaternion.clone(), head0 = g.bones.head.quaternion.clone()
+  // Swivel the bent knee about the line from hip to ankle, keeping the heel in place.
+  const { hipL, kneeL, ankleL } = g.bones
+  const hip0 = hipL.quaternion.clone()
+  const leg = ankleL.position.clone().applyQuaternion(kneeL.quaternion).add(kneeL.position).normalize()
+  const shin = leg.clone().applyQuaternion(kneeL.quaternion.clone().invert())
   const feet0 = [g.bones.ankleL, g.bones.ankleR].map(bone => bone.quaternion.clone())
   const q = new T.Quaternion(), X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0)
   const holds = { L: newHold(), R: newHold() }, at = new T.Vector3(), edge = new T.Vector3()
@@ -551,35 +532,47 @@ function reader() {
   onDraw(g, (time, dt) => {
     const u = time % PAGE, page = Math.floor(time / PAGE)
     g.bones.hips.quaternion.copy(hips0)
-    g.bones.torso.quaternion.copy(torso0).multiply(q.setFromAxisAngle(X, .018 * Math.sin(time * 1.9)))
-    // Down a column, a flick back up to the next, right to left.
-    const column = Math.floor(time / 1.3), down = (time / 1.3) % 1
+    const breath = Math.sin(time * 1.9)
+    const lean = ease((u - 5.82) / .85) * ease((8.55 - u) / 1.16)
     const lookUp = page % 3 === 2 ? ease((u - 1) / .7) * ease((3.6 - u) / .8) : 0
+    // Shift over the book before reaching. The pelvis stays planted.
+    g.bones.torso.quaternion.copy(torso0)
+      .multiply(q.setFromAxisAngle(X, .018 * breath - .065 * lean + .055 * lookUp))
+      .multiply(q.setFromAxisAngle(Y, -.085 * lean + .11 * lookUp))
+    book.rotation.x = .55 + .013 * breath - .042 * lean + .07 * lookUp
+    book.rotation.z = -.045 * lean
+    // Six sweeps per spread. Follow the corner back across instead of snapping to column one.
+    const scan = Math.min(6, u / 1.06), down = scan % 1
+    const column = Math.min(5, Math.floor(scan) + ease((down - .85) / .15))
+    const across = (.1 - .04 * column) + .2 * ease((u - 6.64) / 1.28)
+    const nod = -.09 * ease(down / .85) * (1 - ease((down - .85) / .15)) - .045 * lean
     g.bones.head.quaternion.copy(head0)
-      .multiply(q.setFromAxisAngle(Y, (.1 - .04 * (column % 6)) * (1 - lookUp) - .45 * lookUp))
-      .multiply(q.setFromAxisAngle(X, (-.09 * Math.min(1, down * 1.15) * (1 - ease((down - .88) / .12))) * (1 - lookUp) + .4 * lookUp))
+      .multiply(q.setFromAxisAngle(Y, across * (1 - lookUp) - .45 * lookUp))
+      .multiply(q.setFromAxisAngle(X, nod * (1 - lookUp) + .4 * lookUp))
     for (const [i, bone] of [g.bones.ankleL, g.bones.ankleR].entries())
       bone.quaternion.copy(feet0[i]).multiply(q.setFromAxisAngle(Y, .22 * Math.sin(time * 2.1 + i * 2.6) * ease(Math.sin(time * .37 + i) * 3)))
+    const swivel = .13 * lean - .09 * lookUp + .035 * Math.sin(time * .82)
+    hipL.quaternion.copy(hip0).multiply(q.setFromAxisAngle(leg, swivel))
+    ankleL.quaternion.premultiply(q.setFromAxisAngle(shin, -swivel))
     g.updateMatrixWorld(true)
-    const turning = ease((u - 6.6) / 1.2), angle = .28 + (Math.PI - .56) * turning
-    hinge.rotation.y = angle
-    hinge.visible = u > 6.3 && u < 8.2
+    turn(u)
     // Each hand under its own side of the book, fingers behind the cover.
     book.updateMatrixWorld(true)
     for (const [side, s] of [['L', 1], ['R', -1]] as const) {
       // The palm just under the lowest edge of the cover.
-      g.worldToLocal(book.localToWorld(at.set(s * .072, -.075, 0)))
+      g.worldToLocal(book.localToWorld(at.set(s * .072, -.075, -.02)))
       at.y += .005
       at.z -= .004
       // The left hand leaves its side to take the leaf's corner across, and comes back.
-      const away = side === 'L' ? ease((u - 6) / .6) * ease((8.6 - u) / .7) : 0
+      const away = side === 'L' ? ease((u - 6) / .56) * ease((8.45 - u) / .8) : 0
       // In the book's own space: the palm up under its bottom edge, the fingers running in and behind the cover.
       fingers.set(-s * .5, .2, .85).applyQuaternion(book.quaternion)
       flatOn.set(0, 1, -.2 * away).applyQuaternion(book.quaternion)
       if (away) {
-        const along = .28 + (Math.PI - .56) * Math.min(turning, .62)
-        g.worldToLocal(book.localToWorld(edge.set(Math.cos(along) * .093, -.052, -.0115 - Math.sin(along) * .093)))
+        g.worldToLocal(book.localToWorld(edge.copy(paper)))
         at.lerp(edge, away)
+        at.y -= .024 * Math.sin(Math.PI * away)
+        fingers.lerp(miss.set(-.65, .55, .52).applyQuaternion(book.quaternion), away)
       }
       place(side, at, fingers, flatOn)
       let shape = carry[side]
@@ -587,7 +580,7 @@ function reader() {
         g.updateMatrixWorld(true)
         const hand = g.bones[`hand${side}`]
         const closed = mixShapes(HAND_SHAPES.flat, HAND_SHAPES.flat, 0)
-        const page = hand.worldToLocal(book.localToWorld(corner.set(s * .085, -.05, -.017)))
+        const page = hand.worldToLocal(book.localToWorld(corner.set(s * .085, -.05, -.038)))
         // Each finger curled up behind the cover, the further ones a little more, the thumb on the page.
         closed.index = [.28, .42, .3]
         closed.middle = [.34, .5, .34]
@@ -598,13 +591,18 @@ function reader() {
       if (!away) g.shape(side, alive(shape, time, s, .2))
       else {
         // Thumb and finger close on the corner, and let it go as the leaf goes over.
-        const nip = pinch(g, side, .011), shut = ease((u - 6.35) / .3) * ease((8 - u) / .3)
+        const nip = pinch(g, side, .011)
+        const shut = ease((u - 6.36) / .26) * ease((7.43 - u) / .12)
         g.shape(side, change(change(shape, opened(nip), away), nip, shut))
-        // Bring the finger ends themselves onto the corner.
-        g.updateMatrixWorld(true)
-        pinched(g, g, side, corner)
-        miss.subVectors(edge, corner).multiplyScalar(away * shut)
-        place(side, at.add(miss), fingers, flatOn)
+        // Wrist limits can move the pads off the target. Measure again after each correction.
+        for (let pass = 0; pass < 3; pass++) {
+          pinched(g, g, side, corner)
+          miss.subVectors(pass ? edge : at, corner)
+          if (miss.lengthSq() < .000001) break
+          at.addScaledVector(miss, pass ? shut : away)
+          place(side, at, fingers, flatOn)
+          if (!shut) break
+        }
       }
     }
     g.update(time, dt)
