@@ -10,7 +10,7 @@ import { enclosedBalcony } from '../../../../../components/architecture/enclosed
 import { framedWindow, type FramedWindow } from '../../../../../components/architecture/framed-window'
 import { windowAircons } from '../../../../../components/household/window-aircon'
 import { potPlant } from '../../../../../components/household/balcony-things'
-import { plain, worn } from '../../../../../components/household/cloth/print'
+import { plain, printed, worn } from '../../../../../components/household/cloth/print'
 import { projectingBay, rackArm } from '../../../../../components/architecture/enclosed-bay'
 import { shirtShape, trousersShape } from '../../../../../components/household/washing/garments'
 
@@ -201,22 +201,47 @@ function sideCage(o: T.Group, d: number) {
     rod(o, [x, top, front + .03], [x, top + .02, .014], .018, white, 8)
     rod(o, [x, 2.2, front], [x, top, front + .03], .01, white, 6)
   }
-  // The plate hangs by a string from the middle rail, its rim and well catching the light.
-  const enamel = flat('#a9c4d2', .28, .1), py = 1.2, pz = front - .045
-  for (const [radius, depth, z] of [[.088, .012, 0], [.058, .008, .0095]] as const) {
-    const disc = new T.Mesh(new T.CylinderGeometry(radius, radius, depth, 20), enamel)
-    disc.rotation.x = Math.PI / 2
-    disc.position.set(mid + .02, py, pz + z)
-    o.add(disc)
-  }
-  const rim = new T.Mesh(new T.TorusGeometry(.086, .006, 6, 24), flat('#4f6a86', .3, .2))
-  rim.position.set(mid + .02, py, pz + .008)
-  o.add(rim)
-  wire(o, [[mid + .02, py + .086, pz], [mid + .02, 1.34, pz + .02], [mid + .02, 1.48, front]], .0028, '#55483a')
+  hangingPlate(o, mid + .02, front)
   // Stored things on the floor behind the boards' top.
   for (let i = 0; i < 3; i++) box(o, [x0 + .11 + i * .13, .12 + .48 + i % 2 * .06, back + .05], [.1, .96 + i % 2 * .12, .06],
     aged(['#6e5f46', '#4f4a3e', '#8f8a7a'][i]))
   drip(o, mid + .06, .06, x1 - x0, .3, front + .019)
+}
+
+// The pale blue item in study-5's side cage. The pressed section and chipped enamel are inferred.
+function hangingPlate(o: T.Group, x: number, front: number) {
+  // Follow the back out to the rolled lip, then return down the shoulder into the well.
+  const section = [
+    [0, -.009], [.047, -.009], [.053, -.008], [.059, -.005], [.072, .004], [.08, .007],
+    [.087, .008], [.09, .008], [.092, .01], [.091, .013], [.088, .014],
+    [.08, .011], [.071, .008], [.058, -.001], [.052, -.004], [.047, -.005], [0, -.005],
+  ]
+  const shape = new T.LatheGeometry(section.map(([r, depth]) => new T.Vector2(r, depth)), tier === 'low' ? 16 : 32)
+  shape.normalizeNormals()
+  const enamel = printed('study5-blue-plate', 256, 128, (c, r) => {
+    c.fillStyle = '#a9c4d2'
+    c.fillRect(0, 0, 256, 128)
+    // Each step of the section takes eight rows. The dark border wraps around the lip.
+    c.fillStyle = '#405e7b'
+    c.fillRect(0, 48, 256, 32)
+    worn(c, r, 256, 128, .35)
+    for (let i = 0; i < 9; i++) {
+      const u = 3 + r() * 250, v = 54 + r() * 20
+      c.fillStyle = '#815338'
+      c.beginPath()
+      c.ellipse(u, v, .7 + r(), 1 + r() * 4, r() - .5, 0, Math.PI * 2)
+      c.fill()
+      c.fillStyle = '#302d2b'
+      c.fillRect(u - .5, v - 1, 1, 2)
+    }
+  }, .24)
+  const plate = new T.Mesh(shape, enamel)
+  plate.rotation.x = Math.PI / 2
+  const y = 1.2, z = front - .045
+  plate.position.set(x, y, z)
+  o.add(plate)
+  // Keep the taut cord between the uprights and just clear of both the lip and the rail.
+  rod(o, [x, y + .093, z + .01], [x, 1.466, front + .009], .002, flat('#55483a'), 6)
 }
 
 function upperBalcony(o: T.Group, aircons: ReturnType<typeof windowAircons>) {
