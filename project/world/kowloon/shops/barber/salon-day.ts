@@ -11,6 +11,7 @@ import { sprayBottle, teaGlass } from '../../../../components/props/toiletries'
 import { broom } from '../../../../components/household/broom'
 import { hairTuft } from '../../../../components/props/hair-clippings'
 import { comb as barberComb, combFinish, scissors as barberScissors } from '../../../../components/props/barber-tools'
+import { ringSeat } from '../../../../components/props/barber-tools/scissors'
 import { hairCurler } from '../../../../components/props/hair-curler'
 import spread from './prints/magazine.webp'
 import { box, random, rod, paint } from '../../../../../engine/objects'
@@ -43,7 +44,7 @@ function tools() {
   }
   const comb = () => make(g => g.add(dressing()))
   const scissors = () => make(g => {
-    const pair = barberScissors()
+    const pair = barberScissors(0)
     pair.rotation.x = Math.PI / 2
     // The two halves open and shut about the pivot.
     pair.children.slice(0, 2).forEach(half => half.name = 'blade')
@@ -116,12 +117,12 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   const laidScissors = make.scissors()
   laidScissors.children[0].rotation.x = 0
   laidScissors.rotation.set(0, .6, 0)
-  laidScissors.position.copy(tray).y += .002
+  laidScissors.position.copy(tray)
   const sweeping = broom(79, 'grass', '#1c130d')
   sweeping.visible = false
   const lock = hairLock('salon-lock', 5, .007, .006, .09)
   // The short ends the comb holds off the nape for the blades: finer, more of them and hardly any sag.
-  const napeLock = hairLock('salon-nape-lock', 9, .0022, .0011, .045)
+  const napeLock = hairLock('salon-nape-lock', 17, .0011, .00038, .045)
 
   shop.updateMatrixWorld(true)
   const stowedBase = stowed.getWorldPosition(v())
@@ -464,6 +465,15 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   // The stretches of the beat in which he is cutting: not while he talks or sits back to look.
   const CUTS = [[1.9, 3.15], [4, 4.45], [8.65, 9.5]]
   const cutting = (t: number) => CUTS.some(([from, to]) => t >= from && t <= to)
+  // Seconds when the edges meet. Use the same closures for the thumb and the falling hair, even on replay.
+  const snips = [2.22, 2.64, 3.04, 4.35, 8.99, 9.39]
+  const opening = (t: number) => {
+    const close = snips.find(end => t >= end - .32 && t < end)
+    if (close === undefined) return 0
+    const left = close - t
+    return .16 * ease((.32 - left) / .19) * ease(left / .13)
+  }
+  const trimAz = (t: number) => t < 5 ? .3 - .6 * ease((t - 1.8) / 2.6) : .5 - .6 * ease((t - 8.6) / 2.6)
   const nape = (side: 'L' | 'R', az: number, el: number) => {
     // Far enough out that the blade tips meet the hair and do not sink into it.
     const at = scalp(az, el, side === 'L' ? .075 : .132)
@@ -494,8 +504,6 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     wave(t, pose, w) {
       // Snips in bunches, stepping the two hands along the hair.
       const busy = ease((t - 1.8) / .3) * ease((11.4 - t) / .3) * (1 - ease((t - 4.3) / .4) * ease((8.7 - t) / .4))
-      const snip = Math.max(0, Math.sin(t * 11)) * (Math.sin(t * 2.3) > -.3 ? 1 : 0) * busy
-      pose.gripR += .4 * snip
       // He does not crouch over it like a clerk: the hips swing as he steps the cut along, the head goes over to
       // judge it, and after a run of snips he sits back with a flick of the scissors to look, and at her in the glass.
       pose.hip += .032 * Math.sin(t * 2.1) * busy
@@ -1180,7 +1188,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       }
     }
     // The blades open a little way: the finger ring stays on its finger and the thumb works the other.
-    const gape = .04 + (beat.name === 'trim the nape' ? .45 * Math.max(0, pose.gripR - .4) : brandish * .16 * Math.max(0, Math.sin(t * 13)))
+    const gape = beat.name === 'trim the nape' ? opening(t) : brandish * .16 * Math.max(0, Math.sin(t * 13))
     gapeNow = gape
     fingers('R', pose.gripR, now)
     fingers('L', pose.gripL, now)
@@ -1206,7 +1214,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       held.spray.quaternion.copy(off > SPRAY_GIVE ? stand.quaternion.slerp(upright, SPRAY_GIVE / off) : upright)
     }
     settle(now)
-    for (const [k, blade] of held.scissors.getObjectsByProperty('name', 'blade').entries()) blade.rotation.y = (k ? 1 : -1) * gape
+    for (const [k, blade] of held.scissors.getObjectsByProperty('name', 'blade').entries()) blade.rotation.y = (k ? -1 : 1) * gape
     pocketed.visible = i === pocketBeat && t >= 2.2 || i > pocketBeat && i < drawBeat || i === drawBeat && t < 1.1
     eared.visible = i === tuckBeat && t >= 1.15 || i > tuckBeat && i < untuckBeat || i === untuckBeat && t < 1.15
     laidComb!.visible = !held.comb.visible && !pocketed.visible && !eared.visible
@@ -1229,7 +1237,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     napeLock.mesh.visible = beat.name === 'trim the nape' && cutting(t) && (hail < 0 || hail > 3.4)
     if (napeLock.mesh.visible) {
       // From the hairline to the middle of the comb's teeth, never drawn out longer than nape hair is.
-      const root = scalp(0, -.72, -.002)()
+      const root = scalp(trimAz(t), -.72, -.002)()
       const teeth = held.comb.localToWorld(v(.02, -.012, 0)).sub(root).clampLength(0, .055)
       napeLock.set(root, teeth.add(root))
     }
@@ -1256,25 +1264,29 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   falling.name = 'salon-snips'
   falling.frustumCulled = false
   function drop(now: number) {
-    // Each snip is in the air for .55 s after its cut.
-    const t = now - starts[trimming], snipping = CUTS.some(([from, to]) => t >= from && t <= to + .55)
-    falling.visible = snipping
-    if (!snipping) return
-    const root = scalp(0, -.85, .03)()
-    for (let i = 0; i < falling.count; i++) {
-      // Each falls for .55 s, staggered; .5 * 9.8 m/s2 slowed by the air.
-      const age = (t + noise(i) * .55) % .55, turn = Math.floor((t + noise(i) * .55) / .55)
-      tuft.position.copy(root)
-      tuft.position.x += (noise(3 * i + turn) - .5) * .13 + .03 * Math.sin(age * 11 + i)
-      tuft.position.z += (noise(5 * i + turn) - .2) * .07
-      tuft.position.y = Math.max(.01, root.y - 3.6 * age * age)
-      tuft.rotation.set(age * 7 + i, i * 2.4, age * 5)
-      // Only what was cut while the blades were on her hair.
-      tuft.scale.setScalar(cutting(t - age) ? .35 + .4 * noise(7 * i + turn) : 0)
-      tuft.updateMatrix()
-      falling.setMatrixAt(i, tuft.matrix)
+    const t = now - starts[trimming]
+    let count = 0
+    for (const close of snips) {
+      if (t < close || t > close + .65) continue
+      const root = scalp(trimAz(close), -.72, .043)()
+      for (let j = 0; j < 7; j++) {
+        const i = j + Math.round(close * 100)
+        const age = t - close - .04 * noise(i)
+        if (age < 0) continue
+        tuft.position.copy(root)
+        tuft.position.x += (noise(3 * i) - .5) * (.016 + age * .16) + .013 * Math.sin(age * 9) * Math.sin(i)
+        tuft.position.z += (noise(5 * i) - .2) * age * .14
+        tuft.position.y -= (3.5 + noise(i)) * age * age
+        if (tuft.position.y < .014) continue
+        tuft.rotation.set(age * 7 + i, i * 2.4, age * 5)
+        tuft.scale.setScalar(.25 + .25 * noise(7 * i))
+        tuft.updateMatrix()
+        falling.setMatrixAt(count++, tuft.matrix)
+      }
     }
-    falling.instanceMatrix.needsUpdate = true
+    falling.count = count
+    falling.visible = count > 0
+    falling.instanceMatrix.needsUpdate = count > 0
   }
   function strew(now: number) {
     const since = now - starts[sweepBeat]
@@ -1288,7 +1300,9 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       from.z = T.MathUtils.lerp(from.z, [-.68, -.58, -.74, -.62][mine] - .03 + .06 * noise(3 * i), taken * push)
       from.x = Math.min(from.x, T.MathUtils.lerp(from.x, ahead, taken))
       from.y += .02 * noise(11 * i) * taken
-      const fallen = ease((now - starts[trimming] - 10 * noise(9 * i)) / .3), gone = ease((since - SWEEP - 3 - 5 * noise(13 * i)) / .3)
+      const landed = snips[i % snips.length] + .46 + .08 * noise(9 * i)
+      const fallen = ease((now - starts[trimming] - landed) / .12)
+      const gone = ease((since - SWEEP - 3 - 5 * noise(13 * i)) / .3)
       tuft.position.copy(from.applyMatrix4(floor.matrix))
       tuft.rotation.set(0, i * 2.4 + 2 * taken * push, 0)
       tuft.scale.setScalar((.6 + .8 * noise(17 * i)) * fallen * (1 - gone))
@@ -1326,7 +1340,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   // The scissors hang on the hand: the lower ring on the middle finger, the upper for the thumb, first finger
   // steadying the shank. Fingers as they are before the rings are fitted to them.
   const SNIP: HandShape = { index: [.5, .8, .45], middle: [.5, 1, .5], ring: [.8, 1.05, .6], little: [.95, 1.1, .6], thumb: [.8, .3, .2, .3], spread: 0 }
-  const RING = { finger: v(-.067, -.027, .005), thumb: v(-.067, .027, .008) }
+  const RING = { finger: ringSeat(true), thumb: ringSeat(false) }
   // Where the scissors sit in a hand: the finger ring round the middle part of the middle finger, blades on past
   // the fingertips as nearly as that allows.
   const scissorSeat = { R: new T.Matrix4(), L: new T.Matrix4() }, seatShift = { R: new T.Matrix4(), L: new T.Matrix4() }, seatBest = new T.Matrix4()
@@ -1342,7 +1356,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     }
   }
   const fitted: Record<'L' | 'R', Partial<Record<NonNullable<Tool> | 'open' | 'note', HandShape>>> = { L: {}, R: {} }
-  let gapeNow = .04
+  let gapeNow = 0
   // The thumb lies over the handle from its own side: every bend it has is tried against the handle where it sits in
   // the hand, and the one kept has its last two joints on the wood, none in it, and its tip round on the far face.
   const handleThumbs: Partial<Record<'L' | 'R', HandShape['thumb']>> = {}
@@ -1374,7 +1388,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       const ahead = v(0, -1, 0).projectOnPlane(through).normalize()
       let z = through
       if (z.clone().cross(ahead).dot(thumbWay) < 0) z = through.clone().negate()
-      const ringAt = (gape: number) => RING.thumb.clone().applyAxisAngle(v(0, 0, 1), 2 * gape).applyMatrix4(scissorSeat[side])
+      const ringAt = (gape: number) => RING.thumb.clone().applyAxisAngle(v(0, 0, 1), -2 * gape).applyMatrix4(scissorSeat[side])
       // Blades straight on past the fingertips leave the thumb's ring out of the thumb's reach. Swing the pair
       // about the finger's ring, thumb ring towards the wrist, to the angle at which the thumb sits in it best.
       let best = Infinity
@@ -1383,9 +1397,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
         const x = ahead.clone().applyAxisAngle(z, swing * way)
         const turn = new T.Matrix4().makeBasis(x, z.clone().cross(x), z)
         scissorSeat[side].copy(turn).setPosition(a.clone().lerp(b, .5).sub(RING.finger.clone().applyMatrix4(turn)))
-        const shut = self.fingerTo(side, 'thumb', ringAt(.04), SNIP, 'middle'), wide = self.fingerTo(side, 'thumb', ringAt(.24), SNIP, 'middle')
+        const shut = self.fingerTo(side, 'thumb', ringAt(0), SNIP, 'middle')
+        const wide = self.fingerTo(side, 'thumb', ringAt(.16), SNIP, 'middle')
         const miss = (shape: HandShape, gape: number) => { const [, p, q] = self.jointsIn(side, 'thumb', shape); return p.lerp(q, .5).distanceTo(ringAt(gape)) }
-        const cost = miss(shut, .04) + miss(wide, .24) + .004 * swing
+        const cost = miss(shut, 0) + miss(wide, .16) + .004 * swing
         if (cost < best) { best = cost; made = shut; fitted[side].open = wide; seatBest.copy(scissorSeat[side]) }
       }
       scissorSeat[side].copy(seatBest)
@@ -1438,7 +1453,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
       return { ...made, thumb: thumbOnHandle(side) }
     }
     const base = fit(side, tool)
-    if (tool === 'scissors') return mixShapes(base, fitted[side].open!, T.MathUtils.clamp((gapeNow - .04) / .2, 0, 1))
+    if (tool === 'scissors') return mixShapes(base, fitted[side].open!, T.MathUtils.clamp(gapeNow / .16, 0, 1))
     // A squeeze draws the trigger finger back from where it rests on the trigger.
     if (tool === 'spray') return mixShapes(fitted[side].open!, base, T.MathUtils.clamp((grip - .6) / .3, 0, 1))
     return base
@@ -1605,7 +1620,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
         // Hung on the fingers (see fit). The whole pair turns as it opens, so the finger's ring stays on the finger.
         fit(side, 'scissors')
         scissorSeat[side].decompose(object.position, object.quaternion, v())
-        object.quaternion.multiply(new T.Quaternion().setFromAxisAngle(v(0, 0, 1), gapeNow))
+        object.quaternion.multiply(new T.Quaternion().setFromAxisAngle(v(0, 0, 1), -gapeNow))
       }
       // The roller lies across the palm in the crook of the fingers.
       else if (name === 'curler') set(thumb, p.clone().negate(), inHandAt(side, -.036, -.108, 0))
