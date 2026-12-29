@@ -204,7 +204,8 @@ export function readingMum(scene: T.Scene) {
     aimHead(-.51 - .006 * breath + hx * (1 - head) + (.035 - .06 * line) * quiet + .6 * head,
       hy * (1 - head) + towards * .7 * head + across * quiet, hz * (1 - head) + .02 * sway)
     // The iris steps column by column and runs down each.
-    mum.aim.set(-across * .012 * quiet + towards * .0016 * (eyes - head), (line - .5) * .0009 * quiet + .0006 * (eyes - head))
+    const page = (-.0085 + (.5 - line) * .0025) * quiet * (1 - eyes)
+    mum.aim.set(-across * .012 * quiet + towards * .0016 * (eyes - head), page + .0006 * (eyes - head))
     model.updateMatrixWorld(true)
     for (const side of ['L', 'R'] as const) {
       const s = seatedFeet[side]

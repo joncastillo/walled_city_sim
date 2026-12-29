@@ -2,6 +2,7 @@ import { describe } from '../../../../engine/entities'
 import { sandals, workClothes } from './work-clothes'
 import { rolledSleeves, sleeveCuffs } from './sleeves'
 import { jacket } from './jacket'
+import { blouse } from './blouse'
 import { barePressed, handTone, leatherShoes } from './finish'
 import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
@@ -225,6 +226,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     if (head.normalMap) head.normalMap.userData.inView = true
     if (head.roughnessMap) head.roughnessMap.userData.inView = true
   }
+  const moveShirt = portrait && name === 'mum' ? blouse(model) : undefined
   let moveHair: ReturnType<typeof tiedHair> | undefined
   if (portrait) wearPortrait(model, portrait)
   else if (clothes.face) {
@@ -296,6 +298,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     update(time: number, dt: number, smile = 0) {
       wind.value = time
       moveHair?.(time, dt)
+      moveShirt?.(time, dt)
       gesture.update(dt, cues ? clock() : null)
       for (const key in now) goal[key] = 0
       if (cues) {
@@ -312,6 +315,8 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
         now[key] = T.MathUtils.damp(now[key], goal[key], speed, dt)
       }
       now.blink = glance(name, time, gaze, child?.firstBlink)
+      // The upper lids follow the irises down the page, including between blinks.
+      if (portrait && name === 'mum') now.blink += (1 - now.blink) * .2 * T.MathUtils.smoothstep(-aim.y, .002, .009)
       gaze?.add(aim)
       wrinkle?.(now)
       for (const face of faces) for (const key in face.morphTargetDictionary)

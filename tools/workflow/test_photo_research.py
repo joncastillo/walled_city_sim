@@ -49,6 +49,24 @@ class PhotoResearch(unittest.TestCase):
                 self.batch(row | change)
         self.assertEqual(self.batch(row | dict(year=1992))["photo"]["status"], "added")
 
+    def test_separate_tracks(self):
+        self.batch(self.fixture())
+        self.assertEqual(run("research", "site", "find", "brace")["matches"], [])
+        self.assertEqual(run("research", "period", "find", "brace")["matches"][0]["kind"], "period")
+        for track in ("site", "period"):
+            run("research", track, "request", "demo", "Brace", "How is it attached?")
+        self.assertEqual(len(run("research", "pending", "demo")), 2)
+        run("start", "tracks", "demo", "research")
+        token = run("join", "tracks", "worker", "tree")
+        for track in ("site", "period"):
+            gap, = run("research", track, "pending", "demo")
+            other = "site" if track == "period" else "period"
+            with self.assertRaisesRegex(ValueError, "selected track"):
+                run("research", other, "claim", gap["id"], lease=token)
+            result = run("research", track, "claim", gap["id"], lease=token)
+            self.assertEqual(result[0]["id"], gap["id"])
+            run("finish", gap["id"], "done", "Checked", lease=token)
+
     def test_gap_claim(self):
         gap = run("research", "request", "demo", "Brace", "How is it attached?")
         self.assertEqual(gap, run("research", "request", "demo", "brace", "How is it attached?"))

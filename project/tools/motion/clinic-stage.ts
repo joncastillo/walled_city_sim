@@ -1,6 +1,7 @@
 // The clinic, the operating room and the brush works with only their furniture and people, for looking at
 // their motion close up. Driven by rooms.mjs. Time is set by hand, so any moment of a loop can be drawn.
 import * as T from 'three'
+import { releaseGeometry } from '../../../engine/release-geometry'
 import { loadClinicCast, loadCrowd, loadPeople } from '../../components/characters/people'
 import { loadB1Parts } from '../../components/architecture/b1-parts'
 import { loadRoomProps } from '../../components/household/room-props'
@@ -16,7 +17,7 @@ let clock = 0
 performance.now = () => clock * 1000
 const WANTED = {
   clinic: [clinic, ['doctor', 'childpatient', 'waiting', 'examtable', 'consultdesk', 'swivelchair', 'stool']],
-  operating: [operatingRoom, ['surgeon', 'nurse', 'patient', 'optable', 'trolley', 'trayforceps']],
+  operating: [operatingRoom, ['surgeon', 'nurse', 'patient', 'chair', 'optable', 'trolley', 'oplamp', 'ivstand', 'screen']],
   brush: [brushWorkshop, ['brushtester']],
 } as const
 const BONES = ['hips', 'torso', 'neck', 'head', 'armL', 'elbowL', 'handL', 'armR', 'elbowR', 'handR',
@@ -51,6 +52,9 @@ async function open() {
     }
     rooms[key] = { scene, people }
   }
+
+  // On Mid the game frees static vertex data before nearby portraits arrive.
+  if (new URLSearchParams(location.search).has('release')) releaseGeometry(rooms.operating.scene)
 
   // Run the room from a little before the wanted moment, so eased things have settled.
   let last: string | null = null
@@ -115,6 +119,6 @@ async function open() {
       return hit ? [+hit.point.y.toFixed(3), hit.object.name] : null
     })
   }
-  Object.assign(window, { stage: { shot, probe, seek, heights } })
+  Object.assign(window, { stage: { shot, probe, seek, heights, rooms, T } })
 }
 open().catch(error => Object.assign(window, { stageError: String(error?.stack ?? error) }))

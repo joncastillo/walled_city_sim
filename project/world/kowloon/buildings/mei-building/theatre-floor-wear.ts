@@ -11,9 +11,8 @@ const ways: Point[][] = [
   [[1.3, 1.55], [.5, 1.25]],
   [[3.3, .78], [2.3, .3], [1.75, -.6], [1.4, -1.55]],
 ]
-// Dried spills as [x, z, radius, linear colour]: old blood at the foot of the table, iodine by the trolley.
+// Marks by the trolley and sinks as [x, z, radius, linear colour].
 const spills: [number, number, number, string][] = [
-  [1.48, 3.82, .17, '.055,.012,.006'], [.82, 3.38, .09, '.065,.016,.007'], [1.78, 3.2, .06, '.055,.012,.006'],
   [1.5, 4.22, .12, '.14,.055,.008'], [.45, 2.3, .08, '.12,.05,.01'], [2.75, 1.95, .13, '.075,.05,.022'], [1.55, -1.5, .2, '.09,.062,.028'],
 ]
 // Rust left in rings where steel stood wet: under the drip stand, the cylinder and the bin, and where they stood before.
@@ -54,11 +53,6 @@ export function theatreWear(west: number, north: number) {
         float rim = fill * smoothstep(${n(r * .62)}, ${n(r * .9)}, d);
         tone = mix(tone, vec3(${colour}), fill * .42 + rim * .45);
         marked = max(marked, fill); }`).join('\n')}
-      // Drops thrown about the foot of the table and the surgeon's side.
-      float near = max(smoothstep(.75, .15, length(q - ${at([1.4, 3.75])})), smoothstep(.5, .1, length(q - ${at([.75, 2.9])})));
-      vec2 cell = floor(q * 31.), off = fract(q * 31.) - .5 - (vec2(wHash(vec3(cell, 83.)), wHash(vec3(cell, 89.))) - .5) * .5;
-      float drop = step(.8, wHash(vec3(cell, 97.))) * (1. - smoothstep(.6, 1., length(off) / (.07 + .2 * wHash(vec3(cell, 101.)))));
-      tone = mix(tone, vec3(.05, .011, .006), drop * near * .85);
       float rust = 9.;
       ${rings.map(([x, z, r]) => `rust = min(rust, abs(length(q - ${at([x, z])}) - ${n(r)}));`).join('\n')}
       float ring = (1. - smoothstep(.002, .022, rust + rag * .035)) * smoothstep(.3, .65, wNoise(vec3(p * 13., 91.)));

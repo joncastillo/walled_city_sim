@@ -4,13 +4,37 @@ Use the existing research queue when a builder lacks evidence. Search for
 the component and the feature in question. Target 1989, accepting verified
 capture years from 1987 through 1992. Record unsupported details as inferred.
 
-## Ask and claim
+## Choose a research track
 
-Run from the repository root. Replace SCENE with the actual scene ID.
+Both tracks use the research run, budget and database. Keep requests,
+searches and claims separate. Use the unfiltered search for older records
+without labels and verify each source before classifying it.
 
-    python tools/workflow/scene.py research find "projecting sign brace"
-    python tools/workflow/scene.py research request SCENE "sign brace" "How does the sign attach to a concrete wall?"
-    python tools/workflow/scene.py research pending SCENE
+### Site Research
+
+Ask what was at a specific site. Check the resident plan, verified Walled
+City photos and sightlines. A photo elsewhere inside the city still needs
+a location match. Leave disputed positions open.
+
+    python tools/workflow/scene.py research site find "standpipe"
+    python tools/workflow/scene.py research site request SCENE "standpipe" "Which junction does the map identify?"
+    python tools/workflow/scene.py research site pending SCENE
+    python tools/workflow/scene.py research site claim TASK_ID
+
+### Period Comparisons
+
+Ask how a similar item was made or used in Hong Kong. Search by object,
+period and neighbourhood. These images cannot establish an address.
+
+    python tools/workflow/scene.py research period find "projecting sign brace"
+    python tools/workflow/scene.py research period request SCENE "sign brace" "How does the sign attach to concrete?"
+    python tools/workflow/scene.py research period pending SCENE
+    python tools/workflow/scene.py research period claim TASK_ID
+
+Replace SCENE and TASK_ID with the actual identifiers. Use a research
+lease for claims. The selected track restricts results to labeled library
+records. Use research find without a track to check unclassified material.
+Use research pending SCENE for all outstanding photo requests.
 
 Find returns catalog matches and a web search link. Open the relevant
 records and verify the year before relying on them. If the gap remains,

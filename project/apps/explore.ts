@@ -181,7 +181,9 @@ export async function explore(
   }
   // A phone builds only the areas around the start that it can hold. ?areas=all builds them all, to compare.
   // After a closed page she stands where she was.
-  const start = lastPlace() ?? startAt(params.get('start'))
+  const trip = !making && params.get('walk') === 'keungReturn'
+    ? (await import('../world/kowloon/ground/kwong-ming/keung/visit')).visit() : null
+  const start = trip?.start ?? lastPlace() ?? startAt(params.get('start'))
   // Where the feet of someone who starts there are.
   const feet = (at: typeof start) =>
     ({ x: at.x, z: at.z, y: elevation(at.x, at.z, 'y' in at && typeof at.y === 'number' ? at.y : undefined) })
@@ -356,7 +358,7 @@ export async function explore(
   const sweep = params.has('stats') && params.has('sweep') ? viewSweep() : null
   if (sweep) document.addEventListener('visibilitychange', () => sweep(performance.now(), true))
   // ?walk=meiStair,acupuncture walks her through those places by itself, to test a phone with nobody holding it.
-  const walk = params.get('walk')?.split(',').map(key => {
+  const walk = trip ? null : params.get('walk')?.split(',').map(key => {
     const at = startAt(key), y = elevation(at.x, at.z, 'y' in at && typeof at.y === 'number' ? at.y : undefined)
     return { x: at.x, y: y + .006, z: at.z }
   })
@@ -388,6 +390,7 @@ export async function explore(
   scene.add(objectWear())
   const blackout = powerCut(scene)
   const keeper = keung(scene, shade, () => girl, blackout.dead)
+  if (import.meta.env.DEV && trip) scene.userData.shopVisit = () => ({ state: trip.state, ...keeper.conversation() })
   const smoulder = coils(scene)
   const firstLamp = scene.children.length
   const stutter = stairTubes(scene)
@@ -430,6 +433,7 @@ export async function explore(
   // A place picked on the Locations card: Mei stands there at once, facing the way its link would.
   if (ready) downloadsCard(ready.files)
   const card = locationsCard(async key => {
+    trip?.cancel()
     const to = startAt(key)
     const arrival = covered(feet(to)), absent = ahead.missing(arrival, true)
     if (absent) {
@@ -512,6 +516,15 @@ export async function explore(
     stutter(time, pos)
     drive.update(dt,pos)
     const { direction, yaw: heading, pitch, running } = input(dt)
+    if (direction.lengthSq() > .0001) trip?.cancel()
+    // Waiting for every distant mesh can stall an entire journey. Check the next area below.
+    const guide = time > 0 && !objects.busy && !card.open && !arriving
+      ? trip?.guide(girl.person, dt, keeper.conversation()) : undefined
+    if (guide) {
+      direction.set(guide.x, 0, guide.z)
+      const delta = guide.yaw - heading
+      input.face(heading + Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 3.6)))
+    }
     const led = time > 0 && !scene.userData.waitingMeshes ? walker?.(pos, dt) : undefined
     if (led) {
       direction.set(led.x, 0, led.z)
@@ -531,7 +544,7 @@ export async function explore(
     if (objects.busy || card.open || arriving || absent) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
     const climbing = isClimbing(pos.x, pos.z)
-    const step = move(direction, dt, running, climbing)
+    const step = move(direction, dt, running && !guide, climbing)
     const last = pos.clone()
     if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z) && keeper.clear(pos.x+step.x,pos.z)) pos.x += step.x
     if (openAt(pos.x, pos.z + step.z, .21, pos.y) && drive.clear(pos.x,pos.z+step.z) && keeper.clear(pos.x,pos.z+step.z)) pos.z += step.z
@@ -549,9 +562,12 @@ export async function explore(
     }
     const speed = dt ? pos.distanceTo(last) / dt : 0
     pos.y = absent ? last.y : nextY
-    if (time > 0) remember(performance.now(), { x: pos.x, y: pos.y, z: pos.z, yaw: heading, pitch })
+    if (time > 0 && (!trip || trip.state === 'cancelled')) {
+      remember(performance.now(), { x: pos.x, y: pos.y, z: pos.z, yaw: heading, pitch })
+    }
     const rain = updateWeather(time, pos, air)
     girl.animate(time, dt, speed, air)
+    trip?.act(girl.person)
     // After everyone has moved, so that a turned head and moving lips stay.
     talks.update(dt)
     fabric(time)
@@ -594,6 +610,7 @@ export async function explore(
     const down = Math.atan2(camera.position.y - ground - 1.06, distance + 0.29)
     const tilt = pitch + 0.045 + Math.atan2(slope, distance + 0.12)
     camera.rotation.set(-T.MathUtils.lerp(tilt, down, close * (1 - lookingUp)*(1-edge)), yaw, 0)
+    trip?.frame(camera, pos, keeper.conversation())
     inspector.update()
     objects.update(dt,place,false,walking)
   }
