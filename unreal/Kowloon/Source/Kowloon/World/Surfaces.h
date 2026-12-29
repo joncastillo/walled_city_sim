@@ -12,6 +12,8 @@ namespace Surfaces
 {
 	using FMade = TFunction<void(const TArray<UMaterialInterface*>&)>;
 
-	// 'Then' runs once every picture the looks point at has arrived or failed, with the materials in look order.
-	void Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPictureStore& Pictures, FMade Then);
+	// MaterialsCreated runs synchronously with the materials in look order.
+	// PicturesReady runs once each picture has arrived or failed.
+	void Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPictureStore& Pictures,
+		FMade MaterialsCreated, TFunction<void()> PicturesReady);
 }

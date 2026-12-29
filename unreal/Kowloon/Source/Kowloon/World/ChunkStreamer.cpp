@@ -188,10 +188,17 @@ void AChunkStreamer::Described(int32 Index, const TSharedPtr<const FGlbFile>& Fi
 	const TWeakObjectPtr<AChunkStreamer> Self(this);
 	TBitArray<> NoCollision;
 	for (const FGlbLook& Look : File->Looks) NoCollision.Add(Look.bNoCollision);
-	Surfaces::Make(this, File.ToSharedRef(), *Pictures, [Self, Index, Shape, Lamps, NoCollision = MoveTemp(NoCollision)](const TArray<UMaterialInterface*>& Made)
-	{
-		if (Self.IsValid()) Self->Stand(Index, *Shape, Lamps, NoCollision, Made);
-	});
+	Surfaces::Make(this, File.ToSharedRef(), *Pictures,
+		[this, Index, &Shape, &Lamps, &NoCollision](const TArray<UMaterialInterface*>& Made)
+		{
+			Stand(Index, *Shape, Lamps, NoCollision, Made);
+		},
+		[Self, Index]()
+		{
+			if (!Self.IsValid()) return;
+			Self->States[Index] = EState::Here;
+			Self->Coming--;
+		});
 }
 
 void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TBitArray<>& NoCollision, const TArray<UMaterialInterface*>& Surfaces)
@@ -223,8 +230,8 @@ void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSp
 		Lamp->SetWorldLocation(Spot.At);
 	}
 	Standing[Index] = Piece;
-	States[Index] = EState::Here;
-	Coming--;
+	// Her feet can use the geometry while the material instances acquire their textures.
+	States[Index] = EState::Dressing;
 }
 
 void AChunkStreamer::Drop(int32 Index)

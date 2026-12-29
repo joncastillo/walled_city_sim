@@ -6,6 +6,7 @@
 #include "World/ChunkStreamer.h"
 #include "Kowloon.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/CapsuleComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Level.h"
 #include "Engine/LevelStreamingDynamic.h"
@@ -200,6 +201,9 @@ void AKowloonGameMode::StepWalk(float Seconds)
 	Ahead.RemoveAt(0);
 	if (!Ahead.IsEmpty()) return;
 	bWalking = false;
+	const FVector At = Walker->GetActorLocation();
+	const float Feet = At.Z - Walker->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	UE_LOG(LogKowloon, Log, TEXT("Walk ended at X %.2f, Y %.2f, Z %.2f metres."), At.X / 100, Feet / 100, At.Y / 100);
 	TellFrames();
 	QuitIn = 2.f;
 }

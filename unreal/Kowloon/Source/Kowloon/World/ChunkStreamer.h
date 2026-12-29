@@ -59,7 +59,7 @@ public:
 	bool IsBusy() const { return bBusy; }
 
 private:
-	enum class EState : uint8 { Away, Coming, Here, Failed };
+	enum class EState : uint8 { Away, Coming, Dressing, Here, Failed };
 
 	void Bring(int32 Index);
 	using FShape = TSharedPtr<FMeshDescription>;

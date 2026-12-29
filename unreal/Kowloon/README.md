@@ -22,6 +22,10 @@ covered lanes rely on the visible fixtures. At night, the fixtures provide the l
 Unreal traces shadows and bounce from those sources. The streamed lightmaps remain
 available for comparison with `-WebBakes`.
 
+Collision is registered as soon as a chunk mesh is built. Its textures can
+finish loading while Mei stands on the surface. The initial loading screen
+still waits for nearby textures.
+
 ## Package the native loaders
 
 Run these from the repository root in a clean checkout. Set `UE_ROOT` if UE 5.8 is installed somewhere
