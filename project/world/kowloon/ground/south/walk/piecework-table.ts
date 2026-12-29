@@ -31,27 +31,42 @@ function sheet(base: string, seed: number, stain: string, over?: (c: CanvasRende
   })
 }
 
-// One wrapped piece, 6 cm long: a plump middle, the paper wrung tight on each side and a pleated fan past it.
+// Half a wrapper in mm, from the centre out. Each section gives length, thickness radius,
+// fan radius and turn. Bunch the paper before opening the fan, so the neck stays narrow.
+const sections = [
+  [0, 8.6, 8, 0], [6, 8.3, 7.7, .04], [10, 7.2, 6.8, .15], [13, 5, 4.8, .43],
+  [15, 2.7, 2.8, .78], [16.5, 2, 2.2, 1], [19, 1.6, 4.7, 1.26],
+  [24, .95, 7.6, 1.44], [29, .46, 9.5, 1.57],
+]
+
 function twistShape() {
-  const g = new T.CylinderGeometry(1, 1, 2, 10, 14, true), p = g.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), far = Math.abs(u)
-    let tall: number, flat: number, x = u * .03
-    if (far <= .5) {
-      const full = Math.sqrt(Math.max(0, 1 - (far / .56) ** 2))
-      tall = flat = .0022 + .0068 * full
-      flat *= .82 * (1 + .07 * Math.sin(a * 3 + u * 9))
-    } else {
-      const out = (far - .5) * 2
-      tall = .0022 + .0095 * out ** .7
-      flat = .0022 - .0016 * out + .0016 * out * Math.sin(a * 6)
-      x += Math.sign(u) * .003 * out * Math.sin(a * 5 + u * 3)
+  const sides = 24, half = sections.length - 1
+  const g = new T.CylinderGeometry(1, 1, 2, sides, half * 2, true)
+  const p = g.attributes.position, uv = g.attributes.uv
+  for (let row = -half; row <= half; row++) {
+    const sign = Math.sign(row), [length, thin, wide, turn] = sections[Math.abs(row)]
+    const flare = Math.max(0, (length - 16.5) / 12.5)
+    const angle = sign * (turn - 1.57 * flare)
+    for (let i = 0; i <= sides; i++) {
+      const a = i * Math.PI * 2 / sides, across = Math.cos(a)
+      // Both faces follow the same ripples. Keep a positive gap even at the cut edge.
+      const pleat = Math.sin(7 * across + sign * .7 + flare * .5)
+      const gather = 1 + (.035 + .09 * Math.sin(turn * 2)) * Math.sin(5 * a + sign * turn)
+      const y = -thin * Math.sin(a) * gather + flare * (1.35 * pleat + .7 * across)
+      const z = wide * across * (1 + (gather - 1) * (1 - flare))
+      const x = sign * (length + flare ** 2 * (1.1 * across + .65 * pleat))
+      const k = (half - row) * (sides + 1) + i
+      p.setXYZ(k, x / 1000, (y * Math.cos(angle) - z * Math.sin(angle)) / 1000,
+        (y * Math.sin(angle) + z * Math.cos(angle)) / 1000)
+      uv.setY(k, .5 + x / 62)
     }
-    const twist = Math.sign(u) * Math.min(1, Math.max(0, far - .36) * 3) * .8
-    const y = Math.cos(a) * tall, z = Math.sin(a) * flat
-    p.setXYZ(i, x, y * Math.cos(twist) - z * Math.sin(twist), y * Math.sin(twist) + z * Math.cos(twist))
   }
   g.computeVertexNormals()
+  const n = g.attributes.normal, seam = new T.Vector3(), other = new T.Vector3()
+  for (let k = 0; k < p.count; k += sides + 1) {
+    seam.fromBufferAttribute(n, k).add(other.fromBufferAttribute(n, k + sides)).normalize()
+    for (const i of [k, k + sides]) n.setXYZ(i, seam.x, seam.y, seam.z)
+  }
   return g
 }
 
@@ -190,21 +205,29 @@ export function pieceTable() {
     c.fillStyle = 'rgba(166,44,32,.8)'; c.fillRect(0, 52, 128, 7); c.fillRect(0, 70, 128, 3)
     c.fillStyle = 'rgba(52,104,62,.75)'
     for (let x = 6; x < 128; x += 22) { c.beginPath(); c.ellipse(x, 64, 6, 3, .6, 0, 7); c.fill() }
-  }), roughness: .42, side: T.DoubleSide })
+  }), roughness: .68, side: T.DoubleSide })
   const papers = ['#ffffff', '#f6e9d8', '#eed8dc', '#dccfe6', '#e8e4d2']
   const twist = twistShape()
-  // Lays wrapped pieces in a low mound: `rx` by `rz` across, `high` at the middle.
-  const mound = (into: T.Object3D, count: number, x: number, y: number, z: number, rx: number, rz: number, high: number) =>
-    scattered(into, twist, paper, count, papers, r, at => {
-      const a = r() * 6.3, d = Math.sqrt(r()), up = r() * (1 - d * d)
-      at.position.set(x + Math.cos(a) * d * rx, y + .0095 + up * high, z + Math.sin(a) * d * rz)
-      at.rotation.set((r() - .5) * .7, r() * 6.3, (r() - .5) * .35)
-      at.scale.setScalar(.82 + r() * .22)
+  // Stagger the rows as each layer narrows. Leave room for the flared ends and a slight skew.
+  const pack = (into: T.Object3D, x: number, y: number, z: number, layers: number[], columns = 1) => {
+    const slots: T.Vector3[] = []
+    layers.forEach((rows, layer) => {
+      for (let col = 0; col < columns; col++) for (let row = 0; row < rows; row++) {
+        slots.push(new T.Vector3(x + (col - (columns - 1) / 2) * .056, y + .0079 + layer * .0158,
+          z + (row - (rows - 1) / 2) * .0195))
+      }
     })
+    scattered(into, twist, paper, slots.length, papers, r, (at, i) => {
+      at.position.copy(slots[i])
+      at.position.x += (r() - .5) * .002
+      at.rotation.set(0, (r() - .5) * .09 + (r() < .5 ? Math.PI : 0), 0)
+      at.scale.set(.82 + r() * .045, .885, .82 + r() * .045)
+    })
+  }
 
   // The HONEY carton, stood at an angle, with the finished bags on top of it.
   const honey = new T.Group()
-  honey.position.set(.21, h + .001, -.05)
+  honey.position.set(.227, h + .001, -.041)
   honey.rotation.y = -1.02
   g.add(honey)
   const carton = honeyCarton(.44, .24, .2)
@@ -219,17 +242,23 @@ export function pieceTable() {
   const skin = new T.LatheGeometry(new T.SplineCurve(sack.map(p => new T.Vector2(p[0], p[1]))).getPoints(48), 56)
   onBag(crease(skin, .085, 71), film, -.115, top, 0).renderOrder = 2
   onBag(new T.TorusGeometry(.0115, .0022, 7, 24), band, -.115, top + .127, 0).rotation.x = Math.PI / 2
-  mound(honey, 46, -.115, top + .004, 0, .044, .044, .07)
+  pack(honey, -.115, top + .0015, 0, [4, 5, 5, 4, 4, 2])
   // The other lies on its side, its mouth folded flat.
-  const pillow = new T.SphereGeometry(1, 56, 32).scale(.082, .032, .066)
+  const pillow = new T.SphereGeometry(1, 56, 32)
   const at = pillow.attributes.position
-  for (let i = 0; i < at.count; i++) if (at.getY(i) < 0) at.setY(i, at.getY(i) * .55)
+  // The film rests flat under the bottom row and rounds over the shoulders of the upper one.
+  for (let i = 0; i < at.count; i++) {
+    const y = at.getY(i), spread = Math.sqrt(1 + y * y)
+    at.setXYZ(i, at.getX(i) * .082 * spread, y < 0 ? -.0176 * Math.min(1, -y * 1.8) : y * .036,
+      at.getZ(i) * .066 * spread)
+  }
+  pillow.computeVertexNormals()
   onBag(crease(pillow, .085, 72), film, .105, top + .019, 0).renderOrder = 2
   const mouth = new T.PlaneGeometry(.04, .07, 6, 10), m = mouth.attributes.position
   for (let i = 0; i < m.count; i++) m.setXYZ(i, m.getX(i), .004 * Math.sin(m.getY(i) * 260) * (m.getX(i) + .02) * 25, -m.getY(i) * (.5 + (m.getX(i) + .02) * 15))
   mouth.computeVertexNormals()
   onBag(mouth, film, .2, top + .012, 0).renderOrder = 2
-  mound(honey, 34, .105, top, 0, .04, .034, .022)
+  pack(honey, .105, top + .005, 0, [3, 3], 2)
 
   // White enamel tray of sugared red pieces, and an aluminium one of darker stock behind.
   const enamel = new T.MeshStandardMaterial({ map: sheet('#dcdacd', 802, '120,86,46', (c, q) => {
@@ -244,23 +273,51 @@ export function pieceTable() {
   const sugar = new T.MeshStandardMaterial({ map: sheet('#d6c8c0', 803, '60,20,10', (c, q) => {
     for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(255,244,230,${.25 + q() * .6})`; c.fillRect(q() * 128, q() * 128, 1 + q() * 1.6, 1 + q() * 1.6) }
   }), roughness: .36 })
-  const heap = (count: number, shape: T.BufferGeometry, x: number, z: number, turn: number, wide: number, deep: number, tints: string[]) =>
+  // Drop fruit into low spots. In coordinates stretched vertically by 1 / squash,
+  // each wrinkled skin fits inside a sphere, even when turned about the vertical.
+  const heap = (count: number, size: number, seed: number, x: number, z: number, turn: number,
+    wide: number, deep: number, tints: string[]) => {
+    const squash = .74, shape = plumShape(size, seed), p = shape.attributes.position
+    const v = new T.Vector3()
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i)
+      v.y /= squash
+      v.clampLength(0, size)
+      p.setXYZ(i, v.x, v.y * squash, v.z)
+    }
+    shape.computeVertexNormals()
+    const settled: T.Sphere[] = []
     scattered(g, shape, sugar, count, tints, r, at => {
-      const u = (r() - .5) * wide, v = (r() - .5) * deep
-      const up = r() * Math.max(0, 1 - (2 * u / wide) ** 2) * Math.max(0, 1 - (2 * v / deep) ** 2)
-      at.position.set(x + u * Math.cos(turn) + v * Math.sin(turn), h + .014 + up * .032, z - u * Math.sin(turn) + v * Math.cos(turn))
-      at.rotation.set((r() - .5) * .8, r() * 6.3, (r() - .5) * .8)
-      at.scale.set(.8 + r() * .4, .8 + r() * .35, .8 + r() * .4)
+      const radius = size * (.84 + .27 * r())
+      const best = new T.Sphere(new T.Vector3(0, Infinity, 0), radius)
+      for (let trial = 0; trial < 6; trial++) {
+        const u = (r() - .5) * wide, v = (r() - .5) * deep
+        let up = radius
+        for (const other of settled) {
+          const gap = (radius + other.radius) ** 2 - (u - other.center.x) ** 2 - (v - other.center.z) ** 2
+          if (gap > 0) up = Math.max(up, other.center.y + Math.sqrt(gap))
+        }
+        if (up < best.center.y) best.center.set(u, up, v)
+      }
+      settled.push(best)
+      const { x: u, y: up, z: v } = best.center
+      at.position.set(x + u * Math.cos(turn) + v * Math.sin(turn), h + .0051 + up * squash, z - u * Math.sin(turn) + v * Math.cos(turn))
+      at.rotation.y = r() * Math.PI * 2
+      at.scale.setScalar(radius / size)
     })
-  heap(230, plumShape(.0125, 661), -.16, .09, .16, .27, .18, ['#8c2414', '#a23a1a', '#6c160e', '#933018', '#7a2010'])
-  heap(110, plumShape(.0115, 662), -.14, -.166, -.04, .19, .135, ['#4e1a0c', '#66240f', '#3a1208', '#5a1c10'])
+  }
+  heap(230, .0125, 661, -.16, .09, .16, .27, .18, ['#8c2414', '#a23a1a', '#6c160e', '#933018', '#7a2010'])
+  heap(110, .0115, 662, -.14, -.166, -.04, .18, .123, ['#4e1a0c', '#66240f', '#3a1208', '#5a1c10'])
 
   // Wrapped pieces heaped between the tray and the carton, where the hands drop them.
-  mound(g, 130, .09, h, .09, .038, .075, .058)
+  pack(g, .064, h, .084, [9, 8, 7, 5])
+  pack(g, .121, h, .123, [5, 4, 3])
   // A stack of cut papers ready to hand, fanned a little, and two strays.
   const square = new T.BoxGeometry(.078, .0007, .06)
   for (let i = 0; i < 9; i++) put(square, paper, .115 + (r() - .5) * .006, h + .001 + i * .0009, .217 + (r() - .5) * .004).rotation.y = .12 + (r() - .5) * .14
-  for (const [x, z, turn] of [[-.405, .215, .7], [.215, .212, -.35]]) put(square, paper, x, h + .0012, z).rotation.y = turn
+  for (const [x, z, turn] of [[-.405, .221, .12], [.206, .218, .08]]) {
+    put(square, paper, x, h + .0012, z).rotation.y = turn
+  }
 
   // The tally slip: a ruled page of strokes counted in fives, which is how piece pay is reckoned.
   const slip = new T.MeshStandardMaterial({ map: canvasMap(128, 192, c => {
@@ -278,8 +335,8 @@ export function pieceTable() {
   put(new T.BoxGeometry(.084, .0012, .118), slip, -.412, h + .0014, .035).rotation.y = .2
   rod(g, [-.44, h + .0058, .082], [-.372, h + .0058, .034], .0037, new T.MeshStandardMaterial({ color: '#b98a1e', roughness: .45 }), 6)
 
-  scissors(put, .345, h + .0004, .195, .25)
-  mug(put, -.405, h, .14)
+  scissors(put, .365, h + .002, .218, .13)
+  mug(put, -.405, h + .0002, .14)
 
   // A square biscuit tin of wrappers waiting at the back.
   const stock = squareTin()

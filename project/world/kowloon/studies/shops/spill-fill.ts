@@ -84,7 +84,9 @@ export function bale(g: T.Object3D, cloth: T.Material, x: number, y: number, z: 
   const knot = new T.Mesh(new T.TorusKnotGeometry(.016, .007, 32, 6), rope)
   knot.position.set(x + .03, y + high * .74, z + .175)
   g.add(knot)
-  rod(g, [x + .03, y + high * .74, z + .18], [x + .07, y + high * .56, z + .2], .006, rope, 5)
+  const end = new T.Vector3(x + .09, y + high * .68, z + .245)
+  rod(g, [x + .03, y + high * .74, z + .18], end.toArray(), .004, rope, 5)
+  return end
 }
 
 // A bamboo-twig broom stood head up: the handle, two windings and a fan of stiff twigs.

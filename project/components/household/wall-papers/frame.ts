@@ -1,27 +1,41 @@
 // A small moulded picture frame: worn dark wood, a tarnished brass bead and a pasted paper back. Metres, centred on
 // the origin, facing +Z.
 import * as T from 'three'
-import { random, rod } from '../../../../engine/objects'
+import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { glossy } from '../../../materials/shop-reflection'
 
 // Four mitred rails of one moulded section. `steps` run from the outer back edge inwards: [inset, height].
 // The texture runs along each rail (u, one repeat in .25 m) and across the section (v, one repeat in .04 m).
 export function rails(w: number, h: number, steps: [number, number][], material: T.Material) {
-  const corners = ([inset, z]: [number, number]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [x * (w / 2 - inset), y * (h / 2 - inset), z])
   const points: number[] = [], uv: number[] = []
   let across = 0
   for (let i = 1; i < steps.length; i++) {
-    const a = corners(steps[i - 1]), b = corners(steps[i])
     const from = across / .04
     across += Math.hypot(steps[i][0] - steps[i - 1][0], steps[i][1] - steps[i - 1][1])
     const to = across / .04
-    for (let s = 0; s < 4; s++) {
-      const n = (s + 1) % 4
-      for (const [p, v] of [[a[s], from], [a[n], from], [b[n], to], [a[s], from], [b[n], to], [b[s], to]] as [number[], number][]) {
-        points.push(...p)
-        // Each rail is cut from a different part of the length.
-        uv.push(p[s % 2] / .25 + s * .29, v)
+    for (let side = 0; side < 4; side++) {
+      // Ease both cut edges into a V at the mitre. The groove turns from the side onto the face.
+      const vertex = (row: number, end: number, seam: boolean) => {
+        const [inset, z] = steps[row]
+        const turn = T.MathUtils.clamp((z - .0075) / .003, 0, 1)
+        const cut = seam && row < steps.length - 1 ? .00023 : 0
+        const along = end * ((side % 2 ? h : w) / 2 - inset - (seam ? cut * (1 - turn) : .00055))
+        const out = (side % 2 ? w : h) / 2 - inset - cut * (1 - turn)
+        const sign = side < 2 ? 1 : -1
+        const x = sign * (side % 2 ? out : along)
+        const y = sign * (side % 2 ? along : -out)
+        points.push(x, y, z - cut * turn)
+        uv.push((side % 2 ? y : x) / .25 + side * .29, row === i ? to : from)
+      }
+      for (const span of [0, 1, 2]) {
+        const left = span === 2 ? 1 : -1, right = span === 0 ? -1 : 1
+        vertex(i - 1, left, span === 0)
+        vertex(i - 1, right, span === 2)
+        vertex(i, right, span === 2)
+        vertex(i - 1, left, span === 0)
+        vertex(i, right, span === 2)
+        vertex(i, left, span === 0)
       }
     }
   }
@@ -32,7 +46,7 @@ export function rails(w: number, h: number, steps: [number, number][], material:
   return new T.Mesh(shape, material)
 }
 
-let finishes: { wood: T.Material, brass: T.Material, back: T.Material, joint: T.Material } | undefined
+let finishes: { wood: T.Material, brass: T.Material, back: T.Material } | undefined
 function finish() {
   if (finishes) return finishes
   // Stained wood: open grain, the stain rubbed through on the proud edges, knocks and settled grime.
@@ -114,32 +128,75 @@ function finish() {
     wood: glossy({ map: grain, bumpMap: grain, bumpScale: .9, shininess: 32, specular: '#4c3e2c' }, .06),
     brass: glossy({ map: tarnish, shininess: 90, specular: '#d8bc70' }, .4),
     back: new T.MeshStandardMaterial({ map: kraft, roughness: .93 }),
-    joint: new T.MeshStandardMaterial({ color: '#160b05', roughness: 1 }),
   }
 }
 
 export const frameBrass = () => finish().brass
 
-// The frame round an opening `w` by `h`, with its back board. It reaches .02 beyond the opening on every side.
+// Press the beads out of the strip itself. Keep the ends flat for the mitre and run the tarnish
+// continuously over the raised crowns. Dimensions in the profile are millimetres.
+function pressedTrim(w: number, h: number, brass: T.Material) {
+  const profile = [[5, 8], [4.1, 11.6], [3.5, 11.6], [2.5, 11.6], [1.5, 11.6], [.9, 11.6], [0, 6.9]]
+  const points: number[] = [], uv: number[] = [], indices: number[] = []
+  const r = random(321)
+  for (let side = 0; side < 4; side++) {
+    const length = side % 2 ? h : w, width = side % 2 ? w : h
+    const run = length - .001, count = Math.round(run / .0038), pitch = run / count
+    const sign = side < 2 ? 1 : -1
+    const start = points.length / 3
+    const column = (u: number, rise: number, corner = 0) => {
+      const base = points.length / 3
+      for (const [j, [offset, height]] of profile.entries()) {
+        const along = (u - .5) * (corner ? length : run) + corner * offset * .001
+        const out = width / 2 + offset * .001
+        const dome = Math.max(0, 1 - ((offset - 2.5) / 1.6) ** 2)
+        const z = height * .001 + rise * dome
+        if (side % 2) points.push(sign * out, sign * along, z)
+        else points.push(sign * along, -sign * out, z)
+        uv.push(along / .12 + side * .31, (5 - offset) / 8)
+        if (base === start || !j) continue
+        const b = base + j, a = b - profile.length
+        indices.push(a - 1, b - 1, b, a - 1, b, a)
+      }
+    }
+    column(0, 0, -1)
+    for (let i = 0; i < count; i++) {
+      const crown = .00125 + r() * .00022
+      for (let k = 0; k < 6; k++) {
+        const distance = (k / 6 - .5) * pitch
+        column((i + k / 6) / count, crown * Math.max(0, 1 - (distance / .0016) ** 2))
+      }
+    }
+    column(1, 0)
+    column(1, 0, 1)
+  }
+  const shape = new T.BufferGeometry()
+  shape.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  shape.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  shape.setIndex(indices)
+  shape.computeVertexNormals()
+  return new T.Mesh(shape, brass)
+}
+
+// The frame round an opening w by h, with its back board. It reaches .02 beyond the opening on every side.
 export function mouldedFrame(w: number, h: number) {
-  const g = new T.Group(), { wood, brass, back, joint } = finish()
-  const section: [number, number][] = [[0, -.006], [0, .0075], [.0008, .0105], [.0028, .0135], [.0055, .015], [.0075, .0148], [.009, .013], [.011, .01], [.0125, .0108], [.015, .008]]
-  g.add(rails(w + .04, h + .04, section, wood))
-  g.add(rails(w + .01, h + .01, [[0, .008], [.0015, .012], [.0035, .012], [.005, .003]], brass))
-  // The mitre joints have opened a hair.
-  for (const x of [-1, 1]) for (const y of [-1, 1]) for (let i = 2; i < section.length; i++) {
-    const [a, b] = [section[i - 1], section[i]].map(([inset, z]): [number, number, number] => [x * (w / 2 + .02 - inset), y * (h / 2 + .02 - inset), z])
-    rod(g, a, b, .00022, joint, 3)
+  const g = new T.Group(), { wood, brass, back } = finish()
+  const section: [number, number][] = [
+    [0, -.006], [0, .0075], [.0008, .0105], [.0028, .0135], [.0055, .015],
+    [.0075, .0148], [.009, .013], [.011, .01], [.0125, .0108], [.015, .008],
+  ]
+  g.add(rails(w + .04, h + .04, section, wood), pressedTrim(w, h, brass))
+  // Shallow, rounded tack heads rest on the high point of the moulding.
+  const head = new T.SphereGeometry(.0026, 12, 8)
+  head.rotateX(Math.PI / 2).scale(1, 1, .48)
+  const pos = head.attributes.position
+  for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.max(0, pos.getZ(i)))
+  head.computeVertexNormals()
+  for (const x of [-1, 1]) for (const y of [-1, 1]) {
+    const tack = new T.Mesh(head, brass)
+    tack.position.set(x * (w / 2 + .0145), y * (h / 2 + .0145), .01502)
+    g.add(tack)
   }
-  // A row of pressed beads on the brass.
-  const across = Math.round((w + .005) / .0038), up = Math.round((h + .005) / .0038)
-  const beads = new T.InstancedMesh(new T.SphereGeometry(.00155, 6, 4), brass, (across + up) * 2), at = new T.Matrix4()
-  let n = 0
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < across; i++) beads.setMatrixAt(n++, at.makeTranslation(s * (i / across - .5) * (w + .005), s * (h + .005) / 2, .012))
-    for (let i = 0; i < up; i++) beads.setMatrixAt(n++, at.makeTranslation(-s * (w + .005) / 2, s * (i / up - .5) * (h + .005), .012))
-  }
-  g.add(beads)
   const board = new T.Mesh(new T.BoxGeometry(w + .036, h + .036, .004), back)
   board.position.z = -.006
   g.add(board)

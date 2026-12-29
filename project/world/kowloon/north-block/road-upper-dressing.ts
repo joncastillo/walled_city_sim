@@ -17,6 +17,8 @@ import { shirtShape, trousersShape } from '../../../components/household/washing
 import { bayCenter, bayWidth, gateHalfWidth } from '../ground/tung-tau-tsuen/shops/plan'
 import { passageReach, passageTop } from '../ground/tung-tau-tsuen/approach/upper-faces'
 import { points } from '../ground/tung-tau-tsuen/approach/plan'
+import { supplyPipe } from './road-supply-pipe'
+import { drainStack, fitStack } from './road-drain-stack'
 import { occupancy, parts } from './road-roof-kit'
 
 type Cell = { y: number, z: number, bay: number, level: number }
@@ -36,8 +38,8 @@ export function upperDressing(g: T.Group, cells: Cell[], low: boolean, taken = n
   const cage = low ? null : birdCage(.14)
   const pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
 
-  const stain = (x: number, y: number, z: number, w: number, h: number) => {
-    dummy.position.set(x, y - h / 2, z - .0025 - r() * .001); dummy.scale.set(w, h, 1); dummy.rotation.set(0, Math.PI, 0); dummy.updateMatrix()
+  const stain = (x: number, y: number, z: number, w: number, h: number, jitter = r()) => {
+    dummy.position.set(x, y - h / 2, z - .0025 - jitter * .001); dummy.scale.set(w, h, 1); dummy.rotation.set(0, Math.PI, 0); dummy.updateMatrix()
     streaks.push(dummy.matrix.clone())
   }
   const garment = (x: number, top: number, z: number, turn: number) => {
@@ -138,41 +140,36 @@ export function upperDressing(g: T.Group, cells: Cell[], low: boolean, taken = n
     stain(x, y - .14, z, .14, .2 + r() * .4)
   } }
   const branch: Thing = { w: .36, under: .9, over: .5, out: .11, rise: () => .9 + r() * 1.5, build: (x, y, z) => {
-    // A supply pipe knocked through the wall: across, down, with a stop valve and a wired repair.
-    const doc = 'road-drainpipe', tone = pick(['#6a4a36', '#55584f', '#7a6a58']), turn = r() < .5 ? -1 : 1, down = .4 + r() * .45
-    kit.rod(doc, [x - turn * .34, y + r() * .3, z - .004], [x - turn * .3, y + .02, z - .045], .016, tone)
-    kit.rod(doc, [x - turn * .3, y + .02, z - .045], [x + turn * .2, y, z - .045], .016, tone)
-    kit.rod(doc, [x + turn * .2, y, z - .045], [x + turn * .22, y - down, z - .045], .016, tone)
-    kit.rod(doc, [x + turn * .22, y - down, z - .045], [x + turn * .27, y - down - .07, z - .07], .014, '#3a362e')
-    kit.rod(doc, [x - turn * .03, y + .005, z - .045], [x + turn * .03, y + .005, z - .045], .026, '#7a3a28')
-    kit.rod(doc, [x, y + .02, z - .045], [x, y + .09, z - .06], .006, '#8a3226')
-    for (const t of [.3, .75]) kit.solid('cube', doc, [x + turn * .212, y - down * t, z - .03], [.05, .025, .055], '#3a2c22')
-    stain(x + turn * .22, y - down - .08, z, .12, .25 + r() * .45)
+    const tone = pick(['#6a4a36', '#55584f', '#7a6a58']), turn = r() < .5 ? -1 : 1
+    const down = .4 + r() * .45, reach = .24 + r() * .08
+    g.add(supplyPipe(kit, x, y, z, turn, down, reach, tone, low))
+    stain(x + turn * .22, y - down, z, .12, .25 + r() * .45)
   } }
 
-  // Drain stacks first: they need one clear line up several floors.
+  // Draw the candidate locations up front so the number of successful
+  // runs does not change the random choices for washing and pots.
+  const candidates = Array.from({ length: 900 }, () => [r(), r(), r(), r()])
+  const weather = random(419)
+  const paints = ['#5e5849', '#4f5a52', '#6a4c3a']
   let stacks = 0
-  for (let tries = 0; tries < 900 && stacks < (low ? 4 : 9); tries++) {
-    const bay = Math.floor(r() * 10), own = cells.filter(c => c.bay === bay && c.level > 2)
-    const x = bayCenter(bay) + (r() - .5) * (bayWidth - .2), from = Math.floor(r() * (own.length - 3)), span = own.slice(from, from + 3 + Math.floor(r() * 5))
+  for (const [side, across, start, length] of candidates) {
+    if (stacks >= (low ? 4 : 9)) break
+    const bay = Math.floor(side * 10), own = cells.filter(c => c.bay === bay && c.level > 2)
+    const x = bayCenter(bay) + (across - .5) * (bayWidth - .4)
+    const from = Math.floor(start * Math.max(1, own.length - 2))
+    const span = own.slice(from, from + 3 + Math.floor(length * 5))
     if (span.length < 3) continue
-    const z = covered(span[0]) ? 0 : span[0].z
-    if (span.some(c => covered(c) !== covered(span[0]))) continue
-    const bottom = span[0].y + .2, top = span[span.length - 1].y + 2.3
-    const space = room.box(x - .07, bottom, z - .14, x + .07, top, z - .004)
-    if (!room.clear(space)) continue
-    room.take(space); stacks++
-    const doc = 'road-drainpipe', iron = pick(['#5e5849', '#4f5a52', '#6a4c3a'])
-    kit.rod(doc, [x, bottom, z - .06], [x, top, z - .06], .037, iron)
-    for (let y = bottom + .25; y < top; y += 1.35) {
-      kit.rod(doc, [x, y, z - .06], [x, y + .11, z - .06], .048, '#423c32')
-      kit.solid('cube', doc, [x, y - .03, z - .013], [.13, .03, .024], '#3a2c22')
-      if (r() < .35) kit.rod(doc, [x, y + .3, z - .06], [x, y + .42, z - .06], .046, '#8a7a5c')
-      stain(x + (r() - .5) * .03, y, z, .14 + r() * .12, .4 + r() * .8)
+    const z = span[0].z
+    if (span.some(c => c.z !== z || covered(c) || taken.has(c.bay + ':' + c.level))) continue
+    if (z > 0 && Math.abs(x) < passageReach + .08 && span[0].y < passage[bay < 5 ? 0 : 1]) continue
+    const run = fitStack(room, x, z, span.map(c => c.y))
+    if (!run) continue
+    g.add(drainStack(kit, x, z, run, paints[stacks % paints.length], low))
+    stacks++
+    // Rust washes down from the irons, stopping short of the next ledge.
+    for (const y of run.mounts) {
+      stain(x, y - .024, z, .13, .23 + weather() * .19, weather())
     }
-    // Hopper head at the top, and the shoe at the foot.
-    kit.solid('cube', doc, [x, top + .03, z - .065], [.13, .13, .12], iron)
-    kit.rod(doc, [x, bottom, z - .06], [x, bottom - .08, z - .11], .033, iron)
   }
 
   const common = [aircon, pole, shade, patch, branch, rail]

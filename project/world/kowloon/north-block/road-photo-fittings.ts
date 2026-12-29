@@ -29,7 +29,8 @@ function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void
 // Six white squares, one black brush character each, up a steel post beside a shop (P06, left of the KENT sign). The
 // characters are read by eye from a small photograph as a Lee family dental clinic and may be wrong.
 const stackName = '\u{674e}\u{6c0f}\u{7259}\u{79d1}\u{8a3a}\u{6240}'
-export const nameStack = () => enamelNameStack({ name: stackName })
+// The post stands clear of the frontage. P06 does not establish a wall fixing.
+export const nameStack = () => enamelNameStack({ name: stackName, wallTies: false })
 
 // One 2 m length of kerb railing, as P03 shows at the junction. On the city side: dark green paint, square posts, a
 // top and a middle rail, and on some lengths a white board filling the lower half. Under the estate: a lighter, thinner
@@ -87,7 +88,7 @@ export const photoPeople: [string, number, number, number, PersonName, Clothes, 
   ['road-man-squatting', 30.8, road.kerb + .75, .5, 'porter', { top: '#c9c4b4', bottom: '#3c3a36', vest: 'trousers', ownSkin: true }, 'squat'],
   ['road-man-at-shop', 27.4, road.kerb + 2.9, Math.PI + .12, 'barber', { top: '#e6e3da', bottom: '#2f3036', rolled: true, ownSkin: true, shoes: '#17120f' }, 'stand'],
   ['road-walker-red-bag', 33.5, road.kerb + 1.5, Math.PI / 2, 'mum', { top: '#2f3138', bottom: '#35363b', jacket: '#1d2029' }, true],
-  ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: true, ownSkin: true, shoes: '#24170f' }, false],
+  ['road-man-white-shirt', 39.6, road.kerb + .75, .35, 'clerk', { top: '#e9e6dc', bottom: '#34363c', rolled: 'fitted', ownSkin: true, shoes: '#24170f' }, false],
 ]
 
 // Build one of them. Call settle once the holder stands in the scene, so the pose is taken where the figure is.
@@ -97,20 +98,10 @@ export function photoPerson(name: string) {
   const body = person(who, { ...clothes, ...lookFor(who, seed), face: name.replace('road-', 'street-') }), holder = new T.Group()
   holder.add(body.model)
   body.model.scale.set(...buildFor(who, seed))
-  accessorise(body, who, seed)
+  accessorise(body, who, seed, name === 'road-man-white-shirt')
   weather(body, seed)
   const bones = body.bones
   if (bag === 'squat') {
-    // Down on his heels, knees wide, forearms resting on them.
-    bones.hips.position.y -= .46
-    for (const side of ['L', 'R'] as const) {
-      // Turning about x, a positive angle swings a limb forward (-z, the way he faces).
-      bones[`hip${side}`].rotation.x = 1.85; bones[`hip${side}`].rotation.z = side === 'L' ? -.22 : .22
-      bones[`knee${side}`].rotation.x = -2.35
-      bones[`ankle${side}`].rotation.x = .5
-    }
-    bones.torso.rotation.x = -.3
-    bones.head.rotation.x = -.15
     sorting(body, holder)
   } else if (bag === 'stand') {
     browsing(body, holder)

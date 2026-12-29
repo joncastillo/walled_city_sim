@@ -14,7 +14,7 @@ import { fbm, noise } from './noise'
 
 const WIDE = 1.9, DEEP = 1.05, HIGH = .55, LIP = .07
 // The four walls are one picture, unwrapped from the front left corner: front, right, back, left.
-const ROUND = 2 * (WIDE + DEEP), OVERFLOW = .6
+const ROUND = 2 * (WIDE + DEEP), OVERFLOW = .6, OUTLET_Y = .4
 
 const smooth = T.MathUtils.smoothstep
 
@@ -37,19 +37,23 @@ type Press = (draw: (height: CanvasRenderingContext2D) => void) => void
 
 // Colour and height from one function of canvas pixels, then strokes drawn over both: 'press' keeps a stroke
 // for the height picture.
-function skinMaps(w: number, h: number, at: (i: number, j: number) => [number[], number],
+function skinMaps(w: number, h: number, at: (i: number, j: number) => [number[], number, number?],
   over: (colour: CanvasRenderingContext2D, press: Press) => void) {
+  // Three reads bump from red and roughness from green. Keep both in the same linear texture.
+  let varied = false
   const colour = new ImageData(w, h), relief = new ImageData(w, h)
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const [c, high] = at(i, j), o = (j * w + i) * 4
+    const [c, high, rough] = at(i, j), o = (j * w + i) * 4
+    if (rough !== undefined) varied = true
     colour.data.set([c[0], c[1], c[2], 255], o)
-    relief.data.set([high, high, high, 255], o)
+    relief.data.set([high, rough === undefined ? high : rough * 255, high, 255], o)
   }
   const strokes: Parameters<Press>[0][] = []
   const map = canvasMap(w, h, c => { c.putImageData(colour, 0, 0); over(c, draw => strokes.push(draw)) })
   const height = canvasMap(w, h, c => { c.putImageData(relief, 0, 0); for (const draw of strokes) draw(c) })
   height.colorSpace = T.NoColorSpace
-  return new T.MeshStandardMaterial({ map, bumpMap: height, bumpScale: 2, roughness: .92 })
+  return new T.MeshStandardMaterial({ map, bumpMap: height, bumpScale: 2,
+    roughnessMap: varied ? height : null, roughness: varied ? 1 : .92 })
 }
 
 // A hairline that wanders and forks, cut into the height as well.
@@ -82,13 +86,22 @@ function walls(seed: number) {
     const moss = foot * smooth(noise(x * 38, y * 38), .45, .75) * smooth(noise(x * 2.7 + 3, 7), .3, .7)
     // Arcs left by the float, which a low sun picks out.
     const sweep = noise(x * 9 + y * 15, y * 34 - x * 12) - .5
+    // Water follows a narrow track below the socket, spreading as it reaches the damp foot.
+    const drop = OUTLET_Y - y
+    const drift = (noise(y * 19, 4) - .5) * .017 + .012 * Math.sin(drop * 15)
+    const across = Math.abs(x - WIDE / 2 - OVERFLOW + drift)
+    const trail = smooth(drop, 0, .025) * (1 - smooth(across, .004, .033 + foot * .032 + sand * .019))
+    const rust = trail * (1 - smooth(across, .001, .012 + sand * .01)) * (.35 + .65 * noise(x * 92, y * 30))
+    const damp = Math.min(1, trail + foot * .56 + top * .28)
     const c = [164, 156, 138].map((v, n) => {
       let t = v + ([180, 174, 160][n] - v) * coat
       t += ([98, 92, 76][n] - t) * Math.min(1, top * .75 + patch * .55 + foot * .8)
       t += ([64, 76, 40][n] - t) * moss * .7
-      return t * (k + sweep * .05)
+      t += ([80, 83, 46][n] - t) * trail * (.6 + sand * .35)
+      t += ([132, 71, 32][n] - t) * rust
+      return t * (k + sweep * .05 - trail * .16)
     })
-    return [c, 128 + speck * 50 + sand * 60 + coat * 14 + (fbm(x * 14, y * 14) - .5) * 40 + sweep * 34]
+    return [c, 128 + speck * 50 + sand * 60 + coat * 14 + (fbm(x * 14, y * 14) - .5) * 40 + sweep * 34, .94 - damp * .39 + sand * .05]
   }, (c, press) => {
     // Runs cluster under a few leaking spots on the rim; each is soft edged and fades downward.
     const run = (x: number, wide: number, long: number, dark: number, tone = '46,42,28') => {
@@ -107,11 +120,6 @@ function walls(seed: number) {
       for (let i = 0; i < 9; i++) run(mid + (r() - .5) * 130, 3 + r() * r() * 26, 24 + r() * r() * h * .95, .3 + r() * .6)
       run(mid + (r() - .5) * 90, 2 + r() * 4, 30 + r() * 90, .5, '214,208,190')
     }
-    // Rust and green slime under the overflow on the front.
-    const spout = (OVERFLOW + WIDE / 2) * per, below = h * (1 - .39 / HIGH)
-    c.save(); c.translate(0, below)
-    run(spout, 24, h - below, .9, '52,56,24'); run(spout - 2, 10, h - below, .9, '112,62,26')
-    c.restore()
     for (let i = 0; i < 7; i++) crack(c, press, r, r() * w, r() < .6 ? 0 : h, r() < .5 ? 1.3 : 1.8, 8 + Math.floor(r() * 18))
     for (const [dx, dy, way, steps] of [[-.8, .5, -2.6, 9], [.9, .3, -.5, 12], [.3, -.8, 1.4, 7]])
       crack(c, press, r, (SPALL.x + dx * SPALL.wide + WIDE / 2) * per, h * (1 - (SPALL.y + dy * SPALL.high) / HIGH), way, steps)
@@ -158,7 +166,7 @@ function capTop(seed: number) {
       let t = v + ([102, 96, 80][n] - v) * Math.min(1, stain * .8 + edge * .6)
       return (t - tide * [20, 26, 34][n]) * k
     })
-    return [c, 128 + speck * 56 + trowel * 34 - stain * 8]
+    return [c, 128 + speck * 56 + trowel * 34 - stain * 8, .93 - stain * .3 + speck * .06]
   }, (c, press) => {
     for (let i = 0; i < 4; i++) crack(c, press, r, r() * w, r() < .5 ? 0 : h, r() * 6.3, 14 + Math.floor(r() * 26))
     for (let i = 0; i < 900; i++) {
@@ -240,6 +248,11 @@ function cast(wide: number, high: number, deep: number, round: number, lumpy: nu
     if (fillet) {
       const flare = Math.max(0, 1 - (p.y + high / 2) / fillet) ** 2 * fillet * .4
       p.x += out.x * flare; p.z += out.z * flare
+    }
+    // A flat seat for the socket, feathered into the uneven render outside its flange.
+    if (spall && nz > .5) {
+      const distance = Math.hypot(p.x - OVERFLOW, p.y + high / 2 - OUTLET_Y)
+      p.z = deep / 2 + (p.z - deep / 2) * smooth(distance, .061, .09)
     }
     // The front face only; this block's middle stands half its height above the deck.
     if (spall && nz > .5 && !arris) {
@@ -394,7 +407,7 @@ export function tankTop(seed = 515) {
   const fallen = new T.DodecahedronGeometry(1, 0)
   for (const [x, z, size, turn] of [[-.29, .63, .034, .4], [-.19, .66, .022, 2.1], [-.13, .6, .014, 4], [-.24, .7, .011, 1]])
     solid(fallen.clone().scale(size, size * .34, size * .75).rotateY(turn), raw, x, size * .34 + .002, z)
-  const cap = cast(WIDE + LIP, .062, DEEP + LIP, .016, .006, wall, top, { band: [.62, .74], broken: new T.Vector3(-(WIDE + LIP) / 2, .031, (DEEP + LIP) / 2), raw })
+  const cap = cast(WIDE + LIP, .062, DEEP + LIP, .016, .006, wall, top, { band: [.84, .96], broken: new T.Vector3(-(WIDE + LIP) / 2, .031, (DEEP + LIP) / 2), raw })
   cap.position.y = HIGH + .02
   all.add(block, cap)
   const y = HIGH + .053
@@ -570,10 +583,22 @@ export function tankTop(seed = 515) {
   const red = metalSkin(63, [128, 44, 32], [92, 48, 28], .1, .6, .15)
   solid(new T.TorusGeometry(.042, .007, 10, 32), red, .02, .28, front + .062)
   for (const a of [0, Math.PI / 2]) rod(all, [.02 - Math.cos(a) * .042, .28 - Math.sin(a) * .042, front + .062], [.02 + Math.cos(a) * .042, .28 + Math.sin(a) * .042, front + .062], .005, red, 8)
-  // The overflow spout high on the front, dark inside.
-  solid(new T.CylinderGeometry(.019, .019, .09, 16, 1, true).rotateX(Math.PI / 2), brown, OVERFLOW, .4, DEEP / 2 + .03).material.side = T.DoubleSide
-  solid(new T.TorusGeometry(.019, .003, 8, 20), brown, OVERFLOW, .4, DEEP / 2 + .075)
-  solid(new T.CircleGeometry(.017, 16), new T.MeshStandardMaterial({ color: '#0d0b08', roughness: 1 }), OVERFLOW, .4, DEEP / 2 + .02)
+  // One continuous section from the wall flange over the worn rim and back down the bore.
+  const outlet = new T.LatheGeometry([
+    [.036, 0], [.036, .005], [.033, .008], [.026, .009], [.024, .012],
+    [.024, .022], [.022, .024], [.019, .025], [.019, .071], [.020, .073],
+    [.020, .075], [.018, .076], [.016, .075], [.015, .073], [.015, .002], [0, .002],
+  ].map(([radius, depth]) => new T.Vector2(radius, depth)), 32)
+  const tintInside = [], surface = outlet.attributes.position
+  for (let i = 0; i < surface.count; i++) {
+    const depth = surface.getY(i)
+    const light = Math.hypot(surface.getX(i), surface.getZ(i)) < .0155 ? .025 + .5 * smooth(depth, 0, .075) : 1
+    tintInside.push(light, light, light)
+  }
+  outlet.setAttribute('color', new T.Float32BufferAttribute(tintInside, 3))
+  const oxide = brown.clone()
+  oxide.vertexColors = true
+  solid(outlet.rotateX(Math.PI / 2), oxide, OVERFLOW, OUTLET_Y, DEEP / 2 + .0005)
   // A bent strap holds the long run down on the top: an arch over the pipe on two bolted feet.
   const arch = new T.Mesh(new T.TorusGeometry(.025, .004, 8, 16, Math.PI).rotateY(Math.PI / 2), brown)
   arch.position.set(-.45, over, -.14)

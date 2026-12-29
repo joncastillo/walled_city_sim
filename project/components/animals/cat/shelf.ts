@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { catFace } from './face'
-import { shelfCoat } from './coat'
+import { ginger, shelfCoat } from './coat'
 import { growFur } from './fuzz'
 import { contactShadow } from '../../vehicles/contact-shadow'
 import { Skin, type Point, tau, section } from './skin'
@@ -9,8 +9,8 @@ import { Skin, type Point, tau, section } from './skin'
 // Only the descending tail passes below the shelf, beyond the front lip.
 export function shelfCat(group: T.Group, turn: number, sit: boolean, tint = '#ffffff') {
   const fur = new Skin(), eyes = new Skin()
-  const white = '#efe8dd', dark = new T.Color(sit ? '#684634' : '#423630')
-  const sable = new T.Color(sit ? '#b28b60' : '#907055')
+  const white = '#efe8dd', dark = new T.Color(tint === ginger ? '#874525' : sit ? '#684634' : '#423630')
+  const sable = new T.Color(tint === ginger ? '#be7e49' : sit ? '#b28b60' : '#907055')
   const stripe = (u: number, v: number) => sable.clone().lerp(dark, T.MathUtils.smoothstep(
     Math.sin(45 * v + .47 * Math.cos(tau * u) + .5 * Math.sin(v * 13)), -.6, .44) * .81 + .18)
   const tail: Point[] = sit ? [[-114, 51, -8], [-144, 30, 44], [-142, 26, 77], [-138, 18, 105],
@@ -78,4 +78,5 @@ export function shelfCat(group: T.Group, turn: number, sit: boolean, tint = '#ff
   const rest = contactShadow(sit ? .24 : .36, .15, .0015)
   rest.position.x = sit ? -.01 : 0
   group.add(coat, eyes.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: .26, side: T.DoubleSide })), rest)
+  return coat
 }

@@ -81,7 +81,21 @@ function goodsMap() {
       if (i === 6 || i === 10) {
         for (let k = 0; k < 128; k += 4) { c.fillStyle = 'rgba(60,40,18,.25)'; c.fillRect(x + k, y, 1.5, 128); c.fillRect(x, y + k, 128, 1.5) }
       } else {
-        c.fillStyle = i % 3 ? '#e9e0c6' : '#a3261d'; c.fillRect(x + 14, y + 34, 100, 62)
+        const paper = i % 3 ? '#e9e0c6' : '#a3261d'
+        c.fillStyle = paper
+        if (i % 4 === 0) {
+          c.beginPath()
+          c.ellipse(x + 64, y + 63, 52, 40, 0, 0, Math.PI * 2)
+          c.fill()
+        } else if (i % 4 === 1) {
+          c.fillRect(x, y + 31, 128, 67)
+          for (const v of [24, 102]) c.fillRect(x, y + v, 128, 3)
+        } else {
+          c.fillRect(x + 14, y + 34, 100, 62)
+          c.strokeStyle = paper
+          c.lineWidth = 2
+          c.strokeRect(x + 10, y + 30, 108, 70)
+        }
         c.fillStyle = i % 3 ? '#a3261d' : '#f2ead2'; c.font = '900 34px "DFKai-SB", "KaiTi", "Noto Serif CJK TC", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
         c.fillText(words[i % words.length], x + 64, y + 58)
         c.fillStyle = 'rgba(40,30,20,.7)'; c.fillRect(x + 26, y + 80, 76, 5); c.fillRect(x + 38, y + 89, 52, 3)
@@ -120,7 +134,7 @@ export function materials() {
 export type Materials = ReturnType<typeof materials>
 
 // Collects geometry by material; done() hands back one mesh for each.
-export function parts() {
+export function parts(front: number, depth: number) {
   const lists = new Map<T.Material, T.BufferGeometry[]>()
   const add = (m: T.Material, g: T.BufferGeometry) => {
     const flat = g.index ? g.toNonIndexed() : g
@@ -150,7 +164,24 @@ export function parts() {
   }
   const done = () => {
     const g = new T.Group()
-    for (const [m, list] of lists) g.add(new T.Mesh(mergeGeometries(list), m))
+    for (const [m, list] of lists) {
+      const geometry = mergeGeometries(list)
+      // Leave the fluorescent tubes at full brightness. The other finishes still take scene light.
+      if (!(m instanceof T.MeshBasicMaterial)) {
+        const at = geometry.attributes.position
+        const shade = new Uint8Array(at.count * 3)
+        for (let i = 0; i < at.count; i++) {
+          const inset = T.MathUtils.clamp((front - at.getZ(i)) / depth, 0, 1)
+          const high = T.MathUtils.smoothstep(at.getY(i), .25, 2.5)
+          // Less sky reaches the back, especially just below the lintel.
+          const light = 1 - inset * (.46 + .29 * high)
+          shade.fill(Math.round(255 * light), i * 3, i * 3 + 3)
+        }
+        geometry.setAttribute('color', new T.BufferAttribute(shade, 3, true))
+        m.vertexColors = true
+      }
+      g.add(new T.Mesh(geometry, m))
+    }
     return g
   }
   return { add, box, rod, packed, done }

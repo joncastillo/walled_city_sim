@@ -11,10 +11,44 @@ import { drainLitter } from './drain-mat-litter'
 
 // Footprint of a pressing: middle and half sizes.
 type Pressing = [number, number, number, number]
+type Lip = {
+  crown: [number, number][]
+  low: [number, number]
+  high: [number, number]
+  rust: number
+  trod: number
+}
+
+// Use the actual punch outline for both maps. Dirt stays in the fold, while soles
+// scour the high edge clear of silt and polish the metal along the walking line.
+function lipFinish(c: CanvasRenderingContext2D, wide: number, long: number, lips: Lip[], roughness: boolean) {
+  c.save()
+  c.translate(c.canvas.width / 2, c.canvas.height / 2)
+  c.scale(c.canvas.width / wide, c.canvas.height / long)
+  c.lineJoin = 'round'
+  for (const { crown, low, high, rust, trod } of lips) {
+    c.beginPath()
+    for (const [x, z] of crown) c.lineTo(x, z)
+    c.closePath()
+    c.globalAlpha = .38
+    c.lineWidth = .009
+    c.strokeStyle = roughness ? '#cdcdcd' : '#493b2a'
+    c.stroke()
+    c.globalAlpha = .55 + trod * .3
+    c.lineWidth = .0028 + trod * .0014
+    const wear = c.createLinearGradient(...low, ...high)
+    wear.addColorStop(0, roughness ? '#bcbcbc' : rust ? '#814421' : '#817763')
+    wear.addColorStop(.45, roughness ? '#797979' : rust ? '#a4754c' : '#bbb8ab')
+    wear.addColorStop(.8, roughness ? '#494949' : '#cfcec5')
+    c.strokeStyle = wear
+    c.stroke()
+  }
+  c.restore()
+}
 
 // The dirt on the sheet, painted to its own layout: silt packed round every pressing, rings left by dried
 // water, scuffs from soles, rust, pits and the damp of the low side.
-function grime(seed: number, wide: number, long: number, pressed: Pressing[]) {
+function grime(seed: number, wide: number, long: number, pressed: Pressing[], lips: Lip[]) {
   const W = 1024, H = 640
   return canvasMap(W, H, c => {
     const r = random(seed)
@@ -60,6 +94,7 @@ function grime(seed: number, wide: number, long: number, pressed: Pressing[]) {
       for (let k = 0; k < 90; k++) fleck(x + (r() - .5) * 120, y + (r() - .5) * 90, .5 + r() ** 2 * 2.6, k % 5 ? 'rgba(70,34,14,.7)' : 'rgba(176,104,44,.7)')
     }
     for (let i = 0; i < 70; i++) blot(r() * W, r() * H, 4 + r() * 18, '122,70,28', .45)
+    lipFinish(c, wide, long, lips, false)
     // Pits, grit ground in and crumbs of lime, mostly too small to tell apart.
     for (let i = 0; i < 9000; i++) fleck(r() * W, r() * H, .5 + r() ** 5 * 3.2, i % 5 ? `rgba(40,30,16,${.18 + r() * .45})` : `rgba(232,228,210,${.2 + r() * .35})`)
     // Scratches from soles and dragged pails, mostly the way people walk past the tap.
@@ -91,7 +126,7 @@ function sludge(seed: number) {
 }
 
 // How shiny each part is: wet film gives hard glints, dried silt and lime none. Laid out as the grime is.
-function wetness(seed: number) {
+function wetness(seed: number, wide: number, long: number, lips: Lip[]) {
   const map = canvasMap(384, 240, c => {
     const r = random(seed + 5)
     const patch = (x: number, y: number, far: number, level: number, a: number) => {
@@ -103,6 +138,7 @@ function wetness(seed: number) {
     c.fillStyle = 'rgb(120,120,120)'; c.fillRect(0, 0, 384, 240)
     for (let i = 0; i < 70; i++) patch(r() * 384, r() * 240, 8 + r() * 30, 215, .4 + r() * .5)
     for (let i = 0; i < 55; i++) { const x = r() ** 1.6 * 384; patch(x, 240 - r() ** 1.6 * 240, 6 + r() * 34, 28, .7 + r() * .3) }
+    lipFinish(c, wide, long, lips, true)
     for (let i = 0; i < 900; i++) patch(r() * 384, r() * 240, 1 + r() * 2.5, i % 3 ? 35 : 230, .8)
   })
   map.colorSpace = T.NoColorSpace
@@ -173,8 +209,17 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
     const xs = ring.map(i => skinned.at[i * 3]), zs = ring.map(i => skinned.at[i * 3 + 2])
     raised.push([Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs), Math.max(...ring.map(i => skinned.at[i * 3 + 1]))])
   }
+  // Bowed by use, one corner kicked up, trodden into shallow dents and creased across one end. The sheet
+  // never dips into the wet gap under it.
+  const dents = [[-.14, .04, .075, .0017], [.19, -.09, .05, .0015], [.05, .13, .045, .0011]]
+  const dent = (x: number, z: number) => dents.reduce((sum, [px, pz, far, deep]) =>
+    sum + deep * Math.exp(-(((x - px * wide / .72) ** 2 + (z - pz * long / .44) ** 2) / far ** 2)), 0)
+    + .0012 * Math.exp(-(((x - wide * .28 + z * .5) / .028) ** 2))
+  const lift = (x: number, z: number) => Math.max(0, x / wide + z / long - .62) ** 2 * .12
+    + Math.sin(x * 9 + 1) * Math.sin(z * 11) * .0012 + .003 - Math.min(.002, dent(x, z))
   // Water left in the slots, more of it on the low side.
-  const film: number[] = [], filmIndex: number[] = []
+  const film = sheet()
+  const lips: Lip[] = []
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
     const x = -wide / 2 + .02 + i * cw + cw * .12, z = -long / 2 + .018 + j * ch + (ch - slot[1]) / 2
     const mx = x + slot[0] / 2, mz = z + slot[1] / 2
@@ -186,22 +231,30 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
     const lean = r() * Math.PI * 2, bent = .15 + r() * .35
     const loop = (off: number) => outline(mx, mz, slot[0] / 2 + off, slot[1] / 2 + off, .0035 + Math.max(0, off) * .7, 3)
     const foot = loop(.0082)
-    const crest = (part: number) => {
-      const torn = foot.map(() => .86 + r() * .28)
-      return (k: number) => TOP + high * part * torn[k] * (1 + bent * Math.cos(k / torn.length * Math.PI * 2 - lean))
-    }
+    // Bend the whole section together. A dent on one side runs from shoulder to throat.
+    const crown = loop(.0019)
+    const heights = crown.map(([px, pz]) => {
+      const angle = Math.atan2(pz - mz, px - mx) - lean
+      const dent = Math.max(0, -Math.cos(angle)) ** 6
+      return high * (1 + bent * Math.cos(angle) - .16 * dent + (r() - .5) * .07)
+    })
+    const crest = (part: number) => (k: number) => TOP + heights[k] * part
     holes.push(foot)
-    // Most crests are rubbed to bright metal; the rest have rusted where the punch broke the coating.
     const rust = r() < .2 ? .5 + r() * .5 : 0
-    const gleam = rust ? 1.05 : 1.75 + trod * .45 + r() * .3
+    const lowPoint = crown[heights.indexOf(Math.min(...heights))]
+    const highPoint = crown[heights.indexOf(Math.max(...heights))]
+    lips.push({ crown, low: lowPoint, high: highPoint, rust, trod })
+    const gleam = rust ? 1.05 : 1.2 + trod * .22 + r() * .16
     const rings = [
       skinned.add(foot, TOP, FLAT),
       skinned.add(loop(.0062), TOP + .0002, .28 + r() * .16),
-      skinned.add(loop(.0042), TOP + high * .3, .62),
-      skinned.add(loop(.0028), crest(.82), .9, rust),
-      skinned.add(loop(.0017), crest(1), gleam, rust),
-      skinned.add(loop(.0005), crest(.98), gleam * .9, rust),
-      skinned.add(loop(-.0001), crest(.76), .5, rust),
+      skinned.add(loop(.0046), crest(.32), .62),
+      skinned.add(loop(.0036), crest(.8), .86, rust),
+      skinned.add(loop(.0029), crest(.96), gleam * .9, rust * .35),
+      skinned.add(crown, crest(1), gleam, rust * .15),
+      skinned.add(loop(.0008), crest(.97), gleam * .94, rust * .35),
+      skinned.add(loop(.0001), crest(.86), .68, rust),
+      skinned.add(loop(-.0001), crest(.63), .38, rust),
     ]
     if (silted) {
       // Mud and grit pack the slot nearly to the top.
@@ -212,13 +265,20 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
       // The punched wall darkens as it goes down into the hollow.
       rings.push(skinned.add(loop(0), TOP - .003, .2), skinned.add(loop(0), TOP - .0052, .03))
       if (r() < (mx < 0 && mz > 0 ? .75 : .28)) {
-        const from = film.length / 3, level = TOP - .0026 + r() * .0018, edge = loop(-.0003)
-        for (const [px, pz] of [...edge, [mx, mz]]) film.push(px, level, pz)
-        edge.forEach((_, k) => filmIndex.push(from + k, from + (k + 1) % edge.length, from + edge.length))
+        // A shallow meniscus rises against the wall. Keep the middle still and level.
+        const level = TOP - .0026 + r() * .0018 + lift(mx, mz)
+        // Leave the slot dry if the kicked-up corner lifts its bottom above the water.
+        if (loop(0).every(([px, pz]) => TOP - .0052 + lift(px, pz) < level)) {
+          const edge = film.add(loop(-.0003), level + .00055, 1)
+          const pool = film.add(loop(-.0016), level, 1)
+          film.band(edge, pool)
+          const centre = film.add([[mx, mz]], level, 1)[0]
+          pool.forEach((a, k) => film.index.push(a, pool[(k + 1) % pool.length], centre))
+        }
       }
     }
     // The crest is the part that stands up.
-    raise([...rings[3], ...rings[4], ...rings[5]])
+    raise([...rings[3], ...rings[5]])
     for (let k = 1; k < rings.length; k++) skinned.band(rings[k - 1], rings[k])
 
     if (r() < .08) continue
@@ -272,13 +332,6 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
 
   const all = new T.BufferGeometry(), uv: number[] = []
   const at = skinned.at, tone = skinned.tone
-  // Bowed by use, one corner kicked up, trodden into shallow dents and creased across one end. The sheet
-  // never dips into the wet gap under it.
-  const dents = [[-.14, .04, .075, .0017], [.19, -.09, .05, .0015], [.05, .13, .045, .0011]]
-  const dent = (x: number, z: number) => dents.reduce((sum, [px, pz, far, deep]) =>
-    sum + deep * Math.exp(-(((x - px * wide / .72) ** 2 + (z - pz * long / .44) ** 2) / far ** 2)), 0)
-    + .0012 * Math.exp(-(((x - wide * .28 + z * .5) / .028) ** 2))
-  const lift = (x: number, z: number) => Math.max(0, x / wide + z / long - .62) ** 2 * .12 + Math.sin(x * 9 + 1) * Math.sin(z * 11) * .0012 + .003 - Math.min(.002, dent(x, z))
   const flat = new Set(skinned.flats)
   for (let i = 0; i < at.length; i += 3) {
     const x = at[i], z = at[i + 2]
@@ -304,15 +357,18 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
     const xs = loop.map(p => p[0]), zs = loop.map(p => p[1])
     const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
     return [(x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2]
+  }), lips)
+  const mat = new T.Mesh(all, new T.MeshStandardMaterial({
+    map: skin, vertexColors: true, bumpMap: skin, bumpScale: .45,
+    roughness: 1, roughnessMap: wetness(seed, wide, long, lips),
+    metalness: .35, envMap: lampSmears(), envMapIntensity: .38,
   }))
-  const mat = new T.Mesh(all, new T.MeshStandardMaterial({ map: skin, vertexColors: true, bumpMap: skin, bumpScale: 1.5, roughness: 1, roughnessMap: wetness(seed), metalness: .35, envMap: lampSmears(), envMapIntensity: .38 }))
   mat.castShadow = mat.receiveShadow = true
   g.add(mat)
-  for (let i = 0; i < film.length; i += 3) film[i + 1] += lift(film[i], film[i + 2])
   const water = new T.BufferGeometry()
-  water.setAttribute('position', new T.Float32BufferAttribute(film, 3))
-  water.setAttribute('uv', new T.Float32BufferAttribute(new Array(film.length / 3 * 2).fill(0), 2))
-  water.setIndex(filmIndex)
+  water.setAttribute('position', new T.Float32BufferAttribute(film.at, 3))
+  water.setAttribute('uv', new T.Float32BufferAttribute(new Array(film.at.length / 3 * 2).fill(0), 2))
+  water.setIndex(film.index)
   water.computeVertexNormals()
   g.add(new T.Mesh(water, new T.MeshStandardMaterial({ color: '#1b1a12', roughness: .07, metalness: .3, envMap: lampSmears(), envMapIntensity: .9 })))
   g.add(drainLitter(wide, long, seed, (x, z, near) => lift(x, z) + .0004 + raised.reduce((high, [x0, x1, z0, z1, y]) =>

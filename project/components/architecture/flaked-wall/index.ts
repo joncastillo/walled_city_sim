@@ -113,8 +113,9 @@ export function flakedWall(o: T.Object3D, { seed = 79 }: { seed?: number } = {})
       for (const [x, y] of tear) c.lineTo(x, y)
       c.lineTo(side, H + 4); c.lineTo(tear[0][0], H + 4); c.fill()
     })
-    // Over the older layers, never through them.
-    bill.position.set(x, y, pasted.height(x, y, w, h) + .001 + q() * .001)
+    // Leave room for the drain sockets and clips, including the turned corners.
+    const centre = Math.min(x, .154 - w / 2)
+    bill.position.set(centre, y, pasted.height(centre, y, w, h) + .001 + q() * .001)
     bill.rotation.z = (q() - .5) * .16
     // Pasted flat: a narrow shade, not that of a card held off the wall.
     const shade = bill.children[0]

@@ -7,13 +7,27 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 // Creased film: short bright ridges, each with a shaded side, running the way the bag hangs.
 const films = new Map<string, T.MeshStandardMaterial>()
-export function film(color: string) {
-  let material = films.get(color)
+export function film(color: string, stripe?: string) {
+  const key = stripe ? color + '/' + stripe : color
+  let material = films.get(key)
   if (material) return material
   const map = canvasMap(256, 256, c => {
     const r = random(311)
     c.fillStyle = color
     c.fillRect(0, 0, 256, 256)
+    // The print goes under the creases. Scuff the ink where the loaded bottom rubs.
+    if (stripe) {
+      const wear = random(127)
+      c.fillStyle = stripe
+      for (let x = 8; x < 256; x += 32) {
+        c.fillRect(x, 0, 10, 256)
+        c.fillRect(x + 13, 0, 2, 256)
+      }
+      c.globalAlpha = .38
+      c.fillStyle = color
+      for (let i = 0; i < 220; i++) c.fillRect(wear() * 256, 256 - wear() ** 2 * 68, 1 + wear() * 5, 1)
+      c.globalAlpha = 1
+    }
     // What is inside shows through the thin film as soft darker shapes low down.
     for (let i = 0; i < 14; i++) {
       const x = r() * 256, y = 150 + r() * 80, size = 14 + r() * 26, shadow = c.createRadialGradient(x, y, 0, x, y, size)
@@ -37,7 +51,7 @@ export function film(color: string) {
   })
   map.wrapS = T.RepeatWrapping
   material = new T.MeshStandardMaterial({ map, roughness: .24, side: T.DoubleSide, emissive: color, emissiveIntensity: .06 })
-  films.set(color, material)
+  films.set(key, material)
   return material
 }
 
@@ -95,6 +109,11 @@ function pouch(g: T.Object3D, material: T.Material, top: number, tall: number, w
   fan.setIndex(index)
   fan.computeVertexNormals()
   g.add(new T.Mesh(fan, material))
+  // Sample the finished lip so a handle can share its edge even at a deep pleat.
+  return (side: number, offset: number) => {
+    const i = side > 0 ? (columns + offset) % columns : columns / 2 - offset
+    return new T.Vector3().fromArray(points, 3 * (rows * (columns + 1) + i))
+  }
 }
 
 // A handle: the film drawn from one side of the mouth up over the nail, twisting as it narrows.
@@ -146,6 +165,33 @@ export function carrierBag({ color, size = 1, seed = 1, greens: leaves = false, 
     box(g, [0, 0, .011], [.008, .008, .003], '#5a4432')
   }
   if (leaves) greens(g, top + .02, seed + 40)
+  g.scale.setScalar(size)
+  return g
+}
+
+
+/** A loaded carrier hanging from closed fingers. Origin at the grip, drop 0.426 m at size 1. */
+export function handCarrier(color: string, size: number, seed: number, stripe?: string) {
+  const g = new T.Group(), material = film(color, stripe)
+  const lip = pouch(g, material, -.17, .25, .2, .13, seed)
+  // The handles bunch into one strip across the fingers. Follow the folds from one lip to the other.
+  const points: number[] = [], uvs: number[] = [], rows = 40, columns = 8
+  for (let j = 0; j <= rows; j++) {
+    const t = j / rows, side = t < .5 ? 1 : -1
+    const rise = Math.min(t, 1 - t) / .4
+    const pull = Math.min(1, rise)
+    const bend = Math.max(0, rise - 1) * Math.PI * 2
+    for (let i = 0; i <= columns; i++) {
+      const u = i / columns - .5, start = lip(side, i - columns / 2)
+      const fold = Math.sin(i * 2.4 + seed + t * 5) * .0012 * pull
+      const x = start.x * (1 - pull) + side * .024 * pull * Math.cos(bend)
+      const y = start.y * (1 - pull) - .01 * pull * (1 - Math.sin(bend))
+      const z = start.z * (1 - pull) + u * .009 * pull
+      points.push(x + side * fold * Math.cos(bend), y + fold * Math.sin(bend), z)
+      uvs.push(u * .22, .4 + t * 1.2)
+    }
+  }
+  mesh(g, points, uvs, columns, rows, material)
   g.scale.setScalar(size)
   return g
 }

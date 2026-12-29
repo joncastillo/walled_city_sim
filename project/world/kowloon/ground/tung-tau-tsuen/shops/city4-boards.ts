@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { aged } from '../../../../../materials/oxidation'
 import { tag } from '../../../../../../engine/tag'
 import { box, light, random, rod } from '../../../../../../engine/objects'
 import { canvasMap } from '../../../../../materials/canvas-map'
@@ -241,7 +243,18 @@ function paint(c: CanvasRenderingContext2D, b: Board, w: number, h: number, seed
       c.fillStyle = ['#e2dccd', '#d8d2c2', '#e6e1d4', '#d2cdc0'][(seed + j * 3) % 4]
       c.fillRect(w * .05, j * step + step * .04, w * .9, step * .92)
       letters(c, ch, ink, w * .07, j * step + step * .07, w * .86, step * .86)
+      // Rain collects at each sheet's lower edge. Keep chips and runs on that sheet.
+      c.save()
+      c.translate(w * .05, (j + .04) * step)
+      c.scale(w * .9 / 180, step * .92 / 180)
+      c.beginPath()
+      c.rect(0, 0, 180, 180)
+      c.clip()
+      c.globalAlpha = .38 + .24 * random(seed * 997 + j * 313)()
+      weatherBoard(c, 180, 180, { kind: 'enamel', seed: seed * 17 + j, frame: '' })
+      c.restore()
     })
+    return
   } else if (b.kind === 'cola') {
     // The red drinks sign with the cold-drink shop's name on the white strip below it.
     const band = h * .72
@@ -348,6 +361,25 @@ function paint(c: CanvasRenderingContext2D, b: Board, w: number, h: number, seed
   if (b.kind === 'blank') { c.fillStyle = '#ddd5c4b8'; c.fillRect(0, 0, w, h) }
 }
 
+// One continuous folded edge. The bevel grows out of both contours, so allow for it
+// inside the original footprint. In metres, the back is at 24 mm and the lip at 35 mm.
+function foldedRim(w: number, h: number, rim: number, x: number, y: number) {
+  const bend = .0015
+  const corners = (inset: number) => {
+    const a = w / 2 - inset, b = h / 2 - inset
+    return [new T.Vector2(-a, -b), new T.Vector2(-a, b), new T.Vector2(a, b), new T.Vector2(a, -b)]
+  }
+  const shape = new T.Shape(corners(bend))
+  shape.holes.push(new T.Path(corners(rim - bend).reverse()))
+  const frame = new T.ExtrudeGeometry(shape, {
+    depth: .011 - 2 * bend, bevelThickness: bend, bevelSize: bend, bevelSegments: 1,
+  })
+  frame.translate(0, 0, .024 + bend)
+  const uv = frame.attributes.uv
+  for (let j = 0; j < uv.count; j++) uv.setXY(j, (x + uv.getX(j)) / .9, (y + uv.getY(j)) / .9)
+  return frame
+}
+
 // True where the photographed boards hang, so the invented shop boards give way to them.
 export const city4Covers = (x: number) => x > west - .4 && x < east + .4
 
@@ -375,6 +407,8 @@ export function city4Boards(g: T.Group, wallAt: (x: number) => number | null) {
   // After dark the wall catches a lamp of its own, as the boards further west do. It goes out by day.
   light(g, [(west + east) / 2, 4.6, -3.7], '#f3c9a6', 14, 9)
 
+  // Shallow fixing heads sit over the four rust runs in weatherBoard's 180-unit tile.
+  const head = new T.SphereGeometry(1, 8, 4)
   const placed = layout()
   const near = (i: number, j: number) => Math.abs(placed[i].x - placed[j].x) < (placed[i].w + placed[j].w) / 2 && Math.abs(placed[i].y - placed[j].y) < (placed[i].h + placed[j].h) / 2
   const depth = (i: number) => -1.7 - placed[i].layer * .075 - (i % 5) * .004 // no two neighbours in one plane
@@ -443,17 +477,52 @@ export function city4Boards(g: T.Group, wallAt: (x: number) => number | null) {
       back.rotation.y = Math.PI
       sign.add(back)
     } else {
-      const geometry = new T.PlaneGeometry(w, h)
-      map2(geometry, (u, v) => [u, v])
-      front(geometry, .023)
-      box(sign, [x, y, z], [w - .006, h - .006, .042], '#55504a')
-      // A folded rim stands proud of the face, so the edge catches the light and shades the paint.
       const rim = Math.min(.022, Math.max(.008, Math.min(w, h) * .04))
-      const trim = b.edge === gold ? '#9a7630' : b.kind === 'tiles' || b.kind === 'lattice' ? iron : ['#4a433a', '#6a4a34', '#8a867c', '#3c3833'][i % 4]
-      for (const s of [-1, 1]) {
-        box(sign, [x, y + s * (h - rim) / 2, z - .028], [w, rim, .014], trim)
-        box(sign, [x + s * (w - rim) / 2, y, z - .028], [rim, h - 2 * rim, .014], trim)
+      const trim = b.edge === gold ? '#9a7630' : b.kind === 'tiles' || b.kind === 'lattice' ? iron
+        : ['#4a433a', '#6a4a34', '#8a867c', '#3c3833'][i % 4]
+      const metal = aged(trim)
+      const geometry = new T.PlaneGeometry(w, h)
+      if (b.kind === 'tiles') {
+        // Keep the full backing as the first mesh: right-signs uses it to place the adjoining irons.
+        const backing = new T.Mesh(geometry, metal)
+        backing.position.set(x, y, z - .023)
+        backing.rotation.y = Math.PI
+        sign.add(backing)
+
+        // Inferred folded sheets, just clear of the backing and inside the lip.
+        const count = Array.from(b.text[0][0]).length, pitch = h / count
+        const width = w - 2 * Math.max(w * .05, rim + .002)
+        const margin = Math.max(pitch * .04, rim + .002)
+        for (let row = 0; row < count; row++) {
+          const height = pitch - 2 * margin
+          const panel = new RoundedBoxGeometry(width, height, .008, 1, .002)
+          const { position, uv } = panel.attributes
+          // Project the lettering round the eased edges without sampling the dark gutter.
+          for (let k = 0; k < uv.count; k++) {
+            uv.setXY(k, .5 + position.getX(k) / width, .5 + position.getY(k) / height)
+          }
+          map2(panel, (u, v) => [.055 + .89 * u, 1 - (row + .955 - .91 * v) / count])
+          panel.translate(0, h / 2 - (row + .5) * pitch, 0)
+          front(panel, .028)
+          const radius = Math.min(.005, width * .021, height * .02)
+          for (const side of [-1, 1]) for (const end of [-1, 1]) {
+            const pin = new T.Mesh(head, metal)
+            const px = x + side * width * .45 * .9 / .89
+            const py = y + h / 2 - (row + .5) * pitch + end * height * (.5 - 8 / 180) * .92 / .91
+            pin.scale.set(radius, radius, .0012)
+            pin.position.set(px, py, z - .0336)
+            sign.add(pin)
+          }
+        }
+      } else {
+        map2(geometry, (u, v) => [u, v])
+        front(geometry, .023)
       }
+      box(sign, [x, y, z], [w - .006, h - .006, .042], aged('#55504a'))
+      const frame = new T.Mesh(foldedRim(w, h, rim, x, y), metal)
+      frame.position.set(x, y, z)
+      frame.rotation.y = Math.PI
+      sign.add(frame)
     }
     // Upright boards of squares hang in an iron frame a little wider than themselves, as in the photo.
     if (b.kind === 'tiles' || b.kind === 'lattice') {

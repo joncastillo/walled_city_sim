@@ -4,6 +4,7 @@ import { random } from '../../../../../engine/objects'
 import { tier } from '../../../../../engine/quality'
 import { bake, mottled, stick, vec } from './roof-kit'
 import { flapSkin, foil, upright, wingSkin } from './airliner-wing'
+import { engineParts } from './airliner-engine'
 import { undercarriage } from './airliner-gear'
 
 // P53: a Cathay Pacific 747-200 with gear and flaps down, in the livery of 1989: white over the green cheatline,
@@ -123,7 +124,7 @@ function livery() {
   })
 }
 
-// The nacelles' grey paint: across is once round (the bottom a quarter along), down is nose to tail.
+// The nacelles' grey paint: across is once round (the bottom a quarter along), down is tail to nose.
 function cowlSkin() {
   return canvasMap(256, 256, c => {
     const r = random(532)
@@ -135,6 +136,15 @@ function cowlSkin() {
     for (const x of [0, 64, 192]) c.fillRect(x, 64, 2, 128)
     for (let y = 74; y < 190; y += 26) c.fillRect(58, y, 13, 5)
     for (let x = 3; x < 256; x += 8) for (const y of [58, 132, 188]) c.fillRect(x, y, 2, 2)
+    // The canvas runs from the exhaust to the inlet. Fade the wash
+    // behind each latch towards the hot end of the casing.
+    for (const y of [74, 100, 126, 152, 178]) {
+      const stain = c.createLinearGradient(0, y, 0, y - 70)
+      stain.addColorStop(0, 'rgba(62,49,33,.22)')
+      stain.addColorStop(1, 'rgba(62,49,33,0)')
+      c.fillStyle = stain
+      c.fillRect(57, y - 70, 15, 70)
+    }
     // Oil and soot drawn aft from the bottom drains.
     for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(48,40,30,' + (.05 + r() * .18) + ')'; c.fillRect(48 + r() * 30, 20 + r() * 110, 1 + r() * 3, 20 + r() * 90) }
   })
@@ -151,12 +161,7 @@ export function airliner() {
   const bare = new T.MeshStandardMaterial({ color: '#d4d8da', roughness: .2, metalness: .75 })
   const dark = new T.MeshStandardMaterial({ color: '#16191b', roughness: .7 })
   const tyre = mottled(536, '#1c1d1f', '#08080a', '#3a3c3e', { size: 64 })
-  const fans = new T.MeshStandardMaterial({ roughness: .4, metalness: .6, map: canvasMap(128, 128, c => {
-    c.fillStyle = '#0c0e10'; c.fillRect(0, 0, 128, 128)
-    c.strokeStyle = '#4c5458'; c.lineWidth = 3
-    for (let i = 0; i < 38; i++) { const a = i / 38 * Math.PI * 2; c.beginPath(); c.moveTo(64, 64); c.quadraticCurveTo(64 + Math.cos(a + .3) * 36, 64 + Math.sin(a + .3) * 36, 64 + Math.cos(a) * 66, 64 + Math.sin(a) * 66); c.stroke() }
-    c.fillStyle = '#9aa0a2'; c.beginPath(); c.arc(64, 64, 17, 0, 7); c.fill()
-  }) })
+  const engine = engineParts(cowl, bare, dark)
   const add = (geo: T.BufferGeometry, material: T.Material, x = 0, y = 0, z = 0) => {
     const m = new T.Mesh(geo, material)
     m.position.set(x, y, z)
@@ -177,9 +182,11 @@ export function airliner() {
   const lead = (z: number) => -9.5 + (z - 3) * .86
   const trail = (z: number) => z < 12 ? 7 + (z - 3) * .22 : 9 + (z - 12) * .52
   const high = (z: number) => -2.35 + (z - 3) * .12
+  const sections = [1.5, 3, 12, 21, 30].map((z, i) =>
+    [lead(z), high(z), z, trail(z) - lead(z), [1.9, 1.7, .95, .6, .28][i]])
   for (const side of [-1, 1]) {
     const surface = (sections: number[][], material: T.Material) => { for (const geo of foil(sections, side)) add(geo, material) }
-    surface([1.5, 3, 12, 21, 30].map((z, i) => [lead(z), high(z), z, trail(z) - lead(z), [1.9, 1.7, .95, .6, .28][i]]), wing)
+    surface(sections, wing)
     // Tailplane.
     surface([[21, 1.3, .8, 9.5, .7], [27.5, 2.05, 7, 5.2, .4], [31.5, 2.55, 11, 3, .18]], flaps)
     // Triple slotted flaps let right down, and the slats out ahead with their arms.
@@ -218,19 +225,25 @@ export function airliner() {
     // Four engines slung ahead of and below the leading edge.
     for (const z of [11.6, 20.8]) {
       const x = lead(z) - 3.2, y = high(z) - 1.75
-      const lathe = (profile: number[][], material: T.Material) => add(new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b)), 32).rotateZ(-Math.PI / 2), material, x, y, z * side)
-      // Profiles read [radius, distance aft of the intake].
-      lathe([[1.05, .9], [1.08, .25], [1.18, .02]], dark)
-      lathe([[1.18, .02], [1.28, 0], [1.4, .2], [1.42, .45]], bare)
-      lathe([[1.42, .45], [1.45, 1.4], [1.3, 2.9], [1.08, 3.7], [1.02, 3.68]], cowl)
-      // The fan duct, closed off so that nobody looks through the cowl from behind.
-      lathe([[1.02, 3.68], [1.14, 3.45], [.73, 3.44]], dark)
-      lathe([[.75, 3.4], [.72, 4.2], [.55, 5.1], [.48, 5.08]], bare)
-      lathe([[.3, 4.7], [.02, 5.9]], dark)
-      add(new T.CircleGeometry(1.07, 32).rotateY(-Math.PI / 2), fans, x + .85, y, z * side)
-      add(new T.ConeGeometry(.36, .8, 16).rotateZ(Math.PI / 2), bare, x + .5, y, z * side)
-      const pylon = new T.Shape([[1.4, 1.2], [3.2, high(z) - y], [7.2, high(z) - y - .1], [4.2, .8]].map(([a, b]) => new T.Vector2(a, b)))
-      add(indexed(new T.ExtrudeGeometry(pylon, { depth: .24, bevelThickness: .06, bevelSize: .05, bevelSegments: 2 })), belly, x, y, z * side - .12)
+      for (const [part, material] of engine) add(part, material, x, y, z * side)
+      // Match the casing along its crown. The underside of the wing is lowest
+      // at 30% chord, .21 of the section thickness below the wing axis.
+      const i = sections.findIndex(section => section[2] > z)
+      const a = sections[i - 1], b = sections[i]
+      const underside = (span: number) => {
+        const thickness = T.MathUtils.lerp(a[4], b[4], (span - a[2]) / (b[2] - a[2]))
+        return high(span) - .21 * thickness - y
+      }
+      const top = underside(z)
+      const outline = [[1.4, 1.45], [2.9, 1.3], [3.7, 1.08], [4.12, 1.09], [7.2, top - .04], [7.2, top], [2.9, top]]
+      const pylon = new T.Shape(outline.map(([u, v]) => new T.Vector2(u, v)))
+      const mount = indexed(new T.ExtrudeGeometry(pylon, { depth: .3, bevelEnabled: false })).translate(0, 0, -.15)
+      const p = mount.attributes.position
+      for (let k = 0; k < p.count; k++) {
+        if (Math.abs(p.getY(k) - top) < .001) p.setY(k, underside(z + side * p.getZ(k)) - .002)
+      }
+      mount.computeVertexNormals()
+      add(mount, belly, x, y, z * side)
     }
   }
   // Fin: green with two white bands and the Union flag, the same on both faces.

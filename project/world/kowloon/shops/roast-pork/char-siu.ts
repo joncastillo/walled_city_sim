@@ -69,8 +69,8 @@ export function charSiu(g: T.Group, scene: T.Scene, staff = true) {
   const hang = x + 1.02, beside = face + 2.68
   rod(g, [hang, 2.2, beside - .32], [hang, 2.2, beside + .32], .022, steel, 8)
   for (const dz of [-.28, .28]) rod(g, [hang, 2.2, beside + dz], [hang, 2.5, beside + dz], .008, steel, 6)
-  for (const [dz, size] of [[-.13, .9], [.15, .85]]) {
-    const pig = carcass('hanging')
+  for (const [dz, size, taper] of [[-.13, .9, .65], [.15, .85, 1]]) {
+    const pig = carcass('hanging', 'raw', taper)
     pig.position.set(hang, 2.08, beside + dz)
     pig.rotation.y = Math.PI / 2 + (r() - .5) * .3
     pig.scale.setScalar(size)

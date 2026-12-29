@@ -4,10 +4,12 @@
 // per material, so hundreds of flats cost a handful of draw calls. All parts face +z, with the wall's face at the
 // z given. Metres.
 import * as T from 'three'
+import { curtain } from './curtain'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { shirtShape, trousersShape } from '../../household/washing/garments'
+import { subdivide, type Point } from '../../household/rooftop-washing/cloth'
+import { clothCut, topCut, trousersCut } from '../../household/rooftop-washing/garments'
 
 /** An opening in a wall: x0 to x1 along it, y0 to y1 up it, and z of the wall's face. */
 export type Opening = { x0: number, x1: number, y0: number, y1: number, z: number }
@@ -38,16 +40,18 @@ const curtains = () => curtainSheet ??= canvasMap(1024, 512, c => {
       for (let s = 14; s < 240; s += 8) for (let t = 10; t < 236; t += 62) { c.fillStyle = 'rgba(48,46,42,.55)'; c.fillRect(x + t, y + s, 30 + r() * 24, 2.4) }
       c.fillStyle = '#4a4842'; c.fillRect(x + 12, y + 20, 130, 16); c.fillRect(x + 150, y + 120, 84, 60)
     }
-    // Folds, and the fading where the sun falls.
-    if (i !== 3 && i !== 7) for (let s = 0; s < 256;) {
-      const w = 14 + r() * 26, g = c.createLinearGradient(x + s, 0, x + s + w, 0)
-      g.addColorStop(0, 'rgba(20,14,8,.42)'); g.addColorStop(.45, 'rgba(255,248,230,.16)'); g.addColorStop(1, 'rgba(20,14,8,.42)')
-      c.fillStyle = g; c.fillRect(x + s, y, Math.min(w, 256 - s), 256)
-      s += w
+    // The stitched hem and sun bleaching follow the cloth as it folds.
+    if (i !== 3 && i !== 7) {
+      c.fillStyle = 'rgba(50,38,24,.18)'
+      c.fillRect(x, y + 243, 256, 6)
+      c.fillStyle = 'rgba(255,248,224,.45)'
+      for (let t = 0; t < 256; t += 4) c.fillRect(x + t, y + 244, 2, 1)
+      const fade = c.createLinearGradient(0, y, 0, y + 256)
+      fade.addColorStop(0, 'rgba(226,214,190,0)')
+      fade.addColorStop(1, 'rgba(226,214,190,.2)')
+      c.fillStyle = fade
+      c.fillRect(x, y, 256, 256)
     }
-    const fade = c.createLinearGradient(0, y, 0, y + 256)
-    fade.addColorStop(0, 'rgba(20,14,8,.45)'); fade.addColorStop(.25, 'rgba(20,14,8,0)'); fade.addColorStop(1, 'rgba(226,214,190,.2)')
-    c.fillStyle = fade; c.fillRect(x, y, 256, 256)
   }
 })
 
@@ -78,12 +82,28 @@ const stains = () => markSheet ??= canvasMap(512, 256, c => {
   run(3, '38,42,34', 12, 48, 30, 8, .6)
 })
 
+// Cut each instance from one outline so the sleeves and waist stay joined at every angle.
+// Only width and height are scaled. The top stays straight against the pole.
+function washingShape(outline: Point[]) {
+  const cut = new T.Shape(outline.map(([x, y]) => new T.Vector2(x, y)))
+  const shape = subdivide(new T.ShapeGeometry(cut), 2)
+  const { position, uv } = shape.attributes
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), drop = -position.getY(i)
+    const fold = Math.sin(x * 18 + drop * 1.4) + .4 * Math.sin(x * 31 - drop)
+    position.setZ(i, .027 * fold * Math.max(0, drop - .1))
+    uv.setXY(i, .5 + x, 1 - drop)
+  }
+  shape.computeVertexNormals()
+  return shape
+}
+
 export function estateFlats(seed = 1) {
   const r = random(seed), pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
   const painted: T.BufferGeometry[] = [], concrete: T.BufferGeometry[] = [], glass: T.BufferGeometry[] = []
   const cloth: T.BufferGeometry[] = [], dark: T.BufferGeometry[] = [], mark: T.BufferGeometry[] = []
   const shirts: [T.Matrix4, string][] = [], trousers: [T.Matrix4, string][] = [], towels: [T.Matrix4, string][] = []
-  const tint = new T.Color(), m = new T.Matrix4(), q = new T.Quaternion()
+  const tint = new T.Color(), q = new T.Quaternion()
 
   function colour(g: T.BufferGeometry, paint: string, shade = 1) {
     tint.set(paint).multiplyScalar(shade)
@@ -116,17 +136,6 @@ export function estateFlats(seed = 1) {
     mark.push(g)
   }
 
-  // A stretch of the curtain sheet on a plane.
-  function drape(x0: number, x1: number, y0: number, y1: number, z: number, style: number, whole: number) {
-    const g = new T.PlaneGeometry(x1 - x0, y1 - y0, 6, 1).translate((x0 + x1) / 2, (y0 + y1) / 2, z), at = g.attributes.position, uv = g.attributes.uv
-    for (let i = 0; i < at.count; i++) {
-      uv.setXY(i, (style % 4 + .02 + uv.getX(i) * Math.min(.96, (x1 - x0) / whole)) / 4, 1 - (Math.floor(style / 4) + .98 - uv.getY(i) * .96) / 2)
-      at.setZ(i, z + Math.sin(at.getX(i) * 23) * .012)
-    }
-    g.computeVertexNormals()
-    cloth.push(g)
-  }
-
   // Glass, curtain and the dark of the room behind a frame whose face is at depth z.
   function behind(x0: number, x1: number, y0: number, y1: number, z: number, deep: number) {
     dark.push(colour(new T.PlaneGeometry(x1 - x0 + .2, y1 - y0 + .2).translate((x0 + x1) / 2, (y0 + y1) / 2, z - deep), pick(rooms)))
@@ -141,15 +150,24 @@ export function estateFlats(seed = 1) {
     }
     if (r() < .12) thing(x0 + .2, x0 + .8, y1 - .1, y1 - .06, '#cfe0d4', .008)
     const w = x1 - x0, style = Math.floor(r() * 8), kind = r()
-    const top = y1 - .03, cz = z - .06
-    if (style === 7) { if (kind < .5) drape(x0 + (kind < .25 ? 0 : w / 2), x0 + (kind < .25 ? w / 2 : w), y0 + .03, top, cz, style, w) }
-    else if (style === 3) drape(x0, x1, y0 + .03 + r() * (y1 - y0) * .6, top, cz, style, w)
-    else if (kind < .3) drape(x0, x1, y0 + .03, top, cz, style, w)
-    else if (kind < .82) {
-      // Drawn back to one side or both, each a different width.
+    const top = y1 - .03
+    const drape = (left: number, right: number, lift = 0) =>
+      cloth.push(curtain(left, right, y0 + .03 + lift, top, z - .1, style, w))
+    if (style === 7) {
+      if (kind < .25) drape(x0, x0 + w / 2)
+      else if (kind < .5) drape(x0 + w / 2, x1)
+    } else if (style === 3) drape(x0, x1, r() * (y1 - y0) * .6)
+    else if (kind < .3) {
+      if (w < 1) drape(x0, x1)
+      else {
+        const split = x0 + w * (.46 + kind * .25)
+        drape(x0, split - .004)
+        drape(split + .004, x1)
+      }
+    } else if (kind < .82) {
       const left = w * (.14 + r() * .3), right = w * (.14 + r() * .3)
-      if (kind < .72) drape(x0, x0 + left, y0 + .03, top, cz, style, w)
-      if (kind > .4) drape(x1 - right, x1, y0 + .03, top, cz, style, w)
+      if (kind < .72) drape(x0, x0 + left)
+      if (kind > .4) drape(x1 - right, x1)
     }
   }
 
@@ -249,12 +267,22 @@ export function estateFlats(seed = 1) {
   /** Washing threaded or pegged along a level line from x0 to x1 at height y and depth z. */
   function hang(x0: number, x1: number, y: number, z: number, longest = .75) {
     for (let x = x0 + r() * .2; x < x1 - .18;) {
-      const kind = r(), turn = (r() - .5) * .5
-      const [list, w, h] = kind < .5 ? [shirts, .4 + r() * .2, .45 + r() * .25] : kind < .72 ? [trousers, .32 + r() * .1, .6 + r() * .3] : [towels, .22 + r() * .28, .3 + r() * .4]
+      const kind = r(), wood = r() < .5 ? '#977142' : '#b9945c'
+      const [list, w, h] = kind < .5 ? [shirts, .4 + r() * .2, .45 + r() * .25]
+        : kind < .72 ? [trousers, .32 + r() * .1, .6 + r() * .3]
+        : [towels, .22 + r() * .28, .3 + r() * .4]
       const wide = Math.min(w, x1 - x), tall = Math.min(h, longest)
       if (wide < .18) break
-      list.push([m.compose(new T.Vector3(x + wide / 2, y - tall / 2 - .004, z + (r() - .5) * .02), q.setFromAxisAngle(new T.Vector3(0, 1, 0), turn), new T.Vector3(wide, tall, 1)).clone(), pick(dyes)])
-      if (kind >= .72) for (const u of [.15, .85]) paint('#b9945c', x + wide * u - .008, x + wide * u + .008, y - .025, y + .03, z - .014, z + .014)
+      const centre = x + wide / 2, shade = .75 + r() * .25
+      const matrix = new T.Matrix4().makeScale(wide, tall, 1).setPosition(centre, y, z + .018)
+      list.push([matrix, pick(dyes)])
+      const grip = wide * (kind < .5 ? .13 : kind < .72 ? .24 : .35)
+      for (const u of [centre - grip, centre + grip]) {
+        // Two jaws clear the bamboo and meet over its crown.
+        paint(wood, u - .007, u + .007, y - .022, y + .04, z + .022, z + .031, shade)
+        paint(wood, u - .007, u + .007, y - .022, y + .04, z - .028, z - .019, shade)
+        paint(wood, u - .007, u + .007, y + .02, y + .032, z - .018, z + .021, kind >= .72 ? undefined : shade)
+      }
       x += wide + .03 + r() * .16
     }
   }
@@ -305,8 +333,9 @@ export function estateFlats(seed = 1) {
       for (const x of [x0 + .06, x1 - .06]) {
         rod(new T.Vector3(x, y, z - recess + .01), new T.Vector3(x, y, zp + .03), .012, '#4a3f36')
       }
-      rod(new T.Vector3(x0 + .02, y + .02, zp), new T.Vector3(x1 - .02, y + .02, zp), .016, '#a88c52')
-      if (washed) hang(x0 + .1, x1 - .1, y, zp, .78)
+      const pole = y + .012 + .016 + .001
+      rod(new T.Vector3(x0 + .02, pole, zp), new T.Vector3(x1 - .02, pole, zp), .016, '#a88c52')
+      if (washed) hang(x0 + .1, x1 - .1, pole, zp, .78)
     }
     clutter(x0 + .12, x1 - .12, y0 + .006, z + .2)
     if (r() < .35) { const x = x0 + .2 + r() * 2; rod(new T.Vector3(x, y0 + .01, z + .36), new T.Vector3(x + .08, y0 + 1.6, z - recess + .06), .013, '#8a7442') }
@@ -329,12 +358,19 @@ export function estateFlats(seed = 1) {
       if (!list.length) return
       // Boxes are indexed and the leaf shapes are not; they merge only when all are alike.
       const flat = list.map(x => x.index ? x.toNonIndexed() : x)
-      g.add(new T.Mesh(mergeGeometries(flat)!, material))
+      const mesh = new T.Mesh(mergeGeometries(flat)!, material)
+      // Only solid fittings project shade. Keep sky reflections and stain sheets clear.
+      mesh.castShadow = list === painted || list === concrete
+      mesh.receiveShadow = mesh.castShadow || list === cloth
+      g.add(mesh)
     }
     add(painted, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))
     add(concrete, stoneMaterial)
     add(dark, new T.MeshBasicMaterial({ vertexColors: true }))
-    add(cloth, new T.MeshLambertMaterial({ map: curtains(), side: T.DoubleSide, emissive: '#ffffff', emissiveMap: curtains(), emissiveIntensity: .06 }))
+    add(cloth, new T.MeshLambertMaterial({
+      map: curtains(), side: T.DoubleSide, vertexColors: true,
+      emissive: '#ffffff', emissiveMap: curtains(), emissiveIntensity: .03,
+    }))
     // The sky caught in the panes: paler toward the head, with the slanting bands of old, uneven sheet glass.
     const sky = canvasMap(128, 128, c => {
       const g = c.createLinearGradient(0, 0, 0, 128)
@@ -362,13 +398,14 @@ export function estateFlats(seed = 1) {
       }
     })
     const fabric = new T.MeshLambertMaterial({ map: weft, side: T.DoubleSide, emissive: '#2a2824', emissiveMap: weft })
-    const towel = new T.PlaneGeometry(1, 1, 4, 3), at = towel.attributes.position
-    for (let i = 0; i < at.count; i++) at.setZ(i, Math.sin(at.getX(i) * 16) * .018 * (.6 - at.getY(i)))
-    towel.computeVertexNormals()
-    for (const [shape, list] of [[shirtShape(.45), shirts], [trousersShape(.45), trousers], [towel, towels]] as const) {
+    const cuts: [Point[], typeof shirts][] = [
+      [topCut(1, 1), shirts], [trousersCut(.65, 1), trousers], [clothCut(1, 1, 0), towels],
+    ]
+    for (const [outline, list] of cuts) {
       if (!list.length) continue
-      const mesh = new T.InstancedMesh(shape, fabric, list.length)
+      const mesh = new T.InstancedMesh(washingShape(outline), fabric, list.length)
       list.forEach(([matrix, hue], i) => { mesh.setMatrixAt(i, matrix); mesh.setColorAt(i, tint.set(hue)) })
+      mesh.castShadow = mesh.receiveShadow = true
       g.add(mesh)
     }
     return g

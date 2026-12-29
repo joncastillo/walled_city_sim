@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, rod, wire, random, type XYZ } from '../../../../../engine/objects'
 import { tag } from '../../../../../engine/tag'
 import { shadeLift } from '../../../../components/architecture/self-light'
-import { noise } from '../../../../components/architecture/wall-decay/noise'
+import { brokenEdge } from './standpipe-edge'
 import { fineCrack } from '../../../../components/architecture/wall-decay/close-up'
 import { dampCourse } from '../../../../components/architecture/wall-decay/damp-course'
 import { hose } from '../../../../components/plumbing/rubber-hose'
@@ -12,6 +12,7 @@ import { coatHanger } from '../../../../components/household/coat-hanger'
 import { wirePanel } from '../../../../components/props/wire-panel'
 import { rubble } from '../../../../components/props/worn-stone'
 import { grimeMap, type Pits } from './standpipe-grime'
+import { standpipeBottle } from './standpipe-bottle'
 import { crumbs } from './standpipe-crumbs'
 import { boardDepth, paintedBoard } from '../../../../components/signs/painted-board'
 import { wellColumns } from '../../../../components/signs/well-notice'
@@ -28,41 +29,6 @@ const left = -1.117, right = -1.943, face = .87
 // the warning and low down.
 const pits: Pits[] = [[.723, 1.93, 34, .09], [.703, .4, 70, .17], [.183, .25, 26, .13]]
 
-// The back wall's upper coat stops short of the floor in a broken edge, not a ruled line: a thin ragged skirt
-// hangs from it over the browner coat, dropping in tongues and drawing up in bays, in front of that coat's face
-// and just clear of it. The shadow under the break is painted, so that it still reads under a baked light map.
-function brokenEdge(material: T.Material) {
-  const r = random(1404), top = .55, edge: [number, number][] = []
-  for (let x = left - .004; x > right + .004; x -= .007 + r() * .012) edge.push([x, top - .006
-    - .11 * T.MathUtils.smoothstep(noise(x * 6.5, 3), .35, .8) - .024 * noise(x * 22, 5) - .012 * noise(x * 60, 9) - .006 * r()])
-  const shape = new T.Shape()
-  shape.moveTo(right + .004, top)
-  shape.lineTo(left - .004, top)
-  for (const [x, y] of edge) shape.lineTo(x, y)
-  const skirt = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .0036, bevelEnabled: false }), material)
-  skirt.position.z = .8682
-
-  const points: number[] = [], colours: number[] = []
-  for (let i = 1; i < edge.length; i++) {
-    const [ax, ay] = edge[i - 1], [bx, by] = edge[i]
-    const a = [ax, ay, 0, .7], b = [bx, by, 0, .7], under = [bx, by - .02, 0, 0], below = [ax, ay - .02, 0, 0]
-    for (const [x, y, z, alpha] of [a, b, under, a, under, below]) {
-      points.push(x, y, z)
-      colours.push(.012, .008, .005, alpha)
-    }
-  }
-  const geometry = new T.BufferGeometry()
-  geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  geometry.setAttribute('color', new T.Float32BufferAttribute(colours, 4))
-  geometry.computeVertexNormals()
-  const shadow = new T.Mesh(geometry, new T.MeshStandardMaterial({
-    vertexColors: true, transparent: true, depthWrite: false, roughness: 1, side: T.DoubleSide,
-  }))
-  // In front of the grime laid over the wall and the crack carried across this coat.
-  shadow.position.z = .866
-  return [skirt, shadow]
-}
-
 // The coarse pink-grey render of the right-hand wall: grimy in patches, not blackened, with a heavy grain.
 export function stucco() {
   const finish = wallFinish('cement', 97, '#dcc0a6', .5)
@@ -72,7 +38,7 @@ export function stucco() {
 
 // The government's warning in red, read from the right, with the hairline that curves down between two columns.
 function warning(c: CanvasRenderingContext2D) {
-  wellColumns(c, [[1, 188, 46], [2, 114, 90], [3, 40, 130]])
+  wellColumns(c, [[0, 264, 54], [1, 190, 50], [2, 116, 90], [3, 42, 130]])
   const r = random(1403), path: [number, number][] = [[156, 62], [149, 104], [145, 150], [147, 196], [158, 232], [162, 262]]
   for (const [d, tone, wide] of [[2.2, 'rgba(236,224,204,.7)', 1.2], [0, 'rgba(46,34,24,.9)', 1.8]] as const) {
     c.strokeStyle = tone; c.lineWidth = wide; c.beginPath()
@@ -109,7 +75,7 @@ export function standpipeWall(g: T.Group) {
   fineCrack(render, '-z', [.09, 1.0], [.25, 1.06], 505, .0024)
   // The base's face lies behind the grime laid over the wall, so this one is carried in front of it.
   fineCrack(base, '-z', [.3, -.02], [.25, .27], 506, .003, .0052)
-  const [skirt, under] = brokenEdge(render.material as T.Material)
+  const [skirt, under] = brokenEdge(render, wide)
   shadeLift(skirt, .09)
   g.add(skirt, under)
   const grime = grimeMap({ seed: 1402, wide, corner: 'right', damp: .45, pits,
@@ -129,39 +95,50 @@ export function standpipeWall(g: T.Group) {
   g.add(across)
   from(start, 'lane-standpipe-wall')
 
-  // The boards: the furnishing company's sign, a second half behind the pipes and the weathered notice under both.
-  // They stand towards the corner, clear of the hose fall as seen from the lane.
+  // The boards: the furnishing company's sign, a narrow board beside the pipes and the weathered notice under both.
+  // Keep both upper boards between the mesh hooks, away from the pipe elbows.
+  // Their offsets are inferred. The narrow board ends just above the bottle.
   const back = face - .004 - boardDepth / 2
-  for (const [name, x, y, id] of [['wo-hing', -1.63, 2.39, 'lane-standpipe-sign'], ['side', -1.34, 2.2, 'lane-standpipe-side-sign'],
-    ['notice', -1.63, 1.155, 'lane-standpipe-notice']] as const) tag(facing(paintedBoard(name), x, y, back), id)
+  const noticeTop = 1.755
+  for (const [name, x, y, id] of [
+    ['wo-hing', -1.702, 2.435, 'lane-standpipe-sign'],
+    ['side', -1.44, 2.45, 'lane-standpipe-side-sign'],
+    ['notice', -1.635, noticeTop - .6, 'lane-standpipe-notice'],
+  ] as const) tag(facing(paintedBoard(name), x, y, back), id)
 
-  // The warning painted straight onto the plaster of the side wall, beside the mesh. It keeps to the deep end of the
-  // wall: the corner pipe and the gate post at the mouth hide the rest from the lane.
-  const red = canvasMap(230, 520, warning)
-  const lettering = plane(.36, .81, red, { depthWrite: true, alphaTest: .1, emissive: new T.Color('#ffffff'), emissiveMap: red, emissiveIntensity: .07 })
-  lettering.position.set(right + .002, 1.55, .668)
+  // Study-14 cuts off the opening column towards the mouth. Keep its inferred position
+  // on the same brush scale as the rest, just in front of the grime at x = right - .0008.
+  const red = canvasMap(308, 548, warning)
+  const width = .48, height = .854, z = .604, y = 1.53
+  const plaster = render.material as T.MeshStandardMaterial
+  const lettering = plane(width, height, red, {
+    depthWrite: true, alphaTest: .1, emissive: new T.Color('#ffffff'), emissiveMap: red, emissiveIntensity: .08,
+    normalMap: plaster.normalMap, normalScale: plaster.normalScale, roughnessMap: plaster.roughnessMap,
+  })
+  // Match wallFinish's +X projection in the side wall's local frame. Only the writing
+  // stretches to cover this rectangle. The cement grain continues through the strokes.
+  const { width: span, phase } = plaster.userData.chunkCement
+  const u = phase + (.46 - z - width / 2) / span
+  const v = (y - 1.59 - height / 2) / span
+  const uv = lettering.geometry.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, u + uv.getX(i) * width / span, v + uv.getY(i) * height / span)
+  red.repeat.set(span / width, span / height)
+  red.offset.set(-u * red.repeat.x, -v * red.repeat.y)
+  red.wrapS = red.wrapT = T.ClampToEdgeWrapping
+  lettering.position.set(right, y, z)
   lettering.rotation.y = Math.PI / 2
   g.add(tag(lettering, 'lane-sign-well-water'))
-  // "This well water", the start of the sentence, stands off towards the mouth, where the photograph's frame ends.
-  const first = canvasMap(128, 380, c => wellColumns(c, [[0, 64, 60]], 94))
-  const opening = plane(.11, .33, first, { depthWrite: true, alphaTest: .1, emissive: new T.Color('#ffffff'), emissiveMap: first, emissiveIntensity: .07 })
-  opening.position.set(right + .002, 1.73, .425)
-  opening.rotation.y = Math.PI / 2
-  g.add(tag(opening, 'lane-sign-well-water'))
 
   // Welded mesh hung in front of the boards, wired at its top corners, with a hose ring, a hanger and its cord.
   start = g.children.length
   facing(wirePanel(.56, .88, { bend: .045 }), -1.62, 1.58, .818)
   facing(wirePanel(.24, .55, { pitch: .045, upright: .045 }), -1.265, .295, .842)
-  for (const [x, y] of [[-1.36, 2.01], [-1.88, 2.01]]) {
-    wire(g, [[x, y - .012, .808], [x + .006, y + .012, .808], [x - .004, y + .034, .84], [x, y + .04, face - .002]], .0022, '#57504a')
-    rod(g, [x, y + .04, face - .02], [x, y + .04, face], .004, aged('#5c4a3a'), 8)
-    for (let i = 0; i < 3; i++) {
-      const twist = new T.Mesh(new T.TorusGeometry(.009 + i * .002, .0016, 5, 12), aged('#6a645a'))
-      twist.position.set(x + (i - 1) * .006, y - .004 * i, .808)
-      twist.rotation.set(i * .5, i * .8, 0)
-      g.add(twist)
-    }
+  // Fold the wire under the top crossbar. The bent corner stands farther out.
+  for (const [x, z] of [[-1.349, .8186], [-1.887, .7725]]) {
+    wire(g, [
+      [x, 2.05, .867], [x, 2.05, z + .016], [x, 2.035, z + .009],
+      [x, 2.02, z + .0085], [x, 2.0125, z], [x, 2.02, z - .0085], [x, 2.036, z - .009],
+    ], .0022, aged('#675043'))
   }
   // A short chain at the outer corner.
   for (let i = 0; i < 6; i++) {
@@ -173,11 +150,10 @@ export function standpipeWall(g: T.Group) {
   from(start, 'lane-standpipe-mesh')
 
   // A white plastic bottle pushed in behind the mesh.
-  const bottle = new T.Mesh(new T.LatheGeometry([[0, 0], [.036, .004], [.042, .02], [.042, .13], [.03, .16], [.013, .172], [.013, .19], [0, .192]]
-    .map(([x, y]) => new T.Vector2(x, y)), 20), new T.MeshStandardMaterial({ color: '#cfccbe', roughness: .35 }))
-  bottle.scale.z = .27
-  bottle.rotation.z = -.2
-  bottle.position.set(-1.45, 1.76, .8375)
+  const bottle = standpipeBottle()
+  bottle.rotation.z = -.11
+  // The low edge of the 31 mm heel is just clear of the notice.
+  bottle.position.set(-1.496, noticeTop + .031 * Math.sin(.11) + .0006, .8465)
   g.add(tag(bottle, 'lane-standpipe-bottle'))
 
   start = g.children.length

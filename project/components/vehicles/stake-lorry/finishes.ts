@@ -7,7 +7,7 @@ import { hold } from '../../../materials/painted'
 import { streetReflection } from '../../../materials/shop-reflection'
 import signURL from './art/door-sign.webp?url'
 import { cabMaps } from './paintwork'
-import { boards, mottled, sheetMap, weave } from './textures'
+import { boards, mottled, sheetMap, sheetSurface, weave } from './textures'
 
 // A surface for every material name in the models (model/*.py).
 export type Finishes = Record<string, T.Material>
@@ -105,6 +105,7 @@ export function finishes(color: string, number: string, sheet: string): Finishes
     clearcoat: .5, clearcoatRoughness: .14, envMap: street, envMapIntensity: .6 })
   const grain = mottled('#8a8880', 61, ['#5d554544', '#b4ac9a40', '#3f302030'])
   const steel = mottled('#565c55', 23, ['#6e3a1c99', '#2c251b77', '#8d938855'], 90)
+  const canvas = upright(sheetSurface())
   const rope = matte('#a28f68', 1, 0, weave('#c9b98e', 5))
   return {
     paint: skin,
@@ -156,7 +157,10 @@ export function finishes(color: string, number: string, sheet: string): Finishes
     wood: new T.MeshStandardMaterial({ map: upright(boards()), bumpMap: upright(boards()), bumpScale: 1.4, roughness: .9 }),
     bedsteel: gloss({ color: '#ffffff', map: steel, roughness: .55, metalness: .3 }, .35),
     rust: matte('#ffffff', .82, .35, mottled('#5a3520', 41, ['#8a4a1e99', '#2a190f99', '#5d605855'])),
-    tarp: new T.MeshStandardMaterial({ map: upright(sheetMap(sheet)), bumpMap: upright(sheetMap(sheet)), bumpScale: 2.2, roughness: .74, side: T.DoubleSide }),
+    tarp: new T.MeshStandardMaterial({
+      map: upright(sheetMap(sheet)), bumpMap: canvas, bumpScale: .007,
+      roughnessMap: canvas, roughness: 1, side: T.DoubleSide,
+    }),
     rope,
     drum: gloss({ color: '#ffffff', map: mottled('#733324', 97, ['#3b231999', '#a0583155', '#1f161066']), roughness: .45, metalness: .3 }, .4),
     sack: new T.MeshStandardMaterial({ map: weave('#a08b63', 9), bumpMap: weave('#a08b63', 9), bumpScale: 2, roughness: 1, side: T.DoubleSide }),

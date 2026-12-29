@@ -8,7 +8,42 @@ import { paneStrip } from '../../../../components/architecture/pane-strip'
 import { shadeLift } from '../../../../components/architecture/self-light'
 import { wad } from '../../../../components/props/ground'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
+
+const wetStep = .14
+
+// study-14: the narrow grille beside the pier. Leave the workshop visible through it.
+// The rear straps stop short of the worn door jamb at z = .819.
+function barredSlot(g: T.Group) {
+  const iron = aged('#393833'), rust = aged('#604431'), heads = aged('#756455')
+  const left = 1.158, right = 1.382
+  const bottom = wetStep + .001, top = 2.34
+  const railHeight = .028
+  const rails = [bottom + railHeight / 2, .92, 1.66, top - railHeight / 2]
+  for (const y of rails) {
+    const strap = box(g, [(left + right) / 2, y, .803], [right - left, railHeight, .012], y < .2 ? rust : iron)
+    strap.castShadow = true
+  }
+
+  // The rivet heads sit on the lane side of the flat iron. The foot takes the splash.
+  const bar = new RoundedBoxGeometry(.017, top - bottom, .012, 1, .0015)
+  const dome = new T.SphereGeometry(.0055, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2)
+  dome.rotateX(-Math.PI / 2)
+  for (let i = 0; i < 6; i++) {
+    const x = left + (i + .5) * (right - left) / 6
+    const upright = new T.Mesh(bar, iron)
+    upright.position.set(x, (bottom + top) / 2, .7905)
+    upright.castShadow = upright.receiveShadow = true
+    g.add(upright)
+    for (const y of rails) {
+      const head = new T.Mesh(dome, y < .2 ? rust : heads)
+      head.scale.z = .55
+      head.position.set(x, y, .784)
+      g.add(head)
+    }
+  }
+}
 
 // study-14, behind the taps: the folding gate, the pier and barred slot beside it, the raised floor, and at
 // the screen's left the patterned window with its hoses. All in the standpipe's own frame: +x is the
@@ -62,13 +97,7 @@ export function standpipeYard(g: T.Group) {
 
   // A narrow gate of close black bars in the slot beside the pier.
   from = g.children.length
-  box(g, [1.276, 1.17, .852], [.232, 2.34, .012], new T.MeshStandardMaterial({ color: '#050506', roughness: 1 }))
-  const iron = new T.MeshStandardMaterial({ color: '#4c443a', roughness: .42, metalness: .35, emissive: '#4c443a', emissiveIntensity: .09 })
-  for (let i = 0; i < 6; i++) rod(g, [1.18 + i * .039, .11, .79], [1.18 + i * .039, 2.27, .79], .0085, iron, 10)
-  for (const y of [.18, .92, 1.66, 2.24]) {
-    box(g, [1.277, y, .804], [.228, .028, .01], iron)
-    for (let i = 0; i < 6; i++) rod(g, [1.18 + i * .039, y, .796], [1.18 + i * .039, y, .776], .0055, iron, 6)
-  }
+  barredSlot(g)
   add(from, 'lane-standpipe-gate')
 
   // The floor steps up behind the taps: dry-ish concrete before the gate, black and wet at the doorway end.
@@ -95,7 +124,7 @@ export function standpipeYard(g: T.Group) {
   })
   const wet = new T.MeshStandardMaterial({ map: grime, bumpMap: grime, bumpScale: 2.5, roughness: .2, metalness: .25, emissive: '#ffffff', emissiveMap: grime, emissiveIntensity: .06 })
   // It runs back to the wall at this end, under the stacked crates.
-  slab(1.59, .7, .14, .3675, 1.035, wet)
+  slab(1.59, .7, wetStep, .3675, 1.035, wet)
   const r = random(142)
   for (let i = 0; i < 42; i++) {
     const crumb = wad(.006 + r() * r() * .012, ['#8b8474', '#5c5446', '#aaa391'][i % 3], i + 7)
@@ -117,9 +146,18 @@ export function standpipeYard(g: T.Group) {
   const bottle = new T.Mesh(new T.LatheGeometry([[0, 0], [.038, 0], [.042, .012], [.042, .15], [.034, .18], [.016, .2], [.015, .236], [.019, .24], [.019, .252], [0, .252]].map(([x, y]) => new T.Vector2(x, y)), 20), glaze)
   bottle.position.set(1.13, .11, .53)
   g.add(bottle)
-  // Thin brown and black pipes run over the wet ledge.
-  for (const [i, colour] of ['#4a3222', '#1d1b18', '#5a3b26'].entries())
-    hose(g, [[1.26, .153 + i * .001, .02 + i * .06], [1.38, .154, .035 + i * .06], [1.5, .153, .012 + i * .06], [1.62, .155, .028 + i * .06]], .012 + i * .002, colour)
+  // Loose ends fan out between the pump hose and the drum, clear of the rag at its foot.
+  for (const [i, colour] of ['#4a3222', '#1d1b18', '#5a3b26'].entries()) {
+    const radius = .012 + i * .002
+    const y = wetStep + radius + .001
+    const z = -.048 + i * .052
+    hose(g, [
+      [1.27 + i * .012, y, z - .009 * i],
+      [1.38, y, z + .012],
+      [1.49, y, z - .008],
+      [1.61 - i * .028, y, z + .004 * i],
+    ], radius, colour)
+  }
   add(from, 'lane-hoses')
 
   // The patterned window on the side wall at the doorway end.

@@ -4,9 +4,10 @@
 // P36 shows the sheeting and beam. The nylon stripes, hooks, ties, rack and bundles are inferred.
 import { T, box, rod, random, canvasMap, wire, place, crinkled } from './kit'
 import { reclaimed } from '../../../../materials/reclaimed'
-import { glossy, shopReflection } from '../../../../materials/shop-reflection'
+import { clearFilm, condensation, filmSurface } from './packing-film'
+import { glossy } from '../../../../materials/shop-reflection'
 
-type Kind = 'film' | 'sacking' | 'stripes'
+type Kind = 'sacking' | 'stripes'
 type Point = [number, number, number]
 
 // The underside of the ceiling over the shop.
@@ -15,8 +16,7 @@ const CEILING = 2.59
 function skin(kind: Kind, seed: number) {
   const paint = (relief: boolean) => canvasMap(512, 512, c => {
     const r = random(seed * 47 + 5)
-    // The film is painted with its own clearness: thin over most of it, clouded where creased and dirty.
-    c.fillStyle = relief ? '#808080' : { film: '#56646418', sacking: '#8a7350', stripes: '#c8c6ba' }[kind]
+    c.fillStyle = relief ? '#808080' : { sacking: '#8a7350', stripes: '#c8c6ba' }[kind]
     c.fillRect(0, 0, 512, 512)
     if (kind === 'stripes') {
       // Red and blue bands woven through white, the cheap nylon sheet of the period.
@@ -53,19 +53,19 @@ function skin(kind: Kind, seed: number) {
       }
     }
     // Creases where the sheet has been folded and pulled.
-    for (let i = 0; i < (kind === 'film' ? 90 : 46); i++) {
+    for (let i = 0; i < 46; i++) {
       let x = r() * 512, y = r() * 512
       const a = r() * 6.3
       c.strokeStyle = relief ? (i % 2 ? '#c0c0c070' : '#40404070') :
-        kind === 'film' ? (i % 3 ? '#a8bcbc38' : '#d8e8e458') : (i % 2 ? '#ffffff20' : '#1c140c30')
-      c.lineWidth = 1 + r() * (kind === 'film' ? 2.5 : 4)
+        (i % 2 ? '#ffffff20' : '#1c140c30')
+      c.lineWidth = 1 + r() * 4
       c.beginPath()
       c.moveTo(x, y)
       for (let k = 0; k < 5; k++) c.lineTo(x += Math.cos(a) * 24 + (r() - .5) * 18, y += Math.sin(a) * 24 + (r() - .5) * 18)
       c.stroke()
     }
     // The two old fold lines, square to the edges, from lying folded up.
-    c.fillStyle = relief ? '#b8b8b8' : kind === 'film' ? '#b0c4c430' : '#1c140c24'
+    c.fillStyle = relief ? '#b8b8b8' : '#1c140c24'
     c.fillRect(170, 0, 3, 512)
     c.fillRect(0, 262, 512, 3)
     if (relief) return
@@ -101,23 +101,17 @@ function skin(kind: Kind, seed: number) {
       c.setLineDash([])
     }
     // The turned hem round the edge and its row of stitches.
-    if (kind !== 'film') {
-      c.strokeStyle = '#1c140c58'
-      c.lineWidth = 18
-      c.strokeRect(9, 9, 494, 494)
-      c.strokeStyle = '#e8dcc070'
-      c.lineWidth = 2
-      c.setLineDash([7, 5])
-      c.strokeRect(16, 16, 480, 480)
-      c.setLineDash([])
-    }
+    c.strokeStyle = '#1c140c58'
+    c.lineWidth = 18
+    c.strokeRect(9, 9, 494, 494)
+    c.strokeStyle = '#e8dcc070'
+    c.lineWidth = 2
+    c.setLineDash([7, 5])
+    c.strokeRect(16, 16, 480, 480)
+    c.setLineDash([])
   })
   const bumpMap = paint(true)
   bumpMap.colorSpace = T.NoColorSpace
-  // Clear film adds its shine on top of what is behind it, however thin it is.
-  if (kind === 'film') return new T.MeshPhongMaterial({ map: paint(false), bumpMap, bumpScale: 1.6, side: T.DoubleSide,
-    shininess: 140, specular: '#b8c4c2', envMap: shopReflection(), combine: T.AddOperation, reflectivity: .09,
-    transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor })
   return new T.MeshStandardMaterial({ map: paint(false), bumpMap, bumpScale: kind === 'sacking' ? 1.8 : .9, side: T.DoubleSide,
     roughness: kind === 'stripes' ? .45 : .96 })
 }
@@ -177,10 +171,17 @@ function hook(g: T.Object3D, x: number, z: number, iron: T.Material) {
 
 // A sheet in place. Each corner is gathered into a knot, with an ear of stuff left over, and a cord takes it up
 // to its own hook.
-function slung(g: T.Object3D, [x, y, z]: Point, w: number, d: number, sag: number, seed: number, material: T.Material, cord: T.Material, iron: T.Material, film = false) {
-  const shape = hung(w, d, sag, seed)
+function slung(
+  g: T.Object3D, [x, y, z]: Point, w: number, d: number, sag: number, seed: number,
+  material: T.Material, cord: T.Material, iron: T.Material, drops?: { water: T.Material, r: () => number },
+) {
+  const base = hung(w, d, sag, seed)
+  const shape = drops ? filmSurface(base, seed) : base
   const at = (u: number, v: number) => shape(u, v).add(new T.Vector3(x, y, z))
-  g.add(cloth(at, material), hem(at, film ? .0018 : .0038, material))
+  const sheet = cloth(at, material)
+  g.add(sheet)
+  if (drops) condensation(g, sheet.geometry, drops.r, drops.water)
+  else g.add(hem(at, .0038, material))
   for (const e of [-1, 1]) for (const f of [-1, 1]) {
     const cx = x + e * w / 2, cz = z + f * d / 2, hx = cx + e * .05, hz = cz + f * .06, top = CEILING - .039
     const out = new T.Vector3(e, -.5, f).normalize()
@@ -203,21 +204,14 @@ function slung(g: T.Object3D, [x, y, z]: Point, w: number, d: number, sag: numbe
 }
 
 export function packingPlastic(g: T.Object3D, left: number, right: number) {
-  const r = random(363), film = skin('film', 1), sacking = skin('sacking', 2), stripes = skin('stripes', 3)
+  const r = random(363), sacking = skin('sacking', 2), stripes = skin('stripes', 3)
   const cord = glossy({ color: '#8a7448' }, .05), iron = glossy({ color: '#3a342c' }, .35)
   const yarn = new T.MeshStandardMaterial({ color: '#8a7350', roughness: .96 })
-  const water = glossy({ color: '#565448' }, .55)
+  const water = glossy({ color: '#9aafb1', specular: '#ffffff', shininess: 160, transparent: true, opacity: .68 }, .7)
 
   slung(g, [-.9, 2.18, -1.92], .9, .9, .13, 3, stripes, cord, iron)
-  const clear = [
-    slung(g, [-.78, 2.24, -2.78], .8, .76, .12, 5, film, cord, iron, true),
-    slung(g, [.06, 2.36, -1.75], .8, .76, .11, 13, film, cord, iron, true),
-  ]
-  // Drops hanging under the bellies of the clear sheets.
-  for (const at of clear) for (let i = 0; i < 14; i++) {
-    const p = at((r() - .5) * .7, (r() - .5) * .7)
-    place(g, new T.Mesh(new T.SphereGeometry(.0024 + r() * .0018, 8, 6), water), p.x, p.y - .005, p.z).scale.y = 1.35
-  }
+  slung(g, [-.78, 2.24, -2.78], .8, .76, .12, 5, clearFilm(5), cord, iron, { water, r })
+  slung(g, [.06, 2.36, -1.75], .8, .76, .11, 13, clearFilm(13), cord, iron, { water, r })
   fray(g, slung(g, [-.98, 2.24, -3.62], .7, .8, .11, 9, sacking, cord, iron), 909, yarn)
 
   // A length of sacking hung on two nails against the partition, gathered into upright folds.

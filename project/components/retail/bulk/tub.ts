@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { wornHoop } from './worn-hoop'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { canvasMap } from '../../../materials/canvas-map'
 import { reclaimed } from '../../../materials/reclaimed'
@@ -8,7 +9,7 @@ import { random } from '../../../../engine/objects'
 // and rounded over, and round iron hoops lapped and riveted at the front (+Z). Base at the origin.
 const STAVES = 18, HALF = .0085, CHAMFER = .0022, BEVEL = .003
 
-let woods: { body: T.Material, rim: T.Material } | undefined, hoopIron: T.Material | undefined
+let woods: { body: T.Material, rim: T.Material } | undefined, hoopIron: T.MeshStandardMaterial | undefined
 
 // Vertex colours carry the grime, rust runs and hand wear over the shared plank scan.
 function timber() {
@@ -42,7 +43,7 @@ function iron() {
 
 type Point = [angle: number, radius: number]
 
-export function tub(radius: number, height: number, seed: number) {
+export function tub(radius: number, height: number, seed: number, worn = false) {
   const g = new T.Group(), r = random(seed)
   const belly = (y: number) => radius * (.93 + .085 * Math.sin(Math.PI * y / height * .84 + .2))
   const hoops = [.09, height - .08]
@@ -63,6 +64,15 @@ export function tub(radius: number, height: number, seed: number) {
         // The grain runs up the stave, each cut from a different part of the board.
         uv.push(y / height * .5 + i * .137, (a / half + 1) * .045 + off * 2 + i * .071)
         shade.setScalar(tone * dim)
+        if (worn && off > 0) {
+          // Clean wood around the mouth, dark dirt trapped tight against the iron.
+          const rub = Math.max(0, 1 - (tall - y) / .052)
+          shade.multiplyScalar(1.12 + rub * .48)
+          for (const hoop of hoops) {
+            const gap = Math.max(0, Math.abs(y - hoop) - .012)
+            shade.multiplyScalar(1 - .48 * Math.max(0, 1 - gap / .007))
+          }
+        }
         // Damp and floor dirt climb from the foot; rust weeps down the wood below each hoop.
         shade.lerp(grime, Math.max(0, 1 - y / (.11 * foot + .02)) * .85)
         for (const hoop of hoops) {
@@ -86,6 +96,10 @@ export function tub(radius: number, height: number, seed: number) {
     }
     const arc = (from: number, to: number, off: number): Point[] => [0, 1, 2, 3].map(k => [from + (to - from) * k / 3, off])
     const up: [number, number][] = Array.from({ length: 29 }, (_, k) => [(tall - BEVEL) * k / 28, 0])
+    if (worn) {
+      for (const hoop of hoops) for (const dy of [-.019, -.012, .012, .019]) up.push([hoop + dy, 0])
+      up.sort(([a], [b]) => a - b)
+    }
     const outer = arc(-bevelled, bevelled, HALF), inner = arc(half, -half, -HALF)
     const faces: [Point[], number][] = [
       [outer, 1],
@@ -100,7 +114,7 @@ export function tub(radius: number, height: number, seed: number) {
     const top: [number, number][] = [[tall - BEVEL, 0], [tall, BEVEL]]
     const scuffed = .85 + r() * .2
     for (const [points, dim] of faces) rims.push(strip(points, top, scuffed * Math.max(dim, .7)))
-    rims.push(endGrain(middle, half, belly(tall), tall, scuffed * .78))
+    rims.push(endGrain(middle, half, belly(tall), tall, scuffed * .78, worn ? bevelled : half))
   }
   for (const [parts, material] of [[bodies, timber().body], [rims, timber().rim]] as const) {
     g.add(new T.Mesh(mergeGeometries(parts), material))
@@ -108,6 +122,10 @@ export function tub(radius: number, height: number, seed: number) {
   }
 
   for (const y of hoops) {
+    if (worn) {
+      g.add(wornHoop(h => belly(h) + HALF, y, y === hoops[0] ? -.32 : .08, iron()))
+      continue
+    }
     // The hoop follows the belly and clears the staves by a hair; its two edges stand proud and catch the light.
     const ring = (proud: number, edge: number) => [[-.012, edge], [-.0105, proud], [0, proud + .0002], [.0105, proud], [.012, edge]]
       .map(([dy, off]) => new T.Vector2(belly(y + dy) + HALF + off, y + dy))
@@ -134,16 +152,27 @@ export function tub(radius: number, height: number, seed: number) {
 }
 
 // The flat top of one stave, an arc of end grain between the two bevels.
-function endGrain(middle: number, half: number, centre: number, y: number, tone: number) {
+function endGrain(middle: number, half: number, centre: number, y: number, tone: number, outerHalf: number) {
   const at: number[] = [], uv: number[] = [], colour: number[] = [], index: number[] = []
   for (let k = 0; k <= 3; k++) {
-    const a = middle - half + half * 2 * k / 3
     for (const side of [-1, 1]) {
+      const span = side === 1 ? outerHalf : half
+      const a = middle - span + span * 2 * k / 3
       const d = centre + side * (HALF - BEVEL)
       at.push(Math.cos(a) * d, y, Math.sin(a) * d)
       uv.push(side * .006 + middle, k * .03)
       colour.push(tone, tone, tone)
     }
+  }
+  // Follow the two clipped corners of the outer face right up to the stave joint.
+  if (outerHalf < half) {
+    for (const side of [-1, 1]) {
+      const a = middle + side * half, d = centre + HALF - BEVEL - CHAMFER
+      at.push(Math.cos(a) * d, y, Math.sin(a) * d)
+      uv.push(middle + .006 - CHAMFER, side < 0 ? 0 : .09)
+      colour.push(tone, tone, tone)
+    }
+    index.push(0, 1, 8, 6, 9, 7)
   }
   for (let k = 0; k < 3; k++) index.push(k * 2, k * 2 + 2, k * 2 + 1, k * 2 + 1, k * 2 + 2, k * 2 + 3)
   const made = new T.BufferGeometry()

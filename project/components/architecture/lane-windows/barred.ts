@@ -2,7 +2,8 @@ import * as T from 'three'
 import { box, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { roomGlow } from '../opening-light'
-import { brokenMargin, reveal, splinter } from './decay'
+import { brokenMargin, reveal } from './decay'
+import { splitBoard } from './split-board'
 import { hewnStone, noise } from './hewn'
 
 type At = [number, number, number]
@@ -22,20 +23,6 @@ function ribbon(o: T.Object3D, at: At, material: T.Material, { long, wide, turn,
   const m = new T.Mesh(g, material)
   m.position.set(...at); m.rotation.z = turn
   o.add(m)
-}
-
-// An old board with both ends snapped to long teeth, standing on its middle.
-function brokenBoard(o: T.Object3D, at: At, wide: number, long: number, thick: number, material: T.Material, r: () => number) {
-  const shape = new T.Shape(), teeth = 5
-  for (let i = 0; i <= teeth; i++) shape[i ? 'lineTo' : 'moveTo'](wide * (i / teeth - .5), -long / 2 + r() * r() * .05)
-  for (let i = teeth; i >= 0; i--) shape.lineTo(wide * (i / teeth - .5), long / 2 - r() * r() * .09)
-  const g = new T.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }), p = g.attributes.position, uv = g.attributes.uv
-  g.translate(0, 0, -thick / 2)
-  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / wide + .5 + p.getZ(i) * 9, p.getY(i) / long + .5)
-  const m = new T.Mesh(g, material)
-  m.position.set(...at)
-  o.add(m)
-  return m
 }
 
 // Flaking paint gone to rust: brown iron, orange bloom and dark pits, the same map raising its scabs.
@@ -151,12 +138,11 @@ export function barredWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   at(-w * .34, 0, .056, .012, h * .96, .003, deep); at(-w * .24, h * .12, .056, w * .46, .012, .003, deep)
   // Two broad boards with snapped ends, the nearer broken off short, its torn fibres still standing.
   const plank = oldWood('#40321f', r)
-  brokenBoard(o, [w * .14, -h * .05, .07], .052, h * .86, .011, plank, r).rotation.z = .025
-  brokenBoard(o, [w * .36, -h * .14, .08], .043, h * .7, .011, plank, r).rotation.z = -.02
-  for (let i = 0; i < 6; i++) splinter(o, [w * .36 - .012 + r() * .03, h * .15 + r() * .012, .08], .025 + r() * .05, (r() - .5) * .45, i % 3 ? plank : lit)
+  splitBoard(o, [w * .14, -h * .05, .07], .052, h * .86, .011, plank, r).rotation.z = .025
+  splitBoard(o, [w * .36, -h * .14, .08], .043, h * .7, .011, plank, r, 18).rotation.z = -.02
   // A patch of board nailed low on the left to a lath across the open half.
   at(-w * .25, -h * .44, .07, w * .52, .02, .012, wood).rotation.z = .03
-  brokenBoard(o, [-w * .34, -h * .43, .081], .078, .092, .008, oldWood('#4a3a28', r), r).rotation.z = .08
+  splitBoard(o, [-w * .34, -h * .43, .081], .078, .092, .008, oldWood('#4a3a28', r), r).rotation.z = .08
   for (const x of [-.022, .024]) metal([-w * .34 + x, -h * .41, .083], [-w * .34 + x, -h * .41, .089], .004)
   // Torn sacking and split boards crowd the upper right, hanging at odd lengths.
   const rag = sacking(r)

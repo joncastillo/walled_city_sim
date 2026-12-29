@@ -23,12 +23,16 @@ import { kerb } from '../../../../../components/street/kerb'
 import { laneDash } from '../../../../../components/street/kerb/lane-line'
 import { pavementWear } from '../../../../../components/street/pavement-wear'
 import { guardRail } from '../../../../../components/street/guard-rail'
+import { parkedShade, shadowHeight, shadowSize } from '../../../../../components/vehicles/taxi/tyres'
 import { taxi } from '../../../../../components/vehicles/taxi'
 import { marketStall } from '../../../../../components/street/market-stall'
 import { bottleTray, produceTray } from '../../../../../components/street/market-stall/wares'
 import { counterThings, handBalance, stallLamp, stool } from '../../../../../components/street/market-stall/fittings'
 import { bananas, coolingBasin, empties } from '../../../../../components/street/market-stall/extras'
 import { slatCrate } from '../../../../../components/props/slat-crate'
+
+const gullies = [-14.6, -9.6, -2.6, 2.7, 11.45, 15.74]
+const lintelWidth = .54
 
 export function roadside(g: T.Group, _scene: T.Scene) {
   for (const _ of roadsideSteps(g));
@@ -42,18 +46,11 @@ export function* roadsideSteps(g: T.Group) {
   cab.position.set(parked.x, 0, parked.z)
   cab.rotation.y = Math.PI
   g.add(tag(cab, 'road-taxi-parked'))
-  const shade = canvasMap(128, 64, (c) => {
-    c.scale(2, 1)
-    const fade = c.createRadialGradient(32, 32, 9, 32, 32, 32)
-    fade.addColorStop(0, '#130f0be8')
-    fade.addColorStop(1, '#130f0b00')
-    c.fillStyle = fade
-    c.fillRect(0, 0, 64, 64)
-  })
-  const contact = new T.Mesh(new T.PlaneGeometry(5.95, 2.95),
+  const shade = canvasMap(512, 256, parkedShade)
+  const contact = new T.Mesh(new T.PlaneGeometry(...shadowSize),
     new T.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false }))
-  contact.rotation.x = -Math.PI / 2
-  contact.position.set(parked.x, 0.004, parked.z)
+  contact.rotation.set(-Math.PI / 2, cab.rotation.y, 0, 'YXZ')
+  contact.position.set(parked.x, shadowHeight, parked.z)
   g.add(contact)
   yield
   const { curb, farCurb, farWalk } = road
@@ -80,8 +77,11 @@ export function* roadsideSteps(g: T.Group) {
     g.add(tag(pavementWear(-28.6, east, near, far, shop, seed, wornEast), 'road-pavement'))
   about(g, 'road-pavement', () => pavementThings(g, curb))
   yield
-  g.add(tag(kerb(-28.6, east, curb + .078, -1), 'road-kerb'))
-  g.add(tag(kerb(-28.6, east, farCurb - .078, 1), 'road-kerb'))
+  // The last full joint before the east extension is at x 17.16.
+  const count = 72
+  const inlets = gullies.map(x => ({ x, width: lintelWidth + .012, recess: .038 }))
+  g.add(tag(kerb(-28.6, east, curb + .078, -1, { count, inlets }), 'road-kerb'))
+  g.add(tag(kerb(-28.6, east, farCurb - .078, 1, { count, inlets: [] }), 'road-kerb'))
   for (let n = 0, x = -27; x < east; n++, x += 4.35) {
     // Three lines part the four lanes; the middle one is doubled.
     for (const [k, z] of [(road.lanes[0] + road.lanes[1]) / 2, (curb + farCurb) / 2 + .09, (curb + farCurb) / 2 - .09, (road.lanes[2] + road.lanes[3]) / 2].entries()) {
@@ -90,7 +90,7 @@ export function* roadsideSteps(g: T.Group) {
       g.add(tag(dash, 'road-lane-markings'))
     }
   }
-  about(g, 'road-drain', () => { for (const x of [-14.6, -9.6, -2.6, 2.7, 11.45, 15.74]) drain(g, x, curb - 0.16) })
+  about(g, 'road-drain', () => { for (const x of gullies) drain(g, x, curb - 0.16) })
   // On the city kerb the green railing of P03, boarded on the lengths by the junction; on stones, so its feet ride
   // a little high. Under the estate the grey tube rail, on the paving behind the kerb.
   for (const [i, fence] of railings.entries()) {
@@ -128,7 +128,7 @@ function drain(g: T.Group, x: number, z: number) {
     rod(g, [x - .208 + i * .059 - s * .012, .008, z + .008 * s], [x - .208 + i * .059 + s * .012, .008, z + .122 * s], .0085, castIron, 8)
   for (const s of [-1, 1]) for (const d of [-1, 1]) rod(g, [x + s * .256, .012, z + d * .134], [x + s * .256, .018, z + d * .134], .011, '#6a5138', 8)
   box(g, [x, .0125, z + .172], [.46, .025, .03], '#121210')
-  box(g, [x, .029, z + .174], [.54, .009, .042], castIron)
+  box(g, [x, .029, z + .174], [lintelWidth, .009, .042], castIron)
   // Grey water standing over the silted end, and the dark tide it leaves round the frame.
   wetPatch ??= new T.MeshStandardMaterial({ color: '#14130f', roughness: .06, metalness: .3, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
     alphaMap: canvasMap(128, 128, c => {
@@ -140,12 +140,12 @@ function drain(g: T.Group, x: number, z: number) {
         c.fillStyle = f; c.fillRect(0, 0, 128, 128)
       }
     }) })
-  const water = new T.Mesh(new T.PlaneGeometry(1.15, .62), wetPatch)
-  water.rotation.set(-Math.PI / 2, 0, (q() - .5) * .3)
-  water.position.set(x - .12 + q() * .1, .016, z - .04)
+  const water = new T.Mesh(new T.PlaneGeometry(1.15, .36), wetPatch)
+  water.rotation.x = -Math.PI / 2
+  water.position.set(x - .12 + q() * .1, .016, z - .07)
   g.add(water)
   for (let i = 0; i < 34; i++) {
-    const bit = box(g, [x + (q() - .5) * .66, .015 + q() * .004, z + (q() - .5) * .3], [.008 + q() * .04, .003 + q() * .005, .006 + q() * .018],
+    const bit = box(g, [x + (q() - .5) * .66, .015 + q() * .004, z + (q() - .5) * .25], [.008 + q() * .04, .003 + q() * .005, .006 + q() * .018],
       ['#6e5a34', '#3d3424', '#8d8062', '#4c5230', '#c9c2a8'][Math.floor(q() * q() * 5)])
     bit.rotation.y = q() * 3
   }

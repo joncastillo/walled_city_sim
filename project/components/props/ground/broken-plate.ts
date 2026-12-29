@@ -32,7 +32,7 @@ function kink(x: number, y: number) {
 export function brokenPlate(wide: number, long: number, high: number, seed: number, undercut = 0) {
   const r = random(seed)
   // Room inside the given size for the leaning faces and the silt.
-  const margin = Math.min(.034, high * .6)
+  const margin = Math.min(.034, high * .6, wide * .2, long * .2)
   const w = wide / 2 - margin, d = long / 2 - margin
   const gone = Math.floor(r() * 4)
   const outline: Corner[] = []
@@ -46,7 +46,7 @@ export function brokenPlate(wide: number, long: number, high: number, seed: numb
       const before = around[(i + 7) % 8], after = around[(i + 1) % 8]
       for (const [nx, nz] of [before, after]) {
         const far = .3 + r() * .3
-        outline.push({ at: [at[0] + ((nx || x) - x) * w * far, at[1] + ((nz || z) - z) * d * far], crack: false })
+        outline.push({ at: [at[0] + (nx - x) * w * far, at[1] + (nz - z) * d * far], crack: false })
       }
     } else outline.push({ at, crack: false })
   })
@@ -167,17 +167,17 @@ function fragmentOf(shape: Corner[], high: number, tip: Point, seed: number, und
   // The top is filled with small even triangles from the lip inward. Rings drawn towards the middle folded over one
   // another wherever a corner of the outline turned back. It is filled after the warp, which would otherwise turn
   // the thinnest triangles over.
-  const head = lip.map(p => top(p.x, p.z, 0))
   const edgeAt = lip.map(p => warp(p.x, p.z))
+  const head = edgeAt.map(([x, z]) => top(x, z, 0))
   const { points, triangles } = fill(edgeAt, step)
-  const vertices = points.map(([x, z], i) => i < lip.length ? { ...head[i], x, z }
+  const vertices = points.map(([x, z], i) => i < lip.length ? head[i]
     : top(x, z, Math.sqrt(edgeAt.reduce((d, p) => Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2), 9))))
   const upper = mesh(vertices, triangles.flat(), false)
   const edgeFrom = (x: number, z: number) => Math.sqrt(edgeAt.reduce((d, p) => Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2), 9))
 
   // The broken face. `u` runs from 0 at the foot to 1 at the lip.
   const face = (i: number, u: number): Vertex => {
-    const p = rim[i], lipAt = head[i], y = T.MathUtils.lerp(-.008, lipAt.y, u)
+    const p = rim[i], lipAt = head[i], y = lipAt.y * u
     // Stones stand proud of the break and leave hollows beside them.
     const stones = cells(p.s / .022 + seed, y / .016) * .008 + (noise(p.s * 90, y * 130 + seed) - .5) * .0025
     // The break runs in flat planes a few centimetres long, and part way down many of them step out to a ledge.
@@ -198,7 +198,14 @@ function fragmentOf(shape: Corner[], high: number, tip: Point, seed: number, und
       c: [shade, shade * (1 - .03 * silt), shade * (1 - .08 * silt)],
     }
   }
-  const sides = build([1, .9, .8, .6, .42, .26, .12, 0].map(u => rim.map((_, i) => face(i, u))), true)
+  // Bend the break before computing its flat normals. The lip shares the exact edge of the finished top.
+  const bend = (p: Vertex) => {
+    const [x, z] = warp(p.x, p.z)
+    return { ...p, x, z }
+  }
+  const rows = [.9, .8, .6, .42, .26, .12, 0].map(u => rim.map((_, i) => bend(face(i, u))))
+  const crest = head.map(({ x, z }, i) => ({ ...face(i, 1), x, z }))
+  const sides = build([crest, ...rows], true)
 
   // Where the run round the rim comes back to its start, carry the picture on instead of winding it back.
   const uv = sides.attributes.uv, round = run * FACE
@@ -209,23 +216,17 @@ function fragmentOf(shape: Corner[], high: number, tip: Point, seed: number, und
 
   // Silt and grit banked against the outer sides, thick in places and gone in others.
   const bank = (i: number, far: number): Vertex => {
-    const p = rim[i], rise = .001 + .011 * noise(p.s * 13 + seed, 4)
-    const foot = face(i, T.MathUtils.clamp((rise + .008) / (head[i].y + .008), 0, .7))
-    const out = far * (.006 + .022 * noise(p.s * 9, seed + 2) ** 2)
-    const x = foot.x + p.nx * (out - .002), z = foot.z + p.nz * (out - .002)
+    // Start on an actual row of the broken face and taper to the same base as the slab.
+    const p = rim[i], foot = rows[rows.length - 2][i]
+    const out = far * (.004 + .021 * noise(p.s * 9, seed + 2) ** 2)
+    const base = rows[rows.length - 1][i]
+    const x = T.MathUtils.lerp(foot.x, base.x, far) + p.nx * out
+    const z = T.MathUtils.lerp(foot.z, base.z, far) + p.nz * out
     const shade = .2 + .25 * noise(x * 90, z * 90)
-    return { x, y: T.MathUtils.lerp(rise, -.004, far), z, u: 0, v: 0, c: [shade, shade * .94, shade * .85] }
+    return { x, y: foot.y * (1 - far), z, u: 0, v: 0, c: [shade, shade * .94, shade * .85] }
   }
   const banked = [0, .45, 1].map(far => rim.map((_, i) => bank(i, far)))
   const silt = build(banked, true, i => !rim[i].crack && !rim[(i + 1) % rim.length].crack && !(undercut && rim[i].nz > .55))
-
-  for (const geo of [sides, silt]) {
-    const p = geo.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const [x, z] = warp(p.getX(i), p.getZ(i))
-      p.setXYZ(i, x, p.getY(i), z)
-    }
-  }
 
   // Where the skin is gone the picture of the broken stone shows.
   layStones(upper, (x, z, deep) => bare(x, z, edgeFrom(x, z)) > .5 || deep > .0042, level)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { paperSeal, screwCap } from './closure'
 import { canvasMap } from '../../../materials/canvas-map'
 import { bakedMap } from '../../../materials/pbr/maps'
 import { random } from '../../../../engine/objects'
@@ -49,7 +49,10 @@ const points = (list: Point[]) => list.map(([x, y]) => new T.Vector2(x, y))
 const radius = (look: Look) => Math.max(...look.body.map(point => point[0]))
 
 function profile({ body, neck, lip, fill, top }: Look): Point[] {
-  return [...body, [neck, fill - .0045], [neck, fill - .0036], [neck, fill - .0006], [neck, fill + .0006],
+  // Round the bearing edge into the side, with a shallow moulding above it.
+  const [foot] = body[2], [side, rise] = body[4]
+  return [...body.slice(0, 3), [foot + .0018, .0006], body[3], [side - .0002, .007],
+    [side, rise], [side - .00035, rise + .001], [side, rise + .002], ...body.slice(5), [neck, fill - .0045], [neck, fill - .0036], [neck, fill - .0006], [neck, fill + .0006],
     [neck - .0002, top - .03], [lip, top - .027], [lip, top - .022], [neck, top - .019], [neck, top - .01]]
 }
 
@@ -72,11 +75,14 @@ function body(kind: SauceKind) {
   const wet = new T.Color(look.liquid), dry = new T.Color(look.air), dust = new T.Color('#6a5c48')
   // Where the liquid creeps up the glass it shows as a thin bright ring; the heel passes a little light too.
   const ring = wet.clone().lerp(dry, .8).lerp(new T.Color('#d0a878'), .3), heel = wet.clone().lerp(dry, .45)
-  geometry = tint(new T.LatheGeometry(points(profile(look)), tier === 'low' ? 14 : 28), (x, y, z, tone) => {
+  geometry = tint(new T.LatheGeometry(points(profile(look)), tier === 'low' ? 20 : 40), (x, y, z, tone) => {
     tone.copy(y > fill ? dry : y > fill - .004 ? ring : wet)
-    if (y < .006) tone.lerp(heel, .7)
+    if (y < .012) tone.lerp(heel, y < .003 ? .35 : .8)
+    if (y < .001) tone.multiplyScalar(.55)
     // Dust lies on the shoulders, thicker on the side away from the hands.
-    tone.lerp(dust, Math.max(0, 1 - Math.abs(y - shoulder) / .022) * (z < 0 ? .46 : .3))
+    const a = Math.atan2(x, z)
+    const deposit = .28 - .1 * Math.cos(a) + .06 * Math.sin(7 * a + 290 * y) + .04 * Math.sin(13 * a)
+    tone.lerp(dust, Math.max(0, 1 - Math.abs(y - shoulder) / .022) * deposit)
   })
   bodies.set(kind, geometry)
   return geometry
@@ -88,29 +94,21 @@ const caps = new Map<SauceKind, T.BufferGeometry>()
 function cap(kind: SauceKind) {
   let geometry = caps.get(kind)
   if (geometry) return geometry
-  const { crown, top, cap: colour } = looks[kind], round = tier === 'low' ? 16 : 40
-  const skirt = new T.CylinderGeometry(crown, crown, .016, round, 1, true)
-  const at = skirt.attributes.position
-  // Every other edge stands back.
-  for (let i = 0; i < at.count; i++) if (i % 2) at.setXYZ(i, at.getX(i) * .945, at.getY(i), at.getZ(i) * .945)
-  skirt.translate(0, top - .011, 0)
-  skirt.computeVertexNormals()
-  const head = new T.LatheGeometry(points([[crown, top - .0031], [crown * .985, top - .0012], [crown * .92, top],
-    [crown * .8, top], [crown * .74, top - .0007], [.0001, top - .0005]]), round)
-  const ring = new T.LatheGeometry(points([[crown * .9, top - .0244], [crown * .975, top - .0238],
-    [crown * .975, top - .0215], [crown * .9, top - .0207]]), round)
-  const merged = mergeGeometries([skirt, head, ring])
-  skirt.dispose(); head.dispose(); ring.dispose()
+  const { crown, lip, top, cap: colour } = looks[kind]
+  const merged = screwCap(crown, lip, top)
   const clean = new T.Color(colour), dust = new T.Color('#8a7a62'), rubbed = clean.clone().lerp(new T.Color('#d8d0c0'), .35)
   geometry = tint(merged, (x, y, z, tone) => {
     const out = Math.hypot(x, z) / crown
     tone.copy(clean)
+    if (Math.abs(y - (top - .0201)) < .0007) tone.multiplyScalar(.42)
+    if (y > top - .018 && y < top - .004 && out > .99) tone.lerp(rubbed, .26)
     if (y > top - .0015) tone.lerp(out > .78 ? rubbed : dust, out > .78 ? .8 : .42)
   })
   caps.set(kind, geometry)
   return geometry
 }
 
+const seals = new Map<SauceKind, T.BufferGeometry>()
 const sheets = new Map<string, T.BufferGeometry>()
 
 // Glued paper that has been on the shelf a while: browned at the edges, splashed low down, greasy in spots,
@@ -173,17 +171,23 @@ export function sauceBottle(kind: SauceKind, seed = 1) {
   const { neck, lip, crown, top } = look
   if (r() < .3) {
     // A strip of red paper pasted over the cap and down both sides of the neck.
-    seal ??= new T.MeshLambertMaterial({ color: '#b02a1e', side: T.DoubleSide })
-    const strip = new T.Mesh(new T.LatheGeometry(points([[.0001, top + .0006], [crown + .0006, top + .0006],
-      [crown + .0007, top - .02], [lip + .0007, top - .027], [neck + .0006, top - .038]]), 4, -.3, .6), seal)
-    const back = strip.clone()
-    back.rotation.y = Math.PI
-    g.add(strip, back)
+    seal ??= new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+    let strip = seals.get(kind)
+    if (!strip) {
+      strip = paperSeal(crown, lip, neck, top)
+      const worn = new T.Color('#da9566')
+      tint(strip, (x, y, z, tone) => {
+        tone.set('#b02a1e')
+        if (Math.abs(x) > .004 || y < top - .037) tone.lerp(worn, .32 + .14 * Math.sin(z * 830 + y * 1140))
+      })
+      seals.set(kind, strip)
+    }
+    g.add(new T.Mesh(strip, seal))
   }
   if (r() < .22) {
     drip ??= new T.MeshPhongMaterial({ color: '#4a2408', shininess: 90, transparent: true, opacity: .62, depthWrite: false })
     // From under the lip down the neck and onto the shoulder, following the glass.
-    const path = profile(look).filter(([, y]) => y >= look.shoulder && y <= top - .022)
+    const path = profile(look).filter(([, y]) => y >= look.shoulder && y <= top - .026)
     const trail = new T.LatheGeometry(points(path.map(([x, y]) => [x + .0004, y] as Point)), 4, -.09, .18)
     // Thin on the way down, gathered into a bead where it stopped.
     const at = trail.attributes.position, low = path[0][1], long = path[path.length - 1][1] - low
@@ -193,7 +197,9 @@ export function sauceBottle(kind: SauceKind, seed = 1) {
       at.setXYZ(i, Math.sin(a) * out, at.getY(i), Math.cos(a) * out)
     }
     const run = new T.Mesh(trail, drip)
-    run.rotation.y = (r() - .5) * 2.4
+    const angle = (r() - .5) * 2.4
+    // Keep the run beside the paper, even at the narrowest part of the neck.
+    run.rotation.y = Math.abs(angle) < .55 ? (angle < 0 ? -.55 : .55) : angle
     g.add(run)
   }
   // Shade and a sticky ring where it stands, narrow enough not to reach a neighbour's.

@@ -6,7 +6,7 @@ import { contactShadow } from '../../vehicles/contact-shadow'
 
 // A name spelled down a steel post, one enamel square to a character. The post stands at the origin with its foot on
 // the ground; the squares hang toward -z, read from +x and -x, and the ties run back to a wall at z = .34.
-export type NameStack = { name: string, side?: number, first?: number }
+export type NameStack = { name: string, side?: number, first?: number, wallTies?: boolean }
 
 const brush = '"SignBrushShop", "SignBrush", "DFKai-SB", "KaiTi", serif'
 
@@ -34,10 +34,10 @@ function paintedSteel(height: number, clamps: number[]) {
   return new T.MeshStandardMaterial({ map, roughness: .55, metalness: .35 })
 }
 
-export function nameStack({ name, side = .42, first = 3.1 }: NameStack) {
+export function nameStack({ name, side = .42, first = 3.1, wallTies = true }: NameStack) {
   const g = new T.Group(), signs = [...name], top = first + side * signs.length + .26
   const levels = signs.map((_, i) => first + (signs.length - 1 - i) * side + side / 2)
-  const steel = paintedSteel(top, levels.map(y => y + side * .34))
+  const steel = paintedSteel(top, levels.flatMap(y => [y - side * .34, y + side * .34]))
   const iron = new T.MeshStandardMaterial({ color: '#4e4238', roughness: .6, metalness: .5 })
   const add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => {
     const mesh = new T.Mesh(geometry, material)
@@ -46,7 +46,13 @@ export function nameStack({ name, side = .42, first = 3.1 }: NameStack) {
     g.add(mesh)
     return mesh
   }
-  add(new T.CylinderGeometry(.032, .036, top, 16), steel, 0, top / 2, 0)
+  const shaftFoot = .096
+  const shaft = new T.CylinderGeometry(.032, .036, top - shaftFoot, 24)
+  const uv = shaft.attributes.uv
+  for (let i = 0; i < uv.count; i++) {
+    uv.setY(i, (shaft.attributes.position.getY(i) + (top + shaftFoot) / 2) / top)
+  }
+  add(shaft, steel, 0, (top + shaftFoot) / 2, 0)
   add(new T.SphereGeometry(.039, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), iron, 0, top, 0)
 
   // Set into a rough patch of cement, with a welded collar and the damp mark round it.
@@ -55,31 +61,55 @@ export function nameStack({ name, side = .42, first = 3.1 }: NameStack) {
     c.fillStyle = '#85827a'; c.fillRect(0, 0, 128, 128)
     for (let i = 0; i < 900; i++) { c.fillStyle = r() < .6 ? 'rgba(35,30,22,.3)' : 'rgba(200,196,184,.25)'; c.fillRect(r() * 128, r() * 128, 1 + r() * 4, 1 + r() * 4) }
   }) })
-  add(new T.CylinderGeometry(.085, .12, .045, 11), cement, 0, .022, 0)
-  add(new T.CylinderGeometry(.048, .052, .05, 16), iron, 0, .065, 0)
-  add(contactShadow(.42, .42).geometry, contactShadow(.42, .42).material as T.Material, 0, .004, 0).rotation.x = -Math.PI / 2
+  // Leave the centre out of the shadow so it clears the sloping mortar.
+  const shadow = contactShadow(.42, .42)
+  const ring = new T.RingGeometry(.12, .21, 32)
+  const points = ring.attributes.position
+  for (let i = 0; i < points.count; i++) {
+    ring.attributes.uv.setXY(i, .5 + points.getX(i) / .42, .5 + points.getY(i) / .42)
+  }
+  const patch = add(ring, shadow.material, 0, .002, 0)
+  patch.rotation.x = -Math.PI / 2
+  patch.castShadow = patch.receiveShadow = false
+  patch.userData.contact = true
+  add(new T.CylinderGeometry(.085, .12, .044, 15), cement, 0, .023, 0)
+  add(new T.CylinderGeometry(.046, .055, .05, 20), iron, 0, .0705, 0)
 
+  // A hollow band with bevelled edges. The bore clears the taper of the shaft.
+  function clamp(at: number) {
+    const bore = .036 - .004 * (at - shaftFoot - .016) / (top - shaftFoot) + .0003
+    return new T.LatheGeometry([
+      [bore, -.016], [.041, -.016], [.043, -.014], [.043, .014],
+      [.041, .016], [bore, .016], [bore, -.016],
+    ].map(([radius, height]) => new T.Vector2(radius, height)), 24)
+  }
+  const size = side * .975
+  const offset = Math.max(.3, size / 2 + .06)
+  const nearEdge = offset - size / 2
+  const lugStart = .0433
+  const lugEnd = nearEdge - .0004
+  const lug = new T.BoxGeometry(.008, .024, lugEnd - lugStart)
   for (const [i, sign] of signs.entries()) {
-    const y = levels[i], r = random(sign.charCodeAt(0))
-    // One plate, hung back to back so it reads from both ways along the road; none of them hangs quite true.
-    const plate = enamelPlate({ text: sign, width: side - .022, height: side - .022, ground: '#e6e1d2', ink: '#17171a', border: '#2b2b2c', font: brush, seed: 11 + i * 7 })
-    const square = new T.Group()
-    for (const turn of [1, -1]) {
-      const face = turn > 0 ? plate : plate.clone()
-      face.rotation.y = turn * Math.PI / 2
-      square.add(face)
-    }
-    square.name = 'square-' + i
-    square.position.set(0, y, -.3)
-    square.rotation.x = (r() - .5) * .045
-    g.add(square)
-    // Two lugs to the post, a clamp band round it, and a flat tie back to the shop front.
+    const y = levels[i]
+    const plate = enamelPlate({
+      text: sign, width: size, height: size, ground: '#e6e1d2', ink: '#17171a',
+      border: '#2b2b2c', font: brush, seed: 11 + i * 7, nameSquare: true,
+    })
+    plate.rotation.y = Math.PI / 2
+    plate.name = 'square-' + i
+    plate.position.set(0, y, -offset)
+    plate.traverse(child => { child.castShadow = child.receiveShadow = true })
+    g.add(plate)
     for (const dy of [-.34, .34]) {
-      add(new T.BoxGeometry(.012, .028, .075), iron, 0, y + dy * side, -.064)
-      add(new T.CylinderGeometry(.041, .041, .032, 16, 1, true), iron, 0, y + dy * side, 0)
+      const at = y + dy * side
+      add(clamp(at), iron, 0, at, 0)
+      add(lug, iron, 0, at, -(lugStart + lugEnd) / 2)
     }
-    add(new T.BoxGeometry(.022, .016, .31), iron, 0, y + side * .34, .185)
-    add(new T.BoxGeometry(.07, .06, .012), iron, 0, y + side * .34, .34)
+    if (wallTies) {
+      const at = y + side * .34
+      add(new T.BoxGeometry(.022, .016, .29), iron, 0, at, .1885)
+      add(new T.BoxGeometry(.07, .06, .012), iron, 0, at, .34)
+    }
   }
   return g
 }

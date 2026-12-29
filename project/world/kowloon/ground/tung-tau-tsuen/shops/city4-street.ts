@@ -21,7 +21,7 @@ export function city4Street(g: T.Group) {
   }
   put(belishaBeacon(), 'beacon-east', 'road-belisha-beacon')
   put(belishaBeacon(), 'beacon-west', 'road-belisha-beacon', 1.2)
-  put(keepLeftBollard(), 'keep-left', 'road-keep-left', Math.PI)
+  put(keepLeftBollard(), 'keep-left', 'road-keep-left', Math.PI + .32)
   const door = tiledJamb(.2, 2.3)
   door.position.set(13.66, 0, .12)
   door.rotation.y = Math.PI

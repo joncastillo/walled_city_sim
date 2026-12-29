@@ -52,7 +52,7 @@ export function roofline(g: T.Group, cells: { z: number, bay: number, level: num
     room.take(room.box(bayCenter(6) + x0, roofTop(6) - .02, z0, bayCenter(6) + x1, roofTop(6) + 1.3, z1))
   const renders = ['#a39e8c', '#8e9a8c', '#b7a68a', '#97938a', '#c4bba4'].map((tint, i) => wallFinish(i % 2 ? 'cement' : 'exterior', 140 + i * 9, tint))
   const lines = cageFronts({ low })
-  const heads: XYZ[] = []
+  const lugs: XYZ[] = []
 
   for (const [i, bay] of bays.entries()) {
     const r = random(5200 + i * 97), x = bayCenter(i), roof = tops[i], z = front[i]
@@ -83,22 +83,32 @@ export function roofline(g: T.Group, cells: { z: number, bay: number, level: num
     // The forest of masts, thickest near the front where the street sees them against the sky.
     const want = low ? 3 : 7 + Math.floor(r() * 4)
     for (let n = 0, tries = 0; n < want && tries < want * 7; tries++) {
-      const deep = r() < .65 ? .18 + r() * 1.5 : 1.7 + r() * 2.6
-      const tall = 1.9 + r() * 2.2 + (deep > 1.7 ? 1.6 : 0) + (r() < .12 ? 1.5 : 0)
-      const head = mast(kit, room, r, left + .12 + r() * (right - left - .24), roof, z + deep, tall, low)
-      if (head) { heads.push(head); n++ }
+      // From the far kerb the sightline rises about two metres per metre of setback.
+      // Give the first array a chance to clear the rail and the projecting cages.
+      const frontRow = n === 0 && tries < 12
+      const deep = frontRow ? .23 + r() * .52 : r() < .65 ? .23 + r() * 1.45 : 1.7 + r() * 2.6
+      const tall = frontRow ? 4.5 + r() * 1.5 : 1.9 + r() * 2.2 + (deep > 1.7 ? 1.6 : 0) + (r() < .12 ? 1.5 : 0)
+      const lug = mast(kit, room, r, left + .12 + r() * (right - left - .24), roof, z + deep, tall, low, left, right)
+      if (lug) { lugs.push(lug); n++ }
     }
     pipesOver(kit, r, left, right, roof, z, bay.high, low)
   }
 
   // Cables run from mast to mast, along the front and across the passage.
   const r = random(6011)
-  heads.sort((a, b) => a[0] - b[0])
-  if (!low) for (let i = 0; i + 4 < heads.length; i++) {
-    const a = heads[i], b = heads[i + 2 + Math.floor(r() * 3)]
-    if (Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) > 5 || r() < .35) continue
-    const from: XYZ = [a[0], a[1] - .2 - r() * .7, a[2]], to: XYZ = [b[0], b[1] - .2 - r() * .7, b[2]]
-    if (room.lineClear(from, to)) kit.cable('road-roof-aerial', from, to, .12 + r() * .3, .006, r() < .7 ? '#1d1c19' : '#4a4034')
+  lugs.sort((a, b) => a[0] - b[0])
+  if (!low) for (let i = 1; i < lugs.length; i++) {
+    const a = lugs[i - 1], b = lugs[i]
+    const distance = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    if (distance > 5 || distance < .7 || r() < .35) continue
+    const sag = .12 + r() * .3
+    // Reserve the full drop, including the wire thickness and the room's contact tolerance.
+    const space = new T.Box3().setFromPoints([new T.Vector3(...a), new T.Vector3(...b)]).expandByScalar(.014)
+    space.min.y -= sag
+    if (!room.clear(space)) continue
+    room.take(space)
+    kit.cable('road-roof-aerial', a, b, sag, .006, r() < .7 ? '#1d1c19' : '#4a4034')
+    i++
   }
   const washing = lines.build()
   g.add(washing, kit.build(low))

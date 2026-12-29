@@ -86,6 +86,7 @@ export function frontage(g: T.Group) {
   const low = tier === 'low'
   const fronts = cageFronts({ low })
   const cells: { x: number, y: number, z: number, bay: number, level: number }[] = []
+  const pierFaces: number[] = []
   for (const side of [-1, 1]) {
     for (let bay = 0; bay < 5; bay++) {
       const i = bay + (side === 1 ? 5 : 0)
@@ -147,8 +148,10 @@ export function frontage(g: T.Group) {
       box(g, [x, (beam + roof) / 2, (front + back) / 2],
         [bayWidth + .018, roof - beam - .02, back - front], finish)
       box(g, [x, (beam + 2.48) / 2, 2.261], [bayWidth - .019, beam - 2.44, 4.08], finish)
+      const returnDepth = 4.32, returnCenter = 2.23
+      pierFaces[i] = Math.min(face, returnCenter - returnDepth / 2)
       for (const s of [-1, 1])
-        box(g, [x + s * (bayWidth / 2 - .083), 1.24, 2.23], [.157, 2.494, 4.32], finish)
+        box(g, [x + s * (bayWidth / 2 - .083), 1.24, returnCenter], [.157, 2.494, returnDepth], finish)
       box(g, [x, 1.24, 3.92], [bayWidth - .034, 2.5, .24], finish)
       const shed = tinShed(1.03 + r() * 0.48, .9, .95, i + 3)
       shed.position.set(x - bayWidth * 0.18, roof, face + 0.95)
@@ -168,7 +171,7 @@ export function frontage(g: T.Group) {
     }
   }
   clinicSigns(g)
-  roadUnits(g)
+  roadUnits(g, pierFaces)
   const faces = [0.09, 0.01, 0.23, 0.12, 0.26]
   const wallAt = (x: number) => Math.abs(x) < gateHalfWidth || Math.abs(x) > road.frontEast ? null : faces[Math.min(4, Math.floor((Math.abs(x) - gateHalfWidth) / bayWidth))]
   study5Upper(g)

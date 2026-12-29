@@ -2,12 +2,14 @@ import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { goodsShapes, type GoodsKind } from './band-goods'
+import { foldedTowel } from './band-towel'
 import { concreteShape, roomLining, sheetPaint, timberPaint } from './band-surfaces'
 
 // The glazed window band over a painted sheet-metal parapet (P44). It is a shallow box built out from the wall:
 // a room lining at the back, household things behind window bars, then old glass in timber casements, so an open
 // or missing light shows real depth. All distances `out` are measured from the wall face toward the street.
-export type BandKind = GoodsKind | 'pane' | 'glass' | 'glass2' | 'room' | 'room2' | 'curtain' | 'stone' | 'timber' | 'tube' | 'hung' | 'rod' | 'sheet' | 'sheet2' | 'rust' | 'run' | 'seep' | 'tin' | 'front' | 'cloth'
+export type BandKind = GoodsKind | 'pane' | 'glass' | 'glass2' | 'room' | 'room2' | 'curtain' | 'stone' | 'timber'
+  | 'tube' | 'hung' | 'rod' | 'sheet' | 'sheet2' | 'rust' | 'run' | 'seep' | 'tin' | 'front' | 'cloth' | 'towel'
 
 export type BandPut = (kind: BandKind, color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, rx?: number, ry?: number, rz?: number) => void
 
@@ -93,7 +95,7 @@ export function glazedBand(put: BandPut, { x, y, wall, width }: { x: number, y: 
 
     // Inside: a shelf of jars, clothes on hangers, curtains drawn part across and things stood along the sill.
     // Jars, tins, bowls and flasks stood side by side, no two the same size.
-    const goods = (from: number, to: number, base: number) => {
+    const goods = (from: number, to: number, base: number, inOpening: boolean) => {
       for (let px = from + .02; ;) {
         const kind = pick(['crock', 'crock', 'canister', 'bowls', 'flask'] as const)
         const wide = kind === 'flask' ? .085 : kind === 'bowls' ? .09 + r() * .02 : .055 + r() * .045
@@ -102,29 +104,43 @@ export function glazedBand(put: BandPut, { x, y, wall, width }: { x: number, y: 
         const tone = kind === 'bowls' ? '#cfd2cc' : kind === 'flask' ? pick(['#b5332a', '#3f7a66', '#3d6ea0', '#c98a86']) : pick(['#b9b4a2', '#8c5a40', '#4a6a52', '#46688c', '#9a3a2e', '#8a7a52'])
         // Printed faces are turned to the street.
         const turn = kind === 'canister' ? Math.PI + (r() - .5) * .35 : kind === 'flask' ? (r() - .5) * 1.2 : r() * 6.3
-        at(kind, dim(tone, .8), px + wide / 2, base + high / 2, .062, wide, high, kind === 'canister' ? wide * .8 : wide, 0, turn)
+        const size = inOpening ? Math.min(wide, .094) : wide
+        const depth = kind === 'canister' ? size * .8 : size
+        at(kind, dim(tone, .8), px + wide / 2, base + high / 2, .062, size, high, depth, 0, turn)
         px += wide + .012 + r() * r() * .09
       }
     }
-    const shelf = (mid: number, wide: number, py: number) => {
+    const shelf = (mid: number, wide: number, py: number, inOpening = false) => {
       at('timber', dim('#8a6c48'), mid, py, .058, wide, .022, .084)
-      for (const s of [-1, 1]) at('front', dim('#5a4630'), mid + s * wide * .4, py - .04, .04, .018, .058, .05)
-      goods(mid - wide / 2, mid + wide / 2, py + .011)
+      for (const s of [-1, 1]) at('front', dim('#5a4630'), mid + s * wide * .4, py - .04, .04, .018, .056, .05)
+      goods(mid - wide / 2, mid + wide / 2, py + .012, inOpening)
     }
     const garment = (mid: number, top: number, high: number) => {
       at('rod', dim('#a89466'), mid, top + .012, .09, .006, .25, .006, 0, 0, Math.PI / 2)
       at('rod', dim('#77766a'), mid, top + .045, .09, .004, .065, .004)
       flat('hung', dim(pick(cloths), .7), mid, top - high / 2, .09, .25, high, .7)
     }
-    // What the open light shows: washing on a hanger, a shelf of crockery, the basin hung below it, a flask on
-    // the floor of the bay, and a towel over the sill.
+    // Keep the basin behind the flask and below both shelf brackets.
     const ox = cx(open)
-    shelf(ox, cw * .92, foot + h * .3)
-    garment(ox, foot + h * .8, h * .3)
-    const basin = Math.min(.24, cw * .8, h * .3 - .09)
-    at('basin', dim(pick(['#e4e2d8', '#c8d8cc', '#d8b8b0'])), ox - cw * .08, foot + .012 + basin / 2, .038, basin, .055, basin, -Math.PI / 2)
-    at('flask', dim(pick(['#b5332a', '#3f7a66', '#3d6ea0'])), ox + cw * .3, foot + .12, .108, .09, .235, .09, 0, -.5)
-    flat('curtain', dim(pick(['#d8d2c0', '#c98a86', '#7f9aa8'])), ox - cw * .2, foot + .075, .136, cw * .3, .14, .5)
+    shelf(ox, cw * .92, foot + h * .3, true)
+    const enamel = pick(['#e4e2d8', '#c8d8cc', '#d8b8b0'])
+    const basin = Math.min(.24, cw * .76, h * .3 - .09)
+    at('basin', dim(enamel), ox - cw * .09, foot + .002 + basin / 2, .038, basin, .055, basin, -Math.PI / 2)
+    const flask = pick(['#b5332a', '#3f7a66', '#3d6ea0'])
+    at('flask', dim(flask), ox + cw * .27, foot + .119, .109, .09, .235, .09, 0, .15)
+
+    // A folded hand towel on a rail above the tallest possible flask.
+    const span = Math.min(.29, cw * .84), rail = foot + h * .81
+    const cloth = pick(['#d8d2c0', '#c98a86', '#7f9aa8', '#c4cab4'])
+    const metal = dim(pick(['#928771', '#77766a', '#866649']))
+    at('rod', metal, ox, rail, .082, .012, span, .012, 0, 0, Math.PI / 2)
+    for (const s of [-1, 1]) {
+      const end = ox + s * (span / 2 + .006)
+      at('front', metal, end, rail, .051, .01, .016, .078)
+      at('front', metal, end, rail, .009, .023, .042, .004)
+      for (const dy of [-.015, .015]) at('rod', '#493e32', end, rail + dy, .013, .005, .003, .005, Math.PI / 2)
+    }
+    at('towel', dim(cloth), ox - span * .04, rail, .082, span * .78, 1, 1)
     if (lit) {
       // The tube in its tray, under the head of the bay.
       const tx = ox + (open < columns / 2 ? cw * .7 : -cw * .7)
@@ -321,6 +337,7 @@ export function bandShapes(low: boolean, grime: T.Texture) {
     glass: [cube, glazed(61)] as [T.BufferGeometry, T.Material],
     glass2: [cube, glazed(62)] as [T.BufferGeometry, T.Material],
     ...goodsShapes(low),
+    towel: foldedTowel(low),
     room: [new T.PlaneGeometry(1, 1), roomLining(207, false)] as [T.BufferGeometry, T.Material],
     room2: [new T.PlaneGeometry(1, 1), roomLining(419, true)] as [T.BufferGeometry, T.Material],
     stone: concreteShape(low),

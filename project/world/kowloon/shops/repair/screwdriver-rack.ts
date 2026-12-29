@@ -9,21 +9,22 @@ import { reclaimed } from '../../../../materials/reclaimed'
 // rack at the right of the bench (one hole empty), three left lying where they were last used, and the long
 // nosed pliers and cutters beside the rack.
 export function driverRack(g: T.Group) {
-  const r = random(3011), wood = reclaimed(3), top = .845
-  const cx = 4.215, cz = -4.71, pitch = .031, foot = top + .022, rail = top + .128
+  const r = random(3011), wood = reclaimed(3), top = .845, baseY = top + .0003
+  const cx = 4.215, cz = -4.71, pitch = .031, foot = baseY + .0221, rail = top + .128
   const shade = contactShadow(.5, .11, .001)
-  shade.position.set(cx, top, cz)
+  shade.position.set(cx, top + .00014, cz)
   g.add(shade)
 
   // Base block with its top arrises eased, two round-headed cheeks and the drilled rail between them.
   const base = timber(outline([[-.032, 0], [.032, 0], [.032, .018], [.028, .022], [-.028, .022], [-.032, .018]]), .304, true)
-  put(g, base.rotateY(Math.PI / 2), wood, cx, top, cz)
+  put(g, base.rotateY(Math.PI / 2), wood, cx, baseY, cz)
   const end = outline([[-.028, 0], [.028, 0], [.028, .102]])
   end.quadraticCurveTo(.027, .12, 0, .121)
   end.quadraticCurveTo(-.027, .12, -.028, .102)
   const cheek = timber(end, .012, true).rotateY(Math.PI / 2)
   for (const s of [-1, 1]) put(g, cheek.clone(), wood, cx + s * .146, foot, cz)
-  const plank = outline([[-.141, -.023], [.141, -.023], [.141, .023], [-.141, .023]])
+  const half = .1398
+  const plank = outline([[-half, -.023], [half, -.023], [half, .023], [-half, .023]])
   const holes = Array.from({ length: 9 }, (_, i) => (i - 4) * pitch)
   for (const x of holes) plank.holes.push(new T.Path().absarc(x, 0, .005, 0, Math.PI * 2, true))
   put(g, timber(plank, .012, false).rotateX(-Math.PI / 2), wood, cx, rail - .012, cz)
@@ -32,43 +33,81 @@ export function driverRack(g: T.Group) {
   const head = new T.MeshStandardMaterial({ color: '#6b5a48', roughness: .55, metalness: .65 })
   for (const s of [-1, 1]) for (const y of [top + .011, rail - .006]) {
     const face = cx + s * .152
-    rod(g, [face - s * .001, y, cz], [face + s * .0016, y, cz], .0042, head, 12)
-    box(g, [face + s * .0017, y, cz], [.0005, .0011, .0076], '#17110b').rotation.x = r() * 3
+    rod(g, [face + s * .00006, y, cz], [face + s * .0016, y, cz], .0042, head, 12)
+    box(g, [face + s * .00192, y, cz], [.0005, .0011, .0076], '#17110b').rotation.x = r() * 3
   }
 
   // Wear: oil gone black round each hole and dripped on the base under each tip.
-  const xs = holes.map(x => .5 + x / .282)
-  put(g, new T.PlaneGeometry(.282, .046).rotateX(-Math.PI / 2), film('rail', xs), cx, rail + .0003, cz)
-  put(g, new T.PlaneGeometry(.282, .054).rotateX(-Math.PI / 2), film('base', xs), cx, foot + .0003, cz)
+  const xs = holes.map(x => .5 + x / (2 * half))
+  const stain = new T.ShapeGeometry(plank, 10)
+  const at = stain.attributes.position
+  for (let i = 0; i < at.count; i++) stain.attributes.uv.setXY(i, .5 + at.getX(i) / (2 * half), .5 + at.getY(i) / .046)
+  put(g, stain.rotateX(-Math.PI / 2), film('rail', xs), cx, rail + .0003, cz)
+  put(g, new T.PlaneGeometry(2 * half, .054).rotateX(-Math.PI / 2), film('base', xs), cx, foot + .0003, cz)
 
   const tones = ['#b3271e', '#c8961c', '#b3271e', '#1f5c44', '#c8961c', '#284a82', '#8a5a2c', '#b3271e']
   for (const [i, color] of tones.entries()) {
     const size = 1 - i / 14, long = .056 + size * .038 + r() * .006
-    const tool = screwdriver({ long, grip: .0075 + size * .0055, color, cross: i % 3 === 2, worn: .5 + r() * .5 })
+    const grip = .0075 + size * .0055
+    const tool = screwdriver({ long, grip, color, cross: i % 3 === 2, worn: .5 + r() * .5 })
     // The ferrule rests on the rail and the tool leans a little in its loose hole.
     const hung = new T.Group()
     tool.position.y = .002 - long
     tool.rotation.y = r() * 3
     hung.position.set(cx + holes[i], rail, cz)
     hung.rotation.set((r() - .5) * .07, 0, (r() - .5) * .04)
+    // Lift the low edge of the tilted ferrule just clear of the stained face.
+    const axis = new T.Vector3(0, 1, 0).applyQuaternion(hung.quaternion)
+    hung.position.y += .00038 + grip * .62 * Math.hypot(axis.x, axis.z)
     hung.add(tool)
     g.add(hung)
   }
   // Put down where they were last wanted.
-  for (const [x, z, turn, color, long] of [[2.82, -4.665, .25, '#b3271e', .085], [3.56, -4.675, -2.8, '#c8961c', .1], [3.93, -4.652, 3.05, '#1f5c44', .06]] as const) {
+  const loose = [
+    [2.82, -4.665, .25, '#b3271e', .085],
+    [3.56, -4.675, -3.02, '#c8961c', .1],
+    [3.93, -4.652, 3.05, '#1f5c44', .06],
+  ] as const
+  for (const [x, z, turn, color, long] of loose) {
     const grip = .0105, lying = new T.Group(), tool = screwdriver({ long, grip, color, cross: turn < 0, worn: .8 })
-    // It rests on the swell of the handle and the point, so the shank slopes down to the wood.
-    const swell = long + .009 + grip * 6.6 * .74, length = long + .009 + grip * 6.6
-    tool.rotation.z = -Math.PI / 2 + Math.asin((grip - .001) / swell)
-    const under = contactShadow(length * 1.3, .036, -.001)
-    under.position.x = length * .55
-    lying.add(tool, under)
-    lying.position.set(x, top + .0018, z)
+    restOnBench(tool, long)
+    const under = contactShadow(grip * 8, .031, .00021)
+    under.position.x = long + .009 + grip * 4
+    const tip = contactShadow(long * .7, .012, .00021)
+    tip.position.x = long * .19
+    lying.add(tool, under, tip)
+    lying.position.set(x, top, z)
     lying.rotation.y = turn
     g.add(lying)
   }
   pliers(g, 4.245, top + .005, -4.652, 3.12, '#a32c1e', .05)
   pliers(g, 2.66, top + .005, -4.685, .28, '#1f1d1a', .022)
+}
+
+// Find the common tangent of the steel and grip in side view. A cross point can
+// rest on a wing further up the shaft, while a flat blade rests on its edge.
+function restOnBench(tool: T.Group, long: number) {
+  const points: T.Vector3[] = []
+  tool.traverse(part => {
+    if (!(part instanceof T.Mesh)) return
+    const at = part.geometry.attributes.position
+    for (let i = 0; i < at.count; i++) points.push(new T.Vector3().fromBufferAttribute(at, i).add(part.position))
+  })
+  let low = 0, high = .2
+  for (let step = 0; step < 14; step++) {
+    const slope = (low + high) / 2
+    let steel = Infinity, hand = Infinity
+    for (const p of points) {
+      const height = p.y * slope - p.x
+      if (p.y < long) steel = Math.min(steel, height)
+      else hand = Math.min(hand, height)
+    }
+    if (steel < hand) high = slope
+    else low = slope
+  }
+  const tilt = Math.atan(high)
+  tool.rotation.z = tilt - Math.PI / 2
+  tool.position.y = .00032 - Math.cos(tilt) * Math.min(...points.map(p => p.y * high - p.x))
 }
 
 function put(g: T.Group, geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) {

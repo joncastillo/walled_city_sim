@@ -91,7 +91,7 @@ function backing(o: T.Group, w: number, h: number, seed: number, tin = false) {
 
 // What the lane does to a pasted sheet: it yellows, takes damp from the foot, creases, rusts round the tacks
 // and frays at the edges.
-function pastedAge(c: CanvasRenderingContext2D, W: number, H: number, seed: number, tacks: number) {
+function pastedAge(c: CanvasRenderingContext2D, W: number, H: number, seed: number, tacks: readonly number[]) {
   const r = random(seed)
   c.save()
   c.globalCompositeOperation = 'multiply'
@@ -123,8 +123,7 @@ function pastedAge(c: CanvasRenderingContext2D, W: number, H: number, seed: numb
     }
   }
   // Rust round each tack, bled a short way down the wet paper.
-  for (let i = 0; i < tacks; i++) {
-    const x = i ? W - 24 : 24
+  for (const x of tacks) {
     for (let k = 0; k < 9; k++) blot(c, x + (r() - .5) * 8, 26 + r() * r() * H * .1, 3 + r() * 8 * (1 - k / 12), r, 'rgba(128,66,24,' + (.14 + r() * .18) + ')')
   }
   c.filter = 'none'
@@ -156,7 +155,7 @@ const rust = new T.MeshStandardMaterial({ color: '#5a3320', roughness: .6, metal
 const dome = new T.SphereGeometry(.0062, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, .6)
 
 // A bare pasted notice: no frame or thickness, only a slight lean.
-function paper(o: T.Group, w: number, h: number, px: number, seed: number, paint: Paint, tilt: number, glow: number, tacks: number) {
+function paper(o: T.Group, w: number, h: number, px: number, seed: number, paint: Paint, tilt: number, glow: number, tacks: readonly number[]) {
   const H = Math.round(px * h / w), part = new T.Group()
   part.rotation.z = tilt; o.add(part)
   const map = canvasMap(px, H, c => paint(c, px, H, random(seed)))
@@ -165,14 +164,15 @@ function paper(o: T.Group, w: number, h: number, px: number, seed: number, paint
     map, roughness: .78, alphaTest: .4, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: glow }))
   sheet.position.z = .008
   part.add(sheet)
-  for (let i = 0; i < tacks; i++) {
+  for (const x of tacks) {
     const head = new T.Mesh(dome, rust)
-    head.position.set((i ? 1 : -1) * (w / 2 - 24 * w / px), h / 2 - 24 * h / H, .012)
+    head.position.set(x * w / px - w / 2, h / 2 - 24 * h / H, .012)
     part.add(head)
   }
 }
 
 export function ratBait(o: T.Group) {
+  const tacks = [24, 640 - 24]
   backing(o, .58, .42, 203)
   paper(o, .48, .31, 640, 201, (c, W, H, r) => {
     c.fillStyle = '#dbe5e2'; c.fillRect(0, 0, W, H)
@@ -200,12 +200,49 @@ export function ratBait(o: T.Group) {
     row('\u{6b64}\u{5730}\u{9644}\u{8fd1}\u{5df2}\u{653e}\u{7f6e}', 350, 32, 74, '#161720', .9)
     row('\u{6709}\u{6bd2}\u{9f20}\u{990c}', 392, 32, 66, '#161720', .9)
     c.setTransform(1, 0, 0, 1, 0, 0); c.filter = 'none'
-    pastedAge(c, W, H, 223, 2)
-  }, .015, .05, 2)
+    pastedAge(c, W, H, 223, tacks)
+  }, .015, .05, tacks)
   o.scale.set(.9, .9, 1)
 }
 
+// Keep the previous stamp outline. Its internal design is unknown.
+function wornStamp(c: CanvasRenderingContext2D) {
+  const r = random(215)
+  c.save()
+  c.translate(482, 558)
+  c.beginPath()
+  c.moveTo(-4, -38)
+  c.lineTo(14, 10)
+  c.lineTo(28, 20)
+  c.lineTo(22, 38)
+  c.lineTo(-26, 36)
+  c.lineTo(-20, 16)
+  c.closePath()
+  c.globalCompositeOperation = 'multiply'
+  c.filter = 'blur(.65px)'
+  const pressure = c.createLinearGradient(-22, 30, 20, -8)
+  pressure.addColorStop(0, 'rgba(60,67,86,.55)')
+  pressure.addColorStop(.52, 'rgba(60,67,86,.12)')
+  pressure.addColorStop(1, 'rgba(60,67,86,.39)')
+  c.fillStyle = pressure
+  c.fill()
+  c.strokeStyle = 'rgba(52,58,74,.48)'
+  c.lineWidth = 1.8
+  c.stroke()
+  c.clip()
+  c.filter = 'none'
+  for (let i = 0; i < 55; i++) {
+    const x = r() * 54 - 26, y = r() * 76 - 38
+    soft(c, x, y, 2 + r() * 7, '52,58,74', .36)
+    c.fillStyle = 'rgba(52,58,74,.32)'
+    for (let k = 0; k < 12; k++) c.fillRect(x + r() * 8 - 4, y + r() * 8 - 4, 1 + r(), .8)
+  }
+  c.restore()
+}
+
 export function noTrespass(o: T.Group) {
+  // Keep the left tack and its rust trail inboard of the turned corner.
+  const tacks = [80, 560 - 24]
   backing(o, .46, .5, 209, true)
   paper(o, .36, .41, 560, 207, (c, W, H, r) => {
     c.fillStyle = '#dae4e1'; c.fillRect(0, 0, W, H)
@@ -217,8 +254,7 @@ export function noTrespass(o: T.Group) {
     c.restore()
     c.save(); c.translate(278, 272); c.rotate(.02)
     const small = (t: string, x: number, y: number, width: number) => {
-      print(c, t, x, y, 'bold 22px ' + han, '#252b38', width)
-      c.strokeStyle = '#252b38'; c.lineWidth = .5; c.strokeText(t, x, y, width)
+      print(c, t, x, y, '22px ' + han, '#343944', width)
     }
     small('\u{672c}\u{5ec8}\u{5b87}\u{7531}\u{5c08}\u{8cac}\u{4e8b}\u{52d9}\u{8655}\u{7ba1}\u{7406}', -2, -13, 324)
     small('\u{9592}\u{96dc}\u{4eba}\u{7b49}\u{ff0c}\u{9055}\u{8005}\u{5fc5}\u{7a76}', 2, 17, 320)
@@ -235,12 +271,17 @@ export function noTrespass(o: T.Group) {
       const x = W / 2 + (r() + r() - 1) * W * .5, y = H * .36 + (r() + r() + r() - 1.5) * H * .42
       blot(c, x, y, 1.2 + r() * r() * r() * 4.6, r, 'rgba(138,74,26,' + (.6 + r() * .4) + ')')
     }
-    // A faint crest stamp at the foot, where a string is tied.
-    c.filter = 'blur(1.6px)'; c.fillStyle = 'rgba(62,70,86,.55)'
-    c.beginPath(); c.moveTo(478, 520); c.lineTo(496, 568); c.lineTo(510, 578); c.lineTo(504, 596); c.lineTo(456, 594); c.lineTo(462, 574); c.closePath(); c.fill()
-    for (let i = 0; i < 110; i++) { c.fillStyle = i % 3 ? 'rgba(52,58,74,.3)' : 'rgba(230,236,232,.55)'; c.fillRect(456 + r() * 52, 530 + r() * 64, 2 + r() * 5, 2 + r() * 4) }
-    c.filter = 'none'; for (let i = 0; i < 5000; i++) { c.fillStyle = i % 2 ? 'rgba(90,110,106,.12)' : 'rgba(255,255,244,.35)'; c.fillRect(r() * W, r() * H, 2, 2) }
-    pastedAge(c, W, H, 227, 2)
-  }, -.068, .05, 2)
-  wire(o, [[.118, -.168, .011], [.142, -.19, .013], [.152, -.212, .012], [.166, -.217, .011], [.157, -.196, .013], [.13, -.178, .012]], .0026, new T.MeshStandardMaterial({ color: '#b9b29c', roughness: .9 }))
+    wornStamp(c)
+    c.filter = 'none'
+    for (let i = 0; i < 9000; i++) {
+      c.fillStyle = i % 2 ? 'rgba(90,110,106,.14)' : 'rgba(255,255,244,.32)'
+      c.fillRect(r() * W, r() * H, .6 + r() * 3, .6 + r())
+    }
+    pastedAge(c, W, H, 227, tacks)
+  }, -.068, .05, tacks)
+  // Follow the ripple at the foot, clear of the paper even at the bend.
+  wire(o, [
+    [.118, -.168, .0118], [.142, -.19, .013], [.152, -.212, .014],
+    [.166, -.217, .014], [.157, -.196, .0138], [.13, -.178, .0124],
+  ], .0026, new T.MeshStandardMaterial({ color: '#b9b29c', roughness: .9 }))
 }

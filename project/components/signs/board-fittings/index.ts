@@ -45,10 +45,10 @@ export function lampHood(wide: number) {
   return g
 }
 
-let canvas: Record<string, T.Material> = {}
+const canvas: Record<string, T.Material> = {}
 // Weathered awning canvas: faded along the folds, sooted, with drips down from the top.
 function cloth(base: string) {
-  return canvas[base] ??= new T.MeshLambertMaterial({ side: T.DoubleSide, map: canvasMap(256, 128, c => {
+  return canvas[base] ??= new T.MeshStandardMaterial({ roughness: .94, side: T.DoubleSide, map: canvasMap(256, 128, c => {
     const r = random(base.charCodeAt(1) * 31 + base.charCodeAt(3))
     c.fillStyle = base
     c.fillRect(0, 0, 256, 128)
@@ -64,48 +64,76 @@ function cloth(base: string) {
       c.fillStyle = k % 3 ? '#14100c30' : '#b7a98a26'
       c.fillRect(r() * 256, r() * r() * 128, 1 + r() * 4, 6 + r() * 40)
     }
-    for (let y = 0; y < 128; y += 3) { c.fillStyle = '#00000018'; c.fillRect(0, y, 256, 1) }
+    // Worn fold at the hem, with dirt caught in the turned edge.
+    for (let x = 0; x < 256; x++) {
+      c.fillStyle = '#17141066'
+      c.fillRect(x, 120 + r(), 1, 6)
+      c.fillStyle = '#decda766'
+      c.fillRect(x, 125 + r(), 1, 1 + r())
+    }
+    for (let i = 0; i < 3300; i++) {
+      c.fillStyle = i % 2 ? '#0f0b092b' : '#d3c4ab12'
+      c.fillRect(r() * 256, r() * 128, 1 + r() * 2, 1)
+    }
   }) })
 }
 
-// An awning rolled up and tied, its loose skirt hanging in scallops, on two arms from the wall.
-export function rolledAwning(west: number, east: number, y: number, z: number, wall: number, color: string, seed: number) {
-  const g = new T.Group(), r = random(seed), long = east - west, iron = aged('#565349'), mat = cloth(color)
-  const roll = new T.CylinderGeometry(.062, .062, long, 12, 16)
+const cord = new T.MeshLambertMaterial({ color: '#99896b' })
+
+// The ends of a roll can lie over different shop fronts. Give each bracket its own fixing depth.
+export function rolledAwning(
+  west: number, east: number, y: number, z: number, wall: number | ((x: number) => number), color: string, seed: number,
+) {
+  const g = new T.Group(), long = east - west, iron = aged('#565349'), mat = cloth(color)
+  const mid = (west + east) / 2
+  // Put a ring of vertices under each binding. The cloth swells in the spaces between.
+  const roll = new T.CylinderGeometry(.06, .06, long, 16, 36)
   const p = roll.attributes.position
-  // Slack between the ties.
   for (let i = 0; i < p.count; i++) {
-    const along = p.getY(i) / long + .5, k = 1 + .2 * Math.abs(Math.sin(along * Math.PI * 3)) + .06 * Math.sin(along * 37 + p.getX(i) * 90)
-    p.setX(i, p.getX(i) * k)
-    p.setZ(i, p.getZ(i) * k)
+    const u = .5 - p.getY(i) / long
+    const slack = Math.cos(u * Math.PI * 3) ** 2
+    const scale = 1 + slack * (.19 + .04 * Math.sin(u * 37 + seed + p.getX(i) * 90))
+    p.setX(i, p.getX(i) * scale)
+    p.setZ(i, p.getZ(i) * scale)
   }
   roll.computeVertexNormals()
   const body = new T.Mesh(roll, mat)
   body.rotation.z = Math.PI / 2
-  body.position.set(west + long / 2, y, z)
+  body.position.set(mid, y, z)
   g.add(body)
-  const skirt = new T.PlaneGeometry(long - .06, .15, 30, 3), q = skirt.attributes.position
-  for (let i = 0; i < q.count; i++) {
-    const u = q.getX(i) / long + .5, low = .075 - q.getY(i)
-    q.setZ(i, Math.sin(u * 41 + seed) * low * .22)
-    if (q.getY(i) < -.07) q.setY(i, q.getY(i) + Math.abs(Math.sin(u * 34)) * .03 - r() * .012)
-  }
-  skirt.computeVertexNormals()
-  const flap = new T.Mesh(skirt, mat)
-  flap.position.set(west + long / 2, y - .15, z + .012)
-  g.add(flap)
-  for (const x of [west + long / 6, west + long / 2, east - long / 6]) {
-    const tie = new T.Mesh(new T.TorusGeometry(.066, .005, 5, 16), new T.MeshLambertMaterial({ color: '#a89c7c' }))
+  for (const x of [west + long / 6, mid, east - long / 6]) {
+    const tie = new T.Mesh(new T.TorusGeometry(.066, .0045, 6, 16), cord)
     tie.rotation.y = Math.PI / 2
     tie.position.set(x, y, z)
     g.add(tie)
   }
-  for (const x of [west - .018, east + .018]) {
-    rod(g, [x, y, z], [x, y, wall - .006], .011, iron, 6)
-    rod(g, [x, y - .34, wall - .006], [x, y - .012, z + .1], .008, iron, 6)
-    box(g, [x, y - .16, wall - .005], [.05, .42, .01], iron)
+
+  // Canvas unrolls down the wall side of the bindings and curls forward at the sewn hem.
+  const skirt = new T.PlaneGeometry(long - .012, 1, 36, 8)
+  const q = skirt.attributes.position, uv = skirt.attributes.uv
+  for (let i = 0; i < q.count; i++) {
+    const u = uv.getX(i), down = 1 - uv.getY(i)
+    const slack = Math.cos(3 * Math.PI * u) ** 2
+    const fold = Math.sin(35 * u + seed) + .4 * Math.sin(51 * u - seed)
+    const drop = .158 + .035 * slack + .009 * fold
+    q.setY(i, -down * drop)
+    q.setZ(i, .075 + down * down * (.018 * fold - .042) - .009 * down ** 8)
   }
-  rod(g, [west - .03, y, z], [east + .03, y, z], .012, iron, 8)
+  skirt.computeVertexNormals()
+  const flap = new T.Mesh(skirt, mat)
+  flap.position.set(mid, y, z)
+  g.add(flap)
+
+  for (const side of [-1, 1]) {
+    const end = side < 0 ? west : east, x = end + side * .02
+    const face = typeof wall === 'number' ? wall : wall(x)
+    const back = face - .016
+    box(g, [x, y - .12, face - .008], [.05, .32, .012], iron)
+    const tip = z - .015
+    box(g, [x, y, (tip + back) / 2], [.018, .025, back - tip], iron)
+    rod(g, [x, y - .25, back - .002], [x, y - .021, z + .18], .008, iron, 6)
+    rod(g, [end + side * .001, y, z], [end + side * .01, y, z], .011, iron, 8)
+  }
   return g
 }
 

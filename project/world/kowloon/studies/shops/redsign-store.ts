@@ -1,4 +1,5 @@
-import { T, box, rod, random, canvasMap, drum, place, glass, crinkled } from './kit'
+import { counterBase, counterPull, frameCase } from './redsign-case'
+import { T, box, rod, random, canvasMap, drum, place, crinkled } from './kit'
 import { print, wares } from './wares'
 import { glossy } from '../../../../materials/shop-reflection'
 
@@ -106,26 +107,6 @@ function card(g: T.Object3D, x: number, y: number, z: number, w: number, h: numb
   made.rotation.x = -.12
 }
 
-// A glass case in metal angle. Its left front corner is the origin; posts run the full height and the
-// rails are thinner and butt between them, so that no two faces share a plane.
-function frameCase(g: T.Object3D, width: number, depth: number, foot: number, top: number, posts: number[], shelves: number[], metal: T.Material) {
-  const post = .011, rail = .008, lip = .006
-  const xs = [post / 2, ...posts, width - post / 2], zs = [-post / 2, -depth + post / 2]
-  for (const x of xs) for (const z of zs) box(g, [x, (foot + top) / 2, z], [post, top - foot, post], metal)
-  for (const y of [foot + rail / 2 + .001, top - rail / 2 - .001]) {
-    for (const z of zs) for (let i = 1; i < xs.length; i++) box(g, [(xs[i - 1] + xs[i]) / 2, y, z], [xs[i] - xs[i - 1] - post, rail, rail], metal)
-    for (const x of [post / 2, width - post / 2]) box(g, [x, y, -depth / 2], [rail, rail, depth - post * 2], metal)
-  }
-  // The top pane rests in the frame a hair below the rails' upper face.
-  box(g, [width / 2, top - .0045, -depth / 2], [width - post * 2 - .002, .004, depth - post * 2 - .002], glass())
-  box(g, [width / 2, (foot + top) / 2, -.004], [width - post * 2 - .004, top - foot - .022, .002], glass())
-  for (const x of [.004, width - .004]) box(g, [x, (foot + top) / 2, -depth / 2], [.002, top - foot - .022, depth - post * 2 - .004], glass())
-  for (const y of shelves) {
-    box(g, [width / 2, y - .003, -depth / 2 - .004], [width - post * 2 - .006, .005, depth - .04], glass())
-    box(g, [width / 2, y - .003, -.015], [width - post * 2 - .008, lip, .006], metal)
-  }
-}
-
 // Wrapped sweets or packets packed in a jar: a mass of twisted papers in a few colours.
 const fills = new Map<string, T.MeshStandardMaterial>()
 function sweets(colour: string) {
@@ -187,15 +168,15 @@ function crumpledBag(g: T.Object3D, x: number, y: number, z: number, radius: num
 function sideCase(g: T.Object3D) {
   const at = place(g, new T.Group(), .008, 0, -.24), top = .74
   const white = glossy({ color: '#cfd0c4' }, .2)
-  box(at, [.091, .035, -.12], [.174, .07, .22], '#1d1a16')
+  box(at, [.091, .035, -.12], [.174, .0692, .22], '#1d1a16')
   frameCase(at, .182, .235, .07, top, [], [.26, .49], white)
   // Yellow, blue and white packs on the upper shelf, clear bags and dark things below.
   stack(at, 'gold', .014, .49, -.07, 2, 3, [.032, .033, .055], 1)
   stack(at, 'blue', .083, .49, -.075, 2, 2, [.03, .04, .05], 2)
   stack(at, 'white', .148, .49, -.065, 1, 3, [.022, .03, .05], 3)
   stack(at, 'red', .02, .49, -.16, 4, 2, [.035, .06, .04], 4)
-  crumpledBag(at, .04, .288, -.08, .028, .055, '#c9d2cc', 11)
-  crumpledBag(at, .095, .285, -.1, .026, .05, '#bfc6c0', 12)
+  crumpledBag(at, .04, .2886, -.08, .028, .055, '#c9d2cc', 11)
+  crumpledBag(at, .097, .2884, -.1, .026, .05, '#bfc6c0', 12)
   stack(at, 'brown', .012, .26, -.17, 3, 2, [.045, .032, .04], 5)
   stack(at, 'grey', .127, .26, -.08, 1, 3, [.038, .02, .06], 6)
   // A tall stack of red and white tins at the right of the case.
@@ -214,12 +195,9 @@ function sideCase(g: T.Object3D) {
 // The long counter at the front. It stands a little askew, its right end further back.
 function counter(g: T.Object3D) {
   const at = place(g, new T.Group(), .262, 0, -.055, .17), width = .545, depth = .3, top = .82
-  const metal = glossy({ color: '#b9bcb6' }, .55), black = glossy({ color: '#14110f' }, .12)
-  box(at, [width / 2, .074, -depth / 2], [width - .012, .148, depth - .012], black)
-  box(at, [width / 2, .012, -depth / 2 + .006], [width, .024, depth - .008], '#0d0c0a')
+  const metal = glossy({ color: '#b9bcb6' }, .55)
+  counterBase(at, width, depth, .148)
   frameCase(at, width, depth, .148, top, [.293], [.42, .62], metal)
-  // The pale edge of the glass top, running back to the right.
-  box(at, [width / 2, top + .002, -.0062], [width - .022, .005, .009], glossy({ color: '#d8dcd2' }, .4))
 
   // Front bay, top shelf: lighters and batteries on a tray, and a price card at the lip.
   box(at, [.072, .6235, -.07], [.108, .006, .085], metal)
@@ -260,12 +238,10 @@ function counter(g: T.Object3D) {
   }
   stack(at, 'grey', .495, .1485, -.07, 1, 3, [.034, .03, .06], 39)
 
-  // The bright knob of the sliding door.
-  const brass = glossy({ color: '#e8e4d0' }, .6)
-  rod(at, [width - .0055, .5, -.001], [width - .0055, .5, .012], .006, brass, 10)
+  counterPull(at, width)
 
   // On the glass: the red-lidded jar of yellow sweets and a few bars. The bottle tower is in redsign-shelves.ts.
-  sweetJar(at, .06, top - .0024, -.075, .032, .088, '#d9a82c', '#a92a1e')
+  sweetJar(at, .06, top, -.075, .032, .088, '#d9a82c', '#a92a1e')
   stack(at, print(wares.chocolate), .38, top, -.19, 2, 3, [.055, .022, .05], 40)
 }
 

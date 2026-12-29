@@ -119,16 +119,27 @@ export function curtainPaint(seed: number, courses: number, marks: number[]) {
 // A channel flange, floor at the bottom of the sheet: rust creeping up from the wet floor and weeps below the screws.
 export function channelPaint(seed: number, screws: number[]) {
   const r = random(seed + 4)
-  return finish(64, 1024, c => {
-    base(c, r, 64, 1024, 30)
-    for (const v of screws) weep(c, 32, (1 - v) * 1024, 30 + r() * 50, 9)
-    band(c, 64, 1024, 800, '104,52,22', .9)
-    for (let i = 0; i < 130; i++) flake(c, r, r() * 64, 1024 - r() ** 2.6 * 330, 1 + r() * 4)
-    // The curtain's edge has polished and scored a line down the inner side.
-    c.fillStyle = 'rgba(196,196,184,.35)'
-    c.fillRect(48, 0, 3, 900)
-    band(c, 64, 0, 140, '34,30,22', .5)
+  const paint = finish(196, 1024, c => {
+    base(c, r, 196, 1024, 50)
+    for (const v of screws) weep(c, 40, (1 - v) * 1024, 30 + r() * 50, 5)
+    band(c, 196, 1024, 850, '104,52,22', .78)
+    for (let i = 0; i < 280; i++) flake(c, r, r() * 196, 1024 - r() ** 2.6 * 250, .6 + r() * 2.6)
+    // Dirt stays in the fold. The sliding rail scours the rounded mouth in broken streaks.
+    const dirt = c.createLinearGradient(50, 0, 146, 0)
+    dirt.addColorStop(0, 'rgba(26,21,15,0)')
+    dirt.addColorStop(.25, 'rgba(26,21,15,.68)')
+    dirt.addColorStop(.75, 'rgba(26,21,15,.68)')
+    dirt.addColorStop(1, 'rgba(26,21,15,0)')
+    c.fillStyle = dirt
+    c.fillRect(50, 0, 96, 1024)
+    for (let i = 0; i < 190; i++) {
+      c.fillStyle = i % 4 ? 'rgba(206,205,188,.23)' : 'rgba(53,43,31,.38)'
+      c.fillRect((i % 2 ? 0 : 186) + r() * 10, r() * 975, .5 + r(), 4 + r() * 92)
+    }
+    band(c, 196, 0, 140, '34,30,22', .5)
   })
+  paint.bumpScale = .12
+  return paint
 }
 
 const tile = .6

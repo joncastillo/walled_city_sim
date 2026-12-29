@@ -3,26 +3,11 @@ import { random } from '../../../../engine/objects'
 import { lightGraphics } from '../../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 import { signGlyph } from '../brush'
-import { pasteSmear, sheetShadow } from '../pasted-paper'
+import { FOLDS, W, H, noise, sheetShape, type Edge } from './paper'
 import { wishStrokes } from './characters'
 
 // Only for wording that has no strokes written out in characters.ts.
 const face = '"KaiTi","Kaiti TC","BiauKai","Noto Serif CJK TC",serif'
-// The picture is laid out 512 by 882 and painted finer than that where the card can take it.
-const W = 512, H = 882
-const WIDE = .36, HIGH = .62
-const FOLDS = [.26, .5, .74]
-
-// Smooth noise from 0 to 1, along a line or over a surface.
-function noise(seed: number) {
-  const r = random(seed), table = Float32Array.from({ length: 1024 }, () => r())
-  const at = (i: number, j: number) => table[((i + j * 57) % 1024 + 1024) % 1024]
-  return (x: number, y = 0) => {
-    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j
-    const a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v)
-    return T.MathUtils.lerp(T.MathUtils.lerp(at(i, j), at(i + 1, j), a), T.MathUtils.lerp(at(i, j + 1), at(i + 1, j + 1), a), b)
-  }
-}
 
 // A flake of no particular shape.
 function flake(c: CanvasRenderingContext2D, x: number, y: number, size: number, r: () => number) {
@@ -35,43 +20,9 @@ function flake(c: CanvasRenderingContext2D, x: number, y: number, size: number, 
   c.fill()
 }
 
-// The outline of the sheet, clockwise from the top left: nibbled all round, one side bitten, the foot corner gone.
-// `torn` holds the two stretches where the paper's own fibres show.
-function outline(seed: number) {
-  const n = noise(seed)
-  const nibble = (d: number) => 1 + 6 * n(d / 23) ** 3 + 2.6 * n(d / 5.5) + 1.2 * n(d / 2)
-  const bite: [number, number][] = [[H * .42, 0], [H * .435, 20], [H * .46, 13], [H * .485, 31], [H * .51, 0]]
-  const bitten = (y: number) => {
-    for (let i = 1; i < bite.length; i++) {
-      const [a, from] = bite[i - 1], [b, to] = bite[i]
-      if (y >= a && y <= b) return from + (to - from) * (y - a) / (b - a)
-    }
-    return 0
-  }
-  const corner: [number, number][] = [[W, H - 148], [W - 30, H - 118], [W - 38, H - 76], [W - 80, H - 62], [W - 92, H - 26], [W - 122, H]]
-  const all: [number, number][] = [], tears: [number, number][][] = [[], []]
-  for (let x = 0; x < W; x += 3) all.push([x, nibble(x) * .6])
-  for (let y = 0; y < H - 148; y += 3) all.push([W - nibble(y + 900) * .8, y])
-  for (let i = 1; i < corner.length; i++) {
-    const [ax, ay] = corner[i - 1], [bx, by] = corner[i], steps = Math.ceil(Math.hypot(bx - ax, by - ay) / 3)
-    for (let k = 0; k < steps; k++) {
-      const x = ax + (bx - ax) * k / steps, y = ay + (by - ay) * k / steps, off = (n((x + y) / 7) - .5) * 9 + (n((x - y) / 2.3) - .5) * 4
-      const p: [number, number] = [Math.min(W - 1, x + off), Math.min(H - 1, y + off)]
-      all.push(p); tears[0].push(p)
-    }
-  }
-  for (let x = W - 122; x > 0; x -= 3) all.push([x, H - nibble(x + 2100) - 9 * n(x / 31 + 7) ** 4])
-  for (let y = H; y > 0; y -= 3) {
-    const deep = bitten(y), p: [number, number] = [nibble(y + 3300) * .8 + deep + (deep ? (n(y / 3) - .5) * 5 : 0), y]
-    all.push(p)
-    if (deep) tears[1].push(p)
-  }
-  return { all, torn: tears }
-}
-
 // The colour of the sheet, and beside it one picture for the light: height in red, roughness in green and
 // metalness in blue.
-function paint(seed: number, text: string) {
+function paint(seed: number, text: string, edge: Edge[]) {
   const r = random(seed * 31), grain = noise(seed * 13 + 5)
   const scale = lightGraphics ? 1 : 1.5
   const shine = document.createElement('canvas')
@@ -120,7 +71,7 @@ function paint(seed: number, text: string) {
     ;[...text].forEach((letter, i) => {
       const y = 150 + i * (H - 300) / Math.max(1, text.length - 1)
       const strokes = wishStrokes[letter]
-      for (const [ink, colour, shift, extra] of [[c, '#6c120b', 2.5, 3], [c, gold, 0, 0], [g, 'rgb(172,100,170)', 0, 0]] as const) {
+      for (const [ink, colour, shift, extra] of [[c, '#841e10', 1, 1], [c, gold, 0, 0], [g, 'rgb(172,100,170)', 0, 0]] as const) {
         ink.fillStyle = colour
         // The same hand each pass, so the three lie on one another.
         // A lighter brush for a crowded character, so its levels stay apart.
@@ -211,43 +162,26 @@ function paint(seed: number, text: string) {
       line(c, run, i % 2 ? 'rgba(255,196,168,.2)' : 'rgba(64,6,2,.22)', .7)
       if (i % 3 === 0) line(g, run, 'rgba(180,225,0,.4)', 1)
     }
-    // Pale fibres along the edges, most where it tore, then the sheet is cut to shape.
-    const { all, torn } = outline(seed * 17 + 3)
-    line(c, [...all, all[0]], 'rgba(227,183,160,.45)', 3)
-    for (const tear of torn) line(c, tear, '#e3b7a0', 7)
-    c.globalCompositeOperation = 'destination-in'
-    c.fillStyle = '#000'
-    c.beginPath(); for (const [x, y] of all) c.lineTo(x, y); c.fill()
-    c.globalCompositeOperation = 'source-over'
-    for (const tear of torn) for (let i = 0; i < tear.length; i++) {
-      const [x, y] = tear[i], a = r() * 6.3
-      line(c, [[x, y], [x + Math.cos(a) * (2 + r() * 4), y + Math.sin(a) * (2 + r() * 4)]], 'rgba(230,194,172,.9)', .9)
+    // Rubbed dye gives way to rough, uncoated pulp in the two tears.
+    for (let i = 0; i < edge.length; i++) {
+      const { x, y, torn } = edge[i], next = edge[(i + 1) % edge.length]
+      const segment = [[x, y], [next.x, next.y]]
+      const width = torn ? 1.6 + grain(x / 11, y / 9) * 7 : .5 + r() * 1.7
+      line(c, segment, torn ? 'rgba(220,175,143,.82)' : 'rgba(225,165,133,.42)', width)
+      line(g, segment, 'rgb(121,248,0)', width)
+      if (!torn) continue
+      for (let j = 0; j < 6; j++) {
+        const t = r(), a = T.MathUtils.lerp(x, next.x, t), b = T.MathUtils.lerp(y, next.y, t)
+        const fibre = [[a, b], [a + (x < W / 2 ? 1 : -1) * (1 + r() * width), b + (r() - .65) * 6]]
+        line(c, fibre, j % 3 ? 'rgba(246,218,183,.65)' : 'rgba(120,61,37,.48)', .45 + r())
+        line(g, fibre, 'rgb(164,246,0)', .8)
+      }
     }
   })
   const light = new T.CanvasTexture(shine)
   light.userData.staticCanvas = true
   light.anisotropy = 4
   return { map, light }
-}
-
-// The paper itself: ridged at the folds, cockled, a top corner and the torn foot come away from the wall. All of it
-// stays at or in front of z = 0.
-function sheetShape(seed: number) {
-  const r = random(seed), n = noise(seed * 3 + 1)
-  const side = r() < .5 ? -1 : 1
-  const geometry = new T.PlaneGeometry(WIDE, HIGH, 48, 84), at = geometry.attributes.position
-  for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), y = at.getY(i), u = x / WIDE, v = y / HIGH
-    const top = Math.max(0, u * side + v - .68) / .32
-    const foot = Math.max(0, u - v - .62) / .38
-    let z = .0006 + .0019 * n(x * 34, y * 22) + .0006 * n(x * 105, y * 90)
-    for (const [k, share] of FOLDS.entries()) z += (k === 1 ? .0019 : .0012) * Math.exp(-(((v - .5 + share) / .014) ** 2))
-    z += top * top * .026 + foot * foot * .016
-    // A lifted corner bends over, so it draws in a little.
-    at.setXYZ(i, x - side * top * top * .007 - foot * foot * .003, y - top * top * .006, z)
-  }
-  geometry.computeVertexNormals()
-  return geometry
 }
 
 let oldPaper: T.Texture | undefined
@@ -280,15 +214,15 @@ function scrapGrain() {
 
 // A lunar New Year sheet a year on: red dyed paper flecked with gold, gilt brush characters rubbed and flaking,
 // the dye bleached and water marked, and the foot torn. 0.36 m wide by 0.62 m high, front toward +Z, its back at
-// z = 0 with the older paste and scraps just behind it.
+// z = 0 with the shadow and older scraps just behind it.
 export function newYearPrint(seed = 19, text = '\u{606d}\u{8cc0}\u{65b0}\u{79a7}') {
-  const { map, light } = paint(seed, text)
+  const { geometry, edge, shadow } = sheetShape(seed)
+  const { map, light } = paint(seed, text, edge)
   // The sheet takes a little of its own colour so the four characters read in a dim passage.
-  const sheet = new T.Mesh(sheetShape(seed), new T.MeshStandardMaterial({ map, bumpMap: light, bumpScale: 1.2,
+  const sheet = new T.Mesh(geometry, new T.MeshStandardMaterial({ map, bumpMap: light, bumpScale: 1.2,
     roughnessMap: light, metalnessMap: light, roughness: 1, metalness: .6, emissive: '#2a2421', emissiveMap: map,
-    alphaTest: .5, side: T.DoubleSide }))
-  sheetShadow(sheet, WIDE, HIGH)
-  pasteSmear(sheet, WIDE, HIGH, seed)
+    side: T.DoubleSide }))
+  sheet.add(shadow)
   // What is left of last year's and the year before's, showing round the edges.
   const scraps = random(seed * 5 + 2), grain = scrapGrain()
   for (const [x, y, colour] of [[-.19, .24, '#8a3022'], [.188, .11, '#b37c68'], [-.186, -.2, '#a86e5a'], [.1, -.318, '#8a3022'], [-.11, .318, '#d0b298']] as const) {

@@ -1,3 +1,4 @@
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { T, box, rod, plaster, canvasMap, random, place, label } from './kit'
 import { glossy } from '../../../../materials/shop-reflection'
 
@@ -57,6 +58,8 @@ export function shopLintel(g: T.Object3D) {
 export function sideRack(g: T.Object3D) {
   const at = place(g, new T.Group(), 2.946, 0, -.77)
   at.rotation.y = -Math.PI / 2
+  // Local depth runs across the shop, halved by the lane placement.
+  at.scale.z = 2
   const timber = plaster('#a8ab9c', 2873, 1.8), r = random(2874)
   // Each wrapper carries its ware's name, twice round so that a tin shows one whichever way it was set down.
   const packs = ([['#b98a24', '餅乾'], ['#27477a', '煉奶'], ['#9a2a20', '梅林'], ['#d2cdbb', '白糖'], ['#6a3a1c', '蛋卷'], ['#3f6a52', '藥膏']] as const).map(([ground, ware], n) => {
@@ -85,31 +88,59 @@ export function sideRack(g: T.Object3D) {
     })
     return new T.MeshStandardMaterial({ map, roughness: .45 })
   })
-  // A box shows one name on the face towards the store: it takes half the wrapper.
-  const boxed = packs.map(material => {
-    const half = material.clone()
-    half.map = material.map!.clone()
-    half.map.repeat.set(.5, 1)
-    return half
-  })
-  for (const x of [.006, .694]) box(at, [x, 1.4, .05], [.012, 1.04, .09], timber)
+  const steel = glossy({ color: '#afa992', shininess: 42 }, .32)
+  for (const x of [.006, .694]) box(at, [x, 1.4, .049], [.012, 1.04, .094], timber)
   for (const [shelf, y] of [.93, 1.17, 1.41, 1.65, 1.88].entries()) {
     box(at, [.35, y - .008, .047], [.674, .016, .09], timber)
+    for (const x of [.006, .694]) rod(at, [x, y - .008, .0963], [x, y - .008, .0975], .003, steel, 10)
     if (y > 1.8) continue
     for (let x = .02; x < .65;) {
       const kind = Math.floor(r() * packs.length), w = .04 + r() * .045, h = .055 + r() * .06, many = 1 + Math.floor(r() * 3)
       for (let i = 0; i < many && x + w < .68; i++, x += w + .003) {
+        const item = place(at, new T.Group(), x + w / 2, y + .0006, .047)
         if (shelf % 2) {
-          const tin = place(at, new T.Mesh(new T.CylinderGeometry(w / 2, w / 2, h, 14), packs[kind]), x + w / 2, y + h / 2 + .0006, .05)
-          tin.rotation.y = -Math.PI / 2 + (r() - .5) * .7
-          rod(at, [x + w / 2, y + h + .0012, .05], [x + w / 2, y + h + .006, .05], w * .4, '#a8a492', 12)
+          item.rotation.y = -Math.PI / 2 + (r() - .5) * .7
+          rackTin(item, w / 2, h, packs[kind], steel)
         } else {
-          box(at, [x + w / 2, y + h / 2 + .0006, .048], [w, h, .06], boxed[kind]).rotation.y = (r() - .5) * .08
+          item.rotation.y = (r() - .5) * .08
+          rackCarton(item, w, h, packs[kind])
         }
       }
       x += .008
     }
   }
+}
+
+// The paper stops between the rolled seams. Each end turns back into a pressed lid.
+function rackTin(g: T.Group, radius: number, h: number, paper: T.Material, steel: T.Material) {
+  const sides = 20, seam = .003
+  const body = new T.CylinderGeometry(radius - .001, radius - .001, h - 2 * seam, sides, 1, true)
+  place(g, new T.Mesh(body, paper), 0, h / 2, 0)
+  const profile = [
+    [radius - .001, seam], [radius - .0003, .0027], [radius, .002], [radius, .0006],
+    [radius - .0006, 0], [radius - .0015, 0], [radius - .0024, .0016],
+    [radius - .004, .0016], [radius - .005, .001], [radius - .006, .0016], [0, .0016],
+  ]
+  const end = new T.LatheGeometry(profile.reverse().map(([x, y]) => new T.Vector2(x, y)), sides)
+  place(g, new T.Mesh(end, steel), 0, 0, 0)
+  place(g, new T.Mesh(end, steel), 0, h, 0).rotation.x = Math.PI
+}
+
+// Use the wrapper margins on the folds. Only the broad panels carry the name.
+function rackCarton(g: T.Group, w: number, h: number, paper: T.Material) {
+  const carton = new RoundedBoxGeometry(w, h - .001, .06, 1, .0012)
+  const { uv } = carton.attributes
+  // RoundedBoxGeometry writes the two Z panels last, including their bevels.
+  for (let i = 0; i < uv.count; i++) {
+    if (i >= uv.count * 4 / 6) uv.setX(i, uv.getX(i) * .5)
+    else uv.setX(i, uv.getX(i) * .064)
+  }
+  place(g, new T.Mesh(carton, paper), 0, (h - .001) / 2, 0)
+  // The tuck flap stops short of the front edge.
+  const flap = new T.BoxGeometry(w - .0026, .0006, .056)
+  const fold = flap.attributes.uv
+  for (let i = 0; i < fold.count; i++) fold.setY(i, .02 + fold.getY(i) * .12)
+  place(g, new T.Mesh(flap, paper), 0, h - .0005, -.0006)
 }
 
 // The door post on the far side of the store and the little that shows of the next front.

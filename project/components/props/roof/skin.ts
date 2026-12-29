@@ -16,11 +16,11 @@ type Mend = { x: number, z: number, a: number, b: number, turn: number, tone: nu
 // Each mend as a share of the deck (x, z), its half size in metres, and how it was made.
 const MENDS: Mend[] = [
   // Fresh cement, trowelled on: pale.
-  { x: -.17, z: -.29, a: .5, b: .36, turn: .14, tone: [172, 169, 158], rough: 232, high: 26 },
+  { x: -.17, z: -.29, a: .5, b: .36, turn: .14, tone: [188, 184, 170], rough: 232, high: 26 },
   // A sheet of bitumen felt stuck over a leak: black, with a dull shine.
   { x: .24, z: .17, a: .34, b: .56, turn: -.09, tone: [47, 46, 46], rough: 150, high: 30 },
   // An older, darker cement patch, and a small one on top of the felt's corner.
-  { x: -.27, z: .34, a: .42, b: .24, turn: .46, tone: [116, 113, 105], rough: 240, high: 18 },
+  { x: -.27, z: .34, a: .42, b: .24, turn: .46, tone: [106, 103, 96], rough: 240, high: 18 },
   { x: .14, z: .29, a: .17, b: .13, turn: .3, tone: [172, 166, 153], rough: 235, high: 48 },
 ]
 
@@ -66,19 +66,23 @@ function paint(wide: number, long: number, size: number, seed: number, tarred: n
     blend(c, [56, 56, 47], spot * .6)
     for (const m of mends) {
       const dx = x - m.x, dz = z - m.z, p = dx * m.cos + dz * m.sin, q = dz * m.cos - dx * m.sin
-      // Laid by eye: the corners are rounded off and the sides wander.
-      const ex = Math.abs(p) - m.a + .09, ez = Math.abs(q) - m.b + .09
-      const d = Math.hypot(Math.max(ex, 0), Math.max(ez, 0)) + Math.min(Math.max(ex, ez), 0) - .09 +
-        (noise(p * 6 + m.b * 50, q * 6) - .5) * .085 + ragged * .06 + grain * .012
-      if (d > .05) continue
+      if (Math.abs(p) > m.a + .16 || Math.abs(q) > m.b + .16) continue
+      // A knife leaves straighter sides and tighter corners than a trowel.
       const felt = m.rough < 200
-      // Felt is cut with a knife; cement is feathered out thin by the trowel and breaks up at its edge.
-      const inside = felt ? 1 - smooth(d, -.003, .003) : 1 - smooth(d + fine * .012 + (noise(x * 38, z * 38) - .5) * .022, -.012, .008)
+      const radius = felt ? .018 : .09
+      const ex = Math.abs(p) - m.a + radius, ez = Math.abs(q) - m.b + radius
+      const wander = noise(p * 6 + m.b * 50, q * 6) - .5
+      const chip = felt ? 0 : smooth(noise(p * 31, q * 31) + grain * .3, .55, .85)
+      const d = Math.hypot(Math.max(ex, 0), Math.max(ez, 0)) + Math.min(Math.max(ex, ez), 0) - radius +
+        (felt ? wander * .018 + grain * .004 : wander * .085 + ragged * .06 + grain * .012 + chip * .022)
+      if (d > .09) continue
+      const inside = felt ? 1 - smooth(d, -.003, .003) : 1 - smooth(d + fine * .012, -.014, .006)
       const dust = smooth(fbm(p * 3 + 8, q * 3), .42, .7)
-      // Cement keeps the arcs of the trowel; felt keeps the creases it was trodden down with and its mineral grit.
-      const arc = Math.sin(Math.hypot(p - m.a * 1.5, q + m.b * 1.2) * 95 + noise(p * 5, q * 5) * 7) * smooth(noise(p * 6 + 3, q * 6), .35, .75)
+      // Short pulls across the mortar leave broken parallel grooves. Worn areas lose the ridges first.
+      const drag = felt ? 0 : smooth(noise(p * 5, q * 8), .32, .7) * (1 - dust * .8)
+      const groove = drag * smooth(noise(p * 8 + 4, (q + p * .065) * 104), .52, .86)
       const crease = felt ? Math.max(0, 1 - Math.abs(noise(p * 4 + 9, q * 11) - .5) / .035) * smooth(noise(p * 3, q * 3 + 4), .45, .7) : 0
-      const stroke = felt ? crease * 22 + (fine > .45 ? 22 : 0) + grain * 6 : arc * 5 + grain * 20 + fine * 14
+      const stroke = felt ? crease * 22 + (fine > .45 ? 22 : 0) + grain * 6 : grain * 16 + fine * 10 - groove * 16
       // The upper width of felt is newer by a little and still has more of its grit.
       const upper = felt && q < lapAt((p / (m.a * 1.94) + .5) * 12) - .012 ? 13 : 0
       for (let n = 0; n < 3; n++) c[n] += (m.tone[n] + upper + stroke + dust * (felt ? 24 : 12) - c[n]) * inside
@@ -86,10 +90,13 @@ function paint(wide: number, long: number, size: number, seed: number, tarred: n
       const open = smooth(noise(x * 8 + m.b * 9, z * 8), .32, .68)
       const joint = Math.max(0, 1 - Math.abs(d - .005 - grain * .006) / (.004 + open * .008)) * open
       blend(c, [50, 45, 38], joint * .75)
-      // Water creeps under the edge and leaves a damp, dirty collar on the old screed.
-      blend(c, felt ? [30, 28, 26] : [92, 82, 66], (1 - inside) * (1 - smooth(d, .004, .045)) * (felt ? .7 * smooth(noise(x * 15, z * 15), .42, .66) : .25))
-      high += inside * (m.high + Math.max(0, 1 - Math.abs(d + .016) / .016) * 14 + (felt ? crease * 30 : arc * 7)) - joint * 26
-      rough += (m.rough - rough) * inside
+      // Silt collects outside the repair, especially along the open stretches of the joint.
+      const collar = (1 - inside) * (1 - smooth(d, .003, .038 + open * .05))
+      blend(c, felt ? [30, 28, 26] : [92, 82, 66], collar * ((felt ? .32 : .16) + open * .37))
+      const lip = Math.max(0, 1 - Math.abs(d + .016) / .016)
+      const height = felt ? m.high + crease * 30 + lip * 14 : m.high * smooth(-d, 0, .038) + lip * (1 - chip) * 13
+      high += inside * (height - groove * 16) - joint * 26
+      rough += (m.rough + groove * 18 + dust * (felt ? 36 : 6) - rough) * inside
       // Rain has ponded over old work and new alike.
       blend(c, [96, 86, 66], inside * smooth(pond, .5, .62) * .34)
     }
@@ -260,10 +267,15 @@ export function roofSkin(wide: number, long: number, seed = 531, areas: [number,
   const lay = (x: number, z: number, s: number, pale = 1) => {
     const shape = s > .008 ? rough3[Math.floor(r() * 7)] : small[Math.floor(r() * 5)]
     const g = shape.clone().scale(s * (.8 + r() * .7), s * (.35 + r() * .3), s * (.7 + r() * .6)).rotateY(r() * 6)
-    // It beds a little way into the silt and never below the deck's own thickness.
+    // Rest the lowest broken corner just clear of the deck.
     g.computeBoundingBox()
-    g.translate(x, -g.boundingBox!.min.y - .0015, z)
+    g.translate(x, .0001 - g.boundingBox!.min.y, z)
     const tone = tones[r() < .04 ? 5 : Math.floor(r() * 5)], light = (.8 + r() * .4) * pale
+    // Check the whole footprint, including the corners beside a stair opening.
+    const bounds = g.boundingBox!
+    const { min, max } = bounds
+    if (!areas.some(([a, b, c, d]) => min.x > a && max.x < b && min.z > c && max.z < d)) return
+    if (stones.some(other => bounds.intersectsBox(other.boundingBox!))) return
     const colour = new Float32Array(g.attributes.position.count * 3)
     for (let i = 0; i < colour.length; i += 3) colour.set([tone.r * light, tone.g * light, tone.b * light], i)
     g.setAttribute('color', new T.BufferAttribute(colour, 3))

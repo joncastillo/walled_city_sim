@@ -83,6 +83,12 @@ const componentArt = git('ls-files', 'components/').split('\n')
   .filter(name => name.endsWith('.webp')).map(name => name.split('/').pop().slice(0, -5))
 const componentArtBuilt = new RegExp('^assets/(?:' + componentArt.join('|') + ')-[a-zA-Z0-9_-]{8}\\.webp$')
 
+// The demo's renders and cast shade masks are tracked sources bundled by Vite.
+const demoArt = git('ls-files', 'progress/contribution-images/', 'components/characters/faces/shade-*.bin').split('\n')
+  .map(name => /(?:^progress\/contribution-images\/|^components\/characters\/faces\/(?=shade-))([a-z0-9-]+)\.(webp|bin)$/.exec(name))
+  .filter(Boolean).map(([, name, type]) => name + '-[a-zA-Z0-9_-]{8}\\.' + type)
+const demoArtBuilt = new RegExp('^assets/(?:' + demoArt.join('|') + ')$')
+
 // Printed pictures kept beside a shop's code (price cards, panels, calendars): the bundler names each file after its source.
 const shopPrint = git('ls-files', 'world/kowloon/shops/').split('\n')
   .filter(name => name.endsWith('.webp')).map(name => name.split('/').pop().slice(0, -5))
@@ -132,7 +138,7 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
   const photoVoice = photoVoices.has(file.match(/^assets\/([a-z0-9-]+-0-en)-[a-zA-Z0-9_-]+\.mp3$/)?.[1])
   const arcade = /^(arcade\.html|skyline\/(index\.html|(?:flight|mail|postman|render|sprites|street)\.js)|slap\/(index\.html|(?:art|display|game)\.js))$/
   if (path.isFile() && arcade.test(file)) continue
-  if (!path.isFile() || !(file === '_headers' || ready.test(file) || file === 'surfaces/version.json' || file === 'contribute.py' || file === 'sounds/airliner.mp3' || file === 'kowloon-helper.bat' || /^help-film\/[a-z0-9-]+\.(mp3|jpg)$/.test(file) || file === 'fonts/signs-brush.woff2' || file === 'fonts/signs-brush-shop.woff2' || file === 'fonts/signs-brush-estate.woff2' || file === 'fonts/signs-brush-OFL.txt' || photoVoice || shopArtBuilt.test(file) || wingArtBuilt.test(file) || zoneArtBuilt.test(file) || billArtBuilt.test(file) || componentArtBuilt.test(file) || shopPrintBuilt.test(file) || placeArtBuilt.test(file) || partBuilt.test(file) || vehicleBuilt.test(file) || app.test(file) || detail.test(file) || tier.test(file) || report.test(file) || rendererComparison.test(file) || comparisons.has(file) || salonStudy.test(file) || references.has(file) || narration.has(file) || signs.has(file) || /^progress\/studies\/(studies(-[a-z0-9-]+)?\.json|img\/[0-9a-f]{16}\.(jpg|png|webp))$/.test(file) || painted.test(file) || /^progress\/daily\/(days\.json|img\/[0-9a-f]{16}\.webp)$/.test(file) || street.test(file) || liveries.test(file) || /^profile-backgrounds\/(rainy-alley\.webp|rooftop-laundry\.webp|(?:lantern|rooftop)-loop\.mp4)$/.test(file) || archive.test(file) || walls.test(file) || texture.test(file)))
+  if (!path.isFile() || !(file === '_headers' || ready.test(file) || file === 'surfaces/version.json' || file === 'contribute.py' || file === 'sounds/airliner.mp3' || file === 'kowloon-helper.bat' || /^help-film\/[a-z0-9-]+\.(mp3|jpg)$/.test(file) || file === 'fonts/signs-brush.woff2' || file === 'fonts/signs-brush-shop.woff2' || file === 'fonts/signs-brush-estate.woff2' || file === 'fonts/signs-brush-OFL.txt' || photoVoice || shopArtBuilt.test(file) || wingArtBuilt.test(file) || zoneArtBuilt.test(file) || billArtBuilt.test(file) || componentArtBuilt.test(file) || demoArtBuilt.test(file) || shopPrintBuilt.test(file) || placeArtBuilt.test(file) || partBuilt.test(file) || vehicleBuilt.test(file) || app.test(file) || detail.test(file) || tier.test(file) || report.test(file) || rendererComparison.test(file) || comparisons.has(file) || salonStudy.test(file) || references.has(file) || narration.has(file) || signs.has(file) || /^progress\/studies\/(studies(-[a-z0-9-]+)?\.json|img\/[0-9a-f]{16}\.(jpg|png|webp))$/.test(file) || painted.test(file) || /^progress\/daily\/(days\.json|img\/[0-9a-f]{16}\.webp)$/.test(file) || street.test(file) || liveries.test(file) || /^profile-backgrounds\/(rainy-alley\.webp|rooftop-laundry\.webp|(?:lantern|rooftop)-loop\.mp4)$/.test(file) || archive.test(file) || walls.test(file) || texture.test(file)))
     throw Error('Unexpected deploy file: ' + file)
 }
 checkTree()

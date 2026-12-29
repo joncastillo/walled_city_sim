@@ -8,6 +8,7 @@ import { glossy } from '../../../materials/shop-reflection'
 import { bakedMap } from '../../../materials/pbr/maps'
 import { contactShadow } from '../../vehicles/contact-shadow'
 import { grainHeap, heapHeight, type Grain } from './grain-heap'
+import { beerFrame } from './beer-frame'
 import { tub } from './tub'
 
 const maps = import.meta.glob<string>(['./textures/rice-*.webp', './textures/prop-beer-label.webp', './textures/prop-soda-label.webp'], { eager: true, query: '?url', import: 'default' })
@@ -90,14 +91,15 @@ function riceScoop(grain: Grain, radius: number, base: number, seed: number) {
 }
 
 // An open wooden barrel heaped with rice, with a price slip. Base at the origin.
-export function riceBarrel(name: string, price: string, radius = .19, height = .56) {
+export function riceBarrel(name: string, price: string, radius = .19, height = .56, finish?: 'worn') {
   const g = new T.Group(), r = random(Math.round(radius * 9000) + name.charCodeAt(0))
   const grain: Grain = name.includes('\u{7cef}') ? 'sticky' : 'long', seed = grain === 'long' ? 3 : 8
-  const cask = tub(radius, height, seed * 977), { belly } = cask
+  const cask = tub(radius, height, seed * 977, finish === 'worn'), { belly } = cask
   g.add(cask.model)
   // Grains that missed the buyer's bag, caught on the rim and lying round the foot.
   pale ??= new T.MeshLambertMaterial({ color: grain === 'long' ? '#e6dcc0' : '#f4f1e6' })
   const spilt = new T.OctahedronGeometry(1).scale(.0037, .0011, .0013)
+  const placed: T.Vector3[] = []
   for (let i = 0; i < 90; i++) {
     const onRim = i < 24, a = onRim ? .4 + r() * 2.3 : .2 + r() * 2.8, rim = cask.rimAt(a)
     const d = onRim ? rim.radius + (r() - .5) * .009 : belly(0) + .012 + r() ** 2 * .1
@@ -106,6 +108,13 @@ export function riceBarrel(name: string, price: string, radius = .19, height = .
     const at = onRim ? rim.angle : a
     piece.position.set(Math.cos(at) * d, onRim ? rim.y + .0012 : .0043, Math.sin(at) * d)
     piece.rotation.y = r() * 3
+    if (finish === 'worn') {
+      // Keep each kernel on the narrow worn lip or in the clear floor area in front.
+      const { x, z } = piece.position
+      if (onRim ? Math.abs(d - rim.radius) > .002 : Math.abs(x) > radius || z < .09) continue
+      if (placed.some(p => p.distanceToSquared(piece.position) < .0075 ** 2)) continue
+      placed.push(piece.position)
+    }
     g.add(piece)
   }
   const base = height - .03, heap = grainHeap(grain, belly(base) - .0105, seed)
@@ -124,7 +133,7 @@ export function riceBarrel(name: string, price: string, radius = .19, height = .
   slip.position.set(-radius * .22, base + .18, -radius * .12)
   slip.rotation.set(-.07, .06, grain === 'long' ? .045 : -.06)
   g.add(slip)
-  g.add(contactShadow(radius * 2.5, radius * 2.5, .003))
+  g.add(contactShadow(radius * 2.5, radius * 2.5, finish === 'worn' ? .0023 : .003))
   return g
 }
 
@@ -133,7 +142,8 @@ export function riceBarrel(name: string, price: string, radius = .19, height = .
 // empty without its cork, - nothing. Pockets left off the end are full.
 export function beerCrate(color: string, name: string, filled = true, pockets = '') {
   const g = new T.Group(), w = .42, d = .29, wall = .212, thick = .009
-  const shell = shellFor(color), nth = crates++
+  const isBeer = name === '\u7345\u738b'
+  const shell = shellFor(color, isBeer), nth = crates++
   const part = (geo: T.BufferGeometry, x: number, y: number, z: number, yaw = 0) => {
     const mesh = new T.Mesh(geo, shell)
     mesh.position.set(x, y, z)
@@ -145,40 +155,49 @@ export function beerCrate(color: string, name: string, filled = true, pockets = 
   const rib = (sx: number, sy: number, sz: number, x: number, y: number, z: number) =>
     part(new RoundedBoxGeometry(sx, sy, sz, 1, Math.min(sx, sy, sz) * .4), x, y, z)
   // Long sides: a foot band, a name panel flanked by slots and a thick top rim. Ends: slots and a hand hold.
-  const long = panel(w - .03, wall, [[-.166, .032, .034, .15], [-.124, .032, .034, .15], [.124, .032, .034, .15], [.166, .032, .034, .15],
-    [-.07, .112, .05, .07], [0, .112, .05, .07], [.07, .112, .05, .07]], thick)
-  const short = panel(d - .03, wall, [[-.078, .032, .05, .1], [0, .032, .05, .1], [.078, .032, .05, .1], [0, .16, .13, .034]], thick)
-  // Half the moulded thickness of a panel, so its outer face lands on the crate's own width and depth.
-  const half = (thick - .003) / 2
-  for (const s of [-1, 1]) {
-    part(long.clone(), 0, 0, s * (d / 2 - thick / 2) - half)
-    part(short.clone(), s * (w / 2 - thick / 2) - half, 0, 0, Math.PI / 2)
-    // End rails sit half a millimetre off the side rails, so no two faces lie in one plane at the corners.
-    part(new RoundedBoxGeometry(w - .024, .014, .016, 2, .005), 0, wall - .004, s * (d / 2 - .006))
-    part(new RoundedBoxGeometry(.016, .014, d - .024, 2, .005), s * (w / 2 - .006), wall - .0045, 0)
-    part(new RoundedBoxGeometry(w - .024, .018, .014, 2, .005), 0, .011, s * (d / 2 - .005))
-    part(new RoundedBoxGeometry(.014, .018, d - .024, 2, .005), s * (w / 2 - .005), .0105, 0)
-    for (const t of [-1, 1]) {
-      // The corner posts leave room for the round of the corner bottle.
-      part(new RoundedBoxGeometry(.026, .2492, .026, 3, .01), s * (w / 2 - .014), .125, t * (d / 2 - .0135))
-      // Stiffening ribs: two between the end slots and one between each pair of side slots.
-      rib(.0026, .122, .006, s * (w / 2 + .0006), .08, t * .039)
-      rib(.005, .176, .0026, t * .145, .109, s * (d / 2 + .0006))
+  const inset = isBeer ? .0384 : .03
+  const sidePanel = (span: number, openings: number[][]) => isBeer
+    ? panel(span - inset, .1804, openings.map(([x, y, w, h]) => [x, y - .0203, w, h]), thick)
+    : panel(span - inset, wall, openings, thick)
+  const long = sidePanel(w, [
+    [-.166, .032, .034, .15], [-.124, .032, .034, .15], [.124, .032, .034, .15], [.166, .032, .034, .15],
+    [-.07, .112, .05, .07], [0, .112, .05, .07], [.07, .112, .05, .07],
+  ])
+  const short = sidePanel(d, [[-.078, .032, .05, .1], [0, .032, .05, .1], [.078, .032, .05, .1], [0, .16, .13, .034]])
+  if (isBeer) beerFrame(part, long, short)
+  else {
+    // Half the moulded thickness of a panel, so its outer face lands on the crate's own width and depth.
+    const half = (thick - .003) / 2
+    for (const s of [-1, 1]) {
+      part(long.clone(), 0, 0, s * (d / 2 - thick / 2) - half)
+      part(short.clone(), s * (w / 2 - thick / 2) - half, 0, 0, Math.PI / 2)
+      // End rails sit half a millimetre off the side rails, so no two faces lie in one plane at the corners.
+      part(new RoundedBoxGeometry(w - .024, .014, .016, 2, .005), 0, wall - .004, s * (d / 2 - .006))
+      part(new RoundedBoxGeometry(.016, .014, d - .024, 2, .005), s * (w / 2 - .006), wall - .0045, 0)
+      part(new RoundedBoxGeometry(w - .024, .018, .014, 2, .005), 0, .011, s * (d / 2 - .005))
+      part(new RoundedBoxGeometry(.014, .018, d - .024, 2, .005), s * (w / 2 - .005), .0105, 0)
+      for (const t of [-1, 1]) {
+        // The corner posts leave room for the round of the corner bottle.
+        part(new RoundedBoxGeometry(.026, .2492, .026, 3, .01), s * (w / 2 - .014), .125, t * (d / 2 - .0135))
+        // Stiffening ribs: two between the end slots and one between each pair of side slots.
+        rib(.0026, .122, .006, s * (w / 2 + .0006), .08, t * .039)
+        rib(.005, .176, .0026, t * .145, .109, s * (d / 2 + .0006))
+      }
+      // The ledge moulded under the upper openings of each side.
+      rib(.196, .005, .003, 0, .103, s * (d / 2 + .0008))
+      // And the lip round each hand hold.
+      for (const y of [.156, .197]) rib(.004, .005, .14, s * (w / 2 + .001), y, 0)
     }
-    // The ledge moulded under the upper openings of each side.
-    rib(.196, .005, .003, 0, .103, s * (d / 2 + .0008))
-    // And the lip round each hand hold.
-    for (const y of [.156, .197]) rib(.004, .005, .14, s * (w / 2 + .001), y, 0)
+    // The lower edge of the frame round the printed name, and its two sides.
+    rib(.196, .004, .003, 0, .025, d / 2 + .0008)
+    for (const s of [-1, 1]) rib(.004, .073, .003, s * .097, .064, d / 2 + .0006)
+    part(new T.BoxGeometry(w - .02, .012, d - .02), 0, .008, 0)
+    // The pocket dividers that keep the bottles apart.
+    for (let i = 1; i < 6; i++) part(new T.BoxGeometry(.003, .075, d - .02), (i - 3) * .066, .05, 0)
+    for (let i = 1; i < 4; i++) part(new T.BoxGeometry(w - .02, .075, .003), 0, .05, (i - 2) * .066)
   }
   long.dispose()
   short.dispose()
-  // The lower edge of the frame round the printed name, and its two sides.
-  rib(.196, .004, .003, 0, .025, d / 2 + .0008)
-  for (const s of [-1, 1]) rib(.004, .073, .003, s * .097, .064, d / 2 + .0006)
-  part(new T.BoxGeometry(w - .02, .012, d - .02), 0, .008, 0)
-  // The pocket dividers that keep the bottles apart.
-  for (let i = 1; i < 6; i++) part(new T.BoxGeometry(.003, .075, d - .02), (i - 3) * .066, .05, 0)
-  for (let i = 1; i < 4; i++) part(new T.BoxGeometry(w - .02, .075, .003), 0, .05, (i - 2) * .066)
   // The name is printed on the moulded panel, rubbed pale in places.
   const sign = new T.Mesh(new T.PlaneGeometry(.19, .07), new T.MeshLambertMaterial({ transparent: true, depthWrite: false, map: canvasMap(256, 96, c => {
     c.textAlign = 'center'
@@ -199,7 +218,7 @@ export function beerCrate(color: string, name: string, filled = true, pockets = 
   }) }))
   sign.position.set(0, .063, d / 2 + .0006)
   g.add(sign)
-  if (filled) name === '\u{6c7d}\u{6c34}' ? popBottles(g, pockets) : bottles(g, name)
+  if (filled) name === '\u{6c7d}\u{6c34}' ? popBottles(g, pockets) : bottles(g, isBeer, isBeer ? nth : 0)
   return g
 }
 
@@ -236,8 +255,9 @@ function wearMap(geo: T.BufferGeometry, x: number, y: number, z: number, yaw: nu
 // Faded plastic: paled by sun, scraped white along the rails where crates slide over one another, with grime that
 // gathers low down and runs left by the wet.
 const shells = new Map<string, T.Material>()
-function shellFor(color: string) {
-  let found = shells.get(color)
+function shellFor(color: string, isBeer: boolean) {
+  const key = isBeer ? color + '-beer' : color
+  let found = shells.get(key)
   if (found) return found
   // About a millimetre to a pixel; the top row of the picture is the top of the posts.
   const map = canvasMap(512, 256, c => {
@@ -274,8 +294,29 @@ function shellFor(color: string) {
       c.fillRect(r() * 512, 256 - r() ** 2 * 256, .6 + r() * 1.8, .6 + r() * 1.8)
     }
   })
-  found = new T.MeshPhongMaterial({ map, bumpMap: map, bumpScale: .4, shininess: 38, specular: '#3a3630' })
-  shells.set(color, found)
+  if (isBeer) {
+    // Rubbed rails catch a broader streak of light than the dirt in the recesses.
+    const sheen = canvasMap(512, 256, c => {
+      const r = random(835)
+      c.fillStyle = '#777'
+      c.fillRect(0, 0, 512, 256)
+      for (const row of [5, 43, 245]) {
+        for (let i = 0; i < 300; i++) {
+          c.fillStyle = 'rgba(255,255,255,.22)'
+          c.fillRect(r() * 512, row + (r() - .5) * 11, 3 + r() * 32, 1 + r() * 2)
+        }
+      }
+      for (let i = 0; i < 1600; i++) {
+        c.fillStyle = 'rgba(25,25,25,.35)'
+        c.fillRect(r() * 512, 256 - r() ** 2 * 256, 1 + r() * 4, 1 + r() * 2)
+      }
+    })
+    sheen.colorSpace = T.NoColorSpace
+    found = new T.MeshPhongMaterial({ map, bumpMap: sheen, bumpScale: .065, specularMap: sheen, shininess: 46, specular: '#515049' })
+  } else {
+    found = new T.MeshPhongMaterial({ map, bumpMap: map, bumpScale: .4, shininess: 38, specular: '#3a3630' })
+  }
+  shells.set(key, found)
   return found
 }
 
@@ -400,7 +441,7 @@ function beerBottle() {
 // Bottles are sized to stand under the crate stacked on them, caps and all.
 const squat = .925, seat = .0142
 
-function bottles(g: T.Group, name: string) {
+function bottles(g: T.Group, beerCrate: boolean, variant: number) {
   if (!beer) {
     const made = glossy({ color: '#ffffff', shininess: 130, specular: '#b0a080' }, .16)
     made.vertexColors = true
@@ -408,7 +449,6 @@ function bottles(g: T.Group, name: string) {
   }
   body ??= beerBottle().scale(1, squat, 1)
   cap ??= crownCork()
-  const beerCrate = name === '\u7345\u738b'
   if (!label) {
     const file = 'prop-beer-label.webp', map = new T.TextureLoader().load(textureURL(file, maps['./textures/' + file]))
     map.colorSpace = T.SRGBColorSpace
@@ -417,20 +457,23 @@ function bottles(g: T.Group, name: string) {
   }
   const glass: T.BufferGeometry[] = [], gold: T.BufferGeometry[] = [], steel: T.BufferGeometry[] = [], paper: T.BufferGeometry[] = [], bands: T.BufferGeometry[] = []
   const marks: T.BufferGeometry[] = [], collars: T.BufferGeometry[] = []
-  const crown = seat + .243 * squat
+  const crown = seat + .244 * squat
   for (let i = 0; i < 24; i++) {
     // Each bottle has a little play in its pocket.
-    const x = (i % 6 - 2.5) * .066 + Math.sin(i * 7.3) * .0016, z = (Math.floor(i / 6) - 1.5) * .066 + Math.cos(i * 4.1) * .0016, turn = i * 2.4
+    const phase = i + variant * 2.73
+    const x = (i % 6 - 2.5) * .066 + Math.sin(phase * 7.3) * .0016
+    const z = (Math.floor(i / 6) - 1.5) * .066 + Math.cos(phase * 4.1) * .0016
+    const turn = phase * 2.4
     glass.push(body.clone().translate(x, seat, z))
     ;(i % 5 ? gold : steel).push(cap.clone().rotateY(turn).scale(1, squat, 1).translate(x, crown, z))
     // The maker's roundel stamped on each gilt crown.
     if (i % 5) marks.push(new T.CircleGeometry(.0068, 14).rotateX(-Math.PI / 2).translate(x, crown + .009 * squat + .0002, z))
     // The neck paper shows above the crate's rails.
-    if (beerCrate) collars.push(new T.CylinderGeometry(.0121, .0125, .017, 24, 1, true).translate(x, seat + .214 * squat, z))
+    if (beerCrate) collars.push(new T.CylinderGeometry(.0121, .0128, .017, 24, 1, true).translate(x, seat + .214 * squat, z))
     // Only the outer bottles show their paper through the slots.
     if (Math.abs(i % 6 - 2.5) > 2 || Math.abs(Math.floor(i / 6) - 1.5) > 1) {
       // Labels sit a little crooked, facing outward or turned part way.
-      const out = Math.atan2(x, z) + Math.sin(i * 5.1) * .7, high = seat + .084 * squat + Math.sin(i * 3.7) * .0015
+      const out = Math.atan2(x, z) + Math.sin(phase * 5.1) * .7, high = seat + .084 * squat + Math.sin(phase * 3.7) * .0015
       if (beerCrate) paper.push(new T.CylinderGeometry(.0295, .0295, .065, 24, 1, true, out - 1.9, 3.8).translate(x, high, z))
       else bands.push(new T.CylinderGeometry(.0295, .0295, .042, 24, 1, true).translate(x, high, z))
     }

@@ -13,9 +13,14 @@ const FLAKES = [[-1.35, 1.14, .034], [-1.5, .85, .018], [-1.63, 1.23, .022], [-1
 // The broken outline of one flake, about its middle, in metres.
 function outline(n: number, size: number) {
   const r = random(910 + n)
-  return Array.from({ length: 17 }, (_, i) => {
-    const a = i / 17 * Math.PI * 2, d = size * (.55 + r() * .6)
-    return new T.Vector2(Math.cos(a) * d * 1.25, Math.sin(a) * d * .8)
+  const width = .68 + r() * .68, height = 1.3 - width * .49
+  const skew = (r() - .5) * .65, phase = r() * Math.PI * 2
+  // Broad fractures with smaller bites along their edges. Keep the points in angular order.
+  return Array.from({ length: 32 }, (_, i) => {
+    const a = (i + r() * .6) * Math.PI / 16
+    const d = size * (.81 + .14 * Math.sin(3 * a + phase) + .1 * Math.cos(5 * a) - .32 * r() ** 4)
+    const y = Math.sin(a) * height
+    return new T.Vector2((Math.cos(a) * width + skew * y) * d, y * d)
   })
 }
 
@@ -56,15 +61,33 @@ function wear(relief: boolean) {
     }
     // Bare grey render where a flake has lifted and part has dropped away below it.
     FLAKES.forEach(([z, y, size], n) => {
+      const grit = random(3900 + n)
+      const drift = (grit() - .5) * size
+      const loss = size * (.35 + grit() * .72)
+      c.save()
       c.beginPath()
       outline(n, size * 1.12).forEach((p, i) => {
-        const x = u(z + p.x + size * .25), at = v(y + p.y - size * .45)
+        const x = u(z + p.x + drift), at = v(y + p.y - loss)
         if (i) c.lineTo(x, at)
         else c.moveTo(x, at)
       })
       c.closePath()
-      c.fillStyle = relief ? '#404040' : '#716b5ce0'
+      c.strokeStyle = relief ? '#aaaaaa' : '#ded2b694'
+      c.lineWidth = 2
+      c.stroke()
+      c.fillStyle = relief ? '#484848' : '#847b69ed'
       c.fill()
+      c.clip()
+      // Sand in the exposed render. Use the same grains for colour and relief.
+      for (let i = 0; i < size * size * 900000; i++) {
+        const x = u(z + drift + (grit() - .5) * size * 3)
+        const at = v(y - loss + (grit() - .5) * size * 2.4)
+        const s = .6 + grit() ** 2 * 2.6
+        c.fillStyle = relief ? (i % 3 ? '#242424bc' : '#969696b0') : (i % 3 ? '#473e3280' : '#e8dfbc94')
+        c.fillRect(x, at, s, s * .7)
+      }
+      if (!relief) soft('#281d12cd', u(z), v(y - size * .31), size * px * 1.34, size * px * 1.1)
+      c.restore()
     })
     // Hairline cracks running out of the flakes.
     for (const [z, y, size] of FLAKES) for (let k = 0; k < 2; k++) {
@@ -134,8 +157,13 @@ export function tableWall(g: T.Object3D) {
     const shape = new T.ExtrudeGeometry(new T.Shape(outline(n, size)), { depth: .0011, bevelEnabled: false })
     shape.rotateY(-Math.PI / 2)
     // Stuck along the top, the foot curling out from the wall.
-    const at = shape.attributes.position
-    for (let i = 0; i < at.count; i++) at.setX(i, at.getX(i) - size * .2 * Math.max(0, -at.getY(i) / size) ** 2)
+    const at = shape.attributes.position, uv = shape.attributes.uv
+    const lean = (n % 3 - 1) * .27, lift = .06 + (n % 4) * .036
+    for (let i = 0; i < at.count; i++) {
+      const down = Math.max(0, .22 + (at.getZ(i) * lean - at.getY(i)) / size)
+      at.setX(i, at.getX(i) - size * lift * down ** 2)
+      uv.setXY(i, uv.getX(i) + z, uv.getY(i) + y)
+    }
     shape.computeVertexNormals()
     place(g, new T.Mesh(shape, lime), WALL - .0012, y, z)
   })

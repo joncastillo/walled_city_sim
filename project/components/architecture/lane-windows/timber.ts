@@ -1,8 +1,9 @@
-import * as T from 'three'
+﻿import * as T from 'three'
 import { box, rod, random, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { roomGlow, wallShade } from '../opening-light'
 import { lump, splinter } from './decay'
+import { fallenGlass } from './fallen-glass'
 import { cornerWeb } from './cobweb'
 import { innerCurtain } from './behind'
 
@@ -219,33 +220,6 @@ function puttyRun(o: T.Object3D, from: Point, to: Point, into: Point, material: 
   g.setAttribute('uv', new T.Float32BufferAttribute(v.filter((_, i) => i % 3 !== 2).map(n => n * 9), 2))
   g.computeVertexNormals()
   o.add(new T.Mesh(g, material))
-}
-
-// Pieces of window glass on a sill top at y: flat, 2 mm thick, sharp cornered, nearly clear on the face and green
-// along the snapped edges, each with one edge catching the light. Returns where they lie, as [x, z, reach].
-function fallenGlass(o: T.Object3D, y: number, r: Random) {
-  const face = new T.MeshStandardMaterial({ color: '#1d2b27', roughness: .04, metalness: .4, transparent: true, opacity: .42, depthWrite: false })
-  const side = new T.MeshStandardMaterial({ color: '#2f4a41', roughness: .12, metalness: .35, transparent: true, opacity: .85 })
-  const lit = new T.MeshStandardMaterial({ color: '#7f968c', roughness: .15, metalness: .5 })
-  for (const m of [face, side, lit]) m.userData.weathered = true
-  const lain: [number, number, number][] = []
-  for (const [x, z, size] of [[-.035, .09, .03], [.028, .098, .017], [.058, .083, .011], [-.082, .1, .012], [.002, .08, .007], [-.215, .092, .019], [-.176, .104, .008], [.09, .102, .006]]) {
-    const turn = r() * 6, n = 3 + (r() * 3 | 0)
-    const pts = Array.from({ length: n }, (_, k) => {
-      const a = turn + (k + r() * .6) / n * Math.PI * 2, d = size * (k ? .35 + r() * .55 : 1)
-      return new T.Vector2(Math.cos(a) * d, -Math.sin(a) * d * .65)
-    })
-    const g = new T.ExtrudeGeometry(new T.Shape(pts), { depth: .002, bevelEnabled: false })
-    const m = new T.Mesh(g, [face, side])
-    m.rotation.x = -Math.PI / 2
-    m.position.set(x, y + .0006, z)
-    o.add(m)
-    // Shape y runs back to front once laid flat.
-    const k = r() * n | 0, [p, q] = [pts[k], pts[(k + 1) % n]]
-    rod(o, [x + p.x, y + .0029, z - p.y], [x + q.x, y + .0029, z - q.y], .00028, lit, 5)
-    lain.push([x, z, size])
-  }
-  return lain
 }
 
 // The broken edge of the glass itself: a thin uneven glint along each fracture, lying just proud of the sheet.

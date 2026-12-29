@@ -4,6 +4,7 @@ import { random, wire } from '../../../../../engine/objects'
 import { docOf, tag } from '../../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { litterScrap } from './litter-scrap'
+import { alleyGutter } from './alley-six-gutter'
 import { skySlot } from './lane-floor'
 
 // The wet floor north of the No. 6 column, after the reference view moma96: cover slabs, a black puddle, a
@@ -154,27 +155,9 @@ export function alleySixFloor(g: T.Group, rest: Rest) {
   for (const [x, z, across, along, seed] of [[1.27, -11.2, .2, .55, 31], [1.3, -12.4, .17, .7, 32], [1.26, -13.7, .2, .75, 33], [1.33, -15.0, .13, .6, 34]])
     film(wet, rest, [x, z], [across, along], .005 + (seed % 2) * .0025, muck, seed)
 
-  // The channel: a black groove with a low ridge of cement beside it, wandering a little.
-  const channel = group('lane-gutter')
-  const lip = concrete(41, '#2e302c', .44)
-  const line = (z: number) => .56 + .022 * Math.sin(z * 2.7) + .012 * Math.sin(z * 7.1)
-  const run = Array.from({ length: 34 }, (_, i) => -8.15 - i * .13)
-  for (const [offset, half, lift, material] of [[0, .024, .0035, water], [.052, .022, .008, lip]] as const) {
-    const points: number[] = [], uv: number[] = [], index: number[] = []
-    run.forEach((z, i) => {
-      for (const s of [-1, 0, 1]) {
-        const x = line(z) + offset + s * half
-        points.push(x, rest(x, z) + (s ? .002 : lift), z); uv.push((s + 1) * .1, z * 2)
-      }
-      if (i) for (const k of [0, 1]) { const a = i * 3 + k - 3, b = i * 3 + k; index.push(a, a + 1, b, a + 1, b + 1, b) }
-    })
-    const geo = new T.BufferGeometry()
-    geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-    geo.setIndex(index)
-    geo.computeVertexNormals()
-    channel.add(new T.Mesh(geo, material))
-  }
+  // Keep loose scraps out of the drain on the upper tread.
+  clearUnder(g, [new T.Box3(new T.Vector3(.48, 0, -12.45), new T.Vector3(.7, .4, -8.14))])
+  alleyGutter(group('lane-gutter'), rest, concrete(41, '#2e302c', .44), water)
 
   const litter = group('lane-litter'), r = random(96)
   // White-pink paper and a tissue wad at the near left, a torn scrap in the puddle.
@@ -200,5 +183,6 @@ export function alleySixFloor(g: T.Group, rest: Rest) {
   }
   // A black cable end lying across the drain.
   const cable = group('wires')
-  wire(cable, ([[.34, -10.95], [.6, -10.82], [.9, -10.92], [1.18, -11.2], [1.46, -11.28]] as const).map(([x, z]) => [x, rest(x, z) + .013, z] as [number, number, number]), .009, '#0e0d0c')
+  const route = [[.34, -10.95, .013], [.6, -10.82, .018], [.9, -10.92, .013], [1.18, -11.2, .013], [1.46, -11.28, .013]]
+  wire(cable, route.map(([x, z, lift]) => [x, rest(x, z) + lift, z] as [number, number, number]), .009, '#0e0d0c')
 }

@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { shopFinish } from '../../../materials/shop-finish'
@@ -181,80 +180,4 @@ export function sprayBottle(tint = '#77a84c') {
   return g
 }
 
-// Loose leaves as the water opens them: a heap on the bottom, a few adrift and a few still floating.
-function teaLeaves(level: number) {
-  const r = random(207), parts: T.BufferGeometry[] = []
-  for (let i = 0; i < 46; i++) {
-    const long = .0028 + r() * .0035, wide = long * (.3 + r() * .2)
-    const leaf = new T.SphereGeometry(1, 6, 4).scale(long, .00045, wide)
-    const at = leaf.attributes.position
-    // Curled along its length.
-    for (let k = 0; k < at.count; k++) at.setY(k, at.getY(k) + (at.getX(k) / long) ** 2 * .0011)
-    const settled = i < 34, floating = i > 40
-    const a = r() * 6.28, out = Math.sqrt(r()) * .0215
-    const y = settled ? .0128 + r() * r() * .006 : floating ? level - .0006 : .02 + r() * (level - .028)
-    leaf.rotateZ((r() - .5) * (settled || floating ? .3 : 2)).rotateY(r() * 6.28).translate(Math.cos(a) * out, y, Math.sin(a) * out)
-    leaf.computeVertexNormals()
-    parts.push(leaf)
-  }
-  const merged = mergeGeometries(parts)!
-  parts.forEach(part => part.dispose())
-  return new T.Mesh(merged, new T.MeshStandardMaterial({ color: '#181a08', roughness: .8, envMapIntensity: .4 }))
-}
-
-/** A fluted drinking glass of leaf tea, standing on y = 0. */
-export function teaGlass(fill = .65) {
-  const g = new T.Group()
-  const glass = new T.MeshPhysicalMaterial({ color: '#8ea79a', transparent: true, opacity: .11, roughness: .02, envMapIntensity: 1.4, side: T.DoubleSide, depthWrite: false })
-  // The wall is given points all the way up, or the flutes have nothing to press into.
-  const wall = Array.from({ length: 15 }, (_, i) => [.029 + .006 * i / 14, .003 + .087 * i / 14])
-  const profile = [[0, 0], [.027, 0], ...wall, [.0355, .0915], [.0343, .0925], [.033, .091], [.027, .012], [.022, .009], [0, .009]]
-  const shell = turned(g, glass, profile, 96)
-  shell.renderOrder = 1
-  const at = shell.geometry.attributes.position
-  for (let i = 0; i < at.count; i++) {
-    const j = i % profile.length, x = at.getX(i), y = at.getY(i), z = at.getZ(i)
-    if (j < 2 || j >= 2 + wall.length || y > .058) continue
-    // Twelve shallow scoops with sharp ridges between them, running out under the lip.
-    const scoop = Math.abs(Math.sin(Math.atan2(z, x) * 6))
-    const press = 1 - .075 * scoop * Math.min(1, (.058 - y) / .012) * Math.min(1, y / .008)
-    at.setXYZ(i, x * press, y, z * press)
-  }
-  shell.geometry.computeVertexNormals()
-  // Tea just inside the wall, darker over the leaves and clearer to the top, climbing the glass at its edge.
-  const inside = (y: number) => .027 + (y - .012) * .006 / .079 - .0028
-  const level = .0095 + .078 * fill, top = inside(level)
-  const tea = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: .86, roughness: .08, envMapIntensity: .25, emissive: '#4a1c00', depthWrite: false })
-  const liquid = turned(g, tea, [[0, .0096], [.0215, .0096], [inside(.015), .015], [inside(level * .55), level * .55], [top, level], [top + .0005, level + .0009], [top - .0012, level], [0, level]], 64)
-  const where = liquid.geometry.attributes.position, deep = new T.Color('#6a2400'), pale = new T.Color('#c96a05'), mix = new T.Color()
-  const tones: number[] = []
-  for (let i = 0; i < where.count; i++) tones.push(...mix.copy(deep).lerp(pale, (where.getY(i) - .009) / (level - .009)).toArray())
-  liquid.geometry.setAttribute('color', new T.Float32BufferAttribute(tones, 3))
-  g.add(teaLeaves(level))
-  // The brown line left where an earlier fill stood.
-  const tide = new T.Mesh(new T.TorusGeometry(inside(level + .011) + .0022, .00035, 4, 64), new T.MeshStandardMaterial({ color: '#6b3d12', transparent: true, opacity: .3, roughness: .5 }))
-  tide.rotation.x = Math.PI / 2
-  tide.position.y = level + .011
-  g.add(tide)
-  const rim = new T.Mesh(new T.TorusGeometry(.0345, .0011, 6, 64), new T.MeshStandardMaterial({ color: '#dfe9e4', roughness: .05, metalness: .4 }))
-  rim.rotation.x = Math.PI / 2
-  rim.position.y = .0915
-  g.add(rim)
-  return g
-}
-
-/** A small glazed saucer for the glass. It stands on y = 0; set the glass .004 up. */
-export function saucer() {
-  const g = new T.Group()
-  turned(g, shopFinish('mouldplastic', .14, 0, '#e8e4d4', .1), [[0, .002], [.034, .002], [.036, 0], [.04, .001], [.056, .009], [.057, .011], [.054, .011], [.039, .0042], [0, .0038]], 48)
-  const line = new T.Mesh(new T.TorusGeometry(.053, .0009, 6, 56), shopFinish('mouldplastic', .2, 0, '#2a4c8c', .1))
-  line.rotation.x = Math.PI / 2
-  line.position.y = .0105
-  g.add(line)
-  // Part of a dried ring in the well, where a wet glass has stood.
-  const spill = new T.Mesh(new T.TorusGeometry(.0325, .00045, 4, 48, 4.4), new T.MeshStandardMaterial({ color: '#8a5a24', transparent: true, opacity: .26, roughness: .3 }))
-  spill.rotation.x = Math.PI / 2
-  spill.position.y = .0043
-  g.add(spill)
-  return g
-}
+export { saucer, teaGlass } from './tea'

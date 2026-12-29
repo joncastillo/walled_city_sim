@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { greens } from './greens'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -61,42 +62,66 @@ export function priceCard(text: string, price: string) {
   return g
 }
 
+// Keep the fine root on the same surface as the shoulder. The trimmed stalks
+// start on the flat cut, with open bases so there are no duplicate faces.
+function radishes(g: T.Group, width: number, r: () => number) {
+  const profile = [
+    [0, -.154], [.0015, -.144], [.002, -.118], [.004, -.106], [.016, -.068],
+    [.029, -.008], [.034, .062], [.029, .094], [.014, .11], [0, .11],
+  ]
+  const root = new T.LatheGeometry(profile.map(([radius, z]) => new T.Vector2(radius, z)), 24).rotateX(Math.PI / 2)
+  const white = mat('radish', 128, 256, (c, q) => {
+    const colour = c.createLinearGradient(0, 0, 0, 256)
+    colour.addColorStop(0, '#aac17c')
+    colour.addColorStop(.32, '#e7e1cb')
+    colour.addColorStop(.72, '#d9d3bc')
+    colour.addColorStop(1, '#aa916c')
+    c.fillStyle = colour
+    c.fillRect(0, 0, 128, 256)
+    for (let i = 0; i < 320; i++) {
+      c.fillStyle = 'rgba(120,96,56,.22)'
+      c.fillRect(q() * 128, q() * 256, 2 + q() * 14, 1)
+    }
+  }, .55)
+  const stem = mat('stem', 32, 32, c => {
+    c.fillStyle = '#98b16a'
+    c.fillRect(0, 0, 32, 32)
+    c.fillStyle = '#c4d88e'
+    for (let x = 0; x < 32; x += 4) c.fillRect(x, 0, 1, 32)
+  }, .6)
+  const stalk = new T.CylinderGeometry(.0032, .0039, 1, 8)
+  const sides = stalk.groups[0], cap = stalk.groups[1]
+  stalk.setIndex(new T.BufferAttribute(stalk.index!.array.slice(0, sides.count + cap.count), 1))
+  stalk.clearGroups()
+  stalk.translate(0, .5, 0).rotateX(Math.PI / 2)
+  const heads: T.Vector3[] = []
+  // Seven roots on the boards, six nestled in the gaps, three on top.
+  const pitch = .071
+  const rise = Math.sqrt(.0682 ** 2 - (pitch / 2) ** 2)
+  scatter(g, root, white, 16, (d, i) => {
+    const row = i < 7 ? 0 : i < 13 ? 1 : 2
+    const column = i - [3, 9.5, 14][row]
+    d.position.set(width / 2 - .31 + column * pitch, TOP + .0355 + row * rise, (r() - .5) * .013)
+    d.rotation.z = r() * Math.PI * 2
+    heads.push(d.position.clone())
+  })
+  scatter(g, stalk, stem, heads.length * 3, (d, i) => {
+    d.position.copy(heads[Math.floor(i / 3)])
+    d.position.x += (i % 3 - 1) * .009
+    d.position.z += .11
+    d.scale.z = .021 + r() * .035
+  })
+}
+
 export type Stock = 'greens' | 'eggs' | 'enamel' | 'clothes'
 
 export function stallStock(kind: Stock, width: number, seed: number) {
   const g = new T.Group(), r = random(seed * 331 + 7), third = (width - .15) / 3
   const card = (text: string, price: string, x: number, z: number) => { const c = priceCard(text, price); c.position.set(x, TOP, z); c.rotation.y = (r() - .5) * .4; g.add(c) }
   if (kind === 'greens') {
-    // Choy sum and kale in tied bundles, stems together, and white radishes heaped beside them.
-    const leaf = mat('leaf', 64, 128, (c, q) => {
-      c.fillStyle = '#35602a'; c.fillRect(0, 0, 64, 128)
-      c.strokeStyle = '#a8c07a'; c.lineWidth = 4; c.beginPath(); c.moveTo(32, 128); c.lineTo(32, 6); c.stroke()
-      c.lineWidth = 1.5; for (let y = 110; y > 14; y -= 14) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(32, y); c.lineTo(32 + s * 28, y - 20); c.stroke() }
-      for (let i = 0; i < 120; i++) { c.fillStyle = q() < .5 ? 'rgba(190,200,90,.25)' : 'rgba(10,30,8,.3)'; c.fillRect(q() * 64, q() * 128, 3, 3) }
-    }, .75, T.DoubleSide)
-    const blade = new T.PlaneGeometry(.075, .17, 2, 4), at = blade.attributes.position
-    for (let i = 0; i < at.count; i++) { const v = at.getY(i) / .17 + .5, u = at.getX(i); at.setX(i, u * Math.sin(Math.min(1, v * 1.15 + .12) * Math.PI)); at.setZ(i, v * v * .035 + Math.abs(u) * .3) }
-    blade.translate(0, .085, 0).rotateX(-Math.PI / 2); blade.computeVertexNormals()
-    const stem = mat('stem', 32, 32, (c) => { c.fillStyle = '#b8c98a'; c.fillRect(0, 0, 32, 32) }, .6)
-    for (let n = 0; n < 8; n++) {
-      const bunch = new T.Group()
-      bunch.position.set(-width / 2 + .18 + (n % 4) * .2, TOP + .02 + Math.floor(n / 4) * .035, -.14 + Math.floor(n / 4) * .2 + (r() - .5) * .03)
-      bunch.rotation.y = (r() - .5) * .35
-      scatter(bunch, new T.CylinderGeometry(.006, .009, .19, 5).rotateX(Math.PI / 2), stem, 12, d => { d.position.set((r() - .5) * .08, r() * .035, .06 + (r() - .5) * .03); d.rotation.y = (r() - .5) * .3 })
-      scatter(bunch, blade, leaf, 24, d => { d.position.set((r() - .5) * .1, .012 + r() * .05, -.01 + r() * .03); d.rotation.set(r() * .3 - .08, (r() - .5) * 1.3, (r() - .5) * 1.4); d.scale.setScalar(.75 + r() * .45) })
-      bunch.add(new T.Mesh(new T.TorusGeometry(.04, .005, 5, 14).translate(0, .022, .1), mat('tie', 16, 16, c => { c.fillStyle = '#b3261e'; c.fillRect(0, 0, 16, 16) })))
-      g.add(bunch)
-    }
-    const radish = new T.LatheGeometry([[0, 0], [.004, .012], [.016, .05], [.029, .11], [.034, .18], [.029, .212], [.012, .228], [0, .23]].map(([a, b]) => new T.Vector2(a, b)), 10).rotateX(Math.PI / 2).translate(0, 0, -.118)
-    const white = mat('radish', 128, 128, (c, q) => { c.fillStyle = '#d9d3bc'; c.fillRect(0, 0, 128, 128); for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(120,96,56,.22)'; c.fillRect(q() * 128, q() * 128, 2 + q() * 14, 1) } }, .55)
-    scatter(g, radish, white, 16, (d, i) => { d.position.set(width / 2 - .5 + (i % 6) * .075 + (i > 11 ? .075 : 0), TOP + .036 + Math.floor(i / 6) * .058, (r() - .5) * .04); d.rotation.y = (r() - .5) * .3 })
-    // The cut leaf stalks left on each radish's head, and the root's tail.
-    for (let i = 0; i < 16; i++) {
-      const x = width / 2 - .5 + (i % 6) * .075 + (i > 11 ? .075 : 0), y = TOP + .036 + Math.floor(i / 6) * .058
-      for (let n = 0; n < 3; n++) rod(g, [x, y, .108], [x + (n - 1) * .016 + (r() - .5) * .01, y + .006 + r() * .025, .15 + r() * .025], .0045, stem, 5)
-      rod(g, [x, y, -.115], [x + (r() - .5) * .02, y - .004, -.15], .0016, white, 4)
-    }
-    card('\u83dc\u5fc3', '$2', -width / 2 + .45, .22); card('\u863f\u8514', '$1', width / 2 - .3, .22)
+    g.add(greens(width, TOP, seed))
+    radishes(g, width, r)
+    card('\u83dc\u5fc3', '$2', -width / 2 + .45, .36); card('\u863f\u8514', '$1', width / 2 - .3, .22)
   } else if (kind === 'eggs') {
     // Eggs bedded in rice husk, and open baskets of dried goods.
     const shell = mat('egg', 64, 64, (c, q) => { c.fillStyle = '#a8744a'; c.fillRect(0, 0, 64, 64); for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(110,70,36,.3)'; c.fillRect(q() * 64, q() * 64, 1.5, 1.5) } }, .5)

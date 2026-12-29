@@ -19,17 +19,26 @@ export function head(p: Parts) {
   arm.lineTo(-.156, .91)
   arm.bezierCurveTo(-.14, .935, -.08, .925, .05, .918)
   arm.bezierCurveTo(.11, .912, .12, .88, .12, .785)
-  p.add(japan(), new T.ExtrudeGeometry(arm, { depth: .046, bevelThickness: .018, bevelSize: .01, bevelSegments: 3, curveSegments: 16 }), [0, 0, -.023])
+  const casting = new T.ExtrudeGeometry(arm, {
+    depth: .046, bevelThickness: .018, bevelSize: .01, bevelSegments: 5, curveSegments: 16,
+  })
+  const { position, uv } = casting.attributes
+  for (let i = 0; i < position.count; i++) {
+    uv.setXY(i, (position.getX(i) + .25) * 2, (position.getY(i) - .76) * 4)
+  }
+  p.add(japan(arm), casting, [0, 0, -.023])
   p.box(japan(), [.07, .135, .078], [-.19, .895, 0], .03)
   p.add(transfer(), new T.PlaneGeometry(.29, .046), [-.005, .953, .0422])
 
   // Needle end: chrome face plate, bars, presser foot and needle.
   p.box(steel, [.05, .085, .006], [-.19, .905, .041], .003)
   for (const y of [.875, .935]) p.ball(iron(), [.008, .008, .004], [-.19, y, .045], 8)
-  p.bar(steel, [-.19, .84, .012], [-.19, .8, .012], .004)
-  p.bar(steel, [-.176, .84, -.004], [-.176, .798, -.004], .0045)
-  for (const x of [-.008, .008]) p.box(steel, [.006, .004, .036], [-.182 + x, .8, .006], .001)
-  p.bar(steel, [-.19, .808, .012], [-.19, .79, .012], .0009, .0004, 5)
+  p.bar(steel, [-.19, .84, .012], [-.19, .8085, .012], .004)
+  p.bar(steel, [-.176, .84, -.004], [-.176, .7967, -.004], .0045)
+  // Split foot with a clear slot for the needle. The heel joins the toes behind the slot.
+  for (const x of [-.196, -.184]) p.box(steel, [.005, .004, .027], [x, .7941, .015], .001)
+  p.box(steel, [.027, .004, .01], [-.185, .7941, -.004], .001)
+  p.bar(steel, [-.19, .808, .012], [-.19, .7922, .012], .0009, .0004, 5)
   p.bar(steel, [-.19, .96, 0], [-.19, 1.03, 0], .0045)
   p.cord(steel, [[-.214, .945, .03], [-.235, .97, .04], [-.222, .99, .045]], .0032)
   // Tension dial with its spring.
@@ -51,18 +60,22 @@ export function head(p: Parts) {
   p.ball(brass, [.014, .014, .01], [.165, .878, .048], 10)
 
   // The large wheel on its post, with turned spokes and a wooden rim bound in iron.
-  const x = .05, y = 1.08, z = -.11, r = .17
-  p.add(wood, new T.TorusGeometry(r, .014, 10, 56).rotateY(Math.PI / 2), [x, y, z])
-  p.add(iron(), new T.TorusGeometry(r + .012, .005, 8, 56).rotateY(Math.PI / 2), [x, y, z])
+  // Keep the bottom of the rim behind the arm and the support outside the rotating spokes.
+  const x = .05, y = 1.122, z = -.136, r = .126
+  const post = x + .041
+  p.add(wood, new T.TorusGeometry(r, .014, 12, 64).rotateY(Math.PI / 2), [x, y, z])
+  p.add(iron(), new T.TorusGeometry(r + .0195, .005, 8, 64).rotateY(Math.PI / 2), [x, y, z])
   for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 2 + .7, end = (t: number): [number, number, number] => [x, y + Math.sin(a) * r * t, z + Math.cos(a) * r * t]
-    p.bar(wood, end(.16), end(.55), .0085, .012)
-    p.bar(wood, end(.55), end(.95), .012, .0075)
-    p.ball(brass, [.02, .011, .011], end(.99), 8)
+    const angle = i * Math.PI / 2 + .7
+    const at = (d: number): [number, number, number] => [x, y + Math.sin(angle) * d, z + Math.cos(angle) * d]
+    p.bar(wood, at(.0325), at(.07), .0085, .012)
+    p.bar(wood, at(.0703), at(r - .015), .012, .0075)
   }
-  p.add(iron(), new T.CylinderGeometry(.032, .032, .05, 24).rotateZ(Math.PI / 2), [x + .005, y, z])
-  p.ball(brass, [.018, .024, .024], [x + .034, y, z], 12)
-  p.bar(iron(), [x, .762, z], [x, y - .02, z], .016, .011)
-  p.add(iron(), new T.CylinderGeometry(.028, .034, .014, 20), [x, .767, z])
-  p.cord(flat('#6e4626', .6), [[x - .01, y + .175, z], [.01, 1.14, -.06], [-.01, 1.045, 0]], .0022)
+  p.add(iron(), new T.CylinderGeometry(.032, .032, .046, 24).rotateZ(Math.PI / 2), [x, y, z])
+  p.bar(steel, [x + .0235, y, z], [post - .0005, y, z], .009)
+  p.bar(iron(), [post, y, z], [post + .024, y, z], .019)
+  p.ball(brass, [.012, .024, .024], [post + .0305, y, z], 12)
+  p.bar(iron(), [post + .012, .775, z], [post + .012, y - .0195, z], .016, .011)
+  p.add(iron(), new T.CylinderGeometry(.028, .034, .014, 20), [post + .012, .7675, z])
+  p.cord(flat('#6e4626', .6), [[x - .017, y + r, z], [.01, 1.14, -.06], [-.01, 1.049, -.014]], .0022)
 }

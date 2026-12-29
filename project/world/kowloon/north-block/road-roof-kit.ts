@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { aged } from '../../../materials/oxidation'
 import type { XYZ } from '../../../../engine/objects'
 
 // Instanced thin parts for the roof line, and a record of what already stands on the roofs, so that nothing added
@@ -23,15 +24,7 @@ export function occupancy(g: T.Object3D, above: number) {
     o.min.y < b.max.y - .006 && o.max.y > b.min.y + .006 && o.min.z < b.max.z - .006 && o.max.z > b.min.z + .006)
   const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) =>
     new T.Box3(new T.Vector3(x0, y0, z0), new T.Vector3(x1, y1, z1))
-  // Sample a thin line, such as a stay or a cable.
-  const lineClear = (a: XYZ, b: XYZ) => {
-    for (let i = 1; i < 24; i++) {
-      const p = new T.Vector3(...a).lerp(new T.Vector3(...b), i / 24)
-      if (!clear(new T.Box3(p.clone().subScalar(.012), p.clone().addScalar(.012)))) return false
-    }
-    return true
-  }
-  return { box, clear, lineClear, take: (b: T.Box3) => { taken.push(b) } }
+  return { box, clear, take: (b: T.Box3) => { taken.push(b) } }
 }
 
 type Shape = 'rod' | 'drum' | 'cube' | 'sheet' | 'leaf'
@@ -79,7 +72,9 @@ export function parts() {
     const leafPaint = new T.MeshLambertMaterial({ side: T.DoubleSide })
     for (const [key, list] of lists) {
       const [shape, doc] = key.split('|') as [Shape, string]
-      const mesh = new T.InstancedMesh(geometry[shape], shape === 'sheet' ? sheetPaint : shape === 'leaf' ? leafPaint : solidPaint, list.length)
+      const paint = shape === 'sheet' ? sheetPaint : shape === 'leaf' ? leafPaint : solidPaint
+      const finish = doc === 'road-roof-aerial' && shape === 'cube' && !low ? aged('#e2ded4') : paint
+      const mesh = new T.InstancedMesh(geometry[shape], finish, list.length)
       list.forEach((item, i) => { mesh.setMatrixAt(i, item.m); mesh.setColorAt(i, item.c) })
       mesh.computeBoundingSphere()
       mesh.userData.doc = doc

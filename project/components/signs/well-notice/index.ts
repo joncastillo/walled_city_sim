@@ -60,20 +60,46 @@ export function wellWriting(c: CanvasRenderingContext2D, seed = 91) {
 const shows = ['20,14 80,14', '7,38 93,38', '50,38 50,92 39,85', '31,55 13,81', '69,55 87,79']
 export function wellColumns(c: CanvasRenderingContext2D, placed: [column: number, x: number, y: number][], seed = 93) {
   const r = random(seed)
-  c.fillStyle = '#7a1f15'
+  c.save()
   for (const [k, x, y] of placed) {
     const chars = k === 3 ? [...columns[k][2], shows] : columns[k][2]
+    const lean = (r() - .5) * 2
     chars.forEach((strokes, i) => {
-      const size = 66 + r() * 8
-      glyph(c, strokes, x + (r() - .5) * 8, y + i * 92 + (r() - .5) * 8, size, size * 1.08, 8, r)
+      const size = 62 + r() * 6
+      // Leave the small counters open in the denser characters of the signature.
+      const load = (strokes.length > 10 ? 5.4 : 7.6) * (.92 + r() * .16)
+      c.save()
+      c.translate(x + i * lean + (r() - .5) * 5, y + i * 92 + (r() - .5) * 8)
+      c.rotate((r() - .5) * .105)
+      c.transform(1, 0, (r() - .5) * .13, 1.03 + r() * .1, 0, 0)
+      for (const line of strokes) {
+        const points = line.split(' ').map(pair => pair.split(',').map(v => (Number(v) / 100 - .5) * size))
+        const [a, b] = points
+        const length = Math.hypot(b[0] - a[0], b[1] - a[1])
+        // Bow a long pull between its endpoints without moving the joins.
+        if (length > 22) {
+          const bow = (r() - .5) * .075
+          points.splice(1, 0, [(a[0] + b[0]) / 2 - bow * (b[1] - a[1]), (a[1] + b[1]) / 2 + bow * (b[0] - a[0])])
+        }
+        const wet = r()
+        c.fillStyle = wet < .18 ? '#a13b26' : wet > .74 ? '#7c2016' : '#90291b'
+        stroke(c, points, load * (.8 + .34 * wet), r)
+      }
+      c.restore()
     })
   }
-  // Weather has thinned and pitted the paint.
-  c.save(); c.globalCompositeOperation = 'destination-out'
+
+  // Thin patches and small clusters of missing pigment expose the plaster between grains.
+  c.globalCompositeOperation = 'destination-out'
   const { width, height } = c.canvas
-  for (let i = 0; i < width * height / 190; i++) {
-    c.fillStyle = `rgba(0,0,0,${.3 + r() * .7})`
-    c.fillRect(r() * width, r() * height, .8 + r() * r() * 4, .8 + r() * r() * 5)
+  for (let i = 0; i < width * height / 270; i++) {
+    const x = r() * width, y = r() * height
+    for (let j = 0; j < 6; j++) {
+      c.fillStyle = `rgba(0,0,0,${.28 + r() * .72})`
+      c.beginPath()
+      c.ellipse(x + r() * 7, y + r() * 10, .3 + r(), .4 + r() * 1.6, r() * 3, 0, Math.PI * 2)
+      c.fill()
+    }
   }
   for (let i = 0; i < 26; i++) blot(c, r() * width, r() * height, 10 + r() * 28, '0,0,0,.45', .5 + r())
   c.restore()

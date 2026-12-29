@@ -2,6 +2,7 @@
 // stopping to talk, stretch and look up; one kneads at the counter. Each body comes from a
 // clip (tools/motion/gestures.py); the hands' round of work is laid over it here.
 import * as T from 'three'
+import { bakedBun, bunClearance } from '../../household/drawn-rooms/baked-bun'
 import { living } from './live'
 import { dough, wood } from './things'
 import { lookAt, type Clip } from '../people/clip'
@@ -451,11 +452,11 @@ function kneader() {
 // The one standing at the packing table takes a bun from the loose ones at their right hand, turns it over to
 // look at its glaze and lays it in the crate (pack-plan.json is their body).
 const cap = new T.MeshStandardMaterial({ color: '#e4e0d2', roughness: .85 })
-const glaze = new T.MeshStandardMaterial({ color: '#b8701f', roughness: .4 })
 function packer() {
   const { g, self, motion, run } = living('porter', { top: '#e2ded0', bottom: '#9a3a44' }, pack as Clip)
-  const bun = new T.SphereGeometry(.04, 20, 14).scale(1, .68, 1)
-  const held = new T.Mesh(bun, glaze), laid = new T.Mesh(bun, glaze)
+  const held = bakedBun(), laid = bakedBun()
+  // The crown faces into the palm when the hand comes down over the bun.
+  const grip = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), palmOf('R').negate())
   const hat = new T.Group()
   const crown = new T.Mesh(new T.SphereGeometry(.098, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), cap)
   crown.scale.set(1, .72, 1.08)
@@ -470,7 +471,11 @@ function packer() {
   // The fingers round a bun: open coming down on it, closed to its size, open again as it is left.
   const ballAt = holdOf('R').addScaledVector(palmOf('R'), .022)
   ballAt.y -= .004
-  const round = self.wrap('R', p => p.distanceTo(ballAt) - .035)
+  const local = new T.Vector3(), ungrip = grip.clone().invert()
+  const round = self.wrap('R', p => {
+    local.copy(p).sub(ballAt).applyQuaternion(ungrip)
+    return bunClearance(local)
+  })
   // Positions are in model space, where their right hand is towards +x and ahead is -z.
   const act: Act = (beat, side, t, hold, out) => {
     if (side === 'L') {
@@ -516,14 +521,15 @@ function packer() {
     g.updateMatrixWorld(true)
     const t = now.t - now.travel
     held.visible = now.beat === 'view' || now.beat === 'take' && t > now.hold * .7 || now.beat === 'put' && t < now.hold * .6
-    inHand(self, g, 'R', held.position, .004, .022)
+    g.worldToLocal(self.bones.handR.localToWorld(held.position.copy(ballAt)))
+    g.getWorldQuaternion(upright).invert()
+    held.quaternion.copy(upright).multiply(self.bones.handR.getWorldQuaternion(turn)).multiply(grip)
     // The one laid down last stays until the next is brought over it, so nothing blinks out in view.
     laid.visible = !(now.beat === 'put' && t < now.hold * .6 && now.t > now.travel * .85)
     // The cap sits level on the crown and turns with the head.
     g.worldToLocal(self.bones.head.localToWorld(top.set(0, .15, -.01)))
     hat.position.copy(top)
     self.bones.head.getWorldQuaternion(turn)
-    g.getWorldQuaternion(upright).invert()
     hat.quaternion.copy(upright.multiply(turn)).multiply(turn.setFromAxisAngle(a.set(0, 1, 0), Math.PI))
   })
   return g

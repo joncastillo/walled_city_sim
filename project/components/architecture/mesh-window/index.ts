@@ -2,6 +2,7 @@ import * as T from 'three'
 import { random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { tag } from '../../../../engine/tag'
+import { solidPanels } from './panels'
 import { postedNotice, tapes, tear } from './posted'
 import { stairViewMaterial } from '../stair-view'
 
@@ -32,31 +33,9 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
   }
   // A tube in its own paint: wire() comes out nearly black here.
   const tube = (points: number[][], radius: number, color: string) => o.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), false, 'catmullrom', .2), 60, radius, 8), new T.MeshStandardMaterial({ color, roughness: .55, metalness: .2 })))
-  const green = paint(seed, '#323d27', 512, 512, 1.5, (c, q) => {
-    // Old oil paint on sheet iron: rain tracks from every rail, blisters broken through to primer and rust,
-    // and the splash of the lane caked over the foot.
-    for (let i = 0; i < 130; i++) {
-      const x = q() * 512, y = [0, 225, 372][i % 3] + q() * 14, long = 14 + q() * q() * 130, g = c.createLinearGradient(0, y, 0, y + long)
-      g.addColorStop(0, i % 4 ? 'rgba(14,16,8,.45)' : 'rgba(190,190,158,.22)'); g.addColorStop(1, 'rgba(60,60,40,0)')
-      c.fillStyle = g; c.fillRect(x, y, 1 + q() * q() * 7, long)
-    }
-    for (let i = 0; i < 120; i++) {
-      const x = i % 2 ? q() * 512 : [0, 150, 300, 318, 512][i % 5] + (q() - .5) * 22, y = 512 - q() * q() * 512, R = 1.5 + q() * q() * q() * 16
-      // On the lane window, seen from arm's length, the primer shows only as a thin dull lip.
-      for (const [fill, k] of [[stair ? 'rgba(122,126,98,.4)' : 'rgba(154,158,124,.8)', stair ? 1.22 : 1.45], [i % 3 ? '#54301a' : '#6c4a2a', 1]] as const) {
-        c.fillStyle = fill; c.beginPath()
-        for (let a = 0; a < 10; a++) { const d = R * k * (.5 + q() * .8); c.lineTo(x + Math.cos(a * .63) * d, y + Math.sin(a * .63) * d) }
-        c.fill()
-      }
-    }
-    const foot = c.createLinearGradient(0, 390, 0, 512)
-    foot.addColorStop(0, 'rgba(84,72,50,0)'); foot.addColorStop(1, 'rgba(70,58,38,.8)')
-    c.fillStyle = foot; c.fillRect(0, 390, 512, 122)
-    for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(170,160,126,${.15 + q() * .4})`; c.fillRect(q() * 512, 512 - q() * q() * q() * 170, 1 + q() * 3, 1 + q() * 2) }
-  }), frame = paint(seed + 1, '#4a543f', 64, 512, 1.4, (c, q) => {
+  const frame = paint(seed + 1, '#4a543f', 64, 512, 1.4, (c, q) => {
     for (let i = 0; i < 60; i++) { c.fillStyle = i % 3 ? 'rgba(84,46,22,.85)' : 'rgba(160,164,134,.7)'; c.beginPath(); c.ellipse(i % 2 ? q() * 64 : (i % 4 ? 3 : 61), q() * 512, 1 + q() * q() * 8, 1 + q() * q() * 16, 0, 0, 7); c.fill() }
   })
-  green.bumpMap = green.map; green.bumpScale = 1.6; green.roughness = .62
   const left = -width / 2, split = left + width * .62
   const mid = height * .5, high = height * .76
   // The film on the upper lights: over a stairwell it is near neutral, on its own it is a plain warm glow.
@@ -73,9 +52,15 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
   // `stair` looks on into a stairwell; without it the lights show a plain warm glow.
   const behind = stair ? stairViewMaterial(width, height - mid, glow) : new T.MeshBasicMaterial({ map: glow })
   slab(0, (mid + height) / 2, -.04, width, height - mid, .004, behind)
-  slab(0, mid / 2, -.01, width, mid, .012, green)
-  // Right hand column is closed below the top row.
-  slab((split + width / 2) / 2, (mid + high) / 2, -.006, width / 2 - split, high - mid, .012, green)
+  const posts = [left, split, width / 2], rails = [0, height * .27, mid, high]
+  if (stair) {
+    solidPanels(o, posts, rails, seed)
+  } else {
+    const green = sheetPaint(seed)
+    slab(0, mid / 2, -.01, width, mid, .012, green)
+    // Right hand column is closed below the top row.
+    slab((split + width / 2) / 2, (mid + high) / 2, -.006, width / 2 - split, high - mid, .012, green)
+  }
   const mesh = new T.MeshStandardMaterial({ color: '#4a4434', roughness: .7 })
   const screen = (x0: number, x1: number, y0: number, y1: number) => {
     for (let x = x0; x <= x1; x += .021) rod(o, [x, y0, -.012], [x, y1, -.012], .0022, '#4a4434')
@@ -106,11 +91,21 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
   // Window guards behind the lower mesh.
   for (let x = left + .08; x < split - .04; x += .1) slab(x, (mid + high) / 2, -.02, .012, high - mid, .008, frame)
   for (const y of [mid + .09, mid + .17]) slab((left + split) / 2, y, -.018, split - left, .012, .008, frame)
-  for (const x of [left, split, width / 2]) slab(x, height / 2, .012, .032, height, .04, frame)
-  for (const x of [left + width * .24, left + width * .78]) slab(x, (high + height) / 2, .006, .016, height - high, .02, frame)
-  for (const y of [0, height * .27, mid, high, height]) slab(0, y, .014, width + .03, .03, .042, frame)
-  // Each sheet of iron is held in by a bead, screwed at the corners.
-  if (stair) beads(o, [left, split, width / 2], [0, height * .27, mid, high], frame)
+  for (const x of posts) slab(x, height / 2, .012, .032, height, .04, frame)
+  for (const x of [left + width * .24, left + width * .78]) {
+    slab(x, (high + height) / 2, .006, .016, height - high - (stair ? .031 : 0), .02, frame)
+  }
+  for (const y of [...rails, height]) {
+    if (stair) {
+      // The stone sill rises to -.010. Keep the top of the bottom rail at .015.
+      const trim = y === 0 ? .006 : 0
+      for (let i = 0; i < 2; i++) {
+        const span = posts[i + 1] - posts[i] - .033
+        slab((posts[i] + posts[i + 1]) / 2, y + trim / 2, .014, span, .03 - trim, .042, frame)
+      }
+    } else slab(0, y, .014, width + .03, .03, .042, frame)
+  }
+  if (stair) beads(o, posts, rails, frame)
   // Head hood and the loose lath leaning from it.
   slab(0, height + .05, .06, width + .12, .045, .13, paint(seed + 3, '#8e8d7e', 256, 32))
   if (stair) leaningLath(o, [left + width * .17, height + .012, .07], [left + width * .28, high + .024, .0405], paint(seed + 7, '#8a7a5e', 64, 256, 1.6, (c, q) => {
@@ -120,7 +115,7 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
   else tube([[left + width * .17, height + .04, .08], [left + width * .28, high + .02, .05]], .017, '#d2cfbd')
   // Moss and dirt caught along the rails.
   const moss = new T.MeshStandardMaterial({ color: '#3c4228', roughness: 1 })
-  for (let i = 0; i < 420; i++) {
+  if (!stair) for (let i = 0; i < 420; i++) {
     const m = new T.Mesh(new T.IcosahedronGeometry(.002 + r() * r() * .006, 0), moss)
     const rail = [0, height * .27, mid][i % 3]
     // Trodden flat onto the rail, not a bead.
@@ -173,12 +168,12 @@ function beads(o: T.Object3D, posts: number[], rails: number[], wood: T.Material
   for (let column = 0; column < 2; column++) for (let row = 0; row < 2 + column; row++) {
     const x0 = posts[column] + .0168, x1 = posts[column + 1] - .0168
     const y0 = rails[row] + .0158, y1 = rails[row + 1] - .0158
-    const z = row === 2 ? .0046 : .0006
+    const z = 0
     for (const y of [y0 + .006, y1 - .006]) add((x0 + x1) / 2, y, z, x1 - x0, .012)
     for (const x of [x0 + .006, x1 - .006]) add(x, (y0 + y1) / 2, z, .012, y1 - y0 - .0244)
     for (const x of [x0 + .006, x1 - .006]) for (const y of [y0 + .006, y1 - .006]) {
       const head = new T.Mesh(new T.CylinderGeometry(.0038, .0042, .003, 8).rotateX(Math.PI / 2), screw)
-      head.position.set(x, y, z + .0052)
+      head.position.set(x, y, z + .0058)
       o.add(head)
     }
   }
@@ -306,4 +301,30 @@ function noticeFixings(paper: T.Object3D, width: number, height: number) {
       add(new T.PlaneGeometry(.004, .024 + .008 * t), rust, x + .001, y - .017, .0023)
     }
   }
+}
+
+function sheetPaint(seed: number) {
+  const green = paint(seed, '#323d27', 512, 512, 1.5, (c, q) => {
+    // Old oil paint on sheet iron: rain tracks from every rail, blisters broken through to primer and rust,
+    // and the splash of the lane caked over the foot.
+    for (let i = 0; i < 130; i++) {
+      const x = q() * 512, y = [0, 225, 372][i % 3] + q() * 14, long = 14 + q() * q() * 130, g = c.createLinearGradient(0, y, 0, y + long)
+      g.addColorStop(0, i % 4 ? 'rgba(14,16,8,.45)' : 'rgba(190,190,158,.22)'); g.addColorStop(1, 'rgba(60,60,40,0)')
+      c.fillStyle = g; c.fillRect(x, y, 1 + q() * q() * 7, long)
+    }
+    for (let i = 0; i < 120; i++) {
+      const x = i % 2 ? q() * 512 : [0, 150, 300, 318, 512][i % 5] + (q() - .5) * 22, y = 512 - q() * q() * 512, R = 1.5 + q() * q() * q() * 16
+      for (const [fill, k] of [['rgba(154,158,124,.8)', 1.45], [i % 3 ? '#54301a' : '#6c4a2a', 1]] as const) {
+        c.fillStyle = fill; c.beginPath()
+        for (let a = 0; a < 10; a++) { const d = R * k * (.5 + q() * .8); c.lineTo(x + Math.cos(a * .63) * d, y + Math.sin(a * .63) * d) }
+        c.fill()
+      }
+    }
+    const foot = c.createLinearGradient(0, 390, 0, 512)
+    foot.addColorStop(0, 'rgba(84,72,50,0)'); foot.addColorStop(1, 'rgba(70,58,38,.8)')
+    c.fillStyle = foot; c.fillRect(0, 390, 512, 122)
+    for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(170,160,126,${.15 + q() * .4})`; c.fillRect(q() * 512, 512 - q() * q() * q() * 170, 1 + q() * 3, 1 + q() * 2) }
+  })
+  green.bumpMap = green.map; green.bumpScale = 1.6; green.roughness = .62
+  return green
 }

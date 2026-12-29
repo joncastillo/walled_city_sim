@@ -13,6 +13,46 @@ const materials = () => ({
 let made: ReturnType<typeof materials> | undefined
 const use = () => made ??= materials()
 
+// P65 study, front row. Dimensions in metres are estimates. Each pressed
+// shoulder bears on the rolled lip below it, leaving the tapered walls clear.
+export function nestedPails(g: T.Group, r: () => number) {
+  const { galvanised } = use()
+  const clean = galvanised.clone()
+  clean.color.setRGB(1.25, 1.25, 1.22)
+  clean.roughness = .34
+  const pitch = .055
+  const profile = [
+    [0, .007], [.104, .007], [.107, .001], [.109, 0], [.111, .001], [.112, .004],
+    [.112, .009], [.134, .19], [.136, .193], [.142, .195], [.144, .197],
+    [.143, .2], [.137, .203], [.136, .206], [.14, .245],
+    [.141, .248], [.143, .2498], [.146, .249], [.147, .246], [.146, .243], [.143, .242],
+  ]
+  const shape = new T.LatheGeometry(profile.map(([radius, y]) => new T.Vector2(radius, y)), 40)
+  // Keep the grime at the foot and the zinc bright where the rims rub.
+  const uv = shape.getAttribute('uv')
+  const colors = []
+  for (let i = 0; i < uv.count; i++) {
+    const [radius, y] = profile[i % profile.length]
+    uv.setY(i, radius < .105 ? .05 + radius : .16 + y * 3.3)
+    const tone = y > .245 ? 1.48 : y < .01 ? .57 : y < .193 ? .83 : 1
+    colors.push(tone, tone, tone)
+  }
+  shape.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  const worn = galvanised.clone()
+  worn.vertexColors = clean.vertexColors = true
+  // Before the shop spreads its left half 550 mm outwards. Stay inside
+  // the threshold and ahead of the stock on the trestle (z = -.37).
+  const stacks = [[-1.82, -.184, 1.18, 6], [-1.46, -.16, 1, 4]]
+  return stacks.map(([x, z, scale, count]) => {
+    const stack = place(g, new T.Group(), x, .0025, z)
+    stack.scale.setScalar(scale)
+    for (let i = 0; i < count; i++) {
+      place(stack, new T.Mesh(shape, r() < .6 ? clean : worn), 0, i * pitch, 0, r() * Math.PI * 2)
+    }
+    return stack
+  })
+}
+
 // An oval sheet tub with a rolled rim, a soldered seam and two lug handles, heaped with curled swarf and
 // snipped corners. Origin on the floor at its middle.
 export function offcutTub(g: T.Object3D, x: number, z: number, seed: number, wide = .24, high = .28) {

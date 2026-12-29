@@ -1,25 +1,20 @@
 import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
-import { scrap } from './index'
+import { fbm, noise, scrap } from './index'
 import { oldTimber, rustIron, scrapSkin, type Scraps } from './grille-skins'
 import { grilleFinds } from './grille-finds'
 import { grilleCaught } from './grille-caught'
 import { brokenEnds, claims, metred, restOn } from './grille-fit'
+import { grilleWire } from './grille-wire'
 
-const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
-const noise = (x: number, z: number) => {
-  const i = Math.floor(x), k = Math.floor(z), u = x - i, v = z - k
-  const a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v)
-  return T.MathUtils.lerp(T.MathUtils.lerp(hash(i, k), hash(i + 1, k), a), T.MathUtils.lerp(hash(i, k + 1), hash(i + 1, k + 1), a), b)
-}
-const fbm = (x: number, z: number) => noise(x, z) * .55 + noise(x * 2.3 + 7, z * 2.3 + 3) * .3 + noise(x * 5.1 + 1, z * 5.1 + 9) * .15
 const smooth = T.MathUtils.smoothstep
 
 // The height of the sagging mesh over the floor, so that whatever is left on it can rest there.
 export function grilleHeight(wide: number, long: number, high: number, seed: number) {
   const span = long / Math.max(1, Math.round(long / .9))
   return (x: number, z: number) => {
-    const t = ((z + long / 2) / span) % 1
+    const along = T.MathUtils.clamp(z + long / 2, 0, long) % span
+    const t = T.MathUtils.clamp((along - .026) / (span - .052), 0, 1)
     // Flat where the beams and edge angles hold it, loose between them.
     const loose = Math.sin(Math.PI * t), held = Math.min(1, Math.max(0, wide / 2 - Math.abs(x)) * 8)
     return high - .11 * loose * Math.max(0, 1 - (2 * x / wide) ** 2) + (noise(x * 3 + seed, z * 3) - .5) * .035 * loose * held
@@ -34,46 +29,15 @@ export function rubbishGrille(wide: number, long: number, high: number, seed: nu
   const g = new T.Group(), r = random(seed), span = long / Math.max(1, Math.round(long / .9))
   const yAt = grilleHeight(wide, long, high, seed)
   const iron = rustIron(seed)
-  const at = new T.Object3D(), up = new T.Vector3(0, 1, 0), way = new T.Vector3()
+  const at = new T.Object3D()
   const instanced = (geo: T.BufferGeometry, material: T.Material, count: number, place: (i: number, mesh: T.InstancedMesh) => void) => {
     const mesh = new T.InstancedMesh(geo, material, count)
     for (let i = 0; i < count; i++) { at.rotation.set(0, 0, 0); at.scale.set(1, 1, 1); place(i, mesh); at.updateMatrix(); mesh.setMatrixAt(i, at.matrix) }
     g.add(mesh)
   }
-  // Years of loads have pushed the wires out of square. The frame holds the edges.
-  const bent = (x: number, z: number) => {
-    const free = Math.min(1, (wide / 2 - Math.abs(x)) * 8, (long / 2 - Math.abs(z)) * 8)
-    return [x + (noise(x * 4.3 + seed, z * 4.3) - .5) * .034 * free, z + (noise(x * 4.3, z * 4.3 + seed) - .5) * .034 * free]
-  }
-  // Round wire in short straight pieces along the sag. One run lies on top of the other.
   const radius = .0034
-  const wires = (lines: number, alongX: boolean, thick: number, lift: number, tone: number) => {
-    const section = metred(new T.CylinderGeometry(thick, thick, 1, 6, 1, true), thick, .085)
-    const run = alongX ? wide : long, spread = alongX ? long : wide
-    const steps = Math.ceil(run / .085), step = run / steps
-    instanced(section, iron, (lines + 1) * steps, (i, m) => {
-      const line = -spread / 2 + Math.floor(i / steps) * spread / lines
-      const from = -run / 2 + (i % steps) * step, to = from + step
-      const p = alongX ? bent(from, line) : bent(line, from), q = alongX ? bent(to, line) : bent(line, to)
-      const py = yAt(p[0], p[1]) + lift, qy = yAt(q[0], q[1]) + lift
-      way.set(q[0] - p[0], qy - py, q[1] - p[1])
-      at.position.set((p[0] + q[0]) / 2, (py + qy) / 2, (p[1] + q[1]) / 2)
-      at.scale.y = way.length() * 1.03
-      at.quaternion.setFromUnitVectors(up, way.normalize())
-      m.setColorAt(i, new T.Color().setScalar(tone * (.7 + .6 * noise(at.position.x * 5 + lines, at.position.z * 5))))
-    })
-  }
-  const cell = .086
-  // Where a run of wire really passes, so that whatever is tied on hangs from metal and not from the air.
-  const lineZ = Math.round(long / cell), lineX = Math.round(wide / cell)
-  const tie = (x: number, z: number) => {
-    const [px, pz] = bent(x, -long / 2 + Math.round((z + long / 2) / long * lineZ) * long / lineZ)
-    return new T.Vector3(px, yAt(px, pz) - radius * 2, pz)
-  }
-  wires(Math.round(long / cell), true, radius, -radius, .9)
-  wires(Math.round(wide / cell), false, radius, radius, 1)
-  // A heavier rod under every few wires.
-  wires(Math.round(wide / .34), false, .0065, -radius * 2 - .0065, .75)
+  const { mesh, tie } = grilleWire(wide, long, seed, yAt, iron)
+  g.add(mesh)
   // Angle-iron beams between two edge angles, and the struts that carry them off the walls.
   const flat = (at: [number, number, number], size: [number, number, number]) => {
     const m = box(g, at, size, iron)
@@ -84,23 +48,37 @@ export function rubbishGrille(wide: number, long: number, high: number, seed: nu
     metred(m.geometry, thick, Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]))
   }
   // Just under the heavier rods, which rest on the beams.
-  const top = high - .0202
+  const top = high - .0141
   for (let z = -long / 2; z <= long / 2 + .01; z += span) {
     flat([0, top - .004, z], [wide - .047, .008, .045])
-    flat([0, top - .032, z - .018], [wide - .049, .05, .008])
+    flat([0, top - .0333, z - .018], [wide - .049, .05, .008])
     for (const s of [-1, 1]) {
-      bar([s * (wide / 2 + .016), high - .5, z], [s * (wide / 2 - .42), top - .05, z], .016, 8)
-      // A plate on the wall, bolted top and bottom.
-      flat([s * (wide / 2 + .02), high - .32, z], [.012, .48, .075])
-      // The strut is flattened and bolted up through the beam.
-      flat([s * (wide / 2 - .43), top - .063, z], [.07, .01, .05])
-      bar([s * (wide / 2 - .43), top - .078, z], [s * (wide / 2 - .43), top - .066, z], .011, 6)
-      for (const y of [high - .12, high - .53]) bar([s * (wide / 2 + .017), y, z], [s * (wide / 2 + .002), y, z], .014, 6)
+      const edge = wide / 2
+      flat([s * (edge + .02), high - .32, z], [.012, .48, .075])
+      for (const y of [high - .12, high - .55]) {
+        bar([s * (edge + .0137), y, z], [s * (edge - .001), y, z], .014, 6)
+      }
+      // The shoe fits under the horizontal flange, beside the downturned lip.
+      const shoe = top - .0083
+      flat([s * (edge - .43), shoe - .005, z + .004], [.092, .01, .034])
+      bar([s * (edge - .46), shoe - .022, z + .004], [s * (edge - .46), shoe - .0103, z + .004], .011, 6)
+      // Cut the lower end flush to the wall plate and the upper end to the shoe.
+      const brace = new T.BoxGeometry(.6, .03, .024)
+      metred(brace, z + s)
+      const p = brace.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        const end = p.getX(i) * s < 0, side = Math.sign(p.getY(i))
+        const x = end ? edge - .418 + side * .02 : edge + .0137
+        const y = end ? shoe - .0103 : high - .49 + side * .021
+        p.setXYZ(i, s * x, y, z + .004 + p.getZ(i))
+      }
+      brace.computeVertexNormals()
+      g.add(new T.Mesh(brace, iron))
     }
   }
   for (const x of [-wide / 2, wide / 2]) {
     flat([x, top - .004, 0], [.045, .008, long + .045])
-    flat([x + Math.sign(x) * .018, top - .032, 0], [.008, .05, long + .043])
+    flat([x + Math.sign(x) * .018, top - .0333, 0], [.008, .05, long + .043])
   }
 
   // Rubbish: torn paper, film and cloth, crumpled and repeated in many colours, heaped where it has caught.
@@ -125,12 +103,27 @@ export function rubbishGrille(wide: number, long: number, high: number, seed: nu
     return geo
   }
   const spot = () => {
-    let x = 0, z = 0
-    for (let k = 0; k < 12; k++) { x = (r() - .5) * (wide - .24); z = (r() - .5) * (long - .24); if (fbm(x * 1.5 + seed, z * 1.5) > .5 && r() > clear(x, z)) break }
+    let x = 0, z = 0, best = Infinity
+    for (let k = 0; k < 32; k++) {
+      const px = (r() - .5) * (wide - .24), pz = (r() - .5) * (long - .24)
+      const avoid = clear(px, pz)
+      if (avoid < best) { x = px; z = pz; best = avoid }
+      if (fbm(px * 1.5 + seed, pz * 1.5) > .5 && r() > avoid) {
+        x = px
+        z = pz
+        break
+      }
+    }
     return [x, z, smooth(fbm(x * 1.5 + seed, z * 1.5), .5, .74)] as const
   }
   const pick = (kind: Scraps) => new T.Color(tints[kind][Math.floor(r() * tints[kind].length)]).multiplyScalar(.8)
-  const area = wide * long
+  // Scale the loose litter to the exposed area instead of packing it into the remaining gaps.
+  let coverage = 0
+  for (let i = 0; i < 10; i++) {
+    for (let j = 0; j < 10; j++) coverage += 1 - clear((i - 4.5) * wide / 10, (j - 4.5) * long / 10)
+  }
+  if (!coverage) return g
+  const area = wide * long * coverage / 100
   // Under the fresh litter, what has rotted there for years: a dark felt of pulp and fluff matted on the wires.
   const lie = (x: number, z: number, lift: number, turn: number, tip: number, roll: number) => {
     restOn(at, yAt, x, z, turn, tip, roll)
@@ -159,9 +152,11 @@ export function rubbishGrille(wide: number, long: number, high: number, seed: nu
     const p = strip.attributes.position
     for (let i = 0; i < p.count; i++) {
       const y = p.getY(i) - .5, x = p.getX(i)
-      const hold = Math.min(1, .25 - y * 3)
-      // The torn outline in the skin narrows the ends, so the strip is drawn wider than it shows.
-      p.setXYZ(i, x * 1.3 * hold + (noise(y * 7, x * 3) - .5) * .35, y, Math.sin(x * 9 + y * 5) * .22 + (noise(y * 5 + 3, x * 4) - .5) * .3)
+      // Pinch the top around an opaque patch inside the torn texture.
+      const loose = smooth(-y, 0, .38)
+      const fold = Math.sin(x * 9 + y * 5) * .22 + (noise(y * 5 + 3, x * 4) - .5) * .3
+      p.setXYZ(i, x * (.05 + 1.25 * loose) + (noise(y * 7, x * 3) - .5) * .35 * loose, y, fold * loose)
+      strip.attributes.uv.setXY(i, .5 + x * (.1 + .9 * loose), .61 * (1 + y))
     }
     strip.computeVertexNormals()
     instanced(strip, skins[kind], Math.round(area * 2.5), (i, m) => {

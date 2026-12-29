@@ -11,7 +11,10 @@ import { canvasMap } from '../../../materials/canvas-map'
 // Top of the weave. Goods laid on the sieve rest here.
 export const SIEVE_FLOOR = .0051
 
-const PITCH = .0115, WIDE = .0093, THICK = .001, LIFT = .0017, MID = .0028
+const PITCH = .0115
+// Spacing of the crossings that support small loose pieces.
+export { PITCH as SIEVE_PITCH }
+const WIDE = .0093, THICK = .001, LIFT = .0017, MID = .0028
 
 let finish: T.MeshStandardMaterial | undefined
 // Long fibres, the dark flecks of split cane and hand grime, pale enough for each splint to tint.

@@ -136,8 +136,10 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   // is pressed harder, with a bead down each side of a sunk middle. The third number darkens the joints.
   type Point = [t: number, depth: number, shade: number]
   const profile: Point[] = p10
-    ? [[0, 0, .35], [.04, .003, .6], [.1, .012, 1], [.17, .017, 1.35], [.24, .015, 1.1], [.31, .007, .55], [.36, .0075, .85],
-      [.64, .0075, .85], [.69, .007, .55], [.76, .015, 1.1], [.83, .017, 1.35], [.9, .012, 1], [.96, .003, .6], [1, 0, .35]]
+    ? [[0, 0, .35], [.04, .003, .6], [.1, .012, 1], [.15, .0165, 1.15], [.19, .017, 1.2],
+      [.24, .015, 1], [.30, .006, .65], [.34, .0055, .73], [.38, .0065, .88], [.5, .0075, .9],
+      [.62, .0065, .88], [.66, .0055, .73], [.70, .006, .65], [.76, .015, 1],
+      [.81, .017, 1.2], [.85, .0165, 1.15], [.9, .012, 1], [.96, .003, .6], [1, 0, .35]]
     : ([[0, 0], [.04, .001], [.12, .015], [.2, .017], [.3, .0125], [.5, .016], [.7, .0125], [.8, .017], [.88, .015], [.96, .001], [1, 0]] as const).map(([t, d]) => [t, d, 1])
   const crown = .0175
   const out = (i: number, t: number) => (i % 2 ? swing * (1 - t) : swing * t)
@@ -157,15 +159,38 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
     ({ at: .12 + knock() * (k ? 1.2 : .45), reach: .04 + knock() * .1, deep: .0012 + knock() * .0028, t: .25 + knock() * .5 })))
   const dent = (i: number, t: number, y: number) => Math.min(.0045, (dents[i] ?? []).reduce((sum, m) =>
     sum + m.deep * Math.exp(-(((y - m.at) / m.reach) ** 2) - (((t - m.t) / .3) ** 2)), 0)) * T.MathUtils.smoothstep(Math.min(t, 1 - t), .04, .2)
+  // Form the roll in the sheet itself. Its two halves meet at the crest of each outward fold.
+  function leafProfile(i: number) {
+    const points = profile.slice()
+    const left = i % 2 === 1
+    if (left || i + 1 < count) {
+      const roll: Point[] = [[0, .0085, 1.35], [.025, .0087, 1.23], [.05, .008, 1], [.075, .006, .6]]
+      if (left) points.splice(0, 2, ...roll)
+      else points.splice(-2, 2, ...roll.reverse().map(([t, d, shade]): Point => [1 - t, d, shade]))
+    }
+    return points
+  }
+
+  // Press the shoulders flush into the bottom of the pierced plate over the last 14 mm.
+  // Keep the outer returns continuous alongside the plate.
+  const plateDepth = .015
   const strip = (i: number, points: Point[], from: number, to: number) => {
-    const rows = p10 ? Math.max(1, Math.round((to - from) / .05)) : 1, first = pos.length / 3
+    const body = p10 && from === lo
+    const end = body ? to - .014 : to
+    const steps = body ? Math.max(1, Math.round((end - from) / .05)) : 1
+    const levels = Array.from({ length: steps + 1 }, (_, j) => from + (end - from) * j / steps)
+    if (body) levels.push(to - .011, to - .003, to)
+    const rows = levels.length - 1, first = pos.length / 3
     points.forEach(([t, d, press], k) => {
-      const tone = press * fold(i, t)
+      // Both leaves at a joint lose the same amount of metal right at the seam.
+      const phase = (i + t) * 8.3
+      const rot = .008 * (.5 + .5 * Math.sin(phase)) ** 3 + .0012 * Math.abs(Math.sin(phase * 3.7))
       for (let j = 0; j <= rows; j++) {
-        // The wet foot has rusted away unevenly, so the lower edge of a P10 leaf is ragged.
-        const rotted = p10 && !j && from === lo ? .008 * (.5 + .5 * Math.sin(i * 12.9 + t * 5)) ** 3 + .0012 * Math.abs(Math.sin(i * 7 + k * 4.7)) : 0
-        const y = from + (to - from) * j / rows + rotted
-        pos.push(depthX(i, t, d - dent(i, t, y)), y, acrossZ(i, t))
+        const y = levels[j] + (body && !j ? rot : 0)
+        const blend = p10 && t >= .1 && t <= .9 ? T.MathUtils.smoothstep(y, neck - .014, neck) : 0
+        const depth = T.MathUtils.lerp(d - dent(i, t, y), plateDepth, blend)
+        const tone = T.MathUtils.lerp(press, 1, blend) * fold(i, t)
+        pos.push(depthX(i, t, depth), y, acrossZ(i, t))
         uv.push((i + t) / count, (y - lo) / (hi - lo))
         shade.push(tone, tone, tone)
         if (!k || !j) continue
@@ -176,9 +201,12 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
     })
   }
   for (let i = 0; i < count; i++) {
-    strip(i, profile, lo, neck)
-    // Beside the pierced plate only the turned edges are solid.
-    if (p10) for (const edge of [[[0, 0, .35], [.04, .003, .6], [.1, .015, 1]], [[.9, .015, 1], [.96, .003, .6], [1, 0, .35]]] as Point[][]) strip(i, edge, neck, hi)
+    const points = p10 ? leafProfile(i) : profile
+    strip(i, points, lo, neck)
+    if (p10) {
+      strip(i, points.filter(([t]) => t <= .1), neck, hi)
+      strip(i, points.filter(([t]) => t >= .9), neck, hi)
+    }
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
@@ -196,7 +224,7 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
     const thick = .0025, plate = piercedPlate(thick), beads = piercedBeads()
     for (let i = 0; i < count; i++) {
       // The cut plate, then the raised moulding pressed round each square of it.
-      for (const [shape, back] of [[plate, .015 - thick], [beads, .0154]] as const) {
+      for (const [shape, back] of [[plate, plateDepth - thick], [beads, plateDepth + .0004]] as const) {
         const face = shape.clone(), p = face.attributes.position, st = face.attributes.uv, tones = new Float32Array(p.count * 3)
         for (let k = 0; k < p.count; k++) {
           const t = .1 + .8 * p.getX(k) / headWide, y = neck + (hi - neck) * p.getY(k) / headHigh
@@ -208,8 +236,6 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
         face.computeVertexNormals()
         g.add(new T.Mesh(face, enamel))
       }
-      // A pressed lip closes the step between the beaded leaf and the flat head.
-      rod(g, [depthX(i, .08, .0125), neck, acrossZ(i, .08)], [depthX(i, .92, .0125), neck, acrossZ(i, .92)], .004, roll, 8)
     }
     plate.dispose()
     beads.dispose()
@@ -292,9 +318,6 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
   if (p10) {
     // Drop bolt, hasp and padlock on the leading leaves.
     gateLock(g, side, x0, z - span / 2 + .2)
-    // Each leaf is rolled round at its outer fold, so it catches a line of light.
-    for (let i = 1; i < count; i += 2)
-      rod(g, [x0 - side * swing, lo, z - span / 2 + folded * i / count], [x0 - side * swing, neck - .006, z - span / 2 + folded * i / count], .0085, roll, 10)
     hinges(g, side, x0 - side * swing, Array.from({ length: Math.floor(count / 2) }, (_, k) => z - span / 2 + folded * (2 * k + 1) / count), [.16, .75, neck - .05])
     // Behind the cut plates is the unlit shop, so no wall or sky shows through the stars.
     const void_ = new T.Mesh(new T.PlaneGeometry(folded, height - .06 - neck), new T.MeshBasicMaterial({ color: '#070605' }))
@@ -303,15 +326,7 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
     g.add(void_)
     // A folded stop behind each end of the leaves, so no daylight shows between them and the jambs.
     for (const e of [-1, 1]) box(g, [x0 + side * .009, (.0535 + height - .0715) / 2, z + e * (width / 2 - .05325)], [.004, height - .125, .0255], dark)
-    // Rust weeps thinly from the head rail.
-    const r = random(319), leaf = span * .99 * (1 - open * .78) / count
-    const weep = new T.MeshStandardMaterial({ map: rustRun(), transparent: true, depthWrite: false, roughness: .8, metalness: .2 })
-    for (let i = 0; i < count; i++) {
-      const long = .06 + r() * r() * .34, run = new T.Mesh(new T.PlaneGeometry(.008 + r() * .016, long), weep)
-      run.rotation.y = -side * Math.PI / 2
-      run.position.set(x0 - side * (swing + .0095), neck - .008 - long / 2, z - span / 2 + folded * i / count + (r() - .5) * leaf * .5)
-      g.add(run)
-    }
+    const r = random(319)
     // The dirt banked along the bottom track, and loose crumbs thrown out beyond it.
     gateDrift(g, side, x0 - side * .0236, z - width / 2 + .045, z + width / 2 - .045)
     const grit = new T.MeshStandardMaterial({ color: '#4a3e32', roughness: .95 }), crumb = new T.IcosahedronGeometry(1, 0)
@@ -360,21 +375,4 @@ function hinges(g: T.Group, side: number, x: number, folds: number[], heights: n
   if (!parts.length) return
   g.add(new T.Mesh(mergeGeometries(parts), worn('#56584f', 'rgba(104,58,28,.8)', .5, .55)))
   parts.forEach(part => part.dispose())
-}
-
-// A thin run of rust, dark at its head, wandering and breaking up as it falls.
-function rustRun() {
-  return canvasMap(32, 256, c => {
-    const r = random(332)
-    for (let i = 0; i < 9; i++) {
-      let x = 16 + (r() - .5) * r() * 20
-      const long = 50 + r() * 200, wide = 1 + r() * 3.5
-      for (let y = 0; y < long; y += 3) {
-        x += (r() - .5) * 1.6
-        const left = 1 - y / long
-        c.fillStyle = `rgba(${96 + Math.round(r() * 30)},${54 + Math.round(r() * 16)},30,${left * (.2 + r() * .45)})`
-        c.fillRect(x, y, wide * (.4 + .6 * left), 3.5)
-      }
-    }
-  })
 }

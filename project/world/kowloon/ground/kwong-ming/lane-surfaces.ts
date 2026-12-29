@@ -14,7 +14,7 @@ import { foldingGate } from '../../../../components/architecture/folding-gate'
 import { barredFrontage } from '../../../../components/architecture/barred-frontage'
 import { roomGlow } from '../../../../components/architecture/opening-light'
 import { drapedSacking } from '../../../../components/household/draped-sacking'
-import { wornSteps } from '../../../../components/architecture/worn-steps'
+import { threshold } from './stair-threshold'
 import { barredOpening } from '../../../../components/architecture/barred-opening'
 import { meshWindow } from '../../../../components/architecture/mesh-window'
 import { gatePost, stepFlight } from '../../../../components/architecture/gate-post'
@@ -26,6 +26,7 @@ import { drumSize, grilleDrum, grilleOpening, stairWell } from './stair-grille'
 import { grilleIron } from './grille-iron'
 import { grilleRags } from './grille-rags'
 import { barRust, latticeLeaf } from '../../../../components/architecture/lattice-gate'
+import { passageGrille } from './passage-grille'
 import { splitCane } from '../../../../components/props/split-cane'
 import { enamelPlate } from '../../../../components/signs/enamel/plate'
 import { louvreDoor } from '../../../../components/architecture/louvre-door'
@@ -34,7 +35,7 @@ import { rollerShutter } from '../../../../components/architecture/roller-shutte
 import { sheetDoor as ribbedDoor } from '../../../../components/architecture/sheet-door'
 
 // Doors, gates and windows studied from reference cutouts (studies-surfaces.json, surfaces-4 to 14).
-// Each is a shallow relief flush to a wall. Names and positions are invented.
+// Most are shallow reliefs flush to a wall. Names and positions are invented.
 const han = '"DFKai-SB", "KaiTi", "STKaiti", "PMingLiU", "MingLiU_HKSCS", "SimSun", serif'
 
 type Paint = (c: CanvasRenderingContext2D, w: number, h: number, r: () => number) => void
@@ -95,105 +96,12 @@ const words = (c: CanvasRenderingContext2D, text: string, x: number, y: number, 
 
 
 function barredWindow(o: T.Group) {
-  named(fitted(o, 1.4, 2.2, .1, g => { barredFrontage(g, { compact: true }); shadeLift(g, .1) }), { door: 'lane-sign-neighbours-door' })
-}
-
-function threshold(o: T.Group) {
-  // The studied worn steps of P09, sheared into a shallow relief: each tread tips up to show its top and the flight
-  // climbs into the dark, up and to the left, beside a leaning green wall.
-  plate(o, .92, 2.2, 0, 1.1, .002, (c, w, h, r) => {
-    grime('#6d5d4c', 472, 'rgba(14,10,6,.45)', 'rgba(190,165,130,.18)')(c, w, h, r)
-    // The far wall of the well: old render, patched pale in places and cracked.
-    for (let i = 0; i < 40; i++) { const x = w * (.45 + r() * .55), y = r() * h * .85, R = 8 + r() * r() * 70, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, i % 3 ? 'rgba(178,162,138,.4)' : 'rgba(40,30,20,.45)'); g.addColorStop(1, 'rgba(120,100,80,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-    c.strokeStyle = 'rgba(24,16,10,.7)'; c.lineWidth = 2
-    for (let i = 0; i < 6; i++) { let x = w * (.55 + r() * .4), y = r() * h * .7; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 8; k++) c.lineTo(x += (r() - .5) * 26, y += 6 + r() * 24); c.stroke() }
-    const dark = c.createRadialGradient(w * .2, h * .08, 10, w * .2, h * .2, h * .5); dark.addColorStop(0, 'rgba(6,4,3,.97)'); dark.addColorStop(1, 'rgba(10,7,5,0)')
-    c.fillStyle = dark; c.fillRect(0, 0, w, h)
-    // No light reaches the head of the well.
-    const head = c.createLinearGradient(0, 0, 0, h * .34); head.addColorStop(0, 'rgba(4,3,2,.96)'); head.addColorStop(1, 'rgba(8,6,4,0)')
-    c.fillStyle = head; c.fillRect(0, 0, w, h * .34)
+  const front = fitted(o, 1.4, 2.2, .1, g => {
+    barredFrontage(g, { compact: true })
+    shadeLift(g, .1)
   })
-  const steps = new T.Group()
-  wornSteps(steps, { width: .7, steps: 7, rise: .13, going: .22 })
-  const sill = wornSill(.78, .14, .16, 17, stoneFinish('#8a8476', .6))
-  sill.position.set(.04, 0, .15)
-  sill.rotation.y = Math.PI
-  o.add(sill)
-  const flight = new T.Group()
-  flight.add(steps)
-  flight.matrixAutoUpdate = false
-  flight.matrix.set(1, 0, .34, .14, 0, 1, -.62, .1, 0, 0, .075, .128, 0, 0, 0, 1)
-  o.add(flight)
-  // The leaning side wall, pale green, mottled and rubbed bare.
-  plate(o, .5, 2.2, -.33, 1.1, .175, (c, w, h, r) => {
-    c.beginPath(); c.moveTo(0, h * .11); c.lineTo(w * .46, h * .17); c.lineTo(w * .99, h * .88); c.lineTo(w * .6, h); c.lineTo(0, h); c.clip()
-    grime('#7d8268', 481, 'rgba(52,44,26,.55)', 'rgba(224,226,196,.34)')(c, w, h, r)
-    for (let i = 0; i < 900; i++) { c.fillStyle = i % 3 ? 'rgba(40,40,24,.5)' : 'rgba(220,222,196,.5)'; c.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 4) }
-    // Pitted render, with bites out of the outer edge.
-    for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(34,32,18,' + (.3 + r() * .5) + ')'; c.beginPath(); c.ellipse(r() * w, r() * h, 1 + r() * r() * 9, 1 + r() * r() * 7, r() * 3, 0, 7); c.fill() }
-    for (let i = 0; i < 40; i++) { const k = r(); c.fillStyle = '#3b382a'; c.beginPath(); c.arc(w * (.46 + k * .53) - r() * 4, h * (.17 + k * .71), 1 + r() * 7, 0, 7); c.fill() }
-    c.strokeStyle = 'rgba(30,24,16,.8)'; c.lineWidth = 9; c.beginPath(); c.moveTo(w * .46, h * .17); c.lineTo(w * .99, h * .88); c.stroke()
-  })
-  // Broken mortar and grit lie at the foot, and loose stone against the wall.
-  const spoil = random(483)
-  for (let i = 0; i < 40; i++) {
-    const k = spoil(), lump = rubble(.008 + spoil() * spoil() * .045, 1 + i % 12, stoneFinish(['#5c5245', '#6b6055', '#4a4238'][i % 3], .9))
-    lump.position.set(-.34 + spoil() * .8, lump.userData.sink + (i % 3 ? 0 : k * k * .03), .2 + spoil() * .09)
-    lump.rotation.set(spoil() * .5, spoil() * 6, spoil() * .5)
-    o.add(lump)
-  }
-  // Fragments of the old stone nosing still set in the treads, polished pale, fading into the dark.
-  for (let i = 0; i < 5; i++) {
-    const fit = 1.16 - i * .07, y = .13 * (i + 1), z = -.22 * i - .2, edge = random(520 + i)
-    const tone = new T.Color('#96876e').multiplyScalar(Math.max(.3, 1 - i * .15))
-    const stone = stoneFinish('#' + tone.getHexString(), .5)
-    for (let x = -.31; x < .27;) {
-      const long = .12 + edge() * .2, wide = Math.min(long, .31 - x) - .012
-      const nose = wornSill(wide * fit, .026, .07, i * 11 + Math.round(x * 40), stone)
-      nose.rotation.y = Math.PI
-      nose.position.set((x + wide / 2) * fit - .011 * i * i, y - .02 - edge() * .004, z + .04)
-      steps.add(nose)
-      x += long
-    }
-  }
-  // The doorway is broken out of the render: a sagging concrete head and a jamb of uneven blocks, both standing
-  // proud of the well, so the flight is seen through an opening.
-  const rough = [stoneFinish('#6e685c', .9), stoneFinish('#57524a', .9), stoneFinish('#7c7768', .85)]
-  const lintel = wornSill(1.1, .15, .19, 61, rough[0])
-  lintel.position.set(0, 2.24, .08); lintel.rotation.z = -.018; o.add(lintel)
-  const block = random(487)
-  for (let y = 0, i = 0; y < 2.16; i++) {
-    const tall = Math.min(2.17 - y, .2 + block() * .3)
-    const jamb = wornSill(tall - .006, .09 + block() * .035, .13 + block() * .05, 63 + i, rough[i % 3])
-    jamb.rotation.z = Math.PI / 2 + (block() - .5) * .025
-    jamb.position.set(.475 + (block() - .5) * .018, y + tall / 2, .06)
-    o.add(jamb)
-    y += tall
-  }
-  // Chips of render still cling round the head.
-  for (let i = 0; i < 44; i++) {
-    const lump = rubble(.008 + block() * block() * .032, 1 + i % 12, rough[i % 3])
-    lump.position.set(-.5 + block() * 1.02, 2.3 + block() * block() * .09, .03 + block() * .08)
-    lump.rotation.set(block() * 3, block() * 3, block() * 3)
-    o.add(lump)
-  }
-  // An iron pipe handrail on three cranked brackets follows the flight into the well.
-  const rail = new T.MeshStandardMaterial({ color: '#8a7a66', metalness: .6, roughness: .32 })
-  const foot: [number, number, number] = [.37, .8, .19], head: [number, number, number] = [.02, 1.62, .19]
-  rod(o, foot, head, .017, rail, 12)
-  for (const k of [.06, .5, .94]) {
-    const at = foot.map((v, j) => v + (head[j] - v) * k) as [number, number, number]
-    const wallAt: [number, number, number] = [at[0] + .045, at[1] - .045, .03]
-    rod(o, [at[0], at[1] - .012, at[2]], [wallAt[0], wallAt[1], at[2]], .007, rail, 8)
-    rod(o, [wallAt[0], wallAt[1], at[2]], wallAt, .007, rail, 8)
-    rod(o, wallAt, [wallAt[0], wallAt[1], .045], .025, rail, 12)
-  }
-  rod(o, [-.46, 1.8, .2], [.16, 2.02, .12], .03, '#a9a28c')
-  rod(o, [-.46, 1.87, .19], [.1, 2.05, .12], .011, '#77705e')
-  for (let i = 0; i < 26; i++) box(o, [-.12 + spoil() * .09, 1.92 + spoil() * .09 - (i % 4) * .02, .17 + spoil() * .04], [.012 + spoil() * .03, .006 + spoil() * .014, .006], ['#8c8170', '#6a2e20', '#3a332a'][i % 3]).rotation.z = spoil() * 3
-  for (const [x, len] of [[-.1, .2], [-.04, .13]]) wire(o, [[x, 1.93, .19], [x + .02, 1.93 - len * .5, .2], [x - .01, 1.93 - len, .19]], .003, '#5a5244')
-  wire(o, [[-.3, 2.12, .1], [-.2, 1.9, .2], [-.27, 1.82, .2], [-.18, 1.73, .18]], .004, '#2a1c14')
-  wire(o, [[-.46, 1.86, .2], [-.14, 1.94, .17], [.2, 2.08, .1]], .006, '#4a4034')
+  front.position.y += .001
+  named(front, { door: 'lane-sign-neighbours-door' })
 }
 
 // The barred opening across from the folding gate (moma96, left edge), with the grime where it meets the paving.
@@ -314,11 +222,12 @@ function stairWindow(o: T.Group) {
 }
 
 function balconyGrilles(o: T.Group) {
-  // The studied cage (P41), drawn down to the lane wall with its depth pressed nearly flat.
+  // P41 grille study. Keep the rack inside the passage and the rear face clear of the wall.
+  const scale = .27, depth = .23
   const cage = new T.Group()
-  balconyGrille(cage, { squash: .27 / .16 })
-  cage.scale.set(.27, .27, .16)
-  cage.position.set(0, .82, .156)
+  balconyGrille(cage, { squash: scale / depth, enclosed: true })
+  cage.scale.set(scale, scale, depth)
+  cage.position.set(0, .82, .97 * depth + .002)
   o.add(cage)
   // Name the washing, pots, rack and hood for the narration.
   for (const part of cage.children) {
@@ -382,14 +291,22 @@ function panelDoor(o: T.Group) {
 
 function lattice(o: T.Group) {
   // P40: a dark iron leaf under a slanting brace, and beside it a screen of split bamboo bound with wire.
-  roomGlow(o, .62, 1.4, { x: -.2, y: .7, z: .002, seed: 421, tone: [235, 190, 125], lampAt: [.6, .34], floor: .8 })
-  const leaf = fitted(o, .66, 1.75, .09, g => latticeLeaf(g, { width: .66, height: 1.32, rise: .2, pairs: 5, lashes: 11 }))
+  roomGlow(o, .614, 1.193, {
+    x: -.202, y: .6815, z: .002, seed: 421, tone: [235, 190, 125], lampAt: [.6, .34], floor: .8,
+  })
+  // The stops return to the wall behind the leaf. Keep the opening clear down to the worn step.
+  const stop = stoneFinish('#534c43', .93)
+  for (const x of [-.494, .09]) box(o, [x, .682, .019], [.03, 1.19, .032], stop)
+  box(o, [-.202, 1.258, .019], [.552, .038, .032], stop)
+  const leaf = fitted(o, .63, 1.48, .068, g => latticeLeaf(g, { width: .66, height: 1.32, rise: .2, pairs: 5, lashes: 11 }))
   leaf.position.x -= .19
+  leaf.position.y += .086
+  leaf.position.z += .036
   // Old brown iron, rubbed pale where hands draw the leaf across; each tone of the casting keeps its own shade.
   leaf.traverse(part => {
     const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
     if (!mesh.isMesh || !m?.isMeshStandardMaterial) return
-    const lit = m.clone(); lit.color.multiply(new T.Color(1.15, 1.02, .9)); lit.metalness = .55; lit.roughness = .36; mesh.material = lit
+    const lit = m.clone(); lit.color.multiply(new T.Color(1.15, 1.02, .9)); lit.metalness = .42; mesh.material = lit
   })
   latticeSurround(o)
   const r = random(422)
@@ -402,42 +319,20 @@ function lattice(o: T.Group) {
   })
   const pool = new T.Mesh(new T.PlaneGeometry(1.2, .46), new T.MeshStandardMaterial({ map: shade, transparent: true, depthWrite: false, roughness: 1 }))
   pool.rotation.x = -Math.PI / 2; pool.position.set(-.42, .016, .23); o.add(pool)
-  // A far run of the same ironwork carries on past the screen, into the passage.
-  const far = new T.Group(); o.add(far)
-  const farScale = barRust(424)
-  const farIron = new T.MeshStandardMaterial({ color: '#453b31', map: farScale, bumpMap: farScale, bumpScale: 2, roughness: .5, metalness: .45 })
-  const farWire = new T.MeshStandardMaterial({ color: '#817a6c', map: farScale, roughness: .42, metalness: .55 })
-  for (let i = 0; i < 13; i++) {
-    const x = .5 + i * .045, z = .05 + (i % 2) * .008
-    wire(far, [[x, .02, z], [x + (i % 2 ? .02 : -.02), .55, z], [x, .9, z], [x + (i % 2 ? .015 : -.015), 1.25, z], [x, 1.58, z]], .0075, farIron)
-  }
-  for (const y of [.14, .9, 1.55]) {
-    rod(far, [.465, y, .079], [1.06, y, .079], .012, farIron)
-    // Each rail is stood off the wall on a stub let into a bolted plate.
-    for (const x of [.474, 1.053]) {
-      box(far, [x, y, .006], [.034, .06, .008], farIron)
-      rod(far, [x, y, .008], [x, y, .07], .006, farIron, 8)
-      for (const dy of [-.02, .02]) rod(far, [x, y + dy, .009], [x, y + dy, .014], .0045, farWire, 6)
-    }
-  }
-  // The bars end in the floor channel.
-  box(far, [.77, .012, .054], [.6, .022, .03], farIron)
-  // Wire is wound where two bowed bars come together: each odd bar and the next, at the two bends.
-  for (let i = 1; i < 12; i += 2) for (const [y, bow] of [[.55, .02], [1.25, .015]]) {
-    if (r() < .5) continue
-    const mid = .5 + i * .045 + .0225, wide = (.045 - bow * 2) / 2 + .0115
-    wire(far, Array.from({ length: 25 }, (_, k) => { const a = k / 8 * Math.PI * 2; return [mid + Math.cos(a) * wide, y + k * .0008 - .01, .054 + Math.sin(a) * .0165] as [number, number, number] }), .0022, farWire)
-  }
+  passageGrille(o, r)
   const scale = barRust(425)
-  rod(o, [-.56, .98, .13], [.12, 1.5, .13], .03, new T.MeshStandardMaterial({ color: '#4c453c', map: scale, bumpMap: scale, bumpScale: 2, roughness: .5, metalness: .4 }), 14)
+  const brace = new T.MeshStandardMaterial({
+    color: '#4c453c', map: scale, bumpMap: scale, bumpScale: 2, roughness: .5, metalness: .4,
+  })
+  rod(o, [-.56, .98, .146], [.12, 1.5, .146], .03, brace, 14)
   // Its ends are capped and bolted through.
-  for (const [x, y] of [[-.56, .98], [.12, 1.5]]) rod(o, [x, y, .15], [x, y, .172], .016, '#7d6a54', 6)
+  for (const [x, y] of [[-.56, .98], [.12, 1.5]]) rod(o, [x, y, .177], [x, y, .186], .016, '#7d6a54', 6)
   // A sheet of rusted tin, ribbed and nailed, closes the gap over the leaf.
   const tin = new T.MeshStandardMaterial({ color: '#77695a', map: scale, bumpMap: scale, bumpScale: 2, roughness: .6, metalness: .45 })
-  box(o, [-.2, 1.43, .012], [.62, .3, .012], tin)
-  for (let x = -.48; x < .1; x += .052) rod(o, [x, 1.29, .018], [x + .003, 1.575, .018], .01, tin, 8)
-  for (let x = -.47; x < .1; x += .104) rod(o, [x, 1.545, .024], [x, 1.545, .033], .006, '#3a2e24', 6)
-  rod(o, [-.56, 1.01, .155], [.12, 1.53, .155], .006, '#7a756a', 6)
+  box(o, [-.202, 1.43, .012], [.614, .3, .012], tin)
+  for (let x = -.48; x < .094; x += .052) rod(o, [x, 1.29, .0285], [x + .003, 1.575, .0285], .01, tin, 8)
+  for (let x = -.47; x < .1; x += .104) rod(o, [x, 1.545, .039], [x, 1.545, .044], .006, '#3a2e24', 6)
+  rod(o, [-.56, 1.01, .183], [.12, 1.53, .183], .006, '#7a756a', 6)
   // The screen stands out from the wall at a slant, as a second leaf swung back.
   const screen = new T.Group()
   o.add(screen)
@@ -446,8 +341,8 @@ function lattice(o: T.Group) {
   const canes = Array.from({ length: 34 }, (_, i) => {
     const x = .15 + i * .0118, z = .045 + (i % 2) * .0015 + i * .004
     const radius = .004 + r() * .0015, snapped = i === 11 || i === 27
-    // The first ten canes rest on the sill, and six of them stop under the concrete head.
-    const sill = i < 10, foot = sill ? .072 + r() * .008 : .008 + r() * .045
+    // Allow for the tilt so the first nine canes clear the sill and the rest clear the paving.
+    const foot = x * Math.tan(.05) + (i < 9 ? .086 + r() * .006 : .018 + r() * .035)
     const top = i < 6 ? 1.5 + r() * .025 : snapped ? 1.02 + r() * .3 : 1.6 - i * .003 + r() * .1
     const bow = (r() - .5) * .004, lean = (r() - .5) * .002
     const points = [0, .33, .66, 1].map((t, k) => [x + (k % 3 ? bow + (r() - .5) * .0015 : k ? lean : -lean), foot + (top - foot) * t, z] as [number, number, number])
@@ -503,9 +398,16 @@ function shutter(o: T.Group) {
 // The folding gate and the post with its drain pipe, side by side as in the photo.
 function metalGate(o: T.Group) {
   const post = new T.Group()
-  const leaves = new T.Group(); leaves.position.x = -.34; post.add(leaves)
-  foldingGate(leaves, { width: .4, height: 2.24, leaves: 4, seed: 19, band: true })
+  post.position.set(-.08, 0, .07)
+  post.scale.z = .5
   gatePost(post, { height: 2.3, wall: .48 })
+  o.add(post)
+  // The right jamb reaches 290 mm from the gate centre. Leave 2 mm to the post's steel edge.
+  const leaves = new T.Group()
+  leaves.position.copy(post.position)
+  leaves.position.x -= .1425 + .002 + .29
+  o.add(leaves)
+  foldingGate(leaves, { width: .4, height: 2.24, leaves: 4, seed: 19, band: true })
   // The steel of the leaves is painted pale, and whiter where it has been rubbed.
   leaves.traverse(part => {
     const mesh = part as T.Mesh, m = mesh.material as T.MeshStandardMaterial | undefined
@@ -513,27 +415,15 @@ function metalGate(o: T.Group) {
     const pale = m.clone(); pale.color.setRGB(1.9, 1.95, 2.15); pale.metalness = .1
     mesh.material = pale
   })
-  const pipe = new T.MeshStandardMaterial({ color: '#2c2e38', roughness: .35, metalness: .4 })
-  for (const [from, to, radius] of [[.3, 2.3, .027], [.2, .52, .05], [.5, .55, .062]]) { const m = new T.Mesh(new T.CylinderGeometry(radius, radius, to - from, 14), pipe); m.position.set(.2, (from + to) / 2, .025); post.add(m) }
-  // Galvanised clips and couplings hold the hose and pipe to the post.
-  const clip = new T.MeshStandardMaterial({ color: '#787d86', roughness: .38, metalness: .7 })
-  for (const [y, radius] of [[.34, .056], [.52, .066], [.82, .033], [1.38, .033], [1.96, .033]]) {
-    const band = new T.Mesh(new T.CylinderGeometry(radius, radius, .026, 14), clip)
-    band.position.set(.2, y, .025); post.add(band)
-    const lug = new T.Mesh(new T.BoxGeometry(.03, .02, .02), clip)
-    lug.position.set(.2 + radius, y, .025); post.add(lug)
-  }
-  // Its own depth: the hoses keep their round and the silt heap stands a little way into the lane.
-  post.scale.z = .5
-  post.position.set(-.08, 0, .07)
-  o.add(post)
   // Outside the squashed group, so the treads keep their depth.
   const steps = new T.Group(); steps.position.x = post.position.x; stepFlight(steps, 143); o.add(steps)
-  gateIronwork(o)
+  const ironwork = new T.Group()
+  ironwork.position.x = leaves.position.x
+  o.add(ironwork)
+  gateIronwork(ironwork)
 }
 
-// What holds and locks the folding gate: a weathered lintel and pressed head hood, a chain and padlock,
-// and rust bled down from the fixings.
+// Head and sill details in metres from the centre of the folded sheet.
 function gateIronwork(o: T.Group) {
   const r = random(431)
   const iron = new T.MeshStandardMaterial({ color: '#5a564e', roughness: .45, metalness: .6 })
@@ -545,11 +435,16 @@ function gateIronwork(o: T.Group) {
     for (let i = 0; i < 500; i++) { c.fillStyle = ['rgba(38,22,16,.6)', 'rgba(150,82,38,.45)', 'rgba(28,28,30,.55)', 'rgba(150,132,116,.25)'][i % 4]; c.beginPath(); c.arc(q() * 512, q() * 32, .5 + q() * q() * 9, 0, 7); c.fill() }
   })
   const bar = new T.MeshStandardMaterial({ map: scale, bumpMap: scale, bumpScale: 2.5, roughness: .9, metalness: .2, color: '#a89c94' })
-  const lintel = wornSill(.86, .13, .17, 29, stoneFinish('#8f887a', .85))
-  lintel.position.set(-.38, 2.36, .06)
+  // Span both jambs, above the head track. The hood returns just in front of the track lip.
+  const lintel = wornSill(.65, .13, .144, 29, stoneFinish('#8f887a', .85))
+  lintel.position.set(-.036, 2.314, .076)
   o.add(lintel)
-  box(o, [-.4, 2.305, .11], [.66, .1, .07], iron)
-  rod(o, [-.73, 2.255, .145], [-.07, 2.255, .145], .012, bar)
+  // Close the space above the track and its two short ends over the jambs.
+  box(o, [-.036, 2.291, .075], [.65, .044, .124], bar)
+  box(o, [-.3055, 2.2545, .075], [.109, .027, .124], bar)
+  box(o, [.27, 2.2545, .075], [.038, .027, .124], bar)
+  box(o, [-.036, 2.291, .154], [.64, .044, .031], iron)
+  rod(o, [-.356, 2.259, .17], [.284, 2.259, .17], .009, bar)
   // Each bolt weeps its own run: wide and dark under the head, wandering and thinning out as it falls.
   const weep = (seed: number) => new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .85, map: canvasMap(64, 256, c => {
     const q = random(seed)
@@ -566,99 +461,29 @@ function gateIronwork(o: T.Group) {
   }) })
   const runs = [weep(441), weep(443), weep(447)]
   let bolt = 0
-  for (let x = -.69; x < -.08; x += .115) {
-    rod(o, [x, 2.32, .145], [x, 2.32, .154], .009, steel, 8)
-    const at = x + (r() - .5) * .006, long = .032 + r() * .016
-    const run = new T.Mesh(new T.PlaneGeometry(.018 + r() * .014, long), runs[bolt++ % 3])
-    // Just clear of the head hood's face, and ending above the head bar.
-    run.position.set(at, 2.318 - long / 2, .1457)
+  for (let x = -.326; x < .27; x += .116) {
+    rod(o, [x, 2.301, .1698], [x, 2.301, .176], .007, steel, 8)
+    const at = x + (r() - .5) * .003, long = .018 + r() * .005
+    const run = new T.Mesh(new T.PlaneGeometry(.012 + r() * .009, long), runs[bolt++ % 3])
+    run.position.set(at, 2.293 - long / 2, .17)
     o.add(run)
   }
-  chainLock(o)
   // Grit washed against the foot of the sill, each crumb resting on the floor.
   const grit = ['#85795f', '#5c5344', '#9a917e'].map(color => new T.MeshStandardMaterial({ color, roughness: .95, flatShading: true }))
   const q = random(439)
+  const settled: { x: number, z: number, radius: number }[] = []
   for (let i = 0; i < 70; i++) {
     const size = .0018 + q() * q() * .0055
+    const x = -.19 + q() * .37, z = .145 + q() * q() * .04, radius = size * 1.3
+    if (settled.some(c => Math.hypot(x - c.x, z - c.z) <= radius + c.radius)) continue
+    settled.push({ x, z, radius })
     const crumb = new T.Mesh(new T.DodecahedronGeometry(size, 0), grit[i % 3])
     crumb.scale.set(1.3, .5, 1)
-    crumb.position.set(-.61 + q() * .37, size * .5, .115 + q() * q() * .07)
+    crumb.position.set(x, size * .5, z)
     crumb.rotation.y = q() * 3
     o.add(crumb)
   }
-  footShade(o, 1.5, -.05, .012, .34, .04)
-}
-
-// A chain from a staple on each outer leaf of the folding gate, the two ends locked together by a padlock. It
-// hangs just clear of the front folds of the leaves, which stand 87 mm off the wall.
-function chainLock(o: T.Group) {
-  const r = random(433)
-  const iron = new T.MeshStandardMaterial({ color: '#3f3b36', roughness: .55, metalness: .65 })
-  // Old zinc gone grey, with rust in patches.
-  const map = canvasMap(128, 64, c => {
-    c.fillStyle = '#8b8982'; c.fillRect(0, 0, 128, 64)
-    for (let i = 0; i < 260; i++) { c.fillStyle = ['rgba(92,48,22,.5)', 'rgba(30,26,22,.45)', 'rgba(196,194,186,.3)'][i % 3]; c.beginPath(); c.arc(r() * 128, r() * 64, .5 + r() * r() * 7, 0, 7); c.fill() }
-  })
-  const zinc = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1, roughness: .48, metalness: .65 })
-  // An oval link of 6 mm wire, 39 mm long. Each passes through the next, turned a quarter.
-  const half = .0085, bend = .0085
-  const oval = new T.CatmullRomCurve3(Array.from({ length: 16 }, (_, k) => {
-    const a = (k + .5) / 16 * Math.PI * 2
-    return new T.Vector3(Math.cos(a) * bend + Math.sign(Math.cos(a)) * half, Math.sin(a) * bend, 0)
-  }), true)
-  const link = new T.TubeGeometry(oval, 20, .0031, 6, true)
-  const lock: [number, number] = [-.408, 1.0]
-  // The staple plates have rusted browner than the chain; their screw heads are rubbed.
-  const rusted = new T.MeshStandardMaterial({ color: '#94735c', map, bumpMap: map, bumpScale: 1.5, roughness: .62, metalness: .45 })
-  for (const end of [-.558, -.258]) {
-    // The staple: a screwed plate on the fold with a bent loop standing from it.
-    const plate = new T.Mesh(new RoundedBoxGeometry(.028, .048, .004, 2, .0018), rusted)
-    plate.position.set(end, 1.13, .089)
-    o.add(plate)
-    for (const dy of [-.017, .017]) {
-      rod(o, [end, 1.13 + dy, .091], [end, 1.13 + dy, .0933], .0046, zinc, 10)
-      box(o, [end, 1.13 + dy, .0936], [.0064, .0012, .0006], '#1a130e')
-    }
-    const staple = new T.Mesh(new T.TorusGeometry(.011, .0032, 8, 16, Math.PI), iron)
-    staple.rotation.set(0, -Math.PI / 2, -Math.PI / 2)
-    staple.position.set(end, 1.13, .091)
-    o.add(staple)
-    // Slack, so the run sags below the straight line from the staple to the lock.
-    const side = Math.sign(end - lock[0])
-    const run = new T.CatmullRomCurve3([
-      new T.Vector3(end, 1.13, .1),
-      new T.Vector3(end - side * .04, 1.065, .104),
-      new T.Vector3(lock[0] + side * .055, lock[1] - .013, .106),
-      new T.Vector3(lock[0] + side * .0225, lock[1] - .014, .107),
-    ])
-    const count = Math.round(run.getLength() / .0255)
-    for (let i = 0; i <= count; i++) {
-      const m = new T.Mesh(link, zinc)
-      m.position.copy(run.getPointAt(i / count))
-      m.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), run.getTangentAt(i / count))
-      // Each link is a quarter turn from the next; the last lies level, round the shackle's upright leg.
-      m.rotateX((count - i) % 2 ? 0 : Math.PI / 2)
-      o.add(m)
-    }
-  }
-  // The shackle runs through both end links and down into a worn brass body.
-  const [x, y] = lock, z = .107
-  const bow = new T.CatmullRomCurve3([[-.014, -.03], [-.014, -.012], [-.0105, -.002], [0, .002], [.0105, -.002], [.014, -.012], [.014, -.03]].map(([dx, dy]) => new T.Vector3(x + dx, y + dy, z)))
-  o.add(new T.Mesh(new T.TubeGeometry(bow, 40, .0045, 10), zinc))
-  const skin = canvasMap(128, 128, c => {
-    c.fillStyle = '#9a7a3e'; c.fillRect(0, 0, 128, 128)
-    for (let i = 0; i < 300; i++) { c.fillStyle = ['rgba(52,36,16,.18)', 'rgba(70,92,60,.1)', 'rgba(232,204,132,.16)'][i % 3]; c.beginPath(); c.arc(r() * 128, r() * 128, 1 + r() * r() * 11, 0, 7); c.fill() }
-    c.strokeStyle = 'rgba(240,218,160,.55)'; c.lineWidth = 1
-    for (let i = 0; i < 40; i++) { const u = r() * 128, v = r() * 128; c.beginPath(); c.moveTo(u, v); c.lineTo(u + (r() - .5) * 30, v + (r() - .5) * 8); c.stroke() }
-  })
-  const brass = new T.MeshStandardMaterial({ map: skin, bumpMap: skin, bumpScale: .8, roughness: .4, metalness: .6 })
-  const body = new T.Mesh(new RoundedBoxGeometry(.056, .048, .024, 3, .007), brass)
-  body.position.set(x, y - .048, z)
-  o.add(body)
-  // Pressed face: two rivets and the round key plug with its slot.
-  for (const dx of [-.019, .019]) rod(o, [x + dx, y - .034, z + .011], [x + dx, y - .034, z + .0132], .0028, iron, 8)
-  rod(o, [x, y - .055, z + .011], [x, y - .055, z + .0136], .0085, zinc, 16)
-  box(o, [x, y - .055, z + .0142], [.0022, .01, .001], '#120e0a')
+  footShade(o, .64, -.036, .009, .19, .136)
 }
 
 // The broken render doorcase round the lattice: a concrete head, a jamb that the leaf hangs from on two pintles,
@@ -669,20 +494,20 @@ function latticeSurround(o: T.Group) {
   const rust = new T.MeshStandardMaterial({ color: '#75513a', map: scale, bumpMap: scale, bumpScale: 1.6, roughness: .62, metalness: .4 })
   const stone = stoneFinish('#8c8576', .85)
   const head = wornSill(.76, .13, .16, 41, stone)
-  head.position.set(-.24, 1.61, .06)
+  head.position.set(-.24, 1.61, .082)
   head.rotation.z = .02
   o.add(head)
-  const jamb = wornSill(1.56, .1, .14, 43, stone)
+  const jamb = wornSill(1.51, .1, .112, 43, stone)
   jamb.rotation.set(0, 0, Math.PI / 2)
-  jamb.position.set(-.51, .84, .06)
+  jamb.position.set(-.51, .842, .058)
   o.add(jamb)
-  const sill = wornSill(.74, .09, .2, 47, stoneFinish('#625d53', .6))
+  const sill = wornSill(.74, .066, .2, 47, stoneFinish('#625d53', .6))
   sill.rotation.y = Math.PI
-  sill.position.set(-.18, .02, .1)
+  sill.position.set(-.18, .017, .102)
   o.add(sill)
   for (const y of [.34, 1.3]) {
     rod(o, [-.515, y - .045, .14], [-.515, y + .045, .14], .019, rust)
-    box(o, [-.485, y, .14], [.07, .03, .012], iron)
+    box(o, [-.471, y, .14], [.049, .03, .012], iron)
   }
   // The hasp: a strap screwed to the leaf, turned over a staple.
   box(o, [.115, .86, .15], [.1, .032, .012], iron)
@@ -1031,6 +856,11 @@ export function laneSurfaces(g: T.Group) {
     // The approach leaves its plain door out behind each relief, so this sits on the wall itself.
     o.position.set(s.wall.x + out * .004, 0, s.z)
     o.rotation.y = out * Math.PI / 2 + s.wall.yaw
+    if (name === 'threshold') {
+      // Match the approach shear exactly at both jambs. Local -Z runs into the building.
+      o.matrixAutoUpdate = false
+      o.matrix.set(Math.tan(lean), 0, -1, s.wall.x, 0, 1, 0, 0, 1, 0, 0, s.z, 0, 0, 0, 1)
+    }
     g.add(tag(o, surfaceIds[name as keyof typeof surfaceSpots]))
   }
 }

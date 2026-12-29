@@ -2,6 +2,7 @@ import * as T from 'three'
 import { person, type Clothes, type PersonName } from '../../../components/characters/people'
 import { random } from '../../../../engine/objects'
 import { bakery, cafe, fruit, grocer, hardware, kit, tone, type Kit } from './road-fronts'
+import { counterCentre, serviceTop } from './road-fronts/cafe-counter'
 import { roadBays } from './build'
 import { shopBays } from './road-plan'
 export { kit, tone }
@@ -71,12 +72,24 @@ export function roadShops(scene: T.Scene, root: T.Group, blockers: Block[], free
     keeper.model.rotation.y = Math.PI + turn
     keeper.bones.elbowL.rotation.x = .25
     if (raised) { keeper.bones.armR.rotation.x = .45; keeper.bones.elbowR.rotation.x = 1.35 } else keeper.bones.elbowR.rotation.x = .15
+    if (make === cafe) {
+      // Face the queue with the right forearm over the clear strip behind the saucers.
+      keeper.model.position.set(counterCentre(bay.w) + .24, .091, .383)
+      keeper.model.rotation.y = Math.PI
+      keeper.bones.head.rotation.x = -.19
+      keeper.bones.elbowL.rotation.x = .08
+    }
     front.add(keeper.model)
     front.position.set(bay.x, 0, bay.z)
     front.rotation.y = bay.yaw
     front.name = name
     group.add(front)
     front.updateMatrixWorld(true)
+    if (make === cafe) {
+      const palm = new T.Vector3(counterCentre(bay.w) + .04, serviceTop + .135, .806)
+      keeper.reach('R', front.localToWorld(palm))
+      keeper.close('R', .18)
+    }
     keeper.update(0, .5)
     blockers.push(space)
     built.push({ name, x: bay.x, z: bay.z, w: bay.w })

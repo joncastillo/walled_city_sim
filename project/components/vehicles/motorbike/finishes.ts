@@ -3,6 +3,7 @@ import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { streetReflection } from '../../../materials/shop-reflection'
 import { chip, run, soft, type Brush } from './wear'
+import { shieldFinish } from './shield'
 import tankUrl from './art/tank-marks.png?url'
 import cgUrl from './art/cg-cover.png?url'
 import cubUrl from './art/cub-cover.png?url'
@@ -56,20 +57,18 @@ function marking(c: Brush, image: HTMLCanvasElement, from: number[], [x0, x1, y0
   }
 }
 
-function paintPicture(model: Model, base: string, art: Art | undefined) {
+function paintPicture(model: Model, base: string, art: Art) {
   return canvasMap(2048, 2048, c => {
     const r = random(model === 'cg125' ? 83 : 57)
     c.fillStyle = base
     c.fillRect(0, 0, 2048, 2048)
     // Uneven ageing of the enamel.
     for (let i = 0; i < 240; i++) soft(c, r() * 2048, r() * 2048, 20 + r() * 120, 12 + r() * 60, i % 2 ? '#e8dcc8' : '#14100c', .07)
-    if (art) {
-      if (model === 'cg125') {
-        marking(c, lifted(art.tank), [0, 108, 800, 182], [-.075, .265, .718, .79], true)
-        marking(c, lifted(art.tank), [320, 28, 340, 70], [.035, .195, .796, .828])
-        marking(c, lifted(art.cg), [0, 0, 512, 192], [-.325, -.14, .638, .702])
-      } else marking(c, lifted(art.cub), [0, 0, 512, 192], [-.47, -.19, .588, .66])
-    }
+    if (model === 'cg125') {
+      marking(c, lifted(art.tank), [0, 108, 800, 182], [-.075, .265, .718, .79], true)
+      marking(c, lifted(art.tank), [320, 28, 340, 70], [.035, .195, .796, .828])
+      marking(c, lifted(art.cg), [0, 0, 512, 192], [-.325, -.14, .638, .702])
+    } else marking(c, lifted(art.cub), [0, 0, 512, 192], [-.47, -.19, .588, .66])
     for (const top of [0, 800]) {
       c.save()
       c.beginPath(); c.rect(0, top, 2048, 800); c.clip()
@@ -77,7 +76,7 @@ function paintPicture(model: Model, base: string, art: Art | undefined) {
       const u = (x: number) => top ? (x + 1) / 2 * 2048 : (1 - x) / 2 * 2048
       // Sun has taken the colour from whatever faces the sky.
       const sky = c.createLinearGradient(0, Y(1.05), 0, Y(.66))
-      sky.addColorStop(0, '#ead9c830'); sky.addColorStop(1, '#ead9c800')
+      sky.addColorStop(0, model === 'cub' ? '#ead9c814' : '#ead9c830'); sky.addColorStop(1, '#ead9c800')
       c.fillStyle = sky
       c.fillRect(0, 0, 2048, Y(.66))
       const low = c.createLinearGradient(0, Y(.66), 0, Y(.18))
@@ -91,7 +90,9 @@ function paintPicture(model: Model, base: string, art: Art | undefined) {
       }
       for (let i = 0; i < 110; i++) run(c, r() * 2048, Y(.3 + r() * .65), 16 + r() * 60, 1 + r() * 2.5, '#5a4a30', .2)
       // Petrol that has run from the filler, and the gloss worn off where knees and boots go.
-      for (let i = 0; i < 5; i++) run(c, u(.13 + (r() - .5) * .07), Y(.85), 30 + r() * 55, 2 + r() * 3, '#2a1c0c', .35)
+      if (model === 'cg125') {
+        for (let i = 0; i < 5; i++) run(c, u(.13 + (r() - .5) * .07), Y(.85), 30 + r() * 55, 2 + r() * 3, '#2a1c0c', .35)
+      }
       for (let i = 0; i < 300; i++) {
         c.strokeStyle = r() < .6 ? '#d8ccb855' : '#1c130c55'
         c.lineWidth = .7 + r()
@@ -239,7 +240,7 @@ const recipes: Record<string, () => T.Material> = {
 
 export function finishFor(name: string, art: Art, model: Model, color: string, number: string): T.Material {
   if (name === 'paint') return share('paint' + model + color, () => enamel(paintPicture(model, color, art)))
-  if (name === 'shield') return share('shield', () => enamel(paintPicture('cub', '#d9d2b8', undefined)))
+  if (name === 'shield') return share('shield', shieldFinish)
   if (name === 'plate') return share('plate' + number, () => new T.MeshStandardMaterial({ map: upright(plateMap(number)), roughness: .38 }))
   const recipe = recipes[name]
   if (!recipe) throw Error('No finish for the motorbike part ' + name)

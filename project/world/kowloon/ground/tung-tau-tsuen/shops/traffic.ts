@@ -5,7 +5,7 @@ import { batch } from '../../../../../../engine/objects'
 import { fadeBy } from '../../../../../../engine/fade-by'
 import { doubleDecker } from '../../../../../components/vehicles/double-decker'
 import { taxi } from '../../../../../components/vehicles/taxi'
-import { roadFilm } from '../../../../../components/vehicles/road-film'
+import { busGround, busShadow } from '../../../../../components/vehicles/double-decker/wheels'
 import { onRoof } from '../../kwong-ming/upper/ascent'
 import { gate as defaultGate } from '../approach/plan'
 import { road } from './plan'
@@ -16,6 +16,7 @@ export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: nu
   group.position.set(gate.x,0,gate.z)
   scene.add(group)
   const models = [doubleDecker(), taxi(), taxi('#40586c'), taxi('#b7ac93')]
+  const busLift = .001 - busGround
   const shadow = new T.MeshBasicMaterial({
     transparent:true,depthWrite:false,map:canvasMap(128,64,c=>{
       c.filter='blur(6px)'
@@ -25,18 +26,16 @@ export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: nu
   })
   for (const [i,model] of models.entries()) {
     batch(model,true)
-    const contact = new T.Mesh(new T.PlaneGeometry(i?5.7:12.6,i?2.9:3.6),shadow)
+    const contact = new T.Mesh(new T.PlaneGeometry(i?5.7:12.6,i?2.9:3.6), i ? shadow : busShadow())
     contact.rotation.x = -Math.PI/2
-    contact.position.y = .006
+    contact.position.y = i ? .006 : .0005 - busLift
     model.add(contact)
-    // The cars carry their road film in their own paint.
-    if (!i) roadFilm(model, { length: 9.9, side: 1.244, low: .45, high: 1.15, wheels: [-3.3, 3.3], wheel: .66 }, 40)
   }
   const cars = [[0,1,3,2,1],[2,3,1,2,3]].flatMap((types,lane) =>
     types.map((type,i) => {
       const car = tag(models[type].clone(), ['road-bus', 'road-taxi-passing', 'road-car-blue', 'road-car-beige'][type])
       car.rotation.y = lane ? Math.PI : 0
-      car.position.set((i*17+24+lane*9)%85-42.5,0,lane ? lanes[1] : lanes[0])
+      car.position.set((i*17+24+lane*9)%85-42.5, type ? 0 : busLift, lane ? lanes[1] : lanes[0])
       group.add(car)
       return { car, fade: fadeBy(car), lane, direction: lane ? -1 : 1, half: type ? 2.34 : 5.23 }
     }))

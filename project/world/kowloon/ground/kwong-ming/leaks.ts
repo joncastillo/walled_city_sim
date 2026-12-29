@@ -82,7 +82,10 @@ export function leaks(scene: T.Scene) {
   }
   // In a dry spell only a lasting leak goes on, a drop now and then.
   function source(x: number, y: number, z: number, interval: number, wall = false, heavy?: T.MeshBasicMaterial, lasting = false) {
-    const drop = new T.Mesh(bead, heavy ?? glass)
+    // A small bead hangs by its neck from the tip of the lime, then stretches as it falls.
+    const drop = new T.Mesh(wall ? dropGeometry(.003) : bead, heavy ?? glass)
+    if (wall) drop.geometry.computeBoundingBox()
+    const neck = wall ? drop.geometry.boundingBox!.max.y : 0
     const ripple = new T.Mesh(
       ring,
       new T.MeshBasicMaterial({
@@ -108,7 +111,7 @@ export function leaks(scene: T.Scene) {
     const crown = splash(new T.Vector3(x, .012, z), bead, heavy ?? glass, random(Math.round(z * 977 + x * 131)))
     for (const mesh of crown.meshes) scene.add(movingWater(mesh))
     let age = -interval * r()
-    const fall = Math.sqrt((2 * y) / 9.81)
+    const fall = Math.sqrt((2 * (y - neck * 1.15)) / 9.81)
     updates.push((dt, rain, dry) => {
       if (wall && rain === 0 || dry && !lasting) {
         drop.visible = ripple.visible = puddle.visible = false
@@ -126,6 +129,13 @@ export function leaks(scene: T.Scene) {
       const swell = Math.max(.35, 1 + Math.min(0, age) * (heavy ? 4 : .7))
       drop.scale.x = drop.scale.z = (heavy ? .6 : 1) * (age < 0 ? swell : .8)
       drop.scale.y = age < 0 ? swell * 1.15 : 1 + Math.min(4.5, age * 9)
+      if (wall) {
+        if (age >= 0) {
+          drop.scale.y = 1.15 + Math.min(4.5, age * age * 30)
+          drop.scale.x = drop.scale.z = Math.max(.8, 1 - age * 2)
+        }
+        drop.position.y -= neck * (age < 0 ? drop.scale.y : 1.15)
+      }
       crown.update(impact)
       ripple.visible = impact >= 0
       ripple.scale.setScalar(0.01 + Math.max(0, impact) * (wall ? 0.22 : 0.45))

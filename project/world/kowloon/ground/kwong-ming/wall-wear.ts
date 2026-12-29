@@ -11,6 +11,7 @@ import { tiles } from '../../../../components/architecture/wall-decay/tiles'
 import { plinth } from '../../../../components/architecture/wall-decay/plinth'
 import { dampCourse, dampStain } from '../../../../components/architecture/wall-decay/damp-course'
 import { fallenCoat, fineCrack } from '../../../../components/architecture/wall-decay/close-up'
+import { westSurround } from './west-surround'
 import { crumbs } from './standpipe-crumbs'
 import { wallFinish, withRelief } from '../../../../materials/wall-finish'
 
@@ -73,11 +74,16 @@ export function eastMarks(g: T.Group) {
   g.add(tag(wall, 'lane-recess-wall'))
 }
 
-// Round each steel door: a pitted cast lintel bearing on two cast jambs, each cracked and knocked along the arris
-// beside the opening. Given a `finish`, as on the west wall, they are a painted steel surround instead,
-// straight and shallow behind the latch keeper (west-doorway.ts).
-export function recessLintel(g: T.Group, face: number, side: number, door: number, finish?: T.Material) {
-  const cast = finish ?? withRelief(wallFinish('cement', 95, '#847e72', 1.3))
+// The west doorway has a shallow steel surround. The east has a cast concrete lintel and jambs.
+export function recessLintel(g: T.Group, face: number, side: number, door: number) {
+  if (side < 0) {
+    for (const mesh of westSurround(face, door)) {
+      g.add(tag(mesh, 'lane-recess-wall'))
+      shadeLift(mesh, .11)
+    }
+    return
+  }
+  const cast = withRelief(wallFinish('cement', 95, '#847e72', 1.3))
   const lane = side < 0 ? '+x' : '-x', from = g.children.length
   const part = (deep: number, high: number, wide: number, y: number, z: number) => {
     const mesh = new T.Mesh(new T.BoxGeometry(deep, high, wide), cast)
@@ -85,27 +91,22 @@ export function recessLintel(g: T.Group, face: number, side: number, door: numbe
     g.add(tag(mesh, 'lane-recess-wall'))
     return mesh
   }
-  if (finish) {
-    part(.027, .15, 1.08, 2.377, door)
-    for (const z of [-.501, .501]) part(.014, 2.28, .07, 1.159, door + z)
-  } else {
-    // The jambs run down to the floor and the lintel sits on their heads, with only a mortar line between.
-    const foot = .004, top = 2.299, bed = .0006, deepest = .018, tint = '#8d867a'
-    const lintel = part(.031, .15, 1.14, top + bed + .075, door)
-    // Hairlines where the lintel has cracked over its bearings.
-    for (const [i, u] of [-.47, .43].entries())
-      fineCrack(lintel, lane, [u, -.052], [u + (i ? .028 : -.022), .062], 79 + i, .0022)
-    brokenArris(lintel, ['-y', lane], { from: -.55, to: .55, seed: 73, deepest, tint })
-    for (const [i, z] of [-.501, .501].entries()) {
-      const jamb = part(.026, top - foot, .07, (top + foot) / 2, door + z), inner = z < 0 ? '+z' : '-z'
-      // Across the casting, where its bar has rusted and burst it, stopping short of the knocked arris. u runs
-      // toward +z on the east wall and -z on the west; heights are from the middle of the jamb.
-      const out = (z < 0 ? -1 : 1) * side
-      for (const [k, v] of (i ? [-.86, .31] : [-.52, .74]).entries())
-        fineCrack(jamb, lane, [.031 * out, v], [-.012 * out, v + (k ? -.019 : .024)], 87 + i * 2 + k, .0022)
-      brokenArris(jamb, [inner, lane], { from: foot - jamb.position.y + .02, to: top - jamb.position.y - .02, seed: 83 + i,
-        deepest, tint })
-    }
+  // The jambs run down to the floor and the lintel sits on their heads, with only a mortar line between.
+  const foot = .004, top = 2.299, bed = .0006, deepest = .018, tint = '#8d867a'
+  const lintel = part(.031, .15, 1.14, top + bed + .075, door)
+  // Hairlines where the lintel has cracked over its bearings.
+  for (const [i, u] of [-.47, .43].entries())
+    fineCrack(lintel, lane, [u, -.052], [u + (i ? .028 : -.022), .062], 79 + i, .0022)
+  brokenArris(lintel, ['-y', lane], { from: -.55, to: .55, seed: 73, deepest, tint })
+  for (const [i, z] of [-.501, .501].entries()) {
+    const jamb = part(.026, top - foot, .07, (top + foot) / 2, door + z), inner = z < 0 ? '+z' : '-z'
+    // Across the casting, where its bar has rusted and burst it, stopping short of the knocked arris. u runs
+    // toward +z on the east wall and -z on the west; heights are from the middle of the jamb.
+    const out = (z < 0 ? -1 : 1) * side
+    for (const [k, v] of (i ? [-.86, .31] : [-.52, .74]).entries())
+      fineCrack(jamb, lane, [.031 * out, v], [-.012 * out, v + (k ? -.019 : .024)], 87 + i * 2 + k, .0022)
+    brokenArris(jamb, [inner, lane], { from: foot - jamb.position.y + .02, to: top - jamb.position.y - .02, seed: 83 + i,
+      deepest, tint })
   }
   for (const mesh of g.children.slice(from)) shadeLift(tag(mesh, 'lane-recess-wall'), .11)
 }

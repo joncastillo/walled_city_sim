@@ -91,7 +91,6 @@ export function servicePassage(g:T.Group, scene: T.Scene) {
   const sooted=wallFinish('exterior',31,'#68645a',.92), sill=wornConcrete(47,'#45433b')
   const render=wallFinish('cement',47,'#6a665c',1.1)
   const rust=aged('#73583d'), steel=aged('#58615c')
-  const black=new T.MeshStandardMaterial({color:'#1d1f1f',roughness:.55,metalness:.3})
   for(const [side,depth,a,b,door] of [[-1,.63,westRecess.start,westRecess.end,westRecess.door],[1,.54,-10.66,-7.1,-9.68]]) {
     const x=side*(1.5-depth/2)
     for(const [i,[l,h]] of [[a,door-.46],[door+.46,b]].entries()) {
@@ -101,7 +100,7 @@ export function servicePassage(g:T.Group, scene: T.Scene) {
       // Their own tint, or the self-light washes the dark pier and sills out pale.
       shadeLift(piece,.09,side<0&&i>0)
     }
-    recessLintel(g,side*(1.5-depth),side,door,side<0?black:undefined)
+    recessLintel(g,side*(1.5-depth),side,door)
     // The head takes its own wall's finish, or it shows as a pale panel over the door.
     shadeLift(tag(box(g,[x,2.77,door],[depth,.95,.92],side<0?wall:dark), 'lane-recess-wall'),.09)
     // A doorstep, its arrises worn round and knocked. `from` and `to` are distances from the middle of the lane.
@@ -168,7 +167,7 @@ export function servicePassage(g:T.Group, scene: T.Scene) {
   for (const warning of [true,false]) {
     const sheet=paper(warning, warning ? 52 : 90, true)
     // Door face at -7.247. Keep the lower sheet and its shadow clear of the hasp and the runs above.
-    if (warning) sheet.position.set(.764,1.78,-7.2452)
+    if (warning) sheet.position.set(.764,1.78,-7.24615)
     else sheet.position.set(.79,1.365,-7.24595)
     sheet.rotation.z=warning?.038:-.09
     sheet.scale.setScalar(warning?.7:.8)

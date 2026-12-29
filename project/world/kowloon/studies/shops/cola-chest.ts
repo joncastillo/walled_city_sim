@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, place, random, canvasMap, wire } from './kit'
-import { artMaterial } from './art'
+import { artImage } from './art'
 import { glossy } from '../../../../materials/shop-reflection'
 import { aged } from '../../../../materials/oxidation'
 
@@ -13,7 +13,9 @@ type Art = CanvasImageSource & { width: number, height: number }
 
 // One painted face, width by height in metres, with the colour, relief and shine of its damage kept
 // in step. Chips gather at the edges and the foot, where crates and shoes strike.
-function enamel(width: number, height: number, seed: number, { letters, frame = true, foot = true }: { letters?: Art, frame?: boolean, foot?: boolean } = {}) {
+type Finish = { letters?: Art, frame?: boolean, foot?: boolean, drain?: [number, number], rings?: number[][] }
+function enamel(width: number, height: number, seed: number, options: Finish = {}) {
+  const { letters, frame = true, foot = true, drain, rings = [] } = options
   const S = 2400, W = Math.round(width * S), H = Math.round(height * S)
   const r = random(seed)
   // Each mark is drawn alike on all three sheets, so they are collected first.
@@ -39,6 +41,42 @@ function enamel(width: number, height: number, seed: number, { letters, frame = 
   }
   for (let i = 0; i < 9 * share; i++) chip(r() * W, H * (.3 + r() * .65), 2 + r() ** 2 * 12, i % 3 ? 0 : 50 + r() * 110)
 
+  // One blow takes paint off in a group of flakes, across the bend and onto the flat.
+  if (foot || !rings.length) {
+    for (const [edge, level] of [[1, .19], [0, .78], [1, .93]]) {
+      const x = edge ? W - 32 : 32, y = H * level
+      for (let i = 0; i < 12; i++) {
+        chip(x + (r() - .5) * 54, y + (r() - .5) * (foot ? 93 : 24), 4 + r() ** 2 * (foot ? 24 : 10))
+      }
+    }
+  }
+
+  // Broken mineral rings left by wet bottle heels. The lid UV runs from back to front.
+  const deposits = (c: CanvasRenderingContext2D, color: string) => {
+    const jitter = random(seed + 7)
+    c.strokeStyle = color
+    for (const [x, z] of rings) {
+      for (let i = 0; i < 15; i++) {
+        const angle = jitter() * 6.28
+        c.beginPath()
+        c.lineWidth = 1 + 4 * jitter()
+        c.arc(W / 2 + S * x, H / 2 + S * z, S * .022 + jitter() * 5, angle, angle + jitter() * 1.2)
+        c.stroke()
+      }
+    }
+    if (drain) {
+      const x = W / 2 + drain[0] * S, y = H - drain[1] * S
+      for (let i = 0; i < 13; i++) {
+        const start = x + (jitter() - .5) * 36
+        c.beginPath()
+        c.lineWidth = 2 + jitter() * 6
+        c.moveTo(start, y + 17)
+        c.quadraticCurveTo(start + 6, y + 55, start - 4, y + 65 + jitter() * 74)
+        c.stroke()
+      }
+    }
+  }
+
   const blob = (c: CanvasRenderingContext2D, points: [number, number][], k: number, color: string) => {
     const cx = points.reduce((s, p) => s + p[0], 0) / points.length, cy = points.reduce((s, p) => s + p[1], 0) / points.length
     c.fillStyle = color
@@ -56,10 +94,11 @@ function enamel(width: number, height: number, seed: number, { letters, frame = 
   }
 
   // Marks are placed on a sheet of W by H and painted smaller; relief and shine need half as much again.
-  const sheet = (scale: number, draw: (c: CanvasRenderingContext2D) => void) => canvasMap(Math.round(W * scale), Math.round(H * scale), c => {
-    c.scale(scale, scale)
-    draw(c)
-  })
+  const sheet = (scale: number, draw: (c: CanvasRenderingContext2D) => void) =>
+    canvasMap(Math.round(W * scale), Math.round(H * scale), c => {
+      c.scale(scale, scale)
+      draw(c)
+    })
   const map = sheet(.75, c => {
     c.fillStyle = red
     c.fillRect(0, 0, W, H)
@@ -102,6 +141,7 @@ function enamel(width: number, height: number, seed: number, { letters, frame = 
         c.fillRect(x - 2.5, y, 5, run)
       }
     }
+    deposits(c, '#ddbd8355')
     if (foot) {
       const splash = c.createLinearGradient(0, H * .74, 0, H)
       splash.addColorStop(0, '#32261800')
@@ -123,11 +163,13 @@ function enamel(width: number, height: number, seed: number, { letters, frame = 
   // Chips are sunk below the paint; a couple of shallow dents have taken it with them.
   const bumpMap = flat('#b0b0b0', c => {
     for (let i = 0; i < 4; i++) haze(c, r() * W, H * (.25 + r() * .7), 25 + r() * 55, '#40404090')
+    deposits(c, '#cacacaaa')
     for (const { points } of chips) blob(c, points, 1.15, '#585858')
   })
   bumpMap.colorSpace = T.NoColorSpace
   // Bare and rusted metal and the grimy foot do not shine.
   const specularMap = flat('#ffffff', c => {
+    deposits(c, '#383838cc')
     for (const { points } of chips) blob(c, points, 1.2, '#181818')
     if (foot) {
       const dull = c.createLinearGradient(0, H * .7, 0, H)
@@ -145,7 +187,8 @@ function enamel(width: number, height: number, seed: number, { letters, frame = 
 let crownShape: T.BufferGeometry | undefined
 function crownGeometry() {
   if (crownShape) return crownShape
-  const shape = new T.LatheGeometry([[.0136, 0], [.0124, .0022], [.012, .0055], [.009, .0064], [0, .0064]].map(([x, y]) => new T.Vector2(x, y)), 42)
+  const skirt = [[.0136, 0], [.0124, .0022], [.012, .0055], [.009, .0064], [0, .0064]]
+  const shape = new T.LatheGeometry(skirt.map(([x, y]) => new T.Vector2(x, y)), 84)
   const at = shape.attributes.position
   for (let i = 0; i < at.count; i++) {
     const x = at.getX(i), z = at.getZ(i), k = at.getY(i) < .003 ? 1 + .07 * Math.cos(Math.atan2(z, x) * 21) : 1
@@ -157,9 +200,16 @@ function crownGeometry() {
 
 // The waisted, fluted Coca-Cola bottle, about 19 cm, with the brand fired on the glass in white.
 const bottleHeight = .195
-function colaBottle(full: boolean) {
+function colaBottle(full: boolean, art: Art) {
   const profile = [[0, .006], [.022, 0], [.028, .003], [.0295, .014], [.028, .036], [.0248, .06], [.0243, .072], [.0262, .086],
-    [.0296, .103], [.0298, .116], [.028, .13], [.0225, .147], [.0155, .163], [.0118, .176], [.0112, .186], [.013, .188], [.013, .193], [.0095, .195], [0, .195]]
+    [.0296, .103], [.0298, .116], [.028, .13], [.0225, .147], [.0155, .163], [.0118, .176], [.0112, .182],
+    [.0126, .183], [.0126, .185], [.011, .186], [.011, .188], [.012, .189], [.012, .193],
+    [.011, bottleHeight], [.009, bottleHeight]]
+  // Return down the bore so the open bottle has a real lip and a hollow neck.
+  const outside = profile.length
+  if (full) profile.push([0, bottleHeight])
+  else profile.push([.008, .193], [.008, .176], [.012, .163], [.019, .147], [.025, .13],
+    [.026, .107], [.021, .072], [.026, .016], [.021, .008], [0, .011])
   const shape = new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 48)
   const at = shape.attributes.position, uv = shape.attributes.uv
   for (let i = 0; i < at.count; i++) {
@@ -168,7 +218,8 @@ function colaBottle(full: boolean) {
     const fluted = y > .008 && y < .082 || y > .125 && y < .155
     const k = fluted ? 1 - .05 * Math.max(0, Math.cos(Math.atan2(z, x) * 12)) : 1
     at.setXYZ(i, x * k, y, z * k)
-    uv.setY(i, y / bottleHeight)
+    // Sample plain glass inside the neck and body, clear of the printed band.
+    uv.setY(i, i % profile.length < outside || full ? y / bottleHeight : .8)
   }
   shape.computeVertexNormals()
   const W = 512, H = 256
@@ -183,18 +234,12 @@ function colaBottle(full: boolean) {
       c.fillRect(0, H * .13, W, 3)
     }
     const y = H * (1 - .11 / bottleHeight)
-    c.fillStyle = '#e9e6da'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    // The sheet is stretched round a wide body, so the letters are drawn narrow.
-    c.font = '900 44px "Microsoft JhengHei","Noto Sans CJK TC",sans-serif'
+    // Use the same brush strokes as the cabinet, without depending on installed fonts.
+    c.globalCompositeOperation = 'lighten'
     for (const x of [W * .25, W * .75]) {
-      c.save()
-      c.translate(x, y)
-      c.scale(1, .5)
-      c.fillText('可口可樂', 0, 0, W * .3)
-      c.restore()
+      c.drawImage(art, 0, 0, art.width, art.height * .44, x - 85, y - 12, 170, 24)
     }
+    c.globalCompositeOperation = 'source-over'
     // Rubbing from the crate has scuffed a ring at shoulder and heel.
     const r = random(full ? 2811 : 2812)
     for (const band of [.11, .9]) for (let i = 0; i < 260; i++) {
@@ -213,111 +258,149 @@ function colaBottle(full: boolean) {
 export function colaChest() {
   const holder = new T.Group(), r = random(2803)
   holder.scale.x = 2
-  const g = place(holder, new T.Group(), 0, 0, 0, .12)
+  // In lane metres the centre is .124 from the left wall and .102 behind the shop front.
+  const g = place(holder, new T.Group(), -.011, 0, -.007, .09)
   const steel = glossy({ color: '#a7a9a2', shininess: 110 }, .45), dark = glossy({ color: '#1a1512' }, .1), rust = aged('#5a3a26')
   const brass = glossy({ color: '#9a7c42' }, .35)
-  const art = artMaterial('cola-chest').map!.image as HTMLImageElement
-  const w = .2, d = .19, foot = .045, h = .65, top = foot + h, front = d / 2
+  const art = artImage('cola-chest') as Art
+  const w = .212, d = .2, foot = .045, h = .65, top = foot + h, front = d / 2
 
+  const tx = .062, ty = foot + .15
+  const bottles = [[-.048, -.028], [.036, -.044]]
   // Screw feet on flat pads, set back from the mat.
   for (const x of [-1, 1]) for (const z of [-1, 1]) {
     const at: [number, number] = [x * (w / 2 - .024), z * (d / 2 - .036)]
-    rod(g, [at[0], .004, at[1]], [at[0], foot + .008, at[1]], .008, rust, 10)
-    rod(g, [at[0], 0, at[1]], [at[0], .007, at[1]], .013, dark, 12)
+    rod(g, [at[0], .0072, at[1]], [at[0], foot - .0002, at[1]], .008, rust, 10)
+    rod(g, [at[0], .0004, at[1]], [at[0], .007, at[1]], .013, dark, 12)
   }
 
   // Sides, then top and bottom, then front and back, as the box geometry orders them.
   const plain = glossy({ color: red }, .1)
   // The two sides and the back, which faces the goods, share their wear.
-  const side = enamel(d, h, 41)
-  const sides = [side, side, plain, plain, enamel(w, h, 47, { letters: art }), side]
-  place(g, new T.Mesh(new RoundedBoxGeometry(w, h, d, 4, .016), sides), 0, foot + h / 2, 0)
-  // Pressed steel bands bind the foot and the head of the cabinet.
-  for (const [y, tall] of [[foot + .009, .018], [top - .012, .01]]) place(g, new T.Mesh(new RoundedBoxGeometry(w + .004, tall, d + .004, 3, Math.min(.004, tall / 3)), steel), 0, y, 0)
-  // Screw heads at the corners of the front panel.
-  for (const x of [-1, 1]) for (const y of [foot + .032, top - .032]) rod(g, [x * (w / 2 - .02), y, front - .001], [x * (w / 2 - .02), y, front + .002], .0035, rust, 10)
+  const bodyH = h - .029
+  const side = enamel(d, bodyH, 41)
+  const face = enamel(w, bodyH, 47, { letters: art, drain: [tx, ty - foot - .0185] })
+  const body = new RoundedBoxGeometry(w, bodyH, d, 4, .012)
+  place(g, new T.Mesh(body, [side, side, plain, plain, face, side]), 0, foot + .0185 + bodyH / 2, 0)
+  // Separate rolled bands above and below the enamel.
+  for (const [y, tall] of [[foot + .009, .018], [top - .005, .01]]) {
+    const band = new RoundedBoxGeometry(w + .004, tall, d + .004, 3, .003)
+    place(g, new T.Mesh(band, steel), 0, y, 0)
+  }
+  for (const x of [-1, 1]) for (const y of [foot + .039, top - .032]) {
+    const sx = x * (w / 2 - .02)
+    rod(g, [sx, y, front + .0002], [sx, y, front + .002], .0035, rust, 10)
+  }
 
   // The compressor louvres: a dark recess plate with pressed slats leaning out of it.
   box(g, [0, foot + .07, front + .0015], [w - .05, .07, .002], dark)
-  for (let i = 0; i < 5; i++) box(g, [0, foot + .046 + i * .012, front + .0042], [w - .066, .0045, .003], i === 1 ? rust : steel).rotation.x = -.5
+  for (let i = 0; i < 5; i++) {
+    const slat = new RoundedBoxGeometry(w - .066, .0045, .003, 2, .001)
+    place(g, new T.Mesh(slat, i === 1 ? rust : steel), 0, foot + .046 + i * .012, front + .0051).rotation.x = -.5
+  }
 
   // Rubber seal, then the lid, proud of the body, with its chipped paint and a pressed top panel.
-  box(g, [0, top + .004, 0], [w - .012, .008, d - .012], dark)
-  const lidH = .046, rim = enamel(w, lidH, 51, { frame: false, foot: false }), lidTop = enamel(w, d, 53, { frame: false, foot: false })
-  const lidY = top + .008 + lidH / 2
-  place(g, new T.Mesh(new RoundedBoxGeometry(w + .01, lidH, d + .01, 4, .014), [rim, rim, lidTop, plain, rim, rim]), 0, lidY, 0)
-  const panel = lidY + lidH / 2 + .003
-  place(g, new T.Mesh(new RoundedBoxGeometry(w - .032, .003, d - .032, 2, .0012), [plain, plain, lidTop, plain, plain, plain]), 0, panel - .0015, 0)
-  // Hinge knuckles at the back and the lifting bar in front.
-  for (const x of [-.055, .055]) rod(g, [x - .022, top + .01, -front - .006], [x + .022, top + .01, -front - .006], .007, steel, 12)
+  box(g, [0, top + .004, 0], [w - .012, .0076, d - .012], dark)
+  const lidH = .046, lidY = top + .008 + lidH / 2
+  const rim = enamel(w + .01, lidH, 51, { frame: false, foot: false })
+  const lid = new RoundedBoxGeometry(w + .01, lidH, d + .01, 4, .014)
+  place(g, new T.Mesh(lid, [rim, rim, plain, plain, rim, rim]), 0, lidY, 0)
+  const panel = lidY + lidH / 2 + .0033
+  const lidTop = enamel(w - .032, d - .032, 53, { frame: false, foot: false, rings: bottles })
+  const insert = new RoundedBoxGeometry(w - .032, .003, d - .032, 2, .0012)
+  place(g, new T.Mesh(insert, [plain, plain, lidTop, plain, plain, plain]), 0, panel - .0015, 0)
+  // Bent lifting bar with tarnished sockets.
   for (const x of [-.052, .052]) {
-    rod(g, [x, lidY, front + .004], [x, lidY, front + .024], .0055, steel, 10)
     rod(g, [x, lidY, front + .0052], [x, lidY, front + .0072], .01, rust, 12)
+    box(g, [x, top - .014, -front - .003], [.034, .032, .0016], steel)
+    box(g, [x, top + .03, -front - .006], [.034, .025, .0016], steel)
+    rod(g, [x - .022, top + .01, -front - .0105], [x + .022, top + .01, -front - .0105], .007, steel, 12)
   }
-  rod(g, [-.068, lidY, front + .025], [.068, lidY, front + .025], .0068, steel, 14)
+  const bar = new T.CurvePath<T.Vector3>()
+  const point = (x: number, z: number) => new T.Vector3(x, lidY, front + z)
+  const bend = (x: number) => point(x, .026)
+  bar.add(new T.QuadraticBezierCurve3(point(-.052, .0075), bend(-.052), bend(-.034)))
+  bar.add(new T.LineCurve3(bend(-.034), bend(.034)))
+  bar.add(new T.QuadraticBezierCurve3(bend(.034), bend(.052), point(.052, .0075)))
+  g.add(new T.Mesh(new T.TubeGeometry(bar, 32, .006, 12), steel))
 
   // A cast bottle opener screwed under the lettering: a back plate, and a hood standing off it on two
   // cheeks with the mouth open in its face and the lifting tooth under the top of the mouth.
   const oy = foot + .41
   place(g, new T.Mesh(new RoundedBoxGeometry(.044, .074, .004, 2, .0015), steel), 0, oy, front + .0026)
-  const shield = new T.Shape([[-.019, .02], [-.012, .027], [.012, .027], [.019, .02], [.017, -.012], [.008, -.022], [-.008, -.022], [-.017, -.012]].map(([x, y]) => new T.Vector2(x, y)))
-  shield.holes.push(new T.Path([[-.011, -.011], [.011, -.011], [.012, .008], [-.012, .008]].map(([x, y]) => new T.Vector2(x, y))))
-  place(g, new T.Mesh(new T.ExtrudeGeometry(shield, { depth: .005, bevelEnabled: true, bevelSize: .0012, bevelThickness: .0012, bevelSegments: 2 }), steel), 0, oy, front + .016)
-  for (const x of [-.0145, .0145]) box(g, [x, oy + .006, front + .0102], [.005, .028, .0112], steel)
-  box(g, [0, oy + .006, front + .0052], [.022, .024, .001], dark)
-  box(g, [0, oy + .006, front + .019], [.01, .006, .0035], steel)
-  for (const y of [.031, -.03]) rod(g, [0, oy + y, front + .004], [0, oy + y, front + .0075], .0042, rust, 10)
+  const outline = [[-.019, .02], [-.012, .027], [.012, .027], [.019, .02],
+    [.017, -.012], [.008, -.022], [-.008, -.022], [-.017, -.012]]
+  const shield = new T.Shape(outline.map(([x, y]) => new T.Vector2(x, y)))
+  const mouth = [[-.011, -.011], [.011, -.011], [.012, .008], [.005, .008],
+    [.004, .003], [-.004, .003], [-.005, .008], [-.012, .008]]
+  shield.holes.push(new T.Path(mouth.map(([x, y]) => new T.Vector2(x, y))))
+  const hood = new T.ExtrudeGeometry(shield, { depth: .005, bevelSize: .0012, bevelThickness: .0012, bevelSegments: 2 })
+  place(g, new T.Mesh(hood, steel), 0, oy, front + .016)
+  for (const x of [-.0145, .0145]) box(g, [x, oy + .006, front + .0097], [.005, .028, .0098], steel)
+  box(g, [0, oy + .002, front + .0053], [.022, .028, .001], dark)
+  for (const y of [.031, -.03]) rod(g, [0, oy + y, front + .0048], [0, oy + y, front + .0075], .0042, rust, 10)
 
-  // The tin catcher under it, with a rolled lip, holding a heap of caps.
+  // Folded tin catcher with a rolled lip.
   const cy = foot + .29
   box(g, [0, cy - .034, front + .024], [.072, .004, .046], rust)
-  box(g, [0, cy - .014, front + .046], [.072, .036, .002], steel)
-  rod(g, [-.036, cy + .005, front + .046], [.036, cy + .005, front + .046], .0025, steel, 8)
-  for (const x of [-.035, .035]) box(g, [x, cy - .014, front + .023], [.002, .036, .042], steel)
+  box(g, [0, cy - .014, front + .046], [.072, .0356, .002], steel)
+  rod(g, [-.036, cy + .0065, front + .046], [.036, cy + .0065, front + .046], .0025, steel, 8)
+  for (const x of [-.035, .035]) box(g, [x, cy - .014, front + .023], [.002, .0356, .041], steel)
   const caps = [glossy({ color: '#b6271c' }, .35), glossy({ color: '#b8a164' }, .45), glossy({ color: '#8c8c86' }, .45)]
-  const crown = (parent: T.Object3D, x: number, y: number, z: number, i: number, tilt = 0, flat = 1) => {
-    const made = place(parent, new T.Mesh(crownGeometry(), caps[i % 3]), x, y, z)
-    made.rotation.set((r() - .5) * tilt, r() * 6, (r() - .5) * tilt)
-    made.scale.set(.85, .85 * flat, .85)
+  const crown = (parent: T.Object3D, x: number, y: number, z: number, i: number, flat = 1) => {
+    const made = place(parent, new T.Mesh(crownGeometry(), caps[i % 3]), x, y, z, r() * 6)
+    const size = parent === g ? .85 : 1
+    made.scale.set(size, size * flat, size)
   }
-  for (let i = 0; i < 12; i++) crown(g, -.022 + r() * .044, cy - .027 + i * .0024, front + .016 + r() * .016, i, 1.1)
+  // Two loose stacks, just clear of the tin and each other.
+  for (let i = 0; i < 6; i++) {
+    crown(g, -.016 + r() * .003, cy - .0318 + i * .0056, front + .018 + r() * .004, i)
+    if (i < 4) crown(g, .016 + r() * .003, cy - .0318 + i * .0056, front + .028 + r() * .003, i + 1)
+  }
 
-  // The melt-water tap low on the front, and the run it has left.
-  const tx = .062, ty = foot + .15
-  rod(g, [tx, ty, front - .001], [tx, ty, front + .004], .011, brass, 14)
-  rod(g, [tx, ty, front + .003], [tx, ty, front + .022], .0055, brass, 12)
-  rod(g, [tx, ty + .002, front + .019], [tx, ty - .016, front + .019], .0042, brass, 10)
-  rod(g, [tx - .012, ty + .01, front + .012], [tx + .012, ty + .01, front + .012], .0022, brass, 8)
-  rod(g, [tx, ty, front + .012], [tx, ty + .01, front + .012], .002, brass, 8)
+  // Brass drain with a continuous bent spout and a dark bore.
+  rod(g, [tx, ty, front + .0002], [tx, ty, front + .004], .011, brass, 14)
+  const outlet = new T.CatmullRomCurve3([[.0043, 0], [.014, 0], [.021, -.003], [.023, -.016]]
+    .map(([z, y]) => new T.Vector3(tx, ty + y, front + z)))
+  g.add(new T.Mesh(new T.TubeGeometry(outlet, 20, .0045, 12), brass))
+  rod(g, [tx, ty - .012, front + .023], [tx, ty - .015, front + .023], .0034, dark, 12)
+  rod(g, [tx - .012, ty + .014, front + .011], [tx + .012, ty + .014, front + .011], .0022, brass, 8)
+  rod(g, [tx, ty + .005, front + .011], [tx, ty + .0116, front + .011], .002, brass, 8)
 
   // A full bottle waiting to be opened and an empty one left behind, with two loose caps.
-  for (const [x, z, full] of [[-.048, -.028, true], [.036, -.044, false]] as const) {
-    const stood = place(g, colaBottle(full), x, panel + .0004, z, x * 40)
-    if (full) crown(stood, 0, bottleHeight - .0045, 0, 0)
+  for (const [index, [x, z]] of bottles.entries()) {
+    const full = index === 0
+    const stood = place(g, colaBottle(full, art), x, panel + .0004, z, x * 40)
+    if (full) crown(stood, 0, bottleHeight + .0002, 0, 0)
   }
   crown(g, .028, panel + .0004, .045, 1)
-  crown(g, .05, panel + .0004, .02, 2, 0, .6)
+  crown(g, .05, panel + .0004, .02, 2, .6)
 
   // Caps that missed, trodden flat on the mat before the chest.
-  for (let i = 0; i < 8; i++) crown(g, -.09 + r() * .075, .0124, front + .024 + r() * .06, i, 0, .35)
+  for (const [x, z, i] of [[-.064, .135, 1], [-.032, .158, 0], [.003, .128, 2], [-.007, .19, 0]]) {
+    crown(g, x, .0124, z, i, .35)
+  }
 
-  // The flex leaves the back and drops to the floor behind.
-  wire(g, [[w / 2 - .03, .14, -front], [w / 2 - .034, .08, -front - .016], [w / 2 - .05, .012, -front - .018], [w / 2 - .11, .006, -front - .016]], .005, '#14120f')
+  // Keep the drop behind the rear pads and clear of the side case.
+  rod(g, [.07, .14, -front - .0002], [.07, .14, -front - .006], .009, dark, 12)
+  wire(g, [[.07, .14, -front - .0115], [.068, .08, -front - .016],
+    [.052, .014, -front - .018], [-.004, .006, -front - .016]], .005, '#14120f')
 
-  // Contact shade, darkest at the feet, with the melt water that has crept out underneath.
+  // Stop the floor shade short of the raised mat.
   const shade = canvasMap(128, 128, c => {
     c.filter = 'blur(9px)'
     c.fillStyle = '#000000c0'
     c.fillRect(18, 18, 92, 92)
     c.filter = 'blur(3px)'
     c.fillStyle = '#000000a0'
-    for (const x of [30, 98]) for (const y of [38, 90]) c.fillRect(x - 8, y - 8, 16, 16)
+    for (const x of [18, 110]) for (const y of [29, 117]) c.fillRect(x - 8, y - 8, 16, 16)
     c.beginPath()
     c.ellipse(92, 100, 24, 14, .4, 0, 7)
     c.fill()
   })
-  const mark = new T.Mesh(new T.PlaneGeometry(w + .05, d + .02), new T.MeshBasicMaterial({ color: '#000000', map: shade, transparent: true, opacity: .75, depthWrite: false }))
-  place(g, mark, 0, .0135, -.004).rotation.x = -Math.PI / 2
+  const shadow = new T.MeshBasicMaterial({ color: '#000000', map: shade, transparent: true, opacity: .75, depthWrite: false })
+  const mark = new T.Mesh(new T.PlaneGeometry(w + .008, .188), shadow)
+  place(g, mark, 0, .0002, -.014).rotation.x = -Math.PI / 2
   mark.raycast = () => {}
   return holder
 }

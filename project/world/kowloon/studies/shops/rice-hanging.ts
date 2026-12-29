@@ -3,8 +3,7 @@
 // the dark box with a pale label and the card. Packet brands, bag contents and the scale are inferred.
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { T, box, rod, wire, place, random, canvasMap } from './kit'
-import { wares, print, board } from './wares'
-import { bag } from './crumple'
+import { board } from './wares'
 import { grimy } from './flour-wear'
 import { radio } from './rice-goods'
 import { blessingCard } from '../../../../components/household/wall-papers'
@@ -67,17 +66,28 @@ function foil(n: number) {
   }) })
 }
 
-// A strip of packets stapled down a length of tape from a wire hook.
+// A strip of packets stapled down a length of tape on a wire drop.
 function strip(g: T.Object3D, x: number, y: number, z: number, count: number, n: number, seed: number) {
   const r = random(seed * 61 + 7), made = place(g, new T.Group(), x, y, z, (r() - .5) * .5)
-  const hook = place(made, new T.Mesh(new T.TorusGeometry(.009, .0015, 5, 14, Math.PI * 1.5), aged('#55504a')), 0, 0, 0)
-  hook.rotation.z = -.4
-  box(made, [0, -.012 - count * .032, -.002], [.012, count * .064, .0012], '#c9bd96')
+  const pitch = .09, length = .026 + (count - 1) * pitch
+  const iron = aged('#777063')
+  rod(made, [0, 2.008 - y, 0], [0, 0, 0], .0014, iron, 6)
+  box(made, [0, -length / 2, 0], [.012, length, .0009], '#c9bd96')
   for (let i = 0; i < count; i++) {
-    const packet = place(made, new T.Group(), (r() - .5) * .012, -.052 - i * .064, i % 2 * .004)
-    packet.rotation.set((r() - .5) * .16, (r() - .5) * .5, (r() - .5) * .3)
-    for (const side of [1, -1] as const) packet.add(new T.Mesh(pillow(.056, .074, .009, side), foil(n)))
-    box(packet, [0, .033, .0016], [.01, .0022, .001], aged('#8a8a80'))
+    const packet = place(made, new T.Group(), (r() - .5) * .007, -.05 - i * pitch, .0028)
+    // Pin the seal to the tape. The filled end kicks out towards the lane.
+    packet.rotation.z = (r() - .5) * .14
+    for (const side of [1, -1] as const) {
+      const film = pillow(.056, .074, .009, side), at = film.attributes.position
+      for (let j = 0; j < at.count; j++) {
+        const down = Math.max(0, .03 - at.getY(j))
+        at.setZ(j, at.getZ(j) + Math.min(.012, down * .7))
+      }
+      film.computeVertexNormals()
+      packet.add(new T.Mesh(film, foil(n)))
+    }
+    wire(packet, [[-.004, .033, -.0025], [-.004, .033, .0023], [0, .033, .0026],
+      [.004, .033, .0023], [.004, .033, -.0025]], .00045, iron)
   }
 }
 
@@ -143,39 +153,108 @@ export function pouch(g: T.Object3D, x: number, y: number, z: number, radius: nu
   return made
 }
 
+// The hanging stock bears its weight at the tie. Keep the standing bags used
+// elsewhere unchanged. Each ring gives height, width and depth as fractions.
+function tiedStock(g: T.Object3D, x: number, z: number, rail: number, foot: number, seed: number) {
+  const r = random(seed * 137), width = .029 + r() * .009, height = .105 + r() * .045
+  const fullness = .23 + r() * .14, lean = (r() - .5) * .009
+  const rings = [
+    [0, 0, 0], [.025, .52, .42], [.09, .91, .67], [fullness, 1, .84],
+    [.5, .91, .69], [.64, .65, .48], [.74, .32, .26], [.79, .14, .14],
+    [.81, .14, .14], [.87, .26, .23], [1, .49, .34],
+  ]
+  const steps = 40, folds = 6 + seed % 4
+  const shape = new T.PlaneGeometry(1, 1, steps, rings.length - 1)
+  const at = shape.attributes.position, uv = shape.attributes.uv
+  const colors = new T.BufferAttribute(new Float32Array(at.count * 3), 3)
+  for (let i = 0; i < at.count; i++) {
+    const [v, w, d] = rings[Math.floor(i / (steps + 1))]
+    const a = uv.getX(i) * Math.PI * 2
+    const tie = v === .79 || v === .81
+    const tuck = Math.sin(folds * a + seed + 3 * v + .7 * Math.cos(3 * a))
+    const crease = tie ? 0 : (.025 + .18 * v * v) * tuck - .06 * Math.sin(3 * a + seed - v * 8)
+    const reach = width * (1 + crease)
+    const hem = v === 1 ? .006 * Math.sin(a * 3 + seed) + .003 * tuck : 0
+    at.setXYZ(i, w * reach * Math.sin(a) + lean * Math.max(0, .74 - v), height * v + hem, d * reach * Math.cos(a))
+    uv.setY(i, v)
+    const shade = .75 + .21 * Math.min(1, v * 4) + crease * .4
+    colors.setXYZ(i, shade, shade, shade)
+  }
+  shape.index!.array.reverse()
+  shape.setAttribute('color', colors)
+  shape.computeVertexNormals()
+  const tone = ['#c8b896', '#d8d4c4', '#a88759', '#b2a895'][seed % 4]
+  const cloth = new T.MeshStandardMaterial({
+    color: tone, map: sacking(), bumpMap: sacking(), bumpScale: .45, roughness: .84, vertexColors: true, side: T.DoubleSide,
+  })
+  const made = place(g, new T.Group(), x, foot, z, (r() - .5) * .7)
+  made.add(new T.Mesh(shape, cloth))
+  const cord = aged('#923b23'), neck = height * .8, knot = width * .14 + .0012
+  place(made, new T.Mesh(new T.TorusGeometry(knot, .0011, 6, 24), cord), 0, neck, 0).rotation.x = Math.PI / 2
+  wire(made, [[0, neck, knot + .001], [0, neck + .013, .015], [0, height + .012, .021],
+    [0, height + .034, .01], [0, rail - foot, 0]], .0009, cord)
+  wire(made, [[0, neck, knot + .001], [.005, neck - .005, .014], [.012, neck - .023, .031]], .0008, cord)
+}
+
+// Half sizes and number of layers. Keep each piece inside its own space
+// as the bag narrows at the shoulder.
 const dried = [
-  { color: '#3a2416', size: [.016, .007, .016], count: 70 },
-  { color: '#c4602c', size: [.0046, .0046, .0046], count: 320 },
-  { color: '#701a10', size: [.012, .009, .009], count: 100 },
-  { color: '#8a5420', size: [.017, .003, .012], count: 120 },
+  { color: '#3a2416', size: [.013, .007, .013], layers: 7 },
+  { color: '#c4602c', size: [.006, .004, .006], layers: 11 },
+  { color: '#701a10', size: [.009, .007, .009], layers: 7 },
+  { color: '#8a5420', size: [.013, .003, .013], layers: 15 },
 ]
+
+function fillBag(kind: number, r: () => number) {
+  const { color, size: [radius, half], layers } = dried[kind]
+  const curled = kind === 1
+  const piece = curled ? new T.TorusGeometry(.62, .38, 5, 9, Math.PI * 1.48) : new T.IcosahedronGeometry(1, 1)
+  const load = new T.InstancedMesh(piece, new T.MeshStandardMaterial({ roughness: .74 }), 520)
+  const bit = new T.Object3D(), tone = new T.Color(), vertical = new T.Vector3(0, 1, 0)
+  let count = 0
+  for (let row = 0; row < layers; row++) {
+    const y = .005 + (2 * row + 1) * half
+    const reach = Math.min(.056, .044 + row * .005, .056 - Math.max(0, y - .059) * .28)
+    const span = Math.floor(reach / radius), turn = r() * Math.PI
+    const cos = Math.cos(turn), sin = Math.sin(turn)
+    for (let j = -span; j <= span; j++) for (let i = -span; i <= span; i++) {
+      const across = (2 * i + ((j + row) & 1)) * radius, along = j * 1.74 * radius
+      const x = across * cos - along * sin, z = across * sin + along * cos
+      const edge = Math.hypot(x, z / .8) + radius / .8
+      if (edge > reach || (row === layers - 1 && edge > reach * (.65 + r() * .35))) continue
+      bit.position.set(x, y, z)
+      bit.rotation.set(curled ? Math.PI / 2 : 0, 0, 0)
+      bit.rotateOnWorldAxis(vertical, r() * Math.PI * 2)
+      const wide = radius * (.87 + r() * .13)
+      if (curled) bit.scale.set(wide, wide, half / .38)
+      else bit.scale.set(wide, half, wide * (.8 + r() * .2))
+      bit.updateMatrix()
+      load.setMatrixAt(count, bit.matrix)
+      load.setColorAt(count++, tone.set(color).multiplyScalar(.68 + r() * .64))
+    }
+  }
+  load.count = count
+  return load
+}
 
 // A cellophane bag of dried goods: the load sags into the foot, the film gathers to a red string and flares.
 function cellophane(g: T.Object3D, x: number, y: number, z: number, kind: number, seed: number) {
   const r = random(seed * 89 + 3), made = place(g, new T.Group(), x, y, z, (r() - .5) * .6)
   const film = new T.MeshStandardMaterial({ color: '#e4e8de', transparent: true, opacity: .17, roughness: .08, side: T.DoubleSide, depthWrite: false })
-  const profile = [[.004, 0], [.045, .004], [.064, .026], [.068, .06], [.062, .1], [.047, .14], [.026, .17], [.009, .188], [.014, .203], [.031, .228]]
+  const profile = [
+    [0, 0], [.045, .004], [.064, .026], [.068, .06], [.062, .1],
+    [.047, .14], [.026, .17], [.009, .188], [.014, .203], [.031, .228],
+  ]
   const shape = new T.LatheGeometry(new T.SplineCurve(profile.map(([a, b]) => new T.Vector2(a, b))).getPoints(36), 40), at = shape.attributes.position
   for (let i = 0; i < at.count; i++) {
     const px = at.getX(i), py = at.getY(i), pz = at.getZ(i), a = Math.atan2(pz, px), up = py / .228
-    const fold = 1 + (.03 + .2 * up * up) * Math.sin(a * 9 + seed) * Math.sin(a * 4 + up * 5) + .05 * Math.sin(a * 3 + up * 19 + seed)
-    at.setXYZ(i, px * fold, py + (up > .9 ? .012 * Math.sin(a * 6 + seed) : 0), pz * fold * .8)
+    const gather = Math.sin(a * 9 + seed) * Math.sin(a * 4 + up * 5)
+    const fold = 1 + (.016 + .16 * up ** 3) * gather + .028 * Math.sin(a * 3 + up * 19 + seed)
+    at.setXYZ(i, px * fold, py + Math.max(0, up - .9) * .12 * Math.sin(a * 6 + seed), pz * fold * .8)
   }
   shape.computeVertexNormals()
   made.add(new T.Mesh(shape, film))
-  const { color, size, count } = dried[kind]
-  const load = new T.InstancedMesh(kind === 1 ? new T.TorusGeometry(.9, .36, 5, 9, Math.PI * 1.35) : new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ roughness: .7 }), count)
-  const bit = new T.Object3D(), tone = new T.Color()
-  for (let i = 0; i < count; i++) {
-    const up = r() ** 1.3, a = r() * 6.3, reach = Math.sqrt(r()) * (up < .25 ? .038 + up * .08 : .058 - (up - .25) * .045)
-    bit.position.set(Math.cos(a) * reach, .012 + up * .112, Math.sin(a) * reach * .8)
-    bit.rotation.set(r() * 3, r() * 3, r() * 3)
-    bit.scale.set(size[0], size[1], size[2]).multiplyScalar(.7 + r() * .4)
-    bit.updateMatrix()
-    load.setMatrixAt(i, bit.matrix)
-    load.setColorAt(i, tone.set(color).multiplyScalar(.65 + r() * .7))
-  }
-  made.add(load)
+  made.add(fillBag(kind, r))
   const string = glossy({ color: '#a8231a' }, .2)
   place(made, new T.Mesh(new T.TorusGeometry(.0095, .0022, 6, 18), string), 0, .188, 0).rotation.x = Math.PI / 2
   for (const e of [-1, 1]) wire(made, [[0, .188, .008], [e * .012, .17, .024], [e * .018, .138, .048]], .0012, string)
@@ -231,7 +310,7 @@ function dialScale(g: T.Object3D, x: number, y: number, z: number, drop: number)
   const made = place(g, new T.Group(), x, y, z, .14), enamel = glossy({ color: '#7d9484' }, .35), steel = glossy({ color: '#c4c6c0', side: T.DoubleSide }, .5)
   const can = place(made, new T.Mesh(new T.CylinderGeometry(.078, .078, .04, 32), enamel), 0, 0, 0)
   can.rotation.x = Math.PI / 2
-  rod(made, [0, .09, 0], [0, drop, 0], .003, steel, 6)
+  rod(made, [0, .1105, 0], [0, drop, 0], .003, steel, 6)
   place(made, new T.Mesh(new T.TorusGeometry(.015, .0035, 6, 18), steel), 0, .092, 0)
   rod(made, [0, -.07, 0], [0, -.11, 0], .006, steel, 8)
   const pan = -.29
@@ -249,10 +328,20 @@ function dialScale(g: T.Object3D, x: number, y: number, z: number, drop: number)
     }
   }
   const face = canvasMap(256, 256, c => {
-    c.fillStyle = '#e6e0c8'
+    const rim = c.createRadialGradient(122, 136, 62, 128, 128, 128)
+    rim.addColorStop(0, '#e6e0c8')
+    rim.addColorStop(.84, '#d9d2b5')
+    rim.addColorStop(1, '#96886b')
+    c.fillStyle = rim
     c.beginPath()
     c.arc(128, 128, 126, 0, Math.PI * 2)
     c.fill()
+    const wear = random(79)
+    c.fillStyle = '#6e471734'
+    for (let i = 0; i < 340; i++) {
+      const angle = wear() * 2 * Math.PI, d = 120 - wear() ** 3 * 113
+      c.fillRect(128 + d * Math.cos(angle), 128 + d * Math.sin(angle), 1 + wear() * 2, 1)
+    }
     c.fillStyle = c.strokeStyle = '#1c1a14'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
@@ -271,14 +360,23 @@ function dialScale(g: T.Object3D, x: number, y: number, z: number, drop: number)
   })
   place(made, new T.Mesh(new T.CircleGeometry(.071, 32), new T.MeshStandardMaterial({ map: face, roughness: .4 })), 0, 0, .0212)
   place(made, new T.Mesh(new T.TorusGeometry(.074, .006, 8, 36), aged('#8a8478')), 0, 0, .022)
-  rod(made, [-.01, -.008, .024], [.038, .038, .024], .0018, '#8a1a12', 5)
+  // Only a few stray grains remain, so the pointer rests at zero.
+  const pointer = new T.CylinderGeometry(.0005, .0023, .061, 6)
+  place(made, new T.Mesh(pointer, aged('#982414')), 0, .0305, .025)
   rod(made, [0, 0, .022], [0, 0, .028], .006, steel, 10)
   // Spilt grain left in the pan.
   const r = random(83)
-  for (let i = 0; i < 70; i++) {
-    const a = r() * 6.3, d = Math.sqrt(r()) * .07
-    box(made, [Math.cos(a) * d * .9, pan - .012, Math.sin(a) * d * .9], [.006, .0022, .0026], '#ded6bc').rotation.y = r() * 3
+  const grains = new T.InstancedMesh(new T.SphereGeometry(1, 7, 4), aged('#ded6bc'), 24)
+  const grain = new T.Object3D()
+  for (let i = 0; i < grains.count; i++) {
+    const a = i * 2.4, d = .012 * Math.sqrt(i)
+    grain.position.set(Math.cos(a) * d, pan - .0128, Math.sin(a) * d)
+    grain.rotation.y = r() * Math.PI
+    grain.scale.set(.0026 + r() * .0007, .0011, .0013)
+    grain.updateMatrix()
+    grains.setMatrixAt(i, grain.matrix)
   }
+  made.add(grains)
 }
 
 export function hungGoods(g: T.Object3D) {
@@ -288,16 +386,29 @@ export function hungGoods(g: T.Object3D) {
     rod(g, [x, 2.02, -.75], [x, 2.6, -.75], .006, iron, 4)
     rod(g, [x, 2.02, -.75], [x, 2.02, -1.25], .008, iron, 6)
   }
-  for (let i = 0; i < 22; i++) {
-    const x = .72 + r() * .86, z = -.75 - (i % 3) * .2, drop = .04 + r() * .22
-    rod(g, [x, 2.02, z], [x, 2.02 - drop, z], .0016, iron, 3)
-    if (i % 3 === 0) strip(g, x, 2.01 - drop, z, 3 + i % 2, (i / 3) % 5, i + 1)
-    else for (let j = 0; j < 2; j++) pouch(g, x + (r() - .5) * .025, 1.9 - drop - j * .126, z, .03 + r() * .018, .09 + r() * .035, ['#d8d4c4', '#c6c1ae', '#a89c7c', '#8a6a48'][i % 4], i * 3 + j + 20)
+  // Leave a clear drop for the scale below the card. The right wall bottles
+  // come almost up to the back pipe, so keep the packet strips on the front.
+  const strips = [
+    [.755, 1.94, 3], [.86, 1.99, 4], [.94, 1.91, 3],
+    [1.20, 1.98, 4], [1.27, 1.96, 3], [1.36, 1.89, 4], [1.45, 1.985, 4], [1.54, 1.94, 3],
+  ]
+  for (const [i, [x, top, count]] of strips.entries()) strip(g, x, top, -.75, count, i % 5, i + 1)
+
+  // Stagger the ties on the narrow rail beside the calendar. The larger
+  // carriers in rice-goods already fill the space towards the street.
+  for (const [i, foot] of [1.81, 1.715, 1.84, 1.755, 1.795].entries()) {
+    tiedStock(g, 1.17 + i * .092, -.64, 2.041, foot, 31 + i)
   }
-  for (const [i, [x, y, z]] of ([[.82, 1.41, -.7], [1.02, 1.31, -.78], [1.5, 1.47, -.55], [1.36, 1.54, -.98]] as const).entries()) {
+  for (const [i, [x, foot]] of [[.77, 1.67], [.88, 1.77], [1.01, 1.68], [1.16, 1.81], [1.25, 1.72]].entries()) {
+    tiedStock(g, x, -1.25, 2.008, foot, 41 + i)
+  }
+  const loads = [[.81, 1.33, -.75], [1.315, 1.29, -.75], [.82, 1.36, -1.25], [1.09, 1.38, -1.25]]
+  for (const [i, [x, y, z]] of loads.entries()) {
     cellophane(g, x, y, z, i, i + 1)
-    rod(g, [x, y + .22, z], [x, 2.02, z < -.9 ? -1.0 : z], .0016, '#8a7a58', 3)
+    rod(g, [x, y + .188, z], [x, 2.008, z], .0014, '#8a7a58', 5)
   }
+  // Preserve the original random sequence for the cartons.
+  for (let i = 0; i < 22 * 3 + 14 * 6; i++) r()
   // Cartons on three short shelves under the right wall, each on two iron brackets.
   const cards = [grimy('#a8855a', 201, { carton: true }), grimy('#8d6f4a', 202, { carton: true }), grimy('#c2bfae', 203, { carton: true })]
   for (let row = 0; row < 3; row++) {
@@ -308,11 +419,6 @@ export function hungGoods(g: T.Object3D) {
       const tall = .14 + r() * .035
       box(g, [1.34 + (i % 2) * .2 + (r() - .5) * .014, y + tall / 2, -1.5 - Math.floor(i / 2) * .22], [.18, tall, .2], cards[(row + i) % 3]).rotation.y = (r() - .5) * .14
     }
-  }
-  // Sacking bags hung at the right edge.
-  for (const [i, [x, y, z]] of ([[1.5, 1.35, -.28], [1.52, 1.75, -.45], [1.4, 1.78, -.3]] as const).entries()) {
-    bag(g, x, y, z, .11, .36, ['#8f897a', '#a9a596', '#6e6658'][i], 260 + i)
-    rod(g, [x, y + .34, z], [x, 2.6, z], .003, '#3a352c', 3)
   }
   // The set stands on a bracket off the bottle stand, clear of the shelves.
   board(g, .678, .96, 1.362, -1.66, .18)
@@ -325,7 +431,7 @@ export function hungCentre(g: T.Object3D) {
   const iron = aged('#3a342a')
   tinBox(g, .78, 1.62, -.46)
   rod(g, [.78, 1.755, -.46], [.82, 2.02, -.75], .002, iron, 3)
-  dialScale(g, 1.08, 1.56, -1.25, .46)
+  dialScale(g, 1.115, 1.525, -.75, .448)
   // A framed calendar card hung in front of the goods (forward of the packet strips), and the rail it hangs from,
   // slung off the pipe frame.
   tag(place(g, blessingCard(), 1.02, 1.875, -.64, -.08), 'shop-rice-blessing')

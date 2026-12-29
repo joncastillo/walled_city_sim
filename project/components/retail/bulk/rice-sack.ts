@@ -17,20 +17,29 @@ function cloth() {
   if (hessian) return hessian
   const weave = canvasMap(128, 128, c => {
     const r = random(61)
-    c.fillStyle = '#202020'
-    c.fillRect(0, 0, 128, 128)
-    for (let x = 0; x < 128; x += 8) for (let y = 0; y < 128; y += 8) {
-      const across = (x + y) / 8 % 2 === 0, level = 130 + Math.floor(r() * 110)
-      c.fillStyle = `rgb(${level},${level},${level})`
-      if (across) c.fillRect(x, y + 1, 8, 6)
-      else c.fillRect(x + 1, y, 6, 8)
+    // Round each crossing over the thread below it. Keep the same yarn thickness along a strand.
+    const yarn = Array.from({ length: 32 }, () => 2.7 + r() * .8)
+    const pixels = c.createImageData(128, 128)
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+      const col = x >> 3, row = y >> 3
+      const warp = (x % 8 - 3.5) / yarn[col], weft = (y % 8 - 3.5) / yarn[16 + row]
+      const across = (col + row) % 2 === 0
+      const top = across ? weft : warp, below = across ? warp : weft
+      const arch = Math.sqrt(Math.max(0, 1 - top * top))
+      const rise = Math.max(.38 * (1 - below * below), arch * (1 - .32 * below * below))
+      const value = 38 + 170 * rise + r() * 22
+      pixels.data.set([value, value, value, 255], 4 * (y * 128 + x))
     }
+    c.putImageData(pixels, 0, 0)
   }, false)
   weave.wrapS = weave.wrapT = T.RepeatWrapping
   weave.colorSpace = T.NoColorSpace
   // One tile is sixteen threads, about 5 cm: the cloth is about 1 m round and .45 m high.
   weave.repeat.set(20, 9)
-  hessian = new T.MeshStandardMaterial({ map: bakedMap(maps, 'rice-sack-cloth', true), bumpMap: weave, bumpScale: 2.2, roughness: .95, side: T.DoubleSide, vertexColors: true })
+  hessian = new T.MeshStandardMaterial({
+    map: bakedMap(maps, 'rice-sack-cloth', true), bumpMap: weave, bumpScale: 1.15,
+    roughness: .95, side: T.DoubleSide, vertexColors: true,
+  })
   return hessian
 }
 
@@ -59,6 +68,13 @@ function shapeOf(height: number, seed: number) {
       const d = apart(a, f.at + f.lean * (y - H * .5)), on = ease(f.from - .15, f.from + .1, h) * (1 - ease(f.to - .1, f.to + .15, h))
       out += loose * f.deep * on * (.45 * bump(Math.abs(d) - f.wide * 1.7, f.wide) - bump(d, f.wide * .75))
     }
+    // Short diagonal folds run down from the seams into the loaded belly.
+    for (const seam of SEAMS) {
+      const offset = apart(a, seam) * Math.sign(seam)
+      const fold = y - H * (.37 + .07 * Math.sin(seed + seam)) + .062 * offset
+      const pinch = bump(offset - .56, .52) * (.007 + .002 * Math.cos(seed + seam))
+      out += pinch / WIDE * (.52 * bump(fold + .021, .016) - bump(fold, .012))
+    }
     // Cross wrinkles where the weight folds the cloth on to the floor.
     out += .017 * Math.sin(y * 300 + 2.6 * Math.sin(3 * a + seed) + seed) * bump(y - .035, .032) * (.6 + .4 * Math.sin(2 * a + seed * 2))
     // Each side seam is a welt, and its bottom end stands out in a blunt ear.
@@ -78,7 +94,7 @@ function shapeOf(height: number, seed: number) {
 
 // A flat shade the shape of the foot: dark where the cloth meets the floor, gone a few centimetres out.
 function footShade(foot: (a: number) => T.Vector3, lift: number) {
-  const rings = [[.5, .8], [.93, .78], [1.02, .55], [1.13, .24], [1.28, 0]], turns = 48
+  const rings = [[.5, .8], [.93, .78], [1.01, .55], [1.065, .20], [1.12, 0]], turns = 48
   const at: number[] = [], shade: number[] = [], index: number[] = []
   rings.forEach(([grow, dark]) => {
     for (let i = 0; i < turns; i++) {
@@ -96,7 +112,7 @@ function footShade(foot: (a: number) => T.Vector3, lift: number) {
   shape.setAttribute('color', new T.Float32BufferAttribute(shade, 4))
   shape.setIndex(index)
   under ??= new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide,
-    polygonOffset: true, polygonOffsetFactor: -2 })
+    polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -1 })
   const mesh = new T.Mesh(shape, under)
   mesh.userData.contact = true
   return mesh
@@ -129,6 +145,13 @@ export function riceSack(height = .4, seed = 1) {
   const at: number[] = [], uv: number[] = [], tint: number[] = [], index: number[] = []
   const soil = new T.Color(), dirt = new T.Color('#58472f'), meal = new T.Color(1.16, 1.15, 1.12), r = random(seed * 53 + 9)
   const blots = Array.from({ length: 9 }, () => ({ a: r() * Math.PI * 2, y: r() * r() * H * .8, wide: .12 + r() * .3, tall: .012 + r() * .04, dark: .14 + r() * .28 }))
+  // Follow the turn of the hem without stretching a strip of the stamp over the shorter lip.
+  const lip = LIP * steps
+  const rollLength = [0]
+  for (let row = lip + 1; row < rows.length; row++) {
+    const [y, spread] = rows[row], [py, previous] = rows[row - 1]
+    rollLength.push(rollLength[row - lip - 1] + Math.hypot(y - py, WIDE * (spread - previous)))
+  }
   rows.forEach(([y, grow, loose, roll], row) => {
     const over = row > LIP * steps
     for (let i = 0; i <= around; i++) {
@@ -137,7 +160,8 @@ export function riceSack(height = .4, seed = 1) {
       const p = shape.point(a, y, grow, loose, roll)
       at.push(p.x, p.y, p.z)
       // The roll lies over the outside; it takes its cloth from the plain strip at the top of the picture.
-      uv.push(1 - i / around, over ? .99 - (row / steps - LIP) * .022 : y / .45)
+      const v = over ? 1 - .176 * rollLength[row - lip] / rollLength[rollLength.length - 1] : y / keys[LIP][0]
+      uv.push(1 - i / around, .99 * v)
       // Floor dirt climbing the foot, a tide mark from mopping, rubbed blots, shaded creases and rice meal on the lip.
       soil.setScalar(1).lerp(dirt, .95 * (1 - ease(.012, .11 + .028 * Math.sin(5 * a + seed) + .014 * Math.sin(13 * a), y)))
       soil.multiplyScalar(1 - .24 * bump(y - .1 - .012 * Math.sin(3 * a + seed) - .005 * Math.sin(11 * a), .006))
@@ -237,7 +261,7 @@ export function riceSack(height = .4, seed = 1) {
     part.geometry.computeVertexNormals()
   }
   g.add(rice)
-  g.add(footShade(a => shape.point(a, .018, 1.045, .5, 0), .0018 + seed % 4 * .0002))
+  g.add(footShade(a => shape.point(a, .018, 1.045, .5, 0), .00035 + seed % 4 * .00005))
   return g
 }
 
@@ -246,21 +270,38 @@ export function riceSack(height = .4, seed = 1) {
 export function spiltRice(drifts: number[][], clear: (x: number, z: number) => boolean, seed = 1) {
   const r = random(seed * 613 + 5), at: number[] = [], shade: number[] = [], index: number[] = []
   const tones = ['#ece2c4', '#e2d5b2', '#f3ead0', '#c9b98e'].map(c => new T.Color(c))
-  const tips = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
-  const faces = [0, 2, 4, 4, 2, 1, 1, 2, 5, 5, 2, 0, 4, 3, 0, 1, 3, 4, 5, 3, 1, 0, 3, 5]
-  const v = new T.Vector3(), turn = new T.Euler()
+  // Keep a small rectangle round each grain, including across neighbouring drifts.
+  const placed: T.Box2[] = []
+  const bounds = new T.Box2()
+  const sides = tier === 'low' ? 4 : 6
   for (const [cx, cz, wide, deep, count] of drifts) for (let i = 0; i < count; i++) {
-    const a = r() * Math.PI * 2, d = r() ** 1.35, x = cx + Math.cos(a) * d * wide, z = cz + Math.sin(a) * d * deep
+    const a = r() * Math.PI * 2, d = r() ** .85, x = cx + Math.cos(a) * d * wide, z = cz + Math.sin(a) * d * deep
     if (!clear(x, z)) continue
-    // Grains heap on one another near the middle and lie singly further out.
-    const y = .0011 + r() * r() * .009 * Math.max(0, 1 - d * 2.4), tone = tones[Math.floor(r() * 4)], base = at.length / 3
-    turn.set((r() - .5) * .35, r() * Math.PI, (r() - .5) * .25)
-    for (const [sx, sy, sz] of tips) {
-      v.set(sx * .0037, sy * .0011, sz * .0012).applyEuler(turn)
-      at.push(x + v.x, y + v.y, z + v.z)
-      shade.push(tone.r, tone.g, tone.b)
+    const yaw = r() * Math.PI, c = Math.cos(yaw), s = Math.sin(yaw)
+    const half = .0034 + .0006 * r(), width = .00095 + .0002 * r()
+    const dx = Math.abs(c) * half + Math.abs(s) * width, dz = Math.abs(s) * half + Math.abs(c) * width
+    bounds.min.set(x - dx, z - dz)
+    bounds.max.set(x + dx, z + dz)
+    if (placed.some(box => box.intersectsBox(bounds))) continue
+    if (![x - dx, x + dx].every(px => clear(px, z - dz) && clear(px, z + dz))) continue
+    placed.push(bounds.clone())
+
+    // Two rounded shoulders and a slightly narrower germ end. Both rest just above the contact shade.
+    const tone = tones[Math.floor(r() * tones.length)], base = at.length / 3
+    const vertex = (along: number, up: number, across: number, tint: number) => {
+      at.push(x + c * along - s * across, .0006 + width + up, z + s * along + c * across)
+      shade.push(tone.r * tint, tone.g * tint, tone.b * tint)
     }
-    for (const t of faces) index.push(base + t)
+    vertex(-half, 0, 0, .76)
+    vertex(half, 0, 0, 1)
+    for (const end of [-1, 1]) for (let j = 0; j < sides; j++) {
+      const angle = j * 2 * Math.PI / sides, up = Math.cos(angle)
+      vertex(end * half * .61, width * up, width * Math.sin(angle) * (end < 0 ? .89 : 1), .76 + .24 * up)
+    }
+    for (let j = 0; j < sides; j++) {
+      const k = base + 2 + j, n = base + 2 + (j + 1) % sides
+      index.push(base, n, k, k, n, n + sides, k, n + sides, k + sides, base + 1, k + sides, n + sides)
+    }
   }
   const shape = new T.BufferGeometry()
   shape.setAttribute('position', new T.Float32BufferAttribute(at, 3))

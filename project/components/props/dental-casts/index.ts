@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { canvasMap } from '../../../materials/canvas-map'
 import { random } from '../../../../engine/objects'
 
@@ -236,6 +237,64 @@ export type ToothCard = { width: number, height: number, teeth: number, seed?: n
   back?: boolean     // a set of back teeth only: molars and premolars, closer together
 }
 let porcelain: T.MeshStandardMaterial | undefined
+// The close row in the lane window. The narrower premolars have two cusps,
+// the molars four. Keep the grooves and the tea-coloured shading in register.
+function backCrown(premolar: boolean, detail: number, ivory: T.Color, skew: number) {
+  const base = block(detail ? 20 : 8, detail ? 16 : 6, premolar ? .82 : .66)
+  base.deleteAttribute('uv')
+  base.deleteAttribute('normal')
+  const geo = mergeVertices(base, .00001)
+  base.dispose()
+  const at = geo.attributes.position, colors = new Float32Array(at.count * 3)
+  const tint = new T.Color(), amber = new T.Color('#916032')
+  for (let i = 0; i < at.count; i++) {
+    const x = at.getX(i), z = at.getZ(i), up = at.getY(i) + .5
+    const neck = Math.max(0, 1 - up * 1.65)
+    const bite = T.MathUtils.smoothstep(up, .72, .97)
+    const groove = z + skew * x + .035 * Math.sin(x * 12)
+    const split = premolar ? 0 : Math.exp(-95 * (x - skew * z) ** 2)
+    const fissure = bite * Math.max(Math.exp(-120 * groove ** 2), split * .82)
+    const ridge = bite * (.09 - .4 * (x * x + z * z) + .08 * z)
+    at.setXYZ(i, x * (1 - .28 * neck), up - .5 + ridge - .115 * fissure, z * (1 - .23 * neck))
+    tint.copy(ivory).lerp(amber, .38 * neck + .32 * fissure).toArray(colors, i * 3)
+  }
+  geo.setAttribute('color', new T.BufferAttribute(colors, 3))
+  geo.computeVertexNormals()
+  return geo
+}
+
+const wax = new T.MeshStandardMaterial({ color: '#83483e', roughness: .69 })
+function mountBackTeeth(g: T.Group, width: number, height: number, teeth: number, detail: number, r: () => number) {
+  const step = width * .72 / teeth, parts: T.BufferGeometry[] = []
+  const shades = ['#dcc994', '#e8d8a8', '#d2bb84', '#eee0b8'].map(hex => new T.Color(hex))
+  const strip = new RoundedBoxGeometry(step * (teeth + .25), height * .15, .0014, 1, .0005)
+  for (let row = 0; row < 2; row++) {
+    const x = row ? step * .28 : 0, y = height * (row ? -.1 : .19)
+    const seat = new T.Mesh(strip, wax)
+    seat.position.set(x, y, .0008)
+    seat.receiveShadow = true
+    g.add(seat)
+    for (let k = 0; k < teeth; k++) {
+      const premolar = Math.abs(k - (teeth - 1) / 2) < teeth / 4
+      const geo = backCrown(premolar, detail, shades[Math.floor(r() * shades.length)], (r() - .5) * .32)
+      geo.scale(step * (premolar ? .82 : .96), height * (.2 + r() * .018), step * .84)
+      geo.rotateX(.78 + (r() - .5) * .12)
+      geo.rotateZ((row ? 0 : Math.PI) + (r() - .5) * .15)
+      // Fit the tilted crown inside its slot, with its lowest point just clear of the wax.
+      geo.computeBoundingBox()
+      const bounds = geo.boundingBox!, size = bounds.getSize(new T.Vector3()), centre = bounds.getCenter(new T.Vector3())
+      geo.translate(-centre.x, -centre.y, -bounds.min.z)
+      geo.scale(Math.min(1, step * .96 / size.x), Math.min(1, height * .27 / size.y), 1)
+      geo.translate(x + (k - (teeth - 1) / 2) * step, y, .0016)
+      parts.push(geo)
+    }
+  }
+  const crowns = new T.Mesh(mergeGeometries(parts)!, porcelain)
+  crowns.castShadow = crowns.receiveShadow = true
+  g.add(crowns)
+  for (const part of parts) part.dispose()
+}
+
 // A black card with a set of porcelain teeth waxed to it in two rows: uppers above, lowers below, front teeth in
 // the middle of the card's run and molars at its ends. Origin: the middle of its face, which looks +z.
 export function toothCard({ width, height, teeth, seed = 1, label = 'PANATOM · DIATORICS', upsideDown = false, detail = 1, face: printed, back = false }: ToothCard) {
@@ -264,22 +323,29 @@ export function toothCard({ width, height, teeth, seed = 1, label = 'PANATOM · 
     c.font = '18px Arial'
     c.fillText('MOULD ' + (30 + seed), 66, 32); c.fillText('SHADE ' + (60 + seed * 3), 442, 32)
   })
-  const card = new T.Mesh(new T.BoxGeometry(width, height, .008), [0, 1, 2, 3, 4, 5].map(i => new T.MeshStandardMaterial(i === 4 ? { map: face, roughness: .4 } : { color: '#14120e', roughness: .55 })))
-  card.position.z = -.004
+  const depth = back ? .004 : .008
+  const card = new T.Mesh(new T.BoxGeometry(width, height, depth), [0, 1, 2, 3, 4, 5].map(i =>
+    new T.MeshStandardMaterial(i === 4 ? { map: face, roughness: .4 } : { color: '#14120e', roughness: .55 })))
+  card.position.z = -depth / 2
+  card.receiveShadow = back
   g.add(card)
   porcelain ??= new T.MeshStandardMaterial({ vertexColors: true, roughness: .16, emissive: '#1a150a' })
-  const parts: T.BufferGeometry[] = [], step = width * (back ? .72 : .86) / teeth, ivory = new T.Color()
+  if (back) {
+    mountBackTeeth(g, width, height, teeth, detail, r)
+    return g
+  }
+  const parts: T.BufferGeometry[] = [], step = width * .86 / teeth, ivory = new T.Color()
   for (let row = 0; row < 2; row++) for (let k = 0; k < teeth; k++) {
     const out = Math.abs(k - (teeth - 1) / 2) / (teeth / 2)
-    const kind: ToothKind = back || out > .5 ? 'molar' : out > .3 ? 'eye' : 'incisor'
-    const tall = height * (back ? .22 * (out > .5 ? 1 : .94) : kind === 'molar' ? .2 : .25) * (.92 + r() * .14)
-    const geo = tooth(kind, step * (back ? 1.12 : kind === 'molar' ? .97 : .8) * (.94 + r() * .08) * (back && out < .5 ? .9 : 1), tall, step * (back ? .85 : .62), detail ? 2 : 0)
+    const kind: ToothKind = out > .5 ? 'molar' : out > .3 ? 'eye' : 'incisor'
+    const tall = height * (kind === 'molar' ? .2 : .25) * (.92 + r() * .14)
+    const geo = tooth(kind, step * (kind === 'molar' ? .97 : .8) * (.94 + r() * .08), tall, step * .62, detail ? 2 : 0)
     // A molar is mounted with its biting face to the glass; the lowers' edges point down.
     geo.translate(0, -tall / 2, 0)
-    if (kind === 'molar') geo.rotateX(Math.PI * (back ? .24 : .34))
+    if (kind === 'molar') geo.rotateX(Math.PI * .34)
     if (!row) geo.rotateZ(Math.PI)
-    geo.rotateZ((r() - .5) * .22).translate((k - (teeth - 1) / 2) * step + (back && row ? step * .28 : 0), height * (row ? -.1 : .19), step * (back ? .36 : .22))
-    ivory.set((back ? ['#dcc994', '#e8d8a8', '#d2bb84', '#eee0b8'] : ['#cdb785', '#d9c596', '#c3a874', '#dfcea4'])[Math.floor(r() * 4)])
+    geo.rotateZ((r() - .5) * .22).translate((k - (teeth - 1) / 2) * step, height * (row ? -.1 : .19), step * .22)
+    ivory.set(['#cdb785', '#d9c596', '#c3a874', '#dfcea4'][Math.floor(r() * 4)])
     parts.push(tinted(geo, ivory, () => r() * .03, k + row))
   }
   g.add(new T.Mesh(mergeGeometries(parts)!, porcelain))

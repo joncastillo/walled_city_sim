@@ -4,6 +4,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random, rod } from '../../../../engine/objects'
 import { picture, wear } from '../brothel'
+import { bakedBun, halfHeight } from './baked-bun'
 import { crt } from '../crt'
 
 type XYZ = [number, number, number]
@@ -203,55 +204,78 @@ function sidetable() {
   return g
 }
 
-// A baked bun: flat and pale underneath, domed and egg-glazed brown on top.
-let baked: T.Material | undefined
-const loaf = new T.LatheGeometry([[0, 0], [.03, 0], [.043, .006], [.048, .017], [.046, .029], [.037, .041], [.022, .049], [0, .052]]
-  .map(([r, h]) => new T.Vector2(r, h)), 20)
 function bun(g: T.Object3D, x: number, y: number, z: number, turn: number) {
-  baked ??= new T.MeshStandardMaterial({ roughness: .38, map: picture(211, (c, r) => {
-    // Down the picture is down the bun.
-    const crust = c.createLinearGradient(0, 0, 0, 512)
-    for (const [at, color] of [[0, '#8a4312'], [.3, '#b4661c'], [.55, '#d8993c'], [.72, '#e8c27a'], [1, '#d9b980']] as const) crust.addColorStop(at, color)
-    c.fillStyle = crust
-    c.fillRect(0, 0, 512, 512)
-    for (let i = 0; i < 2600; i++) {
-      c.fillStyle = r() < .5 ? 'rgba(90,40,8,.14)' : 'rgba(255,225,160,.14)'
-      c.fillRect(r() * 512, r() * 440, 2 + r() * 6, 2 + r() * 4)
-    }
-  }) })
-  const b = add(g, loaf, baked, [x, y, z])
+  const b = bakedBun()
+  b.position.set(x, y + halfHeight, z)
   b.rotation.y = turn
-  b.scale.set(1, .9 + .16 * Math.abs(Math.sin(turn * 7)), .92)
+  g.add(b)
 }
+
+// One continuous sheet across the bottom, up the end and over the lip.
+function lineCrate(c: T.Group) {
+  const section = [
+    [.172, .0245], [-.182, .0245], [-.192, .027], [-.197, .036], [-.198, .137],
+    [-.202, .142], [-.207, .143], [-.214, .141], [-.217, .135], [-.22, .112]
+  ]
+  const paper = new T.PlaneGeometry(1, 1, 12, section.length - 1)
+  const { position, uv } = paper.attributes
+  let length = 0
+  section.forEach(([x, y], row) => {
+    if (row) length += Math.hypot(x - section[row - 1][0], y - section[row - 1][1])
+    for (let i = 0; i <= 12; i++) {
+      const index = row * 13 + i
+      const ripple = Math.sin(i * 1.7) * Math.cos(i * .8)
+      const hem = row === section.length - 1
+      position.setXYZ(index, x + (hem ? ripple * .002 : 0), y + (hem ? ripple * .004 : 0), (i - 6) * .019)
+      uv.setXY(index, i / 24, length * 2)
+    }
+  })
+  paper.computeVertexNormals()
+  const liner = finish('liner', '#e8e0cc')
+  liner.side = T.DoubleSide
+  add(c, paper, liner, [0, 0, 0])
+}
+
 // Golden buns in an open wooden crate, its foot at y.
 function crate(g: T.Object3D, x: number, y: number, z: number, turn: number, full: boolean | number) {
   const c = new T.Group(), wood = grain('deal', '#a88258'), jitter = random(Math.round((x + z) * 90))
-  const nail = finish('nail', '#4a3a30'), liner = finish('greaseproof', '#e8e0cc')
-  block(c, [0, .012, 0], [.42, .024, .3], wood)
+  const nail = finish('nail', '#604d40')
+  block(c, [0, .012, 0], [.428, .024, .308], wood, .002)
   for (const s of [-1, 1]) {
     for (const y2 of [.05, .115]) {
-      block(c, [0, y2, s * .147], [.42, .048, .014], wood, .004)
-      block(c, [s * .207, y2, 0], [.014, .048, .29], wood, .004)
-      for (const t of [-1, 1]) add(c, new T.SphereGeometry(.0045, 6, 4), nail, [t * .195, y2, s * .1545])
+      const rail = block(c, [0, y2, s * .147], [.428, .048, .014], wood, .0018)
+      const end = block(c, [s * .207, y2, 0], [.279, .048, .014], wood, .0018)
+      end.rotation.y = Math.PI / 2
+      // Cut different strips from the same grain, along the length of each board.
+      for (const board of [rail, end]) {
+        const uv = board.geometry.attributes.uv, start = jitter() * .84
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (board === rail ? 1 : .65), start + uv.getY(i) * .16)
+      }
+      for (const t of [-1, 1]) {
+        const head = add(c, new T.SphereGeometry(.0035, 10, 6), nail, [t * .189, y2 + (jitter() - .5) * .006, s * .155])
+        head.scale.z = .24
+      }
     }
-    for (const t of [-1, 1]) block(c, [s * .195, .075, t * .135], [.028, .15, .028], wood)
+    for (const t of [-1, 1]) {
+      const post = block(c, [s * .189, .087, t * .129], [.125, .021, .021], wood, .0015)
+      post.rotation.z = Math.PI / 2
+    }
   }
-  // Lining paper, its edge turned over one end.
-  block(c, [0, .026, 0], [.39, .003, .27], liner)
-  block(c, [-.212, .128, .02], [.004, .03, .2], liner).rotation.z = .12
+  lineCrate(c)
   // The baker's mark stencilled on the long side.
   add(c, new T.PlaneGeometry(.075, .042), finish('crate-mark', '#a88258', k => {
+    k.clearRect(0, 0, 512, 512)
     k.fillStyle = '#7d2b26'
     k.textAlign = 'center'
     k.font = 'bold 320px serif'
     k.fillText(String.fromCharCode(0x5305), 256, 370)
-  }), [.07, .05, .1555])
+  }), [.07, .05, .1544]).material.alphaTest = .5
   // Rows of four by three, a second layer resting in the hollows of the first.
   const count = full === true ? 17 : full || 0
   for (let n = 0; n < count; n++) {
     const up = n >= 12, i = up ? (n - 12) % 3 : n % 4, j = up ? Math.floor((n - 12) / 3) : Math.floor(n / 4)
-    bun(c, -.144 + (i + (up ? .5 : 0)) * .096 + (jitter() - .5) * .01, .028 + (up ? .042 : 0) + jitter() * .006,
-      -.088 + (j + (up ? .5 : 0)) * .088 + (jitter() - .5) * .008, jitter() * 6)
+    // At an 88 mm pitch the upper foot meets four shoulders about 38 mm above the paper.
+    bun(c, (i - (up ? 1 : 1.5)) * .088, .0248 + (up ? .038 : 0), (j - (up ? .5 : 1)) * .088, jitter() * 6)
   }
   c.position.set(x, y, z)
   c.rotation.y = turn
@@ -275,7 +299,7 @@ function flourDust() {
 function scale(g: T.Object3D, x: number, y: number, z: number) {
   const body = finish('scale-enamel', '#5f7468'), tin = finish('scale-tin', '#b4b6ae')
   block(g, [x, y + .045, z], [.13, .09, .085], body, .022)
-  const face = add(g, new T.CircleGeometry(.036, 28), finish('scale-dial', '#e6e0cc', c => {
+  const face = add(g, new T.CircleGeometry(.0325, 28), finish('scale-dial', '#e6e0cc', c => {
     c.strokeStyle = c.fillStyle = '#2a2420'
     for (let i = 0; i < 50; i++) {
       const a = i / 50 * Math.PI * 2, inner = i % 5 ? 210 : 180
@@ -287,37 +311,43 @@ function scale(g: T.Object3D, x: number, y: number, z: number) {
     c.fillText(String.fromCharCode(0x65a4), 256, 370)
     c.fillStyle = '#a5281e'
     c.beginPath(); c.moveTo(240, 270); c.lineTo(350, 120); c.lineTo(270, 280); c.fill()
-  }), [x, y + .05, z + .0445])
+  }), [x, y + .05, z + .047])
   add(face, new T.TorusGeometry(.037, .004, 6, 28), tin, [0, 0, 0])
-  rod(g, [x, y + .09, z], [x, y + .115, z], .009, tin, 10)
+  rod(g, [x, y + .0903, z], [x, y + .1147, z], .009, tin, 10)
   add(g, new T.LatheGeometry([[0, 0], [.07, 0], [.088, .018], [.092, .018], [.074, -.006], [0, -.006]].map(([r, h]) => new T.Vector2(r, h)), 32), tin, [x, y + .121, z])
 }
 // The long table where the buns are packed, its top scrubbed pale, a crate filling and paper to hand.
 function packtable() {
   const g = new T.Group(), wood = grain('deal', '#a88258'), top = grain('scrubbed', '#c3a57c')
   block(g, [0, .76, 0], [1.2, .055, .72], top, .012)
-  block(g, [0, .7, 0], [1.08, .07, .6], wood)
-  for (const x of [-.53, .53]) for (const z of [-.29, .29]) rod(g, [x, 0, z], [x, .74, z], .028, wood, 10)
-  for (const x of [-.53, .53]) rod(g, [x, .2, -.29], [x, .2, .29], .016, wood, 8)
-  rod(g, [-.53, .2, 0], [.53, .2, 0], .016, wood, 8)
-  crate(g, -.28, .788, .02, .12, true)
+  // Fit the apron and stretchers between the legs, just shy of the top.
+  for (const x of [-.53, .53]) {
+    for (const z of [-.29, .29]) {
+      block(g, [x, .3665, z], [.731, .056, .056], wood, .004).rotation.z = Math.PI / 2
+    }
+    block(g, [x, .697, 0], [.523, .07, .026], wood, .002).rotation.y = Math.PI / 2
+    block(g, [x, .2, 0], [.523, .032, .032], wood, .003).rotation.y = Math.PI / 2
+  }
+  for (const z of [-.29, .29]) block(g, [0, .697, z], [1.003, .07, .026], wood, .002)
+  block(g, [0, .2, 0], [1.027, .032, .032], wood, .003)
+  crate(g, -.28, .788, -.05, .12, true)
   crate(g, .3, .788, -.14, -.25, 6)
   // Squares of paper to wrap with, a little askew, and buns waiting beside them.
   const sheet = finish('greaseproof', '#e8e0cc')
   for (let i = 0; i < 7; i++) block(g, [.16 + i * .003, .789 + i * .0022, .21], [.21, .002, .17], sheet, 0).rotation.y = i * .05 - .1
-  for (let i = 0; i < 5; i++) bun(g, -.18 + i % 3 * .098 + Math.floor(i / 3) * .05, .787, .2 + Math.floor(i / 3) * .09, i * 1.9)
-  // A day's knocks: paler scrubbed rings and flour across the top.
-  add(g, new T.PlaneGeometry(1.14, .66).rotateX(-Math.PI / 2), flourDust(), [0, .7885, 0])
-  scale(g, .47, .787, .22)
-  add(g, new T.TorusGeometry(.04, .006, 6, 20).rotateX(Math.PI / 2), finish('twine', '#8a7650'), [-.02, .795, -.22])
+  for (let i = 0; i < 5; i++) bun(g, -.21 + i % 3 * .093 + Math.floor(i / 3) * .05, .788, .2 + Math.floor(i / 3) * .09, i * 1.9)
+  // A veil of flour below the paper and crates.
+  add(g, new T.PlaneGeometry(1.14, .66).rotateX(-Math.PI / 2), flourDust(), [0, .78775, 0])
+  scale(g, .47, .788, .22)
+  add(g, new T.TorusGeometry(.04, .006, 6, 20).rotateX(Math.PI / 2), finish('twine', '#8a7650'), [.003, .794, -.22])
   return g
 }
 // Crates waiting on the floor, two stacked.
 function buncrates() {
   const g = new T.Group()
-  crate(g, -.2, 0, -.08, .1, true)
-  crate(g, -.19, .15, -.09, -.08, true)
-  crate(g, .24, 0, .08, -.5, true)
+  crate(g, -.2, .0005, -.08, .06, true)
+  crate(g, -.195, .15025, -.085, .04, true)
+  crate(g, .265, .0005, .08, -.115, true)
   return g
 }
 // Coarse crisscross jute, raised thread by thread.

@@ -14,6 +14,7 @@ const feet: Foot[] = [
 
 export function floorScraps(g: T.Group) {
   // Just above the face of the wet concrete: workshopFloor lies 2 mm up in a piece the lane sets 3 mm up.
+  const scraps: Foot[] = []
   const floor = .0051
   for (const [layer, [x, z, wide, deep, count, seed, yaw]] of [
     [3.35, -4.93, 2.0, .55, 210, 911, 0],
@@ -21,9 +22,13 @@ export function floorScraps(g: T.Group) {
     [2.08, -4.05, .45, .8, 40, 613, -.25],
   ].entries()) {
     // Carry the feet into the patch's own turned frame.
-    const near = feet.map(([fx, fz, radius]): Foot => [
-      (fx - x) * Math.cos(yaw) - (fz - z) * Math.sin(yaw), (fx - x) * Math.sin(yaw) + (fz - z) * Math.cos(yaw), radius])
-    const patch = benchSweepings(wide, deep, tier === 'low' ? count >> 1 : count, seed, near, layer)
+    const local = ([fx, fz, radius]: Foot): Foot => [
+      (fx - x) * Math.cos(yaw) - (fz - z) * Math.sin(yaw), (fx - x) * Math.sin(yaw) + (fz - z) * Math.cos(yaw), radius]
+    const occupied = scraps.map(local)
+    const patch = benchSweepings(wide, deep, tier === 'low' ? count >> 1 : count, seed, feet.map(local), layer, occupied)
+    for (const [u, v, radius] of occupied.slice(scraps.length)) {
+      scraps.push([x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw), radius])
+    }
     patch.position.set(x, floor, z)
     patch.rotation.y = yaw
     g.add(patch)

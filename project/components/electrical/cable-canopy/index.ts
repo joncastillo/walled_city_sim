@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { looseEnd } from './loose-end'
 import { box, paint, random, rod, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -13,10 +14,30 @@ function cracks() {
       c.fillStyle = i % 3 ? `rgba(255,246,222,${.1 + r() * .45})` : `rgba(48,34,20,${.15 + r() * .4})`
       c.fillRect(r() * 256, r() * 64, 2 + r() * r() * 30, 1 + r() * 7)
     }
-    for (let i = 0; i < 60; i++) {
-      const x = r() * 254, y = r() * 64, deep = 8 + r() * 40, wide = .8 + r() * 1.6
-      c.fillStyle = `rgba(12,9,6,${.55 + r() * .4})`; c.fillRect(x, y, wide, deep)
-      c.fillStyle = 'rgba(255,248,230,.4)'; c.fillRect(x + wide, y, 1, deep)
+    // Short groups of splits with a lifted lip, separated by intact stretches.
+    for (let i = 0; i < 16; i++) {
+      const x = r() * 256, y = r() * 64, slope = (r() - .5) * .4
+      const splits = 1 + Math.floor(r() * 4)
+      for (let j = 0; j < splits; j++) {
+        const cut = new Path2D()
+        const left = x + j * 3, top = y + r() * 8, depth = 4 + r() ** 2 * 28
+        cut.moveTo(left, top)
+        for (let k = 1; k <= 5; k++) {
+          const down = depth * k / 5
+          cut.lineTo(left + slope * down + r() * 2 - 1, top + down)
+        }
+        c.lineWidth = .6 + r() * 1.2
+        for (const offset of [0, -64]) {
+          c.save()
+          c.translate(1, offset)
+          c.strokeStyle = 'rgba(255,244,214,.45)'
+          c.stroke(cut)
+          c.translate(-1, 0)
+          c.strokeStyle = 'rgba(18,12,8,.85)'
+          c.stroke(cut)
+          c.restore()
+        }
+      }
     }
   })
 }
@@ -33,9 +54,11 @@ function sheath(color: string) {
 function kink(geometry: T.TubeGeometry, path: T.Curve<T.Vector3>, radius: number, r: () => number) {
   const { tubularSegments, radialSegments } = geometry.parameters
   const at = geometry.attributes.position, far = Math.max(.002, .009 - radius * .4), off = new T.Vector3()
+  const limit = path.getLength() / tubularSegments * .18
   for (let i = 1; i < tubularSegments; i++) {
     if (r() < .45) off.set(r() - .5, r() - .5, r() - .5).multiplyScalar(far * 2)
     else off.multiplyScalar(.75)
+    off.clampLength(0, limit)
     const dy = path.getPointAt(i / tubularSegments).y > -.05 ? Math.min(0, off.y) : off.y
     for (let j = 0; j <= radialSegments; j++) {
       const k = i * (radialSegments + 1) + j
@@ -45,15 +68,31 @@ function kink(geometry: T.TubeGeometry, path: T.Curve<T.Vector3>, radius: number
 }
 
 // Thin cable is only a few pixels wide, so it gets fewer segments and sides than the engine default.
-// `brittle` is off for a lead that has to seat exactly against a fitting.
-function wire(g: T.Object3D, points: XYZ[], radius: number, color: string, brittle = true) {
+// Fixed leads seat against fittings. Loose leads show a cut end from below.
+function wire(g: T.Object3D, points: XYZ[], radius: number, color: string, finish: 'fixed' | 'aged' | 'loose' = 'aged') {
   const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))
-  const geometry = new T.TubeGeometry(path, points.length * (radius < .012 ? 3 : 4), radius, radius < .0045 ? 3 : radius < .012 ? 4 : 5)
+  const sides = radius < .0045 ? 3 : radius < .012 ? 4 : 5
+  const steps = points.length * (radius < .012 ? 3 : 4)
+  const geometry = new T.TubeGeometry(path, steps, radius, finish === 'loose' ? sides + 2 : sides)
   // Each length gets its own run of kinks and cracks, without drawing on the chance that places the cables.
   const r = random(points.flat().reduce((h, v) => (Math.imul(h, 31) + Math.round(v * 1000)) >>> 0, 7))
-  if (brittle) kink(geometry, path, radius, r)
+  if (finish !== 'fixed') kink(geometry, path, radius, r)
   const { uv } = geometry.attributes, tiles = path.getLength() / .3, shift = r()
   for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * tiles + shift)
+  if (finish === 'loose') looseEnd(geometry)
+  if (finish !== 'fixed') {
+    // Follow the displaced rings. The two UV edges share one lighting normal.
+    geometry.computeVertexNormals()
+    const { normal } = geometry.attributes
+    const edge = geometry.parameters.radialSegments
+    const n = new T.Vector3(), other = new T.Vector3()
+    for (let i = 0; i <= steps; i++) {
+      const k = i * (edge + 1)
+      n.fromBufferAttribute(normal, k).add(other.fromBufferAttribute(normal, k + edge)).normalize()
+      normal.setXYZ(k, n.x, n.y, n.z)
+      normal.setXYZ(k + edge, n.x, n.y, n.z)
+    }
+  }
   const m = new T.Mesh(geometry, sheath(color))
   g.add(m)
   return m
@@ -211,7 +250,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   for (let i = 0; i < count * 1.6; i++) {
     const z = -length * (.35 + r() * .6), bar = barAt(z), x = (r() - .5) * width * .5, low = -drop - .15 - r() * r() * .75
     wire(g, [[x, -drop + .02, bar], [x + (r() - .5) * .2, (low - drop) / 2, z], [x + (r() - .5) * .28, low, z + (r() - .5) * .2], [x + (r() - .5) * .3, low + r() * .2, z]],
-      .0025 + r() * .006, i % 6 ? jackets[i % 5] : '#8b877a')
+      .0025 + r() * .006, i % 6 ? jackets[i % 5] : '#8b877a', 'loose')
   }
   // The heaviest run swings in from high on the left and passes in front of the bars.
   for (let n = 0; n < count * .35; n++) {
@@ -329,7 +368,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
   for (let i = 0; i < count * 1.45; i++) {
     const z = -length * (.12 + r() * .8), bar = barAt(z), x = (r() - .4) * width * .42, low = -drop - .05 - r() * r() * .45
     wire(g, [[x, -drop + .02, bar], [x + (r() - .5) * .14, (low - drop) / 2, z], [x + (r() - .5) * .2, low, z + (r() - .5) * .12]],
-      .0008 + r() * .0018, i % 4 ? jackets[i % 5] : '#8b877a')
+      .0008 + r() * .0018, i % 4 ? jackets[i % 5] : '#8b877a', 'loose')
   }
   // Long, nearly straight runs stream from the upper left, side by side, onto the trunk.
   for (let n = 0; n < count * .9; n++) {
@@ -397,7 +436,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     insulator.position.set(x, -drop - .05, -i * step)
     insulator.rotation.z = (s() - .5) * .5
     g.add(insulator)
-    wire(g, [[x - .09, -drop + .03, -i * step + .1], [x, -drop - .022, -i * step + .016], [x + .1, -drop + .03, -i * step - .12]], .0028, jackets[n], false)
+    wire(g, [[x - .09, -drop + .03, -i * step + .1], [x, -drop - .022, -i * step + .016], [x + .1, -drop + .03, -i * step - .12]], .0028, jackets[n], 'fixed')
   }
   // Dead ends snapped off and left on the bars: each juts out stiff, breaks at a sharp elbow and some show
   // a stub of dulled copper where the sheath has crumbled back.
@@ -410,7 +449,7 @@ export function cableCanopy({ length = 4, width = .9, drop = .5, count = 110, sh
     for (const [a, b] of [[foot, elbow], [elbow, tip]]) wire(g, [a.toArray(), a.clone().lerp(b, .5).toArray(), b.toArray()], radius, jackets[n % 5])
     if (n % 3 === 0) {
       const bare = tip.clone().sub(elbow).setLength(.012 + d() * .012).add(tip)
-      wire(g, [tip.toArray(), bare.toArray()], radius * .45, '#8c5f3c', false)
+      wire(g, [tip.toArray(), bare.toArray()], radius * .45, '#8c5f3c', 'fixed')
     }
   }
   if (gleam) g.traverse(o => { if (o instanceof T.Mesh && !Array.isArray(o.material)) o.material = sheen(o.material) })

@@ -1,8 +1,10 @@
 import { signFixings } from '../../../../components/signs/fixings'
 import { canvasMap, random, T, box, rod, wire, type Shop } from './kit'
+import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { lightboxCase } from '../../../../components/signs/lightbox-case'
-import { ngBoxFace, ngJambFace } from './ng-signs'
+import { jambBoard } from './jamb-board'
+import { ngBoxFace } from './ng-signs'
 import { opalLamp, opalLampSize } from '../../../../components/signs/opal-lamp'
 
 // Painted name boards following P47 (road front, 1987), P14 (inner lane dentist).
@@ -13,7 +15,7 @@ const kai = (size: number) => 'bold ' + size + 'px "KaiTi","Kaiti TC","STKaiti",
 type Draw = (c: CanvasRenderingContext2D, w: number, h: number) => void
 
 // Years of weather: yellowed varnish, soot along the top, run marks, rust at the fixings, flaked paint.
-function weather(c: CanvasRenderingContext2D, w: number, h: number, seed: number, amount = 1) {
+function weather(c: CanvasRenderingContext2D, w: number, h: number, seed: number, amount = 1, upright = false) {
   const r = random(seed * 131 + 17)
   for (let i = 0; i < 46 * amount; i++) {
     const x = r() * w, y = r() * h, reach = 10 + r() ** 2 * w * .2
@@ -38,7 +40,19 @@ function weather(c: CanvasRenderingContext2D, w: number, h: number, seed: number
     c.fillStyle = drip
     c.fillRect(x, y, 1 + r() * 4, run)
   }
-  for (const [x, y] of [[.03, .06], [.97, .06], [.03, .94], [.97, .94], [.5, .03]]) {
+  // The upright boards have their bolts outside the paint. Rain carries
+  // oxide in from the straps instead of leaving screw marks on the panel.
+  if (upright) {
+    for (const edge of [0, w]) for (let i = 0; i < 14; i++) {
+      const x = edge + (edge ? -1 : 1) * r() ** 2 * w * .09
+      const length = h * (.025 + .22 * r() ** 3)
+      const run = c.createLinearGradient(0, 0, 0, length)
+      run.addColorStop(0, '#74381668')
+      run.addColorStop(1, '#74381600')
+      c.fillStyle = run
+      c.fillRect(x, 0, 1 + r() * 5, length)
+    }
+  } else for (const [x, y] of [[.03, .06], [.97, .06], [.03, .94], [.97, .94], [.5, .03]]) {
     const rust = c.createRadialGradient(x * w, y * h, 2, x * w, y * h, 22)
     rust.addColorStop(0, '#6b3514d0')
     rust.addColorStop(1, '#8a4a1c00')
@@ -54,11 +68,11 @@ function weather(c: CanvasRenderingContext2D, w: number, h: number, seed: number
   }
 }
 
-function painted(width: number, height: number, px: number, draw: Draw, seed: number, wear = 1) {
+function painted(width: number, height: number, px: number, draw: Draw, seed: number, wear = 1, upright = false) {
   const h = Math.round(px * height / width)
   const map = canvasMap(px, h, c => {
     draw(c, px, h)
-    weather(c, px, h, seed, wear)
+    weather(c, px, h, seed, wear, upright)
   })
   return new T.Mesh(new T.PlaneGeometry(width, height), new T.MeshStandardMaterial({ map, roughness: .62, bumpMap: map, bumpScale: .4 }))
 }
@@ -82,8 +96,8 @@ function glyph(c: CanvasRenderingContext2D, ch: string, x: number, y: number, w:
   c.restore()
 }
 
-// A framed board on its own angle iron. Faces +Z, centred on the origin; twoSided for boards that hang out.
-function board(width: number, height: number, face: T.Mesh, twoSided = false, rail = .028) {
+// A framed board on its own angle iron. Faces +Z, centred on the origin.
+function board(width: number, height: number, face: T.Mesh, rail = .028) {
   const g = new T.Group(), iron = new T.MeshStandardMaterial({ color: '#4a4136', roughness: .7, metalness: .35 })
   box(g, [0, 0, 0], [width, height, .045], '#6d604a')
   // A proud timber moulding and four screws round the painted face.
@@ -95,18 +109,10 @@ function board(width: number, height: number, face: T.Mesh, twoSided = false, ra
   }
   face.position.z = .0235
   g.add(face)
-  if (twoSided) {
-    const back = face.clone()
-    back.position.z = -.0235
-    back.rotation.y = Math.PI
-    g.add(back)
-  }
-  for (const s of twoSided ? [-1, 1] : [1]) {
-    for (const y of [-1, 1]) box(g, [0, y * (height / 2 + .006), s * .024], [width + rail + .012, rail, .012], iron)
-    for (const x of [-1, 1]) box(g, [x * (width / 2 + .006), 0, s * .024], [rail, height - .016, .012], iron)
-    for (const x of [-1, 1]) for (const y of [-1, 1])
-      rod(g, [x * width * .42, y * height / 2, s * .02], [x * width * .42, y * height / 2, s * .042], .011, iron, 6)
-  }
+  for (const y of [-1, 1]) box(g, [0, y * (height / 2 + .006), .024], [width + rail + .012, rail, .012], iron)
+  for (const x of [-1, 1]) box(g, [x * (width / 2 + .006), 0, .024], [rail, height - .016, .012], iron)
+  for (const x of [-1, 1]) for (const y of [-1, 1])
+    rod(g, [x * width * .42, y * height / 2, .02], [x * width * .42, y * height / 2, .042], .011, iron, 6)
   return g
 }
 
@@ -242,7 +248,10 @@ export function siuBoard(width = 1.5, height = .8) {
 
 // P47: tall boards that hang out over the pavement, painted on both faces.
 export function uprightBoard(kind: 'siu' | 'tse', width = .42, height = 1.45) {
-  return board(width, height, painted(width, height, 260, (c, w, h) => {
+  const face = painted(width, height, 520, (c, pixels, rows) => {
+    // Keep the original lettering layout at twice the resolution.
+    c.scale(2, 2)
+    const w = pixels / 2, h = rows / 2
     c.fillStyle = kind === 'siu' ? '#d8d2c0' : '#d3cbb4'
     c.fillRect(0, 0, w, h)
     c.fillStyle = '#23201c'
@@ -251,36 +260,64 @@ export function uprightBoard(kind: 'siu' | 'tse', width = .42, height = 1.45) {
     for (const [i, ch] of name.entries()) glyph(c, ch, w * .55, h * .06 + step * (i + .5), w * .68, step * .82, 2)
     // Small print down the left edge: the floor to go to and the hours.
     c.fillStyle = '#6a2c22'
-    for (const [i, ch] of [...'\u4e8c\u6a13\u61c9\u8a3a\u6642\u9593\u65e9\u5341\u665a\u516b'].entries()) glyph(c, ch, w * .11, h * .68 + i * 25, 22, 23, 1)
-  }, kind === 'siu' ? 53 : 67), true, .012)
+    const hours = [...'\u4e8c\u6a13\u61c9\u8a3a\u6642\u9593\u65e9\u5341\u665a\u516b']
+    for (const [i, ch] of hours.entries()) glyph(c, ch, w * .11, h * .68 + i * 25, 22, 23, 1)
+    c.resetTransform()
+  }, kind === 'siu' ? 53 : 67, 1, true)
+  const g = new T.Group(), timber = reclaimed(1), iron = aged('#544736')
+  box(g, [0, 0, 0], [width, height, .045], timber)
+  // The rails cap the stiles. Leave a narrow reveal around the painted panel.
+  const stile = width / 2 + .018, rail = height / 2 + .015
+  for (const side of [-1, 1]) {
+    box(g, [0, side * rail, 0], [width + .07, .028, .072], timber)
+    box(g, [side * stile, 0, 0], [.034, height + .001, .072], timber)
+    const panel = side === 1 ? face : face.clone()
+    panel.position.z = side * .023
+    panel.rotation.y = side === 1 ? 0 : Math.PI
+    g.add(panel)
+    // Iron straps bridge each corner on both faces, with a washer under each bolt.
+    for (const end of [-1, 1]) {
+      box(g, [0, end * rail, side * .038], [width + .064, .021, .003], iron)
+      for (const x of [-stile, stile]) {
+        const y = end * rail
+        rod(g, [x, y, side * .0398], [x, y, side * .0416], .0085, iron, 16)
+        rod(g, [x, y, side * .0419], [x, y, side * .046], .006, iron, 6)
+      }
+    }
+  }
+  return g
 }
 
 // The irons an upright board hangs out on. Board and irons face +Z; the wall is at local x = -reach, so turning the
 // group a quarter turn stands the wall behind it. Origin at the middle of the board.
 export function hungUpright(kind: 'siu' | 'tse', width: number, height: number, reach: number) {
-  const g = new T.Group(), iron = new T.MeshStandardMaterial({ color: '#2e2923', roughness: .62, metalness: .5 })
-  const rusty = new T.MeshStandardMaterial({ color: '#66432a', roughness: .85, metalness: .25 })
+  const g = new T.Group(), iron = aged('#39352e'), rusty = aged('#70462e')
   g.add(uprightBoard(kind, width, height))
   const arm = height / 2 + .12, end = width / 2 + .08
-  // The arm, its brace from above and a tie low down that stops the board swinging.
-  rod(g, [-reach, arm, 0], [end, arm, 0], .018, iron, 8)
-  rod(g, [-reach, arm + Math.min(.55, reach * .3), 0], [width * .25, arm, 0], .007, iron, 6)
-  rod(g, [-reach, -height * .34, 0], [-width / 2, -height * .34, 0], .008, iron, 6)
-  rod(g, [end, arm - .02, 0], [end, arm + .02, 0], .024, rusty, 8)
-  for (const [y, h] of [[arm, .13], [arm + Math.min(.55, reach * .3), .1], [-height * .34, .09]]) {
-    box(g, [-reach + .006, y, 0], [.012, h, .09], rusty)
-    for (const s of [-1, 1]) rod(g, [-reach, y + s * h * .32, s * .028], [-reach + .02, y + s * h * .32, s * .028], .007, iron, 6)
-  }
-  // Two hooked links from the arm to eyes on the frame.
-  for (const s of [-1, 1]) {
-    const x = s * width * .34
-    rod(g, [x, height / 2 + .03, 0], [x, arm - .016, 0], .006, iron, 6)
-    for (const [y, turn] of [[arm - .004, Math.PI / 2], [height / 2 + .038, 0]]) {
-      const eye = new T.Mesh(new T.TorusGeometry(.021, .0055, 6, 14), rusty)
-      eye.position.set(x, y, 0)
-      eye.rotation.y = turn
-      g.add(eye)
+  const brace = arm + Math.min(.55, reach * .3), tie = -height * .34
+  const wall = -reach + .001, plate = wall + .012
+  for (const [y, h] of [[arm, .13], [brace, .1], [tie, .09]]) {
+    box(g, [wall + .006, y, 0], [.012, h, .09], rusty)
+    for (const s of [-1, 1]) {
+      const at = y + s * h * .32, z = s * .028
+      rod(g, [plate + .0003, at, z], [plate + .008, at, z], .007, iron, 6)
     }
+  }
+  rod(g, [plate + .0005, arm, 0], [end, arm, 0], .018, iron, 12)
+  rod(g, [end + .0004, arm, 0], [end + .009, arm, 0], .023, rusty, 12)
+  rod(g, [plate + .003, brace, 0], [width * .25, arm + .0255, 0], .007, iron, 8)
+  rod(g, [plate + .0005, tie, 0], [-width / 2 - .0355, tie, 0], .008, iron, 8)
+
+  // The top link encircles the arm. The smaller eye stands on the timber cap
+  // at right angles to it, leaving clearance between the two wire sections.
+  const cap = height / 2 + .029
+  for (const x of [-width * .34, width * .34]) {
+    const loop = new T.Mesh(new T.TorusGeometry(.037, .0045, 8, 32), rusty)
+    loop.rotation.y = Math.PI / 2
+    loop.position.set(x, arm - .014, 0)
+    const eye = new T.Mesh(new T.TorusGeometry(.0227, .0045, 8, 28), iron)
+    eye.position.set(x, cap + .0275, 0)
+    g.add(loop, eye)
   }
   return g
 }
@@ -335,13 +372,9 @@ export function jambSign(narrow = false) {
   const g = new T.Group()
   const tall = narrow ? 1.45 : 1.72, boardAt = narrow ? [0, .79] as const : [-.29, .98] as const
   const boxWide = narrow ? .4 : .82
-  const wood = ngJambFace(.27, tall)
-  const slab = new T.Mesh(new T.PlaneGeometry(.27, tall), new T.MeshStandardMaterial({ map: wood, bumpMap: wood, bumpScale: 1.5, roughness: .7 }))
-  box(g, [boardAt[0], boardAt[1], .022], [.3, tall + .04, .044], '#8d897d')
-  slab.position.set(boardAt[0], boardAt[1], .0455)
-  g.add(slab)
-  signFixings(slab, { w: .264, h: tall - .01, z: .001, frame: .018, tone: '#4a453a', seed: 79,
-    screws: [[-1, 1], [1, 1], [-1, .34], [1, .34], [-1, -.34], [1, -.34], [-1, -1], [1, -1]] })
+  const board = jambBoard(tall)
+  board.position.set(boardAt[0], boardAt[1], 0)
+  g.add(board)
   const top = new T.Group()
   // The narrow one hangs lower, clear under the tin awning.
   top.position.set(narrow ? 0 : .12, narrow ? 2.175 : 2.43, .1)

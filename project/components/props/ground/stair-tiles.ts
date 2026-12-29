@@ -13,25 +13,44 @@ export type TileRun = { cols: number, rows: number, seed: number, riser?: boolea
 // Nobody lays small tiles dead straight: rows sag and columns wander by a few pixels. A shader that needs to know
 // which tile it is on takes this off again, so the GLSL and the function must stay the same.
 export const layGlsl = `
-  vec2 laid = vMapUv * vec2(1024., 1792.);
+  vec2 stairPixel = vMapUv * vec2(1024., 1792.);
+  vec2 laid = stairPixel;
   laid -= vec2(2.8 * sin(laid.y * .023) + 1.4 * sin(laid.y * .061 + laid.x * .013),
-    2.4 * sin(laid.x * .019 + laid.y * .011) + 1.2 * sin(laid.x * .047));`
+    2.4 * sin(laid.x * .019 + laid.y * .011) + 1.2 * sin(laid.x * .047));
+  // Use the unwarped row for the sheet, but the original pixel for the strip at a cut edge.
+  float stripNo = min(floor(stairPixel.y / 288.), 4.) + floor(max(0., stairPixel.y - 1152.) / 160.);
+  vec2 sheetIndex = floor((laid / 32. + vec2(3., 5.)) / 8.);
+  float sheetPhase = dot(sheetIndex, vec2(17.3, 41.7)) + 310. + stripNo * 7.;
+  laid -= 1.9 * sin(sheetPhase * vec2(12.99, 7.23));`
 const layWarp = (x: number, y: number) => [2.8 * Math.sin(y * .023) + 1.4 * Math.sin(y * .061 + x * .013),
   2.4 * Math.sin(x * .019 + y * .011) + 1.2 * Math.sin(x * .047)]
 
 // `at` is how far down a shared picture this run starts, so the wander carries on from the runs above.
 export function paintTiles(c: CanvasRenderingContext2D, w: number, h: number, { cols, rows, seed, riser, bare }: TileRun, at = 0) {
   const r = random(seed), cw = w / cols, ch = h / rows
-  c.fillStyle = '#39321f'; c.fillRect(0, 0, w, h)
-  const tones = ['#a2977a', '#989076', '#b0a688', '#89836c', '#a9936c', '#7d8774']
+  // Old grout varies in long patches. Keep the dark, open joints near the walls
+  // and let fine dust soften the grid where feet cross it.
+  const bed = random(seed + 173)
+  const grout = c.createLinearGradient(0, 0, w, h * .35)
+  for (let i = 0; i <= 12; i++) {
+    const dust = Math.sin(Math.PI * i / 12) * (.18 + .65 * bed())
+    const colour = new T.Color('#393323').lerp(new T.Color('#928974'), dust)
+    grout.addColorStop(i / 12, '#' + colour.getHexString())
+  }
+  c.fillStyle = grout
+  c.fillRect(0, 0, w, h)
+  for (let i = 0; i < w * h / 78; i++) {
+    c.fillStyle = bed() < .65 ? 'rgba(25,20,12,.36)' : 'rgba(201,193,158,.3)'
+    c.fillRect(bed() * w, bed() * h, 1 + bed() ** 3 * 3, 1 + bed())
+  }
+  const tones = ['#afa589', '#a49c82', '#bdb496', '#958f78', '#b59f76', '#879584']
   const mend = [r() * cols, r() * rows]
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const tone = new T.Color(tones[Math.floor(r() ** 1.4 * tones.length)]).multiplyScalar((riser ? .92 : 1) * (.86 + r() * .26))
     const mid = (x + .5) * cw, down = (y + .5) * ch + at, [dx, dy] = layWarp(mid, down)
     const tw = cw - 2.4 - r() * 1.4, th = ch - 2.4 - r() * 1.4
     const lost = r() < .025 || Math.hypot(x - mend[0], (y - mend[1]) * 1.3) < 1.7 * r() + .4
-    // Tiles came stuck in sheets of eight, and no layer butted two sheets quite true: a joint pinched here, gaping
-    // there. Kept under 2 px so a shader still finds the tile with layGlsl alone.
+    // Match the sheet offsets in layGlsl for the eight atlas strips.
     const sheet = Math.floor((x + 3) / 8) * 17.3 + Math.floor((y + at / ch + 5) / 8) * 41.7 + seed
     const slipX = Math.sin(sheet * 12.99) * 1.9, slipY = Math.sin(sheet * 7.23) * 1.9
     c.save()
@@ -53,10 +72,60 @@ export function paintTiles(c: CanvasRenderingContext2D, w: number, h: number, { 
       c.fillStyle = i % 3 ? `rgba(30,22,8,${.06 + r() * .18})` : `rgba(226,214,176,${.05 + r() * .14})`
       c.beginPath(); c.arc((r() - .5) * tw, (r() - .5) * th, .5 + r() ** 3 * (lost ? 3.5 : 3), 0, 7); c.fill()
     }
-    // A worn arris that catches light in places only, and dirt creeping in from the foot.
-    c.fillStyle = `rgba(255,245,214,${lost ? 0 : .06 + r() * .26})`; c.fillRect(l + r() * 4, t, tw * (.4 + r() * .6), 1.8)
-    c.fillStyle = `rgba(20,14,4,${.18 + r() * .3})`; c.fillRect(l, -t - 1.4 - r() * 1.8, tw, 4)
-    if (r() < .05) { c.strokeStyle = 'rgba(30,22,8,.85)'; c.lineWidth = 1.1; c.beginPath(); let cy = (r() - .5) * th; c.moveTo(l, cy); for (let i = 1; i <= 4; i++) c.lineTo(l + tw * i / 4, cy += (r() - .5) * th * .3); c.stroke() }
+    if (lost) {
+      // Mortar left inside a broken socket, darkest just under the remaining edges.
+      c.strokeStyle = 'rgba(26,21,11,.55)'
+      c.lineWidth = 3 + bed() * 4
+      c.stroke(face)
+      for (let i = 0; i < 9; i++) {
+        c.fillStyle = i % 3 ? 'rgba(27,21,11,.42)' : 'rgba(192,177,143,.5)'
+        c.fillRect(l + bed() * tw, t + bed() * th, 1 + bed() * 5, 1 + bed() * 2)
+      }
+      // A piece still keyed into one corner, with the clay exposed along the break.
+      if (bed() < .65) {
+        c.scale(bed() < .5 ? -1 : 1, bed() < .5 ? -1 : 1)
+        const reach = .45 + bed() * .48
+        c.beginPath()
+        c.moveTo(l - 1, t - 1)
+        c.lineTo(l + tw * reach, t - 1)
+        for (let i = 1; i <= 6; i++) {
+          const u = i / 6
+          c.lineTo(l + tw * reach * (1 - u) - u, t + th * (reach * u + (bed() - .5) * .28))
+        }
+        c.fillStyle = '#' + tone.getHexString()
+        c.fill()
+        c.strokeStyle = '#73543a'
+        c.lineWidth = 2.4
+        c.stroke()
+        c.strokeStyle = '#c4ab83'
+        c.lineWidth = 1
+        c.stroke()
+      }
+    } else {
+      // A narrow bevel follows the actual chipped corners, fading on the worn side.
+      const rim = c.createLinearGradient(l, t, -l, -t)
+      rim.addColorStop(0, 'rgba(252,241,206,.42)')
+      rim.addColorStop(.48, 'rgba(228,211,173,.05)')
+      rim.addColorStop(1, 'rgba(34,24,11,.42)')
+      c.strokeStyle = rim
+      c.lineWidth = 1.6 + r() * 2
+      c.stroke(face)
+      if (r() < .05) {
+        c.beginPath()
+        let cy = (r() - .5) * th
+        c.moveTo(l, cy)
+        for (let i = 1; i <= 5; i++) {
+          cy += (r() - .5) * th * .3
+          c.lineTo(l + tw * i / 5, cy)
+        }
+        c.strokeStyle = 'rgba(92,62,32,.45)'
+        c.lineWidth = 2.6
+        c.stroke()
+        c.strokeStyle = 'rgba(30,22,8,.85)'
+        c.lineWidth = .9
+        c.stroke()
+      }
+    }
     c.restore()
   }
   const blot = (x: number, y: number, rx: number, ry: number, tone: string, a: number) => {

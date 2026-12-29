@@ -1,8 +1,9 @@
 import * as T from 'three'
 import { tag } from '../../../../engine/tag'
-import { box, random, rod } from '../../../../engine/objects'
+import { random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { tier } from '../../../../engine/quality'
+import { hangPanel, iron, panelFinish, tileHeight, tileWidth } from './road-u01-panels'
 import { weatherBoard } from '../../../components/signs/shop-board'
 
 // The wall of name boards on the city's road front, copied from the 1980s photograph of the frontage with the taxis
@@ -104,6 +105,13 @@ function letters(c: CanvasRenderingContext2D, text: string, ink: string, x: numb
 }
 
 function paint(c: CanvasRenderingContext2D, b: Board, w: number, h: number, seed: number) {
+  function wear(width: number, height: number, index: number) {
+    const unit = 224 / Math.max(width, height)
+    c.save()
+    c.scale(1 / unit, 1 / unit)
+    weatherBoard(c, width * unit, height * unit, { kind: isEnamel(b, seed) ? 'enamel' : 'tin', seed: index, frame: '' })
+    c.restore()
+  }
   const pad = Math.min(w, h) * .07
   c.fillStyle = b.ground ?? paper
   c.fillRect(0, 0, w, h)
@@ -113,10 +121,19 @@ function paint(c: CanvasRenderingContext2D, b: Board, w: number, h: number, seed
     c.fillStyle = '#2b2622'
     c.fillRect(0, 0, w, h)
     Array.from(b.lines[0][0]).forEach((ch, j) => {
+      const tw = w * tileWidth, th = step * tileHeight
+      c.save()
+      c.translate((w - tw) / 2, j * step + (step - th) / 2)
+      c.beginPath()
+      c.rect(0, 0, tw, th)
+      c.clip()
       c.fillStyle = paper
-      c.fillRect(w * .04, j * step + step * .05, w * .92, step * .9)
-      letters(c, ch, b.lines[0][1], w * .04, j * step + step * .05, w * .92, step * .9, false)
+      c.fillRect(0, 0, tw, th)
+      letters(c, ch, b.lines[0][1], 0, 0, tw, th, false)
+      wear(tw, th, seed * 10 + j)
+      c.restore()
     })
+    return
   } else if (b.kind === 'cola') {
     // The red enamel drinks sign with the shop's own name on the white strip below it.
     const band = h * .76
@@ -149,12 +166,11 @@ function paint(c: CanvasRenderingContext2D, b: Board, w: number, h: number, seed
       c.strokeRect(pad * .3, pad * .3, w - pad * .6, h - pad * .6)
     }
   }
-  // Rain, rust and soot over the finished lettering.
-  const unit = 224 / Math.max(w, h)
-  c.save()
-  c.scale(1 / unit, 1 / unit)
-  weatherBoard(c, w * unit, h * unit, { kind: b.cloth ? 'plank' : seed % 3 ? 'tin' : 'enamel', seed, frame: '' })
-  c.restore()
+  wear(w, h, seed)
+}
+
+function isEnamel(b: Board, seed: number) {
+  return !b.cloth && (b.kind === 'tiles' || b.kind === 'cola' || seed % 3 === 0)
 }
 
 // True where the photographed boards hang, so the invented shop boards give way to them.
@@ -163,10 +179,13 @@ export const u01Covers = (x: number) => x > (joint - 1105) / scale - .4 && x < (
 // wallAt gives the wall's face (z) at a place along the road, or null where the passage mouth has no wall.
 export function u01Boards(g: T.Group, wallAt: (x: number) => number | null) {
   const detail = tier === 'high' ? 6 : 3, wide = 2048
-  const { slots, high } = pack(detail, wide)
+  const { slots, high: rows } = pack(detail, wide)
+  const high = rows + 16
   const map = canvasMap(wide, high, c => {
     c.fillStyle = '#2b2622'
     c.fillRect(0, 0, wide, high)
+    c.fillStyle = iron
+    c.fillRect(0, rows, wide, 16)
     boards.forEach((b, i) => {
       const [x, y, w, h] = slots[i]
       c.save()
@@ -177,34 +196,56 @@ export function u01Boards(g: T.Group, wallAt: (x: number) => number | null) {
       paint(c, b, w, h, i + 3)
       c.restore()
     })
-  })
-  const face = new T.MeshStandardMaterial({ map, roughness: .62, metalness: .08 })
-  const iron = '#3d3a34'
-  const layers: number[] = []
+  }, false, 1024)
+  const finish = panelFinish(map, wide, high)
+  const rails: number[] = []
+  const placed: { x: number, y: number, w: number, h: number, back: number }[] = []
   boards.forEach((b, i) => {
     const [l, t, r, bottom] = b.box
-    // In front of every earlier board it overlaps in the photo.
-    layers[i] = 1 + Math.max(-1, ...boards.slice(0, i).map((o, j) => o.box[0] < r && o.box[2] > l && o.box[1] < bottom && o.box[3] > t ? layers[j] : -1))
     const w = (r - l) / scale, h = (bottom - t) / scale
-    const x = (joint - (l + r) / 2) / scale, y = (ground - (t + bottom) / 2) / scale, z = -1.72 - layers[i] * .09 - (i % 7) * .006 // no two neighbours in one plane
+    const x = (joint - (l + r) / 2) / scale, y = (ground - (t + bottom) / 2) / scale
+    // Leave space for the folded edges and screw heads even where photo boxes just touch.
+    let back = -1.7 - (i % 7) * .006
+    for (const other of placed) {
+      if (Math.abs(other.x - x) < (w + other.w) / 2 + .002 && Math.abs(other.y - y) < (h + other.h) / 2 + .002) {
+        back = Math.min(back, other.back - .09)
+      }
+    }
     const sign = new T.Group()
     sign.name = 'road-u01-board-' + i
-    const geometry = b.kind === 'hex' ? new T.CircleGeometry(.5, 6).scale(w * 1.08, h * 1.08, 1) : new T.PlaneGeometry(w, h)
-    const uv = geometry.attributes.uv, [sx, sy, sw, sh] = slots[i]
-    for (let j = 0; j < uv.count; j++) uv.setXY(j, (sx + uv.getX(j) * sw) / wide, 1 - (sy + (1 - uv.getY(j)) * sh) / high)
-    const front = new T.Mesh(geometry, face)
-    front.position.set(x, y, z - .022)
-    front.rotation.y = Math.PI
-    sign.add(front)
-    if (b.kind !== 'hex') box(sign, [x, y, z], [w - .008, h - .008, b.cloth ? .008 : .04], iron)
-    else { const back = new T.Mesh(new T.CylinderGeometry(w * .54, w * .54, .04, 6), new T.MeshLambertMaterial({ color: iron })); back.rotation.x = Math.PI / 2; back.scale.y = 1; back.position.set(x, y, z); sign.add(back) }
-    // Two irons back to the wall. Over the passage mouth a board hangs from a tube set across it instead.
-    const r2 = random(i * 31 + 7)
-    for (const dx of [-w * .3, w * .3]) {
-      const wall = wallAt(x + dx), yy = y + h * (.2 + r2() * .2)
-      if (wall != null) rod(sign, [x + dx, yy, z + .02], [x + dx, yy, wall], .012, iron, 6)
+    const panel = new T.Group()
+    panel.position.set(x, y, back)
+    panel.rotation.y = Math.PI
+    hangPanel(panel, finish, slots[i], w, h, b.kind, !!b.cloth, isEnamel(b, i + 3), Array.from(b.lines[0][0]).length)
+    sign.add(panel)
+
+    // Keep passage rails behind the deepest case. Two adjacent boards share one rail.
+    const rail = wallAt(x - w * .3) == null || wallAt(x + w * .3) == null
+    const target = y + h * .3
+    const shared = rails.find(level => Math.abs(level - target) < .05)
+    const railY = shared ?? target, railZ = -1.64
+    if (rail && shared == null) {
+      rails.push(railY)
+      const reach = Math.max(1.35, Math.abs(x) + w * .3 + .08)
+      rod(sign, [-reach, railY, railZ], [reach, railY, railZ], .02, iron, 8)
+      for (const anchor of [-reach + .04, reach - .04]) {
+        const wall = wallAt(anchor)
+        if (wall != null) rod(sign, [anchor, railY, railZ + .021], [anchor, railY, wall - .002], .014, iron, 8)
+      }
     }
-    if (wallAt(x - w * .3) == null || wallAt(x + w * .3) == null) rod(sign, [x - w / 2 - 1.5, y + h * .3, z + .035], [x + w / 2 + 1.5, y + h * .3, z + .035], .02, iron, 8)
+    const rng = random(i * 31 + 7)
+    for (const dx of [-w * .3, w * .3]) {
+      const px = x + dx, py = rail ? railY : y + h * (.2 + rng() * .2)
+      let end = rail ? railZ - .021 : wallAt(px)! - .002
+      // A projecting sign can be fixed to the case behind it.
+      for (const other of placed) {
+        if (Math.abs(other.x - px) < other.w / 2 + .012 && Math.abs(other.y - py) < other.h / 2 + .012) {
+          end = Math.min(end, other.back - .046)
+        }
+      }
+      rod(sign, [px, py, back + .001], [px, py, end], .012, iron, 6)
+    }
+    placed.push({ x, y, w, h, back })
     g.add(tag(sign, 'road-sign-u01'))
   })
 }

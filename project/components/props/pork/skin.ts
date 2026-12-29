@@ -8,7 +8,7 @@ const files = import.meta.glob<string>('./textures/prop-pork-*.webp', { eager: t
 const skins = new Map<string, T.Material>()
 
 // Wet meat and scalded skin: the roughness picture tells them apart. A wet film lies over the opened meat; the
-// hung pigs have only a trace of it, as a full second shine over their smooth shape read as plastic.
+// hung skin gets its glints from local changes in roughness alone.
 export function porkSkin(part: 'split' | 'hung') {
   if (!skins.has(part)) {
     // glTF texture coordinates count from the top of the picture.
@@ -19,7 +19,7 @@ export function porkSkin(part: 'split' | 'hung') {
     }
     const made = new T.MeshPhysicalMaterial({
       map: map('color'), normalMap: map('normal'), roughnessMap: map('rough'), roughness: 1,
-      clearcoat: part === 'hung' ? .08 : .35, clearcoatRoughness: part === 'hung' ? .3 : .18,
+      clearcoat: part === 'hung' ? 0 : .35, clearcoatRoughness: .18,
     })
     // The close detail is left off the lightest graphics.
     skins.set(part, part === 'hung' && !lightGraphics ? scalded(made) : made)

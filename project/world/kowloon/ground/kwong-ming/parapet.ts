@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { drainHeight, drainSections, limeDrop, piercedWall } from './parapet-drain'
 import { box, random, rod } from '../../../../../engine/objects'
 import { tag } from '../../../../../engine/tag'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -9,7 +10,7 @@ import { mortarCollar } from '../../../../components/architecture/mortar-collar'
 import { slabEdgeStrip } from '../../../../components/architecture/slab-edge'
 
 // The roof parapet over an added storey, in an edge's frame: x along the face, -z out, y from the first floor.
-// height is the roof deck. The rendered wall itself (.42 high, z 0 to .14) belongs to the caller.
+// height is the roof deck. The rendered wall itself (.42 high, z 0 to .14) is pierced at each drain.
 // The top of the rail stays at height + 1.12, z .06, where bedding is hung over it.
 
 // Water that has found one way out: a dark tongue, rusty at the mouth and green where it stays damp. Its threads
@@ -47,8 +48,6 @@ function runs() {
     }
   }) })
 }
-
-let dark: T.MeshStandardMaterial | undefined
 
 function run(edge: T.Group, x: number, top: number, wide: number, long: number, out: number, flip = false) {
   const geometry = new T.PlaneGeometry(wide, long)
@@ -90,11 +89,19 @@ function coping(edge: T.Group, length: number, height: number, seed: number, r: 
   const low = height + .4194 + (seed % 7) * .0001, high = cast.position.y + .0035
   tag(box(edge, [length / 2, (low + high) / 2, .0708], [length - .008, high - low, .1375],
     painted('barecement', '#6f695c', .5)), 'lane-upper-wall')
-  // The runs stop above the slab edge.
-  for (const joint of cast.userData.joints as number[])
-    if (r() < .7) run(edge, length + .01 - joint, height + .39, .1 + r() * .14, .22 + r() * .12, -.002, r() < .5)
-  // Rust from the bare bar has its own run under the broken stretch.
-  if (long > 2) run(edge, length + .01 - (at + .1), height + .39, .2, .34, -.003)
+  // Keep the same random sequence for the slab and rail. Trim the streaks
+  // once we know which ones would hang across an open drain.
+  const streaks: { x: number, width: number, drop: number, z: number, flip: boolean }[] = []
+  for (const joint of cast.userData.joints as number[]) {
+    if (r() < .7) streaks.push({ x: length + .01 - joint, width: .1 + r() * .14, drop: .22 + r() * .12, z: -.002, flip: r() < .5 })
+  }
+  if (long > 2) streaks.push({ x: length + .01 - (at + .1), width: .2, drop: .34, z: -.003, flip: false })
+  return (mouths: number[]) => {
+    for (const { x, width, drop, z, flip } of streaks) {
+      const overDrain = mouths.some(at => Math.abs(at - x) < width / 2 + .11)
+      run(edge, x, height + .39, width, overDrain ? Math.min(drop, .23) : drop, z, flip)
+    }
+  }
 }
 
 // The roof slab shows its edge under the parapet. It was shuttered a stretch at a time, so no two stretches line
@@ -128,8 +135,7 @@ function slabEdge(edge: T.Group, length: number, height: number, close: boolean,
 }
 
 // A stub of old water pipe through the foot of the wall, mortared in, with what it has poured down the face and the
-// lime it has left hanging from its lip. On the roof side its mouth is let into a second patch of mortar, stopped
-// with whatever washed up to it.
+// lime it has left hanging from its lip. On the roof side its mouth is let into a second patch of mortar.
 function scupper(edge: T.Group, x: number, height: number, r: () => number) {
   const iron = aged('#5d4a3a'), seed = Math.floor(r() * 1e6)
   const patch = (z: number, y: number, hole: number, wide: number, high: number, turn: number) => {
@@ -138,45 +144,29 @@ function scupper(edge: T.Group, x: number, height: number, r: () => number) {
     collar.rotation.y = turn
     edge.add(tag(collar, 'lane-upper-wall'))
   }
-  patch(-.001, .098, .037, .095, .05, Math.PI)
-  patch(.141, .07, .036, .088, .062, 0)
-  // Outer skin from the wall to a split, uneven lip, then the wall of the pipe turned back into the bore.
-  const from = new T.Vector3(x, height + .098, -.001), to = new T.Vector3(x, height + .066, -.19)
-  const long = from.distanceTo(to), way = to.clone().sub(from).normalize()
-  const lathe = (profile: [number, number][], material: T.Material) => {
-    const geometry = new T.LatheGeometry(profile.map(([radius, up]) => new T.Vector2(radius, up)), 16)
-    const { position, uv } = geometry.attributes
-    for (let i = 0; i < position.count; i++) {
-      const up = position.getY(i)
-      if (up > long - .02) {
-        const a = Math.atan2(position.getZ(i), position.getX(i))
-        position.setY(i, up - .006 * Math.max(0, Math.sin(a * 3 + seed)) - .002 * Math.sin(a * 7))
-      }
-      uv.setXY(i, uv.getX(i) * .3, up / .9)
-    }
-    geometry.computeVertexNormals()
+  patch(-.001, drainHeight, .0365, .095, .048, Math.PI)
+  patch(.141, drainHeight, .0365, .079, .062, 0)
+  const { inlet, outlet, bore } = drainSections(seed)
+  const fit = (geometry: T.BufferGeometry, material: T.Material) => {
     const pipe = new T.Mesh(geometry, material)
-    pipe.position.copy(from)
-    pipe.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), way)
+    pipe.position.set(x, height + drainHeight, 0)
     edge.add(tag(pipe, 'lane-upper-wall'))
   }
-  lathe([[.036, 0], [.036, long - .034], [.041, long - .032], [.041, long - .004], [.038, long], [.032, long - .002]], iron)
-  lathe([[.032, long - .002], [.029, long - .02], [.028, .03], [.001, .03]], dark ??= new T.MeshStandardMaterial(
-    { color: '#17120d', roughness: 1 }))
+  fit(inlet, iron)
+  fit(outlet, iron)
+  fit(bore, aged('#241912'))
   // Lime has crusted under the low side of the mouth, with a short drip or two.
   const lime = painted('barecement', '#857d69', .3)
-  for (let i = 0; i < 3; i++) {
-    const across = (i - 1) * .008 + (r() - .5) * .007, drop = .006 + r() * r() * .028
-    const point = new T.Mesh(new T.ConeGeometry(.0025 + r() * .0025, drop, 6), lime)
-    point.rotation.x = Math.PI
-    point.position.set(x + across, height + .027 + Math.abs(across) * .3 - drop / 2, -.183 + r() * .006)
-    edge.add(tag(point, 'lane-upper-wall'))
-  }
-  tag(rod(edge, [x, height + .07, .1415], [x, height + .07, .1425], .035, '#14100c', 10), 'lane-upper-wall')
+  for (let i = 0; i < 3; i++) fit(limeDrop(i, r), lime)
+  // Spread the washed-up fragments across the gap in the tar fillet.
   for (let i = 0; i < 9; i++) {
-    const at = x + (r() - .5) * .14, z = .17 + r() * .07, size = .008 + r() * .018
-    tag(box(edge, [at, height + .003 + size / 4, z], [size, size / 2, size * (.6 + r())],
-      ['#4a4034', '#6a604c', '#3c4428'][i % 3]), 'lane-upper-wall')
+    const at = x + (i % 3 - 1) * .048 + (r() - .5) * .018
+    const z = .185 + Math.floor(i / 3) * .036 + r() * .008, size = .004 + r() * .008
+    const chip = new T.Mesh(new T.DodecahedronGeometry(size), painted('barecement', ['#4a4034', '#6a604c', '#3c4428'][i % 3], .2))
+    chip.scale.y = .25 + r() * .35
+    chip.rotation.y = i * 2.4
+    chip.position.set(at, height + .001 + size * chip.scale.y * .935, z)
+    edge.add(tag(chip, 'lane-upper-wall'))
   }
   run(edge, x + (r() - .5) * .03, height - .046, .34 + r() * .18, 1.2 + r() * .55, -.004, r() < .5)
 }
@@ -260,18 +250,26 @@ function rail(edge: T.Group, length: number, height: number, seed: number, r: ()
 }
 
 // close: the face stands over the lane, so it gets the fine parts as well.
-export function parapet(edge: T.Group, length: number, height: number, close: boolean, seed: number) {
+export function parapet(edge: T.Group, length: number, height: number, close: boolean, seed: number, wall: T.Material) {
   const r = random(660 + seed)
   r(); r()
-  if (close) coping(edge, length, height, seed, r)
-  else farCoping(edge, length, height, r)
+  const streaks = close ? coping(edge, length, height, seed, r) : undefined
+  if (!close) farCoping(edge, length, height, r)
   slabEdge(edge, length, height, close, seed, r)
-  if (!close) return
   const mouths: number[] = []
-  for (let x = .9; x < length - .3; x += 2.2 + r()) {
+  for (let x = .9; close && x < length - .3; x += 2.2 + r()) {
     mouths.push(x)
     scupper(edge, x, height, r)
   }
+  if (mouths.length) {
+    const panel = new T.Mesh(piercedWall(length, mouths), wall)
+    panel.position.y = height
+    edge.add(tag(panel, 'lane-upper-wall'))
+  } else {
+    tag(box(edge, [length / 2, height + .21, .07], [length, .42, .14], wall), 'lane-upper-wall')
+  }
+  if (!close) return
+  streaks?.(mouths)
   skirting(edge, length, height, mouths)
   rail(edge, length, height, seed, r)
 }

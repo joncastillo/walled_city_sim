@@ -33,8 +33,22 @@ const colour = `
   float skinNear = 1. - smoothstep(.0012, .004, length(fwidth(skinAt)));
   float pore = skinPore(skinAt) * skinNear;
   float blotch = skinNoise(skinAt * 17.), flush = skinNoise(skinAt * 41. + 7.), fleck = skinNoise(skinAt * 210.);
+  // Undo the two atlas projections in pork.py. Both sides share the same
+  // coordinates in metres, including where the texture turns around a leg.
+  float side = abs(fract(vMapUv.x * 2.) - .5) * .5;
+  float down = vMapUv.y * 1.4 - .06;
+  float bend = down - side * .3 + (flush - .5) * .009;
+  float hock = min(abs(bend - .147), abs(bend - .168));
+  float knee = min(abs(bend - .952), abs(bend - .976));
+  float joint = min(hock, knee);
+  float limb = 1. - smoothstep(.015, .034, abs(side - (hock < knee ? .078 : .11)));
+  float crease = limb * (1. - smoothstep(.0006, .005, joint));
+  float neck = down + side * .42 + (blotch - .5) * .018;
+  crease += (1. - smoothstep(.055, .085, side)) * (1. - smoothstep(.001, .009, abs(neck - 1.045)));
+  crease *= 1. - smoothstep(.003, .012, length(fwidth(skinAt)));
   vec3 tone = mix(vec3(.98, .93, .82), vec3(.94, .93, .91), smoothstep(.3, .7, blotch));
   tone *= mix(vec3(1.), vec3(.97, .86, .84), smoothstep(.55, .9, flush));
+  tone *= mix(vec3(1.), vec3(.84, .68, .61), crease);
   tone *= 1. - .1 * smoothstep(.65, .9, fleck) * skinNear;
   tone = mix(tone, vec3(.68, .5, .38), pore * .5);
   diffuseColor.rgb *= mix(vec3(1.), tone, skinPart);
@@ -42,16 +56,17 @@ const colour = `
 
 const roughness = `
   // Wash water has run down in streaks and dried off elsewhere, leaving a waxy skin.
-  float wet = smoothstep(.56, .74, skinNoise(skinAt * vec3(70., 9., 70.)));
-  float waxy = .56 + (skinNoise(skinAt * 55.) - .5) * .24 + pore * .2;
-  roughnessFactor = mix(roughnessFactor, mix(waxy, .24, wet), skinPart);
+  float runoff = skinNoise(skinAt * vec3(115., 7., 115.) + (flush - .5) * .65);
+  float wet = smoothstep(.66, .88, runoff) * (.45 + .55 * smoothstep(.32, 1.1, down));
+  float dry = clamp(roughnessFactor + .13 + (blotch - .5) * .16 + pore * .16, .45, .83);
+  roughnessFactor = mix(roughnessFactor, mix(dry, .32, wet), skinPart);
 `
 
 // Height in metres, turned into a lean of the surface by how it changes across the screen.
 const relief = `
   float skinHeight = (skinNoise(skinAt * vec3(34., 95., 34.)) - .5) * .0011
     + skinNear * ((skinNoise(skinAt * 230.) - .5) * .00025 - pore * .00035);
-  skinHeight *= skinPart;
+  skinHeight = (skinHeight - crease * .00115) * skinPart;
   vec3 acrossX = dFdx(-vViewPosition), acrossY = dFdy(-vViewPosition);
   vec3 leanX = cross(acrossY, normal), leanY = cross(normal, acrossX);
   float spread = dot(acrossX, leanX);

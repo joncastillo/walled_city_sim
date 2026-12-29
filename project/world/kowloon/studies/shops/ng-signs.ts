@@ -73,7 +73,7 @@ function rust(c: Context, x: number, y: number, reach: number, long: number) {
 }
 
 // The jamb board: chalky white paint on timber, the name read downward. Flakes and splits cross the lettering.
-export function ngJambFace(width: number, height: number) {
+export function ngJambFace(width: number, height: number, screws: [number, number][]) {
   const W = 384, H = Math.round(W * height / width)
   return canvasMap(W, H, c => {
     const r = random(9)
@@ -114,7 +114,7 @@ export function ngJambFace(width: number, height: number) {
       c.stroke()
     }
     runs(c, r, W, H, 60, '86,66,36')
-    for (const x of [20, W - 20]) for (const y of [24, H * .332, H * .668, H - 24]) rust(c, x, y, 22, 60 + r() * 170)
+    for (const [x, y] of screws) rust(c, W * (.5 + x / width), H * (.5 - y / height), 22, 60 + r() * 170)
     // Splashed and rubbed by the lane along the foot.
     const foot = c.createLinearGradient(0, H - 520, 0, H)
     foot.addColorStop(0, 'rgba(58,44,26,0)')
@@ -122,7 +122,8 @@ export function ngJambFace(width: number, height: number) {
     c.fillStyle = foot
     c.fillRect(0, H - 520, W, 520)
     speckle(c, r, W, H, 4200, '44,32,18', 2.5)
-  })
+    // Five characters share this narrow map. Keep about 120 pixels across on low detail.
+  }, false, 768)
 }
 
 // The opal acrylic face of the lit box: the name over the trade, both read right to left.

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { tier } from '../../../../../engine/quality'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { splicedLead } from './aerial-splice'
 import { mottled, vec } from './roof-kit'
 
 // Rooftop coaxial leads as households left them: stiff cable in slack loops, taped into bunches, joined with
@@ -34,7 +35,8 @@ export function aerialLeads(all: T.Group, r: () => number) {
     mottled(33, '#131416', '#08080a', '#3a3c40', { size: 128, roughness: .42 }),
   ]
   const tape = mottled(34, '#262524', '#0e0e0d', '#8e8a7c', { size: 64, roughness: .5 })
-  const brass = mottled(35, '#8c7a4e', '#47452c', '#b9b49a', { size: 64, roughness: .5, metalness: .5 })
+  const brass = mottled(35, '#8c7a4e', '#47452c', '#b9b49a', { size: 64, roughness: .5, metalness: .5 }).clone()
+  brass.vertexColors = true
   const stain = stainFinish(r)
   const sides = tier === 'low' ? 3 : 5
 
@@ -54,18 +56,13 @@ export function aerialLeads(all: T.Group, r: () => number) {
     const geo = new T.TubeGeometry(curve, steps, gauge, sides)
     const uv = geo.attributes.uv
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * long / .25)
+    // The spline can dip below both control points as it changes from hanging to resting.
+    const pos = geo.attributes.position
+    for (let i = 0; i <= steps; i++) {
+      const lift = gauge + .001 - curve.getPointAt(i / steps).y
+      if (lift > 0) for (let j = i * (sides + 1); j < (i + 1) * (sides + 1); j++) pos.setY(j, pos.getY(j) + lift)
+    }
     add(geo, material)
-  }
-
-  // A taped splice: two ferrules, a lumpy wrap over them and the tail of the tape come loose.
-  function splice(curve: T.Curve<T.Vector3>, t: number, gauge: number) {
-    const at = curve.getPointAt(t), along = curve.getTangentAt(t)
-    sleeve(at, along, gauge * 1.55, .075, brass)
-    for (const [shift, fat, long] of [[-.014, 2.1, .022], [.004, 2.45, .018], [.02, 1.9, .02]])
-      sleeve(at.clone().addScaledVector(along, shift), along, gauge * fat, long, tape)
-    const hang = at.clone().add(vec((r() - .5) * .025, -.035 - r() * .035, gauge * 2))
-    hang.y = Math.max(hang.y, .004)
-    tube(new T.LineCurve3(at.clone().add(vec(0, 0, gauge * 2)), hang), .0022, tape)
   }
 
   // Points on a path, lifted to rest on the deck wherever they would sink into it.
@@ -80,8 +77,18 @@ export function aerialLeads(all: T.Group, r: () => number) {
     c1.y -= sag * (1 + r() * .8); c2.y -= sag * (.7 + r() * .8)
     c1.z += (r() - .5) * .16; c2.x += (r() - .5) * .16
     const curve = rest(new T.CubicBezierCurve3(a, c1, c2, b).getPoints(14), gauge)
-    tube(curve, gauge, jackets[jacket])
-    if (r() < .3) splice(curve, .2 + r() * .6, gauge)
+    const steps = Math.max(tier === 'low' ? 12 : 18, Math.ceil(curve.getLength() / .05))
+    if (r() < .3) {
+      const fraction = .2 + r() * .6, skew = r(), wear = r()
+      // Leave tight returns and cable resting on the deck free of rigid fittings.
+      const span = .05 / curve.getLength()
+      if (span < .2 && curve.getPointAt(fraction).y > .075 &&
+          curve.getTangentAt(fraction - span).dot(curve.getTangentAt(fraction + span)) > .94) {
+        splicedLead(all, curve, gauge, steps, sides + 2, jackets[jacket], brass, tape, fraction, skew, wear)
+        return
+      }
+    }
+    tube(curve, gauge, jackets[jacket], steps)
   }
 
   // A lead that drops to the deck and wanders off across it in easy bends.
@@ -99,22 +106,34 @@ export function aerialLeads(all: T.Group, r: () => number) {
   function bunch(path: T.Vector3[], count: number, gauge: number) {
     const centre = new T.CatmullRomCurve3(path, false, 'centripetal')
     const long = centre.getLength(), steps = Math.max(8, Math.ceil(long / .13))
-    const across = (along: T.Vector3) => {
-      const u = new T.Vector3().crossVectors(along, vec(0, 0, 1)).normalize()
-      return [u, new T.Vector3().crossVectors(u, along).normalize()]
+    // Keep the leads apart around the core, including where the trunk bends onto the deck.
+    const frames = centre.computeFrenetFrames(steps, false)
+    const radius = (gauge + .0008) / Math.sin(Math.PI / count)
+    const bands: { d: number, width: number }[] = []
+    for (let d = .2 + r() * .2; d < long - .1; d += .34 + r() * .24) {
+      const at = centre.getPointAt(d / long)
+      if (at.y > .06) bands.push({ d, width: .026 + r() * .02 })
     }
+    const centres = Array.from({ length: steps + 1 }, (_, i) => {
+      const at = centre.getPointAt(i / steps)
+      at.y = Math.max(at.y, radius + gauge + .002)
+      return at
+    })
     for (let k = 0; k < count; k++) {
       const points: T.Vector3[] = []
       for (let i = 0; i <= steps; i++) {
-        const t = i / steps, [u, v] = across(centre.getTangentAt(t))
-        const turn = k / count * 6.283 + t * long * 2.4, out = .009 + Math.max(0, Math.sin(t * long * 9 + k * 2)) * .006
-        points.push(centre.getPointAt(t).addScaledVector(u, Math.cos(turn) * out).addScaledVector(v, Math.sin(turn) * out * .5))
+        const d = i / steps * long, angle = k / count * Math.PI * 2 + d * 2.4
+        const tied = bands.some(band => Math.abs(d - band.d) < .16)
+        const loose = tied || centres[i].y < .06 ? 0 : .005 * Math.max(0, Math.sin(d * 9 + k * 2))
+        points.push(centres[i].clone()
+          .addScaledVector(frames.normals[i], Math.cos(angle) * (radius + loose))
+          .addScaledVector(frames.binormals[i], Math.sin(angle) * (radius + loose)))
       }
       tube(rest(points, gauge), gauge, jackets[k % 3 === 2 ? 1 : k % 2 * 2])
     }
-    for (let d = .2 + r() * .2; d < long - .1; d += .34 + r() * .24) {
-      const t = d / long, at = centre.getPointAt(t)
-      if (at.y > .06) sleeve(at, centre.getTangentAt(t), .022, .026 + r() * .02, tape)
+    for (const { d, width } of bands) {
+      const t = d / long
+      sleeve(centre.getPointAt(t), centre.getTangentAt(t), (radius + gauge + .001) / Math.cos(Math.PI / 7), width, tape)
     }
   }
 

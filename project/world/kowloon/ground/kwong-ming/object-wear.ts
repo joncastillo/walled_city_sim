@@ -4,10 +4,11 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { windowWashing } from './window-washing'
 import { repairDoor, workshop } from '../../shops/shared/workshop-plan'
 import { headLeak } from './head-leak'
+import { pearScraps } from './pear-scraps'
 
 // Small decals that seat one object each: contact shade under and behind it, runs below it, wet at its foot
 // and crumbs around it. Every entry is keyed by the object's tag. Placement is measured in the game; the wear is inferred.
-type Kind = 'floor' | 'wall' | 'runs' | 'wet' | 'bits' | 'hair' | 'leak'
+type Kind = 'floor' | 'wall' | 'runs' | 'wet' | 'bits' | 'hair' | 'leak' | 'condensation'
 // [kind, x, y, z, width, height or depth, yaw of the face that wall pictures look along]
 export type Mark = [Kind, number, number, number, number, number, number?]
 export const objectMarks: Record<string, Mark[]> = {
@@ -34,12 +35,11 @@ export const objectMarks: Record<string, Mark[]> = {
   'shop-ice-chest': [['floor', 2.09, 0.004, 2.2, 0.86, 0.58], ['wet', 1.84, 0.006, 1.9, 0.3, 0.26]],
   'shop-jerry-can': [['floor', 19.227, 0.0074, 19.643, 0.46, 0.25, -0.894]],
   'shop-longjing': [['floor', 2.82, 0.8915, 1.36, 0.21, 0.21]],
-  'shop-meat-freezer': [['floor', 6.39, 0.004, 1.255, 0.75, 0.95], ['wet', 6.05, 0.006, 1.25, 0.4, 0.6]],
+  'shop-meat-freezer': [['floor', 6.35, 0.004, 1.235, 0.7, 0.84], ['condensation', 5.98, 0.006, 1.12, 0.28, 0.35]],
   'shop-milk': [['floor', 6.34, 1.8955, 0.515, 0.34, 0.52]],
-  'shop-mung-beans': [['bits', 3.1, 0.007, 0.45, 0.55, 0.28], ['floor', 3.17, 0.004, 0.53, 0.36, 0.32]],
+  'shop-mung-beans': [['floor', 3.17, 0.00012, 0.53, 0.36, 0.32]],
   'shop-net-balls': [['wall', 3.3, 2.15, 2.436, 0.75, 0.8, 3.1416]],
   'shop-open-set': [['floor', 3.32, 0.8535, -6.68, 0.52, 0.38], ['bits', 3.35, 0.855, -6.62, 0.55, 0.36]],
-  'shop-pears': [['bits', 5.8, 0.007, 1.22, 0.45, 0.3]],
   'shop-phone-desk': [['floor', 15.6, 0.004, 11.19, 1.1, 1.2], ['bits', 15.5, 0.006, 11.3, 0.8, 0.7]],
   'shop-provisions-shutter': [['runs', 0.966, 2.6, 0.7, 1.1, 0.45, -1.5708]],
   'shop-radio-cassette': [['floor', 21.73, 0.004, 23.02, 0.8, 0.95]],
@@ -48,11 +48,35 @@ export const objectMarks: Record<string, Mark[]> = {
   // Contact shade under the two channel shoes, on the bay's raised floor. The grit there is solid (rolled-shutter).
   'shop-repair-shutter': [['floor', 1.266, 0.0793, -6.765, 0.12, 0.12], ['floor', 1.266, 0.0793, -5.655, 0.1, 0.1]],
   'shop-repair-stool': [['floor', 3.21, 0.005, -6.13, 0.5, 0.5]],
-  'shop-repair-telephone': [['floor', 2.86, 0.8482, -6.84, 0.31, 0.31, -.42]],
   'shop-shelves': [['floor', 3.4, 0.006, 0.3, 3.0, 0.36]],
+  // The standpipe pool and contact shade follow the mortar in south/walk/standpipe-fittings.
+  'shop-repair-telephone': [['floor', 2.86, 0.8482, -6.84, 0.31, 0.31, -.42]],
   'shop-standpipe': [['wet', 18.5, 0.008, 15.95, 1.0, 0.85], ['floor', 18.55, 0.009, 15.9, 0.45, 0.4]],
   'shop-story-tin': [['floor', 2.846, 0.67515, 1.718, 0.166, 0.084, .19]],
-  'shop-tea': [['floor', 2.65, 0.004, 0.5, 0.52, 0.22], ['bits', 2.65, 0.005, 0.55, 0.6, 0.25]],
+}
+
+// A shallow pool spreads from under the front lip into the gap beside the produce rack.
+function freezerWater(c: CanvasRenderingContext2D, r: () => number) {
+  c.beginPath()
+  for (let i = 0; i < 128; i++) {
+    const a = i * Math.PI / 64
+    const radius = 1 + .12 * Math.sin(3 * a) + .08 * Math.cos(7 * a) + .04 * Math.sin(13 * a) + r() * .05
+    c.lineTo(152 + 73 * radius * Math.cos(a), 128 + 72 * radius * Math.sin(a))
+  }
+  c.closePath()
+  c.lineWidth = 9
+  c.strokeStyle = '#392d1d32'
+  c.stroke()
+  c.fillStyle = '#1a211e78'
+  c.fill()
+  for (let i = 0; i < 38; i++) {
+    const a = r() * Math.PI * 2
+    const x = 136 + (96 + r() * 20) * Math.cos(a)
+    const y = 128 + (84 + r() * 26) * Math.sin(a)
+    c.beginPath()
+    c.ellipse(x, y, 1 + r() ** 2 * 6, 1 + r() * 3, a, 0, Math.PI * 2)
+    c.fill()
+  }
 }
 
 const made = new Map<string, T.Material>()
@@ -77,7 +101,8 @@ export function markMaterial(kind: Kind, width = .11, height = .68, yaw = 0) {
       const tone = i % 3 ? '38,26,14' : '112,52,18'
       fall.addColorStop(0, `rgba(${tone},.82)`); fall.addColorStop(1, `rgba(${tone},0)`)
       c.fillStyle = fall; c.fillRect(x, 0, wide, long)
-    } else if (look === 'wet') for (let i = 0; i < 26; i++) {
+    } else if (look === 'condensation') freezerWater(c, r)
+    else if (look === 'wet') for (let i = 0; i < 26; i++) {
       c.fillStyle = `rgba(12,14,12,${.3 + r() * .4})`
       c.beginPath(); c.ellipse(128 + (r() - .5) * 150, 128 + (r() - .5) * 150, 8 + r() * 42, 6 + r() * 30, r() * 3, 0, 7); c.fill()
     } else if (look === 'hair') for (let i = 0; i < 260; i++) {
@@ -94,7 +119,8 @@ export function markMaterial(kind: Kind, width = .11, height = .68, yaw = 0) {
     }
   })
   const settings = { map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }
-  found = look === 'wet' ? new T.MeshStandardMaterial({ ...settings, roughness: .06, metalness: .2 })
+  found = look === 'condensation' ? new T.MeshStandardMaterial({ ...settings, roughness: .14 })
+    : look === 'wet' ? new T.MeshStandardMaterial({ ...settings, roughness: .06, metalness: .2 })
     : look === 'bits' || look === 'hair' ? new T.MeshLambertMaterial({ ...settings, alphaTest: .15 })
     // Stains take the wall's own light: unlit rust glows in a shaded corner. Contact shade stays unlit.
     : look === 'runs' ? new T.MeshLambertMaterial(settings) : new T.MeshBasicMaterial(settings)
@@ -105,6 +131,11 @@ export function markMaterial(kind: Kind, width = .11, height = .68, yaw = 0) {
 // Solid pieces added where a flat mark was not enough. Each is tagged with the object it belongs to.
 type Extra = (put: (geo: T.BufferGeometry, finish: string | T.Material, x: number, y: number, z: number) => T.Mesh) => void
 const extras: Record<string, Extra> = {
+  'shop-pears': put => {
+    const { scraps, finish, shade } = pearScraps()
+    put(scraps, finish, 5.8, 0, 1.22)
+    put(new T.PlaneGeometry(.32, .16).rotateX(-Math.PI / 2), shade, 5.8, .0006, 1.22)
+  },
   'lane-wall-patched': put => {
     // Trowelled repairs with ragged edges, no two the same size or mix, so the wall stops reading as a grid.
     const r = random(6173)

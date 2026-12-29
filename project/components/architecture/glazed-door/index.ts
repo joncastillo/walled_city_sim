@@ -1,3 +1,4 @@
+import { studioFrame } from './studio-frame'
 import { signFixings } from '../../signs/fixings'
 import * as T from 'three'
 import { box, rod, random } from '../../../../engine/objects'
@@ -36,7 +37,7 @@ export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '�
     c.save(); c.translate(130, 110); c.rotate(-.5); c.shadowColor = '#fff'; c.shadowBlur = 30; c.fillStyle = '#f6f6f6'; c.fillRect(-130, -16, 260, 32); c.restore()
   }), emissive: '#ffffff', emissiveIntensity: compact ? .025 : .12, roughness: .2, color: compact ? '#9aa096' : '#ffffff' }))
   if (!compact) box(o, [-.13, 2.1, -.082], [.44, .07, .006], new T.MeshBasicMaterial({ color: '#e8e8e8' })).rotation.z = .5
-  box(o, [-.13, .5, -.085], [.52, .94, .02], painted(256, 448, '#8e8e86', c => {
+  box(o, [-.13, compact ? .503 : .5, -.085], [.52, compact ? .884 : .94, .02], painted(256, 448, '#8e8e86', c => {
     // Small glazed tiles laid one by one: no two the same white, a few cracked, two gone to the bare bedding.
     const step = 25.6
     for (let j = 0; j < 18; j++) for (let i = 0; i < 10; i++) {
@@ -50,24 +51,29 @@ export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '�
     const foot = c.createLinearGradient(0, 250, 0, 448); foot.addColorStop(0, 'rgba(60,46,28,0)'); foot.addColorStop(1, 'rgba(52,38,22,.72)')
     c.fillStyle = foot; c.fillRect(0, 250, 256, 198)
   }))
-  for (const x of [-.41, .15]) box(o, [x, 1.17, -.07], [.055, 2.34, .05], frame)
-  for (const y of [.02, .98, 2.32]) box(o, [-.13, y, -.07], [.56, .06, .05], frame)
+  const bar = flat('#242424', .55, .55)
+  if (compact) {
+    studioFrame(o, seed)
+  } else {
+    for (const x of [-.41, .15]) box(o, [x, 1.17, -.07], [.055, 2.34, .05], frame)
+    for (const y of [.02, .98, 2.32]) box(o, [-.13, y, -.07], [.56, .06, .05], frame)
+    // Folded scissor gate: tall flat bars stacked close together.
+    const edge = flat('#6a6a6a', .5, .6)
+    for (let i = 0; i < 11; i++) {
+      const x = .14 + i * .033, top = 2.34 + (i % 3) * .012
+      box(o, [x, top / 2, .07], [.019, top, .022], bar)
+      box(o, [x - .008, top / 2, .083], [.004, top, .004], edge)
+    }
+    box(o, [.51, 1.2, .06], [.04, 2.42, .08], bar)
+    // Pivot links bunched between the bars, rusted where water lies on them.
+    const rusty = flat('#6a4028', .7, .4)
+    for (const y of [.22, .86, 1.52, 2.14]) for (let i = 0; i < 10; i++) {
+      const link = box(o, [.156 + i * .033, y + (i % 2 ? .014 : -.014), .0845], [.034, .012, .006], i % 3 ? bar : rusty)
+      link.rotation.z = i % 2 ? .9 : -.9
+      rod(o, [.14 + i * .033, y + (i % 2 ? .028 : -.028), .082], [.14 + i * .033, y + (i % 2 ? .028 : -.028), .092], .0065, i % 4 ? edge : rusty, 8)
+    }
+  }
   box(o, [-.36, 1.02, -.02], [.035, .22, .04], flat('#b4b4b4', .4, .7))
-  // Folded scissor gate: tall flat bars stacked close together.
-  const bar = flat('#242424', .55, .55), edge = flat('#6a6a6a', .5, .6)
-  for (let i = 0; i < 11; i++) {
-    const x = .14 + i * .033, top = 2.34 + (i % 3) * .012
-    box(o, [x, top / 2, .07], [.019, top, .022], bar)
-    box(o, [x - .008, top / 2, .083], [.004, top, .004], edge)
-  }
-  box(o, [.51, 1.2, .06], [.04, 2.42, .08], bar)
-  // Pivot links bunched between the bars, rusted where water lies on them.
-  const rusty = flat('#6a4028', .7, .4)
-  for (const y of [.22, .86, 1.52, 2.14]) for (let i = 0; i < 10; i++) {
-    const link = box(o, [.156 + i * .033, y + (i % 2 ? .014 : -.014), .0845], [.034, .012, .006], i % 3 ? bar : rusty)
-    link.rotation.z = i % 2 ? .9 : -.9
-    rod(o, [.14 + i * .033, y + (i % 2 ? .028 : -.028), .082], [.14 + i * .033, y + (i % 2 ? .028 : -.028), .092], .0065, i % 4 ? edge : rusty, 8)
-  }
   // Lintel, signboard and the old tube fitting over it.
   const wide = compact ? 1.02 : 1.34, mid = compact ? .02 : -.12, from = o.children.length
   box(o, [mid, 2.45, .06], [wide, .12, .24], lintel)
@@ -94,30 +100,53 @@ export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '�
     for (let i = 0; i < 9; i++) box(o, [-.56 + i * .13 + r() * .04, 2.52 - r() * .04, .14], [.03 + r() * .07, .02 + r() * .05, .004], lintel).rotation.z = (r() - .5)
   }
   if (compact) {
-    // The gate is bunched proud of the frame, its bar tops standing at odd heights; an old tube fitting caps the board.
-    for (let i = 0; i < 11; i += 2) rod(o, [.14 + i * .033, .04, .125], [.14 + i * .033 + (r() - .5) * .012, 2.3 + r() * .14, .125], .007, i % 4 ? bar : edge, 6)
     // The studio behind the glass: a shelf of framed portraits, a lamp and the counter, warm and dim.
-    const inside = canvasMap(256, 640, c => {
+    const inside = canvasMap(512, 1280, c => {
+      c.scale(2, 2)
       const wall = c.createRadialGradient(176, 130, 10, 150, 220, 430)
       wall.addColorStop(0, '#d9bd86'); wall.addColorStop(.35, '#8a7250'); wall.addColorStop(1, '#2a241c')
       c.fillStyle = wall; c.fillRect(0, 0, 256, 640)
       const portrait = (x: number, y: number, w: number, h: number) => {
         c.fillStyle = ['#3a2416', '#8a6a30', '#1c1a18'][Math.floor(r() * 3)]; c.fillRect(x, y, w, h)
         c.fillStyle = '#d6cfbc'; c.fillRect(x + 4, y + 4, w - 8, h - 8)
-        c.fillStyle = '#7d766a'; c.fillRect(x + 8, y + 8, w - 16, h - 16)
+        c.save()
+        c.beginPath()
+        c.rect(x + 8, y + 8, w - 16, h - 16)
+        c.clip()
+        const backdrop = c.createRadialGradient(x + w * .4, y + h * .38, 0, x + w / 2, y + h / 2, h * .55)
+        backdrop.addColorStop(0, '#c2b6a0')
+        backdrop.addColorStop(1, '#4a4540')
+        c.fillStyle = backdrop
+        c.fillRect(x, y, w, h)
         // One sitter, a couple or a family, at different heights, under different hair.
         const sitters = w > 52 ? 3 : w > 46 ? 2 : 1
         for (let k = 0; k < sitters; k++) {
           const px = x + w * (k + 1) / (sitters + 1) + (r() - .5) * 5, py = y + h * (.36 + r() * .18), R = Math.min(w / (sitters * 3 + 2), h * .15)
           c.fillStyle = ['#2c2620', '#4a3a30', '#1a1614', '#5c5248'][Math.floor(r() * 4)]
           c.beginPath(); c.moveTo(px - R * 2, y + h - 8); c.quadraticCurveTo(px - R * 1.7, py + R, px, py + R * .8); c.quadraticCurveTo(px + R * 1.7, py + R, px + R * 2, y + h - 8); c.fill()
-          c.fillStyle = '#bca68c'; c.beginPath(); c.ellipse(px, py, R * .72, R * .9, (r() - .5) * .3, 0, 7); c.fill()
+          const face = c.createRadialGradient(px - R * .27, py - R * .17, 0, px, py, R)
+          face.addColorStop(0, '#efdbbc')
+          face.addColorStop(.6, '#b69679')
+          face.addColorStop(1, '#624636')
+          c.fillStyle = face
+          c.beginPath()
+          c.ellipse(px, py, R * .72, R * .9, (r() - .5) * .3, 0, 7)
+          c.fill()
           c.fillStyle = '#1c1612'; c.beginPath(); c.ellipse(px, py - R * .45, R * (.8 + r() * .3), R * (.55 + r() * .35), (r() - .5) * .4, Math.PI * .92, Math.PI * 2.08); c.fill()
-          c.fillRect(px - R * .4, py - R * .1, 2, 2); c.fillRect(px + R * .25, py - R * .1, 2, 2)
+          c.fillStyle = 'rgba(49,30,19,.75)'
+          for (const dx of [-.37, .15]) c.fillRect(px + dx * R, py, .22 * R, .11 * R)
+          c.fillRect(px - .18 * R, py + .46 * R, .36 * R, .08 * R)
+        }
+        c.restore()
+      }
+      // Keep a full mount around every print, even at the end of a row.
+      for (const [y, tall] of [[88, 74], [196, 62]]) {
+        for (let x = 14; x <= 200;) {
+          const wide = Math.min(40 + r() * 20, 240 - x)
+          portrait(x, y + (y < 100 ? r() * 14 : 0), wide, tall)
+          x += wide + 9 + r() * 8
         }
       }
-      // Two rows of sample portraits, the upper ones hung, the lower ones stood on a shelf.
-      for (const [y, tall] of [[88, 74], [196, 62]]) for (let x = 14; x < 224;) { const wide = 40 + r() * 20; portrait(x, y + (y < 100 ? r() * 14 : 0), Math.min(wide, 240 - x), tall); x += wide + 9 + r() * 8 }
       c.fillStyle = '#3c2a18'; c.fillRect(0, 258, 256, 9); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(0, 267, 256, 12)
       // The counter with its glass top, and boxes of film on it.
       c.fillStyle = '#4a3420'; c.fillRect(0, 470, 256, 170); c.fillStyle = '#b8a47c'; c.fillRect(0, 466, 256, 6)
@@ -146,13 +175,13 @@ export function glazedDoor(o: T.Object3D, { sign = '育光齒科', couplet = '�
   box(o, [-.56, .34, .045], [.11, .2, .008], painted(96, 160, '#5c5c5c', c => down(c, '晨早七時', 48, 26, 36, 30)))
   // A drain hose and two loose leads hang by the post, and the step is wet and worn.
   for (const [x, top, sag] of [[-.79, 2.5, .03], [-.75, 2.2, -.02]]) { rod(o, [x, top, .06], [x + sag, 1.3, .08], .011, flat('#1c1c1c'), 6); rod(o, [x + sag, 1.3, .08], [x - .01, .05, .07], .011, flat('#1c1c1c'), 6) }
-  box(o, [-.2, .025, .15], [1.1, .05, .2], painted(256, 64, '#4a4a4a'))
+  box(o, [compact ? -.126 : -.2, .025, .15], [compact ? 1.228 : 1.1, .05, .2], painted(256, 64, '#4a4a4a'))
   rod(o, [-.45, .92, .05], [-.45, 1.16, .05], .012, flat('#c0c0c0', .35, .8), 8)
   box(o, [-.45, 1.2, .045], [.04, .05, .02], flat('#1c1c1c', .5, .6))
   if (!compact) rod(o, [-.8, 3.17, .2], [.3, 3.17, .2], .028, flat('#cfcfcf', .5), 8)
   for (let i = 0; i < (compact ? 0 : 9); i++) rod(o, [-.8 - r() * .1, 2.1 + r() * 1.1, .05 + r() * .2], [-1.2 - r() * .2, 2.0 + r() * 1.2, .02], .006, flat('#b0b0b0'), 5)
   // Sill and wet step.
-  box(o, [-.13, .02, .05], [.66, .04, .18], flat('#4a4a4a', .5))
+  box(o, [-.13, .02, compact ? .003 : .05], [.66, .04, compact ? .092 : .18], flat('#4a4a4a', .5))
 }
 
 // Beads round the pane, a mid rail, butt hinges, a brass knob and kick plate, and the dead tube seen inside.
@@ -163,7 +192,7 @@ function joinery(o: T.Object3D) {
   const glass = new T.MeshStandardMaterial({ color: '#cfd2c6', roughness: .25 })
   for (const x of [-.375, .115]) rod(o, [x, 1.0, -.066], [x, 2.29, -.066], .014, timber, 8)
   for (const y of [1.01, 1.68, 2.28]) rod(o, [-.385, y, -.064], [.125, y, -.064], y === 1.68 ? .012 : .014, timber, 8)
-  for (const y of [.3, 1.2, 2.05]) rod(o, [.14, y - .06, -.035], [.14, y + .06, -.035], .014, brass, 10)
+  for (const y of [.3, 1.2, 2.05]) rod(o, [.16, y - .06, -.030], [.16, y + .06, -.030], .014, brass, 10)
   const knob = new T.Mesh(new T.SphereGeometry(.034, 16, 12), brass)
   knob.position.set(-.34, .9, .012)
   o.add(knob)

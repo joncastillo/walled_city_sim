@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { box, random, rod } from '../../../../engine/objects'
+import { box, random } from '../../../../engine/objects'
+import { handleClips, hinges, wornSteel } from './fittings'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // Outside size of the base, and the height its side picture covers.
@@ -9,6 +10,7 @@ const W = .27, D = .19, CORNER = .012, TALL = .11
 const BASE: [number, number][] = [[.0032, .004], [.0012, .0047], [0, .0065], [0, .066]]
 const LID: [number, number][] = [[.0018, .0645], [0, .0655], [0, .0674], [.0011, .0684], [.0006, .0952], [.0015, .0976], [.0034, .0991], [.0058, .0996]]
 const PANEL: [number, number][] = [[.0058, .0996], [.022, .0996], [.0236, .1009], [.0256, .1015], [.028, .1012]]
+const HINGE = W * .3
 const LIP = .0022, ROUND = 8, LEG = 12
 const perimeter = (w: number, d: number) => 2 * (w + d - 4 * CORNER) + 2 * Math.PI * CORNER
 
@@ -176,6 +178,21 @@ function sidePaint(color: string) {
         c.beginPath(); c.ellipse(column(round / 2), row(.046), column(sweep), sweep / TALL * h, 0, from, from + .25 + r() * .7); c.stroke()
       }
     }
+    // Dirt collects under the straps, with small paint losses at their lower corners.
+    for (const x of [HINGE, round - HINGE]) {
+      for (const y of [.05525, .07575]) {
+        const cx = column(x), cy = row(y)
+        s.c.save()
+        s.c.shadowColor = 'rgba(30,17,6,.8)'
+        s.c.shadowBlur = 8
+        s.c.fillStyle = 'rgba(42,29,14,.65)'
+        s.c.fillRect(cx - column(.0198), cy - 9, column(.0396), 18)
+        s.c.restore()
+      }
+      for (const edge of [-.019, .019]) {
+        for (let i = 0; i < 5; i++) chip(s, r, column(x + edge) + r() * 6 - 3, row(.051) + r() * 5 - 2, 1 + r() * 3, 1 + r())
+      }
+    }
   })
 }
 
@@ -237,7 +254,7 @@ function stamped(shape: T.Shape) {
 // A shopkeeper's steel cash box, shut, with its key left in the lock. Base at the origin, lock faces +Z.
 export function cashBox(color = '#4f604c') {
   const g = new T.Group(), [side, top] = paintwork(color)
-  const steel = new T.MeshStandardMaterial({ color: '#aaa89c', roughness: .34, metalness: .9 })
+  const steel = wornSteel()
   const brass = new T.MeshStandardMaterial({ color: '#a8863f', roughness: .38, metalness: .85 })
   const dark = new T.MeshStandardMaterial({ color: '#171712', roughness: .7, metalness: .3 })
   const part = (geo: T.BufferGeometry, material: T.Material, x = 0, y = 0, z = 0) => {
@@ -250,52 +267,30 @@ export function cashBox(color = '#4f604c') {
   part(shell(W, D, BASE, false, 'down'), side)
   part(shell(lw, ld, LID, false), side)
   part(shell(lw, ld, PANEL, true, 'up'), top)
-  // A rivet head, domed toward `facing`.
-  const rivet = (x: number, y: number, z: number, facing: 'up' | 'back') => {
-    const head = part(new T.SphereGeometry(.0019, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), steel, x, y, z)
-    if (facing === 'back') head.rotation.x = -Math.PI / 2
-  }
-
   // The folding handle, lying a little askew on the panel: one bent bar turned into two riveted clips.
-  const grip = new T.Group(), lie = .1046
+  const grip = new T.Group(), lie = .1047
   grip.position.set(0, 0, -.004)
   grip.rotation.y = .03
   const bar = new T.CurvePath<T.Vector3>(), v = (x: number, z: number) => new T.Vector3(x, lie, z)
-  bar.add(new T.LineCurve3(v(-.052, -.004), v(-.046, -.004)))
-  bar.add(new T.QuadraticBezierCurve3(v(-.046, -.004), v(-.042, -.004), v(-.042, .001)))
-  bar.add(new T.LineCurve3(v(-.042, .001), v(-.042, .016)))
+  bar.add(new T.LineCurve3(v(-.0574, -.004), v(-.048, -.004)))
+  bar.add(new T.QuadraticBezierCurve3(v(-.048, -.004), v(-.042, -.004), v(-.042, .002)))
+  bar.add(new T.LineCurve3(v(-.042, .002), v(-.042, .016)))
   bar.add(new T.QuadraticBezierCurve3(v(-.042, .016), v(-.042, .026), v(-.031, .026)))
   bar.add(new T.LineCurve3(v(-.031, .026), v(.031, .026)))
   bar.add(new T.QuadraticBezierCurve3(v(.031, .026), v(.042, .026), v(.042, .016)))
-  bar.add(new T.LineCurve3(v(.042, .016), v(.042, .001)))
-  bar.add(new T.QuadraticBezierCurve3(v(.042, .001), v(.042, -.004), v(.046, -.004)))
-  bar.add(new T.LineCurve3(v(.046, -.004), v(.052, -.004)))
-  grip.add(new T.Mesh(new T.TubeGeometry(bar, 160, .0031, 10), steel))
-  for (const end of [-1, 1]) {
-    const clip = new T.Mesh(new T.CylinderGeometry(.0042, .0042, .011, 16, 1, false, -Math.PI / 2, Math.PI), steel)
-    clip.rotation.set(-Math.PI / 2, 0, Math.PI / 2, 'ZXY')
-    clip.position.set(end * .047, .1035, -.004)
-    clip.scale.z = .9
-    grip.add(clip)
-    box(grip, [end * .047, .1022, -.004], [.011, .0014, .019], steel)
-    for (const z of [-.0112, .0032]) {
-      const head = new T.Mesh(new T.SphereGeometry(.0018, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), steel)
-      head.position.set(end * .047, .1029, z)
-      grip.add(head)
-    }
-  }
+  bar.add(new T.LineCurve3(v(.042, .016), v(.042, .002)))
+  bar.add(new T.QuadraticBezierCurve3(v(.042, .002), v(.042, -.004), v(.048, -.004)))
+  bar.add(new T.LineCurve3(v(.048, -.004), v(.0574, -.004)))
+  const wire = new T.TubeGeometry(bar, 160, .0031, 10)
+  // Close the cut ends with fans sharing the exact rim of the tube.
+  const triangles = Array.from(wire.index!.array)
+  const last = wire.attributes.position.count - 11
+  for (let i = 1; i < 9; i++) triangles.push(0, i, i + 1, last, last + i + 1, last + i)
+  wire.setIndex(triangles)
+  grip.add(new T.Mesh(wire, steel))
+  handleClips(grip, steel, lie)
   g.add(grip)
-
-  // Two small knuckle hinges behind, a leaf riveted to the base and one to the lid.
-  const back = -D / 2, pin = back - .0056
-  for (const x of [-W * .3, W * .3]) {
-    for (let k = -2; k <= 2; k++) rod(g, [x + k * .0082 - .0039, .0655, pin], [x + k * .0082 + .0039, .0655, pin], .0031, steel, 14)
-    rod(g, [x - .0225, .0655, pin], [x + .0225, .0655, pin], .0014, dark, 8)
-    for (const k of [-2, 0, 2]) box(g, [x + k * .0082, .0576, back - .0016], [.0078, .0128, .0024], steel)
-    for (const k of [-1, 1]) box(g, [x + k * .0082, .0728, back - LIP - .0009], [.0078, .0128, .0012], steel)
-    for (const k of [-2, 2]) rivet(x + k * .0082, .055, back - .0028, 'back')
-    for (const k of [-1, 1]) rivet(x + k * .0082, .0752, back - LIP - .0015, 'back')
-  }
+  hinges(g, -D / 2, HINGE, steel, dark)
 
   // The lock: a stepped bezel, the plug, and the key standing in it.
   const front = D / 2, high = .046

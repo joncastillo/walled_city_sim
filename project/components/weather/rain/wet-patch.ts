@@ -33,25 +33,39 @@ const surface = `
   // Metres in from the edge of the open ground.
   vec2 inside = (1. - abs(wetSt*2. - 1.))*halfSize;
   float longSide = halfSize.x < halfSize.y ? inside.x : inside.y;
+  vec2 at = ground*2.3;
+  float here = texture2D(wetGrain, at).r;
   float level = broad*.62 + middle*.38 + (fine - .5)*.09 + .07*(1. - smoothstep(.12, .75, longSide));
   float edge = smoothstep(.02, .3, min(inside.x, inside.y) + (fine - .5)*.3);
+  // In a narrow passage the damp reaches the sides in fingers. Keep the ends
+  // soft where one length of paving gives way to the next.
+  float passage = pool ? 0. : 1. - smoothstep(.7, 1.4, min(halfSize.x, halfSize.y));
+  float across = longSide + (middle - .5)*.32 + (fine - .5)*.18;
+  float along = halfSize.x < halfSize.y ? inside.y : inside.x;
+  float margin = smoothstep(0., .035, longSide)*smoothstep(-.055, .15, across);
+  edge = mix(edge, margin*smoothstep(0., .24, along), passage);
   if (pool) edge = 1. - smoothstep(.58, .97, length(wetSt*2. - 1.) + (fine - .5)*.45);
   // Water creeps out from the hollows as it rains, and draws back into them as it dries.
-  float blur = fwidth(level);
+  // Grit that stands above the water breaks its outline. Lower strips near
+  // the sides hold a little water after the middle has drained.
+  float runnel = 1. - smoothstep(.025, .14, abs(across - .14));
+  level += passage*(.045*runnel + .16*(fine - .5) - .12*(here - .5));
+  float blur = fwidth(level)*mix(1., .55, passage);
   float soakAt = mix(.64, .48, wet), poolAt = mix(.72, .572, wet);
   float soaked = smoothstep(soakAt - .045 - blur, soakAt + .035 + blur, level);
   float water = smoothstep(poolAt - .008 - blur, poolAt + .008 + blur, level);
   float shown = smoothstep(0., .25, wet)*edge;
 
   // Grit breaks up the film on damp paving. Standing water lies flat over it.
-  vec2 at = ground*2.3;
-  float here = texture2D(wetGrain, at).r;
   vec2 tilt = vec2(texture2D(wetGrain, at + vec2(.006, 0.)).r - here,
-    texture2D(wetGrain, at + vec2(0., .006)).r - here)*1.6*(1. - water);
+    texture2D(wetGrain, at + vec2(0., .006)).r - here)*1.6;
   float near = 1. - smoothstep(.006, .022, length(fwidth(ground)));
+  // A little surface relief still shows through the shallow lip of a pool.
+  float shallow = passage*water*(1. - smoothstep(poolAt, poolAt + .085, level));
+  tilt *= 1. - water + .26*shallow;
   tilt += (dropRing(ground*5.) + dropRing(ground*6.7 + 17.3))*.2*falling*near*water;
   vec3 worldNormal = normalize(vec3(-tilt.x, 1., -tilt.y));
-  roughnessFactor = mix(mix(.46, .3, soaked), .11, water);`
+  roughnessFactor = mix(mix(.46, .3, soaked), .11, water) + .075*shallow;`
 
 // The sky in the water, added to the lamps' glints. The fog here thins the whole layer, since what lies under it
 // has its own fog already.

@@ -1,6 +1,7 @@
 import { lightGraphics } from '../../../../../../engine/quality'
 import * as T from 'three'
 import { box, random, rod, wire } from '../../../../../../engine/objects'
+import { binLid } from './lane-bin-lid'
 import { litter } from './lane-bin-litter'
 import { dampRing, hoops, lidSkin, rustMaterial, zincMaterial, zincSkin } from './lane-bin-skin'
 
@@ -127,36 +128,11 @@ export function laneBin(g: T.Group, x: number, z: number, height: number, seed: 
     wire(g, [on(-.03, 0, .012), on(-.046, 0, .011), on(-.058, -.004, .013), on(-.052, -.038, .012), on(-.034, -.058, .01),
       on(0, -.062, .01), on(.034, -.058, .01), on(.052, -.038, .012), on(.058, -.004, .013), on(.046, 0, .011), on(.03, 0, .012)], .0055, iron)
   }
-  const lid = new T.Group()
-  // A boot or a falling thing has left one hollow in the lid. Every part of the lid follows it.
-  const hollow = r() * 6.28
-  const pressed = <G extends T.BufferGeometry>(geometry: G) => {
-    const at = geometry.attributes.position, uv = geometry.attributes.uv
-    for (let i = 0; i < at.count; i++) {
-      const dx = at.getX(i) - Math.cos(hollow) * .095, dz = at.getZ(i) - Math.sin(hollow) * .095
-      at.setY(i, at.getY(i) - .011 * Math.exp(-(dx * dx + dz * dz) / .0016))
-      // Its paint is laid on from above, unrolled outwards down the skirt so it does not smear there.
-      const far = Math.hypot(at.getX(i), at.getZ(i)) || 1, out = far > .17 ? 1 + Math.max(0, .018 - at.getY(i)) / far : 1
-      uv.setXY(i, at.getX(i) * out / .44 + .5, .5 - at.getZ(i) * out / .44)
-    }
-    geometry.computeVertexNormals()
-    return geometry
-  }
-  // Turned from the edge inwards, so the faces look up and out. Close rings let the hollow bend it smoothly.
-  const profile = [[.183, -.016], [.192, -.012], [.19, .012], [.178, .018], [.164, .024], [.15, .03], [.135, .033], [.12, .036],
-    [.1, .0435], [.08, .051], [.06, .053], [.04, .0548], [.02, .057], [0, .058]]
-  const dome = pressed(new T.LatheGeometry(profile.map(([a, b]) => new T.Vector2(a, b)), 72))
-  lid.add(new T.Mesh(dome, lidSheet))
-  const under = new T.Mesh(dome, inner)
-  under.position.y = -.003
-  lid.add(under)
-  for (const [radius, y] of [[.19, .013], [.12, .037], [.062, .054]])
-    lid.add(new T.Mesh(pressed(new T.TorusGeometry(radius, .0045, 8, 72).rotateX(Math.PI / 2).translate(0, y, 0)), lidSheet))
-  // Riveted feet where the handle is fixed.
-  for (const s of [-1, 1]) box(lid, [s * .045, .056, 0], [.024, .005, .02], iron)
-  wire(lid, [[-.045, .054, 0], [-.035, .088, 0], [.035, .088, 0], [.045, .054, 0]], .008, iron)
-  lid.position.set(x + tip * .2, height + .026 + tip * .16, z)
-  lid.rotation.set(0, r() * 3, -tip)
+  const lid = binLid(r() * 6.28, lidSheet, inner, iron)
+  // Seat the closed pressing on the mouth. Tip the loose lid towards its
+  // overhang regardless of which way the handle happens to face.
+  lid.position.set(x + tip * .2, height + .0055 + tip * .095, z)
+  lid.rotation.set(0, r() * 3, -tip, 'ZYX')
   g.add(lid)
   const wet = new T.Mesh(new T.PlaneGeometry(.62, .62), dampRing())
   wet.rotation.x = -Math.PI / 2

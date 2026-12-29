@@ -2,6 +2,8 @@ import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../../engine/objects'
 import { aged } from '../../../materials/oxidation'
 import { canvasMap } from '../../../materials/canvas-map'
+import { entryLines } from './entry-lines'
+import { wornLedge } from './ledge'
 import { run } from '../canopy'
 
 // A narrow lightwell: damp walls, a slab at every storey, pipes, ropes, washing and rubbish.
@@ -222,8 +224,11 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
       // A slab juts from the back wall at every storey, its edge broken and heaped with rubbish.
       // Up a tall shaft some ledges reach well out, as far as half the well.
       const out = (.14 + r() * .2) * (tall ? 1.3 + (n % 3) * .7 : 1)
-      box(g, [0, y, -hd + out / 2], [width, .09, out], edge)
-      box(g, [0, y + .17, -hd + .025], [width, .26, .05], slab)
+      if (tall) wornLedge(g, width, -hd, y, out, edge, slab, seed + n * 137)
+      else {
+        box(g, [0, y, -hd + out / 2], [width, .09, out], edge)
+        box(g, [0, y + .17, -hd + .025], [width, .26, .05], slab)
+      }
       heap(y + (tall ? .045 : .07), -hd + out * .75, out * .5, tall ? Math.round(50 + out * 90) : Math.max(20, 90 - n * 8))
       if (tall) {
         // Paper and plastic hang off the broken edge over a drain pipe slung under it.
@@ -403,11 +408,17 @@ export function lightwellRuns({ width = 1.6, depth = 1.4, height = 9, seed = 6, 
       g.add(sheet)
     }
   }
-  // Old pale ropes, hauled tight from low on the left to high in the middle of the back wall.
+  // Keep the same random sequence for the paper and rags below.
+  const overhead = tall && walls && depth >= 2.5 && endOpen > 0
+  if (overhead) entryLines(g, hw, hd, endOpen, rust[2], seed)
   for (let i = 0; i < 6; i++) {
-    const foot: XYZ = [-hw, .5 + i * .3 + r() * .2, .3 - i * .07], top: XYZ = [-.3 + r() * .6, height * (.55 + r() * .35), -hd + .03]
-    wire(g, [foot, top], .006 + r() * .004, i % 2 ? '#b9a577' : '#9c8c6a')
-    eye(foot, -1); rod(g, top, [top[0], top[1], -hd], .016, steel, 6)
+    const foot: XYZ = [-hw, .5 + i * .3 + r() * .2, .3 - i * .07]
+    const top: XYZ = [-.3 + r() * .6, height * (.55 + r() * .35), -hd + .03]
+    const radius = .006 + r() * .004
+    if (overhead) continue
+    wire(g, [foot, top], radius, i % 2 ? '#b9a577' : '#9c8c6a')
+    eye(foot, -1)
+    rod(g, top, [top[0], top[1], -hd], .016, steel, 6)
   }
   // Torn paper and plastic stuck on the back wall and dangling from the slab edges.
   for (let i = 0; walls && i < 26; i++) {
