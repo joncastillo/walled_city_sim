@@ -12,7 +12,7 @@ export function restStudies(put: (piece: T.Object3D, id: string, x: number, y: n
   }
   const roof = (piece: T.Object3D, bay: number, dz: number) =>
     place(piece, 'road-roof-shed', bayX(bay), roofTop(bay) - .009, gate.z + dz, Math.PI)
-  place(floralCushion(), 'road-roof-shed', bayX(1) + .5, roofTop(1) + .005, gate.z + 4.7, Math.PI - .75)
+  place(floralCushion(), 'road-roof-shed', bayX(1) + .5, roofTop(1) - .009, gate.z + 4.7, Math.PI - .75)
   // Behind the bay's tin shed, with room to swing.
   roof(roofSwing(), 9, 3.5)
   roof(roofGarden(), 1, 3)
