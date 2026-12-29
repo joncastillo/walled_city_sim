@@ -91,7 +91,7 @@ export function roofGarden() {
     const part = (t: number, dx: number, dz: number): XYZ => [from[0] + (to[0] - from[0]) * t + dx, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t + dz]
     stem(g, [from, part(.3, .03, -.008), part(.62, .012, .024), to], thick, thick * .66, bark, Math.round(thick * 9000))
     // A second, thinner shoot from the same stool.
-    stem(g, [[from[0] - .012, from[1], from[2] + .01], part(.35, -.05, .03), part(.8, -.07, .015)], thick * .5, thick * .24, bark, Math.round(thick * 7000))
+    stem(g, [[from[0] - .012, from[1], from[2] + .01], part(.35, -.05, .03), part(.7, -.07, .015), part(.94, -.008, .008)], thick * .5, thick * .24, bark, Math.round(thick * 7000))
     // Roots showing at the foot, diving back into the soil.
     for (let i = 0; i < 5; i++) {
       const a = i * 1.31 + thick * 90, reach = .055 + (i % 3) * .018
@@ -103,17 +103,17 @@ export function roofGarden() {
   const green = paintedSteel('#5d7a6a', 2, 13), blue = paintedSteel('#4f6c82', 2.4, 14), red = paintedSteel('#8a4a38', 1.6, 15)
   let soil = drum(g, -1.08, -.02, .17, .34, green, 5)
   trunk([-1.08, soil, -.02], [-1.1, .76, 0], .026)
-  crown(g, hibiscus, bark, [-1.1, .72, 0], [-1.1, .94, 0], .3, .32, 92, 621)
-  soil = drum(g, -.52, -.05, .19, .42, blue, 6)
-  trunk([-.52, soil, -.05], [-.54, 1.2, -.02], .033)
-  crown(g, banyan, bark, [-.54, 1.14, -.02], [-.54, 1.48, -.02], .38, .37, 130, 622)
+  crown(g, hibiscus, bark, [-1.1, .72, 0], [-1.1, .94, 0], .3, .32, 92, 621, true)
+  soil = drum(g, -.57, -.36, .19, .42, blue, 6)
+  trunk([-.57, soil, -.36], [-.55, 1.2, -.34], .033)
+  crown(g, banyan, bark, [-.55, 1.14, -.34], [-.55, 1.48, -.34], .38, .37, 130, 622, true)
   soil = drum(g, 1.04, -.04, .18, .36, red, 7)
   trunk([1.04, soil, -.04], [1.04, .55, -.04], .024)
   rod(g, [1.04, .55, -.04], [1.04, 1.45, -.04], .012, bark, 6)
   // The cypress is a spire of short tiers, each narrower than the one below.
   for (let i = 0; i < 7; i++) {
     const y = .62 + i * .135
-    crown(g, cypress, bark, [1.04, y - .08, -.04], [1.04, y, -.04], .19 - i * .022, .13, 40 - i * 3, 630 + i)
+    crown(g, cypress, bark, [1.04, y - .08, -.04], [1.04, y, -.04], .19 - i * .022, .13, 40 - i * 3, 630 + i, true)
   }
   // A cast trough of low shrubs across the front.
   const cast = oldConcrete('#918672', 43)
@@ -134,41 +134,59 @@ export function roofGarden() {
     g.add(foot)
   }
   const shade = contactShadow(1.5, .44)
-  shade.position.set(.14, .004, .04)
+  shade.position.set(.14, .003, .04)
   g.add(shade)
   for (let i = 0; i < 6; i++) {
     const x = -.38 + i * .21, high = .4 + r() * .24
-    crown(g, i % 3 === 1 ? hibiscus : privet, bark, [x, .22, .04], [x + (r() - .5) * .06, high, .04], .11 + r() * .04, .1 + r() * .07, 26, 640 + i)
+    const top: XYZ = [x + (r() - .5) * .06, high, .04]
+    crown(g, i % 3 === 1 ? hibiscus : privet, bark, [x, level(x - .14, 0), .04],
+      top, .11 + r() * .04, .1 + r() * .07, 26, 640 + i, true)
   }
   // Fallen leaves round the foot of it all, thickest under the pots, none inside a brick, foot or post.
   const dry: [string, string][] = [['#8c7234', '#c0a464'], ['#6a4c28', '#9c7c4c'], ['#7a7430', '#aca45c']]
-  // Bricks, trough feet and aerial feet, as [x, z, half width, half depth].
-  const blocks = [[-1.182, -.02, .08, .09], [-.978, -.02, .08, .09], [-.634, -.05, .08, .09], [-.406, -.05, .08, .09], [.932, -.04, .08, .09], [1.148, -.04, .08, .09],
-    [-.4, .04, .08, .17], [.68, .04, .08, .17], [-.16, -.24, .085, .085], [.56, -.22, .085, .085], [-1.32, .27, .06, .06], [-.44, .27, .06, .06], [.44, .27, .06, .06], [1.32, .27, .06, .06]]
+  const aerials = [[.08, 1.42, -.42], [.56, 1.14, -.33]]
+  // Keep the full length of each leaf clear of supports and earlier leaves.
+  const blocks = [
+    [-1.08, -.02, .16, .085], [-.57, -.36, .17, .085], [1.04, -.04, .17, .085],
+    [-.4, .04, .05, .14], [.68, .04, .05, .14],
+    ...aerials.map(([x, , z]) => [x, z, .055, .055]),
+    ...[-1.32, -.44, .44, 1.32].map(x => [x, .27, .035, .035])
+  ]
   for (let i = 0; i < 150; i++) {
     const x = -1.35 + r() * 2.7, z = -.2 + r() * r() * .58, yaw = r() * 6.3, long = .035 + r() * .035, over = r() < .4
-    if (blocks.some(([bx, bz, w, d]) => Math.abs(x - bx) < w && Math.abs(z - bz) < d)) continue
-    fallenLeaf(g, i % 3 ? banyan : hibiscus, dry[i % 3], x, z, yaw, long, .0045 + r() * .005, over)
+    if (blocks.some(([bx, bz, w, d]) => Math.abs(x - bx) < w + long && Math.abs(z - bz) < d + long)) continue
+    blocks.push([x, z, long, long])
+    fallenLeaf(g, i % 3 ? banyan : hibiscus, dry[i % 3], x, z, yaw, long, .0046 + r() * .0004, over)
   }
   // Two aerials lashed up among the branches.
-  for (const [x, h, z] of [[-.16, 1.42, -.24], [.56, 1.14, -.22]]) {
-    rod(g, [x, 0, z], [x, h, z], .011, mast, 7)
-    rod(g, [x, h - .34, z + .012], [x, h - .02, z + .012], .006, mast, 5)
-    for (let i = 0; i < 5; i++) rod(g, [x - .15 + i * .008, h - .03 - i * .07, z + .02], [x + .15 - i * .008, h - .03 - i * .07, z + .02], .0048, mast, 6)
-    wire(g, [[x, h - .2, z], [x + .05, h * .5, z + .02], [x + .02, .2, z + .04], [x + .22, .008, z + .12]], .004, '#1c1b19')
+  for (const [x, h, z] of aerials) {
+    rod(g, [x, .06, z], [x, h, z], .011, mast, 7)
+    rod(g, [x, h - .34, z + .017], [x, h - .02, z + .017], .006, mast, 5)
+    for (let i = 0; i < 5; i++) {
+      const half = .15 - i * .008, y = h - .03 - i * .07
+      rod(g, [x - half, y, z + .027], [x + half, y, z + .027], .0048, mast, 6)
+    }
+    wire(g, [[x + .015, h - .2, z], [x + .05, h * .5, z + .02], [x + .023, .16, z + .014],
+      [x + .022, .061, z + .013]], .004, '#1c1b19')
     const foot = new T.Mesh(new RoundedBoxGeometry(.11, .06, .11, 1, .008), cast)
     foot.position.set(x, .03, z)
     g.add(foot)
   }
   // The rail: posts on bolted feet, two bars, thin uprights, tied where it has broken.
   for (const x of [-1.32, -.44, .44, 1.32]) {
-    rod(g, [x, 0, .27], [x, .525, .27], .014, iron, 8)
+    rod(g, [x, .008, .27], [x, .525, .27], .014, iron, 8)
     const plate = new T.Mesh(new T.BoxGeometry(.07, .008, .07), iron)
     plate.position.set(x, .004, .27)
     g.add(plate)
   }
-  for (const y of [.14, .5]) rod(g, [-1.335, y, .27], [1.335, y, .27], .01, iron, 8)
-  for (let x = -1.21; x < 1.25; x += .11) rod(g, [x, .14, .27], [x + (Math.abs(x - .2) < .05 ? .05 : 0), .5, .27], .0055, iron, 6)
+  for (const y of [.14, .5]) for (const x of [-.88, 0, .88]) {
+    rod(g, [x - .426, y, .27], [x + .426, y, .27], .01, iron, 8)
+  }
+  for (let i = -11; i <= 11; i++) {
+    if (Math.abs(i) === 4) continue // A full post already stands here.
+    const x = i * .11
+    rod(g, [x, .15, .27], [x + (i === 2 ? .05 : 0), .49, .27], .0055, iron, 6)
+  }
   wire(g, [[.18, .44, .28], [.23, .47, .262], [.2, .5, .28], [.17, .48, .262]], .0032, '#7a6a52')
   return joined(g)
 }
