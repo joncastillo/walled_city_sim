@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS contributors(id TEXT PRIMARY KEY, name TEXT NOT NULL 
   use_tools TEXT, use_model TEXT, reserve INTEGER NOT NULL DEFAULT 0, ready TEXT, limits TEXT,
   -- The AI usage limit a helper has hit (session or week) and until when. beyond_weekly: the box that says to wait
   -- out a weekly limit. owner: 1 only for the owner's account, set by hand; rented machines follow its box.
-  beyond_weekly INTEGER NOT NULL DEFAULT 0, limit_kind TEXT, limit_until TEXT, owner INTEGER NOT NULL DEFAULT 0, use_models TEXT);
+  beyond_weekly INTEGER NOT NULL DEFAULT 0, limit_kind TEXT, limit_until TEXT, owner INTEGER NOT NULL DEFAULT 0, use_models TEXT,
+  refine_limit INTEGER NOT NULL DEFAULT 3 CHECK(refine_limit BETWEEN 3 AND 10));
 CREATE UNIQUE INDEX IF NOT EXISTS contributors_user ON contributors(user_id) WHERE user_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS helper_stop_requests(
@@ -50,7 +51,7 @@ CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, title TEXT NOT NULL, brief
   -- source says where a task came from: board:KEY for an object of the project's work board, or empty.
   source TEXT,
   -- reviews is the contribution this task asks another contributor's helper to read.
-  reviews TEXT, object_key TEXT);
+  reviews TEXT, object_key TEXT, score_required INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS tasks_note ON tasks(note) WHERE note IS NOT NULL;
 CREATE INDEX IF NOT EXISTS tasks_object ON tasks(object_key) WHERE object_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS tasks_state ON tasks(state, created);
@@ -85,7 +86,8 @@ CREATE TABLE IF NOT EXISTS contributions(id TEXT PRIMARY KEY, contributor TEXT N
   tx REAL, ty REAL, tz REAL, target TEXT, triage TEXT, triage_note TEXT, triage_at TEXT, filed TEXT, filed_state TEXT,
   -- crowd_* is what another contributor's helper said after reading this work. review_* is the verdict's evidence:
   -- what was checked and who read it. commit_sha is the commit the work went into main with.
-  crowd_verdict TEXT, crowd_note TEXT, crowd_by TEXT, review_note TEXT, review_by TEXT, commit_sha TEXT, outcome TEXT);
+  crowd_verdict TEXT, crowd_note TEXT, crowd_by TEXT, review_note TEXT, review_by TEXT, commit_sha TEXT, outcome TEXT,
+  before_score REAL CHECK(before_score BETWEEN 0 AND 100), result_score REAL CHECK(result_score BETWEEN 0 AND 100));
 CREATE INDEX IF NOT EXISTS contributions_person ON contributions(contributor, state, at);
 CREATE INDEX IF NOT EXISTS contributions_state ON contributions(state, at);
 

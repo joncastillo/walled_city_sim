@@ -22,20 +22,18 @@ HERE = ROOT.parent / '.local' / 'fable-fleet'
 BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
 RECORD, QUEUE, ASSIGN, ASTRA = HERE / 'refine.json', HERE / 'queue.json', HERE / 'assign.json', HERE / 'astra-queue.json'
 CONTRIB, BOARD = HERE / 'contrib.json', ROOT / '.local' / 'board' / 'gallery.json'
-MOST_TRIES = 12      # a safety net: an object whose tries carry no check score is left alone after this many
+
 ZONE = ROOT / 'world' / 'kowloon' / 'ground' / 'tung-tau-tsuen' / 'fable-zone' / 'objects'
 MOST_IN_BATCH = 6
 SAYS = {'sonnet': 'Claude Sonnet', 'fable': 'Claude Fable', 'astra': 'Astra'}
-# How many tries in a row may bring no gain before an object is given up as stalled: 3 (the least) to 10. The owner
-# sets it; until the contributor page carries the setting it is read from .local/fable-fleet/refine-settings.json
-# as {"tries": N}.
-try: TRIES_WITHOUT_GAIN = min(10, max(3, int(json.loads((HERE / 'refine-settings.json').read_text(encoding='utf-8'))['tries'])))
-except (OSError, ValueError, KeyError, TypeError): TRIES_WITHOUT_GAIN = 3
+# main() loads the published project rule before reading or changing the queue.
+TRIES_WITHOUT_GAIN = 3
 NOT_OBJECTS = ('note', 'the', 'what', 'merge', 'reconcile', 'inventory', 'fold')
 # The owner's order of 2026-12-24: the alley, then the road outside the Fable zone, then the rest.
 ORDER = (('lane-', 'shop-lane', 'street-'), ('ttt-', 'city3/', 'city4/', 'vehicle/', 'street/', 'photo/study-', 'cloth/'), ('queue/', 'b1-'))
 
 INTRO = """These are refine jobs. Every object below is already in the game, on main; one or more workers built it and gave it their own score. The owner's rule: there is no pass mark. An object is refined again and again, towards 99, and is left alone only when __TRIES__ tries in a row bring no gain in its check score. You are the checker of the last try and the maker of the next one. __ASSIGNMENT__
+Check surface depth and texture scale in motion. Describe lighting separately. Use 0 to 100 for every score.
 First run `git fetch -q origin main && git merge --no-edit origin/main`. Then, for each object in turn:
 1. CHECK, and change nothing yet. Find it in the game and look at it close up (1 to 2 m, then 30 cm), lit well: judge shape and surface, not darkness. Put it beside its reference where one exists (the photo in public/references the notes name, else what the real thing looked like in Hong Kong in 1989). Score it out of 100 as a strict stranger who did not build it: first ultra realism (a real shape with curvature, thickness and small parts; real materials whose texture holds at 30 cm; wear where hands, feet and weather reach it, heavy decay only inside the walled city), then accuracy to the reference, then fit (it sits on its surface with a contact shadow, nothing passes through anything). 90 means a photograph of it would pass for a real one at a glance; 99 means it still does at 30 cm, side by side with the reference. Game-like shapes, flat colour, drawn-on detail or a clean plastic look cannot score over 70. Write this score down.
 2. IMPROVE it, whatever the score, starting with the weakest point of the last try and of your own check. Surfaces may mix see-through and solid parts where the real thing does: fabrics above all (silk and satin with their sheen, lace, netting, gauze, open knits, a thin shirt against the light), also dirty glass, wire mesh, torn paper and plastic sheet. Use a cut-out for holes and blend only where the real material is truly translucent. Model shape in Blender (a Hunyuan draft only for a new organic shape, then Blender), ask for painted pictures through a texture request, and use code for placement and material settings. Keep what is already good.
@@ -110,10 +108,10 @@ def tries_from_contributions(record):
 
 def judge(item):
     """Set the object's state from the checks made so far: done when the last tries brought no gain, else open."""
-    checks = [t['checked'] for t in item['tries'] if t['checked'] is not None]
+    checks = [t["checked"] for t in item["tries"] if type(t.get("checked")) in (int, float) and 0 <= t["checked"] <= 100]
     item['best'] = max(checks) if checks else None
     no_gain = len(checks) > TRIES_WITHOUT_GAIN and max(checks[-TRIES_WITHOUT_GAIN:]) <= max(checks[:-TRIES_WITHOUT_GAIN])
-    item['state'] = 'done' if no_gain or len(item['tries']) >= MOST_TRIES else 'open'
+    item['state'] = 'done' if no_gain else 'open'
 
 
 def held():
@@ -174,6 +172,15 @@ def batches(record, busy):
 
 
 def main():
+    global TRIES_WITHOUT_GAIN
+    import os
+    import urllib.request
+    site = os.environ.get('CONTRIBUTE_URL', 'https://kowloon.joncastillo.dev').rstrip('/')
+    with urllib.request.urlopen(site + '/api/contribute/refine-rule', timeout=15) as result:
+        limit = json.load(result)['tries']
+    if type(limit) is not int or not 3 <= limit <= 10:
+        raise ValueError('Invalid project refinement limit')
+    TRIES_WITHOUT_GAIN = limit
     record = json.loads(RECORD.read_text(encoding='utf-8')) if RECORD.exists() else {}
     new = tries_from_backups(record) + tries_from_contributions(record)
     for item in record.values():

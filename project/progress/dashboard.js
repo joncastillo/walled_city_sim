@@ -160,6 +160,18 @@ function helperCard(helper) {
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
   helperSettings(helper)
+  const rule = $('refine-rule')
+  const floor = helper.refine_min || 3
+  const limit = Math.max(floor, helper.refine_limit || 3)
+  if (rule.dataset.value !== floor + '/' + limit) {
+    rule.dataset.value = floor + '/' + limit
+    const options = Array.from({ length: 8 }, (_, i) => [i + 3, String(i + 3), i + 3 < floor])
+    rule.replaceChildren(pills('Checks without improvement', options, limit, n => change('helper', { refine_limit: n })),
+      make('span', 'block mt-2', 'Keep the best version after this many consecutive ties or losses. ' +
+        (helper.project_rule ? 'This sets the project default, including Vast.' :
+          'For shared objects the highest requested limit applies.')))
+    rule.hidden = false
+  }
   drawEvidence(online || lost ? doing : null)
   drawRenders(helper.renders || [], online && doing)
   $('helper-live').hidden = !online || stopping
@@ -399,10 +411,6 @@ function shotCard(shot, item) {
 export function dashboard(report) {
   say = report
   helperFeedback(report)
-  call('refine-rule').then(({ tries }) => {
-    $('refine-rule').textContent = 'Project rule: keep the best version after ' + tries + ' attempts in a row without a better score.'
-    $('refine-rule').hidden = false
-  }).catch(() => {})
   $('keep').addEventListener('toggle', event => { if (event.isTrusted) $('keep').dataset.touched = '1' })
   $('show-steps').onclick = () => { Object.assign($('keep'), { hidden: false, open: true }).dataset.wanted = '1'; $('keep').scrollIntoView({ block: 'nearest' }) }
   setInterval(clock, 1000)

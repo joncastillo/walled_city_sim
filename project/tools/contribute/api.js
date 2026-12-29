@@ -1,3 +1,4 @@
+import { progress, reading, reviewGuide } from './refinement.js'
 // Public contributor service: sign in, send photos and notes, claim agent tasks, and read the boards.
 // Reviewed work and completed attempts count towards contributor totals. See docs/contributors.md.
 import { claimCpu, cpuStatus, publishCpu, updateCpu } from './compute.js'
@@ -310,7 +311,7 @@ const start = url => Math.max(0, Math.min(100000, Math.floor(Number(url.searchPa
 
 // What the person sent, in any state, the newest first: fifty rows from a place in the list, and whether more follow.
 async function sentBy(env, who, from = 0) {
-  const { results } = await env.DB.prepare(`select x.id,x.kind,x.state,x.at,x.model,x.tokens,x.cost,x.cents,x.text,x.place,x.category,
+  const { results } = await env.DB.prepare(`select x.id,x.kind,x.state,x.at,x.model,x.tokens,x.cost,x.cents,x.text,x.place,x.category,x.before_score,x.result_score,
     x.image,coalesce(x.previous,t.previous) previous,x.current,x.completed,x.outcome,x.private,x.anonymize,
     x.triage,x.triage_note,x.review_note,x.review_by,x.commit_sha,t.title,t.kind task_kind,coalesce(r.tokens,0) interactive_bonus
     from contributions x left join tasks t on t.id=x.task left join interactive_rewards r on r.contribution=x.id
@@ -322,8 +323,8 @@ async function sentBy(env, who, from = 0) {
   const prior = new Map(board ? ((await new Response(board.body).json()).items || [])
     .flatMap(item => (item.shots || []).map(shot => ['/api/contribute/shot/' + shot.id, shot.score])) : [])
   const work = rows.map(row => ({ ...row,
-    before_score: row.kind === 'token' ? mark(row.text, 'checked') ?? prior.get(row.previous) ?? null : null,
-    result_score: row.kind === 'token' ? mark(row.text, 'score') : null,
+    before_score: row.kind === 'token' ? row.before_score ?? mark(row.text, 'checked') ?? prior.get(row.previous) ?? null : null,
+    result_score: row.kind === 'token' ? row.result_score ?? mark(row.text, 'score') : null,
     no_update: row.kind === 'token' && (row.outcome === 'no-update' || row.state === 'rejected' || row.review_by === DROPPED),
   }))
   return { work, more: results.length > PAGE }
@@ -498,7 +499,7 @@ async function claim(request, env, who, now) {
   if (!started.meta.changes) return stoppedClaim(env, who, run)
   // Agents working side by side each claim under their own slot, so each holds its own task.
   const slot = Math.max(0, Math.min(16, Math.floor(Number(body.slot) || 0)))
-  const held = await env.DB.prepare("select id,title,brief,needs,model,kind,previous,lease_until,note,reviews,requires from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
+  const held = await env.DB.prepare("select id,title,brief,needs,model,kind,previous,lease_until,note,reviews,requires,source from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
   if (held) return assignment(held, (await picked(env, who)).includes(held.id))
   if (who.paused === 1) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   if (await atWeeklyReserve(env, who, tools, now)) {
@@ -515,9 +516,9 @@ async function claim(request, env, who, now) {
   const choices = who.mode === 'manual' ? results.filter(row => mine.includes(row.id)) : results
   const able = choices.filter(row => fits(row.requires, has)).sort((one, two) => place(one) - place(two))
   for (const row of able) {
-    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=? where id=? and " + FREE +
+    const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=?, score_required=(source is not null) where id=? and " + FREE +
       ' and model=? and needs=? and exists (select 1 from contributors where id=? and paused=0 and session is ?)' +
-      ' returning id,title,brief,needs,model,kind,previous,lease_until,note,reviews,requires')
+      ' returning id,title,brief,needs,model,kind,previous,lease_until,note,reviews,requires,source')
       .bind(who.id, until, slot, now, row.id, now, row.model, row.needs, who.id, run).first()
     if (task) {
       const interactive = mine.includes(task.id)
@@ -547,7 +548,7 @@ function assignment(task, interactive) {
   const visual = ['rendering', 'characters', 'motion', 'map'].includes(task.kind) && !task.note && !task.reviews
   const brief = visual ? task.brief + '\nCapture the actual work for the contributor. Save a JPEG at .local/contribution-result.jpg before finishing, even for a revision you decide not to keep. For motion, show the changed pose or a short sequence of frames. A reference photo or an old render cannot substitute for this result.' : task.brief
   const capture = visual ? '\nThis copy omits large assets. For missing imports run python project/tools/contribute/render_assets.py with the exact model or texture paths. Use --cast for loadPeople or --face ID for the cast with a specific face. Start the capture server afterwards.' : ''
-  return json({ ...task, ...taskProfile(task), brief: brief + capture, interactive })
+  return json({ ...task, ...taskProfile(task), brief: brief + capture + (task.source ? "\n" + reviewGuide : ""), interactive })
 }
 
 // The kinds of task, in the order they are handed out. The page lists tasks under these.
@@ -605,15 +606,17 @@ async function submit(request, env, who, now) {
   if (noUpdate && (task.note || task.reviews || sent || link)) fail(400, 'Send a no-update result only for a task without a patch')
   if (!noUpdate && ((!(task.note || task.reviews) || verdict === 'fixed') && !link && !sent)) fail(400, 'Attach the patch, or link the GitHub pull request or contrib branch')
   const base = /^[0-9a-f]{40}$/.test(form.get('base') || '') ? form.get('base') : null
+  const said = String(form.get('summary') || '')
+  const before_score = reading(said, 'checked'), result_score = reading(said, 'score')
+  if (task.score_required && (before_score == null || result_score == null)) {
+    fail(400, 'Include checked NN and score NN on separate lines, each from 0 to 100')
+  }
   const patch = sent ? await keepPatch(env, file) : null
   const current = form.get('image') ? await keep(env, form.get('image')) : null
   const cost = Math.max(0, Math.min(1e4, Number(form.get('cost')) || 0))
-  // The closing "checked NN" and "score NN" lines are kept even when long words are cut short: the finish rule reads them.
-  const said = String(form.get('summary') || '')
-  const marks = (said.match(/^ *\b(checked|score)\b[^\d\r\n]{0,12}\d{1,3}(?:\.\d+)?\b/gim) || []).slice(-2).map(line => line.trim())
-  const summary = said.length > 1900 && marks.length ? clean(said, 1900) + '\n' + marks.join('\n') : clean(said, 2000)
+  const summary = said.length > 2000 ? said.slice(0, 1780) + '\n...\n' + said.slice(-200) : said.trim()
   if (noUpdate) {
-    const receipt = await saveNoUpdate(env, who, task, now, { model, tokens, cost, base, summary, current })
+    const receipt = await saveNoUpdate(env, who, task, now, { model, tokens, cost, base, summary, current, before_score, result_score })
     await clearQuestions(env, task.id, who.id).catch(() => {})
     return receipt
   }
@@ -622,7 +625,7 @@ async function submit(request, env, who, now) {
   if (!claimed.meta.changes) fail(409, 'This task is no longer available to submit')
   await env.DB.prepare('delete from picks where task=?').bind(task.id).run()
   if (task.note) await judged(env, now, task.note, verdict, clean(form.get('reason'), 1200))
-  const made = await pending(env, who, now, 'token', { task: task.id, model, tokens, cost, base, link: link || null, patch, text: summary, previous: task.previous, current })
+  const made = await pending(env, who, now, 'token', { task: task.id, model, tokens, cost, base, link: link || null, patch, text: summary, before_score, result_score, previous: task.previous, current })
   const { id } = await made.clone().json()
   if (task.reviews) await reviewed(env, who, now, id, task.reviews, verdict, clean(form.get('reason'), 1200), model)
   else if (sent && !task.note) await askReview(env, now, id, task, await file.text())
@@ -915,7 +918,11 @@ async function publicObject(env, part, url) {
 }
 
 // The dashboard on the contributions page: the helper's state, the tasks that wait and the ones being worked on.
-async function dashboard(env, who, now) {
+const controlsProject = (request, env, who) => !bearer(request) && (who.owner || isSiteAdmin(env, who.user_id))
+
+async function dashboard(request, env, who, now) {
+  const projectRule = Boolean(controlsProject(request, env, who))
+  const floor = (await refineSetting(env)).tries
   const has = machine(read(who.hardware))
   // A picked task that is no longer waiting or being worked on was done or closed, so it leaves the list.
   await env.DB.prepare("delete from picks where contributor=? and task not in (select id from tasks where state in ('open','claimed'))").bind(who.id).run()
@@ -943,7 +950,8 @@ async function dashboard(env, who, now) {
   const { results: stopped } = await env.DB.prepare('select ' + WHO + ', c.id, c.limit_kind kind, c.limit_until until from contributors c where c.limit_until>? and (c.id=? or (?=1 and c.trusted=1)) limit 30')
     .bind(now, who.id, who.owner ? 1 : 0).all().catch(missing({ results: [] }))
   return json({
-    helper: { renders, mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
+    helper: { renders, refine_limit: projectRule ? floor : who.refine_limit, refine_min: projectRule ? 3 : floor,
+      project_rule: projectRule, mode: who.mode, paused: Boolean(who.paused), seen: who.seen, online, ...settings(who), ready: who.ready ? read(who.ready) : null, limits: read(who.limits),
       lost, keeps: lost ? keeps : 0,
       stopping: who.paused === STOP_REQUESTED && Boolean(who.session_at),
       stopped: who.paused === STOP_REQUESTED && !who.session_at,
@@ -989,6 +997,16 @@ const settings = who => ({ beyond_weekly: Boolean(who.beyond_weekly), tools: who
 // model, the weekly limit, and how much of the person's own allowance to leave alone. The helper reads them before each task.
 async function helper(request, env, who) {
   const body = await request.json().catch(() => ({}))
+  if ('refine_limit' in body) {
+    const n = body.refine_limit
+    if (!Number.isInteger(n) || n < REFINE_MIN || n > REFINE_MAX) fail(400, 'Choose a whole number from 3 to 10')
+    if (controlsProject(request, env, who)) {
+      await env.FILES.put('work/refine-settings.json', JSON.stringify({ tries: n }))
+      return json({ refine_limit: n })
+    }
+    await env.DB.prepare('update contributors set refine_limit=? where id=?').bind(n, who.id).run()
+    return json({ refine_limit: n })
+  }
   const mode = ['auto', 'manual'].includes(body.mode) ? body.mode : who.mode, paused = typeof body.paused === 'boolean' ? +body.paused : who.paused
   const chosen = Array.isArray(body.selected_models) ? DONATION_MODELS.filter(model => body.selected_models.includes(model)) : null
   const claude = chosen?.find(model => model !== 'codex'), codex = chosen?.includes('codex')
@@ -1078,8 +1096,6 @@ async function readPriorities(env) {
   const found = await env.FILES.get('work/priorities.json')
   return json(found ? { ...await new Response(found.body).json(), set: true } : { rules: PRIORITY_RULES, set: false })
 }
-// An object with this many tries is left alone even when its tries carry no check score.
-const MOST_TRIES = 12
 // There is no limit on how many offers wait (owner, 2026-12-25). One new board adds at most OFFER_PER_BOARD of them,
 // which is one database batch; the next board adds the next ones.
 // An object is offered again as soon as its last try is settled (merged and accepted, or rejected) and it has had no
@@ -1157,20 +1173,14 @@ function mark(said, word) {
   return found && +found[1] <= 100 ? +found[1] : null
 }
 
-async function finished(env) {
-  const { tries } = await refineSetting(env), checks = new Map()
-  const { results } = await env.DB.prepare("select t.source, substr(c.text, -260) said from contributions c join tasks t on t.id=c.task where t.source is not null and c.state='accepted' order by c.at").all()
-  for (const row of results) {
-    if (!checks.has(row.source)) checks.set(row.source, [])
-    checks.get(row.source).push(mark(row.said, 'checked'))
-  }
-  const done = new Set()
-  for (const [source, list] of checks) {
-    const scores = list.filter(score => score !== null)
-    const noGain = scores.length > tries && Math.max(...scores.slice(-tries)) <= Math.max(...scores.slice(0, -tries))
-    if (noGain || list.length >= MOST_TRIES) done.add(source)
-  }
-  return done
+const complete = state => Boolean(state && state.dry >= state.limit)
+
+async function refinement(env) {
+  const { tries } = await refineSetting(env)
+  const { results } = await env.DB.prepare(`select t.source, u.refine_limit, c.before_score, substr(c.text,-260) said
+    from contributions c join tasks t on t.id=c.task join contributors u on u.id=c.contributor
+    where t.source is not null and c.kind='token' and c.state='accepted' order by c.at,c.rowid`).all()
+  return progress(results, tries)
 }
 
 // Bring the offers in line with a new board: offer what can be done, and withdraw an offer nobody holds once its
@@ -1186,11 +1196,11 @@ async function offer(env, board, now) {
     .sort((a, b) => named(b) - named(a))
     .map(item => ['board:' + item.key, { ...item, title: item.title + ' (' + item.group + ')', note: named(item) ? item.note : [item.note, FIND_CODE].filter(Boolean).join(' ') }])
   const parts = (board.tasks || []).filter(task => task.key && task.title && /Drawn by/.test(task.note || '') && !held.has(task.key)).map(task => ['task:' + task.key, task])
-  const over = await finished(env)
+  const history = await refinement(env)
   // What the owner said when sending a try back goes to the next helper of that object. The newest word counts.
   const { results: sentBack } = await env.DB.prepare('select t.source, x.review_note from contributions x join tasks t on t.id=x.task where t.source is not null and x.review_note like ? order by x.at').bind(SENT_BACK + '%').all()
   const ownerSaid = new Map(sentBack.map(row => [row.source, row.review_note.replace(/[.!?]*$/, '.') + ' Put that right first.']))
-  const wanted = new Map([...objects, ...parts].filter(([source]) => !over.has(source)))
+  const wanted = new Map([...objects, ...parts].filter(([source]) => !complete(history.get(source))))
   const { results } = await env.DB.prepare("select id, source, state, lease_until, needs, model, priority from tasks where source is not null and state in ('open','claimed','submitted','stuck')").all()
   const free = row => row.state === 'open' || (row.state === 'claimed' && row.lease_until <= now)
   // A sender that carries no list of tasks says nothing about them, so their offers stay.
@@ -1442,12 +1452,12 @@ async function merged(request, env, now) {
 // Every try at an object of the work board, and whether the object is finished, for the scene records
 // (record_tries.py). merged says where the try's patch is: yes (on main), waiting, or dropped.
 async function tries(env) {
-  const over = await finished(env), objects = new Map()
-  const { results } = await env.DB.prepare("select t.source, t.title, t.model place_model, x.id, x.at, x.model, x.tokens, x.patch, x.commit_sha, x.review_by, coalesce(c.nick, c.name) shown, substr(x.text, -260) said from contributions x join tasks t on t.id=x.task join contributors c on c.id=x.contributor where t.source is not null and x.kind='token' and x.state='accepted' order by x.at").all()
+  const history = await refinement(env), objects = new Map()
+  const { results } = await env.DB.prepare("select t.source, t.title, t.model place_model, x.id, x.at, x.model, x.tokens, x.before_score, x.result_score, x.patch, x.commit_sha, x.review_by, coalesce(c.nick, c.name) shown, substr(x.text, -260) said from contributions x join tasks t on t.id=x.task join contributors c on c.id=x.contributor where t.source is not null and x.kind='token' and x.state='accepted' order by x.at,x.rowid").all()
   for (const row of results) {
-    if (!objects.has(row.source)) objects.set(row.source, { source: row.source, title: row.title.replace(/^Improve /, ''), model: row.place_model || '', finished: over.has(row.source), tries: [] })
+    if (!objects.has(row.source)) objects.set(row.source, { source: row.source, title: row.title.replace(/^Improve /, ''), model: row.place_model || '', finished: complete(history.get(row.source)), ...history.get(row.source), tries: [] })
     const where = row.commit_sha || !row.patch ? 'yes' : row.review_by === DROPPED ? 'dropped' : 'waiting'
-    objects.get(row.source).tries.push({ id: row.id, at: row.at, by: row.shown, model: row.model, tokens: row.tokens, checked: mark(row.said, 'checked'), score: mark(row.said, 'score'), merged: where })
+    objects.get(row.source).tries.push({ id: row.id, at: row.at, by: row.shown, model: row.model, tokens: row.tokens, checked: row.before_score ?? reading(row.said, 'checked'), score: row.result_score ?? reading(row.said, 'score'), merged: where })
   }
   return json({ ...await refineSetting(env), objects: [...objects.values()] })
 }
@@ -1460,10 +1470,10 @@ async function noUpdateReceipt(env, task, contributor) {
 async function saveNoUpdate(env, who, task, now, evidence) {
   const id = crypto.randomUUID()
   const statements = [env.DB.prepare(`insert into contributions
-    (id,contributor,kind,state,at,task,model,tokens,cost,base,text,previous,current,outcome,reviewed)
-    select ?,?,'token','accepted',?,id,?,?,?,?,?,previous,?,'no-update',? from tasks where ` + SUBMITTABLE)
+    (id,contributor,kind,state,at,task,model,tokens,cost,base,text,previous,current,outcome,reviewed,before_score,result_score)
+    select ?,?,'token','accepted',?,id,?,?,?,?,?,previous,?,'no-update',?,?,? from tasks where ` + SUBMITTABLE)
     .bind(id, who.id, now, evidence.model, evidence.tokens, evidence.cost, evidence.base, evidence.summary,
-      evidence.current, now, task.id, who.id),
+      evidence.current, now, evidence.before_score, evidence.result_score, task.id, who.id),
   env.DB.prepare("update tasks set state='accepted',contributor=?,lease_until=null where id=? and exists (select 1 from contributions where id=?)")
     .bind(who.id, task.id, id),
   env.DB.prepare('delete from picks where task=? and exists (select 1 from contributions where id=?)').bind(task.id, id)]
@@ -1739,12 +1749,13 @@ const websiteRoutes = new Map([
   ['POST /api/contribute/buy', buy],
   ['POST /api/contribute/profile', profile],
   ['POST /api/contribute/cancel', cancelTask],
+  ['POST /api/contribute/submit', submit],
   ['POST /api/contribute/claim', claim],
   ['POST /api/contribute/choices', choices],
   ['POST /api/contribute/alive', alive],
   ['POST /api/contribute/bye', bye],
   ['POST /api/contribute/helper', helper],
-  ['GET /api/contribute/queue', (_request, env, who, now) => dashboard(env, who, now)],
+  ['GET /api/contribute/queue', dashboard],
 ])
 
 // The website has no copy of the owner's secret. Check the bearer against the
@@ -1758,6 +1769,7 @@ async function websiteOwner(request, env) {
 }
 
 const ownerRoutes = new Map([
+  ['GET /api/contribute/tries', (_request, env) => tries(env)],
   ['GET /api/contribute/compute/jobs', cpuStatus],
   ['POST /api/contribute/compute/jobs', async (request, env, now) => publishCpu(request, env, now, await refineSetting(env))],
   ['GET /api/contribute/tasks', (_request, env) => queue(env)],
@@ -1770,9 +1782,20 @@ export async function websiteContributor(request, env, now = new Date().toISOStr
   const respond = websiteRoutes.get(route), admin = ownerRoutes.get(route)
   const path = new URL(request.url).pathname
   const recollection = path === '/api/contribute/recollections' || path.startsWith('/api/contribute/recollections/')
-  if (!respond && !admin && !recollection) return null
+  const board = route === 'PUT /api/contribute/work/board'
+  if (!respond && !admin && !recollection && !board) return null
   try {
     if (!env.DB) fail(503, 'Contributions are unavailable')
+    if (board) {
+      if (env.BACKUP_KEY || env.CONTRIBUTE_ADMIN_KEY || !env.GAME) boardSender(request, env)
+      else {
+        const check = await env.GAME.fetch(new Request(new URL('/api/contribute/work/taken', request.url), {
+          headers: { authorization: request.headers.get('authorization') || '' }, redirect: 'manual'
+        }))
+        if (check.status !== 200 || !Array.isArray((await check.json().catch(() => null))?.keys)) fail(401, 'Owner only')
+      }
+      return await keepWork(request, env, 'board', now)
+    }
     if (recollection) {
       const action = path.slice('/api/contribute/recollections'.length)
       const worker = action.startsWith('/worker/')
@@ -1829,7 +1852,6 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'PUT fleet') return owner(request, env), await keepFleet(request, env)
     if (route === 'GET unmerged') return owner(request, env), await unmerged(env)
     if (route === 'POST merged') return owner(request, env), await merged(request, env, now)
-    if (route === 'GET tries') return owner(request, env), await tries(env)
     if (route === 'GET priorities') return owner(request, env), await readPriorities(env)
     if (route === 'PUT priorities') return owner(request, env), await keepPriorities(request, env)
     if (route === 'GET refine-rule') return json({ tries: (await refineSetting(env)).tries }, 200, 'public, max-age=60')
@@ -1861,7 +1883,6 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'POST pick') return await pick(request, env, who, now)
     if (route === 'POST flag') return await flag(request, env, who, now)
     if (route === 'GET flags') return await flags(env, who)
-    if (route === 'POST submit') return await submit(request, env, who, now)
     if (route === 'POST release') return await release(request, env, who)
     if (route === 'POST step') return await step(request, env, who, now)
     if (route === 'POST avatar') return await ownPicture(request, env, who, now)
