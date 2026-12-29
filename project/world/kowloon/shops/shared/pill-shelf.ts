@@ -119,6 +119,30 @@ function softShade() {
   return new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })
 }
 
+// The recessed bottom admits more light than the narrow ring bearing on the wood.
+const bearing = .029
+function jarShade(endClearance: number) {
+  const radius = .04
+  const depth = radius + endClearance
+  // Crop at the shelf end without squeezing the circular shadow.
+  const map = canvasMap(160, 144, c => {
+    c.scale(160 / (2 * radius), 144 / depth)
+    const fall = c.createRadialGradient(radius, radius, 0, radius, radius, radius)
+    fall.addColorStop(0, 'rgba(0,0,0,.46)')
+    fall.addColorStop((bearing - .005) / radius, 'rgba(0,0,0,.55)')
+    fall.addColorStop(bearing / radius, 'rgba(0,0,0,.8)')
+    fall.addColorStop(.81, 'rgba(0,0,0,.51)')
+    fall.addColorStop(.91, 'rgba(0,0,0,.13)')
+    fall.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = fall
+    c.fillRect(0, 0, 2 * radius, depth)
+  })
+  map.wrapT = T.ClampToEdgeWrapping
+  const geometry = new T.PlaneGeometry(2 * radius, depth).rotateX(-Math.PI / 2)
+  geometry.translate(0, 0, depth / 2 - radius)
+  return { geometry, material: new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }) }
+}
+
 const lathe = (points: number[][], sides: number) => new T.LatheGeometry(points.map(([x, y]) => new T.Vector2(x, y)), sides)
 // Part of a round wall facing the aisle (-X); u runs left to right as the walker sees it.
 const band = (radius: number, height: number, arc: number) =>
@@ -212,18 +236,23 @@ export function pillShelf(g: T.Group, y: number) {
     heaps[tone < .62 ? 0 : tone < .88 ? 1 : 2].push(round.clone().translate(x + (r() - .5) * .0003, .0089 + layer * step * .8165, z + (r() - .5) * .0003))
   }
   heaps.forEach((list, i) => add(mergeGeometries(list), tones[i], jx, rest, jz))
-  add(lathe([[0, .004], [.026, .004], [.029, 0], [.032, .002], [.033, .008], [.033, .062], [.031, .07], [.027, .075], [.0255, .078], [.027, .081], [.0255, .084]], 40),
-    glassSkin(), jx, rest, jz)
+  // Form the rounded heel in the glass itself so a separate bead cannot cross the wall.
+  const jar = lathe([
+    [0, .004], [.024, .004], [.026, .0035], [.0275, .001], [.0283, .0002],
+    [bearing, 0], [.0302, 0], [.0314, .0005], [.0323, .0016], [.0328, .0032],
+    [.033, .008], [.033, .062], [.031, .07], [.027, .075], [.0255, .078], [.027, .081], [.0255, .084]
+  ], 40)
+  add(jar, glassSkin(), jx, rest, jz)
   const ridge = new T.MeshStandardMaterial({ color: '#d5e6dc', transparent: true, opacity: .42, depthWrite: false, roughness: .05, envMapIntensity: 2 })
-  for (const [radius, h, thick] of [[.0316, .0032, .0012], [.027, .0755, .0008], [.0325, .064, .0006]]) {
+  for (const [radius, h, thick] of [[.027, .0755, .0008], [.0325, .064, .0006]]) {
     add(new T.TorusGeometry(radius, thick, 6, 40).rotateX(Math.PI / 2), ridge, jx, rest + h, jz)
   }
   add(band(.0335, .033, .66), jarSlip(), jx, rest + .037, jz, .1)
   const lid = jarLid(.0275, .016, '#a42a22')
   lid.position.set(jx, y + rest + .077, jz)
   g.add(lid)
-  // Its foot is held clear of the end board.
-  seat(.08, .07, jx, .0017, jz)
+  const contact = jarShade(.4 - jz)
+  add(contact.geometry, contact.material, jx, rest - .0003, jz).userData.excludeFromBake = true
 
   // A flat tin of balm on the lid, with a rolled lid band and a pressed top.
   const gilt = new T.MeshStandardMaterial({ color: '#bd9638', roughness: .34, metalness: .65, emissive: '#2a1e06' })
