@@ -49,6 +49,7 @@ export function roofScenery(put: Put) {
     piece.traverse(o => {
       if (!(o instanceof T.Mesh) || !(o.geometry instanceof T.BoxGeometry)) return
       k++
+      if (o.userData.fixedRoof) return // Keep the core and deck aligned with the merged tank room.
       // Long decimals: with .618 and the like, two boxes 500 apart in the list got the same nudge.
       o.position.x += ((k * .6180339887) % 1 - .5) * .14
       o.position.y += ((k * .4142135623) % 1 - .5) * .14
