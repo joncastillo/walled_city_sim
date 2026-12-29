@@ -522,8 +522,6 @@ export function blessingCard() {
   pane.position.z = .0069
   hung.add(pane)
   const brass = frameBrass()
-  // Brass pins at the mitres.
-  for (const x of [-1, 1]) for (const y of [-1, 1]) rod(hung, [x * (w / 2 + .013), y * (h / 2 + .013), .01], [x * (w / 2 + .013), y * (h / 2 + .013), .0165], .0028, brass, 8)
   const ring = (radius: number, y: number, x = 0, z = 0) => {
     const m = new T.Mesh(new T.TorusGeometry(radius, .0012, 8, 24), brass)
     m.position.set(x, y, z)
