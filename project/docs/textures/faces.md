@@ -132,11 +132,19 @@ room poses are applied. See `people/children.ts` for the fitted profiles,
 `people/eyes.ts` for glances, blinks and reflections. The portraits
 are at rest. The rig adds the expression.
 
+Keep the colour of the brows and cheeks separate from their relief.
+`people/fitted-skin.ts` filters the four paintings in close views and
+sets the warmth and brow strokes. Check the rim of each ear, then
+follow the short cuts and the sweet wrapper's tied hair to the nape.
+Turn the head both ways. A black patch at the collar can come from the
+hair on the next part of the texture even when the edges meet.
+
 After changing any of these five heads, hairlines or collars, run
 `node tools/faces/shade.mjs` from `project/` to bake the five
-`shade-*.bin` files. Run `node tools/faces/shade.mjs --check` to check
-the stored shading and closed lids from 45 angles per character. Also
-inspect the face at rest, in speech and under the room lights.
+`shade-*.bin` files. Run `node tools/faces/shade.mjs --check` to verify
+the stored shading, neck joins at three turns and closed lids from
+45 angles per character. Also inspect the face at rest, in speech
+and under the room lights.
 
 #### Earlier cast head, 2026-12-27
 

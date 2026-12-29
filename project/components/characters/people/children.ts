@@ -39,42 +39,46 @@ const profiles: Record<string, Child> = {
   'family-home-reader': {
     firstBlink: 1.74,
     portrait: {
-      grain: .161, closure: 1.207, iris: [1.028, 1.026, .93344],
+      grain: .18, warmth: .88, closure: 1.207, iris: [.933, .906, .93344],
+      krea: { filter: .14, brow: [153, 9, 1, .66] },
       lid: { lower: [23.88, 1054.78, .51, 3.79], upper: [7.28, .38, 4.92, .85] },
     },
     height: 1.15, headWidth: 1.03, waist: .12,
     cut: 'part',
-    tone: [1.105, 1.14, 1.13], mole: [.599, .368],
+    tone: [1.016, 1.255, 1.347], mole: [.599, .368],
   },
   'clinic-child-patient': {
     firstBlink: 2.38,
     portrait: {
-      grain: .15, closure: 1.19, tuck: .00051, iris: [1.033, 1.052, .9335],
+      grain: .17, warmth: .74, closure: 1.19, tuck: .00051, iris: [.915, .891, .9335],
+      krea: { filter: .14, brow: [154, 7, 2, .58] },
       lid: { lower: [24, 1054.67, .33, 3.95], upper: [7.18, .09, 4.61, 1.25] },
     },
     height: 1.15, headWidth: 1.045, waist: -.055,
     cut: 'fringe',
-    tone: [1.14, 1.165, 1.2], freckles: true,
+    tone: [1.137, 1.351, 1.389], freckles: true,
   },
   'street-front-b5': {
     firstBlink: 3.91,
     portrait: {
-      grain: .18, closure: 1.161, iris: [1.02, 1.044, .9336],
+      grain: .195, warmth: .9, closure: 1.161, iris: [.968, .978, .9336],
+      krea: { filter: .14, brow: [155, 7, 4, .72] },
       lid: { lower: [23.75, 1054.27, .47, 4.13], upper: [7.14, .41, 4.22, .55] },
     },
     height: 1.15, headWidth: 1.012, waist: 0,
     cut: 'crop',
-    tone: [.97, .96, .925],
+    tone: [.868, 1.036, 1.103],
   },
   'wrapping-girl': {
     firstBlink: 2.97,
     portrait: {
-      grain: .165, closure: .906, iris: [1.017, .98, .93369],
+      grain: .18, warmth: .86, closure: .906, iris: [.961, .916, .93369],
+      krea: { filter: .79, brow: [151, 5, 2, .61] },
       lid: { lower: [23.88, 1200.15, .98, 2.85], upper: [7.34, 1.34, 4.51, 1.68] },
     },
     height: 1.31, headWidth: 1, waist: 0,
     cut: 'sweep',
-    tone: [1.2, 1.193, 1.27],
+    tone: [1.181, 1.329, 1.464],
   },
   'tobacco-child': {
     lidLift: .04, eye: 1.206, restWeight: .68, height: 1.31, headWidth: 1, waist: .065,
@@ -104,9 +108,10 @@ export function childBuild(head: T.Mesh, profile: Child) {
   for (const mesh of head.parent!.children) {
     if (!(mesh instanceof T.SkinnedMesh)) continue
     if (mesh === head) {
+      if (profile.portrait?.krea) mesh.material.emissive.multiplyScalar(.42)
       mesh.material.color.multiply(tone)
       mesh.material.normalScale.setScalar(profile.portrait ? .14 : .4)
-      if (profile.portrait) mesh.material.specularIntensity = profile === profiles.mei ? .48 : .36
+      if (profile.portrait) mesh.material.specularIntensity = .48
     }
     if (mesh.name === 'boyTop' && mesh.material.map) {
       mesh.material.map = jersey(mesh.material.map)
@@ -185,7 +190,7 @@ export function childMarks(map: T.Texture, profile: Child) {
     ctx.fillStyle = ink
     ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius)
   }
-  if (profile.mole) spot(...profile.mole, .005, .88)
+  if (profile.mole) spot(...profile.mole, profile.portrait ? .0036 : .005, .88)
   if (profile.freckles) {
     let seed = 328
     const next = () => (seed = seed * 16807 % 2147483647) / 2147483647

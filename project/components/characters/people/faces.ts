@@ -3,6 +3,7 @@
 // nothing. Low keeps the cast heads except for children.
 import * as T from 'three'
 import { tier } from '../../../../engine/quality'
+import { shade } from './fitted-skin'
 import { fitSurface } from './fit-surface'
 import { closableLids } from './lids'
 import { upperLashes } from './lashes'
@@ -24,35 +25,6 @@ async function relief(id: string) {
   map.flipY = false
   map.anisotropy = 4
   return map
-}
-
-// Blocked light at each vertex in the bind pose. The same vertices move
-// with the eyelids and jaw. Preserve some red light under shallow skin.
-function shade(material: T.MeshPhysicalMaterial, geometry: T.BufferGeometry, map: Uint8Array, warmth = 0) {
-  if (geometry.attributes.position.count !== map.length) return
-  const colour = new Float32Array(map.length * 3)
-  const point = geometry.attributes.position
-  const bell = (d: number) => Math.exp(-d * d)
-  for (let i = 0; i < map.length; i++) {
-    const depth = Math.min(192, map[i])
-    // The cheek, lips and ears retain more red than the forehead and neck.
-    let flush = 0
-    if (warmth) {
-      const x = Math.abs(point.getX(i)), y = point.getY(i), z = point.getZ(i)
-      const cheek = bell((x - .03) / .016) * bell((y - 1.184) / .013)
-      const lip = bell(x / .019) * bell((y - 1.159) / .007)
-      const nose = bell(x / .009) * bell((y - 1.176) / .008)
-      const ear = T.MathUtils.smoothstep(x, .054, .062) * bell((y - 1.194) / .024)
-      const front = 1 - T.MathUtils.smoothstep(z, -.015, .001)
-      flush = warmth * (front * (.7 * cheek + .48 * nose + 1.2 * lip) + .54 * ear)
-    }
-    colour[i * 3] = (1 - depth * (.68 / 255)) * (1 + .154 * flush)
-    colour[i * 3 + 1] = (1 - depth * (.82 / 255)) * (1 - .05 * flush)
-    colour[i * 3 + 2] = (1 - depth * (.86 / 255)) * (1 + .075 * flush)
-  }
-  geometry.setAttribute('color', new T.BufferAttribute(colour, 3))
-  material.vertexColors = true
-  material.needsUpdate = true
 }
 
 function load(id: string) {
@@ -147,7 +119,8 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
         geometry.setAttribute('position', new T.BufferAttribute(points, 3))
         if (child && mesh === parts.Head && blink !== undefined) liftLids(geometry, blink, child)
         if (child?.portrait) fitSurface(mesh, geometry, child.portrait)
-        if (child?.portrait && mask && mesh === parts.Head) shade(look, geometry, mask, child.portrait.warmth)
+        if (child?.portrait && mask && mesh === parts.Head)
+          shade(look, geometry, mask, mesh.name === 'boyHead', child.portrait.warmth)
         mesh.geometry = geometry
       }
       if (child?.portrait && blink !== undefined && parts.Head instanceof T.SkinnedMesh)

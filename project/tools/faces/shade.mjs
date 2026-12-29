@@ -36,6 +36,28 @@ try {
       // must hide the whole surface, even in the last few degrees of profile.
       let views = 0
       if (check) {
+        // The shirt and neck are separate meshes. The girls' napes also
+        // have a split UV seam. Look for daylight after each head turn.
+        const neck = actor.bones.neck, turn = neck.rotation.clone()
+        const other = rig === 'boy' ? find('boyTop') : face
+        const joins = rig === 'boy' ? [
+          [1250,1403], [1229,643], [1273,2151], [8,534], [1266,2137], [7,530], [1269,2138], [621,639],
+          [3105,2359], [626,640], [1258,1506], [4,286], [1255,1505], [5,319], [1259,1616], [10,635],
+          [1261,1655], [6,339], [1262,1656], [11,636], [1281,2358], [584,637], [1275,2356], [9,633],
+          [1276,2355], [587,634], [3019,2357], [588,638], [1241,899], [0,62], [1240,898], [3,250],
+          [1254,1404], [1227,641], [4868,2360], [1228,642], [1248,1363], [1,227], [1243,1361], [2,249], [12,636],
+        ] : (await import('/components/characters/people/fit-surface.ts')).nape
+        const a = new T.Vector3(), b = new T.Vector3()
+        for (const yaw of [0, .58, -.58]) {
+          neck.rotation.y = turn.y + yaw
+          model.updateMatrixWorld(true)
+          for (const [i, j] of joins) {
+            const gap = face.getVertexPosition(i, a).distanceTo(other.getVertexPosition(j, b))
+            if (!(gap < .00005)) throw Error(id + ' neck gap at ' + i + ' and ' + j + ' is ' + gap * 1000 + ' mm')
+          }
+        }
+        neck.rotation.copy(turn)
+        model.updateMatrixWorld(true)
         const { childProfile } = await import('/components/characters/people/children.ts')
         const { firstBlink } = childProfile(id)
         const eyes = find(rig + 'Eyes'), blink = face.morphTargetDictionary.blink
@@ -96,7 +118,7 @@ try {
     if (check) {
       if (!readFileSync(file).equals(mask)) throw Error('Rebuild ' + file)
     } else writeFileSync(file, mask)
-    console.log(id, mask.length, 'vertices', check ? `and closed lids checked from ${views} angles` : '')
+    console.log(id, mask.length, 'vertices', check ? `with neck joins and closed lids checked from ${views} angles` : '')
   }
   if (errors.length) throw Error(errors.join('\n'))
 } finally {
