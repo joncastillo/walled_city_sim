@@ -3,7 +3,7 @@
 // crowding and some brands. Packet wording, brackets and bags are inferred.
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { T, box, rod, place, random, glassCase, canvasMap, wire, crinkled } from './kit'
-import { wares, tinStack, cartons, bottle, board, type Ware } from './wares'
+import { wares, print, cartons, bottle, type Ware } from './wares'
 import { art } from './art'
 import { grimy } from './flour-wear'
 import { aged } from '../../../../materials/oxidation'
@@ -22,14 +22,73 @@ const packets = {
 }
 const pick = [packets.milk, packets.soap, packets.salt, packets.match, packets.noodle, packets.sugar, packets.biscuit, packets.candle]
 
-// A shelf on flat iron angle brackets.
-function shelf(g: T.Object3D, x0: number, x1: number, y: number, z: number, depth: number) {
-  board(g, x0, x1, y, z, depth)
-  const iron = aged('#3a342a')
-  for (let x = x0 + .07; x < x1; x += .42) {
-    box(g, [x, y - .08, z - depth / 2 + .006], [.018, .11, .006], iron)
-    rod(g, [x, y - .13, z - depth / 2 + .008], [x, y - .028, z + depth / 2 - .06], .005, iron, 6)
+// Keep the iron behind the stock below. The rubbed edge is separate from the plank.
+function shelf(g: T.Object3D, left: number, y: number, back: number, depth: number) {
+  const right = 1.63, centre = (left + right) / 2, span = right - left
+  const start = back + .006, iron = aged('#3a342a')
+  box(g, [centre, y - .012, start + depth / 2], [span, .024, depth], reclaimed(3))
+  box(g, [centre, y - .013, start + depth + .0045], [span, .027, .008], reclaimed(0))
+  for (const x of [left + .06, centre, right - .06]) {
+    box(g, [x, y - .08, back + .006], [.024, .094, .008], iron)
+    box(g, [x, y - .0285, start + depth * .43], [.024, .008, depth * .86], iron)
+    for (const drop of [.052, .109]) {
+      rod(g, [x, y - drop, back + .0105], [x, y - drop, back + .014], .005, iron, 8)
+    }
+    rod(g, [x, y - .119, back + .014], [x, y - .036, start + depth * .38], .0035, iron, 8)
   }
+}
+
+// A flat foot spreads under the load. Pinch the wrapper into a rippled heat seal.
+// Use the unprinted margin of the existing label around the ends and side folds.
+function wrapper(phase: number) {
+  const shape = new T.BoxGeometry(2, 1, 2, 12, 14, 2)
+  const { position, uv } = shape.attributes
+  for (let i = 0; i < position.count; i++) {
+    const u = position.getX(i), v = position.getY(i) + .5, side = position.getZ(i)
+    const neck = T.MathUtils.smoothstep(v, .64, .93)
+    const ridge = Math.sin(19 * u + 6 * v + phase)
+    const fold = ridge * (.0006 + .002 * neck) + .002 * Math.sin(6 * u + phase) * v
+    const belly = (.017 + .012 * Math.sin(Math.PI * v)) * (1 - .83 * u ** 4)
+    const thickness = belly * (1 - neck) + .0007
+    const x = .039 * u * (1 - .09 * Math.sin(Math.PI * v)) + .003 * Math.sin(phase) * v
+    position.setXYZ(i, x, v * (.124 + neck * (.003 * u + .0006 * ridge)), side * thickness + fold)
+    if (Math.abs(shape.attributes.normal.getZ(i)) < .5) uv.setX(i, .008)
+  }
+  shape.computeVertexNormals()
+  return shape
+}
+
+// Spin the rolled edges and recessed lid as one shell. Only the straight wall takes ink.
+function tinShape(radius: number, height: number) {
+  const lip = radius + .0018
+  const profile = [
+    [0, .003], [radius - .003, .003], [radius, 0], [lip, .001], [lip, .003], [radius, .005],
+    [radius, height - .005], [lip, height - .003], [lip, height - .001], [radius, height],
+    [radius - .002, height - .0025], [radius - .006, height - .0025], [radius - .007, height - .0035],
+    [0, height - .0035],
+  ]
+  const segments = 24
+  const shape = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), segments)
+  // Gather the label triangles into one draw across all longitudes.
+  const indices = shape.getIndex()!.array, metal: number[] = [], label: number[] = []
+  for (let i = 0; i < indices.length; i += 6) {
+    const target = (i / 6) % (profile.length - 1) === 5 ? label : metal
+    target.push(...indices.slice(i, i + 6))
+  }
+  shape.setIndex(metal.concat(label))
+  shape.addGroup(0, metal.length, 0)
+  shape.addGroup(metal.length, label.length, 1)
+  for (let i = 0; i <= segments; i++) {
+    const base = i * profile.length
+    shape.attributes.uv.setY(base + 5, 0)
+    shape.attributes.uv.setY(base + 6, 1)
+  }
+  return shape
+}
+
+const tins = [tinShape(.037, .086), tinShape(.031, .06), tinShape(.031, .084)]
+function tin(g: T.Object3D, ware: Ware, size: number, x: number, y: number, z: number, yaw: number) {
+  place(g, new T.Mesh(tins[size], [aged('#b5ac93'), print(ware, 2)]), x, y, z, yaw)
 }
 
 // Corrugated board with a stencilled mark, packing tape, scuffs and damp at the foot.
@@ -85,12 +144,32 @@ function openCarton(g: T.Object3D, x: number, y: number, z: number, w: number, y
 }
 
 export function wallGoods(g: T.Object3D, back: number) {
+  const r = random(735), wraps = [wrapper(.4), wrapper(2), wrapper(4.7)]
+  const soy = ware('\u{751f}\u{62bd}', 'SOY SAUCE', '#e6d29a', '#8a1c10')
   for (const [row, y] of [.9, 1.28, 1.64, 1.98].entries()) {
-    shelf(g, .7, 1.64, y, back + .14, .28)
-    if (row === 3) for (let i = 0; i < 12; i++) bottle(g, .75 + i * .072, y, back + .18, .25, '#241208', ware('\u{751f}\u{62bd}', 'SOY SAUCE', '#e6d29a', '#8a1c10'), '#b3281c')
-    else {
-      cartons(g, [packets.milk, wares.sunkist, packets.soap][row], .72, y, back + .17, 3, 2, [.11, .1, .14], 70 + row)
-      tinStack(g, [wares.maling, wares.sardine, wares.ovaltine][row], 1.12, y, back + .18, 6, 2, .04, .085, 74 + row)
+    shelf(g, .7, y, back, .28)
+    const foot = y + .001
+    if (row === 3) {
+      for (let i = 0; i < 12; i++) bottle(g, .75 + i * .075, foot, back + .09, .25, '#241208', soy, '#b3281c')
+    } else {
+      cartons(g, [packets.milk, wares.sunkist, packets.soap][row], .72, foot, back + .095, 3, 2, [.11, .1, .07], 70 + row)
+      for (let i = 0; i < 6; i++) {
+        const x = 1.135 + i * .088, z = back + .09 + r() * .016
+        const stock = [wares.maling, wares.sardine, wares.ovaltine][row]
+        tin(g, stock, 0, x, foot, z, r() - .5)
+        if (r() > .22) tin(g, stock, 0, x, foot + .087, z, r() - .5)
+      }
+    }
+    // Leave occasional openings to the taller stock behind.
+    for (let i = 0; i < 10; i++) {
+      if (i === (row * 3 + 2) % 10) continue
+      const x = .75 + i * .092, z = back + .206 + r() * .036
+      if ((i + row * 2) % 5 < 2) {
+        bottle(g, x, foot, z, .135 + r() * .045, '#2e5a2c', wares.soda)
+      } else {
+        const pack = new T.Mesh(wraps[(i + row) % 3], print(pick[(row * 2 + Math.floor(i / 3)) % pick.length]))
+        place(g, pack, x, foot, z, (r() - .5) * .16).scale.y = .8 + r() * .36
+      }
     }
   }
   // Open cartons jutting out on the right.
@@ -143,14 +222,14 @@ export function crowded(g: T.Object3D, back: number) {
   // standing in front of the bottle shelving and down the right wall.
   const goods = [wares.milk, wares.maling, wares.sardine, wares.ovaltine, wares.fish]
   for (const [row, y] of [2.34, 2.5].entries()) {
-    board(g, .03, 1.64, y, back + .1, .2)
-    for (let i = 0; i < 21; i++) tinStack(g, goods[(i + row * 3) % 5], .07 + i * .076, y, back + .14, 1, row ? 1 : 1 + i % 2, .032, row ? .09 : .065, 300 + i + row * 30)
-  }
-  for (let i = 0; i < 90; i++) {
-    const q = random(i + 2100), right = i % 3 === 0
-    const x = right ? 1.34 + q() * .28 : .06 + q() * 1.5, y = [.9, 1.28, 1.64, 1.98][i % 4] + .002, z = back + (right ? .5 : .27)
-    if (i % 2) bottle(g, x, y, z, .1 + q() * .12, ['#241208', '#2e5a2c', '#c8d4c0', '#8a6a2a'][i % 4], [wares.sauce, wares.soda][i % 2])
-    else cartons(g, pick[i / 2 % 8], x - .035, y, z, 1, 1 + (i % 5 === 0 ? 1 : 0), [.05 + q() * .04, .05 + q() * .06, .06], 2200 + i)
+    shelf(g, .03, y, back, .2)
+    const r = random(300 + row)
+    for (let i = 0; i < 21; i++) {
+      const x = .075 + i * .075, z = back + .13 + r() * .03
+      const stock = goods[(Math.floor(i / 3) + row * 3) % goods.length]
+      tin(g, stock, row + 1, x, y + .001, z, r() - .5)
+      if (!row && r() > .31) tin(g, stock, 1, x, y + .062, z, r() - .5)
+    }
   }
   // Big carrier bags of dry goods hang at the right edge and over the counter, clear of the card (rice-hanging.ts).
   for (const [i, [x, y, z]] of ([[1.56, 1.32, -.2], [1.4, 1.5, -.16], [1.34, 1.66, -.45], [1.1, 1.7, -1.05], [.9, 1.4, -.55]] as const).entries()) {
