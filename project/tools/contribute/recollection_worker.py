@@ -7,6 +7,7 @@ import os
 import secrets
 import sys
 import time
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -96,7 +97,13 @@ def generate(comfy):
 def ingest(scene_id):
     for row in owner.call('GET', address('submitted'))['submissions']:
         key = row['id']
-        # Re-running an import uses the same asset path and photo ID. A failed receipt can be retried.
+        photo = 'recollection-' + key
+        with closing(storage.connect()) as db, db:
+            registered = db.execute("select asset from photos where id=? and purpose='resident-recollection'", (photo,)).fetchone()
+        if registered:
+            owner.call('POST', address('imported', id=key), {'asset': registered['asset']})
+            continue
+        # Stable paths also keep concurrent registration attempts from creating a second source.
         path = storage.HOME / 'references' / 'recollections' / (key + '.webp')
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists():
@@ -110,7 +117,7 @@ def ingest(scene_id):
         if row['corrections']:
             description += ' Resident corrections, newest takes precedence: ' + ' | '.join(row['corrections'])[:2500]
         scene.run('put', 'photos', json.dumps({
-            'id': 'recollection-' + key, 'scene': scene_id, 'asset': asset, 'origin': 'research',
+            'id': photo, 'scene': scene_id, 'asset': asset, 'origin': 'research',
             'purpose': 'resident-recollection', 'source': 'Former resident recollection ' + row['series'] + ', illustrated with P-H3-Image',
             'acquired': date.today().isoformat(), 'description': description,
             'confidence': '0.35 (generated, secondary to any relevant archival photograph)',
