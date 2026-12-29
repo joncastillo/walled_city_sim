@@ -38,9 +38,9 @@ result. For a focused test, change only what the brief permits.
 
 Only the checker grades the render. Use the project's rubric first.
 Otherwise rate each visual criterion
-above from 0 to 5. Leave missing evidence unscored. Use 0 for a required
-feature visibly absent, 1 for broken, 2 for artificial,
-3 for visible flaws, 4 for convincing and 5 for a close match to the brief.
+above from 0 to 100. Leave missing evidence unscored. Use 0 for a required
+feature visibly absent, 20 for broken, 40 for artificial,
+60 for visible flaws, 80 for convincing and 100 for a close match to the brief.
 Record the scorer, view, before and best scores and a visible reason for
 each change. Keep frame time and loading measurements separate.
 

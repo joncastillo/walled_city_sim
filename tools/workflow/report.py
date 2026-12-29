@@ -16,21 +16,23 @@ def refinement(db, scene, run=None):
 
 
 QUALITY = (
-    " and views>0 and processed=views and score>=? and coalesce(weakest_grade,4)>=4"
+    " and views>0 and processed=views and (? is null or (score>=? and coalesce(weakest_grade,4)>=4))"
 )
 
 
 def require_quality(db, scene, obj):
-    target = refinement(db, scene)["quality_target"]
+    cfg = refinement(db, scene)
+    target = cfg["quality_target"] if cfg.get("require_target") else None
     if not db.execute(
         f"select 1 from object_refinement o where o.id=? and o.scene=? {QUALITY}",
-        (obj, scene, target),
+        (obj, scene, target, target),
     ).fetchone():
-        raise ValueError("Complete linked cutouts and meet the checker target first")
+        raise ValueError("Complete linked cutouts and check the retained versions first")
 
 
 def counts(db, scene, run=None):
-    target = refinement(db, scene, run)["quality_target"]
+    cfg = refinement(db, scene, run)
+    target = cfg["quality_target"] if cfg.get("require_target") else None
     result = one(
         db,
         """select count(*) photos,coalesce(sum(inspected),0) inspected,
@@ -55,7 +57,7 @@ def counts(db, scene, run=None):
  {QUALITY}) refined,
  count(*) filter(where exists(select 1 from reviews r where r.object=o.id and r.status='accepted'
  and r.reviewer<>o.agent)) accepted from object_refinement o where scene=? and o.id not in (select object from inventory where kind='person')""",
-            (target, scene),
+            (target, target, scene),
         )
     )
     return result
@@ -168,6 +170,16 @@ def report(db, scene):
     }
     for name, query in queries.items():
         data[name] = rows(db, query, (scene,))
+    for obj in data["objects"]:
+        if obj["weakest_grade"] is not None:
+            obj["weakest_grade"] *= 20
+    # Old criterion values used fifths. The stored mean identifies their scale even for a new score under five.
+    for table in ("scores", "cutouts", "integrated", "cast_rounds"):
+        for row in data[table]:
+            raw = json.loads(row.get("grades") or "{}")
+            total = row.get("best" if table == "cutouts" else "score")
+            if raw and total and abs(sum(raw.values()) * 20 / len(raw) - total) < 1e-8:
+                row["grades"] = json.dumps({name: value * 20 for name, value in raw.items()})
     import run_panel
 
     run_panel.attach(db, data)

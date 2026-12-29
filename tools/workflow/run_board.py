@@ -49,7 +49,8 @@ def target_for(db, run):
     row = db.execute(
         "select config from run_settings where run=? order by agent limit 1", (run,)
     ).fetchone()
-    return json.loads(row[0]).get("quality_target", 90) if row else 90
+    cfg = json.loads(row[0]) if row else {}
+    return cfg.get("quality_target", 90) if cfg.get("require_target") else None
 
 
 def collect(db, run, match=(), working=None):
@@ -240,6 +241,8 @@ def log(items):
 def cell(score, target):
     if score is None:
         return '<td class="n">-'
+    if target is None:
+        return f'<td class="n">{score:.0f}'
     return f'<td class="n {"met" if score >= target else "low"}">{score:.0f}'
 
 
@@ -250,7 +253,8 @@ def page(run, sections, target, recent, others=(), folder=None):
         '<meta name="viewport" content="width=device-width,initial-scale=1">',
         f"<title>Run {e(run)}</title><style>{STYLE}</style><h2>Run {e(run)}</h2>",
         '<p class="sum">' + "".join(f"<span>{name}: <b>{len(sections[name])}</b></span>" for name in SECTIONS),
-        f"<p>Target {target:g}. Current is the latest checker score in this run. Final is the best kept score once processed.",
+        f"<p>Target {target:g}." if target is not None else "<p>Scores out of 100.",
+        " Current is the latest checker score in this run. Final is the best kept score once processed.",
         log(recent),
         *(listing(name, items, folder) for name, items in others),
     ]

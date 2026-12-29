@@ -22,3 +22,13 @@ class RefinementTest(unittest.TestCase):
         self.assertIn('Claude Sonnet only', batches['sonnet']['lines'][0])
         self.assertIn('Claude Fable only', batches['fable']['lines'][0])
         self.assertEqual(sorted(b['model'] for b in refine_queue.batches(records, {'b1-pipe'})), ['astra', 'fable'])
+
+    def test_only_consecutive_valid_checks_finish_an_object(self):
+        from unittest.mock import patch
+        with patch.object(refine_queue, 'TRIES_WITHOUT_GAIN', 10):
+            item = {'tries': [{'checked': n} for n in [None] * 12 + [0, 0, 88] + [87] * 9]}
+            refine_queue.judge(item)
+            self.assertEqual(item['state'], 'open')
+            item['tries'].append({'checked': 88})
+            refine_queue.judge(item)
+            self.assertEqual((item['state'], item['best']), ('done', 88))

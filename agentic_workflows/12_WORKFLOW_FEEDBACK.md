@@ -4,6 +4,8 @@
 
 /goal Check every open visitor report and fix or close each one.
 
+Reproduce the reported defect with the same camera, tier and action. Keep the before and after evidence with the decision.
+
 Visitors report bugs, inaccurate scenes and wrong dialogue from inside the
 game. Pull new reports into the scene database with the host project's
 command. Each report becomes one task in this stage.

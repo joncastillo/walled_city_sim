@@ -537,7 +537,9 @@ test('helpers are offered the unfinished objects of the work board that name the
   const { call, join, env } = site(), token = await join('Object_Helper')
   env.BACKUP_KEY = 'tx2-key'
   const note = 'Scene tag lane-kettle. At 1, 1, 2. Drawn by ground/kwong-ming/frontages.ts frontages.'
-  const item = (key, more = {}) => ({ key, title: 'Thing ' + key, group: 'Shops and alley', status: 'Processing', note, shots: [{ id: 'ab'.repeat(32), at: '2026-12-22T08:00:00Z', score: 61.5, pick: 'best', issues: 'flat lid' }], ...more })
+  const item = (key, more = {}) => ({ key, title: 'Thing ' + key, group: 'Shops and alley', status: 'Processing', note, shots: [
+    { id: 'cd'.repeat(32), at: '2026-12-22T07:00:00Z', score: 98, pick: 'rejected' },
+    { id: 'ab'.repeat(32), at: '2026-12-22T08:00:00Z', score: 61.5, pick: 'best', issues: 'flat lid' }], ...more })
   // Left out: a finished object, one being worked on, one with a new picture, one a rented machine holds.
   // Building 2 is Astra's and the stretch beyond the chalk line is Claude Fable's: each is offered to that model alone.
   // One with no code named is offered too, after the ones that name theirs.
@@ -584,7 +586,8 @@ test('helpers are offered the unfinished objects of the work board that name the
   const wallNext = (await call('POST', 'claim', { token: await join('Wall_Helper'), body: { tools: ['claude'] } })).data
   assert.equal(wallNext.title, "Improve Mei's building / 4/F Landing: south wall")
   assert.match(wallNext.brief, /REFERENCES ON RECORD\nNone is on record for this object/)
-  assert.match(got.brief, /Drawn by ground\/kwong-ming\/frontages\.ts frontages\.\n\nHOW IT SCORES NOW\nThe project's checker gave its kept picture 61\.5 of 100\. It found: flat lid/)
+  assert.match(got.brief, /Drawn by ground\/kwong-ming\/frontages\.ts frontages\.\n\nOBSERVATIONS\nflat lid/)
+  assert.doesNotMatch(got.brief, /61\.5/)
   assert.equal(got.previous, '/api/contribute/shot/' + 'ab'.repeat(32))
   // The project's agents can ask which objects helpers hold. The same board again offers nothing twice.
   assert.deepEqual((await call('GET', 'work/taken', { token: 'tx2-key' })).data, { keys: ['kettle'], tasks: ['lane/wall/meis-building/4f-landing/south'] })
@@ -649,7 +652,7 @@ test('an object is offered again after each try, until the board says it is fini
   assert.deepEqual(await board('Processing'), [1, 0])
   const held = (await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data
   assert.match(held.brief, /CHECK first, and change nothing yet[^]*checked NN[^]*score NN/)
-  const sent = (await call('POST', 'submit', { token, form: fields({ task: held.id, model: 'claude-sonnet-5-6', tokens: '900', link: pr }) })).data
+  const sent = (await call('POST', 'submit', { token, form: fields({ task: held.id, model: 'claude-sonnet-5-6', tokens: '900', summary: 'checked 65\nscore 70', link: pr }) })).data
   // While the try waits to be merged, the object is not offered. Once it is accepted, it is, as a new task.
   assert.deepEqual(await board('Processing'), [0, 0])
   await call('POST', 'review', { token: 'owner-key', body: { id: sent.id, accept: true } })
@@ -1244,7 +1247,7 @@ test('what the owner says when sending a try back reaches the next helper, and t
   await offer()
   const held = (await call('POST', 'claim', { token: machine, body: { tools: ['claude'] } })).data
   assert.doesNotMatch(held.brief, /Sent back by the owner/)
-  const form = fields({ task: held.id, model: 'claude-sonnet-5-6', tokens: '900', summary: 'Sharper edges.\nscore 70', patch: new Blob(['diff --git a/a.ts b/a.ts\n']) })
+  const form = fields({ task: held.id, model: 'claude-sonnet-5-6', tokens: '900', summary: 'Sharper edges.\nchecked 60\nscore 70', patch: new Blob(['diff --git a/a.ts b/a.ts\n']) })
   const sent = (await call('POST', 'submit', { token: machine, form })).data
   assert.equal((await call('GET', 'unmerged', { token: 'owner-key' })).data[0].source, 'board:lamp')
   await call('POST', 'merged', { token: 'owner-key', body: { id: sent.id, unfit: 'Sent back by the owner: the shade is a flat colour' } })
@@ -1635,6 +1638,10 @@ test('CPU work is owner-published, limited to active rentals and independent of 
   const saved = await owner(walk)
   assert.equal(saved.status, 201)
   assert.equal((await owner(walk)).data.added, false)
+  const dashboard = (await call('GET', 'queue', { token: volunteer })).data
+  assert.equal(dashboard.motions[0].waiting, 1)
+  assert.equal(dashboard.open.length, 0)
+  assert.ok(!JSON.stringify(dashboard).includes(saved.data.motion))
   assert.equal((await owner({ ...walk, spec: { keys: walk.spec.keys, from: walk.spec.from } })).data.added, false)
   assert.equal((await owner({ ...walk, command: 'unexpected' })).status, 400)
   await call('POST', 'tasks', { token: 'owner-key', body: { title: 'AI task', brief: 'B' } })
@@ -1793,4 +1800,45 @@ test('resident recollection drafts stay private until explicit submission and ca
   assert.equal((await call('POST', 'recollections', { token, body: {
     parent: revision, angle: 'main', correction: 'Alter the submitted picture.',
   } })).status, 409)
+})
+
+test('each contributor can raise the streak to ten and every discarded score is stored', async () => {
+  const { call, join, env } = site(), token = await join('Patient_Helper')
+  env.BACKUP_KEY = 'sender'
+  const item = { key: 'cup', title: 'Cup', group: 'Shops', status: 'Processing', note: 'Drawn by cup.ts.' }
+  const offer = async () => (await call('PUT', 'work/board', { token: 'sender', body: { items: [item] } })).data.offered
+  const set = refine_limit => call('POST', 'helper', { token, body: { refine_limit } })
+  for (const n of [2, 11, 4.5, '5']) assert.equal((await set(n)).status, 400)
+  assert.equal((await set(10)).status, 200)
+  assert.equal((await call('GET', 'queue', { token })).data.helper.refine_limit, 10)
+  assert.equal((await call('GET', 'refine-rule')).data.tries, 3)
+  for (const checked of [0, 0, 50, 50, 100, ...Array(10).fill(99)]) {
+    assert.equal(await offer(), 1)
+    const held = (await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data
+    assert.match(held.brief, /0 to 100/)
+    const send = summary => call('POST', 'submit', { token, form: fields({
+      task: held.id, model: 'sonnet', tokens: '100', outcome: 'no-update', summary
+    }) })
+    assert.equal((await send('checked -1\nscore 101')).status, 400)
+    assert.equal((await send('checked ' + checked + '\nscore 0')).status, 201)
+  }
+  assert.equal(await offer(), 0)
+  const [row] = (await call('GET', 'tries', { token: 'owner-key' })).data.objects
+  assert.deepEqual([row.dry, row.best, row.limit, row.tries.length, row.tries[0].score], [10, 100, 10, 15, 0])
+  const saved = await env.DB.prepare('select count(*) n from contributions where before_score is not null and result_score=0').first()
+  assert.equal(saved.n, 15)
+})
+
+test('the signed in admin can change the Vast default from the dashboard', async () => {
+  const { call, env } = site()
+  const { cookie } = await call('POST', 'account/signup', { body: { username: 'Admin_Rules', password: 'correct horse' } })
+  const token = (await call('POST', 'key', { cookie })).data.key
+  env.KOWLOON_ADMIN_USER_ID = String((await env.DB.prepare("select user_id from contributors where name='Admin_Rules'").first()).user_id)
+  assert.equal((await call('GET', 'queue', { cookie })).data.helper.project_rule, true)
+  await call('POST', 'helper', { cookie, body: { refine_limit: 10 } })
+  assert.equal((await call('GET', 'refine-rule')).data.tries, 10)
+  await call('POST', 'helper', { token, body: { refine_limit: 4 } })
+  assert.equal((await call('GET', 'refine-rule')).data.tries, 10)
+  await call('POST', 'helper', { cookie, body: { refine_limit: 3 } })
+  assert.equal((await call('GET', 'refine-rule')).data.tries, 3)
 })

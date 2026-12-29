@@ -1264,7 +1264,7 @@ def one(args, me, have, has):
             return 'stopped'
         brief = task['brief']
         if not (task.get('note') or task.get('reviews')):
-            brief += ('\nClose with checked NN and score NN when judged. '
+            brief += ('\nClose with checked NN and score NN on separate lines, each 0 to 100, including discarded attempts. '
                       'Write outcome no-update on its own line if the draft brought no useful change and should be discarded.')
         if needs_image:
             brief += ('\nRender the changed object or scene before you finish. Use the project capture workflow '

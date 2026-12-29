@@ -4,7 +4,7 @@ import { workflowPanel } from './workflow'
 import { edition } from './editions'
 import { wholeRating } from '../../tools/workflow/rating.js'
 
-let target = 90
+let target = null
 function node(tag, classes, text) {
   const el = document.createElement(tag)
   el.className = classes
@@ -71,10 +71,10 @@ function card(study, n, enlarge) {
   const grade = study.stale ? null : study.checked ?? (study.grader === 'independent' ? study.score : null)
   const grades = Object.entries(JSON.parse(study.grades || '{}'))
   const graded = Number.isFinite(grade)
-  const passes = graded && grade >= target && grades.every(([,value]) => value >= 4)
+  const passes = target != null && graded && grade >= target && grades.every(([,value]) => value >= 80)
   const top = node('div', 'flex items-baseline gap-2')
   top.append(node('strong', 'text-3xl ' + (passes ? 'text-emerald-300' : 'text-amber'), String(wholeRating(grade) ?? '--')),
-    node('span', 'text-xs text-muted', graded ? '/ 100, target ' + target + ', checker' : 'Checker pending'))
+    node('span', 'text-xs text-muted', graded ? '/ 100, checker' + (target == null ? '' : ', target ' + target) : 'Checker pending'))
   const state = verdict(study, passes) || (study.state === 'queued' ? 'Queued for retest' : study.working ? 'Being worked on' : 'Still open')
   side.append(top)
   if (study.diagnosis || study.escalations)
@@ -84,7 +84,7 @@ function card(study, n, enlarge) {
     const rubric = node('details','my-1 text-xs text-muted')
     rubric.append(node('summary','','Retained checker grades'))
     for (const [name,value] of grades)
-      rubric.append(node('div',value < 4 ? 'text-rose-300' : '',name + ' ' + value + '/5'))
+      rubric.append(node('div',target != null && value < 80 ? 'text-rose-300' : '',name + ' ' + value + '/100'))
     side.append(rubric)
   }
   const best = wholeRating(study.best)
@@ -146,7 +146,7 @@ export async function renderStudies(box, enlarge) {
   const data = import.meta.env.DEV && await json('/__scene/report?scene=' + encodeURIComponent(scene))
   if (data?.counts && data.scenes.length) {
     return workflowPanel(panel, data, json, rows => {
-      target = rows.refine_settings.quality_target
+      target = rows.refine_settings.require_target ? rows.refine_settings.quality_target : null
       STALL = rows.refine_settings.stall_limit
       draw(cards, rows.studies, enlarge)
     })

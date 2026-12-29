@@ -4,6 +4,8 @@
 
 /goal Meet the configured desktop and mobile frame budgets on the same route while preserving visual quality and controls.
 
+Compare the same interaction on each tier. Keep the grip, silhouette and prop state intact when reducing distant detail.
+
 Start with a playable build, agreed route, representative devices and
 fixed quality settings. Run independently or before PLAYTEST.
 

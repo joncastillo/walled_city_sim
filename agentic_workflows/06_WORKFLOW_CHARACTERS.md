@@ -4,6 +4,8 @@
 
 /goal Verify each required character's likeness, body, clothing and rig.
 
+Before generation, save the [character profile](subtasks/character-profile.md). Fit the person to the work they do.
+
 Start when the cast, references and layout scale are stable. Work alongside
 REFINE if useful. Use the [run procedure](subtasks/_workflow_shared_run.md).
 Claim the task and check the time and spending limits before generation.
@@ -23,6 +25,6 @@ Keep the design choice, shared rig and acceptance on the owner's machine.
    speech and movement. Check hair, clothing and contact with props.
 4. Time each try. Log progress with `note`. Use `present` and independent
    `judge` as in the run guide. Fix the largest defect first. Keep the best
-   after two tries without a gain. Record remaining faults and the next step.
+   after the configured streak of ties or losses (default three). Record remaining faults and the next step.
 
 Hand verified rigs to [MOTION](07_WORKFLOW_MOTION.md).

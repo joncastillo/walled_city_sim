@@ -13,7 +13,7 @@ class HierarchyChecks(unittest.TestCase):
         run("hierarchy", "load", "demo", str(self.fixture()))
         def grade(name, score, checker="other"):
             return run("hierarchy", "check", "rail", "landing", "maker", checker,
-                       self.asset(name), json.dumps(dict.fromkeys(DEFAULTS["quality_criteria"], score)),
+                       self.asset(name), json.dumps(dict.fromkeys(DEFAULTS["quality_criteria"], score * 20)),
                        "Grip contacts the wall")
         def remaining(view):
             return [r["id"] for r in run("hierarchy", "remaining", "stairs", view)]

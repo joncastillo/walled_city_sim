@@ -40,16 +40,17 @@ assets. Use a sheet for more than one view in a slot.
 
 Use python tools/workflow/scene.py with the actual asset IDs and grades.
 
+  profile PERSON AUTHOR PROFILE_JSON    See agentic_workflows/subtasks/character-profile.md.
   note TASK "Design portrait set P, view 3, side part and tied hair"
   note TASK "Matched landmarks, checking collar"
   present PERSON MODEL RIG '{"guide":"A","front":"B","profile":"C","three_quarter":"D","scene":"E","clearance":"F","motion":"G"}'
 
 A different checker claims the review and records the first fix.
 
-  judge PERSON '{"scale":5,"likeness":5,"anatomy":5,"hair":5,"clothing":4,"contacts":2,"rig":5}' "model, measured height, torso enters table, move stance back"
+  judge PERSON '{"scale":95,"likeness":96,"anatomy":92,"hair":88,"clothing":80,"contacts":40,"rig":95}' "model, measured height, torso enters table, move stance back"
 
 Both commands release the claim. Grade visible penetration or implausible
-scale below 4. Keep the best. On diagnosis change approach and guide.
+scale as a defect. Retain the best after three consecutive ties or losses by default.
 Only passing characters go to MOTION.
 
 See DATABASE_how_to_manage.txt for claims and handoff. Apply the budgets
