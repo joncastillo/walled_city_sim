@@ -1351,3 +1351,65 @@ test('the active object exposes reference boxes, an original grade and scored re
   assert.equal((await call('GET', 'reference/' + digest, { token })).status, 404)
   assert.deepEqual((await sendRef(parent)).data, { kept: null })
 })
+
+test('task profiles follow a job through a pick, claim and reconnect and use available resources', async () => {
+  const { call, join } = site(), token = await join('Machine_info')
+  const add = requires => call('POST', 'tasks', { token: 'owner-key', body: { title: 'Test clip', brief: 'B', kind: 'motion', requires } })
+  for (const bad of [{ gpu: true }, { gpu: false, vram: 3 }, { cores: -2 }, { disk: 'bad' }, { programs: ['bogus'] }]) {
+    assert.equal((await add(bad)).status, 400)
+  }
+  const resources = { cores: 4, ram: 6, vram: 8, disk: 2, programs: ['blender'] }
+  const { id } = (await add({ ...resources, vram: 7.5 })).data
+  const expected = { ...resources, runner: 'assistant', gpu: true }
+  assert.deepEqual((await call('GET', 'tasks', { token: 'owner-key' })).data.open[0].requires, expected)
+  const request = (path, fields) => call('POST', path, { token, body: { tools: ['codex'], hardware: {
+    ...resources, ram: 32, free: 6, vram: 24, vramFree: 8, ...fields
+  } } })
+  for (const fields of [{ cores: 3 }, { free: 5 }, { free: 0 }, { vramFree: 7 }, { vramFree: 0 }, { disk: 1 }, { programs: [] }]) {
+    assert.equal((await request('claim', fields)).status, 404)
+    const page = (await call('GET', 'queue', { token })).data.open[0]
+    assert.deepEqual([page.fits, page.kind, page.requires], [false, 'motion', expected])
+  }
+  assert.deepEqual((await request('choices')).data.tasks, [{ id, title: 'Test clip', kind: 'motion', requires: expected }])
+  for (let i = 0; i < 2; ++i) {
+    const task = (await request('claim')).data
+    assert.deepEqual([task.id, task.kind, task.requires], [id, 'motion', expected])
+  }
+  assert.deepEqual((await call('GET', 'queue', { token })).data.working[0].requires, expected)
+})
+
+test('the website checks the owner through the game binding and fails closed on unrelated pages', async () => {
+  const { env, call } = site()
+  delete env.CONTRIBUTE_ADMIN_KEY
+  let checks = 0
+  env.GAME = { fetch: async request => {
+    ++checks
+    assert.equal(new URL(request.url).pathname, '/api/contribute/refine')
+    assert.equal(request.method, 'GET')
+    return request.headers.get('authorization') === 'Bearer owner-key' ? Response.json({ tries: 3 }) : new Response('Home')
+  } }
+  assert.equal((await call('GET', 'tasks')).status, 401)
+  assert.equal((await call('GET', 'tasks', { token: 'bad' })).status, 401)
+  assert.equal((await call('GET', 'tasks', { token: 'owner-key' })).status, 200)
+  assert.equal(checks, 2)
+})
+
+test('legacy task profiles are backfilled once and old publishers retain their hardware requests', async () => {
+  const db = new DatabaseSync(':memory:')
+  db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'))
+  const add = db.prepare("insert into tasks(id,title,brief,created,kind,requires) values(?, 'T', 'B', 'now', ?, ?)")
+  add.run('held', 'rendering', '{"ram":0,"vram":0,"disk":0,"programs":[]}')
+  db.exec("update tasks set state='claimed', model='astra', lease_until='later' where id='held'")
+  const apply = () => db.exec(readFileSync(new URL('./migrations/2026-12-29-task-resources.sql', import.meta.url), 'utf8'))
+  apply()
+  add.run('old', 'reports', '{"ram":6,"vram":8,"programs":["blender"]}')
+  add.run('new', 'reviews', '{}')
+  apply()
+  const read = id => db.prepare('select * from tasks where id=?').get(id)
+  assert.deepEqual([read('held').state, read('held').model, read('held').lease_until], ['claimed', 'astra', 'later'])
+  const base = { runner: 'assistant', cores: 1, ram: 1, gpu: false, vram: 0, disk: 2, programs: [] }
+  assert.deepEqual(JSON.parse(read('held').requires), { ...base, cores: 2, ram: 4 })
+  assert.deepEqual(JSON.parse(read('old').requires), { ...base, ram: 6, gpu: true, vram: 8, programs: ['blender'] })
+  assert.deepEqual(JSON.parse(read('new').requires), base)
+  db.close()
+})

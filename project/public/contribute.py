@@ -27,6 +27,7 @@ Connect this computer. Copy the line it shows and run it.
 Everything it keeps is in the folder .kowloon-contribute in your home folder. Delete it to undo.
 """
 import argparse, builtins, datetime, difflib, fnmatch, hashlib, json, os, platform, re, shutil, ssl, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
+from importlib.util import find_spec
 from pathlib import Path
 from typing import NoReturn
 
@@ -212,6 +213,53 @@ def probe(name):
     return path, '' if signed else '%s cannot log in: it is installed but not signed in. Run "%s", then run this script again.' % (tool['program'], tool['login'])
 
 
+def cgroup(path, *alternates, root=Path('/sys/fs/cgroup')):
+    """Support both current Linux rentals and the older split controllers."""
+    for name in (path, *alternates):
+        try:
+            return (root / name).read_text().strip()
+        except OSError:
+            pass
+    return ''
+
+
+def container_limits(cores, ram, free, read=cgroup):
+    """A container can see every CPU and byte of RAM on its host."""
+    budget = read('cpu.max').split()
+    if not budget:
+        budget = [read('cpu/cpu.cfs_' + part, 'cpu,cpuacct/cpu.cfs_' + part)
+                  for part in ('quota_us', 'period_us')]
+    if len(budget) == 2 and all(n.isdigit() and int(n) > 0 for n in budget):
+        cores = min(cores, int(budget[0]) / int(budget[1]))
+    limit = read('memory.max', 'memory/memory.limit_in_bytes')
+    used = read('memory.current', 'memory/memory.usage_in_bytes')
+    if limit.isdigit() and 0 < int(limit) < 2 ** 60:
+        ram = min(ram, int(limit))
+        if used.isdigit():
+            free = min(free, max(0, int(limit) - int(used)))
+    return cores, ram, min(ram, free)
+
+
+def gpu_memory(smi):
+    """Report one card. Never add together memory from separate devices."""
+    current = ('', 0, 0)
+    if not smi:
+        return current
+    try:
+        cards = subprocess.run([smi, '--query-gpu=name,memory.total,memory.free', '--format=csv,noheader,nounits'],
+                               capture_output=True, timeout=8).stdout.decode(errors='replace')
+        for line in cards.splitlines():
+            try:
+                name, size, free = line.rsplit(',', 2)
+                if int(free) > current[2] or int(free) == current[2] and int(size) > current[1]:
+                    current = (name.strip(), int(size), int(free))
+            except ValueError:
+                continue
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return current
+
+
 def hardware():
     """What this computer has, so the queue only hands over work it can do. Sizes are whole gigabytes."""
     ram = free = 0
@@ -227,24 +275,29 @@ def hardware():
             ram, free = memory.total, memory.free
         elif sys.platform == 'darwin':
             ram = int(subprocess.run(['sysctl', '-n', 'hw.memsize'], capture_output=True, timeout=20).stdout or 0)
+            free = ram // 2
         else:
             ram, free = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES'), os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_AVPHYS_PAGES')
     except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
         pass
-    gpu, vram, smi = '', 0, shutil.which('nvidia-smi')
-    if smi:
+    cores = os.cpu_count() or 1
+    if sys.platform.startswith('linux'):
         try:
-            cards = subprocess.run([smi, '--query-gpu=name,memory.total', '--format=csv,noheader,nounits'], capture_output=True, timeout=30).stdout.decode(errors='replace')
-            # The largest single card decides what fits. Memory is reported in mebibytes.
-            for line in cards.strip().splitlines():
-                name, _, size = line.rpartition(',')
-                if int(size) > vram:
-                    gpu, vram = name.strip(), int(size)
-        except (OSError, ValueError, subprocess.TimeoutExpired):
+            cores = len(os.sched_getaffinity(0))
+            available = next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()
+                             if line.startswith('MemAvailable:'))
+            free = int(available) * 1024
+        except (OSError, AttributeError, ValueError, StopIteration):
             pass
+        cores, ram, free = container_limits(cores, ram, free)
+    gpu, vram, vram_free = gpu_memory(shutil.which('nvidia-smi'))
     HOME.mkdir(parents=True, exist_ok=True)
-    has = {'os': platform.system(), 'cores': os.cpu_count() or 0, 'ram': round(ram / 2 ** 30), 'free': (free or ram // 2) // 2 ** 30, 'gpu': gpu, 'vram': round(vram / 1024),
-           'disk': shutil.disk_usage(str(HOME)).free // 2 ** 30, 'programs': [name for name in ('blender', 'node', 'python', 'git') if name == 'python' or shutil.which(name)]}
+    has = {'os': platform.system(), 'cores': int(cores), 'ram': ram // 2 ** 30, 'free': free // 2 ** 30,
+           'gpu': gpu, 'vram': round(vram / 1024), 'vramFree': vram_free // 1024,
+           'disk': shutil.disk_usage(str(HOME)).free // 2 ** 30,
+           'programs': [name for name in ('blender', 'node', 'python', 'git', 'ffmpeg')
+                        if name == 'python' or shutil.which(name)]}
+    has['programs'].extend(name for name in ('onnxruntime', 'numpy', 'scipy') if find_spec(name))
     # An agent thinks in the cloud, but its tool, its copy of the project and the commands it runs live here.
     # So: one agent for every 4 processor cores, every 4 GB of free memory and every 2 GB of free disk. More than 8 only meets the AI provider's rate limits.
     has['agents'] = max(1, min(has['cores'] // 4, has['free'] // 4, has['disk'] // 2, MOST))
@@ -252,8 +305,8 @@ def hardware():
 
 
 def describe(has):
-    card = '%s with %s GB' % (has['gpu'], has['vram']) if has['gpu'] else 'no NVIDIA graphics card'
-    return '%s, %s cores, %s GB memory (%s GB free), %s, %s GB free disk, programs: %s. Suits %s at once.' % (
+    card = '%s with %s GiB (%s GiB free)' % (has['gpu'], has['vram'], has['vramFree']) if has['gpu'] else 'no NVIDIA graphics card'
+    return '%s, %s cores, %s GiB memory (%s GiB free), %s, %s GiB free disk, programs: %s. Suits %s at once.' % (
         has['os'], has['cores'], has['ram'], has['free'], card, has['disk'], ', '.join(has['programs']), '1 agent' if has['agents'] == 1 else '%s agents' % has['agents'])
 
 
@@ -1111,6 +1164,8 @@ def one(args, me, have, has):
         if kind:
             hold(one_name, have[one_name], model, kind, resets)
     # The task the person picked from the list is asked for once. After it, tasks come in order.
+    # Recheck between jobs. A busy card or a newly constrained rental may no longer fit.
+    has.update(hardware())
     status, task = call('POST', 'claim', me['token'], {
         'tools': names, 'models': [variant for _, variant in variants], 'ready': list(have),
         'hardware': has, 'slot': SLOT, 'task': args.task, 'session': SESSION,
@@ -1134,6 +1189,10 @@ def one(args, me, have, has):
     if status != 200:
         stop('Cannot take a task: ' + task['error'])
     SAID = ''
+    need = task.get('requires')
+    if isinstance(need, dict):
+        print('%s / %s CPU cores / %s GiB RAM / %s GiB VRAM / %s GiB disk' % (
+            task['kind'], need['cores'], need['ram'], need['vram'], need['disk']))
     # With both chosen they take turns: from task to task, and from one agent to the next when several work at once.
     global TURN
     tagged = task.get('model')
