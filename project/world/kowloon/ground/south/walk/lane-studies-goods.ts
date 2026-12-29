@@ -2,6 +2,7 @@
 //<phone-desk
 //<piecework-table
 //<radio-cassette
+import { radioWrappers } from './radio-wrappers'
 import { looseTapes } from './desk-wear'
 //radio-cassette>
 import { radio as cassetteSet } from '../../../../../components/household/radio'
@@ -315,47 +316,63 @@ function stoolSet() {
 
 // goods-12: a dropped radio lying back among wrappers, a red tub and a round wooden lid, after P32.
 function radio() {
-  const g = new T.Group(), r = random(212)
-  // The shared cassette recorder, in scuffed black, thrown down on its back edge with the aerial still out.
-  const set = cassetteSet('cassette', '#2b2624')
-  set.position.set(0, .045, 0)
-  set.rotation.set(-.42, .5, -.08)
+  const g = new T.Group()
+  const set = cassetteSet('cassette', '#282b30')
+  // Tip about the rear rubber feet, with the handle against the leaning lid.
+  set.position.set(.096, .0155, .039)
+  set.rotation.x = -.38
   g.add(set)
-  // A strip of yellowed tape holds the cassette door shut, and a paper name label has half peeled.
-  const tape = rbox(set, .034, .085, .001, new T.MeshStandardMaterial({ color: '#c9b57c', roughness: .25, transparent: true, opacity: .75 }), .035, .078, .058, .0004)
-  tape.rotation.z = -.5
-  const basin = mesh(g, lathe([[0, .004], [.09, .006], [.115, .065], [.132, .072], [.134, .064], [.12, .058], [.096, 0], [0, 0]], 40), worn('#8e1c14', 84, .35), -.27, .045, -.07)
-  ;(basin.material as M).side = T.DoubleSide
-  basin.rotation.set(.45, 0, .28)
-  mesh(g, new T.CylinderGeometry(.155, .15, .035, 40), worn('#96652a', 85, .55), .08, .17, -.17).rotation.set(1.0, 0, -.25)
-  for (const k of [.04, .07, .1, .13]) mesh(g, new T.TorusGeometry(k, .0025, 5, 40), worn('#6e4718', 86, .6), .08, .185, -.15).rotation.set(1.0 - Math.PI / 2, 0, -.25)
-  // Spilt wrappers heaped round and under it: crumpled printed papers and twists of bright foil.
-  const print = map(256, 256, (c, q) => {
-    c.fillStyle = '#d8d2cc'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 26; i++) {
-      c.fillStyle = ['#a48aa8', '#a8584c', '#e4ded2', '#bfa468', '#f2ece2', '#8a7c84', '#d2ccbc'][i % 7]
-      c.save(); c.translate(q() * 256, q() * 256); c.rotate(q() * 3)
-      c.fillRect(0, 0, 40 + q() * 90, 16 + q() * 44)
-      c.restore()
+
+  // Follow the step from the door to the fascia, clear of the reel window and scale.
+  const adhesive = worn('#c9b57c', 83, .32)
+  adhesive.transparent = true
+  adhesive.opacity = .76
+  adhesive.side = T.DoubleSide
+  const strip = new T.PlaneGeometry(.012, .085, 1, 4)
+  const edge = strip.attributes.position
+  const path = [[.122, .0513], [.11, .0513], [.1086, .0544], [.09, .0544], [.037, .0544]]
+  for (let i = 0; i < edge.count; i++) {
+    const [y, z] = path[Math.floor(i / 2)]
+    edge.setXYZ(i, .045 + edge.getX(i) + .03 * (y - .08), y, z)
+  }
+  strip.computeVertexNormals()
+  mesh(set, strip, adhesive)
+
+  const tub = lathe([
+    [0, .004], [.09, .006], [.115, .065], [.132, .072], [.134, .064], [.12, .058], [.096, 0], [0, 0],
+  ], 40)
+  const plastic = worn('#8e1c14', 84, .35)
+  plastic.side = T.DoubleSide
+  mesh(g, tub, plastic, -.233, .0006, -.01).scale.setScalar(.92)
+
+  // Turn the grooves into the wood itself so they stay flush at every angle.
+  const profile = [[0, -.015], [.145, -.015], [.15, -.01], [.15, .01], [.145, .015]]
+  for (const radius of [.13, .1, .07, .04]) {
+    profile.push([radius + .003, .015], [radius, .012], [radius - .003, .015])
+  }
+  profile.push([0, .015])
+  const wood = map(256, 256, (c, q) => {
+    c.fillStyle = '#96652a'
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 540; i++) {
+      c.strokeStyle = q() < .6 ? '#45271340' : '#e2b67836'
+      c.lineWidth = .4 + q() ** 3 * 2
+      const x = q() * 300 - 60, y = q() * 256
+      c.beginPath()
+      c.moveTo(x, y)
+      c.quadraticCurveTo(x + 20, y + 4, x + 40 + q() * 90, y - 2)
+      c.stroke()
     }
-  }, 87)
-  const scrap = new T.PlaneGeometry(.095, .07, 6, 5), p = scrap.attributes.position
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (.8 + r() * .4), p.getY(i) * (.8 + r() * .4), (r() - .5) * .022)
-  scrap.computeVertexNormals()
-  const paper = new T.MeshStandardMaterial({ map: print, roughness: .45, side: T.DoubleSide })
-  const clear = (x: number, z: number) => z > -.02 && Math.abs(x) < .2
-  many(g, scrap, paper, 150, at => {
-    const x = (r() - .5) * .66, z = -.2 + r() * .44
-    at.position.set(x, .006 + r() * (clear(x, z) ? .028 : .07), z)
-    at.rotation.set(-Math.PI / 2 + (r() - .5) * .9, (r() - .5) * .9, r() * 6)
-    at.scale.setScalar(.4 + r() * .6)
-  }, ['#ffffff', '#e8d4ee', '#cfc4bc', '#f4e4c8', '#a89a98'], r)
-  many(g, new T.OctahedronGeometry(.011).scale(2, .6, .8), flat('#ffffff', .25, .4), 130, at => {
-    const x = (r() - .5) * .62, z = -.18 + r() * .42
-    at.position.set(x, .008 + r() * (clear(x, z) ? .03 : .075), z)
-    at.rotation.set((r() - .5) * 2, r() * 6, (r() - .5) * 2)
-    at.scale.setScalar(.5 + r() * .7)
-  }, ['#b9a4c8', '#e8e4dc', '#c04a30', '#c8a040', '#7a5a8a'], r)
+  }, 85)
+  const turned = lathe(profile, 64)
+  const { position, uv } = turned.attributes
+  for (let i = 0; i < position.count; i++) {
+    uv.setXY(i, .5 + position.getX(i) / .3, .5 + position.getZ(i) / .3)
+  }
+  const timber = new T.MeshStandardMaterial({ map: wood, bumpMap: wood, bumpScale: .15, roughness: .61 })
+  const lid = mesh(g, turned, timber, .04, .145, -.1283)
+  lid.rotation.x = Math.PI / 2 + .36
+  radioWrappers(g)
   return g
 }
 
@@ -374,7 +391,7 @@ export function laneStudyGoods() {
     //<piecework-table
     //piecework-table>
     //<radio-cassette
-    if (id === 'shop-radio-cassette') { grime(g, 512); looseTapes(g) }
+    if (id === 'shop-radio-cassette') { looseTapes(g); grime(g, 512) }
     //radio-cassette>
     settle(g)
     //<piecework-table
