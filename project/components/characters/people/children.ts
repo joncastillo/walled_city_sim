@@ -30,11 +30,11 @@ const profiles: Record<string, Child> = {
   'mei': {
     firstBlink: 3.25,
     portrait: {
-      grain: .196, closure: .876, iris: [.891, .786, .93463],
+      grain: .196, warmth: 1.17, closure: .876, iris: [.891, .786, .93463],
       lid: { lower: [24.63, 1200.39, .92, 2.65], upper: [6.96, 1.12, 3.8, 2.55] },
     },
     height: 1.31, headWidth: 1, waist: 0,
-    tone: [1.156, 1.17, 1.378],
+    tone: [.847, .95, 1.016],
   },
   'family-home-reader': {
     firstBlink: 1.74,

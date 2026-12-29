@@ -3,6 +3,22 @@ import type { Pace } from './gait'
 
 const { smoothstep, clamp } = T.MathUtils
 
+// Hands, long sleeves and shoes share one atlas. Only the hands take
+// the portrait tint. Their UV island ends below the start of the cuffs.
+function sleeveColours(part: T.SkinnedMesh<T.BufferGeometry, T.MeshPhysicalMaterial>) {
+  const { position, uv } = part.geometry.attributes
+  const colour = new T.BufferAttribute(new Float32Array(position.count * 3), 3)
+  const hand = part.material.color.clone().multiply(new T.Color(2.05, 2.5, 2.58))
+  const sleeve = new T.Color('#dfd4c7'), shoe = new T.Color('#c2bab4')
+  for (let i = 0; i < position.count; i++) {
+    const tone = position.getY(i) < .33 ? shoe : uv.getY(i) < .265 ? hand : sleeve
+    colour.setXYZ(i, tone.r, tone.g, tone.b)
+  }
+  part.geometry.setAttribute('color', colour)
+  part.material.color.set(0xffffff)
+  part.material.vertexColors = true
+}
+
 // Fit in the bind pose so the cuffs, waistband and shoulders still follow
 // their original joints. Never alter the cast mesh shared by other children.
 export function outfit(model: T.Object3D) {
@@ -36,6 +52,8 @@ export function outfit(model: T.Object3D) {
     }
     mesh.computeVertexNormals()
   }
+
+  sleeveColours(sleeves)
 
   // Dye bands in rest coordinates, so the knit stretches with the shirt.
   const dye = shirt.material.color.clone()

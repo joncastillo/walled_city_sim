@@ -4,10 +4,19 @@ import { closeLid, type LidShape } from './lid-shape'
 export type PortraitFit = {
   lid: LidShape
   tuck?: number
+  warmth?: number
   grain: number
   closure: number
   iris: [width: number, height: number, centreY: number]
 }
+
+// The back of the neck is a separate UV island on the 5,371 point
+// child head. Match the split edge to the rest of the neck. The cast
+// already gives each pair identical joint weights.
+const nape = [
+  [64, 5344], [1495, 5345], [36, 5346], [1496, 5369], [253, 5370], [1404, 5368], [10, 5348],
+  [1401, 5357], [11, 5350], [1405, 5359], [12, 5360], [1397, 5367], [8, 5365],
+]
 
 // The portrait changes the eye line, lid clearance and surface planes. These
 // corrections belong to its own clone, never to the shared expressions.
@@ -30,6 +39,8 @@ export function fitSurface(mesh: T.Mesh, geometry: T.BufferGeometry, fit: Portra
   const previous = mesh.geometry.attributes.normal
   const v = new T.Vector3(), old = new T.Vector3()
   const offset = mesh.name === 'boyHead' ? -.037 : 0
+  const seam = mesh.name === 'meiHead' && position.count === 5371 ? nape : []
+  for (const [i, j] of seam) position.setXYZ(j, position.getX(i), position.getY(i), position.getZ(i))
   geometry.computeVertexNormals()
   for (let i = 0; i < normal.count; i++) {
     // Retain continuous normals across the split UV seams on the scalp and neck.
@@ -46,4 +57,5 @@ export function fitSurface(mesh: T.Mesh, geometry: T.BufferGeometry, fit: Portra
       lid.setZ(i, lid.getZ(i) - .0012 * cover + tuck)
     }
   }
+  for (const [i, j] of seam) normal.setXYZ(j, normal.getX(i), normal.getY(i), normal.getZ(i))
 }
