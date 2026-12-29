@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { oliveCover } from './olive-cover'
 import { umbrellaRow } from '../../../../../../components/household/umbrella'
 import { canopy, strapAt } from '../../../../../../components/household/umbrella/canopy'
 import { chipped, scuffs, softBox } from '../../../../../../components/household/worn-kit'
@@ -8,10 +9,12 @@ import { asCloth } from '../../../../../../materials/grain'
 // Keep the middle hook on its own peg and retain the row's slight splay.
 // Dimensions in metres. Colours and fittings are inferred, as in the shared row.
 const top = -.165
-const length = .711
-const drop = length * .7
-const foot = top - drop
-const waist = top - drop * strapAt
+function dimensions(length: number) {
+  const drop = length * .7
+  return { length, drop, foot: top - drop, waist: top - drop * strapAt }
+}
+
+type Size = ReturnType<typeof dimensions>
 const beltRadius = .0395
 
 function turned(parent: T.Group, finish: T.Material, profile: number[][]) {
@@ -21,7 +24,7 @@ function turned(parent: T.Group, finish: T.Material, profile: number[][]) {
   return mesh
 }
 
-function handle(g: T.Group, wood: T.Material, brass: T.Material, steel: T.Material) {
+function handle(g: T.Group, wood: T.Material, brass: T.Material, steel: T.Material, foot: number) {
   // The peg centre in the tilted umbrella's frame is (25.6, -19.5) mm.
   const bend = new T.Mesh(new T.TorusGeometry(.026, .0115, 20, 36, Math.PI), wood)
   bend.position.set(.026, -.0257, 0)
@@ -55,14 +58,14 @@ function handle(g: T.Group, wood: T.Material, brass: T.Material, steel: T.Materi
   catchPlate.rotation.x = .18
 }
 
-function strap(g: T.Group, brass: T.Material) {
+function strap(g: T.Group, brass: T.Material, waist: number, tan = false) {
   const map = canvasMap(512, 48, c => {
-    c.fillStyle = '#353134'
+    c.fillStyle = tan ? '#997455' : '#353134'
     c.fillRect(0, 0, 512, 48)
     for (const y of [3, 43]) {
       c.fillStyle = '#171518'
       c.fillRect(0, y - 1, 512, 4)
-      c.fillStyle = '#93877c'
+      c.fillStyle = tan ? '#d3b895' : '#93877c'
       for (let x = 0; x < 512; x += 8) c.fillRect(x, y, 5, 1.5)
     }
   })
@@ -89,7 +92,7 @@ function strap(g: T.Group, brass: T.Material) {
   stud.position.set(0, waist - .001, beltRadius + .0014)
 }
 
-function cover(g: T.Group, steel: T.Material, rubber: T.Material) {
+function cover(g: T.Group, steel: T.Material, { drop, waist, foot }: Size) {
   const { mesh } = canopy('#43454a', drop, 3)
   const { position, uv } = mesh.geometry.attributes
   // Compress the folds inside the binding and gather them into the ferrule.
@@ -112,6 +115,9 @@ function cover(g: T.Group, steel: T.Material, rubber: T.Material) {
   }
   mesh.geometry.computeVertexNormals()
   g.add(mesh)
+}
+
+function ferrule(g: T.Group, steel: T.Material, rubber: T.Material, { length, foot }: Size) {
   turned(g, rubber, [
     [.007, foot - .01], [.0086, foot - .009], [.0086, foot - .003], [.009, foot - .002], [.009, foot - .001],
     [.0076, foot], [.0052, foot],
@@ -123,15 +129,27 @@ function cover(g: T.Group, steel: T.Material, rubber: T.Material) {
 
 export function corridorUmbrellas() {
   const row = umbrellaRow(7)
-  const middle = row.children.filter(o => o instanceof T.Group)[3]
-  const grip = middle?.children.find(o => o instanceof T.Mesh && o.geometry instanceof T.TubeGeometry)
-  if (!(grip instanceof T.Mesh)) return row
+  const sticks = row.children.filter(o => o instanceof T.Group)
   const brass = new T.MeshStandardMaterial({ color: '#bb945a', map: scuffs(), metalness: .62, roughness: .39 })
   const steel = chipped('#898477')
   const rubber = new T.MeshStandardMaterial({ color: '#322d2b', map: scuffs(), roughness: .72 })
-  middle.clear()
-  handle(middle, grip.material, brass, steel)
-  cover(middle, steel, rubber)
-  strap(middle, brass)
+  for (const index of [3, 4]) {
+    const stick = sticks[index]
+    const grip = stick?.children.find(o => o instanceof T.Mesh && o.geometry instanceof T.TubeGeometry)
+    if (!(grip instanceof T.Mesh)) continue
+    const olive = index === 4
+    const size = dimensions(olive ? .793 : .711)
+    stick.clear()
+    if (olive) {
+      // Seat the inside of the bend on the 8 mm peg after the row's splay.
+      const seat = new T.Vector3(.026, -.0194, 0).applyQuaternion(stick.quaternion)
+      stick.position.add(new T.Vector3(.026, -.019, 0).sub(seat))
+    }
+    handle(stick, grip.material, brass, steel, size.foot)
+    if (olive) oliveCover(stick, top, size.drop, beltRadius, steel, rubber)
+    else cover(stick, steel, size)
+    ferrule(stick, steel, rubber, size)
+    strap(stick, brass, size.waist, olive)
+  }
   return row
 }
