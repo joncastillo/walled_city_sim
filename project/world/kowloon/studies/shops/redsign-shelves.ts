@@ -2,6 +2,7 @@
 // right, snacks clipped to a rod in front and a tower of yoghurt bottles on the counter.
 // Built in true metres: u runs 0 to .825 from the store's left wall, so the holder is stretched twice as wide
 // for the half-width placement. Every printed face comes from one picture, an 8 x 8 grid (art/corner-goods).
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { T, box, rod, random, canvasMap } from './kit'
 import { artMaterial } from './art'
@@ -76,7 +77,7 @@ function printer() {
 }
 
 // Gloss paint brushed along a board, gone yellow and knocked through to the wood at a few places.
-function paintedTimber(tone: string, seed: number) {
+function paintedTimber(tone: string, seed: number, lip = false) {
   const map = canvasMap(256, 256, c => {
     const r = random(seed)
     c.fillStyle = tone
@@ -85,33 +86,66 @@ function paintedTimber(tone: string, seed: number) {
       c.fillStyle = i % 2 ? '#ffffff12' : '#4a3c2414'
       c.fillRect(r() * 256, r() * 256, 20 + r() * 90, 1 + r() * 2)
     }
-    for (let i = 0; i < 46; i++) {
-      c.fillStyle = i % 3 ? '#54402660' : '#2a1c1080'
-      c.fillRect(r() * 256, r() * 256, 1 + r() * 7, 1 + r() * 4)
+    // Stock sliding off the shelf takes the paint off the top arris first.
+    for (let i = 0; i < (lip ? 72 : 28); i++) {
+      const x = r() * 256, y = lip ? r() ** 3 * 48 : r() * 256
+      const width = 1 + r() * 5, depth = lip ? 3 + r() * 17 : 1 + r() * 2
+      c.fillStyle = '#57412db0'
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x + width, y + depth * .24)
+      c.lineTo(x + width * .36, y + depth)
+      c.fill()
+      c.fillStyle = '#dab782aa'
+      c.fillRect(x, y, width * .68, depth * .35)
     }
   })
-  return new T.MeshStandardMaterial({ map, roughness: .42 })
+  return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .00045, roughness: lip ? .52 : .42 })
+}
+
+// Keep the wood grain along each piece and batch the two finishes separately.
+function shelfFrame(g: T.Group) {
+  const boards: T.BufferGeometry[] = [], lips: T.BufferGeometry[] = []
+  const gap = .0005
+  function timber(x: number, y: number, z: number, w: number, h: number, d: number, lip = false) {
+    const part = new RoundedBoxGeometry(w, h, d, 1, lip ? .0016 : .001)
+    const uv = part.attributes.uv
+    for (let i = 0; i < uv.count; i++) {
+      const u = uv.getX(i), v = uv.getY(i)
+      if (h > w) uv.setXY(i, v * h / .48, u * .1 + x)
+      else uv.setX(i, u * w / .48 + y * 1.73)
+    }
+    const pieces = lip ? lips : boards
+    pieces.push(part.translate(x, y, BACK + z))
+  }
+
+  // Leave clearance between board, rounded nosing and face posts.
+  const depth = .211, nose = .006
+  for (const y of [.1, .35, .6, .86, 1.07, 1.33, 1.535, 1.735, 1.93]) {
+    timber(.26, y - .012, depth / 2, .512, .022, depth)
+    timber(.26, y - .014, depth + gap + nose / 2, .51, .027, nose, true)
+  }
+  for (const u of [.008, .115, .511]) timber(u, .98, depth + nose + 2 * gap + .006, .015, 1.958, .012)
+
+  // The cabinet boards fit between the back and front posts. Only the lip runs between the front pair.
+  const left = .53, right = .815, post = .016, front = .226
+  for (const u of [left, right]) {
+    for (const z of [.006, front + .006]) timber(u, 1, z, post, 1.999, .012)
+  }
+  for (const y of [.1, .35, .6, .86, 1.05, 1.17, 1.29, 1.545, 1.645, 1.765, 1.855, 1.99]) {
+    const middle = (left + right) / 2
+    timber(middle, y - .0055, (.012 + front) / 2, .297, .009, front - .012 - 2 * gap)
+    timber(middle, y - .0065, front + .003, right - left - post - 2 * gap, .012, .006, true)
+  }
+  g.add(new T.Mesh(mergeGeometries(boards), paintedTimber('#b4b7a8', 74)))
+  g.add(new T.Mesh(mergeGeometries(lips), paintedTimber('#8d8f80', 75, true)))
 }
 
 export function cornerStock() {
   const g = new T.Group(), r = random(1951)
   const { parts, films, pack, tin, flask, bag, film } = printer()
-  const paint = paintedTimber('#b4b7a8', 74), trim = paintedTimber('#8d8f80', 75)
   const jitter = (span: number) => (r() - .5) * span
-
-  // Left unit: boards, their worn lips and the uprights.
-  for (const y of [.1, .35, .6, .86, 1.07, 1.33, 1.535, 1.735, 1.93]) {
-    box(g, [.26, y - .012, BACK + .1], [.512, .022, .2], paint)
-    box(g, [.26, y - .014, BACK + .204], [.51, .027, .006], trim)
-  }
-  for (const u of [.008, .115, .511]) box(g, [u, .98, BACK + .212], [.015, 1.958, .012], paint)
-
-  // Right cabinet: a deeper frame with thin boards.
-  for (const u of [.53, .815]) for (const z of [BACK + .006, BACK + .232]) box(g, [u, 1.0, z], [.016, 2.0, .012], paint)
-  for (const y of [.1, .35, .6, .86, 1.05, 1.17, 1.29, 1.545, 1.645, 1.765, 1.855, 1.99]) {
-    box(g, [.6725, y - .008, BACK + .115], [.297, .013, .226], paint)
-    box(g, [.6725, y - .009, BACK + .234], [.268, .017, .005], trim)
-  }
+  shelfFrame(g)
   rod(g, [.68, 1.71, BACK + .246], [.68, 1.985, BACK + .246], .004, '#b8bcbc', 8)
 
   const front = BACK + .165, rear = BACK + .08
@@ -125,7 +159,8 @@ export function cornerStock() {
   bag(33, .167, 1.983, front + .004, .082, .1, .1, .06)
   film(.167, 1.987, front + .004, .09, .11, .1, .06)
   pack(25, .427, 1.93, front, .074, .098, .07, -.08)
-  for (const [u, w] of [[.49, .042], [.535, .038]]) pack(3, u, 1.93, front, w, .068 + r() * .012, .05, jitter(.2))
+  pack(3, .49, 1.93, front, .042, .068 + r() * .012, .05, jitter(.2))
+  pack(3, .488, 1.93, rear, .038, .068 + r() * .012, .05, jitter(.2))
   // On top of the cabinet.
   pack(20, .578, 1.99, front, .062, .075, .06, .12)
   for (let i = 0; i < 5; i++) {
@@ -196,7 +231,7 @@ export function cornerStock() {
   for (let i = 0; i < 6; i++) pack(14, .567 + (i % 3) * .034, 1.855 + Math.floor(i / 3) * .045, front + .02, .031, .043, .06, jitter(.1))
   tin(15, .71, 1.855, front, .018, .062)
   bag(21, .752, 1.892, front + .01, .036, .07, -.15, .05)
-  for (let i = 0; i < 8; i++) pack(16, .59 + (i % 2) * .062, 1.765 + (i >> 1) * .0205, front + .01, .056, .019, .08, jitter(.1))
+  for (let i = 0; i < 8; i++) pack(16, .59 + (i % 2) * .062, 1.765 + (i >> 1) * .0198, front + .01, .056, .0193, .08, jitter(.1))
   for (let i = 0; i < 6; i++) {
     const u = .71 + (i % 3) * .022, z = front + (i < 3 ? -.012 : .02)
     tin(15, u, 1.765, z, .0092, .05)
@@ -206,7 +241,7 @@ export function cornerStock() {
   tin(18, .572, 1.645, front + .02, .022, .082, 0)
   for (let i = 0; i < 4; i++) bag(i % 2 ? 19 : 21, .622 + i * .027, 1.676 + (i % 2) * .006, front + .02 + i * .003, .034, .056, jitter(.5), jitter(.2))
   for (let i = 0; i < 3; i++) pack(20, .737 + i * .027, 1.645, front + .016, .025, .08, .045, jitter(.12))
-  for (let i = 0; i < 6; i++) pack(21, .736 + (i % 2) * .044, 1.545 + (i >> 1) * .031, front + .02, .041, .029, .07, jitter(.08))
+  for (let i = 0; i < 6; i++) pack(21, .736 + (i % 2) * .044, 1.545 + (i >> 1) * .0298, front + .02, .041, .0293, .07, jitter(.08))
   for (const [k, y] of [1.29, 1.545].entries()) for (let i = 0; i < 5; i++) pack([20, 14, 9][(i + k) % 3], .555 + i * .034, y, front - .03, .03, .06 + r() * .025, .045, jitter(.1))
   for (let i = 0; i < 12; i++) pack(i % 5 ? 22 : 23, .64 + (i % 6) * .029, 1.29 + Math.floor(i / 6) * .068, front + .024, .027, .066, .045, jitter(.07))
   for (let i = 0; i < 14; i++) pack(i % 3 ? 23 : 22, .558 + (i % 7) * .037, 1.17 + Math.floor(i / 7) * .051, front + .022, .034, .049, .045, jitter(.07))
