@@ -72,7 +72,7 @@ export function stucco() {
 
 // The government's warning in red, read from the right, with the hairline that curves down between two columns.
 function warning(c: CanvasRenderingContext2D) {
-  wellColumns(c, [[1, 188, 46], [2, 114, 90], [3, 40, 130]])
+  wellColumns(c, [[0, 264, 54], [1, 190, 50], [2, 116, 90], [3, 42, 130]])
   const r = random(1403), path: [number, number][] = [[156, 62], [149, 104], [145, 150], [147, 196], [158, 232], [162, 262]]
   for (const [d, tone, wide] of [[2.2, 'rgba(236,224,204,.7)', 1.2], [0, 'rgba(46,34,24,.9)', 1.8]] as const) {
     c.strokeStyle = tone; c.lineWidth = wide; c.beginPath()
@@ -135,19 +135,28 @@ export function standpipeWall(g: T.Group) {
   for (const [name, x, y, id] of [['wo-hing', -1.63, 2.39, 'lane-standpipe-sign'], ['side', -1.34, 2.2, 'lane-standpipe-side-sign'],
     ['notice', -1.63, 1.155, 'lane-standpipe-notice']] as const) tag(facing(paintedBoard(name), x, y, back), id)
 
-  // The warning painted straight onto the plaster of the side wall, beside the mesh. It keeps to the deep end of the
-  // wall: the corner pipe and the gate post at the mouth hide the rest from the lane.
-  const red = canvasMap(230, 520, warning)
-  const lettering = plane(.36, .81, red, { depthWrite: true, alphaTest: .1, emissive: new T.Color('#ffffff'), emissiveMap: red, emissiveIntensity: .07 })
-  lettering.position.set(right + .002, 1.55, .668)
+  // Study-14 cuts off the opening column towards the mouth. Keep its inferred position
+  // on the same brush scale as the rest, just in front of the grime at x = right - .0008.
+  const red = canvasMap(308, 548, warning)
+  const width = .48, height = .854, z = .604, y = 1.53
+  const plaster = render.material as T.MeshStandardMaterial
+  const lettering = plane(width, height, red, {
+    depthWrite: true, alphaTest: .1, emissive: new T.Color('#ffffff'), emissiveMap: red, emissiveIntensity: .08,
+    normalMap: plaster.normalMap, normalScale: plaster.normalScale, roughnessMap: plaster.roughnessMap,
+  })
+  // Match wallFinish's +X projection in the side wall's local frame. Only the writing
+  // stretches to cover this rectangle. The cement grain continues through the strokes.
+  const { width: span, phase } = plaster.userData.chunkCement
+  const u = phase + (.46 - z - width / 2) / span
+  const v = (y - 1.59 - height / 2) / span
+  const uv = lettering.geometry.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, u + uv.getX(i) * width / span, v + uv.getY(i) * height / span)
+  red.repeat.set(span / width, span / height)
+  red.offset.set(-u * red.repeat.x, -v * red.repeat.y)
+  red.wrapS = red.wrapT = T.ClampToEdgeWrapping
+  lettering.position.set(right, y, z)
   lettering.rotation.y = Math.PI / 2
   g.add(tag(lettering, 'lane-sign-well-water'))
-  // "This well water", the start of the sentence, stands off towards the mouth, where the photograph's frame ends.
-  const first = canvasMap(128, 380, c => wellColumns(c, [[0, 64, 60]], 94))
-  const opening = plane(.11, .33, first, { depthWrite: true, alphaTest: .1, emissive: new T.Color('#ffffff'), emissiveMap: first, emissiveIntensity: .07 })
-  opening.position.set(right + .002, 1.73, .425)
-  opening.rotation.y = Math.PI / 2
-  g.add(tag(opening, 'lane-sign-well-water'))
 
   // Welded mesh hung in front of the boards, wired at its top corners, with a hose ring, a hanger and its cord.
   start = g.children.length
