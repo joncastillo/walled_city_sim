@@ -815,7 +815,6 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
   }
 
   const talk: Pose = { ...ready, R: own(.22, 1.06, -.26), L: own(-.2, .99, -.16), turnR: mine('R', [-.2, .15, -1], [-.6, .8, 0]), nod: 0, lean: -.03 }
-  const pick = (list: [number, Tool][], t: number) => list.reduce((now, [from, tool]) => t >= from ? tool : now, list[0][1])
   const stance = (station: Station) => {
     const { at: [a, b], face: [x, z] } = places.stations[station]
     return { a, b, yaw: Math.atan2(-x, -z) }
@@ -888,6 +887,10 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     let i = beats.length - 1
     while (starts[i] > now) i--
     const beat = beats[i], t = now - starts[i]
+    // Compare the same absolute times as settle(). Subtracting the beat
+    // start can put the gripping hand one frame behind the tool transfer.
+    const pick = (list: [number, Tool][]) =>
+      list.reduce((held, [from, tool]) => now >= starts[i] + from ? tool : held, list[0][1])
 
     // Feet and body first: the hands' targets are measured from them.
     let a: number, b: number, yaw: number, bob = 0, stride = 0, row: number[] | null = null
@@ -947,7 +950,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     }
     let hailed = 0
     // Someone he knows: his free hand flies to his chest, then waves high with a loose wrist.
-    if (hail >= 0 && !clip && pick(beat.holdL, t) === null && pick(beat.holdR, t) !== 'broom') {
+    if (hail >= 0 && !clip && pick(beat.holdL) === null && pick(beat.holdR) !== 'broom') {
       const weight = ease(hail / .4) * ease((3.5 - hail) / .8) * (1 - talking), wide = ease((hail - .75) / .45) * ease((2.9 - hail) / .5)
       hailed = weight
       // He swings round to them as far as his waist allows, and his hands come round with him.
@@ -1041,7 +1044,7 @@ export function salonDay(origin: { x: number, z: number }, shop: T.Object3D, low
     moment = { beat: beat.name, t, seconds: beat.seconds, clock }
     customerAt(beat, i, t, clock, watch)
 
-    const toolR = pick(beat.holdR, t), toolL = pick(beat.holdL, t)
+    const toolR = pick(beat.holdR), toolL = pick(beat.holdL)
     // Out with the broom he carries it like a dance partner: its top swings from shoulder to shoulder, his head
     // and chest leaning the other way.
     const partner = beat.name === 'walk broom to sweep' ? ease((t - 1.3) / .6) * ease((3.7 - t) / .6) : 0
