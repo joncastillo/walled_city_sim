@@ -4,6 +4,7 @@ import { random } from '../../../../engine/objects'
 import { textureURL } from '../../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 import { shopReflection } from '../../../materials/shop-reflection'
+import { jarBed } from './settle'
 import { jarLid } from '../jar-lid'
 
 const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
@@ -13,9 +14,6 @@ const made = new Map<string, T.Material>()
 const kept = (key: string, build: () => T.Material) => made.get(key) ?? (made.set(key, build()), made.get(key)!)
 
 const radius = .07
-// The room left inside the glass at a height: the wall is straight up to the shoulder, then draws in to the neck.
-const inside = (y: number) => radius - .0035 - Math.max(0, Math.min(1, (y - .146) / .03)) * .013
-
 function tinted(geo: T.BufferGeometry, colour: (i: number) => T.Color) {
   const data = new Float32Array(geo.attributes.position.count * 3)
   for (let i = 0; i < geo.attributes.position.count; i++) colour(i).toArray(data, i * 3)
@@ -78,13 +76,13 @@ function date(r: () => number) {
 // pitted orange brown and the inside is pale, stringy pith.
 function peel(r: () => number) {
   const nu = 8, nv = 6, wide = .017 + r() * .006, tall = .0095 + r() * .005
-  const bend = .013 + r() * .014, twist = (r() - .5) * 26, thick = .0016, lobe = r() * 6
+  const bend = .018 + r() * .009, twist = (r() - .5) * 26, thick = .0016, lobe = r() * 6
   const front: T.Vector3[] = []
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
     const u = i / (nu - 1) * 2 - 1, v = j / (nv - 1) * 2 - 1
     const rim = i === 0 || j === 0 || i === nu - 1 || j === nv - 1
-    const ragged = rim ? .9 + .14 * Math.sin(Math.atan2(v, u) * 3 + lobe) + (r() - .5) * .12 : 1
-    const x = u * Math.sqrt(1 - v * v * .55) * wide * ragged, y = v * Math.sqrt(1 - u * u * .55) * tall * ragged
+    const ragged = rim ? .99 + .055 * Math.sin(Math.atan2(v, u) * 3 + lobe) + (r() - .5) * .06 : 1
+    const x = u * Math.sqrt(1 - v * v * .34) * wide * ragged, y = v * Math.sqrt(1 - u * u * .34) * tall * ragged
     const turn = x / bend
     front.push(new T.Vector3(Math.sin(turn) * bend, y, (1 - Math.cos(turn)) * bend + x * y * twist + (r() - .5) * .0007))
   }
@@ -128,34 +126,47 @@ function peel(r: () => number) {
   return geo
 }
 
-// The dried goods, heaped unevenly. Only the pieces against the glass and on top can be seen, so only those are made.
+// Rest the stock on the glass floor and on earlier pieces, including the
+// centre of the heap. Keep the whole silhouette inside the rounded heel.
 function heap(kind: Dried, r: () => number) {
   const dates = kind === 'dates', list: T.BufferGeometry[] = []
-  const rise = dates ? .0165 : .0105, start = r() * 6
-  for (let y = .019, layer = 0; y < .14; y += rise, layer++) {
-    const top = y + rise >= .14
-    for (let ring = top ? 0 : 1; ring <= 1; ring += .5) {
-      const reach = (radius - (dates ? .017 : .015)) * ring, count = ring ? Math.round(reach * (dates ? 290 : 330)) : 1
-      for (let i = 0; i < count; i++) {
-        const a = (i + layer * .5) / count * Math.PI * 2 + r() * .3, out = -a - Math.PI / 2
-        const piece = dates ? date(r) : peel(r)
-        // Dates roll onto their sides; peel lies every way, some with the pith outward.
-        if (dates) piece.rotateZ(Math.PI / 2 + (r() - .5) * 1.8).rotateY(out + (r() - .5) * .9)
-        else piece.rotateZ(r() * 6.3).rotateX((r() - .5) * 1.3).rotateY(out + (r() - .5) * .8 + (r() < .3 ? Math.PI : 0))
-        const slump = top ? Math.sin(a * 2 + start) * .006 * ring : 0
-        piece.translate(Math.cos(a) * reach, y + slump + (r() - .5) * .008, Math.sin(a) * reach)
-        // Nothing comes through the glass or its foot: a piece that would is pressed flat against it.
-        const p = piece.attributes.position
-        for (let k = 0; k < p.count; k++) {
-          const h = Math.max(.0068 + r() * .0004, p.getY(k)), far = Math.hypot(p.getX(k), p.getZ(k))
-          const s = Math.min(1, inside(h) / far)
-          p.setXYZ(k, p.getX(k) * s, h, p.getZ(k) * s)
-        }
-        list.push(piece)
+  const settle = jarBed(), wall = radius - .0052
+  const slope = r() * Math.PI * 2
+  for (let attempt = 0; attempt < (dates ? 110 : 150); attempt++) {
+    const piece = dates ? date(r) : peel(r)
+    if (dates) piece.rotateZ(Math.PI / 2 + (r() - .5) * 1.9).rotateY(r() * Math.PI * 2)
+    else piece.rotateZ(r() * Math.PI * 2).rotateX((r() - .5) * 2.5).rotateY(r() * Math.PI * 2)
+
+    // Find the furthest the piece can slide along this radius without
+    // flattening the fruit or pushing the curled rind through the wall.
+    const spots = Array.from({ length: 12 }, (_, trial) => {
+      const a = r() * Math.PI * 2
+      const dx = Math.cos(a), dz = Math.sin(a), p = piece.attributes.position
+      let reach = radius
+      for (let i = 0; i < p.count; i++) {
+        const across = p.getX(i) * dz - p.getZ(i) * dx
+        const along = p.getX(i) * dx + p.getZ(i) * dz
+        reach = Math.min(reach, Math.sqrt(wall * wall - across * across) - along)
       }
-    }
+      const offset = reach * (trial % 3 ? Math.sqrt(r()) : .98 + .02 * r())
+      const limit = .145 + .009 * Math.cos(a - slope) * offset / wall
+      return { x: dx * offset, z: dz * offset, limit }
+    })
+    if (settle(piece, spots)) list.push(piece)
+    else piece.dispose()
   }
+  // Less light reaches the centre and the foot of a packed jar.
   const merged = mergeGeometries(list)
+  const { position, color } = merged.attributes
+  const tint = new T.Color()
+  for (let i = 0; i < position.count; i++) {
+    const depth = wall - Math.hypot(position.getX(i), position.getZ(i))
+    const y = position.getY(i)
+    const exposed = Math.exp(-Math.max(0, Math.min(depth, .14 - y)) / .019)
+    const shade = (.48 + .52 * exposed) * (1 - .35 * Math.exp(-y / .018))
+    tint.fromBufferAttribute(color, i).multiplyScalar(shade)
+    color.setXYZ(i, tint.r, tint.g, tint.b)
+  }
   list.forEach(one => one.dispose())
   return merged
 }
@@ -231,8 +242,18 @@ export function driedJar(kind: Dried, seed = 1) {
     map.anisotropy = 4
     return new T.MeshStandardMaterial({ map, roughness: .8, side: T.DoubleSide })
   })
-  // Pasted round the glass, a little crooked.
-  const paper = new T.Mesh(new T.CylinderGeometry(radius + .0008, radius + .0008, .067, 16, 1, true, Math.PI - .36, .72), label)
+  // A slight skew in the paste line and one dry corner lifting away.
+  const sheet = new T.CylinderGeometry(radius + .0004, radius + .0004, .067, 24, 16, true, Math.PI - .36, .72)
+  const { position, uv } = sheet.attributes
+  const skew = (r() - .5) * .004, left = r() < .5
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i), v = uv.getY(i)
+    const curl = Math.max(0, 1 - (left ? u : 1 - u) * 4 - (1 - v) * 6)
+    const scale = 1 + .0028 * curl * curl / radius
+    position.setXYZ(i, position.getX(i) * scale, position.getY(i) + skew * (u - .5), position.getZ(i) * scale)
+  }
+  sheet.computeVertexNormals()
+  const paper = new T.Mesh(sheet, label)
   paper.position.y = .086
   paper.rotation.y = (r() - .5) * .25
   g.add(paper)
