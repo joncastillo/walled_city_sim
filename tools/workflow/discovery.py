@@ -8,7 +8,8 @@ from hashlib import sha256
 RECOLLECTION = 'resident-recollection'
 RECOLLECTION_GUIDANCE = (
     ' / AI resident recollection (weight 0.35; historical photo 1.0). '
-    'Use details only when remembered or corroborated. Use historical evidence if it conflicts. '
+    'Treat every angle from one recollection as a single source. Use details only when remembered or '
+    'corroborated. Use historical evidence if it conflicts. '
     'Leave uncertain details unresolved.'
 )
 

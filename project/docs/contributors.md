@@ -535,7 +535,8 @@ The welcome page offers "Did you live in Kowloon?" for scenes, products and
 equipment. A signed-in resident can create a draft with P-H3-Image, describe
 corrections, and submit the chosen version. Drafts stay with that account and
 the owner worker. The chosen illustration and its description are registered
-for cutout review after the resident consents.
+for cutout review after the resident consents. Additional views, such as
+inside a doorway or from the opposite side, share the same evidence source.
 
 The intake worker records the illustration as a resident recollection, with
 an evidence weight of 0.35 against 1.0 for a historical photo. Its cutouts

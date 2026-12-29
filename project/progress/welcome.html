@@ -477,7 +477,13 @@
         <img id="recollection-image" alt="AI illustration based on the resident's recollection" class="max-h-72 w-full rounded border border-line bg-ink object-contain" hidden>
         <p id="recollection-caption" class="m-0 max-w-none text-sm text-muted">AI illustration from a resident's recollection</p>
         <form id="recollection-refine" class="grid gap-2">
-          <label class="grid gap-1 text-sm">What should change?
+          <label class="grid gap-1 text-sm">View
+            <select name="angle" class="min-h-11 rounded border border-line bg-ink p-2">
+              <option value="main">Main view</option><option value="inside">Inside or behind the entrance</option>
+              <option value="side">Side view</option><option value="opposite">Opposite side</option>
+            </select>
+          </label>
+          <label class="grid gap-1 text-sm"><span id="recollection-change">What should change?</span>
             <textarea name="correction" required minlength="3" maxlength="1000" rows="2" placeholder="Tell us what to correct or remove" class="rounded border border-line bg-ink p-2 text-base"></textarea>
           </label>
           <button type="submit" class="ghost justify-center sm:justify-self-end">Generate a revision</button>

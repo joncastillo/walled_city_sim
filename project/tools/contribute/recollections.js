@@ -1,3 +1,4 @@
+const ANGLE = new Set(['main', 'inside', 'side', 'opposite'])
 const CATEGORY = new Set(['scene', 'products', 'equipment'])
 const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const IMAGE_TYPES = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }
@@ -24,7 +25,7 @@ export async function recollectionRoute(request, env, who, now, action, helpers)
       'content-type': file.httpMetadata?.contentType || 'image/png' } })
   }
   const preview = row => ({
-    id: row.id, category: row.category, place: row.place, period: row.period, memory: row.memory,
+    id: row.id, series: row.series, angle: row.angle, category: row.category, place: row.place, period: row.period, memory: row.memory,
     state: row.state, image: row.image ? '/api/contribute/recollections/image?id=' + row.id : null,
     evidenceWeight: RECOLLECTION_WEIGHT,
   })
@@ -33,12 +34,12 @@ export async function recollectionRoute(request, env, who, now, action, helpers)
     if (!(await statement.run()).meta.changes) fail(409, 'This draft changed. Refresh its status and try again.')
   }
   const revisions = async key => {
-    const { results } = await db.prepare(`with recursive history(id,parent,correction,image,depth) as (
-      select id,parent,correction,image,0 from recollections where id=?
-      union all select p.id,p.parent,p.correction,p.image,h.depth+1 from recollections p
+    const { results } = await db.prepare(`with recursive history(id,parent,correction,image,angle,depth) as (
+      select id,parent,correction,image,angle,0 from recollections where id=?
+      union all select p.id,p.parent,p.correction,p.image,p.angle,h.depth+1 from recollections p
       join history h on p.id=h.parent where h.depth<24)
-      select id,correction,image from history order by depth desc`).bind(key).all()
-    return results.map(({ id, correction, image }) => ({ id, correction, image: Boolean(image) }))
+      select id,correction,image,angle from history order by depth desc`).bind(key).all()
+    return results.map(({ id, correction, image, angle }) => ({ id, correction, angle, image: Boolean(image) }))
   }
   switch (request.method + ' ' + action) {
     case 'GET ': {
@@ -51,7 +52,12 @@ export async function recollectionRoute(request, env, who, now, action, helpers)
     case 'POST ': {
       const input = await body()
       const parent = input.parent ? await mine(input.parent) : null
-      if (parent && !['ready', 'failed'].includes(parent.state)) fail(409, 'Wait for the current draft before refining it')
+      const angle = input.angle || parent?.angle || 'main'
+      const newAngle = parent && angle !== parent.angle
+      const ready = parent && ['ready', 'failed'].includes(parent.state)
+      const submitted = parent && ['submitted', 'imported'].includes(parent.state)
+      if (!ANGLE.has(angle)) fail(400, 'Choose a valid view')
+      if (parent && !ready && !(newAngle && submitted)) fail(409, 'This version can only be used for a different view')
       const category = parent?.category ?? input.category, place = parent?.place ?? clean(input.place, 120)
       const period = parent?.period ?? clean(input.period, 80), memory = parent?.memory ?? clean(input.memory, 2000)
       const correction = parent ? clean(input.correction, 1000) : ''
@@ -60,8 +66,8 @@ export async function recollectionRoute(request, env, who, now, action, helpers)
       }
       await count(env, 'recollections:' + who.id + ':' + now.slice(0, 10), 12, 'Daily preview limit reached. You can refine this again tomorrow.')
       const key = crypto.randomUUID()
-      await db.prepare("insert into recollections(id,contributor,parent,category,place,period,memory,correction,state,created) values(?,?,?,?,?,?,?,?,'queued',?)")
-        .bind(key, who.id, parent?.id ?? null, category, place, period, memory, correction, now).run()
+      await db.prepare("insert into recollections(id,contributor,parent,series,angle,category,place,period,memory,correction,state,created) values(?,?,?,?,?,?,?,?,?,?,'queued',?)")
+        .bind(key, who.id, parent?.id ?? null, parent?.series ?? key, angle, category, place, period, memory, correction, now).run()
       return json(preview(await get(key)), 201)
     }
     case 'POST /submit': {
@@ -109,7 +115,7 @@ export async function recollectionRoute(request, env, who, now, action, helpers)
       return json({ failed: true })
     }
     case 'GET /worker/submitted': {
-      const { results } = await db.prepare("select id,category,place,period,memory,seed from recollections where state='submitted' order by created limit 20").all()
+      const { results } = await db.prepare("select id,category,place,period,memory,seed,series,angle from recollections where state='submitted' order by created limit 20").all()
       const submissions = await Promise.all(results.map(async row => ({
         ...row, corrections: (await revisions(row.id)).map(note => note.correction).filter(Boolean),
       })))

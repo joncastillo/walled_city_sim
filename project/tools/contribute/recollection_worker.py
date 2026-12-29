@@ -31,6 +31,12 @@ CATEGORIES = {
 }
 
 
+ANGLES = {
+    'main': 'the main view', 'inside': 'a view from inside or behind the entrance',
+    'side': 'a side view', 'opposite': 'a view from the opposite side',
+}
+
+
 def address(action, **fields):
     return API + action + ('?' + urlencode(fields) if fields else '')
 
@@ -39,8 +45,15 @@ def picture_bytes(key):
     return owner.call('GET', address('image', id=key), raw=True)
 
 
-def draft_prompt(job, has_image):
-    prefix = 'Edit <Picture 1> according to the corrections. Keep matching details.' if has_image else 'Create an illustration from the recollection below.'
+def draft_prompt(job, guide):
+    angle = job.get('angle', 'main')
+    if not guide:
+        prefix = 'Create an illustration from the recollection below.'
+    elif guide['angle'] == angle:
+        prefix = 'Edit <Picture 1> according to the corrections. Keep matching details.'
+    else:
+        prefix = 'Use <Picture 1> for continuity, but move the viewpoint to show the requested direction.'
+    prefix += ' The requested viewpoint is ' + ANGLES[angle] + '.'
     corrections = '\n'.join('- ' + note['correction'] for note in job['history'] if note['correction'])
     return (
         f'{prefix} {CATEGORIES[job["category"]]} This illustrates a former resident\'s recollection of '
@@ -68,7 +81,7 @@ def generate(comfy):
                 inputs.append(previous)
             size = (1216, 832) if job['category'] == 'scene' else (1024, 1024)
             seed = secrets.randbits(32)
-            result = h3.paint(comfy, inputs, draft_prompt(job, bool(guide)), size, seed)
+            result = h3.paint(comfy, inputs, draft_prompt(job, guide), size, seed)
             # Strip metadata and constrain the result before it is sent back to the site.
             with Image.open(io.BytesIO(result)) as picture:
                 target = io.BytesIO()
@@ -93,12 +106,12 @@ def ingest(scene_id):
             part.replace(path)
         asset = scene.run('asset', str(path))
         description = (f'AI illustration from a resident recollection ({row["category"]}) / '
-                       f'{row["place"]}, {row["period"]}. {row["memory"]}')
+                       f'{row["place"]}, {row["period"]}, {ANGLES[row["angle"]]}. {row["memory"]}')
         if row['corrections']:
             description += ' Resident corrections, newest takes precedence: ' + ' | '.join(row['corrections'])[:2500]
         scene.run('put', 'photos', json.dumps({
             'id': 'recollection-' + key, 'scene': scene_id, 'asset': asset, 'origin': 'research',
-            'purpose': 'resident-recollection', 'source': 'Former resident recollection, illustrated with P-H3-Image',
+            'purpose': 'resident-recollection', 'source': 'Former resident recollection ' + row['series'] + ', illustrated with P-H3-Image',
             'acquired': date.today().isoformat(), 'description': description,
             'confidence': '0.35 (generated, secondary to any relevant archival photograph)',
             'notes': 'Model p-h3-image_w4a8, seed ' + str(row['seed']),

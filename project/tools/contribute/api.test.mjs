@@ -1723,4 +1723,12 @@ test('resident recollection drafts stay private until explicit submission and ca
   assert.deepEqual((await call('GET', 'recollections/worker/submitted', admin)).data.submissions.map(row => [row.id, row.seed]), [[revision, 49721]])
   assert.equal((await call('POST', 'recollections/worker/imported?id=' + revision, { ...admin, body: { asset: 'b'.repeat(24) } })).status, 200)
   assert.equal((await call('GET', 'recollections/draft?id=' + revision, { token })).data.state, 'imported')
+  const inside = await call('POST', 'recollections', { token, body: {
+    parent: revision, angle: 'inside', correction: 'Inside, the bench was to the left.',
+  } })
+  assert.equal(inside.status, 201)
+  assert.deepEqual([inside.data.series, inside.data.angle, inside.data.evidenceWeight], [id, 'inside', 0.35])
+  assert.equal((await call('POST', 'recollections', { token, body: {
+    parent: revision, angle: 'main', correction: 'Alter the submitted picture.',
+  } })).status, 409)
 })
