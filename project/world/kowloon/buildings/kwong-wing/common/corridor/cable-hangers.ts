@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { random, rod } from '../../../../../../../engine/objects'
-import { jackets } from '../../../../../../components/electrical/cable-kit'
+import { cable } from './corridor-cable'
 import { rustedFlat } from '../../../../../../materials/rusted-flat'
 
 // The original passage notes cite P22/P23 for separate hangers below
@@ -70,44 +70,6 @@ function support(g: T.Group, z: number, offset: number) {
   bolt([.0081, y, z], [.015, y, z], .008, 6)
 }
 
-// Sweep a capped jacket along Z. Explicit rings at both edges of each
-// seat keep the underside level on the steel, even on the slackest span.
-function cable(x: number, radius: number, jacket: number, slack: number) {
-  const roll = random(312 + jacket)
-  const rings: T.Vector3[] = []
-  const rest = seat + .0005 + radius
-  for (const [i, z] of stations.entries()) {
-    rings.push(new T.Vector3(x, rest, z - .019), new T.Vector3(x, rest, z + .019))
-    if (i === stations.length - 1) break
-    const length = stations[i + 1] - z - .038
-    const sag = length * slack * (.8 + .4 * roll())
-    const drift = (roll() - .5) * .012
-    for (let j = 1; j < 20; j++) {
-      const t = .5 - .5 * Math.cos(Math.PI * j / 20)
-      const bow = 4 * t * (1 - t)
-      rings.push(new T.Vector3(x + drift * bow, rest - sag * bow, z + .019 + length * t))
-    }
-  }
-  const sides = 10
-  const geometry = new T.CylinderGeometry(radius, radius, 1, sides, rings.length - 1).rotateX(-Math.PI / 2)
-  const { position, normal } = geometry.attributes
-  const colors = []
-  for (let i = 0; i < position.count; i++) {
-    const row = Math.round((position.getZ(i) + .5) * (rings.length - 1))
-    const centre = rings[row]
-    position.setXYZ(i, centre.x + position.getX(i), centre.y + position.getY(i), centre.z)
-    // Dust settles on the crown. The underside darkens at the strip.
-    const top = Math.max(0, normal.getY(i))
-    const contact = centre.y === rest && normal.getY(i) < 0
-    const shade = contact ? .57 : .92 + .16 * roll() + top * .48
-    colors.push(shade, shade, shade * (1 - .08 * top))
-  }
-  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  geometry.computeVertexNormals()
-  const rubber = jackets[jacket].clone()
-  rubber.vertexColors = true
-  return new T.Mesh(geometry, rubber)
-}
 
 // Metres from the inside face of the west wall, before mountOnBack.
 export function cableHangers(wall: number) {
@@ -116,6 +78,6 @@ export function cableHangers(wall: number) {
   g.position.x = wall
   const roll = random(127)
   for (const z of stations) support(g, z, roll() * .55)
-  g.add(cable(.112, .006, 0, .058), cable(.084, .0045, 1, .037))
+  g.add(cable(stations, seat, .112, .006, 0, .058), cable(stations, seat, .084, .0045, 1, .037))
   return g
 }
