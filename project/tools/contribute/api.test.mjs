@@ -1541,3 +1541,18 @@ test('CPU refinements snapshot the owner setting and never score a failed or int
     assert.equal(result.state, i === 5 ? 'done' : 'claimed')
   }
 })
+
+test('old Linux rentals use their live container reading and retry on temporary pressure', async () => {
+  const { call, rental } = await cpuSite()
+  const worker = await rental(8051)
+  const request = (slot, hardware) => call('POST', 'claim', { token: worker.token,
+    body: { session: 'run', slot, tools: ['codex'], hardware: { os: 'Linux', ram: 16, free: 0, cores: 8, disk: 20, vram: 12, ...hardware } } })
+  for (const title of ['A', 'B', 'C']) await call('POST', 'tasks', { token: 'owner-key', body: { kind: 'rendering', title, brief: 'B' } })
+  assert.equal((await request(1)).status, 200)
+  assert.equal((await request(2, { vramFree: 11 })).status, 429)
+  await worker.claim({ hardware: { ...spare.hardware, free: 3 } })
+  assert.equal((await request(2)).data.wait, 'capacity')
+  await worker.claim()
+  assert.equal((await request(2)).status, 200)
+  assert.equal((await request(3)).status, 200)
+})

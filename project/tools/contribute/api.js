@@ -432,6 +432,26 @@ async function atWeeklyReserve(env, who, tools, now) {
   })
 }
 
+async function primaryCapacity(env, who, input, now) {
+  const has = machine(input)
+  if (!who.trusted || who.user_id != null || !rentalLogin.test(who.name)) return has
+  // Old Linux helpers report unused pages, which excludes reclaimable cache.
+  // Two live rentals reported zero while the container had several GiB free.
+  if (input?.os === 'Linux' && input.vramFree == null) delete has.free
+  const meter = await env.DB.prepare('select hardware from cpu_capacity where contributor=? and seen>=?')
+    .bind(who.id, ago(now, 3)).first()
+  if (meter) {
+    const latest = read(meter.hardware)
+    has.cores = gb(latest.quota)
+    has.ram = gb(latest.ram)
+    // The CPU offer has already reserved two GiB of memory and disk for this helper.
+    has.free = Math.min(has.ram, gb(latest.free) + 2)
+    has.disk = gb(latest.disk) + 2
+    has.vramFree = gb(latest.vramFree)
+  }
+  return has
+}
+
 async function claim(request, env, who, now) {
   const body = await request.json().catch(() => ({}))
   const run = clean(body.session, 40) || null
@@ -445,7 +465,7 @@ async function claim(request, env, who, now) {
   const spent = await used(env, who, now)
   if (who.weekly_cap && spent.tokens >= who.weekly_cap) fail(409, 'Your weekly token budget is reached')
   if (who.weekly_usd && spent.usd >= who.weekly_usd) fail(409, 'Your weekly dollar budget is reached')
-  const has = machine(body.hardware)
+  const has = await primaryCapacity(env, who, body.hardware, now)
   // A helper names its run, so the page can show how long this run has lasted and what it gave.
   // One that sends no name starts a new run after an hour of silence.
   const fresh = !who.session_at || (run ? run !== who.session : (who.seen || '') < ago(now, SILENT_MINUTES))
@@ -488,6 +508,12 @@ async function claim(request, env, who, now) {
     }
   }
   if (who.mode === 'manual') return json({ error: 'Waiting for you to pick a task on your contributions page', wait: 'pick' }, 404)
+  // Older rentals end their session after three empty replies. Temporary
+  // resource pressure must not start the idle destruction timer.
+  if (results.length && !able.length && who.trusted && who.user_id == null && rentalLogin.test(who.name) &&
+      results.some(row => fits(row.requires, { ...has, free: has.ram, vramFree: has.vram }))) {
+    return json({ error: 'Waiting for free memory on this rental.', wait: 'capacity' }, 429)
+  }
   return json({ error: results.length ? 'Tasks are waiting, but none fits this computer' : 'No task is waiting right now', waiting: results.length }, 404)
 }
 
