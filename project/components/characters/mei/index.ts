@@ -81,9 +81,9 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true, lead = true 
     body.position.set(at('shift') + .011 * sway, height, -.008 * lean / .13)
     body.rotation.set(0, at('yaw'), at('roll') - .02 * sway + bank * .4, 'YXZ')
     const base = stand - .005 - (.029 + .027 * run) * weight - Math.abs(lean) * .055 + .002 * breath * rest
-      + (.018 + .015 * run) * at('rise')
+      + (.012 + .021 * run) * at('rise')
     // Weight shifts smoothly onto the other leg as the trailing heel lifts.
-    const target = T.MathUtils.damp(height, base, 60, d)
+    const target = T.MathUtils.damp(height, base, 26 + 34 * run, d)
     height = Math.min(height + (.37 + .46 * run) * d, feet.ceiling(body, target))
     body.position.y = height
 

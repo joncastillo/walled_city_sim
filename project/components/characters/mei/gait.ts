@@ -156,7 +156,7 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
       pace.phase = (pace.phase + advance) % 1
     }
 
-    const strike = T.MathUtils.lerp(.255 - .22 * steep + .26 * Math.min(0, grade), .07, run) * go
+    const strike = T.MathUtils.lerp(.18 - .15 * steep + .18 * Math.min(0, grade), .07, run) * go
     for (const f of feet) {
       const was = f.t
       f.t = (pace.phase + (f.side < 0 ? 0 : .5)) % 1
@@ -190,13 +190,17 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
         const s = smooth(u)
         const arc = f.timed ? s : u + sample('travel', u, run)
         f.ankle.copy(f.from).lerp(land, arc)
-        const clearance = f.timed ? .026 * Math.sin(Math.PI * u)
-          : Math.max(0, sample('heel', u, run)) * (.064 + .097 * run) * (.4 + .6 * go)
+        // Keep a little clearance in mid-swing, then ease the sole onto
+        // the ground. A sine arc alone drops fastest just before contact.
+        const toeClearance = Math.sin(Math.PI * u)
+        const settle = T.MathUtils.lerp(toeClearance ** 2, toeClearance, run)
+        const clearance = f.timed ? .022 * settle
+          : Math.max(0, sample('heel', u, run)) * (.047 + .114 * run) * (.4 + .6 * go)
         f.pitch = T.MathUtils.lerp(f.fromPitch, moving ? strike : 0, s)
         if (!f.timed) f.pitch += (.68 - .14 * run) * go * sample('toe', u, run)
         const soleHeight = sole * Math.cos(f.pitch) - (f.pitch < 0 ? toe : -heel) * Math.sin(f.pitch)
         const floor = slope * f.ankle.dot(course) + soleHeight
-        f.ankle.y = Math.max(floor + .006 * Math.sin(Math.PI * u), T.MathUtils.lerp(f.from.y, land.y, s) + clearance)
+        f.ankle.y = Math.max(floor + .006 * settle, T.MathUtils.lerp(f.from.y, land.y, s) + clearance)
         f.out = f.fromOut + wrap(-f.side * toeOut - f.fromOut) * s
         if (u >= 1) {
           f.swing = false
@@ -207,7 +211,7 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
         }
       } else {
         const q = Math.min(1, f.t / support)
-        const roll = strike * (1 - smooth(q / .22)) - (.66 + .17 * run) * go * smooth((q - .54) / .46)
+        const roll = strike * (1 - smooth(q / T.MathUtils.lerp(.29, .22, run))) - (.52 + .31 * run) * go * smooth((q - .54) / .46)
         f.out = wrap(f.yaw - yaw)
         const at = toLocal(f.plant, v)
         // Keep the heel raised if a wall or key release stops her mid-stride.
