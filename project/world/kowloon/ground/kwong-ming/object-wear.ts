@@ -46,7 +46,6 @@ export const objectMarks: Record<string, Mark[]> = {
   'shop-shelves': [['floor', 3.4, 0.006, 0.3, 3.0, 0.36]],
   // The standpipe pool and contact shade follow the mortar in south/walk/standpipe-fittings.
   'shop-story-tin': [['floor', 2.85, 0.677, 1.71, 0.2, 0.13]],
-  'shop-tea': [['floor', 2.65, 0.004, 0.5, 0.52, 0.22], ['bits', 2.65, 0.005, 0.55, 0.6, 0.25]],
 }
 
 // A shallow pool spreads from under the front lip into the gap beside the produce rack.

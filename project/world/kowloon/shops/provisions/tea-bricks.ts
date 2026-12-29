@@ -3,7 +3,7 @@ import { box, random, wire } from '../../../../../engine/objects'
 import { tag } from '../../../../../engine/tag'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { openTeaBrick, teaBrick, teaParcel } from '../../../../components/retail/tea-brick'
-import { contactShadow } from '../../../../components/vehicles/contact-shadow'
+import { teaFloor } from './tea-floor'
 
 // Split bamboo string pulled tight over a stack: straight runs that turn sharply at the edges, not a loose curve.
 function tie(g: T.Group, points: [number, number, number][], material: T.Material) {
@@ -16,10 +16,10 @@ function tie(g: T.Group, points: [number, number, number][], material: T.Materia
 export function teaBricks() {
   const g = new T.Group(), r = random(1221), wood = reclaimed(4)
   const bamboo = new T.MeshStandardMaterial({ color: '#b08a4a', roughness: .55 })
-  const shade = contactShadow(.58, .22, .002)
-  shade.position.set(2.69, shade.position.y, .5)
-  g.add(shade)
-  for (const x of [2.46, 2.69, 2.92]) box(g, [x, .011, .5], [.025, .022, .15], wood)
+  const feet = [2.46, 2.69, 2.92]
+  teaFloor(g, feet)
+  // Leave room for the floor shade below and a hairline joint under the slats.
+  for (const x of feet) box(g, [x, .0111, .5], [.025, .0214, .15], wood)
   for (const z of [-.052, 0, .052]) box(g, [2.69, .028, .5 + z], [.52, .012, .044], wood)
   const deck = .034
   for (let stack = 0; stack < 2; stack++) {
