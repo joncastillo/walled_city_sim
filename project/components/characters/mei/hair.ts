@@ -7,7 +7,9 @@ import { hairMaterial, locks, type Locks } from '../people/hair-locks'
 
 function temples(batch: Locks) {
   const rand = random(389)
+  const moving = []
   for (const side of [-1, 1]) {
+    const start = batch.count()
     for (let i = 0; i < 49; i++) {
       const deep = rand(), off = 2 * rand() - 1, end = 1145 + rand() * 54 + (side < 0 ? 10 : 0)
       const fly = i > (side < 0 ? 7 : 12)
@@ -20,6 +22,7 @@ function temples(batch: Locks) {
       const r = fly ? .046 + rand() * .071 : .23 + rand() * .54
       batch.lock(path, t => r * (1 - t) ** .93, 24, fly ? 3 : 5, 1.26 + rand() * .73, .56, 1)
     }
+    moving.push({ start, end: batch.count() })
     // The longer sweep crosses the temple and tucks behind the ear.
     for (let i = 0; i < 45; i++) {
       const f = rand(), d = (f - .52) * 10 + (side > 0 ? 6 : 0), edge = i > 7
@@ -30,6 +33,7 @@ function temples(batch: Locks) {
       batch.lock(path, t => r * Math.sin(t * Math.PI) ** .6, 24, edge ? 3 : 5, 1.2 + rand() * .82)
     }
   }
+  return moving
 }
 
 const tailPath = [
@@ -74,7 +78,7 @@ export function hair(model: T.Object3D, bones: Bones, bag: boolean) {
   bones.head.add(root)
   const cap = locks(), tail = locks(), look = hairMaterial()
   crown(cap)
-  temples(cap)
+  const templesBySide = temples(cap)
   const outer = ponytail(tail)
   const shell = new T.Mesh(cap.finish(), look)
   shell.name = 'sweptHair'
@@ -83,13 +87,22 @@ export function hair(model: T.Object3D, bones: Bones, bag: boolean) {
   band.position.set(0, 1.257, .129)
   root.add(shell, band)
   const swing = hangingHair(root, bones, tail, tailPath, look, bag, outer)
-  const p = shell.geometry.attributes.position
-  const loose = cap.along.flatMap((t, i) => t ? [{ i, t: t * t, x: p.getX(i), z: p.getZ(i) }] : [])
+  // Only the short wisps move relative to the skull. Upload two ranges,
+  // leaving the crown and the locks tucked behind the ears in place.
+  const p = shell.geometry.attributes.position as T.BufferAttribute
+  p.setUsage(T.DynamicDrawUsage)
+  const loose = templesBySide.map(({ start, end }) => ({
+    start, rest: p.array.slice(3 * start, 3 * end), weights: cap.along.slice(start, end).map(t => t * t),
+  }))
   return (time: number, dt: number, wind?: [number, number, number]) => {
     const move = swing(time, dt, wind)
-    for (const { i, t, x, z } of loose) {
-      p.setX(i, x + move.x * t * .06)
-      p.setZ(i, z + move.z * t * .09)
+    p.clearUpdateRanges()
+    for (const { start, rest, weights } of loose) {
+      for (let j = 0; j < weights.length; j++) {
+        p.setX(start + j, rest[j * 3] + move.x * weights[j] * .06)
+        p.setZ(start + j, rest[j * 3 + 2] + move.z * weights[j] * .09)
+      }
+      p.addUpdateRange(start * 3, rest.length)
     }
     p.needsUpdate = true
   }
