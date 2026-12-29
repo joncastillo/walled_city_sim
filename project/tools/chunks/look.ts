@@ -71,8 +71,8 @@ export function lookOf(material: T.Material): Look | undefined {
     roughness: round(m.isMeshStandardMaterial ? m.roughness : m.isMeshPhongMaterial ? fromShine(m.shininess) : 1),
     metalness: round(m.isMeshStandardMaterial ? m.metalness : 0),
     normalScale: m.normalMap && m.normalScale ? [m.normalScale.x, m.normalScale.y] : undefined,
-    // A cut-out stays a cut-out even where the game blends its edge: a blended surface casts no traced shadow.
-    alpha: m.alphaTest > 0 ? 'MASK' : m.transparent ? 'BLEND' : 'OPAQUE',
+    // Gauze needs fractional thread coverage without the browser's distance-aware shader.
+    alpha: m.userData.chunkGauze ? 'BLEND' : m.alphaTest > 0 ? 'MASK' : m.transparent ? 'BLEND' : 'OPAQUE',
     cutoff: round(m.alphaTest || .5),
     doubleSided: m.side !== 0,
     unlit: !!m.isMeshBasicMaterial,

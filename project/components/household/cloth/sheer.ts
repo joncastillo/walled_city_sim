@@ -92,6 +92,7 @@ export function sheer(kind: Weave, colour: string, { glow = 0, shaded = false }:
     alphaMap: map, alphaTest: .5, bumpMap: map, bumpScale: .6,
     // Only a picture with several samples a pixel can show part cover.
     alphaToCoverage: tier !== 'low' })
+  if (kind === 'gauze') material.userData.chunkGauze = true
   // A little of its own colour: thin cloth is never black on its shaded side.
   material.emissive.set(colour)
   material.emissiveIntensity = Math.max(.05, glow)
