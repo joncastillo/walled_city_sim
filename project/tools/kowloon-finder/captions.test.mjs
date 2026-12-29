@@ -6,7 +6,10 @@ const { match } = globalThis.kowloonCaptions
 
 test('marks the one relevant slide in a mixed caption and keeps the set length', () => {
   const hit = match('Maps. 1. Hong Kong 2. Tokyo 3. Pacific 4. Museum 5. Kowloon Walled City, 1989. 6. Timetable')
-  assert.deepEqual(hit, { kind: 'city', numbered: 6, slides: [{ number: 5, kind: 'city' }] })
+  assert.deepEqual(hit, {
+    kind: 'city', numbered: 6, slides: [{ number: 5, kind: 'city' }],
+    notes: [{ number: 5, tags: [], years: [1989] }],
+  })
 })
 
 test('locates several views without attributing a whole-set tag to the last slide', () => {
@@ -37,4 +40,16 @@ test('avoids guessing an index from a year, a partial list or a mismatched list'
   assert.deepEqual(match('1) Pier (2) Kowloon 3: Walled City').slides, [
     { number: 2, kind: 'district' }, { number: 3, kind: 'city' },
   ])
+})
+
+test('keeps useful labels on adjacent frames without inferring their location', () => {
+  const input = 'Walled City scenes. 1. Alley in the Walled City. 1989. 2. Hair salon 3. Laundry at sunset'
+  const hit = match(input)
+  assert.deepEqual(hit.slides, [{ number: 1, kind: 'city' }])
+  assert.deepEqual(hit.notes, [
+    { number: 1, tags: ['Street'], years: [1989] },
+    { number: 2, tags: ['Shop'], years: [] },
+    { number: 3, tags: ['Roof', 'Lighting'], years: [] },
+  ])
+  assert.doesNotMatch(JSON.stringify(hit), /Hair salon|Laundry|sunset/)
 })

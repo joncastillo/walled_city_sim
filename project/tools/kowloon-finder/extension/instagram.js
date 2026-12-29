@@ -61,7 +61,7 @@ globalThis.kowloonInstagram = (() => {
     return span?.innerText.trim()
   }
 
-  function current(fromProfile = false) {
+  function current(fromProfile = false, allowEmpty = false) {
     if (location.origin !== 'https://www.instagram.com') return
     const item = post(location.pathname)
     if (!item) return
@@ -86,10 +86,14 @@ globalThis.kowloonInstagram = (() => {
     if (stamps.some(a => post(urlOf(a)).id !== item.id)) return
     if (shared && !stamps.some(a => urlOf(a).startsWith(owner))) return
     const text = caption(root, author)
-    if (!text || root.matches('[aria-busy="true"]') || /(?:\.\.\.|\u2026)\s*more$/i.test(text)) return
+    if (root.matches('[aria-busy="true"]') || /(?:\.\.\.|\u2026)\s*more$/i.test(text)) return
+    // No caption is distinct from a caption that does not match. A visible
+    // author, media and dated permalink must all agree before logging a gap.
+    if (!text && (!allowEmpty || !header || !stamps.some(a => urlOf(a).startsWith(owner)) ||
+        ![...root.querySelectorAll('video, img')].some(m => visible(m) && m.clientWidth > 90 && m.clientHeight > 90))) return
     const time = stamps[0]?.querySelector('time') || root.querySelector('time')
     const date = time?.dateTime?.match(/^\d{4}-\d{2}-\d{2}/)?.[0]
-    return { ...item, text, date, shared }
+    return { ...item, text: text || '', date, shared, dated: stamps.length > 0 }
   }
 
   return { current, firstTile, nextPost }

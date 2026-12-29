@@ -175,3 +175,31 @@ test('reads below the fold even when a comment spinner is still busy', async t =
   await page.getByText('Photo 3').waitFor()
   assert.equal(await page.locator('h1').evaluate(e => e.scrollTop), 0)
 })
+
+test('a missing caption needs matching visible media and a dated permalink', async t => {
+  const html = post('a', '').replace('<h1></h1>', '<video width="240" height="200"></video>')
+  const page = await fixture(t, html)
+  assert.equal(await page.evaluate(() => globalThis.kowloonInstagram.current()), undefined)
+  assert.equal(await page.evaluate(() => globalThis.kowloonInstagram.current(false, true).text), '')
+  await page.evaluate(() => document.querySelector('video').remove())
+  assert.equal(await page.evaluate(() => globalThis.kowloonInstagram.current(false, true)), undefined)
+})
+
+test('a delayed captionless post is exported as unread and kept out of the match count', async t => {
+  const page = await fixture(t, post('a', 'Tokyo') + '<button aria-label="Next post">Older</button>')
+  await page.evaluate(html => {
+    document.querySelector('button').onclick = () => {
+      history.pushState({}, '', '/p/b/')
+      document.querySelector('article').outerHTML = html
+      document.querySelector('button').remove()
+    }
+  }, post('b', '').replace('<h1></h1>', '<video width="240" height="200"></video>'))
+  await page.locator('#scan').click()
+  await page.getByText('1 checked / 0 matches / 1 unread').waitFor({ timeout: 12500 })
+  const download = page.waitForEvent('download')
+  await page.locator('#save').click()
+  const saved = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+  assert.equal(saved.checked, 1)
+  assert.deepEqual(saved.matches, [])
+  assert.deepEqual(saved.unread, ['https://www.instagram.com/p/b/'])
+})

@@ -52,6 +52,7 @@
   const ui = selector => panel.querySelector(selector)
   const checked = new Set()
   const results = []
+  const gaps = []
   const names = { city: 'Walled City', district: 'Kowloon area', book: 'Book reference' }
   let run
   let lastId
@@ -69,7 +70,10 @@
 
   function display(id, hit) {
     checked.add(id)
-    if (hit) {
+    if (hit?.noCaption) {
+      gaps.push(hit.source)
+      ui('#save').disabled = false
+    } else if (hit) {
       const { source, numbered, posted } = hit
       const row = document.createElement('li')
       const title = (hit.shared ? 'Shared / ' : '') + names[hit.kind] + ' / ' + (posted || id)
@@ -80,25 +84,30 @@
       }
       // A caption can identify the location once, then simply say "hair salon".
       // Keep every numbered view reachable without claiming a location for it.
-      if (numbered && numbered > hit.slides.length) {
+      if (numbered && (numbered > hit.slides.length || hit.notes?.length)) {
         const group = document.createElement('details')
         const summary = document.createElement('summary')
         summary.textContent = 'Review all ' + numbered + ' listed photos'
         group.append(summary)
-        for (let i = 1; i <= numbered; i++) group.append(link(String(i), source + '?img_index=' + i))
+        for (let i = 1; i <= numbered; i++) {
+          const note = hit.notes?.find(n => n.number === i)
+          const label = note ? [i, ...note.tags, ...note.years].join(' / ') : String(i)
+          group.append(link(label, source + '?img_index=' + i))
+        }
         row.append(group)
       }
       ui('ul').prepend(row)
       results.push(hit)
       ui('#save').disabled = false
     }
-    ui('#count').textContent = checked.size + ' checked / ' + results.length + ' matches'
+    ui('#count').textContent = (checked.size - gaps.length) + ' checked / ' + results.length + ' matches' +
+      (gaps.length ? ' / ' + gaps.length + ' unread' : '')
   }
 
   function record(post) {
     lastId = post.id
-    ui('#position').textContent = post.date ? 'Latest check: post from ' + post.date : ''
-    const hit = match(post.text)
+    ui('#position').textContent = post.date ? 'Reached posts from ' + post.date : ''
+    const hit = post.text ? match(post.text) : { noCaption: true }
     if (hit) {
       hit.source = post.link
       if (post.shared) hit.shared = true
@@ -144,8 +153,8 @@
     while (!signal.aborted && performance.now() < limit) {
       await new Promise(resolve => setTimeout(resolve, 350))
       if (signal.aborted) return
-      const next = current(Boolean(old))
-      if (next && next.id !== old?.id && next.text !== old?.text &&
+      const next = current(Boolean(old), performance.now() >= limit - 4000)
+      if (next && next.id !== old?.id && (next.text !== old?.text || next.dated) &&
           next.id === last?.id && next.text === last.text) return next
       last = next
     }
@@ -168,6 +177,7 @@
     ui('#reset').disabled = true
     ui('#scan').textContent = 'Stop'
     ui('#status').textContent = 'Reading captions. You can stop at any time.'
+    let missing = 0
     let item = current()
     if (!item) item = await findTile(signal)
     while (!signal.aborted) {
@@ -178,6 +188,8 @@
       } else if (lastId && lastId !== item.id) {
         return stop('Already checked this post. Resume from the profile.')
       }
+      missing = item.text ? 0 : missing + 1
+      if (missing >= 3) return stop('Three captions unavailable. Check Instagram before continuing.')
       if (checked.size >= target) return stop('Batch complete. Continue to check older posts.')
       const next = nextPost()
       if (!next) return stop('No Next post button. Open a thumbnail from the profile to continue.')
@@ -203,6 +215,7 @@
     await storage.remove([...checked].map(id => prefix + id))
     checked.clear()
     results.length = 0
+    gaps.length = 0
     lastId = undefined
     ui('ul').replaceChildren()
     ui('#save').disabled = true
@@ -223,7 +236,7 @@
       ...hit,
       review: Array.from({ length: hit.numbered || 0 }, (_, i) => hit.source + '?img_index=' + (i + 1)),
     }))
-    const data = { account: 'gregforaday', checked: checked.size, matches }
+    const data = { account: 'gregforaday', checked: checked.size - gaps.length, unread: gaps, matches }
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
     const download = document.createElement('a')
     download.href = url
