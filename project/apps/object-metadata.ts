@@ -3,6 +3,7 @@ import { docParts, subjectAt } from '../../engine/tag'
 import { language } from '../game/dialogue/language'
 import { writtenNarrations } from '../game/documentary'
 import { contributorPill } from '../progress/contributor-pill'
+import type { ReportObject } from './feedback'
 import './object-metadata.css'
 
 type Hit = T.Intersection<T.Object3D>
@@ -83,12 +84,14 @@ function showMetadata(body: HTMLElement, data: Metadata, offline = false, replay
 
 export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scene: T.Scene,
   surface: (ray: T.Raycaster) => Hit | undefined, title: (id: string) => string | undefined,
-  reportBug: (name: string, id: string | undefined, position: T.Vector3) => void,
+  reportObject: ReportObject,
   replay: (id: string, cue: number | string) => void) {
   const toggle = document.querySelector<HTMLButtonElement>('#object-metadata-toggle')!
   const card = document.querySelector<HTMLElement>('#object-metadata-card')!
   const heading = card.querySelector('h2')!, body = card.querySelector<HTMLElement>('[data-object-body]')!
-  const close = card.querySelector('button')!, report = card.querySelector<HTMLButtonElement>('[data-object-report]')!
+  const close = card.querySelector('button')!
+  const accuracy = card.querySelector<HTMLButtonElement>('[data-object-accuracy]')!
+  const bug = card.querySelector<HTMLButtonElement>('[data-object-report]')!
   const hint = document.querySelector<HTMLElement>('#object-metadata-hint')!
   const ray = new T.Raycaster(), cursor = new T.Vector2(), box = new T.Box3()
   const outline = new T.Box3Helper(box, 0xffcf93)
@@ -134,6 +137,7 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
     selected = target
     heading.textContent = target.name
     card.hidden = false
+    card.scrollTop = 0
     body.textContent = 'Loading object details...'
     close.focus({ preventScroll: true })
     if (!target.key) { body.textContent = 'No metadata is recorded for this object.'; return }
@@ -165,12 +169,14 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
 
   toggle.onclick = () => activate(!active)
   close.onclick = () => dismiss(true)
-  report.onclick = () => {
+  function report(category: 'scene' | 'bug') {
     if (!selected) return
     const { key, hit } = selected, name = heading.textContent || selected.name
     activate(false)
-    reportBug(name, key, hit.point)
+    reportObject(name, key, hit.point, category)
   }
+  accuracy.onclick = () => report('scene')
+  bug.onclick = () => report('bug')
   document.querySelector('#controls-toggle')?.addEventListener('click', () => { if (active) activate(false) })
   window.addEventListener('keydown', event => {
     if (event.code !== 'Escape' || !active) return

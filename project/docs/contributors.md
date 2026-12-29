@@ -279,7 +279,7 @@ For an existing contributor database, apply the three migrations named
 - "Stop redrawing a picture after 3 tries in a row that score no better" is shown greyed out. It opens when contributors' helpers make pictures.
 - Your settings: a nickname and a picture, in a card that opens from the gear button or from a link ending in `#settings`.
 
-**Feedback in the game.** The Feedback dialog offers the kind of report as pills: Bug, Inaccurate scene, Inaccurate dialog. Point at it lets the person click the exact thing in the scene. The report then carries that point (`tx`, `ty`, `tz`) and the thing's name (`target`), beside the place and where Mei stood.
+**Feedback in the web simulation.** Select the target icon (Inspect objects), then a detail in the scene. Flag for inaccuracy opens Inaccurate scene with that point selected. Describe what should change and give the years you remember or your sources. Report a bug opens the technical report for the same point. Feedback and bugs also offers Inaccurate dialog. Use Point at it or Point again to choose a different target. The report carries the point (`tx`, `ty`, `tz`) and the name (`target`), along with the place and where Mei stood.
 
 **Nickname and picture.** The username is for signing in. The nickname is the name others see: over the person's speech bubble in the game, in chat and beside their work. The person changes it in their settings as often as they like. An empty nickname shows the username. A nickname has 2 to 24 letters, digits, spaces or `. _ - '`. It cannot be a name someone else uses, and names starting with `vast` stay with the project's own workers.
 

@@ -364,7 +364,7 @@ export async function explore(
   const objects = exploreObjects(scene,camera,girl.model)
   const talks = chat(scene, girl.model, objects.intersections, objects.stop)
   // A report carries the place name and the spot, so the owner can walk to it, and the thing the person clicked.
-  const reportObjectBug = feedback(() => ({ place: label.textContent || 'Kwong Ming Street', x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2),
+  const reportObject = feedback(() => ({ place: label.textContent || 'Kwong Ming Street', x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2),
     facing: Math.round(girl.model.rotation.y * 180 / Math.PI) }), { canvas, camera, scene, walker: girl.model, title: objects.title })
   lightFromShops(girl.model)
   const { update: attend } = staff(scene,shade)
@@ -376,7 +376,7 @@ export async function explore(
   const firstLamp = scene.children.length
   const stutter = stairTubes(scene)
   const alignLamps = buildingFixtures(scene.children.slice(firstLamp), building.contains)
-  const inspector = objectMetadata(canvas, camera, scene, objects.surface, objects.title, reportObjectBug, objects.replay)
+  const inspector = objectMetadata(canvas, camera, scene, objects.surface, objects.title, reportObject, objects.replay)
   objectTap(canvas, camera, ray => {
     if (inspector.active) return inspector.pick(ray)
     if (objects.busy) return
