@@ -253,13 +253,18 @@ function nurse() {
   const clasped = shaped([.5, .75, .45], [.6, .8, .5], [.68, .85, .5], [.74, .85, .5], [.85, .2, .3, .4])
   const cradling = shaped([.3, .5, .3], [.38, .58, .32], [.46, .62, .34], [.54, .66, .36], [.45, .25, .15, .25], .04)
   const way = (a: T.Vector3): Way => [a.x, a.y, a.z]
-  // While dabbing the brow: the hand goes to the basin (.3 to 1.3 s), squeezes the cloth out, takes it to the
-  // patient (from 2.4 s), and puts it back before the beat ends.
+  // Leave the fold in the basin at the same angle as the arriving fingers.
+  const basinAngle = Math.atan2(.55, .8)
+  flat.setFromAxisAngle(new T.Vector3(0, 1, 0), basinAngle)
+  // The 6.4 s brow beat. Close and release while the hand is still at water level.
+  // Lift vertically past the rim before turning the wrist or moving across to the pillow.
   const fetch = (t: number) => ({
-    basin: soft((t - .2) / 1.15) * (1 - soft((t - 5.6) / .8)),
-    squeeze: soft((t - 1.4) / .35) * soft((2.45 - t) / .35),
-    brow: soft((t - 2.35) / 1.05) * (1 - soft((t - 4.75) / 1)),
-    held: soft((t - 1.2) / .25) * (1 - soft((t - 6) / .3)),
+    basin: during(t, .1, 6.4, .76, .42),
+    dip: during(t, .86, 5.98, .24, .21),
+    held: during(t, 1.1, 5.77, .23, .2),
+    lift: during(t, 1.33, 5.57, .42, .36),
+    squeeze: during(t, 1.65, 2.43, .28, .29),
+    brow: during(t, 2.38, 5.21, .92, .83),
   })
   run((time, dt) => {
     const kid = patients.find(c => c.g.parent === g.parent)
@@ -297,11 +302,15 @@ function nurse() {
 
       // The brow: the flannel out of the basin, wrung, then dabbed and drawn across.
       if (f) {
-        h.place('L', point.set(.33, .925 + .1 * soft((t - 1.3) / .4) + .006 * Math.sin(t * 15) * f.squeeze, .27),
-          [.55, -.25 - .3 * f.squeeze, .8], [-.15, -1, .1 - .5 * f.squeeze], f.basin * (1 - f.brow), under)
+        // Solve once along the carry arc so the arm never falls back towards the body clip mid-transfer.
+        point.copy(lying)
+        point.y += .075 * (1 - f.dip) + .15 * f.lift + .006 * Math.sin(t * 15) * f.squeeze
         const sweep = Math.sin((t - 3.3) * 2.1), lift = Math.max(0, Math.sin((t - 3.3) * 4.2 + 1.2))
-        point.copy(brow).add(q.set(.032 * sweep, .014 + .022 * lift, .012 * sweep))
-        h.place('L', point, [.25, -.12, 1], [-.1, -1, .15], f.brow, under)
+        point.lerp(brow.add(q.set(.032 * sweep, .014 + .022 * lift, .012 * sweep)), f.brow)
+        point.y += .06 * Math.sin(Math.PI * f.brow)
+        along.set(.55, -.55 * f.squeeze, .8).lerp(q.set(.25, -.12, 1), f.brow)
+        across.set(-.15 * f.squeeze, -1, -.4 * f.squeeze).lerp(q.set(-.1, -1, .15), f.brow)
+        h.place('L', point, way(along), way(across), f.basin, held.copy(under).lerp(squeezedAt, f.squeeze))
       }
       // Talking: a hand laid over theirs, patting in time.
       const laid = is('talk') ? during(t, .3, stop, 1.1) : 0
@@ -360,12 +369,12 @@ function nurse() {
     const R = kid && holdsR ? mixShapes(clasped, HAND_SHAPES.wrapThin, squeeze) : counted ? counting : POSES.open
     fingers('R', is('ready') && t > 1 ? POSES.loose : R, time, dt, is('ready') && t > 1 ? 1 : 0, 8)
     const stroke_ = Math.sin(after * 3.3)
-    const L = f ? (f.held < .35 ? POSES.open : mixShapes(flannelShape, squeezing, f.squeeze))
+    const L = f ? mixShapes(POSES.open, mixShapes(flannelShape, squeezing, f.squeeze), f.held)
       : kid && (is('comfort') && t > .9 && t < stop - .5 || is('pulse') && t > 1 && t < stop - .8 || is('talk') && t > .9 && t < stop - .6) ? cradling
       : is('stroke') && t > .5 && t < stop - .5 ? mixShapes(POSES.laid, POSES.cupped, .5 + .5 * stroke_)
       : is('hush') && t > .7 && t < stop - .6 ? POSES.laid
       : is('comfort') || is('pulse') || is('talk') || is('stroke') || is('hush') ? POSES.open : POSES.loose
-    fingers('L', L, time, dt, L === POSES.loose ? 1 : 0, 9)
+    fingers('L', L, time, dt, L === POSES.loose ? 1 : 0, f ? 32 : 9)
 
     // The flannel: lying in the basin, or under the fingers, gathered into the fist while it is wrung.
     const taken = f?.held ?? 0, wrung = f?.squeeze ?? 0
@@ -374,6 +383,8 @@ function nurse() {
     h.dirInHand('L', h.palm('L'), across)
     h.dirInHand('L', q.set(0, -1, 0), along)
     along.addScaledVector(across, -along.dot(across)).normalize()
+    // The top of the fold faces the palm. Keep the drooping corners down as the grip takes over.
+    across.negate()
     turn.setFromRotationMatrix(basis.makeBasis(q.crossVectors(across, along), across, along))
     cloth.quaternion.copy(flat).slerp(turn, taken)
     cloth.scale.set(1 - .45 * wrung, 1 + 1.6 * wrung, 1 - .25 * wrung)
