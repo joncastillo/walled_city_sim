@@ -1,6 +1,7 @@
 import { loadNoodleMachines } from '../../../components/props/noodle-machines'
 import { loadTaxi } from '../../../components/vehicles/taxi'
 import * as T from 'three'
+import { laneBatten } from './lane-batten'
 import { northBlock } from './build'
 import { yard } from './yard'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
@@ -130,7 +131,7 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
   const solid: T.Object3D[] = []
   scene.traverse(o => { const m = (o as T.Mesh).material as T.Material | undefined; if ((o as T.Mesh).isMesh && m && !m.transparent) solid.push(o) })
   const ray = new T.Raycaster()
-  const flickers: { light: T.PointLight, power: number, tube: T.MeshBasicMaterial, colour: T.Color, at: number }[] = []
+  const flickers: { light: T.PointLight, power: number, tube: T.MeshStandardMaterial, at: number }[] = []
   const lamp = (line: Plan[], k: number, kind: keyof typeof fit, side: 1 | -1) => {
     const a = line[Math.min(line.length - 2, k)], b = line[Math.min(line.length - 1, k + 1)]
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len
@@ -156,16 +157,12 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
       scene.add(mesh)
     }
     if (kind === 'tube' || kind === 'cool') {
-      part(new T.BoxGeometry(.1, .03, .03), bracket, .06, f.y)
-      const tube = glow(kind === 'tube' ? '#b9d8c8' : '#b4c8d8')
-      part(new T.BoxGeometry(.62, .04, .05), tube, .08, f.y)
-      part(new T.BoxGeometry(.12, .03, .12), bracket, .02, f.y + .03) // the plate that holds it to the wall
-      // Cream end caps, and the channel back over the tube on two stays.
-      const cap = new T.MeshLambertMaterial({ color: '#cfc9b2' })
-      for (const x of [-.325, .325]) part(new T.BoxGeometry(.035, .065, .065).translate(x, 0, 0), cap, .08, f.y)
-      part(new T.BoxGeometry(.66, .022, .065), bracket, .08, f.y + .035)
-      for (const x of [-.24, .24]) part(new T.BoxGeometry(.018, .018, .09).translate(x, 0, 0), bracket, .035, f.y + .035)
-      flickers.push({ light, power: f.power, tube, colour: tube.color.clone(), at: flickers.length * 3.7 + k })
+      // Follow the wall even where the lane turns. Local +Z points back towards the walker.
+      const outward = ray.ray.direction.clone().negate()
+      const normal = hit.face?.normal.clone().transformDirection(hit.object.matrixWorld)
+      if (normal && Math.abs(normal.y) < .02 && normal.dot(outward) > .9) outward.copy(normal)
+      const tube = laneBatten(scene, hit.point, Math.atan2(outward.x, outward.z), kind === 'tube' ? '#b9d8c8' : '#b4c8d8')
+      flickers.push({ light, power: f.power, tube, at: flickers.length * 3.7 + k })
     } else if (kind === 'bulb') {
       part(new T.BoxGeometry(.02, .02, .24), bracket, .11, f.y + .06) // out from the wall to the bulb
       part(new T.BoxGeometry(.14, .2, .04), bracket, .0, f.y + .06) // wall plate
@@ -226,7 +223,7 @@ export async function preview(scene: T.Scene, camera: T.PerspectiveCamera, canva
       const phase = (t + f.at) % (11 + f.at % 7)
       const on = phase > .8 || Math.sin(phase * 61) + Math.sin(phase * 23) > -.2 ? 1 : .12
       f.light.intensity = f.power * on
-      f.tube.color.copy(f.colour).multiplyScalar(on)
+      f.tube.emissiveIntensity = on
     }
   }
   tickers.userData.tickers = [(t: number, _dt: number, at: T.Vector3) => skies(t, at), flicker]
