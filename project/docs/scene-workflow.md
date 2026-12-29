@@ -238,6 +238,13 @@ like [Mei's](textures/faces.md#mei), use P-H3-Image from text alone on
 the owner's PC. Record the choice with the task. Fit the neutral head
 and hairstyle to the selection. Keep the existing expression channels.
 Check the moving character on all tiers.
+
+For an assigned fit, follow the [private worker handoff](textures/faces.md#rented-workers).
+Generate and choose portraits here. Give a maker one approved fictional
+portrait, one character and one separate worktree. Keep the shared rig,
+scene database and final review here. A returned fit stays outside the
+normal worker merge and public capture paths.
+
 A contributor photo marked [anonymize](contributors.md#review) is never a likeness reference: do not model a character on a person in it.
 
 ## Character motion
