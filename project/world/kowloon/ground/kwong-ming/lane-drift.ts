@@ -11,6 +11,7 @@ import { newsprint, wrapper } from '../../../../components/props/street-litter/p
 import { centerAt } from '../tung-tau-tsuen/approach/plan'
 import { gateHalfWidth } from '../tung-tau-tsuen/shops/plan'
 import { litterScrap } from './litter-scrap'
+import { troddenNewspaper } from './trodden-newspaper'
 
 // What public/references/city3.jpg shows round the louvred door (lane-iron-frames), seen looking south from
 // z -29.6: the closed roof of pipes, the lamp high on the right, rubbish trodden along the floor, a heap of flattened
@@ -52,7 +53,9 @@ export function laneDrift(g: T.Group, rest: (x: number, z: number) => number) {
   const film = (color: string) => new T.MeshStandardMaterial({ color, roughness: .34, side: T.DoubleSide, flatShading: true })
   litter(snackWrapper(), .72, near + .25, .5)
   litter(crumpled(film('#cfcdc4'), .2, .3, .09), .28, near + .45, -.6)
-  litter(crumpled(newsprint(1), .34, .27, .02), -.62, near + .7, .3)
+  // Keep the old 8 by 7 sheet draws so the wrappers and scraps stay put.
+  for (let i = 0; i < 56; i++) r()
+  litter(troddenNewspaper(), -.62, near + .83, .3)
   // The clump at the right foot of the picture: film, a green wrapper, a purple one, peel and a dark rag.
   for (let i = 0; i < 26; i++) {
     const color = ['#9aa19c', '#4f8a3a', '#b9bdb6', '#5c3f78', '#a8762c', '#23262a'][i % 6]
