@@ -385,6 +385,27 @@ export function nameBoardStudy(): Shop {
   return { group: g, footprint: { width: 2.34, depth: .1 }, solids: [] }
 }
 
+// Cut the paper, its shadow and the paste at the post without squeezing the printed picture.
+function fitBill(bill: ReturnType<typeof toothpasteBill>, edge: number) {
+  const slope = Math.tan(bill.rotation.z)
+  const stop = (edge - bill.position.x) / Math.cos(bill.rotation.z)
+  bill.traverse(part => {
+    if (!(part instanceof T.Mesh)) return
+    const { position, uv } = part.geometry.attributes
+    const { width } = part.geometry.parameters
+    const dx = part === bill ? 0 : part.position.x
+    const dy = part === bill ? 0 : part.position.y
+    for (let i = 0; i < position.count; i++) {
+      const right = stop + (position.getY(i) + dy) * slope - dx
+      const u = uv.getX(i) * Math.min(1, .5 + right / width)
+      uv.setX(i, u)
+      position.setX(i, (u - .5) * width)
+      if (part === bill) position.setZ(i, bill.userData.lift(u, uv.getY(i)))
+    }
+    part.geometry.computeVertexNormals()
+  })
+}
+
 export function toothBillStudy(): Shop {
   const g = new T.Group(), hung = place(g, new T.Group(), 0, 1.5, 0)
   const marble = painted(512, 1024, 61, (c, w, h, r) => {
@@ -398,10 +419,13 @@ export function toothBillStudy(): Shop {
   }, .35)
   place(hung, new T.Mesh(new T.PlaneGeometry(.62, 1.2), marble), -.06, 0, 0)
   // The dark post stands proud and hides the right of the bill, as in the photograph.
-  box(hung, [.158, 0, .025], [.028, 1.2, .05], '#1c2420')
-  box(hung, [.2, 0, .006], [.06, 1.2, .012], '#4a5a50')
-  place(hung, toothpasteBill(.3, .565), .02, -.045, .006).rotation.z = -.012
-  place(hung, new T.Mesh(new T.PlaneGeometry(.044, .22), new T.MeshBasicMaterial({ color: '#5e1c20' })), -.147, -.08, .009)
+  const postEdge = .144
+  box(hung, [postEdge + .014, 0, .0255], [.028, 1.2, .05], '#1c2420')
+  box(hung, [.203, 0, .0065], [.06, 1.2, .012], '#4a5a50')
+  const bill = place(hung, toothpasteBill(.3, .565), .02, -.045, .0025)
+  bill.rotation.z = -.012
+  fitBill(bill, postEdge - .001)
+  place(hung, new T.Mesh(new T.PlaneGeometry(.044, .22), new T.MeshBasicMaterial({ color: '#5e1c20' })), -.161, -.08, .009)
   return { group: g, footprint: { width: .65, depth: .1 }, solids: [] }
 }
 
