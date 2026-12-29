@@ -1,6 +1,6 @@
 canvas[data-object-target] { cursor: crosshair !important }
 
-#object-metadata-card li button {
+#object-metadata-card [data-object-body] button {
   position: static;
   transform: none;
   min-width: 0;
