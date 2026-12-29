@@ -43,7 +43,7 @@ export function shopTreats(g: T.Group) {
     rod(g, [x, .688, 1.2875], [x, .688, 1.2645], .0022, '#77756c', 6)
   }
   said('shop-comics')
-  put(riceBarrel('\u{7d72}\u{82d7}\u{7c73}', '$3'), 4.73, 0, .27)
+  put(riceBarrel('\u{7d72}\u{82d7}\u{7c73}', '$3', .19, .56, 'worn'), 4.73, .0004, .27)
   said('shop-rice-silk')
   put(riceBarrel('\u{7cef}\u{7c73}', '$4', .175, .5), 5.12, 0, .29)
   said('shop-rice-glutinous')

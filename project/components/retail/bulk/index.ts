@@ -90,14 +90,15 @@ function riceScoop(grain: Grain, radius: number, base: number, seed: number) {
 }
 
 // An open wooden barrel heaped with rice, with a price slip. Base at the origin.
-export function riceBarrel(name: string, price: string, radius = .19, height = .56) {
+export function riceBarrel(name: string, price: string, radius = .19, height = .56, finish?: 'worn') {
   const g = new T.Group(), r = random(Math.round(radius * 9000) + name.charCodeAt(0))
   const grain: Grain = name.includes('\u{7cef}') ? 'sticky' : 'long', seed = grain === 'long' ? 3 : 8
-  const cask = tub(radius, height, seed * 977), { belly } = cask
+  const cask = tub(radius, height, seed * 977, finish === 'worn'), { belly } = cask
   g.add(cask.model)
   // Grains that missed the buyer's bag, caught on the rim and lying round the foot.
   pale ??= new T.MeshLambertMaterial({ color: grain === 'long' ? '#e6dcc0' : '#f4f1e6' })
   const spilt = new T.OctahedronGeometry(1).scale(.0037, .0011, .0013)
+  const placed: T.Vector3[] = []
   for (let i = 0; i < 90; i++) {
     const onRim = i < 24, a = onRim ? .4 + r() * 2.3 : .2 + r() * 2.8, rim = cask.rimAt(a)
     const d = onRim ? rim.radius + (r() - .5) * .009 : belly(0) + .012 + r() ** 2 * .1
@@ -106,6 +107,13 @@ export function riceBarrel(name: string, price: string, radius = .19, height = .
     const at = onRim ? rim.angle : a
     piece.position.set(Math.cos(at) * d, onRim ? rim.y + .0012 : .0043, Math.sin(at) * d)
     piece.rotation.y = r() * 3
+    if (finish === 'worn') {
+      // Keep each kernel on the narrow worn lip or in the clear floor area in front.
+      const { x, z } = piece.position
+      if (onRim ? Math.abs(d - rim.radius) > .002 : Math.abs(x) > radius || z < .09) continue
+      if (placed.some(p => p.distanceToSquared(piece.position) < .0075 ** 2)) continue
+      placed.push(piece.position)
+    }
     g.add(piece)
   }
   const base = height - .03, heap = grainHeap(grain, belly(base) - .0105, seed)
@@ -124,7 +132,7 @@ export function riceBarrel(name: string, price: string, radius = .19, height = .
   slip.position.set(-radius * .22, base + .18, -radius * .12)
   slip.rotation.set(-.07, .06, grain === 'long' ? .045 : -.06)
   g.add(slip)
-  g.add(contactShadow(radius * 2.5, radius * 2.5, .003))
+  g.add(contactShadow(radius * 2.5, radius * 2.5, finish === 'worn' ? .0023 : .003))
   return g
 }
 
