@@ -1707,6 +1707,10 @@ test('resident recollection drafts stay private until explicit submission and ca
   const admin = { token: 'owner-key' }
   const memory = { category: 'equipment', place: 'Upper workshop', period: '1985-1989',
     memory: 'A wooden treadle under a green workbench beside the doorway.' }
+  assert.equal((await call('GET', 'recollections', { token })).data.available, false)
+  assert.equal((await call('POST', 'recollections', { token, body: memory })).status, 503)
+  assert.equal((await call('POST', 'recollections/worker/claim', admin)).data.job, null)
+  assert.equal((await call('GET', 'recollections', { token })).data.available, true)
   const first = await call('POST', 'recollections', { token, body: memory })
   assert.equal(first.status, 201)
   assert.equal(first.data.evidenceWeight, 0.35)

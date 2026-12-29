@@ -22,7 +22,7 @@ export function residentRecollections(signedIn) {
   const status = $('recollection-status'), review = $('recollection-review')
   const angle = refine.elements.namedItem('angle')
   const refineButton = refine.querySelector('button[type=submit]')
-  let current = null, timer = 0, busy = false, navigation = 0
+  let current = null, timer = 0, busy = false, navigation = 0, workerOnline = false
   function viewQuestion() {
     const newView = angle.value !== current?.angle
     $('recollection-change').textContent = newView ? 'What could you see from this view?' : 'What should change?'
@@ -53,7 +53,11 @@ export function residentRecollections(signedIn) {
       viewQuestion()
     }
     submit.hidden = draft?.state !== 'ready'
-    status.textContent = draft ? messages[draft.state] : ''
+    start.querySelector('button[type=submit]').disabled = !workerOnline
+    refineButton.disabled = !workerOnline
+    const offline = 'The illustration worker is offline. You can still share a written memory.'
+    status.textContent = !workerOnline && (!draft || ['ready', 'failed'].includes(draft.state)) ?
+      offline : draft ? messages[draft.state] : ''
     clearTimeout(timer)
     if (waiting && dialog.open) {
       const lookup = navigation
@@ -68,7 +72,8 @@ export function residentRecollections(signedIn) {
     }
   }
   async function saved(selected = current?.id) {
-    const { drafts } = await call(PATH)
+    const { drafts, available } = await call(PATH)
+    workerOnline = available
     history.replaceChildren(new Option('Start a new recollection', ''))
     for (const draft of drafts) {
       const label = draft.place + ' / ' + views[draft.angle] + ' / ' + draft.state
@@ -88,7 +93,10 @@ export function residentRecollections(signedIn) {
       if (dialog.open) show(draft)
       await saved(draft.id)
     } catch (error) { status.textContent = error.message }
-    finally { busy = button.disabled = false }
+    finally {
+      busy = false
+      button.disabled = form !== submit && !workerOnline
+    }
   }
   const category = start.elements.namedItem('category')
   category.onchange = () => { $('recollection-question').textContent = questions[category.value] }

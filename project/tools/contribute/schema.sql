@@ -170,3 +170,8 @@ CREATE TABLE IF NOT EXISTS recollections (
 );
 CREATE INDEX IF NOT EXISTS recollections_work ON recollections(state,created);
 CREATE INDEX IF NOT EXISTS recollections_by_person ON recollections(contributor,created);
+
+CREATE TABLE IF NOT EXISTS recollection_worker (
+  id INTEGER PRIMARY KEY CHECK(id=1),
+  seen TEXT NOT NULL
+);

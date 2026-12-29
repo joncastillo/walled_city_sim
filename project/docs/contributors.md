@@ -547,12 +547,14 @@ Use historical photographs when the two disagree. The illustration does not
 count toward the historical photo requirement.
 
 Before making the welcome flow available, apply
-`tools/contribute/migrations/2026-12-29-resident-recollections.sql` to the
+`tools/contribute/migrations/2026-12-29-resident-recollections.sql` and
+`tools/contribute/migrations/2026-12-29-recollection-worker.sql` to the
 contributor D1 database. Deploy the website worker and run this from the repo
 root with the owner API key and scene login already configured.
 
     python project/tools/contribute/recollection_worker.py --scene SCENE_ID
 
 Use the existing scene ID. The worker uses the local P-H3-Image ComfyUI setup
-at port 8188 or the address in KOWLOON_COMFY_URL. The existing cutouts workflow
+at port 8188 or the address in KOWLOON_COMFY_URL. When the worker is offline,
+visitors can still send written memories. The existing cutouts workflow
 discovers submitted illustrations after import. Use --once to process one pass.

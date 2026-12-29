@@ -10,6 +10,10 @@ export async function recollectionRoute(request, env, who, now, action, helpers)
   const url = new URL(request.url)
   const id = url.searchParams.get('id') || ''
   const db = env.DB
+  const workerOnline = async () => {
+    const recent = new Date(Date.parse(now) - 180000).toISOString()
+    return Boolean(await db.prepare('select 1 from recollection_worker where id=1 and seen>=?').bind(recent).first())
+  }
   const get = key => db.prepare('select * from recollections where id=?').bind(key).first()
   const mine = async key => {
     if (!ID.test(key)) fail(404, 'Draft not found')
@@ -45,7 +49,7 @@ export async function recollectionRoute(request, env, who, now, action, helpers)
     case 'GET ': {
       const { results } = await db.prepare('select * from recollections where contributor=? order by created desc,id desc limit 20')
         .bind(who.id).all()
-      return json({ drafts: results.map(preview) })
+      return json({ drafts: results.map(preview), available: await workerOnline() })
     }
     case 'GET /draft': return json(preview(await mine(id)))
     case 'GET /image': return picture(await mine(id))
@@ -64,6 +68,7 @@ export async function recollectionRoute(request, env, who, now, action, helpers)
       if (!CATEGORY.has(category) || !place || !period || memory.length < 20 || (parent && correction.length < 3)) {
         fail(400, 'Choose a category, name the place and years, and describe what you remember or what should change')
       }
+      if (!await workerOnline()) fail(503, 'The illustration worker is offline. You can still share a written memory.')
       await count(env, 'recollections:' + who.id + ':' + now.slice(0, 10), 12, 'Daily preview limit reached. You can refine this again tomorrow.')
       const key = crypto.randomUUID()
       await db.prepare("insert into recollections(id,contributor,parent,series,angle,category,place,period,memory,correction,state,created) values(?,?,?,?,?,?,?,?,?,?,'queued',?)")
@@ -79,6 +84,8 @@ export async function recollectionRoute(request, env, who, now, action, helpers)
       return json(preview(await get(id)))
     }
     case 'POST /worker/claim': {
+      await db.prepare('insert into recollection_worker(id,seen) values(1,?) on conflict(id) do update set seen=excluded.seen')
+        .bind(now).run()
       const expired = new Date(Date.parse(now) - 45 * 60 * 1000).toISOString()
       const row = await db.prepare(`update recollections set state='painting',claimed=?
         where id=(select id from recollections where state='queued' or (state='painting' and claimed<?)
