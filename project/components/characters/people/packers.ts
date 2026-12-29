@@ -13,6 +13,7 @@ import type { Clip } from './clip'
 import type { PersonName } from '.'
 import type { Side } from './skeleton'
 import { free, gripAt, lay, track, type Grip } from './hand-track'
+import { fruitRadius, packingHands, type PackingGrip } from './packing-hands'
 import packA from './pack-a-motion.json'
 import packB from './pack-b-motion.json'
 import ladderA from './ladder-a-motion.json'
@@ -122,6 +123,22 @@ function pouchShape(wide: number, high: number, deep: number) {
   return shape
 }
 const bagShape = pouchShape(BAG.wide, BAG.high, BAG.deep), grainShape = pouchShape(BAG.wide - .012, .08, BAG.deep - .012)
+// Leave the top open. The last two rows of film spread apart for filling and draw in again under the card.
+const lid = bagShape.groups[2] // BoxGeometry +Y
+const indices = Array.from(bagShape.index!.array)
+indices.splice(lid.start, lid.count)
+bagShape.clearGroups()
+bagShape.setIndex(indices)
+bagShape.computeVertexNormals()
+const opened = bagShape.clone()
+const rim = opened.attributes.position
+for (let i = 0; i < rim.count; i++) {
+  const k = rim.getY(i) / BAG.high + .5
+  if (k > .8) rim.setZ(i, rim.getZ(i) / (1 - .85 * ((k - .8) / .2)))
+}
+opened.computeVertexNormals()
+bagShape.morphAttributes.position = [rim]
+bagShape.morphAttributes.normal = [opened.attributes.normal]
 const piece = new T.IcosahedronGeometry(.011, 0)
 
 // One bag, its foot at y = -high/2: the film, the fruit inside and the card folded over its mouth.
@@ -148,7 +165,8 @@ function sweetPacket() {
   header.position.y = BAG.high / 2 + .012
   g.add(skin, grain, lumps, header)
   // fill 0..1 raises the fruit; shut 0..1 folds the card down over the mouth.
-  const set = (fill: number, shut: number) => {
+  const set = (fill: number, shut: number, spread: number) => {
+    skin.morphTargetInfluences![0] = spread
     grain.visible = fill > .01
     grain.scale.y = Math.max(.05, fill)
     grain.position.y = -.049 + .04 * grain.scale.y
@@ -177,7 +195,8 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
   const s = hold === 'L' ? -1 : 1, scoop: Side = hold === 'L' ? 'R' : 'L', gather: Side = hold === 'L' ? 'R' : 'L', gq = gather === 'L' ? -1 : 1
   const duration = clip.frames.length / clip.fps
   const work = { r: plan.gx + s * .1, y: .862, f: .3 }, stack = { r: plan.stack[0], f: plan.stack[1] }
-  const keys: Record<Side, Grip[]> = { L: [], R: [] }
+  const fingersAt = packingHands(self, scoop)
+  const keys: Record<Side, PackingGrip[]> = { L: [], R: [] }
   const key = (side: Side, t: number, at: Grip['at'], fingers: T.Vector3, palm: T.Vector3, curl: number, arc = 0, flare?: number) => keys[side].push({ t, w: 1, at, fingers, palm, curl, arc, flare })
   // On the side wall of a bag, q = -1 its left and +1 its right, fingers round behind and the thumb up.
   const wall = (side: Side, t: number, r: number, y: number, f: number, curl = .48, arc = 0) => {
@@ -185,9 +204,10 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
     key(side, t, P(r + q * (BAG.wide / 2 + .002), y, f), P(-q * .3, -.15, 1), P(-q, 0, 0), curl, arc)
   }
   // The end of a bag's mouth, pinched from above.
-  const lip = (side: Side, t: number, r: number, y: number, f: number, curl = .72) => {
+  const lip = (side: Side, t: number, r: number, y: number, f: number, width = .032) => {
     const q = side === 'L' ? -1 : 1
-    key(side, t, P(r + q * .032, y + BAG.high / 2 + .006, f), P(-q * .55, -.5, .65), P(-q * .6, -.8, 0), curl)
+    const at = P(r + q * width, y + BAG.high / 2, f)
+    keys[side].push(fingersAt.contact(side, t, at, P(-q * .55, -.5, .65), P(-q * .6, -.8, 0), 'pinch'))
   }
   // Resting on the table's edge.
   const table = (side: Side, t: number, curl = .28) => {
@@ -209,14 +229,14 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
       bags.push(bag)
       const flat = P(stack.r + s * .03, .732, stack.f - .035)
       key(hold, start + travel * .9, flat.clone().add(v(0, .012, 0)), P(0, -.55, 1), P(0, -1, 0), .15, .04)
-      key(hold, end, flat, P(0, -.55, 1), P(0, -1, 0), .7)
+      keys[hold].push(fingersAt.contact(hold, end, flat, P(0, -.55, 1), P(0, -1, 0), 'pinch'))
       key(scoop, at, P(-s * .09, .82, .28), P(s * .3, -.4, 1), P(0, -1, 0), .25)
       goes(end, stack.r, .73, stack.f, 0)
     } else if (name === 'open') {
       wall(hold, at, work.r, work.y, work.f, .5, .05)
       wall(hold, end, work.r, work.y, work.f)
-      lip(scoop, at, work.r - s * .012, work.y, work.f - .004, .75)
-      lip(scoop, at + held * .7, work.r - s * .012, work.y + .006, work.f - .02, .75)
+      lip(scoop, at, work.r, work.y, work.f - .003)
+      lip(scoop, at + held * .7, work.r, work.y, work.f - .013)
       goes(at, work.r, work.y, work.f)
       goes(end, work.r, work.y, work.f)
     } else if (name === 'scoop') {
@@ -224,19 +244,22 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
       const fingers = P(s * .1, -.8, .55), palm = P(0, -.55, -.8)
       key(scoop, at, P(r, .822, f - .02), fingers, palm, .12, .07)
       key(scoop, at + held * .45, P(r, .803, f), fingers, palm, .2)
-      key(scoop, end, P(r, .806, f - .012), fingers, palm, .85)
+      keys[scoop].push(fingersAt.contact(scoop, end, P(r, .806, f - .012), fingers, palm, 'cup'))
       wall(hold, at, work.r, work.y, work.f)
       scoops.push({ grab: end, over: 0, fallen: 0 })
     } else if (name === 'pour') {
-      const mouth = P(work.r - s * .045, work.y + .125, work.f - .01), fingers = P(s * .6, -.72, .3), palm = P(s * .5, -.3, -.8)
-      key(scoop, at, mouth, fingers, palm, .85, .08)
-      key(scoop, at + held * .35, mouth.clone().add(v(0, -.008, 0)), fingers, palm, .8)
-      key(scoop, end, mouth.clone().add(v(0, -.004, 0)), fingers, palm, .08)
+      const mouth = P(work.r, work.y + .15, work.f), fingers = P(0, -1, .35), palm = P(0, -.35, -1)
+      keys[scoop].push(
+        fingersAt.contact(scoop, at, mouth, fingers, palm, 'cup', .08),
+        fingersAt.contact(scoop, at + held * .2, mouth, fingers, palm, 'cup'),
+        fingersAt.contact(scoop, at + held * .65, mouth, fingers, palm, 'release'),
+        fingersAt.contact(scoop, end, mouth, fingers, palm, 'release'),
+      )
       wall(hold, at, work.r, work.y, work.f)
       wall(hold, end, work.r, work.y - .004, work.f)
       const scoop_ = scoops[scoops.length - 1]
       scoop_.over = at + held * .35
-      scoop_.fallen = end + .12
+      scoop_.fallen = scoop_.over + .22
       bag!.pours.push(scoop_.fallen)
     } else if (name === 'shake') {
       // Both hands to the sides, then three short drops to settle the fruit.
@@ -254,12 +277,11 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
       bag!.shut = at
       // Pinch both ends of the card, press it down, then run the fingers out along it from the middle.
       for (const side of ['L', 'R'] as const) {
-        lip(side, at, work.r, work.y + .034, work.f, .25)
-        lip(side, at + held * .28, work.r, work.y + .012, work.f, .75)
-        lip(side, at + held * .5, work.r, work.y + .006, work.f, .9)
-        const q = side === 'L' ? -1 : 1, middle = P(work.r + q * .01, work.y + BAG.high / 2 + .012, work.f)
-        key(side, at + held * .68, middle, P(-q * .55, -.5, .65), P(-q * .6, -.8, 0), .8)
-        lip(side, end, work.r, work.y + .004, work.f, .85)
+        lip(side, at, work.r, work.y + .034, work.f)
+        lip(side, at + held * .28, work.r, work.y + .012, work.f)
+        lip(side, at + held * .5, work.r, work.y + .006, work.f)
+        lip(side, at + held * .68, work.r, work.y + .012, work.f, .015)
+        lip(side, end, work.r, work.y + .004, work.f)
       }
     } else if (name === 'show') {
       goes(at, work.r, work.y + .07, work.f)
@@ -341,9 +363,15 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
     sheet.rotation.y = .04 * Math.sin(i * 3)
     return sheet
   })
-  const handful = Array.from({ length: 5 }, () => new T.Mesh(piece, filled))
+  const left = fingersAt.pose('L', keys.L, duration), right = fingersAt.pose('R', keys.R, duration)
+  const handful = fingersAt.pieces.map((_, i) => {
+    const bit = new T.Mesh(piece, filled)
+    bit.scale.setScalar(fruitRadius / piece.parameters.radius)
+    bit.rotation.set(i, i * 2.1, i * .7)
+    return bit
+  })
   g.add(seat, ...made.map(x => x.g), ...empties, ...handful)
-  const tips = new T.Vector3(), into = new T.Vector3(), gripped = new T.Vector3()
+  const into = new T.Vector3(), gripped = new T.Vector3()
 
   run((time, dt) => {
     const now = motion.apply(time), clock = time % duration
@@ -352,7 +380,9 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
     lay(self.bones, 'L', L, g)
     lay(self.bones, 'R', R, g)
     const speaking = now.beat.startsWith('talk')
-    settle(person, time, dt, L.w > 0 ? L.curl : .15, R.w > 0 ? R.curl : .15, speaking)
+    settle(person, time, dt, 0, 0, speaking)
+    left(clock)
+    right(clock)
     g.updateMatrixWorld(true)
     bags.forEach((bag, i) => {
       const { g: mesh, set } = made[i]
@@ -364,7 +394,8 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
       mesh.rotation.set((1 - open) * -Math.PI / 2, 0, 0)
       mesh.scale.set(1, 1, .15 + .85 * ease(open))
       const fill = bag.pours.reduce((n, t) => n + ease((clock - t + .18) / .3) / 3, 0)
-      set(fill, clock < bag.shut ? 0 : Math.min(1, (clock - bag.shut) / .8 + .02))
+      const spread = ease((clock - bag.taken - .7) / .35) * ease((bag.shut - clock) / .45)
+      set(fill, clock < bag.shut ? 0 : Math.min(1, (clock - bag.shut) / .8 + .02), spread)
       if (clock > gathered) {
         // The three go together in one hand, then fall into the basket.
         gripAt(self.bones, gather, g, gripped)
@@ -379,16 +410,19 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
       }
     })
     // A handful between the fingers from the tray to the mouth, then dropping in.
-    const now_ = scoops.find(x => clock >= x.grab - .12 && clock < x.fallen + .1)
-    if (now_) self.bones[`hand${scoop}`].localToWorld(tips.set((scoop === 'L' ? 1 : -1) * .024, -.118, .01)), g.worldToLocal(tips)
+    const pour = scoops.find(x => clock >= x.grab - .06 && clock < x.fallen)
     handful.forEach((bit, k) => {
-      const fall = now_ ? (clock - now_.over - .035 * k) / .26 : 2
-      bit.visible = !!now_ && fall < 1
+      const fall = pour ? (clock - pour.over - .025 * k) / .17 : 2
+      bit.visible = fall < 1
       if (!bit.visible) return
-      bit.position.copy(tips).add(into.set(.012 * Math.cos(k * 2.4), .006 * (k % 3) - .006, .012 * Math.sin(k * 2.4)))
-      const bag = bags.find(x => x.pours.includes(now_!.fallen))!
-      const [, r, y, f] = along(bag.keys, clock)
-      if (fall > 0) bit.position.lerp(into.copy(P(r + .006 * Math.cos(k * 2), y - .02, f)), fall * fall)
+      const hand = self.bones[`hand${scoop}`]
+      g.worldToLocal(hand.localToWorld(bit.position.copy(fingersAt.pieces[k])))
+      if (fall > 0) {
+        // The mirrored hands run in opposite directions across the mouth. Keep each piece in its own lane.
+        const x = -work.r + (scoop === 'R' ? 1 : -1) * (k - 1) * .021
+        into.set(x, work.y + .15 - .17 * fall * fall, work.f)
+        bit.position.lerp(into, ease(fall / .45))
+      }
     })
     empties[4].visible = clock < bags[0].taken || clock > dropped
     empties[3].visible = clock < bags[1].taken || clock > dropped
