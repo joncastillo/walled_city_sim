@@ -162,16 +162,17 @@
   padding-block: .3rem;
 }
 .join-paths a {
-  display: block;
+  display: flex;
+  align-items: center;
+  flex: 1;
   position: relative;
   padding-block: 1rem;
   padding-right: 1.4rem;
   text-decoration: none;
 }
 .join-paths a + a { border-top: var(--rule); }
-.join-paths a::after { content: "\2192"; position: absolute; right: 0; top: .88rem; font-size: 1.18rem; color: var(--accent); }
+.join-paths a::after { content: "\2192"; position: absolute; right: 0; top: 50%; translate: 0 -50%; font-size: 1.18rem; color: var(--accent); }
 .join-paths b { font-weight: 620; color: #efc894; }
-.join-paths span { display: block; margin-top: .35rem; font-size: .9rem; line-height: 1.52; color: #d4cec6; }
 .join-paths a:is(:hover, :focus-visible) b, .chapter-link:is(:hover, :focus-visible) { color: #ffdbab; text-decoration: underline; text-underline-offset: .2em; }
 .chapter-block h3 { font-size: 1.21rem; font-weight: 590; color: var(--paper); text-wrap: balance; }
 .chapter-opening { border-top-color: #dfbd8b4f; }
@@ -179,14 +180,24 @@
 .chapter-link { color: var(--accent); display: inline-flex; align-items: center; gap: .45rem; padding-block: .65rem; margin: .45rem 0 -.55rem; font-weight: 600; font-size: .94rem; }
 .chapter-block .help-ideas { margin-top: 1.25rem; }
 .chapter-block .help-ideas + .chapter-link { border-top: var(--rule); width: 100%; padding-top: 1rem; margin-top: 1.3rem; }
-.scene-steps { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1.5rem; list-style: none; margin-top: 1.25rem; }
+#illustration-guide { margin-bottom: 0; overflow: visible; padding-block: 0; }
+#illustration-guide[open] { padding-bottom: var(--inset); }
+#illustration-guide summary { padding-block: 1rem; color: #efc894; font-weight: 600; }
+.scene-steps { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1.5rem; list-style: none; margin-top: .25rem; }
 .scene-steps li { color: #cdc8c0; font-size: .9rem; line-height: 1.55; counter-increment: step; }
 .scene-steps b { display: block; margin-bottom: .4rem; color: var(--paper); font-weight: 600; }
 .scene-steps b::before { content: counter(step, decimal-leading-zero); color: var(--accent); font-size: .78rem; margin-right: .55rem; font-variant-numeric: tabular-nums; }
 .chapter-note { font-size: .86rem; color: #bcb8b1; border-top: var(--rule); padding-top: .8rem; margin-top: 1.2rem; }
 .memories-intro .chapter-view img { object-position: 72% 50%; }
 .resident-actions .link { color: #efcd9c; text-decoration: underline; text-underline-offset: .16em; }
-.resident-actions strong { color: #f3ece1; font-weight: 590; }
+/* The dashboard uses strong for large totals. Keep control names inline here. */
+.city-page :is(p, li) strong {
+  display: inline;
+  margin: 0;
+  font: inherit;
+  font-weight: 600;
+  color: #f3ece1;
+}
 .resident-actions .support-tip > [role="tooltip"] { left: auto; right: 0; translate: 0; max-width: min(16rem, 74cqi); margin-bottom: -.6rem; }
 .resident-actions > .support-tip > .memory-hint, #copy-message { overflow-wrap: anywhere; }
 @container (max-width: 44rem) {
