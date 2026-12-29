@@ -139,7 +139,7 @@ export function jerryCan() {
   //<jerry-can
   const can = fuelCan()
   const oil = oilPatch()
-  oil.position.set(.02, .0085, .01)
+  oil.position.set(0, .0085, 0)
   // Its bottom seam stands just clear of the tiles and the oil.
   can.position.y = .0092
   g.add(oil, can)
