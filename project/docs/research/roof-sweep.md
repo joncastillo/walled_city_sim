@@ -124,3 +124,17 @@ corners and visible rises to dated photographs before changing geometry.
 
 Scene database progress record 802 holds the inventory and open
 checks. The generated tables passed their reproducibility check.
+## Possible roof exits
+
+These positions locate existing rooftop enclosures in game metres
+(x, deck y, z). They are centres for inspection. The door sides and
+upper stair landings remain open.
+
+| Lot and enclosure | Centre | Evidence to check |
+| --- | --- | --- |
+| West 27-26, upper room | -178.2273, 25.05, -56.0715 | The high 1989 aerial gives the small enclosure outline. Find a view of the side facing the deck. |
+| Nos. 152-150 Lung Chun Road, covered room | -142.8585, 30.46, 23.2805 | The high 1989 aerial shows a light roof. Check where the stair meets the roof and whether the room has a door onto the deck. |
+| No. 84 Lung Chun Road, raised room | -3.818, 37.35, 23.4134 | The 1989 south panorama shows the raised room and window openings. Look for a door or threshold on another face. |
+
+The stair connection remains open at all three locations. Verify the
+deck level, door side and landing before creating collision openings.
