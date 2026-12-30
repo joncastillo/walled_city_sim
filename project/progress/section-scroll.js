@@ -8,7 +8,27 @@ export function sectionScroll(frame, destinations = {}) {
   const cards = [...frame.querySelectorAll('.city-page > section')]
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const video = frame.querySelector('video')
+  const more = document.createElement('button')
+  more.type = 'button'
+  more.className = 'scroll-more'
+  more.append(document.createElement('span'))
+  frame.append(more)
+  const contentSize = new ResizeObserver(updateHint)
   let active = -1, hinted = 0, settling = 0, touch, finish, resume = false
+
+  function updateHint() {
+    const bottom = atEdge(cards[active], 1)
+    const label = bottom ? 'Next section' : 'Scroll down'
+    if (more.ariaLabel !== label) more.ariaLabel = label
+    more.hidden = bottom && !cards[active + 1]
+  }
+
+  more.onclick = () => {
+    if (finish) return
+    const card = cards[active]
+    if (atEdge(card, 1)) turn(1)
+    else card.scrollBy({ top: card.clientHeight * .85, behavior: reduced.matches ? 'instant' : 'smooth' })
+  }
 
   function reset() {
     hinted = 0
@@ -32,6 +52,10 @@ export function sectionScroll(frame, destinations = {}) {
       card.hidden = i !== active
     }
     next.scrollTop = 0
+    contentSize.disconnect()
+    contentSize.observe(next)
+    for (const child of next.children) contentSize.observe(child)
+    updateHint()
     if (moveFocus) next.focus({ preventScroll: true })
     if (video && index === 0 && resume) video.play().catch(() => {})
     if (!animate || !previous || reduced.matches || !next.animate) return
@@ -74,6 +98,9 @@ export function sectionScroll(frame, destinations = {}) {
   frame.dataset.cards = ''
   for (const card of cards) card.tabIndex = 0
   followLink()
+  frame.addEventListener('scroll', event => {
+    if (event.target === cards[active]) updateHint()
+  }, true)
   window.addEventListener('hashchange', followLink)
   window.addEventListener('resize', () => { finish?.(); reset() })
   window.addEventListener('blur', reset)

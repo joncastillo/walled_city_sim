@@ -14,6 +14,44 @@
   padding: var(--frame-pad);
   overflow: hidden;
 }
+.home-layout > .home-frame[data-cards] {
+  --hint-height: 2rem;
+  padding-bottom: 0;
+}
+.scroll-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  margin-inline: auto;
+  width: min(12rem, 100%);
+  height: var(--hint-height);
+  color: var(--site-accent);
+}
+.scroll-more[hidden] { visibility: hidden; display: flex; }
+.scroll-more::before, .scroll-more::after {
+  content: '';
+  width: 32%;
+  height: 1px;
+  background: linear-gradient(to right, transparent, currentColor);
+  opacity: .5;
+}
+.scroll-more::after { transform: scaleX(-1); }
+.scroll-more span {
+  width: .62rem;
+  height: .62rem;
+  margin-bottom: .3rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-more:not([hidden]) span { animation: hint-down 2.4s ease-in-out infinite; }
+  @keyframes hint-down {
+    0%, 75%, 100% { translate: 0 -2px; opacity: .65; }
+    40% { translate: 0 2px; opacity: 1; }
+  }
+}
 .home-layout .city-page {
   position: relative;
   isolation: isolate;
@@ -33,7 +71,7 @@
 .home-frame .city-page > section + section { margin-top: var(--frame-pad); }
 .home-frame[data-cards] .city-page > section {
   margin-top: 0;
-  max-block-size: calc(var(--room) - 2 * var(--frame-pad) - 2px);
+  max-block-size: calc(var(--room) - var(--frame-pad) - var(--hint-height) - 2px);
   min-block-size: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
@@ -58,6 +96,7 @@
   .home-frame .city-page > section { --card-pad: .45rem; }
 }
 @media print {
+  .home-frame .scroll-more { display: none; }
   .home-layout > .home-frame, .home-layout .city-page { overflow: visible; }
   .home-frame[data-cards] .city-page > section { display: block !important; max-block-size: none; overflow: visible; }
 }
