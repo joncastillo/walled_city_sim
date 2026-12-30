@@ -11,11 +11,17 @@ import { bend, inTurn, streetLocal } from './survey/south'
 import { arrivalAt, passage, porkShop, outsideAt, street } from './ground/south/walk/plan'
 import { laneShopAt } from './ground/south/walk/lane-shops'
 
+let survey = false
+
+export function useCitySurvey(enabled: boolean) {
+  survey = enabled
+}
+
 export function ceilingAt(x: number, z: number, y = 0) {
   if (onLink(x, z, y)) return link.y + link.head
   const site = sites.find(s => s.contains(x,z))?.ceiling(x,z,y) ?? Infinity
   // The rooms built across the lane hang over it, at street level only.
-  return y < 1.5 ? Math.min(site, coverAt(x, z), cityCeiling(x, z)) : site
+  return y < 1.5 ? Math.min(site, coverAt(x, z), survey ? cityCeiling(x, z) : Infinity) : site
 }
 
 export function isClimbing(x: number, z: number) {
@@ -39,14 +45,14 @@ export function atHome(_x: number, _z: number, _y?: number) {
   return false
 }
 
-const routes = [inAlley, outsideAt, northAt, cityAt]
+const routes = [inAlley, outsideAt, northAt]
 
 export function openAt(x: number, z: number, radius = 0.21, y = 0) {
   if (onLink(x, z, y, radius)) return true
   if (sites.some(s => s.contains(x,z) && s.open(x,z,radius,y))) return true
   // Upstairs there is only the building to stand in.
   if (y < .5 && sites.some(s => s.outside?.(x,z,radius))) return true
-  return y < .5 && routes.some((contains) => contains(x, z, radius))
+  return y < .5 && (routes.some(contains => contains(x, z, radius)) || (survey && cityAt(x, z, radius)))
 }
 
 export function placeAt(x: number, z: number, y = elevation(x,z)) {
@@ -55,7 +61,7 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     const room = site.place(x,z,y)
     if (room) return room
   }
-  const city = y < .5 && cityPlace(x,z)
+  const city = survey && y < .5 && cityPlace(x,z)
   if (city) return city
   if (z <= gate.z) return 'Tung Tau Tsuen Road'
   if (northAt(x, z, 0)) {
