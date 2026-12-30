@@ -89,10 +89,15 @@ large chunks, and a retry reuses immutable files already uploaded. The manifest
 is uploaded last. The website Worker serves that export at
 `https://kowloon.joncastillo.dev/unreal-scene/`.
 
-The homepage links to GitHub release `unreal-preview`. Upload
-`Kowloon-Windows-x64.zip` and `Kowloon-Linux-x64.tar.gz` there as each package
-becomes available. Verify that a package fetches the public manifest before
-linking it from the homepage.
+From the clean release checkout, run `npm run build:windows -- --release`.
+Find both archives under `.local/builds/unreal/<version>/`. The version is the
+short Git commit for the build. Verify that the loader fetches the public
+manifest, then upload both archives to the GitHub release `unreal-preview`.
+Keep the version in each filename.
+
+Run `npm run release:site` after both uploads finish. The homepage displays
+the commit and links to the matching Windows and Linux archives from the newest
+complete pair. Keep older assets if their published download URLs are still in use.
 
 To include the animated cast, export it from the local scene with
 `node tools/chunks/cast.mjs http://127.0.0.1:5173 .local/chunks/unreal-cast high --all`
