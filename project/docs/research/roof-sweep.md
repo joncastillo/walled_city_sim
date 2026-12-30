@@ -102,3 +102,24 @@ the vertical elevation twice and examine the horizontal miss. Count
 visible floor bands. Subtract the local grade, then an estimated parapet.
 Check the earlier photograph separately. Keep uncertain edges, setbacks
 and roof connections open. The sweep never writes playable geometry.
+
+## Priority lot review, 31 December 2026
+
+Checked each of the 27 shifted candidates against the paired 1989 crops.
+Read seven at higher magnification with the projected outline at three
+levels. Two existing estimates remain provisional. The lower view does
+not identify corresponding corners for 21 lots. Four views are clipped
+or unavailable at the projected position, including at the reserved
+boundary. No new height was applied to the scene.
+
+The estimate at Nos. 114-112 Lung Chun Road comes from the south elevation.
+The two existing marks for West 24-23 solve 0.31 m apart. The low oblique
+has repeated facade bands at several plausible heights for the other
+lots. The high view alone cannot settle which band is the same roof.
+
+Start the next review with a dated view from a different bearing, or an
+elevation, for `back-27a`, `ttt-29-rear`, `west-3c` and `west-6a-south`.
+The high view shows the relevant roof or nearby roof features in these
+crops. Confirm the footprint and edge before measuring. The per-lot
+verdicts, source IDs and crop bounds are saved in the private scene
+database under `roof-priority-paired-review-20261231`.
