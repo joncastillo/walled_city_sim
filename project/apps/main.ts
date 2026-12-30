@@ -439,6 +439,12 @@ export async function start() {
   glass?.(camera)
   relight?.(camera)
   placePaintedMaps(scene)
+  // The offline recorder advances one pose at a time. It does not need to draw the city.
+  if (import.meta.env.DEV && query.has('castCapture')) {
+    Object.assign(window, { __stepCast: tick })
+    ready()
+    return
+  }
   // A phone rests between these, so that the page gives back what each one leaves behind.
   const prepare = async (percent: number, what: string) => {
     if (!safe || mode) return

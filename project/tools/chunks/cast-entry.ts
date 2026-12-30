@@ -3,7 +3,8 @@
 import * as T from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { asText, writable } from './people-file'
+import { asText, writable } from './people-file.ts'
+import { moved, sampleCast } from './cast-samples.ts'
 
 export type Box = { min: number[], max: number[] }
 
@@ -22,7 +23,7 @@ function everyone(scene: T.Object3D, box: Box | null) {
 }
 
 type Member = { file: string, name: string, at: number[], rotation: number[], scale: number[], bones: number, visible: boolean }
-type Saved = Member & { dropped: string[], data: string, samples: number }
+type Saved = Member & { dropped: string[], data: string, samples: number, moving: boolean }
 
 // Unreal's glTF asset importer cannot read EXT_mesh_gpu_instancing. Keep those parts as ordinary placed meshes.
 function expandInstances(actor: T.Object3D) {
@@ -58,7 +59,8 @@ function expandInstances(actor: T.Object3D) {
 }
 
 export async function recordCast(scene: T.Scene, box: Box | null, player: number[] | undefined, seconds: number,
-  local: boolean, save: (member: Saved) => Promise<void>, completed: string[] = []) {
+  local: boolean, save: (member: Saved) => Promise<void>, step: (time: number, dt: number) => void,
+  completed: string[] = [], previousMotion = false) {
   scene.updateMatrixWorld(true)
   // The player is the Mei who stands at the start.
   const [px, pz] = player ?? [Infinity, Infinity]
@@ -82,25 +84,11 @@ export async function recordCast(scene: T.Scene, box: Box | null, player: number
     return { file, label, node, parts, at, rotation, scale, visible,
       rows: parts.map(() => ({ p: [] as number[], q: [] as number[], s: [] as number[] })) }
   }).filter(member => !already.has(member.file))
+  if (!people.length && !completed.length) throw Error('No cast members found in the scene.')
   if (!people.length) return { files: [], failed: [] }
-  const times: number[] = [], began = performance.now()
-  await new Promise<void>(done => {
-    const sample = () => {
-      const now = (performance.now() - began) / 1000
-      const frame = Math.floor(now * 30) / 30
-      if (!times.length || frame > times[times.length - 1]) {
-        times.push(frame)
-        for (const { parts, rows } of people) parts.forEach((part, i) => {
-          rows[i].p.push(...part.position.toArray())
-          rows[i].q.push(...part.quaternion.toArray())
-          rows[i].s.push(...part.scale.toArray())
-        })
-      }
-      if (now < seconds) requestAnimationFrame(sample)
-      else done()
-    }
-    requestAnimationFrame(sample)
-  })
+  const times = await sampleCast(people, seconds, step)
+  if (!previousMotion && people.some(member => member.parts.length) && !people.some(moved))
+    throw Error('The cast did not move during pose sampling.')
   const files: Member[] = [], failed: { file: string, error: string }[] = []
   for (const { file, label, node, at, rotation, scale, parts, rows, visible } of people) {
     const stage = new T.Scene(), actor = clone(node), bones: T.Bone[] = []
@@ -132,7 +120,7 @@ export async function recordCast(scene: T.Scene, box: Box | null, player: number
       failed.push({ file, error: String(error) })
       continue
     }
-    await save({ ...member, dropped, data: await asText(made), samples: times.length })
+    await save({ ...member, dropped, data: await asText(made), samples: times.length, moving: moved({ parts, rows }) })
     files.push(member)
   }
   return { files, failed }

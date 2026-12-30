@@ -65,7 +65,7 @@ and triangles that repeat a corner. Gaps have no subject. This index does not ch
 
 Colours are linear. `fill` marks a lamp that stands in for sky light in the web game.
 
-## Left out for now
+## Outside the static chunks
 
 - People, animals and objects that are moved while drawing, such as the flyover. Sprites, lines and points.
 - Wear and dirt that a patched shader paints, the web reflection camera and its live ripple effects.
@@ -99,9 +99,25 @@ The homepage links to GitHub release `unreal-preview`. Upload
 becomes available. Verify that a package fetches the public manifest before
 linking it from the homepage.
 
+## Include the residents
+
+Mei ships with the loader. The other residents use a separate level.
 To include the animated cast, export it from the local scene with
 `node tools/chunks/cast.mjs http://127.0.0.1:5173 .local/chunks/unreal-cast high --all`
 from `project/`. Run `unreal/Kowloon/Tools/import_cast.py` with the Unreal
 Python commandlet, then pass `--with-cast` to `build-loaders.mjs`. The
 packaged cast uses the recorded animation loops. The city still streams from
 the scene server.
+
+The development page advances the scene at 30 steps per second. Each ten-second
+take includes 301 poses, counting the start and end. This avoids a negative
+first step when a browser frame predates the recorder's clock. An update error
+or a completely frozen set of rigs stops the recording. A particular resident
+can still stand still during the take. Check the moving and still entries in
+`cast-progress.jsonl` and watch the imported animation before packaging.
+
+Use a fresh output folder after changing the scene. For an interrupted export
+of the same scene, add `--resume`. The exporter skips old progress entries
+that have no motion check and records those characters again. Only use the
+manifest from a successful export. The recorded loops do not include the
+browser's conversations or responses to visitors.
