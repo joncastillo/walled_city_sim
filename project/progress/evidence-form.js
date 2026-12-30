@@ -23,7 +23,12 @@ export function evidenceForm(form, send) {
     $('memory-title').textContent = research ? 'Share a finding or photo' : 'Share a memory or photo'
     $('source-label').textContent = (research ? 'Where did you find it?' : 'When were you there?') +
       (active ? ' (optional)' : '')
-    source.placeholder = research ? 'Archive, page number or link' : 'For example, the late 1980s'
+    $('finding-label').textContent = research ? 'What does the evidence suggest?' : 'What do you remember or see in the photo?'
+    text.placeholder = research ? 'Describe the finding, how you reached it and what remains uncertain.' :
+      'Describe a detail in at least 20 characters. Estimates are welcome.'
+    source.rows = research ? 3 : 1
+    $('citation-guide').hidden = !research
+    source.placeholder = research ? 'Link, page, archive reference or full citation' : 'For example, the late 1980s'
   }
 
   function showPhoto(value) {

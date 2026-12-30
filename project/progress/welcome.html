@@ -137,13 +137,15 @@
               <h3>Residents' recollections matter most</h3>
               <p>Without people who knew the city, we'd have to invent too much. What colour was the door?
                 Was the lane cemented? Which shop was upstairs?</p>
-              <p>Even a candy wrapper can help. Our distributed fleet of AI agents checks each clue
-                against photos and maps.</p>
+              <p>Even something as small as a candy wrapper can help. We collect these details and use them
+                alongside existing photos, maps and other records to make the scene more accurate.</p>
             </div>
             <div class="about-panel account-invite" id="join-researcher" data-topic="researcher" inert>
-              <h3>What did you find?</h3>
-              <p>A floor plan, an old directory or a photograph can put a shop at the right address.
-                Tell us what you noticed and where we can check it. A page number or archive link helps.</p>
+              <h3>From a chance find to a published study</h3>
+              <p>A shop name in a family photo can settle an address. A survey, thesis or set of interviews
+                can change how we reconstruct a whole street.</p>
+              <p>Tell us what you found and what remains uncertain. Share a link or page number, or cite
+                a study, dataset or archive record.</p>
             </div>
             <div class="about-panel" id="join-developer" data-topic="developer" inert>
               <div class="resident-actions">
@@ -454,7 +456,7 @@
         <label>Place or landmark <span id="optional-place" hidden>(optional for photos)</span>
           <input name="place" required maxlength="120" placeholder="A shop, street or building" />
         </label>
-        <label>What do you remember or see in the photo?
+        <label><span id="finding-label">What do you remember or see in the photo?</span>
           <textarea name="text" required minlength="20" maxlength="2000" rows="3"
             placeholder="Describe a detail or finding in at least 20 characters. Estimates are welcome."></textarea>
         </label>
@@ -467,7 +469,9 @@
           <button type="button" class="ghost" id="remove-photo">Remove photo</button>
         </div>
         <label><span id="source-label">When were you there?</span>
-          <input name="source" required maxlength="500" placeholder="For example, the late 1980s" />
+          <textarea name="source" required maxlength="500" rows="1" placeholder="For example, the late 1980s"></textarea>
+          <span id="citation-guide" class="text-sm font-normal text-muted" hidden>A link or page number is welcome.
+            For a full citation, include the author, title, year and page, archive ID or DOI.</span>
         </label>
         <fieldset id="privacy-options" hidden disabled class="min-w-0 rounded border border-line p-3">
           <legend class="px-1 text-sm font-medium">Source and privacy</legend>
@@ -485,7 +489,7 @@
               <span class="mt-1 block text-sm text-muted">Untick if the team may use the photo as a character reference. The likeness may be approximate.</span></span>
           </label>
         </fieldset>
-        <p class="m-0 max-w-none text-sm text-muted">AI helpers may read your account during review. Leave out personal names and contact details.</p>
+        <p class="m-0 max-w-none text-sm text-muted">AI helpers may read your account during review. Leave out private individuals' names and contact details.</p>
         <div class="flex flex-wrap items-center gap-3">
           <button type="submit" class="action" disabled>Submit for review</button>
           <button type="button" class="ghost" id="illustrate-memory">Create an illustration</button>
