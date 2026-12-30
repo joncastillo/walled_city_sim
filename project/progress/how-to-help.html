@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#101010" />
-    <title>Rebuilding together | Kowloon Walled City</title>
+    <title>How to use the helper | Kowloon Walled City</title>
     <meta name="description" content="See how we rebuild Kowloon Walled City together, one detail at a time, using our spare ChatGPT or Claude tokens." />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
@@ -15,18 +15,17 @@
   <body class="banners bg-ink text-ivory antialiased">
     <header data-site-header></header>
     <main class="site-panel max-w-[1100px] px-3 pt-6 pb-12 sm:px-8">
-      <h1 class="text-2xl sm:text-4xl">How we rebuild Kowloon together</h1>
+      <h1 class="text-2xl sm:text-4xl">How to use the helper</h1>
       <div id="film" class="film site-card mt-5" aria-label="The film">
         <section data-scene="welcome" class="film-dark">
-          <img src="./welcome-banners.webp" alt="" class="film-backdrop opacity-40" />
+          <div class="demo-shop" data-art="shop" aria-hidden="true"></div>
           <div class="relative flex h-full flex-col items-center justify-center gap-4 text-center">
             <p class="cue eyebrow m-0" style="--at:0.2">Kowloon Walled City</p>
-            <p class="cue m-0 font-display text-4xl text-amber sm:text-6xl" style="--at:0.7">Welcome, builder!</p>
-            <p class="cue m-0 text-lg text-ivory" style="--at:2.6">We are so glad you are here.</p>
+            <p class="cue m-0 font-display text-4xl text-amber sm:text-6xl" style="--at:0.7">Set up your helper</p>
           </div>
         </section>
         <section data-scene="project">
-          <img src="./welcome-banners.webp" alt="" class="film-backdrop film-drift" />
+          <div class="demo-shop" data-art="shop" aria-hidden="true"></div>
           <div class="film-scene film-shade">
             <p class="cue eyebrow" style="--at:0.1">Kowloon Walled City</p>
             <h2 class="cue" style="--at:2.9">Hong Kong, 1989</h2>
@@ -48,12 +47,12 @@
         </section>
         <section data-scene="signin">
           <div class="film-scene">
-            <p class="cue eyebrow" style="--at:0.1">Your contributions</p>
+            <p class="cue eyebrow" style="--at:0.1">Contributor Workspace</p>
             <h2 class="cue" style="--at:1.5">Sign in</h2>
-            <span class="cue film-pick glow" style="--at:2.6">Your helper</span>
+            <span class="cue film-pick glow" style="--at:2.6">Start the helper on a computer</span>
             <div class="film-pair">
               <span class="cue" style="--at:4"><b>Windows</b>Download the starter</span>
-              <span class="cue" style="--at:7"><b>Mac</b>Open Terminal</span>
+              <span class="cue" style="--at:6"><b>Linux or Mac</b>Open your terminal</span>
             </div>
           </div>
         </section>
@@ -62,7 +61,7 @@
             <span class="cue film-pick glow" style="--at:0.2">Connect this computer</span>
             <div class="film-pair">
               <span class="cue" style="--at:2.6"><b>Windows</b>Open the starter<span class="cue film-code" style="--at:4.6">Paste your key</span></span>
-              <span class="cue" style="--at:6.6"><b>Mac</b>In Terminal<span class="cue film-code" style="--at:7.9">Paste the command</span></span>
+              <span class="cue" style="--at:6.6"><b>Linux or Mac</b>In your terminal<span class="cue film-code" style="--at:7.9">Paste the command</span></span>
             </div>
             <p class="cue" style="--at:10">Press <kbd>Enter</kbd></p>
           </div>
@@ -70,44 +69,40 @@
         <section data-scene="watch">
           <div class="film-scene">
             <div class="cue flex items-center gap-3" style="--at:0.1"><span id="film-hammer"></span><h2>Your helper</h2></div>
-            <div class="cue film-work" style="--at:1.1"><img src="/help-film/shelf-2.jpg" alt="A shop shelf in progress" /><span><b>Working now</b>Stock the shop shelf</span></div>
-            <span class="cue film-pick glow" style="--at:3.6">Your helper</span>
+            <div class="cue film-work" style="--at:1.1"><span class="demo-shelf" data-art="2"></span><span><b>Working now</b>Stock the shop shelf</span></div>
+            <span class="cue film-pick glow" style="--at:2.2">Your Helper</span>
           </div>
         </section>
         <section data-scene="automated">
           <div class="film-scene">
             <div class="cue film-modes" style="--at:0.1"><strong>Automated</strong><span>Interactive</span></div>
-            <h2 class="cue" style="--at:1.5">The AI decides</h2>
-            <ol class="film-order">
-              <li class="cue" style="--at:2.8">Choose a task that fits</li>
-              <li class="cue" style="--at:4.3">Work on the draft</li>
-              <li class="cue" style="--at:5.8">Send the result</li>
-            </ol>
+            <h2 class="cue" style="--at:1.5">The helper runs on its own</h2>
+            <div class="cue demo-mode" style="--at:2.0" data-art="automated" aria-hidden="true"></div>
+            <p class="cue" style="--at:4.8">The AI picks a task and submits the result.</p>
           </div>
         </section>
         <section data-scene="pick">
           <div class="film-scene">
             <div class="cue film-modes" style="--at:0.1"><span>Automated</span><strong>Interactive</strong></div>
             <h2 class="cue" style="--at:0.8">Waiting for your picks</h2>
-            <div class="cue film-work" style="--at:2.4"><img src="/help-film/shelf-1.jpg" alt="Shop shelf before refinement" /><span><b>Stock the shop shelf</b><span class="cue film-pick glow" style="--at:4">Do this one</span></span></div>
-            <p class="cue" style="--at:5.7">Open Tasks to review a draft.</p>
+            <div class="cue demo-mode" style="--at:2.0" data-art="interactive" aria-hidden="true"></div>
+            <p class="cue" style="--at:4.2">Choose tasks in Your Helper. Review drafts in Tasks.</p>
           </div>
         </section>
         <section data-scene="feedback">
           <div class="film-scene">
-            <div class="cue film-work" style="--at:0.1"><img src="/help-film/shelf-2.jpg" alt="Draft shelf with labelled jars" /><span><b>Do you think this is accurate?</b><span class="cue film-option" style="--at:1.1">Looks accurate</span></span></div>
+            <div class="cue film-work" style="--at:0.1"><span class="demo-shelf" data-art="2"></span><span><b>Does the draft look accurate?</b><span class="cue film-option" style="--at:1.1">Looks accurate</span></span></div>
             <h2 class="cue" style="--at:2.5">What should change?</h2>
             <div class="film-options">
-              <span class="cue film-option" style="--at:4.1">Refine the materials</span>
-              <span class="cue film-option" style="--at:5.7">Something else</span>
-              <span class="cue film-option" style="--at:7.3">Keep current draft</span>
+              <span class="cue film-option" style="--at:3.4">Needs a correction</span>
+              <span class="cue film-option" style="--at:4.5">Not sure</span>
             </div>
-            <p class="cue" style="--at:8.9">Six hours to review the draft</p>
+            <p class="cue" style="--at:6">Six hours to review the draft</p>
           </div>
         </section>
         <section data-scene="bonus">
-          <img src="./yamen-courtyard.webp" alt="" class="film-backdrop film-drift" />
-          <div class="film-scene film-shade">
+          <div class="film-scene">
+            <div class="cue" style="--at:.35" data-art="credits" aria-hidden="true"></div>
             <p class="cue eyebrow" style="--at:0.1">Each answer</p>
             <h2 class="cue" style="--at:1.6"><span class="film-amount">+10</span> Kowloon Credits</h2>
             <p class="cue" style="--at:3.3">Two answers earn 20 Kowloon Credits.</p>
@@ -127,11 +122,10 @@
           <div class="film-scene">
             <p class="cue eyebrow" style="--at:0.2">One shop shelf, three drafts</p>
             <ol class="film-shelves">
-              <li class="cue" style="--at:2.5"><img src="/help-film/shelf-1.jpg" alt="Plain blocks on bare boards" />Blocks</li>
-              <li class="cue" style="--at:4.5"><img src="/help-film/shelf-2.jpg" alt="Jars with labels on the shelf" />Jars</li>
-              <li class="cue" style="--at:6.9"><img src="/help-film/shelf-3.jpg" alt="The shelf with a scale on the counter" />Scale</li>
+              <li class="cue" style="--at:2.5"><span data-art="1"></span>Blocks</li>
+              <li class="cue" style="--at:4.5"><span data-art="2"></span>Jars</li>
+              <li class="cue" style="--at:6.9"><span data-art="3"></span>Scale</li>
             </ol>
-            <h2 class="cue" style="--at:10.1">Let's rebuild Kowloon together.</h2>
           </div>
         </section>
       </div>
@@ -140,7 +134,6 @@
         <button id="play" type="button" class="action min-w-28 justify-center">Play</button>
         <button id="again" type="button" class="ghost">Start again</button>
         <div id="dots" class="flex flex-wrap justify-center" role="group" aria-label="Scenes"></div>
-        <a class="link ml-auto" href="/progress/contributions#helper">Let's rebuild Kowloon together</a>
       </div>
     </main>
     <script type="module" src="./how-to-help.js"></script>

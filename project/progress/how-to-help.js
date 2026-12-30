@@ -1,6 +1,7 @@
 // The scenes in how-to-help.html use Mei's recorded lines as the clock for their cues.
 import { $, make } from './contributor.js'
 import { helperArt } from './helper-sign.js'
+import { fillGuideArt } from './helper-film-art.js'
 import './site-header.css'
 import SCENES from './how-to-help.json'
 
@@ -22,6 +23,7 @@ const requested = Number(new URLSearchParams(location.search).get('scene'))
 const opening = Number.isInteger(requested) && requested >= 1 && requested <= SCENES.length ? requested - 1 : 0
 let at = opening, playing = false, started = false, waiting = 0, attempt = 0, failed = false
 $('film-hammer').append(helperArt({ online: true, doing: true }, 48))
+fillGuideArt(film)
 
 function draw() {
   const last = at + 1 === SCENES.length
@@ -63,7 +65,7 @@ function show(index) {
   for (const moving of parts[scene.id].getAnimations({ subtree: true })) moving.currentTime = 0
   $('caption').textContent = scene.say
   remaining = scene.seconds * 1000
-  if (!scene.seconds) voice.src = '/help-film/' + scene.id + '.mp3?v=' + (scene.id === 'bonus' ? '20261229b' : '20261229')
+  if (!scene.seconds) voice.src = '/help-film/' + scene.id + '.mp3?v=20261231'
   play()
 }
 

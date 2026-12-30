@@ -2,66 +2,61 @@
   {
     "id": "welcome",
     "expression": "warm and delighted",
-    "say": "Welcome to the City of Darkness! We are so glad you are here."
+    "say": "Here is how to set up your helper and choose how it works."
   },
   {
     "id": "project",
     "expression": "warm and proud",
-    "say": "We're rebuilding Kowloon Walled City as it stood in nineteen eighty-nine. One person finds an old photo. Another recreates the shopfront."
+    "say": "We use maps and photographs to rebuild Kowloon Walled City as it stood in nineteen eighty-nine. Your helper can take on one piece of that work."
   },
   {
     "id": "ready",
     "expression": "friendly and clear",
-    "say": "On your computer, you'll need Python and either Claude Code or Codex. Sign in with your Claude or ChatGPT account."
+    "say": "Install Python and either Claude Code or Codex on your computer. Sign in to whichever AI tool you plan to use."
   },
   {
     "id": "signin",
     "expression": "friendly and clear",
-    "say": "Open Your Contributions, sign in, and choose Your helper. On Windows, download the starter. On a Mac, open Terminal."
+    "say": "Sign in to the Contributor Workspace. Open Your Helper and select Start the helper on a computer. Choose Windows, Linux, or Mac."
   },
   {
     "id": "connect",
     "expression": "friendly and clear",
-    "say": "Choose Connect this computer. On Windows, open the starter and paste your key. On a Mac, paste the command into Terminal. Press Enter."
+    "say": "Select Connect this computer. On Windows, paste the key into the starter. On Linux or Mac, paste the command into your terminal, then press Enter."
   },
   {
     "id": "watch",
     "expression": "warm and curious",
-    "say": "Select the hammer in the header to see what your helper is working on.",
-    "seconds": 6
+    "say": "Open Your Helper to see whether your computer is connected and what it is working on."
   },
   {
     "id": "automated",
     "expression": "friendly and clear",
-    "say": "Select Automated to let the AI choose a task, make decisions and send the result.",
-    "seconds": 8
+    "say": "Once your helper is connected, Automated runs on its own. The AI picks a task, makes decisions, and submits the result."
   },
   {
     "id": "pick",
     "expression": "friendly and clear",
-    "say": "In Interactive mode, pick a task under Your helper. When the draft is ready, open Tasks to review it.",
-    "seconds": 9
+    "say": "In Interactive, open Choose tasks and pick what your helper should work on. When drafts are ready, review them in Tasks. Up to ten can wait for you."
   },
   {
     "id": "feedback",
     "expression": "warm and curious",
-    "say": "Does the draft look accurate? What should change? You have six hours to answer before the task goes back to the queue.",
-    "seconds": 12
+    "say": "Does the draft look accurate? If it needs a correction, describe what should change. If you are unsure, tell us why. You have six hours to answer before it returns to the queue."
   },
   {
     "id": "bonus",
     "expression": "warm and encouraging",
-    "say": "Each answer earns ten extra Kowloon Credits. Both answers earn twenty.",
-    "seconds": 6
+    "say": "Each answer earns ten extra Kowloon Credits. If a draft needs two answers, you can earn twenty."
   },
   {
     "id": "stop",
     "expression": "calm and reassuring",
-    "say": "Pause lets current work finish. Discard and cancel stops the helper and discards unfinished work. When it's idle, choose Stop helper."
+    "say": "Pause lets the current task finish. To stop immediately, choose Discard and cancel. If the helper is idle, choose Stop helper."
   },
   {
     "id": "ending",
     "expression": "warm and proud",
-    "say": "Watch this shop shelf take shape. First, plain blocks. Then, jars with labels. Finally, a scale on the counter. That's how we rebuild Kowloon together."
+    "say": "Here is one shop shelf at three stages. First we block out the shapes. Then we add the jars and labels. The last pass adds a scale and checks the details."
   }
 ]

@@ -56,7 +56,7 @@ const selection = `
   </g>
   <g class="fit-pointer"><path d="m240 57 17 12-7 1 5 9-5 2-5-10-5 5Z" stroke="#161615" fill="#ffe4ac" stroke-width="1.5"/></g>`
 
-function modeScene(interactive) {
+export function modeScene(interactive) {
   return art(`<svg viewBox="0 0 280 100" aria-hidden="true" fill="none" stroke="#bc956b"
     stroke-linecap="round" stroke-linejoin="round">${elevation}${fitted}${interactive ? selection : machine}</svg>`,
     'mode-scene ' + (interactive ? 'with-person' : 'automatic'))
