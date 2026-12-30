@@ -14,6 +14,7 @@ const home = Object.assign(make('a', 'site-header-title', 'The City of Darkness'
 const nav = make('nav', 'site-header-nav')
 const actions = make('div', 'site-header-actions')
 const landing = header.hasAttribute('data-site-home')
+const contribute = document.getElementById('city-contribute')
 nav.setAttribute('aria-label', 'Site navigation')
 const links = landing ? [] : [
     ['Back', 'Back', '/', 'm10 6-6 6 6 6M4 12h16'],
@@ -109,6 +110,10 @@ new MutationObserver(fitButtons).observe(bar, { childList: true, subtree: true, 
 let accountRevision = 0
 export function showHeaderAccount(person) {
   accountRevision++
+  if (contribute) {
+    contribute.href = person ? '/progress/contributions.html' : '#help'
+    contribute.querySelector('span').textContent = person ? 'Your Contributions' : 'Learn How to Contribute'
+  }
   home.hidden = Boolean(person)
   balance.hidden = !person
   logout.hidden = !person

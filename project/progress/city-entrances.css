@@ -86,8 +86,9 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   stroke-linejoin: round;
 }
 .city-entry:is(:hover, :focus-visible) { border-color: var(--color-muted); background: #171717; }
-a.city-entry { background: #f4dfbd; color: #382314; border-color: transparent; }
-a.city-entry:is(:hover, :focus-visible) { background: #fff1dc; }
+.city-explore { background: #f4dfbd; color: #382314; border-color: transparent; }
+.city-explore:is(:hover, :focus-visible) { background: #fff1dc; }
+#city-contribute { margin-top: var(--card-pad); }
 @container (max-width: 26rem) {
   .city-entrances { grid-auto-flow: row; }
 }
