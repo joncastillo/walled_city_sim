@@ -4,6 +4,7 @@ Saved/
 DerivedDataCache/
 .vs/
 *.sln
+/Build/*/FileOpenOrder/*.log
 
 # Local preview output from Tools/import_cast.py.
 /Content/People/Cast/
