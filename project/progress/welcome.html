@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#101010" />
     <title>The City of Darkness | Kowloon Walled City</title>
-    <meta name="description" content="Walk through Kowloon Walled City, the City of Darkness, as AI agents and the people who remember it rebuild it room by room." />
+    <meta name="description" content="Walk through Kowloon Walled City, the City of Darkness, as AI agents and volunteers rebuild it room by room." />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./city-entrances.css" />
@@ -54,20 +54,20 @@
           <div class="chapter-block chapter-opening about-story">
             <h2 id="about-title">About the Project</h2>
             <nav class="about-topics" aria-label="Project topics">
-              <a href="#sources">How much of it is accurate?</a>
+              <a href="#sources">Reconstruction accuracy</a>
               <a href="#built" aria-current="true">How it is built</a>
               <a href="#streaming">How the city fits on a phone</a>
             </nav>
             <div class="about-panels">
               <div class="about-panel" data-topic="sources" inert>
-                <p>The city is only as accurate as its sources. A resident's memory or a new photo can change a street.</p>
-                <p>What if there isn't enough information to rebuild an area? AI uses the available clues to estimate
-                  what it looked like and builds a temporary version.</p>
-                <p>Members can <a href="#memory">share memories</a>, <a href="#photos">add photos</a> or flag an object
-                  in the <a href="/play">simulation</a>. After review, verified details help agents correct mistakes
-                  and build new areas.</p>
+                <p>Historical records of Kowloon Walled City are limited. A single photo or a resident's account
+                  can change how an entire street is reconstructed.</p>
+                <p>When there isn't enough information to rebuild an area, AI fills the gaps with its best estimates.
+                  Some details will be wrong.</p>
+                <p>Members can <a href="#memories">share what they know</a>, <a href="#photos">add photos</a> or
+                  <a href="/play">flag inaccuracies in the simulation</a>. Each verified correction brings the model
+                  closer to the city as it stood in 1989.</p>
                 <button class="sign-example" type="button" aria-label="Compare two versions of a shop sign" aria-pressed="false">
-                  <img src="./kowloon-passage.webp" alt="" width="1672" height="941" loading="lazy" />
                   <img class="sign-before" src="./sign-before.svg" alt="Temporary rectangular shop sign" />
                   <img class="sign-after" src="./sign-after.svg" alt="Revised round shop sign" />
                   <span><span class="sign-label">Temporary sign</span><span>Compare &#8644;</span></span>
@@ -155,18 +155,18 @@
           </figure>
           <h2 id="memories-title">Did you live in the Walled City or study it?</h2>
           <p class="help-summary">
-            A photo might show the stairs. You might remember where they led.
+            A photo might show a staircase. A few words can explain where it led.
           </p>
         </div>
         <div class="resident-actions">
         <div class="memory-invite">
           <button type="button" class="street-action" data-opens="memory" aria-haspopup="dialog"
             aria-controls="memory" aria-describedby="memory-why">
-            <b>No photos but lived there?</b>
+            <b>Share a firsthand account</b>
             <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
           </button>
           <p id="memory-why">
-            Which shop was next door? Tell us in words or make an AI illustration.
+            A shop name or a detail about a familiar route can help. No photo needed.
           </p>
         </div>
           <div>
@@ -179,14 +179,14 @@
           </div>
         </div>
         <details class="chapter-block" id="illustration-guide" hidden>
-          <summary>How to illustrate a memory with AI</summary>
+          <summary>How to illustrate a place with AI</summary>
           <ol class="scene-steps">
             <li><b>Describe the place</b>Write a few lines and choose <strong>Create an illustration</strong>.</li>
             <li><b>Check the draft</b>Ask for changes, such as &ldquo;Move the counter to the left.&rdquo;</li>
             <li><b>Add another view</b>Add the room inside or the shop opposite. Submit each view when it looks right.</li>
           </ol>
           <p class="chapter-note">Illustrations serve as a guide. Original photos carry more weight.</p>
-          <a class="chapter-link" href="#memory" aria-haspopup="dialog" aria-controls="memory">Share a memory <span aria-hidden="true">&rarr;</span></a>
+          <a class="chapter-link" href="#memory" aria-haspopup="dialog" aria-controls="memory">Share what you know <span aria-hidden="true">&rarr;</span></a>
         </details>
         <div class="resident-actions">
           <div>
@@ -462,29 +462,29 @@
     <dialog id="memory" class="pop" aria-labelledby="memory-title" aria-describedby="memory-intro">
       <form id="memory-form" class="flex flex-col gap-3">
         <div class="flex items-start gap-3">
-          <h2 id="memory-title" class="flex-1 font-display text-2xl">Share a memory</h2>
+          <h2 id="memory-title" class="flex-1 font-display text-2xl">Share what you know</h2>
           <button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button>
         </div>
         <p id="memory-intro" class="m-0 max-w-none text-sm">
-          A shop name, a sound or a familiar route can help us recreate the street.
+          If you lived in the Walled City, even one detail can help. It's fine to give approximate dates or say you're unsure.
         </p>
         <p class="m-0 max-w-none text-sm text-amber" data-signin hidden>
-          <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in to send your memory</a>.
+          <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in to send your account</a>.
           Sign-in opens in a new tab so you can return to this draft.
         </p>
-        <label>Which place do you remember?
+        <label>Place or landmark
           <input name="place" required maxlength="120" placeholder="A shop or a landmark" />
         </label>
-        <label>When did you live there?
+        <label>Approximate years you lived there
           <input name="source" required maxlength="500" placeholder="For example, the late 1980s" />
         </label>
-        <label>What do you remember?
+        <label>What would you like to share?
           <textarea name="text" required minlength="20" maxlength="2000" rows="4"
             placeholder="Describe what you saw, heard or did there. At least 20 characters."></textarea>
         </label>
-        <p class="m-0 max-w-none text-sm text-muted">An AI helper may read this memory during review. Please leave out personal names and contact details.</p>
+        <p class="m-0 max-w-none text-sm text-muted">An AI helper may read this account during review. Please leave out personal names and contact details.</p>
         <div class="flex flex-wrap items-center gap-3">
-          <button type="submit" class="action" disabled>Share this memory</button>
+          <button type="submit" class="action" disabled>Submit account</button>
           <button type="button" class="ghost" id="illustrate-memory">Create an illustration</button>
           <span role="status" class="text-sm text-amber"></span>
         </div>
@@ -541,7 +541,7 @@
           <h2 id="album-title" class="flex-1 font-display text-xl leading-snug sm:text-2xl">Upload a historical photo</h2>
           <button type="button" class="ghost shrink-0" data-close>Close</button>
         </div>
-        <p class="mt-0 max-w-none text-sm">Please send an original photograph you have permission to share. Even a blurry one can help. AI illustrations belong in the memory form.</p>
+        <p class="mt-0 max-w-none text-sm">Please send an original photograph you have permission to share. Even a blurry one can help. Use the firsthand account form for AI illustrations.</p>
         <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in on Your contributions</a></p>
         <div class="grid gap-1">
           <label for="photo-image" class="text-sm font-medium">Photo</label>
@@ -589,7 +589,7 @@
         <h2 id="recollection-title" class="flex-1 font-display text-2xl">Did you live in Kowloon?</h2>
         <button type="button" class="ghost shrink-0" data-close>Close</button>
       </div>
-      <p class="max-w-none text-sm">Describe something you remember and review the picture it creates. You can change it as often as needed before sharing it. Historical photos carry more weight in the reconstruction.</p>
+      <p class="max-w-none text-sm">Describe a place and review the illustration. You can change it as often as needed before sharing it. Historical photos carry more weight in the reconstruction.</p>
       <p class="max-w-none text-sm text-amber" data-signin hidden><a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in on Your contributions</a> to save your drafts.</p>
       <label id="recollection-history" class="grid gap-1 text-sm" hidden>Saved drafts
         <select id="recollection-drafts" class="min-h-11 min-w-0 w-full rounded border border-line bg-ink p-2"></select>
@@ -602,7 +602,7 @@
         </label>
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="grid gap-1 text-sm">Place <input name="place" placeholder="Street, building or shop" required maxlength="120" class="min-h-11 min-w-0 rounded border border-line bg-ink p-2 text-base"></label>
-          <label class="grid gap-1 text-sm">Years you remember <input name="period" placeholder="Around 1986 to 1989" required maxlength="80" class="min-h-11 min-w-0 rounded border border-line bg-ink p-2 text-base"></label>
+          <label class="grid gap-1 text-sm">Approximate years <input name="period" placeholder="Around 1986 to 1989" required maxlength="80" class="min-h-11 min-w-0 rounded border border-line bg-ink p-2 text-base"></label>
         </div>
         <label class="grid gap-1 text-sm"><span id="recollection-question">What did the place look like?</span>
           <textarea name="memory" required minlength="20" maxlength="2000" rows="3" class="rounded border border-line bg-ink p-2 text-base"></textarea>

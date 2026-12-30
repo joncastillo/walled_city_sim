@@ -156,12 +156,12 @@ memory.onsubmit = async event => {
   if (shareMemory.disabled) return
   const fields = Object.fromEntries([...new FormData(memory)].map(([key, value]) => [key, value.trim()]))
   if (!fields.place || !fields.source || fields.text.length < 20) {
-    memory.querySelector('[role=status]').textContent = 'Include a place, a rough date and at least 20 characters about what you remember.'
+    memory.querySelector('[role=status]').textContent = 'Include a place, a rough date and at least 20 characters about the place.'
     return
   }
   shareMemory.disabled = true
   await send(memory, () => post('notes', { ...fields, category: 'scene', basis: 'lived' }),
-    'Thank you for sharing your memory. You can follow its review in Your contributions.')
+    'Thank you for sharing what you know. You can follow its review in Your contributions.')
   shareMemory.disabled = !me
 }
 memory.oninput = () => { memory.querySelector('[role=status]').textContent = '' }
@@ -238,13 +238,13 @@ function prepareNote(basis, opening = true) {
   note.elements.basis.value = basis
   const research = basis === 'researched', bug = basis === 'bug'
   $('report-title').textContent = research ? 'Share a research finding' : bug ? 'Report a bug' : 'Flag an inaccurate detail'
-  $('report-intro').textContent = research ? 'Name the place, describe what your source shows and give a reference we can check.' :
+  $('report-intro').textContent = research ? 'Name the place, describe what your source shows and include a reference.' :
     bug ? 'Include your device, the version you used and what happened just before the problem.' :
-    'What looks wrong, and how do you remember it?'
+    'Describe the detail and what you think should change.'
   note.elements.text.placeholder = research ? 'What did you find?' : bug ? 'What happened?' : 'What should change?'
   note.elements.text.setAttribute('aria-label', note.elements.text.placeholder)
   note.elements.source.required = !bug
-  note.elements.source.placeholder = research ? 'Source, page or link' : bug ? 'Device and browser (optional)' : 'When were you there?'
+  note.elements.source.placeholder = research ? 'Source, page or link' : bug ? 'Device and browser (optional)' : 'Approximate year or period'
   note.querySelector('[role=status]').textContent = ''
   note.querySelector('button[type=submit]').textContent = research ? 'Send finding' : 'Send report'
 }
