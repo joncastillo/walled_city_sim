@@ -8,26 +8,33 @@ export function sectionScroll(frame, destinations = {}) {
   const cards = [...frame.querySelectorAll('.city-page > section')]
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const video = frame.querySelector('video')
-  const more = document.createElement('button')
-  more.type = 'button'
-  more.className = 'scroll-more'
-  more.append(document.createElement('span'))
+  function indicator(name, direction) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = name
+    button.append(document.createElement('span'))
+    button.onclick = () => {
+      if (finish) return
+      const card = cards[active]
+      if (atEdge(card, direction)) turn(direction)
+      else card.scrollBy({ top: direction * card.clientHeight * .85, behavior: reduced.matches ? 'instant' : 'smooth' })
+    }
+    return button
+  }
+  const up = indicator('scroll-up', -1)
+  const more = indicator('scroll-more', 1)
+  frame.prepend(up)
   frame.append(more)
   const contentSize = new ResizeObserver(updateHint)
   let active = -1, hinted = 0, settling = 0, touch, finish, resume = false
 
   function updateHint() {
-    const bottom = atEdge(cards[active], 1)
-    const label = bottom ? 'Next section' : 'Scroll down'
-    if (more.ariaLabel !== label) more.ariaLabel = label
-    more.hidden = bottom && !cards[active + 1]
-  }
-
-  more.onclick = () => {
-    if (finish) return
     const card = cards[active]
-    if (atEdge(card, 1)) turn(1)
-    else card.scrollBy({ top: card.clientHeight * .85, behavior: reduced.matches ? 'instant' : 'smooth' })
+    const top = atEdge(card, -1), bottom = atEdge(card, 1)
+    up.ariaLabel = top ? 'Previous section' : 'Scroll up'
+    up.disabled = top && !cards[active - 1]
+    more.ariaLabel = bottom ? 'Next section' : 'Scroll down'
+    more.disabled = bottom && !cards[active + 1]
   }
 
   function reset() {
@@ -39,7 +46,7 @@ export function sectionScroll(frame, destinations = {}) {
     finish?.()
     reset()
     const previous = cards[active], next = cards[index], direction = Math.sign(index - active)
-    const moveFocus = previous?.contains(document.activeElement)
+    const moveFocus = previous?.contains(document.activeElement) || [up, more].includes(document.activeElement)
     if (video && index !== 0 && active <= 0) {
       // A direct link to a different card can arrive before the video has started.
       resume = active < 0 ? video.autoplay : !video.paused
