@@ -85,6 +85,18 @@ the high 1989 view. In the lower view the projected outlines fall over
 light and dark patches with no reliable matching roof corners. Keep the
 earlier enclosures and their estimated height ranges pending another view.
 
+## Make the private corner index
+
+    python project/tools/city/corner_sheets.py HIGH.jpg LOW.jpg FIRST/candidates.json QUARTER/candidates.json .local/roof-sheets
+
+The plan numbers all 324 eligible resident lots. Each number appears on
+one of the 27 sheets, where the two 1989 crops are placed side by side.
+The lines show projected footprint edges at the displayed elevation.
+They do not mark edges observed in either photograph. The JSON keeps
+the source IDs, crop bounds, and previous height readings. Leave every
+unmatched corner open. If two straight edges are visible, extend them
+on the fitted plane and label their intersection as an inference.
+
 For the next check, pick the same mapped corner in dated views, solve
 the vertical elevation twice and examine the horizontal miss. Count
 visible floor bands. Subtract the local grade, then an estimated parapet.
