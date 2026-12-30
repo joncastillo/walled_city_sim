@@ -138,3 +138,22 @@ upper stair landings remain open.
 
 The stair connection remains open at all three locations. Verify the
 deck level, door side and landing before creating collision openings.
+
+## West 19-17 and Lung Chun Road roof details
+
+The West 19-17 lower ledge is consistent with the existing provisional
+deck. At plausible elevations, the taller roof behind it can fall on
+more than one lot. Its owner and height stay open.
+
+Nos. 94-92 Lung Chun Road now has two provisional television aerials
+from the 1989 panorama. A blind checker selected the fitted version for
+the two mast groupings. Exact heads, braces and mounts remain open.
+The uncertain higher volume behind the frontage stays open.
+
+The [National Geographic Taiwan caption](https://www.natgeomedia.com/book-news/content-photo-9405-15749.html)
+dates Cobb's aerial to 1989. OpenCV found 576 supporting image matches
+after resizing the western crops to 538 px image width.
+The September 1991 Roger Price photograph corroborates the raised room
+and the distinctive facade at No. 84. It supplies no identified roof
+door. See private progress record 804 for the captures
+and remaining checks at Nos. 100, 106-104 and 110.
