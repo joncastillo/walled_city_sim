@@ -7,6 +7,7 @@ import { foldingGate } from '../../../../../components/architecture/folding-gate
 import { louvreShutters } from '../../../../../components/architecture/louvre-shutters'
 import { shopBackwall, terrazzoFloor } from '../../../../../components/architecture/shop-recess'
 import { filmBag, netBag, paperBag } from '../../../../../components/household/hung-bags/bags'
+import { chipped, lacquer, softBox } from '../../../../../components/household/worn-kit'
 import { carton } from '../../../../../components/props/carton'
 import { tin } from '../../../../../components/props/workshop-goods'
 import { pastedPaper } from '../../../../../components/signs/pasted-paper'
@@ -90,35 +91,59 @@ export function study5Fronts(g: T.Group) {
   g.add(tag(tarp, 'road-front-wires'))
 }
 
-function picture(g: T.Group, url: string, w: number, h: number, x: number, y: number, z: number) {
-  const map = new T.TextureLoader().load(url)
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 8
-  const face = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, roughness: .62 }))
-  face.position.set(x, y, z - .014)
-  face.rotation.y = Math.PI
-  g.add(face)
-  box(g, [x, y, z], [w + .01, h + .01, .022], '#6d5c44')
-  // A nailed timber surround, its pieces stepped so no two share a face.
-  const timber = aged('#54422f')
-  for (const s of [-1, 1]) {
-    box(g, [x, y + s * (h / 2 + .006), z - .016], [w + .05, .028, .024], timber)
-    box(g, [x + s * (w / 2 + .006), y, z - .014], [.026, h - .02, .02], timber)
-    for (const t of [-1, 1]) rod(g, [x + s * (w / 2 + .006), y + t * (h / 2 + .006), z - .028], [x + s * (w / 2 + .006), y + t * (h / 2 + .006), z - .034], .006, '#3a302a', 8)
+// Inferred joinery for the two painted guides. The posts run from the raised sill to the lintel
+// (frontage.ts shopBay). Keep the panel faces recessed behind the rounded edges of the rails.
+function iceRoomScreen(g: T.Group, x: number, face: number) {
+  const z = face + .01, opening = .864, stile = .046
+  const bottom = .015, top = 2.479
+  const timber = lacquer('#805739', .56)
+  const backing = lacquer('#916d47', .65)
+  const iron = chipped('#58483b')
+  for (const side of [-1, 1]) {
+    const post = x + side * (opening + stile) / 2
+    softBox(g, [post, (bottom + top) / 2, z], [stile, top - bottom, .048], timber, .003)
   }
+
+  function panel(url: string, width: number, height: number, y: number) {
+    const span = opening - .002
+    softBox(g, [x, y, z + .003], [span, height + .002, .022], backing, .001)
+    const map = new T.TextureLoader().load(url)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 8
+    const paint = new T.MeshStandardMaterial({ map, roughness: .62, vertexColors: true })
+    // Dirt collects along the inside edges, most heavily at the foot of the screen.
+    const surface = new T.PlaneGeometry(width, height, 2, 2)
+    const colors = []
+    for (let row = 0; row < 3; row++) {
+      const value = row === 1 ? 1 : row === 2 && y < 1 ? .74 : .9
+      for (const edge of [.87, 1, .87]) colors.push(value * edge, value * edge, value * edge * .98)
+    }
+    surface.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+    const picture = new T.Mesh(surface, paint)
+    picture.position.set(x, y, z - .009)
+    picture.rotation.y = Math.PI
+    g.add(picture)
+
+    for (const side of [-1, 1]) {
+      const rail = y + side * (height / 2 + .023)
+      softBox(g, [x, rail, z], [span, .042, .04], timber, .0025)
+      for (const end of [-1, 1]) {
+        const nail = x + end * (opening / 2 - .018)
+        rod(g, [nail, rail, z - .0205], [nail, rail, z - .023], .0045, iron, 10)
+      }
+    }
+  }
+
+  panel(muralUrl, .86, 1.5, .9)
+  panel(boardUrl, .82, .5, 2.02)
 }
 
 // The easternmost bay is the ice room under the Coca-Cola board: a painted screen and board stand in the end of its
 // mouth, a scalloped fringe hangs along its awning, and green shutters open on the wall above.
 function iceRoom(g: T.Group) {
   const x = bayCenter(9), face = faceOf(9)
-  about(g, 'road-shop-counter', () => {
-    const at = x + .86, z = face + .02
-    picture(g, muralUrl, .86, 1.5, at, .9, z)
-    picture(g, boardUrl, .82, .5, at, 2.02, z - .004)
-    // The screen's two posts down to the floor.
-    for (const s of [-1, 1]) box(g, [at + s * .38, .075, z + .016], [.05, .15, .045], aged('#4a3a2a'))
-  })
+  // Leave the switch on the east jamb clear of the post.
+  about(g, 'road-shop-counter', () => { iceRoomScreen(g, x + .81, face) })
   const fringe = valance({ width: 2.86, drop: .25 })
   // Just behind the folded drip edge of the bay's awning (frontage.ts canopy).
   fringe.position.set(x - .06, 2.52, face - .735)

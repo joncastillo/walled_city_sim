@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { pressGrille, vents } from './grille'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { random } from '../../../../engine/objects'
 import { conditions, markCondition, type Condition } from '../../../materials/condition'
@@ -41,19 +42,13 @@ function sheet(low: boolean) {
       // Face, service strip, enamel badge, corner fasteners.
       rect(trim, 8, 8, 320, 200)
       rect(paint, 11, 11, 314, 187)
+      for (const vent of vents[i]) grille(...vent)
       if (i === 0) {
-        grille(23, 27, 290, 144, 9)
         for (const x of [116, 216]) rect(paint, x, 26, 5, 146)
-      } else if (i === 1) {
-        for (const x of [24, 170]) grille(x, 27, 134, 145, 8, true)
       } else if (i === 2) {
-        grille(23, 24, 217, 157, 7)
-        grille(252, 80, 53, 97, 11)
         rect(trim, 249, 23, 59, 45)
         rect('#cfbe94', 254, 28, 49, 34)
         for (let y = 35; y < 60; y += 5) rect('#655447', 260, y, 32, 2)
-      } else {
-        for (const y of [28, 112]) grille(23, y, 289, 68, 13)
       }
       rect(badge, 28, 184, 53, 10)
       for (let x = 33; x < 73; x += 5) rect('#ece4c7', x, 186, 3, 5)
@@ -89,11 +84,14 @@ export function windowAircons(low: boolean) {
   const finish = new T.MeshLambertMaterial({ map: sheet(low) })
   const cases = new Map<number, T.BufferGeometry>()
   function geometry(i: number, row: number) {
-    const geo = new RoundedBoxGeometry(.8, .5, .4, 1, .014)
+    const shell = new RoundedBoxGeometry(.8, .5, .4, 1, .014)
+    const pressed = !low && (conditions[row] === 'used' || conditions[row] === 'dirty')
+    const { geo, first } = pressed ? pressGrille(shell, i) : { geo: shell, first: Infinity }
     const { position: p, normal: n, uv } = geo.attributes
     for (let j = 0; j < p.count; j++) {
       const x = p.getX(j) / .8 + .5, y = .5 - p.getY(j) / .5, z = p.getZ(j) / .4 + .5
-      const [a, b] = Math.abs(n.getY(j)) > .7 ? [8 + 320*x, 225 + 160*z]
+      const [a, b] = j >= first ? [8 + 320*x, 8 + 200*y]
+        : Math.abs(n.getY(j)) > .7 ? [8 + 320*x, 225 + 160*z]
         : Math.abs(n.getX(j)) > .7 ? [340 + 160*z, 8 + 200*y] : [8 + 320*x, 8 + 200*y]
       uv.setXY(j, (i + a / 512) / models.length, 1 - (row + b / 400) / conditions.length)
     }

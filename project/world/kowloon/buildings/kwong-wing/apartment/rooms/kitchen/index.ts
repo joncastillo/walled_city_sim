@@ -1,3 +1,4 @@
+import { Mesh, MeshStandardMaterial } from 'three'
 import { rod, wire } from '../../../../../../../../engine/objects'
 import { about } from '../../../../../../../../engine/tag'
 import { bays, kitchen as kitchenStart, lot } from '../../../plan'
@@ -46,7 +47,22 @@ export function kitchen({ kit, n, bay, y, seed }: Room) {
     // Two burners with a wok and a kettle.
     const gas = x0 + .35
     if (n === 1) {
-      hob(g, x0, y + .8, north, bay === 1 ? wingProp('kettle') : undefined, bay === 2)
+      const kettle = bay === 0 || bay === 1 ? wingProp('kettle') : undefined
+      hob(g, x0, y + .8, north, kettle, bay === 2)
+      if (bay === 0 && kettle) {
+        // Turn the spout towards the front and keep the foot just clear of the burner.
+        kettle.rotation.y = -.55
+        kettle.position.y += .0003
+        // Dull the scoured aluminium without changing the shared 1B finish.
+        kettle.traverse(part => {
+          if (!(part instanceof Mesh) || !(part.material instanceof MeshStandardMaterial)) return
+          const finish = part.material.clone()
+          finish.color.set('#ccc5b9')
+          finish.normalScale.setScalar(.48)
+          finish.roughness = 1.18
+          part.material = finish
+        })
+      }
       sinkDeck(g, sinkX, y + .8, north + .25)
       sinkUnit(g, sinkX, y + .8, north + .25, bay)
       if (bay === 0) kitchenBottle(g, gas, y, north + .25)

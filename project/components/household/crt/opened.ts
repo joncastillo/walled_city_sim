@@ -2,7 +2,7 @@ import * as T from 'three'
 import { box, random, rod, wire, type XYZ } from '../../../../engine/objects'
 import { casing, glass } from './wear'
 import { bowed, feet, shell } from './case'
-import { pictureTube } from './opened-tube'
+import { pictureTube, yokePinX } from './opened-tube'
 import { chassisBoard } from './opened-chassis'
 
 // A table television with its back taken off: the cabinet hollow, the tube, yoke, chassis and speaker inside.
@@ -69,10 +69,27 @@ export function openedSet() {
   for (const x of [-.176, -.115]) box(g, [x, base + wall + .056, .062], [.004, .07, .072], metal)
   // Harness: loose coloured leads from board to yoke, tube base, speaker and transformer.
   const colours = ['#b3271e', '#d0a02c', '#2c4a7a', '#2a6a46', '#d8d2c0', '#1a1816']
+  // Four-way plug on the outside of the tray lip. Keep the leads above the heat sink.
+  box(g, [.101, .066, .1206], [.046, .009, .004], '#997952')
   for (let i = 0; i < 14; i++) {
     const from: XYZ = [-.11 + r() * .24, base + wall + .03 + r() * .02, .02 + r() * .08]
-    const to: XYZ = [[.055, base + h / 2 - .03, .0], [.055, base + h / 2 + .01, .098], [-.2, base + .2, -.02], [-.145, base + .12, .062]][i % 4] as XYZ
-    wire(g, [from, [(from[0] + to[0]) / 2 + (r() - .5) * .06, Math.min(from[1], to[1]) - .004 - r() * .03, (from[2] + to[2]) / 2 + .02 + r() * .04], to], .0022, colours[i % colours.length])
+    const to: XYZ = [
+      [tube.position.x + yokePinX(i / 4), tube.position.y - .0615, tube.position.z + .15],
+      [.055, base + h / 2 + .01, .098], [-.2, base + .2, -.02], [-.145, base + .12, .062],
+    ][i % 4] as XYZ
+    const bend: XYZ = [
+      (from[0] + to[0]) / 2 + (r() - .5) * .06,
+      Math.min(from[1], to[1]) - .004 - r() * .03,
+      (from[2] + to[2]) / 2 + .02 + r() * .04,
+    ]
+    // Keep the random sequence for the other looms.
+    const path: XYZ[] = [from, bend, to]
+    if (i % 4 === 0) {
+      const x = .101 + yokePinX(i / 4)
+      path.splice(0, 2, [x, .066, .1227], [x, .066, .13], [x, .071, .135], [x, .111, .128],
+        [to[0] + .022, .126, .069], [to[0], to[1] - .016, to[2]])
+    }
+    wire(g, path, .0022, colours[i % colours.length])
   }
   // The thick red lead from the line transformer to the sucker on the side of the tube.
   wire(g, [[.165, base + wall + .1, .02], [.2, base + .22, .035], [.165, base + .31, -.01], [.118, base + h / 2 + .09, -.045]], .0055, '#8e1f18')

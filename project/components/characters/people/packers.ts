@@ -5,18 +5,20 @@
 import * as T from 'three'
 import { living } from '../room-people/live'
 import { HAND_SHAPES, mixShapes, rod as bar, type HandShape } from '.'
-import { fingerPlay, idle, mirrored, pinchOf } from './finger-play'
-import { holdOf, palmOf } from './pose'
+import { fingerPlay, idle, pinchOf } from './finger-play'
+import { handTurn, holdOf, palmOf } from './pose'
 import { rod } from '../room-people/seated'
 import { canvasMap } from '../../../materials/canvas-map'
 import type { Clip } from './clip'
 import type { PersonName } from '.'
 import type { Side } from './skeleton'
 import { free, gripAt, lay, track, type Grip } from './hand-track'
+import { fruitRadius, packingHands, type PackingGrip } from './packing-hands'
 import packA from './pack-a-motion.json'
 import packB from './pack-b-motion.json'
 import ladderA from './ladder-a-motion.json'
 import ladderB from './ladder-b-motion.json'
+import { sack, twine, fromSack } from './packing-sack'
 import stoop from './stoop-motion.json'
 import stoopPlan from './stoop-plan.json'
 
@@ -121,6 +123,22 @@ function pouchShape(wide: number, high: number, deep: number) {
   return shape
 }
 const bagShape = pouchShape(BAG.wide, BAG.high, BAG.deep), grainShape = pouchShape(BAG.wide - .012, .08, BAG.deep - .012)
+// Leave the top open. The last two rows of film spread apart for filling and draw in again under the card.
+const lid = bagShape.groups[2] // BoxGeometry +Y
+const indices = Array.from(bagShape.index!.array)
+indices.splice(lid.start, lid.count)
+bagShape.clearGroups()
+bagShape.setIndex(indices)
+bagShape.computeVertexNormals()
+const opened = bagShape.clone()
+const rim = opened.attributes.position
+for (let i = 0; i < rim.count; i++) {
+  const k = rim.getY(i) / BAG.high + .5
+  if (k > .8) rim.setZ(i, rim.getZ(i) / (1 - .85 * ((k - .8) / .2)))
+}
+opened.computeVertexNormals()
+bagShape.morphAttributes.position = [rim]
+bagShape.morphAttributes.normal = [opened.attributes.normal]
 const piece = new T.IcosahedronGeometry(.011, 0)
 
 // One bag, its foot at y = -high/2: the film, the fruit inside and the card folded over its mouth.
@@ -147,7 +165,8 @@ function sweetPacket() {
   header.position.y = BAG.high / 2 + .012
   g.add(skin, grain, lumps, header)
   // fill 0..1 raises the fruit; shut 0..1 folds the card down over the mouth.
-  const set = (fill: number, shut: number) => {
+  const set = (fill: number, shut: number, spread: number) => {
+    skin.morphTargetInfluences![0] = spread
     grain.visible = fill > .01
     grain.scale.y = Math.max(.05, fill)
     grain.position.y = -.049 + .04 * grain.scale.y
@@ -176,7 +195,8 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
   const s = hold === 'L' ? -1 : 1, scoop: Side = hold === 'L' ? 'R' : 'L', gather: Side = hold === 'L' ? 'R' : 'L', gq = gather === 'L' ? -1 : 1
   const duration = clip.frames.length / clip.fps
   const work = { r: plan.gx + s * .1, y: .862, f: .3 }, stack = { r: plan.stack[0], f: plan.stack[1] }
-  const keys: Record<Side, Grip[]> = { L: [], R: [] }
+  const fingersAt = packingHands(self, scoop)
+  const keys: Record<Side, PackingGrip[]> = { L: [], R: [] }
   const key = (side: Side, t: number, at: Grip['at'], fingers: T.Vector3, palm: T.Vector3, curl: number, arc = 0, flare?: number) => keys[side].push({ t, w: 1, at, fingers, palm, curl, arc, flare })
   // On the side wall of a bag, q = -1 its left and +1 its right, fingers round behind and the thumb up.
   const wall = (side: Side, t: number, r: number, y: number, f: number, curl = .48, arc = 0) => {
@@ -184,9 +204,10 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
     key(side, t, P(r + q * (BAG.wide / 2 + .002), y, f), P(-q * .3, -.15, 1), P(-q, 0, 0), curl, arc)
   }
   // The end of a bag's mouth, pinched from above.
-  const lip = (side: Side, t: number, r: number, y: number, f: number, curl = .72) => {
+  const lip = (side: Side, t: number, r: number, y: number, f: number, width = .032) => {
     const q = side === 'L' ? -1 : 1
-    key(side, t, P(r + q * .032, y + BAG.high / 2 + .006, f), P(-q * .55, -.5, .65), P(-q * .6, -.8, 0), curl)
+    const at = P(r + q * width, y + BAG.high / 2, f)
+    keys[side].push(fingersAt.contact(side, t, at, P(-q * .55, -.5, .65), P(-q * .6, -.8, 0), 'pinch'))
   }
   // Resting on the table's edge.
   const table = (side: Side, t: number, curl = .28) => {
@@ -208,14 +229,14 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
       bags.push(bag)
       const flat = P(stack.r + s * .03, .732, stack.f - .035)
       key(hold, start + travel * .9, flat.clone().add(v(0, .012, 0)), P(0, -.55, 1), P(0, -1, 0), .15, .04)
-      key(hold, end, flat, P(0, -.55, 1), P(0, -1, 0), .7)
+      keys[hold].push(fingersAt.contact(hold, end, flat, P(0, -.55, 1), P(0, -1, 0), 'pinch'))
       key(scoop, at, P(-s * .09, .82, .28), P(s * .3, -.4, 1), P(0, -1, 0), .25)
       goes(end, stack.r, .73, stack.f, 0)
     } else if (name === 'open') {
       wall(hold, at, work.r, work.y, work.f, .5, .05)
       wall(hold, end, work.r, work.y, work.f)
-      lip(scoop, at, work.r - s * .012, work.y, work.f - .004, .75)
-      lip(scoop, at + held * .7, work.r - s * .012, work.y + .006, work.f - .02, .75)
+      lip(scoop, at, work.r, work.y, work.f - .003)
+      lip(scoop, at + held * .7, work.r, work.y, work.f - .013)
       goes(at, work.r, work.y, work.f)
       goes(end, work.r, work.y, work.f)
     } else if (name === 'scoop') {
@@ -223,19 +244,22 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
       const fingers = P(s * .1, -.8, .55), palm = P(0, -.55, -.8)
       key(scoop, at, P(r, .822, f - .02), fingers, palm, .12, .07)
       key(scoop, at + held * .45, P(r, .803, f), fingers, palm, .2)
-      key(scoop, end, P(r, .806, f - .012), fingers, palm, .85)
+      keys[scoop].push(fingersAt.contact(scoop, end, P(r, .806, f - .012), fingers, palm, 'cup'))
       wall(hold, at, work.r, work.y, work.f)
       scoops.push({ grab: end, over: 0, fallen: 0 })
     } else if (name === 'pour') {
-      const mouth = P(work.r - s * .045, work.y + .125, work.f - .01), fingers = P(s * .6, -.72, .3), palm = P(s * .5, -.3, -.8)
-      key(scoop, at, mouth, fingers, palm, .85, .08)
-      key(scoop, at + held * .35, mouth.clone().add(v(0, -.008, 0)), fingers, palm, .8)
-      key(scoop, end, mouth.clone().add(v(0, -.004, 0)), fingers, palm, .08)
+      const mouth = P(work.r, work.y + .15, work.f), fingers = P(0, -1, .35), palm = P(0, -.35, -1)
+      keys[scoop].push(
+        fingersAt.contact(scoop, at, mouth, fingers, palm, 'cup', .08),
+        fingersAt.contact(scoop, at + held * .2, mouth, fingers, palm, 'cup'),
+        fingersAt.contact(scoop, at + held * .65, mouth, fingers, palm, 'release'),
+        fingersAt.contact(scoop, end, mouth, fingers, palm, 'release'),
+      )
       wall(hold, at, work.r, work.y, work.f)
       wall(hold, end, work.r, work.y - .004, work.f)
       const scoop_ = scoops[scoops.length - 1]
       scoop_.over = at + held * .35
-      scoop_.fallen = end + .12
+      scoop_.fallen = scoop_.over + .22
       bag!.pours.push(scoop_.fallen)
     } else if (name === 'shake') {
       // Both hands to the sides, then three short drops to settle the fruit.
@@ -253,12 +277,11 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
       bag!.shut = at
       // Pinch both ends of the card, press it down, then run the fingers out along it from the middle.
       for (const side of ['L', 'R'] as const) {
-        lip(side, at, work.r, work.y + .034, work.f, .25)
-        lip(side, at + held * .28, work.r, work.y + .012, work.f, .75)
-        lip(side, at + held * .5, work.r, work.y + .006, work.f, .9)
-        const q = side === 'L' ? -1 : 1, middle = P(work.r + q * .01, work.y + BAG.high / 2 + .012, work.f)
-        key(side, at + held * .68, middle, P(-q * .55, -.5, .65), P(-q * .6, -.8, 0), .8)
-        lip(side, end, work.r, work.y + .004, work.f, .85)
+        lip(side, at, work.r, work.y + .034, work.f)
+        lip(side, at + held * .28, work.r, work.y + .012, work.f)
+        lip(side, at + held * .5, work.r, work.y + .006, work.f)
+        lip(side, at + held * .68, work.r, work.y + .012, work.f, .015)
+        lip(side, end, work.r, work.y + .004, work.f)
       }
     } else if (name === 'show') {
       goes(at, work.r, work.y + .07, work.f)
@@ -340,9 +363,15 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
     sheet.rotation.y = .04 * Math.sin(i * 3)
     return sheet
   })
-  const handful = Array.from({ length: 5 }, () => new T.Mesh(piece, filled))
+  const left = fingersAt.pose('L', keys.L, duration), right = fingersAt.pose('R', keys.R, duration)
+  const handful = fingersAt.pieces.map((_, i) => {
+    const bit = new T.Mesh(piece, filled)
+    bit.scale.setScalar(fruitRadius / piece.parameters.radius)
+    bit.rotation.set(i, i * 2.1, i * .7)
+    return bit
+  })
   g.add(seat, ...made.map(x => x.g), ...empties, ...handful)
-  const tips = new T.Vector3(), into = new T.Vector3(), gripped = new T.Vector3()
+  const into = new T.Vector3(), gripped = new T.Vector3()
 
   run((time, dt) => {
     const now = motion.apply(time), clock = time % duration
@@ -351,7 +380,9 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
     lay(self.bones, 'L', L, g)
     lay(self.bones, 'R', R, g)
     const speaking = now.beat.startsWith('talk')
-    settle(person, time, dt, L.w > 0 ? L.curl : .15, R.w > 0 ? R.curl : .15, speaking)
+    settle(person, time, dt, 0, 0, speaking)
+    left(clock)
+    right(clock)
     g.updateMatrixWorld(true)
     bags.forEach((bag, i) => {
       const { g: mesh, set } = made[i]
@@ -363,7 +394,8 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
       mesh.rotation.set((1 - open) * -Math.PI / 2, 0, 0)
       mesh.scale.set(1, 1, .15 + .85 * ease(open))
       const fill = bag.pours.reduce((n, t) => n + ease((clock - t + .18) / .3) / 3, 0)
-      set(fill, clock < bag.shut ? 0 : Math.min(1, (clock - bag.shut) / .8 + .02))
+      const spread = ease((clock - bag.taken - .7) / .35) * ease((bag.shut - clock) / .45)
+      set(fill, clock < bag.shut ? 0 : Math.min(1, (clock - bag.shut) / .8 + .02), spread)
       if (clock > gathered) {
         // The three go together in one hand, then fall into the basket.
         gripAt(self.bones, gather, g, gripped)
@@ -378,16 +410,19 @@ export function packer(clothes: { top: string, bottom: string, face?: string }, 
       }
     })
     // A handful between the fingers from the tray to the mouth, then dropping in.
-    const now_ = scoops.find(x => clock >= x.grab - .12 && clock < x.fallen + .1)
-    if (now_) self.bones[`hand${scoop}`].localToWorld(tips.set((scoop === 'L' ? 1 : -1) * .024, -.118, .01)), g.worldToLocal(tips)
+    const pour = scoops.find(x => clock >= x.grab - .06 && clock < x.fallen)
     handful.forEach((bit, k) => {
-      const fall = now_ ? (clock - now_.over - .035 * k) / .26 : 2
-      bit.visible = !!now_ && fall < 1
+      const fall = pour ? (clock - pour.over - .025 * k) / .17 : 2
+      bit.visible = fall < 1
       if (!bit.visible) return
-      bit.position.copy(tips).add(into.set(.012 * Math.cos(k * 2.4), .006 * (k % 3) - .006, .012 * Math.sin(k * 2.4)))
-      const bag = bags.find(x => x.pours.includes(now_!.fallen))!
-      const [, r, y, f] = along(bag.keys, clock)
-      if (fall > 0) bit.position.lerp(into.copy(P(r + .006 * Math.cos(k * 2), y - .02, f)), fall * fall)
+      const hand = self.bones[`hand${scoop}`]
+      g.worldToLocal(hand.localToWorld(bit.position.copy(fingersAt.pieces[k])))
+      if (fall > 0) {
+        // The mirrored hands run in opposite directions across the mouth. Keep each piece in its own lane.
+        const x = -work.r + (scoop === 'R' ? 1 : -1) * (k - 1) * .021
+        into.set(x, work.y + .15 - .17 * fall * fall, work.f)
+        bit.position.lerp(into, ease(fall / .45))
+      }
     })
     empties[4].visible = clock < bags[0].taken || clock > dropped
     empties[3].visible = clock < bags[1].taken || clock > dropped
@@ -538,63 +573,19 @@ function talkers() {
 
 
 
-// Plain woven jute: warp and weft with slubs, and a darker foot where it is dragged.
-const jute = canvasMap(256, 256, c => {
-  c.fillStyle = '#9a7a4e'
-  c.fillRect(0, 0, 256, 256)
-  for (let i = 0; i < 256; i += 4) {
-    c.fillStyle = i % 8 ? '#5c432448' : '#c9a97440'
-    c.fillRect(i, 0, 2, 256)
-    c.fillRect(0, i, 256, 2)
-  }
-  for (let i = 0; i < 900; i++) {
-    c.fillStyle = i % 3 ? '#4a341c55' : '#dcc08a55'
-    c.fillRect((i * 97) % 256, (i * 53 + (i % 7) * 11) % 256, i % 2 ? 7 : 2, i % 2 ? 2 : 7)
-  }
-})
-const sacking = new T.MeshStandardMaterial({ map: jute, bumpMap: jute, bumpScale: .7, roughness: 1, side: T.DoubleSide })
-const twine = new T.MeshStandardMaterial({ color: '#e8dcc0', roughness: .9 })
-
-// A filled sack: flat underneath, full low down, drawn in to a neck with its mouth standing open above the tie.
-const sackShape = (() => {
-  const profile = [[0, -.096], [.1, -.096], [.134, -.082], [.146, -.048], [.142, -.008], [.128, .034], [.1, .072], [.062, .098], [.03, .112], [.022, .124], [.028, .14], [.04, .156]]
-  const shape = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 40), at = shape.attributes.position
-  for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), y = at.getY(i), z = at.getZ(i), a = Math.atan2(z, x)
-    // Creases run down from the tie, lumps show lower down and the mouth is ragged.
-    const creases = .09 * Math.sin(a * 11 + 2 * Math.sin(a * 3)) * Math.max(0, 1 - Math.abs(y - .1) / .075)
-    const lumps = y > -.09 && y < .05 ? .035 * Math.sin(a * 5 + y * 60) * Math.sin(y * 45 + a * 2) : 0
-    const k = 1 + creases + lumps
-    at.setXYZ(i, x * k, y + (y > .14 ? .008 * Math.sin(a * 7) : 0), z * k * .86)
-  }
-  shape.computeVertexNormals()
-  return shape
-})()
-function sack() {
-  const g = new T.Group(), body = new T.Mesh(sackShape, sacking)
-  const ties = [0, 1, 2].map(i => {
-    const ring = new T.Mesh(new T.TorusGeometry(.0252 + .001 * i, .0035, 6, 20), twine)
-    ring.rotation.set(Math.PI / 2 + .1 * (i - 1), 0, 0)
-    ring.position.y = .113 + i * .0062
-    return ring
-  })
-  g.add(body, ...ties)
-  return { g, ties }
-}
-
 function stooped() {
   const person = living('keeper', { top: '#dcdcd4', bottom: '#8a8676', face: 'packing-sack-man' }, stoop as Clip, 0, stoopPlan), { g, self, motion, run } = person
   const clip = stoop as Clip, duration = clip.frames.length / clip.fps
   // A low crate under the pile brings the top sack up to their hands.
-  const crate = new T.Mesh(new T.BoxGeometry(.54, .19, .3), seatWood)
+  const crate = new T.Mesh(new T.BoxGeometry(.58, .19, .3), seatWood)
   crate.position.set(-.01, .095, .5)
   g.add(crate)
   // A sack is placed by the way the man is turned (h), how far to their left and ahead, and its height.
   // Turned to the right, they face the stack on the floor: two below and one on them.
   const SIDE = -.82
-  const floor = [[SIDE, -.2, .3, .262], [SIDE, -.1, .4, .097], [SIDE, -.31, .216, .097]]
-  const onCrate = [[0, .12, .5, .286], [0, -.14, .5, .286], [0, -.01, .5, .455]]
-  const sacks = floor.map(() => sack()), paths = floor.map(spot => [[0, ...spot]])
+  const floor = [[SIDE, -.2, .3, .270], [SIDE, -.08, .391, .097], [SIDE, -.32, .209, .097]]
+  const onCrate = [[0, .15, .5, .287], [0, -.17, .5, .287], [0, -.01, .5, .460]]
+  const sacks = floor.map((_, i) => sack(i)), paths = floor.map(spot => [[0, ...spot]])
   const keys: Record<Side, Grip[]> = { L: [], R: [] }
   const last = (i: number) => paths[i][paths[i].length - 1]
   const goes = (i: number, t: number, spot: number[]) => paths[i].push([t, ...spot])
@@ -607,23 +598,24 @@ function stooped() {
     const u = Math.min(1, Math.max(0, (t - a[0]) / Math.max(.01, b[0] - a[0]))), e = u * u * (3 - 2 * u)
     return a.slice(1).map((x, j) => x + (b[j + 1] - x) * e)
   }
-  // Both hands on a sack: under its sides while it is carried, against them as it is taken or set.
+  // Follow the arc of the load through the turn. Interpolating between the endpoints
+  // alone cuts across that arc and puts the palms inside the cloth.
+  const lifts: { sack: number, start: number, end: number }[] = []
+  // One grip in sack space, mirrored on the opposite side.
+  const cradle = (q: number, under: number) => ({
+    at: v(q * (.13 - .034 * under), -.012 - .077 * under, 0),
+    fingers: v(-q * .85 * under, -.85 + .72 * under, .55 + .3 * under),
+    palm: v(-q, 1.5 * under, 0),
+  })
+  const upright = v(0, 1, 0)
   const clasp = (i: number, t: number, under: number, curl = .42) => {
+    const spot = where(i, t), h = spot[0]
     for (const side of ['L', 'R'] as const) {
-      // The left hand is towards +x of the figure.
-      const q = side === 'L' ? 1 : -1
-      keys[side].push({
-        t, w: 1, curl, arc: 0,
-        at: () => {
-          const spot = where(i, t), h = spot[0]
-          return point(spot).add(v(q * Math.cos(h) * (.118 - .03 * under), -.015 - .055 * under, -q * Math.sin(h) * (.118 - .03 * under)))
-        },
-        fingers: new T.Vector3(), palm: new T.Vector3(),
-      })
-      const h = where(i, t)[0], fwd = v(Math.sin(h), 0, Math.cos(h)), left = v(Math.cos(h), 0, -Math.sin(h))
-      const key = keys[side][keys[side].length - 1]
-      key.fingers.copy(fwd).multiplyScalar(.55 + .3 * under).addScaledVector(left, -q * .3 * under).y = -.85 + .7 * under
-      key.palm.copy(left).multiplyScalar(-q).y = .7 * under
+      const { at, fingers, palm } = cradle(side === 'L' ? 1 : -1, under)
+      at.applyAxisAngle(upright, h).add(point(spot))
+      fingers.applyAxisAngle(upright, h)
+      palm.applyAxisAngle(upright, h)
+      keys[side].push({ t, w: 1, curl, arc: 0, at, fingers, palm })
     }
   }
   // Hands about the neck of the sack being tied: [to their left, above its middle, ahead].
@@ -645,8 +637,10 @@ function stooped() {
       loose(start)
       loose(end)
     } else if (name === 'face' && going >= 0) {
-      goes(going, at, [SIDE, 0, .29, .93])
+      goes(going, at, [SIDE, 0, .268, .982])
+      goes(going, end, [SIDE, 0, .268, .982])
       clasp(going, at, 1)
+      clasp(going, end, 1)
     } else if (name === 'squat') {
       current = taken++
       const h = where(current, at)[0], c = point(where(current, at))
@@ -657,25 +651,29 @@ function stooped() {
     } else if (name === 'grab') {
       goes(current, at + hold * .55, last(current).slice(1))
       clasp(current, at, .25, .25)
-      clasp(current, at + hold * .55, .5, .5)
+      clasp(current, at + hold * .55, .28, .5)
       going = current
     } else if (name === 'drive' && going >= 0) {
+      lifts.push({ sack: going, start: at, end: at })
       const from = last(going).slice(1)
       // Into the belly first: up off the floor or the crate and close to the body.
       goes(going, at, [from[0], from[1] * .4, .33, Math.max(.56, from[3] + .2)])
       clasp(going, at, 1)
     } else if (name === 'carry' && going >= 0) {
       const h = returned ? 0 : SIDE
-      goes(going, at, [h, 0, .29, .93])
-      goes(going, end, [h, 0, .29, .93])
+      goes(going, at, [h, 0, .268, .982])
+      goes(going, end, [h, 0, .268, .982])
       clasp(going, at, 1)
       clasp(going, end, 1)
     } else if (name === 'turn' && going >= 0) {
-      goes(going, at, [0, .0, .31, .94])
+      goes(going, at, [0, 0, .268, .982])
+      goes(going, end, [0, 0, .268, .982])
       clasp(going, at, 1)
+      clasp(going, end, 1)
     } else if (name === 'lower' && going >= 0) {
       const spot = returned ? floor[going] : onCrate[going]
       goes(going, at, [spot[0], spot[1] * .7, spot[2] - .08, spot[3] + .28])
+      lifts[lifts.length - 1].end = start
       clasp(going, at, .8)
     } else if (name === 'set' && going >= 0) {
       const spot = returned ? floor[going] : onCrate[going]
@@ -721,7 +719,7 @@ function stooped() {
     } else if (name === 'clasp' && going >= 0) {
       goes(going, at + hold * .6, last(going).slice(1))
       clasp(going, at, .25, .25)
-      clasp(going, at + hold * .6, .5, .5)
+      clasp(going, at + hold * .6, .28, .5)
     } else if (name === 'push' || name === 'rise' || name === 'ease' || name === 'rest' || name === 'look') {
       loose(at)
       loose(end)
@@ -747,35 +745,45 @@ function stooped() {
     const at = holdOf('R').addScaledVector(palmOf('R'), .022), along = self.curl.R.clone().multiplyScalar(.06)
     return self.wrap('R', bar(at.clone().sub(along), at.clone().add(along), .024), { from: { ...HAND_SHAPES.flat, thumb: [.7, .3, 0, 0] } })
   })()
-  // The sack's own outline, for closing the fingers on it: how far a point in its space is outside it.
-  const outline = sackShape.parameters.points
-  const fromSack = (p: T.Vector3) => {
-    let i = 2
-    while (i < outline.length - 1 && outline[i].y < p.y) i++
-    const low = outline[i - 1], high = outline[i], k = T.MathUtils.clamp((p.y - low.y) / (high.y - low.y || 1), 0, 1)
-    const beside = Math.hypot(p.x, p.z / .86) - T.MathUtils.lerp(low.x, high.x, k)
-    return p.y < -.096 ? Math.max(beside, -.096 - p.y) : p.y > .156 ? Math.max(beside, p.y - .156) : beside
+  // Solve once in sack space so the pose is independent of which frame first came into view.
+  // fingerPlay mirrors the right hand for the other side.
+  const fit = (under: number) => {
+    const { at, fingers, palm } = cradle(-1, under)
+    const turn = handTurn('R', fingers, palm), grip = holdOf('R')
+    const local = new T.Vector3()
+    return self.wrap('R', p => fromSack(local.copy(p).sub(grip).applyQuaternion(turn).add(at)), {
+      from: open, most: HAND_SHAPES.wrapThick,
+    })
   }
-  // Fitted the first time the hand is on a sack with its whole weight, then kept.
-  const belly: Partial<Record<Side, HandShape>> = {}
-  const local = new T.Vector3()
-  const fit = (side: Side, held: T.Object3D) => {
-    const hand = self.bones[`hand${side}`]
-    hand.updateWorldMatrix(true, false)
-    held.updateWorldMatrix(true, false)
-    const into = held.matrixWorld.clone().invert().multiply(hand.matrixWorld)
-    // The fit is worked on the right hand, so the left's surroundings are mirrored into it.
-    return self.wrap('R', p => fromSack(mirrored(local.copy(p), side).applyMatrix4(into)), { from: open, most: HAND_SHAPES.wrapThick })
-  }
+  const sideGrip = fit(.25), belly = mixShapes(fit(1), HAND_SHAPES.wrapThick, .47)
+  const carry = cradle(1, 1)
   run((time, dt) => {
-    const now = motion.apply(time), clock = time % duration
-    breathe(person, time)
+    const clock = time % duration
     const L = hands.L(clock), R = hands.R(clock)
-    // Bent well over to tie the neck: the arms alone do not reach it from a squat.
-    const stage = now.beat, k = ease(now.t / (now.travel + now.hold))
-    const bent = stage === 'gather' ? ease(now.t / now.travel) : stage === 'pat' ? 1 - k : stage === 'wind' || stage === 'draw' ? 1 : 0
-    self.bones.torso.rotateX(-.3 * bent)
-    self.bones.neck.rotateX(.12 * bent)
+    const lift = lifts.find(x => clock >= x.start && clock <= x.end)
+    if (lift) {
+      const spot = where(lift.sack, clock), h = spot[0]
+      for (const grip of [L, R]) {
+        const q = grip === L ? 1 : -1
+        const rotate = (out: T.Vector3, source: T.Vector3) =>
+          out.set(q * source.x, source.y, source.z).applyAxisAngle(upright, h)
+        rotate(grip.at, carry.at).add(point(spot))
+        rotate(grip.fingers, carry.fingers)
+        rotate(grip.palm, carry.palm)
+      }
+    }
+    // Bring the shoulders down with the palms, keeping both feet planted by the clip.
+    const low = Math.min(L.w, R.w) * ease((.89 - (L.at.y + R.at.y) / 2) / .65)
+    const floorReach = low * ease((-.1 - (L.at.x + R.at.x) / 2) / .22)
+    const nearFoot = floorReach * ease((.09 - (L.at.z + R.at.z) / 2) / .18)
+    const now = motion.apply(time, () => {
+      self.bones.hips.position.y -= .12 * floorReach + .065 * nearFoot
+      self.bones.hips.position.x += .08 * floorReach
+    })
+    breathe(person, time)
+    const bend = low * (.58 + .56 * (1 - low))
+    self.bones.torso.rotateX(-bend)
+    self.bones.neck.rotateX(.08 * low)
     lay(self.bones, 'L', L, g, .6)
     lay(self.bones, 'R', R, g, .6)
     settle(person, time, dt, L.w > 0 ? L.curl : .2, R.w > 0 ? R.curl : .2, false)
@@ -790,17 +798,15 @@ function stooped() {
       x.ties.forEach((ring, k) => ring.visible = !tie || !again || clock < again.start + again.travel || clock >= tie.turns[k])
     })
     const beat = now.beat, tying = beat === 'wind' || beat === 'draw'
-    // Which sack they are on: the nearest to their left hand.
-    self.bones.handL.getWorldPosition(a)
-    const off = (x: (typeof sacks)[number]) => x.g.getWorldPosition(local).distanceTo(a)
-    const near = sacks.reduce((best, x) => off(x) < off(best) ? x : best)
+    const carrying = lift || ['grab', 'drive', 'carry', 'turn', 'lower', 'set', 'clasp'].includes(beat)
+    const under = lift ? 1 : beat === 'drive' ? ease(now.t / now.travel)
+      : beat === 'lower' ? 1 - .25 * ease(now.t / now.travel) : beat === 'set' ? .75 * (1 - ease(now.t / now.travel)) : 0
     for (const side of ['L', 'R'] as const) {
       let shape = idle(time, side)
-      if (['grab', 'drive', 'carry', 'turn', 'lower', 'set', 'clasp'].includes(beat)) {
-        // Open to the sack, closed on it as they take its weight, and easing off as it is set down.
-        if (!belly[side] && beat === 'carry') belly[side] = fit(side, near.g)
-        const on = beat === 'grab' || beat === 'clasp' ? ease(now.t / (now.travel + now.hold * .5)) : beat === 'set' ? 1 - .5 * ease((now.t - now.travel) / now.hold) : 1
-        shape = mixShapes(open, belly[side] ?? mixShapes(HAND_SHAPES.rest, HAND_SHAPES.bowl, .5), on)
+      if (carrying) {
+        const on = beat === 'grab' || beat === 'clasp' ? ease(now.t / (now.travel + now.hold * .5))
+          : beat === 'set' ? 1 - .5 * ease((now.t - now.travel) / now.hold) : 1
+        shape = mixShapes(open, mixShapes(sideGrip, belly, under), on)
       } else if (beat === 'squat' || beat === 'over') shape = mixShapes(shape, open, ease(now.t / now.travel))
       else if (beat === 'free') shape = open
       else if (beat === 'gather') shape = mixShapes(open, side === 'L' ? neck : pinches.R.shape, ease((now.t - now.travel * .6) / .35))
@@ -813,12 +819,17 @@ function stooped() {
     for (const line of lines) line.mesh.visible = tying
     if (tying) {
       const tie = [...winds].reverse().find(w => clock >= clip.beats.filter(b => b.name === 'gather')[winds.indexOf(w)].start)!
-      knot.copy(sacks[tie.sack].g.position).y += .122
-      // The twine leaves from between thumb and finger.
-      const end = (side: Side) => g.worldToLocal(self.bones[`hand${side}`].localToWorld(a.copy(pinches[side].at)))
-      lines[0].between(knot, end('R'))
+      // Lead the free end from the outside of the wrap to the pinch, clear of the gathered mouth.
+      const centre = sacks[tie.sack].g.position
+      const strand = (side: Side, line: typeof lines[number]) => {
+        const end = g.worldToLocal(self.bones[`hand${side}`].localToWorld(a.copy(pinches[side].at)))
+        const angle = Math.atan2(end.x - centre.x, (end.z - centre.z) / .86)
+        knot.set(.026 * Math.sin(angle), .123, .026 * .86 * Math.cos(angle)).add(centre)
+        line.between(knot, end)
+      }
+      strand('R', lines[0])
       lines[1].mesh.visible = beat === 'draw'
-      lines[1].between(knot, end('L'))
+      if (lines[1].mesh.visible) strand('L', lines[1])
     }
   })
   return g

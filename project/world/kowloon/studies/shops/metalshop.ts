@@ -2,8 +2,8 @@ import { T, box, rod, shell, plaster, place, tube, light, random, wire, drum, ty
 import { grimy } from './flour-wear'
 import { aged } from '../../../../materials/oxidation'
 import { reclaimed } from '../../../../materials/reclaimed'
-import { person, loadPeople, loadCrowd, mixShapes, HAND_SHAPES } from '../../../../components/characters/people'
-import { ball, clasp, idle, lay } from '../../../../components/characters/people/holds'
+import { person, loadPeople, loadCrowd } from '../../../../components/characters/people'
+import { bowlProfile, loftHands, ropeHands, smithHands } from './metalshop-hands'
 import { shopFloor } from '../../../../components/props/ground'
 import { ceilingFan } from '../../../../components/household/ceiling-fan'
 import { fuseBox } from '../../../../components/electrical/fuse-box'
@@ -34,7 +34,7 @@ export function metalShop(): Shop {
   const dull = new T.MeshStandardMaterial({ map: grimy('#85877e', 302, { dirt: 1, flour: 0, rust: true }).map, metalness: .55, roughness: .55, side: T.DoubleSide })
   const black = new T.MeshStandardMaterial({ color: '#1c1b18', metalness: .5, roughness: .55 })
   const profile = (points: number[][]) => new T.LatheGeometry(points.map(([x, y]) => new T.Vector2(x, y)), 24)
-  const bowl = profile([[0, .09], [.05, .085], [.085, .06], [.1, 0], [.108, 0]])
+  const bowl = profile(bowlProfile)
   const pail = profile([[0, 0], [.11, 0], [.14, .24], [.148, .245], [.14, .25]])
   const spun = (x: number, y: number, z: number, scale: number, shape: T.BufferGeometry = bowl) => {
     const made = place(g, new T.Mesh(shape, r() < .6 ? zinc : dull), x, y, z, r() * 6)
@@ -106,7 +106,8 @@ export function metalShop(): Shop {
   wire(g, [[-1.55, 2.45, back + .16], [-1.55, 1.1, back + .2]], .007, '#6a5838')
   wire(g, [[-1.08, 2.58, back + .16], [-1.11, 2.1, back + .8], [-1.13, 1.52, -1.14]], ROPE, '#6a5838')
   // Below the pulley's run it hangs straight through the hauler's hands, with a tail to the floor.
-  rod(g, [-1.13, 1.53, -1.14], [-1.13, .92, -1.14], ROPE, '#6a5838', 10)
+  const ropeTop = new T.Vector3(-1.13, 1.53, -1.14), ropeBottom = ropeTop.clone().setY(.92)
+  rod(g, ropeTop.toArray(), ropeBottom.toArray(), ROPE, '#6a5838', 10)
   wire(g, [[-1.13, .93, -1.14], [-1.14, .5, -1.13], [-1.17, .03, -1.1], [-1.3, .012, -1.04]], ROPE, '#6a5838')
   box(g, [-1.55, .96, back + .2], [.16, .3, .14], iron)
   box(g, [-1.66, 1.62, back + .06], [.34, .46, .1], grimy('#4c4636', 303, { dirt: 1, flour: 0, rust: true }))
@@ -154,12 +155,7 @@ export function metalShop(): Shop {
     bones.head.rotation.x = -.2
     man.model.updateMatrixWorld(true)
     man.update(0, .5)
-    // The left hand holds the iron stock on the anvil, the right steadies the spun dome.
-    const bench = i ? 1.38 : .34, at = (px: number, y: number, z: number) => g.localToWorld(new T.Vector3(px, y, z))
-    clasp(man, 'L', at(bench - .135, .73, back + .5), new T.Vector3(1, 0, 0), .035, { palm: new T.Vector3(0, -1, 0), most: mixShapes(HAND_SHAPES.wrapThick, HAND_SHAPES.wrapThin, .6) })
-    const crown = at(bench + .14, .6, back + .54), up = new T.Vector3(.1, 1, .45).normalize()
-    lay(man, 'R', crown.clone().addScaledVector(up, .125), up, new T.Vector3(-.35, -.2, -1),
-      { solid: ball(crown, .125), shape: mixShapes(HAND_SHAPES.flat, HAND_SHAPES.bowl, .4) })
+    smithHands(man, i ? 1.38 : .34, back, i === 1)
   }
   const hauler = person('elder', { top: '#b9b09a', bottom: '#2c3038' })
   hauler.model.position.set(-.82, 0, -.98)
@@ -170,11 +166,7 @@ export function metalShop(): Shop {
   hauler.bones.head.rotation.x = .2
   hauler.model.updateMatrixWorld(true)
   hauler.update(0, .5)
-  // Hand over hand on the rope where it comes down straight.
-  for (const [side, y] of [['L', 1.24], ['R', 1.05]] as const) {
-    const elbow = new T.Vector3(side === 'L' ? -.5 : .5, -1, .2)
-    clasp(hauler, side, g.localToWorld(new T.Vector3(-1.13, y, -1.14)), new T.Vector3(0, 1, 0), ROPE, { elbow })
-  }
+  ropeHands(hauler, ropeTop, ropeBottom, ROPE)
 
   // The upper floor of the drawing: a clerk at a desk and a man standing among the stacked goods.
   const up = (who: ReturnType<typeof person>, x: number, y: number, yaw: number) => {
@@ -186,14 +178,14 @@ export function metalShop(): Shop {
   const stander = person('porter', { top: '#c47a4a', bottom: '#6a4632' })
   up(stander, .12, 1.85, 1.3)
   stander.update(0, .5)
-  for (const side of ['L', 'R'] as const) idle(stander, side, 3)
+  loftHands(stander, false)
   const clerk = person('clerk', { top: '#c47a4a', bottom: '#6a4632' })
   up(clerk, 1.5, 1.66, 1.57)
   clerk.bones.hipL.rotation.x = clerk.bones.hipR.rotation.x = 1.5
   clerk.bones.kneeL.rotation.x = clerk.bones.kneeR.rotation.x = -1.45
   clerk.bones.armL.rotation.x = clerk.bones.armR.rotation.x = .7
   clerk.update(0, .5)
-  for (const side of ['L', 'R'] as const) idle(clerk, side, 8)
+  loftHands(clerk, true)
   box(g, [1.5, 2.04, back + .7], [.3, .03, .32], wood)
   box(g, [1.37, 2.22, back + .7], [.03, .34, .3], iron)
   box(g, [1.93, 2.12, back + .7], [.36, .5, .4], wood)

@@ -2,12 +2,14 @@
 // other listens, drinks and looks round. At mahjong they draw and discard by turns. A cook stirs, tastes,
 // seasons and turns to talk. Someone folds the washing from a heap onto a pile. Each loop is about 45 to 50 s.
 import * as T from 'three'
+import { flatY, playingTile, rackPosition, tileGrip, washTile } from './mahjong'
 import { living, onDraw } from './live'
 import { figure } from '.'
+import { readerBook } from './reader-book'
 import { handsOf, rod } from './seated'
 import { inHand, newHold, placeHand, sip as drink, wristAct, type Wrist } from './hands'
 import type { Side } from '../people/skeleton'
-import { holdOf, palmOf, palmRound } from '../people/pose'
+import { palmRound } from '../people/pose'
 import { rod as bar } from '../people/hand'
 import { HAND_SHAPES, alive, change, idle, mixShapes, opened, pinch, pinched, type HandShape } from './fingers'
 import { steel, wood, steam } from './things'
@@ -15,6 +17,7 @@ import type { Clip } from '../people/clip'
 import type { Clothes, PersonName } from '../people'
 import tableA from './table-a-motion.json'
 import tableB from './table-b-motion.json'
+import { cookBowl } from './cook-bowl'
 import stove from './stove-motion.json'
 import fold from './fold-motion.json'
 import { drinking, mug } from '../people/mug'
@@ -23,7 +26,6 @@ import playB from './play-b-motion.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 const china = new T.MeshStandardMaterial({ color: '#e9e5da', roughness: .35 })
-const ivory = new T.MeshStandardMaterial({ color: '#e6ddc2', roughness: .5 })
 const seatWood = new T.MeshStandardMaterial({ color: '#7a4a2a', roughness: .8 })
 
 function stool() {
@@ -131,26 +133,15 @@ function playWrist(beat: string, side: Side): Wrist | undefined {
 // Each turn a tile is drawn from the wall, looked at and put out in the middle, where it stays for the round.
 function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false) {
   const person = living(who, clothes, clip), { g, self, motion, run } = person
-  const back = new T.MeshStandardMaterial({ color: '#2f7a52', roughness: .5 })
-  // Ivory faces on a green back, a little over size so a turn can be followed from across the room.
-  const tile = () => {
-    const mesh = new T.Mesh(new T.BoxGeometry(.034, .016, .046), ivory)
-    const under = new T.Mesh(new T.BoxGeometry(.035, .008, .047), back)
-    under.position.y = -.011
-    return mesh.add(under)
-  }
   const spot = new T.Vector3()
-  const drawn = tile(), out = clip.beats.filter(beat => beat.pose.startsWith('discard'))
-  const discards = out.map((_, i) => {
-    const mesh = tile()
-    mesh.position.set(i * -.09, .745, .57)
-    return mesh
-  })
-  g.add(stool(), drawn, ...discards)
+  const out = clip.beats.filter(beat => beat.pose.startsWith('discard'))
+  const discards = out.map((_, i) => playingTile(deals ? 3 + i : 8 + i))
+  const flat = tileGrip(self, g, false), upright = tileGrip(self, g, true)
+  g.add(stool(), ...discards)
   // Their own hand, stood in a row before them with the faces their way. In each sorting spell a tile is picked
   // out of the row and put in the gap, which moves the gap to where it came from.
   const sorts = clip.beats.filter(beat => beat.pose === 'sort' && beat.hold > 2)
-  const each = 1.25, slot = (i: number) => (i - 6.5) * .027
+  const each = 1.25
   const moves: { at: number, from: number, to: number }[] = []
   // Slot 0 is at the right hand's end, where the row starts with its gap.
   let gap = 0
@@ -164,12 +155,7 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
   const cup = mug(), saucer = new T.Vector3(-.28, .767, .37)
   g.add(cup)
   const waiting = (pose: string) => pose === 'watch' || pose === 'sit'
-  const rack = Array.from({ length: 13 }, () => {
-    const mesh = new T.Mesh(new T.BoxGeometry(.025, .044, .012), ivory)
-    const under = new T.Mesh(new T.BoxGeometry(.026, .045, .008), back)
-    under.position.z = .01
-    return mesh.add(under)
-  })
+  const rack = Array.from({ length: 13 }, (_, i) => playingTile((i * 7 + (deals ? 0 : 2)) % 15, true))
   g.add(...rack)
   // Which tile stands in each slot once the moves before a time are made, and the move under way.
   const stands = (clock: number) => {
@@ -182,25 +168,9 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
     return { row, moving }
   }
   // The tiles stirred round in the middle between rounds. One player carries them for both.
-  const loose = deals ? Array.from({ length: 28 }, tile) : []
+  const loose = deals ? Array.from({ length: 28 }, (_, i) => discards[i % discards.length].clone()) : []
   if (deals) g.add(...loose)
   const wash = clip.beats.find(beat => beat.pose === 'wash')!
-  const tilt = new T.Quaternion(), frame = new T.Matrix4(), tip = new T.Vector3(), under = new T.Vector3()
-  const across = new T.Vector3(), ahead = new T.Vector3()
-  // Where a tile lies between the thumb and fingers (in g): its thickness along the pinch, its length running on
-  // from the hand past the finger ends.
-  const gripTile = (at: T.Vector3, turn: T.Quaternion) => {
-    self.tip('R', 'thumb', under)
-    self.tip('R', 'index', tip)
-    g.worldToLocal(under)
-    g.worldToLocal(tip)
-    at.lerpVectors(under, tip, .5)
-    across.subVectors(tip, under).normalize()
-    g.worldToLocal(self.bones.handR.getWorldPosition(ahead))
-    ahead.subVectors(at, ahead).projectOnPlane(across).normalize()
-    at.addScaledVector(ahead, .012)
-    turn.setFromRotationMatrix(frame.makeBasis(under.crossVectors(across, ahead), across, ahead))
-  }
   // What the fingers do when no tile is in them.
   const fingersFor = (name: string, side: Side, time: number) => {
     const phase = (side === 'L' ? 1.7 : 0) + (deals ? 0 : 2.4)
@@ -237,15 +207,7 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
         const take = ease((clock - taken) / .8) * ease((taken + 2.8 - clock) / .6)
         left.lerp(spot.set(-.08, .81, -Math.min(.62, 1.4 - lies(clock) - .03)), take)
       }
-      const { moving } = stands(clock)
-      // Both hands come down to the row while it is sorted.
-      if (now.beat === 'sort' && now.hold > 2) left.y -= .012 * work, right.y -= .02 * work
-      if (moving) {
-        // Out to the tile, over to the gap with it, and back. Model space has the row mirrored from g's.
-        const reach = ease(moving.s / .3) * ease((1 - moving.s) / .2), over = ease((moving.s - .35) / .4)
-        // The fingertips are about a hand's length inward of and ahead of the palm.
-        right.lerp(spot.set(.035 - T.MathUtils.lerp(slot(moving.from), slot(moving.to), over), .775 + .035 * Math.sin(Math.PI * over), -.28), reach)
-      }
+      if (now.beat === 'sort' && now.hold > 2) left.y -= .012 * work
       if (now.beat === 'wash') {
         // Wide circles with both hands, against each other.
         const u = held * 4.2
@@ -253,78 +215,76 @@ function atMahjong(who: PersonName, clothes: Clothes, clip: Clip, deals = false)
         right.x -= .07 * Math.cos(u + 1.9) * work, right.z += .055 * Math.sin(u + 1.9) * work
       }
     })
-    const beat = now.beat, arrived = now.t >= now.travel
-    const holding = beat === 'see' || beat === 'draw' && arrived || beat.startsWith('discard') && !arrived
+    const beat = now.beat
     const laugh = beat === 'laugh' ? ease(now.t / .6) * ease((now.travel + now.hold - now.t) / .6) : 0
     const sip = waiting(now.pose) ? sipping(now) : null
     breathe(person, time, dt, beat === 'chat' ? 'talk' : beat, laugh)
     const list = clip.beats, before = list[(now.index + list.length - 1) % list.length].name, s = ease(now.t / now.travel)
     self.shape('L', change(fingersFor(before, 'L', time), fingersFor(beat, 'L', time), s))
-    // The tile is pinched between the thumb and two fingers: they stand open on the way to it, close as they
-    // arrive and let go once it is down. The same for each tile moved along their own row.
+    // Close on arrival and release only after the tile has settled.
     const clock = time % motion.duration
     const { row, moving } = stands(clock)
-    const drawnGrip = pinch(self, 'R', .03, true), rackGrip = pinch(self, 'R', .027)
+    const drawnGrip = flat.shape, rackGrip = upright.shape
     const held = now.t - now.travel
-    const closed = beat === 'draw' ? ease((now.t / now.travel - .7) / .3) : beat === 'see' ? 1 : beat.startsWith('discard') ? 1 - ease(held / .35) : 0
-    const ready = beat === 'draw' ? ease(now.t / now.travel / .6) * (1 - closed) : beat.startsWith('discard') ? Math.sin(Math.PI * Math.min(1, Math.max(0, held / .6))) : 0
+    const discarding = beat.startsWith('discard')
+    const closed = beat === 'draw' ? ease((now.t / now.travel - .7) / .3)
+      : beat === 'see' ? 1 : discarding ? 1 - ease(held / .2) : 0
+    const ready = beat === 'draw' ? ease(now.t / now.travel / .6)
+      : discarding ? ease((now.hold - held) / .3) : 0
     let right = change(fingersFor(before, 'R', time), fingersFor(beat, 'R', time), s)
-    if (ready > 0) right = mixShapes(right, opened(drawnGrip), ready)
+    if (ready > 0) right = mixShapes(right, opened(drawnGrip, .25), ready)
     if (closed > 0) right = mixShapes(right, drawnGrip, closed)
     if (moving) {
-      const near = ease(moving.s / .2) * ease((1 - moving.s) / .15), shut = ease((moving.s - .17) / .17) * ease((.93 - moving.s) / .15)
-      right = mixShapes(mixShapes(right, opened(rackGrip), near), rackGrip, shut)
+      const near = ease(moving.s / .13) * ease((1 - moving.s) / .1)
+      const shut = ease((moving.s - .14) / .11) * ease((.91 - moving.s) / .1)
+      right = mixShapes(mixShapes(right, opened(rackGrip, .25), near), rackGrip, shut)
     }
     self.shape('R', right)
     // By beat name: the poses of the two sides of the table are the same.
     for (const side of ['L', 'R'] as const) wristAct(clip.beats, now, self, side, playWrist)
     drink(self, g, cup, saucer, sip ?? drinking(0), .042, .045, right)
     g.updateMatrixWorld(true)
-    drawn.visible = holding || beat === 'draw'
-    drawn.position.set(-.12, .77, .5)
-    drawn.quaternion.identity()
-    if (holding) {
-      // Between the thumb and the fingers, lifting off the wall as they close on it and settling where it is put.
-      gripTile(spot, tilt)
-      const up = beat === 'draw' ? ease((now.t - now.travel) / .25) : 1
-      drawn.position.lerp(spot, up)
-      drawn.quaternion.slerp(tilt, up)
-      if (beat.startsWith('discard')) {
-        const down = ease((now.t / now.travel - .7) / .3), mine = out.findIndex(x => x.name === beat)
-        drawn.position.lerp(discards[mine].position, down)
-        drawn.quaternion.slerp(still, down)
+    const washing = clock - wash.start - wash.travel * .8, over = wash.hold + wash.travel * .2
+    // The same piece stays in play from the draw until the wash.
+    const turn = out.findIndex(b => clock < b.start + b.travel + b.hold)
+    discards.forEach((tile, i) => {
+      const active = i === turn && (beat === 'draw' || beat === 'see' || discarding)
+      tile.visible = active || clock >= out[i].start + out[i].travel && washing < 0
+      tile.position.set(-i * .09, flatY, .57)
+      tile.quaternion.identity()
+      if (!active) return
+      if (beat === 'draw') {
+        tile.position.set(-.12, flatY + .055 * ease(held / .42), .5)
+        flat.place(tile.position, ease(s / .85), .035 * (1 - s))
+      } else if (beat === 'see') {
+        tile.position.set(-.12, flatY + .055, .5)
+        flat.place(tile.position, 1 - s)
+        flat.carry(tile, ease(s / .12))
+      } else {
+        const land = ease((now.t / now.travel - .58) / .42)
+        tile.position.y += .055 * (1 - land)
+        const reach = ease(now.t / now.travel / .58)
+        flat.place(tile.position, reach * ease((now.hold - held) / .3), .04 * ease(held / .4))
+        flat.carry(tile, ease((1 - reach) / .12))
       }
-    }
+    })
     row.forEach((n, i) => {
       if (n < 0) return
       const mesh = rack[n]
-      // Laid down for the washing, then built up again one by one.
       mesh.visible = clock < wash.start + wash.travel || clock > wash.start + wash.travel + wash.hold - 1.4 + i * .12
-      mesh.position.set(slot(i), .743, .355)
-      mesh.quaternion.identity()
+      rackPosition(mesh.position, i, moving)
       if (moving?.from === i) {
-        const over = ease((moving.s - .35) / .4)
-        mesh.position.x = T.MathUtils.lerp(slot(moving.from), slot(moving.to), over)
-        mesh.position.y += .035 * Math.sin(Math.PI * over)
-        // With the fingers on it, it goes where they go, pinched near its top.
-        const carried = ease((moving.s - .3) / .14) * ease((.86 - moving.s) / .14)
-        pinched(self, g, 'R', spot)
-        spot.y -= .012
-        mesh.position.lerp(spot, carried)
+        const reach = ease(moving.s / .16) * ease((1 - moving.s) / .1)
+        const hover = 1 - ease(moving.s / .22) * ease((1 - moving.s) / .17)
+        upright.place(mesh.position, reach, .035 * hover)
       }
     })
     note.visible = clock > laughed.start + .2 && clock < wash.start
     note.position.set(-.08, .748, lies(clock))
-    const washing = clock - wash.start - wash.travel * .8, over = wash.hold + wash.travel * .2
     const stirring = washing > 0 && washing < over
-    out.forEach((beat, i) => discards[i].visible = clock >= beat.start + beat.travel && washing < 0)
     loose.forEach((mesh, i) => {
       mesh.visible = stirring
-      // Each drifts round at its own pace and is knocked about, some face up.
-      const turned = ease(washing / .8) * washing, angle = i * 2.4 + turned * (1.1 + .5 * (i % 3))
-      const out = .03 + .17 * Math.sqrt((i + .5) / 28) + .02 * Math.sin(turned * 3 + i)
-      mesh.position.set(out * Math.cos(angle), .746 + .004 * (i % 2), .7 + out * .8 * Math.sin(angle))
-      mesh.rotation.set(i % 4 ? Math.PI : 0, angle * 1.7 + i, 0)
+      if (stirring) washTile(mesh, i, washing)
     })
   })
   return g
@@ -334,7 +294,8 @@ const still = new T.Quaternion()
 
 function cook(who: PersonName, clothes: Clothes) {
   const person = living(who, clothes, stove as Clip), { g, self, motion, run } = person
-  const handle = rod(.008, wood), scoop = new T.Mesh(new T.SphereGeometry(.032, 10, 6, 0, Math.PI * 2, Math.PI / 2), steel)
+  const radius = .0095
+  const handle = rod(radius, wood), scoop = new T.Mesh(new T.SphereGeometry(.032, 10, 6, 0, Math.PI * 2, Math.PI / 2), steel)
   // What is frying, pushed round the pan by the ladle.
   const greens = new T.MeshStandardMaterial({ color: '#6f8a34', roughness: .7 }), meat = new T.MeshStandardMaterial({ color: '#a4542c', roughness: .6 })
   const food = Array.from({ length: 22 }, (_, i) => {
@@ -343,15 +304,9 @@ function cook(who: PersonName, clothes: Clothes) {
     return bit
   })
   // The greens start in a bowl at the front corner of the range and end up there again, cooked.
-  const enamel = new T.MeshStandardMaterial({ color: '#dfe4e0', roughness: .3, side: T.DoubleSide })
-  const bowl = new T.Group()
-  const side = new T.Mesh(new T.CylinderGeometry(.068, .04, .05, 18, 1, true), enamel)
-  side.position.y = .025
-  const base = new T.Mesh(new T.CircleGeometry(.04, 18).rotateX(-Math.PI / 2), enamel)
-  base.position.y = .003
-  bowl.add(side, base)
   // A narrow stand beside the range for it.
   const corner = new T.Vector3(.34, .885, .34), inBowl = new T.Vector3()
+  const { bowl, move } = cookBowl(g, self, corner)
   const beat = (name: string) => stove.beats.find(b => b.name === name)!
   const when = (name: string) => beat(name).start + beat(name).travel
   const scoopTime = beat('serve').hold / 3
@@ -412,7 +367,6 @@ function cook(who: PersonName, clothes: Clothes) {
       if (now.beat === 'serve' && held > 0) {
         // Scoop from the pan, carry it across and turn it into the bowl, three times.
         const u = (held / scoopTime) % 1, w = ease((u - .15) / .35) * (1 - ease((u - .75) / .25)) * work
-        left.y -= .006 * Math.sin(Math.PI * ease((u - .5) / .4))
         right.lerp(q.set(-.16, 1.25 - .02 * ease((u - .55) / .15), -.25), w)
       }
     })
@@ -426,12 +380,9 @@ function cook(who: PersonName, clothes: Clothes) {
       self.bones.torso.rotateX(-.04 * Math.cos(held * 3.4) * work + .06 * toss(beat, held, now.hold))
       self.bones.head.rotateY(-.08 * Math.sin(held * 3.4) * work)
     }
-    const carried = clock >= when('pick') && clock < when('put') || clock >= when('lift') && clock < when('down')
-    if (carried) self.bones.handL.rotation.set(0, 1.3, 0)
     breathe(person, time, dt, beat)
     const earlier = stove.beats[(now.index + stove.beats.length - 1) % stove.beats.length].name
-    const free = change(freeFingers(earlier, time), freeFingers(beat, time), ease(now.t / now.travel))
-    self.shape('L', free)
+    let free = change(freeFingers(earlier, time), freeFingers(beat, time), ease(now.t / now.travel))
     g.updateMatrixWorld(true)
     // While stirring and thinking it over, the free hand holds the wok by its handle.
     const holds = (name: string) => name === 'stir' || name === 'think' || name === 'bend'
@@ -453,16 +404,19 @@ function cook(who: PersonName, clothes: Clothes) {
       bones.handL.quaternion.slerp(still, 1 - steady)
       g.updateMatrixWorld(true)
       // The wooden handle runs through the grip; the fingers stand open coming to it and then close round it.
-      if (!onWok) {
+      let grasp = onWok
+      if (!grasp) {
         const here = self.grip('L', way, tip)
         const along = way.clone().normalize().multiplyScalar(.07)
         const from = bones.handL.worldToLocal(here.clone().sub(along)), to = bones.handL.worldToLocal(here.clone().add(along))
-        const found = self.wrap('L', bar(from, to, .016), { most: 'wrapThin' })
-        if (steady > .99) onWok = found
-        self.shape('L', change(change(free, opened(found), Math.min(1, steady * 1.5)), found, ease((steady - .65) / .35)))
-      } else self.shape('L', change(change(free, opened(onWok), Math.min(1, steady * 1.5)), onWok, ease((steady - .65) / .35)))
-      g.updateMatrixWorld(true)
+        grasp = self.wrap('L', bar(from, to, .016), { most: 'wrapThin' })
+        if (steady > .99) onWok = grasp
+      }
+      const approach = change(free, opened(grasp), Math.min(1, steady * 1.5))
+      free = change(approach, grasp, ease((steady - .65) / .35))
     }
+    self.shape('L', free)
+    move(beat, earlier, now.t, now.travel, now.hold, free)
     // The ladle points down into the pan, and tips up to the lips to taste. The handle runs across the palm,
     // thumb up it, and the wrist is turned from where the ladle is to point, so it never snaps over.
     const up = tasting(beat, now.t, now.travel)
@@ -477,14 +431,14 @@ function cook(who: PersonName, clothes: Clothes) {
     scoopAt(at, tip)
     // Into model space, which faces the other way from the group.
     grip.at.set(-at.x, at.y, -at.z)
-    thumb.set(at.x - tip.x, at.y - tip.y, tip.z - at.z).normalize()
+    thumb.set(tip.x - at.x, at.y - tip.y, tip.z - at.z).normalize()
     grip.fingers.set(-.75, -.1, -.65)
     grip.fingers.addScaledVector(thumb, -grip.fingers.dot(thumb)).normalize()
     grip.palm.copy(palmRound('R', grip.fingers, thumb))
     // Raised to the lips the wrist stays as the arm carries it, the handle still through the fist.
     placeHand(self, 'R', grip, 1 - ease(up * 1.6), .5)
     g.updateMatrixWorld(true)
-    inHand(self, g, 'R', at)
+    inHand(self, g, 'R', at, .004)
     scoopAt(at, tip)
     handle.between(end.subVectors(at, tip).setLength(.06).add(at), tip)
     scoop.position.copy(tip)
@@ -492,19 +446,12 @@ function cook(who: PersonName, clothes: Clothes) {
     inPalm(end, lay).sub(inPalm(at, laid)).normalize()
     if (!fist || lay.dot(wasLaid) < .9995) {
       wasLaid.copy(lay)
-      const grip = holdOf('R')
-      fist = self.wrap('R', bar(grip.clone().addScaledVector(lay, .06), grip.clone().addScaledVector(lay, -.08), .0085))
+      const shaft = bar(laid.clone().addScaledVector(lay, .06), laid.clone().addScaledVector(lay, -.08), radius)
+      // Start with the little fingers curling first. Keep them closed even past the end of the shaft.
+      fist = self.wrap('R', shaft, { from: 'rest', free: 'wrapThin', gap: .0004 })
     }
     self.shape('R', fist)
     if (beat === 'stir') turned += dt * 1.3
-    if (carried) {
-      // Sitting on the palm, its foot just clear of the skin.
-      inHand(self, g, 'L', bowl.position, .0, .006)
-      bowl.position.y += .012
-    } else bowl.position.copy(corner)
-    // Tipped towards the pan to empty it.
-    bowl.rotation.z = beat === 'tip' ? 1.25 * ease((now.t - now.travel) / .5) * ease((now.travel + now.hold - now.t) / .3) : 0
-    bowl.updateMatrix()
     // Steam once the greens are in, thickest as they are turned.
     vapour.rise(time, pan, clock > when('tip') + 1 && clock < when('down') ? beat === 'stir' ? 1 : .7 : .3)
     food.forEach((bit, i) => {
@@ -556,37 +503,17 @@ function reader() {
     g.close(side, .4)
   }
   g.update(0, .5)
-  const book = new T.Group()
-  const cover = new T.MeshStandardMaterial({ color: '#8c3a2c', roughness: .8 }), leaf = new T.MeshStandardMaterial({ color: '#e6dfca', roughness: .9 })
-  for (const s of [-1, 1]) {
-    const half = new T.Group()
-    half.add(new T.Mesh(new T.BoxGeometry(.11, .15, .004), cover))
-    const page = new T.Mesh(new T.BoxGeometry(.102, .14, .006), leaf)
-    page.position.z = -.005
-    half.add(page)
-    for (let i = 0; i < 5; i++) {
-      const line = new T.Mesh(new T.BoxGeometry(.006, .1, .001), wood)
-      line.position.set(-.036 + i * .018, 0, -.0085)
-      half.add(line)
-    }
-    half.position.x = s * .054
-    half.rotation.y = s * .28
-    book.add(half)
-  }
-  book.position.set(0, .33, .3)
-  book.rotation.x = .55
-  // The leaf being turned, hinged at the spine and lying just clear of the pages.
-  const hinge = new T.Group()
-  const sheet = new T.Mesh(new T.PlaneGeometry(.1, .138), new T.MeshStandardMaterial({ color: '#e6dfca', roughness: .9, side: T.DoubleSide }))
-  sheet.position.x = .05
-  hinge.position.z = -.0115
-  hinge.add(sheet)
-  book.add(hinge)
+  const { book, turn, corner: paper } = readerBook()
   g.add(book)
 
   // They go on living: breath, the eyes down one column after another, a leaf taken over from left to right,
   // a look up at the room now and then, and the feet rolled out and in.
   const hips0 = g.bones.hips.quaternion.clone(), torso0 = g.bones.torso.quaternion.clone(), head0 = g.bones.head.quaternion.clone()
+  // Swivel the bent knee about the line from hip to ankle, keeping the heel in place.
+  const { hipL, kneeL, ankleL } = g.bones
+  const hip0 = hipL.quaternion.clone()
+  const leg = ankleL.position.clone().applyQuaternion(kneeL.quaternion).add(kneeL.position).normalize()
+  const shin = leg.clone().applyQuaternion(kneeL.quaternion.clone().invert())
   const feet0 = [g.bones.ankleL, g.bones.ankleR].map(bone => bone.quaternion.clone())
   const q = new T.Quaternion(), X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0)
   const holds = { L: newHold(), R: newHold() }, at = new T.Vector3(), edge = new T.Vector3()
@@ -605,35 +532,47 @@ function reader() {
   onDraw(g, (time, dt) => {
     const u = time % PAGE, page = Math.floor(time / PAGE)
     g.bones.hips.quaternion.copy(hips0)
-    g.bones.torso.quaternion.copy(torso0).multiply(q.setFromAxisAngle(X, .018 * Math.sin(time * 1.9)))
-    // Down a column, a flick back up to the next, right to left.
-    const column = Math.floor(time / 1.3), down = (time / 1.3) % 1
+    const breath = Math.sin(time * 1.9)
+    const lean = ease((u - 5.82) / .85) * ease((8.55 - u) / 1.16)
     const lookUp = page % 3 === 2 ? ease((u - 1) / .7) * ease((3.6 - u) / .8) : 0
+    // Shift over the book before reaching. The pelvis stays planted.
+    g.bones.torso.quaternion.copy(torso0)
+      .multiply(q.setFromAxisAngle(X, .018 * breath - .065 * lean + .055 * lookUp))
+      .multiply(q.setFromAxisAngle(Y, -.085 * lean + .11 * lookUp))
+    book.rotation.x = .55 + .013 * breath - .042 * lean + .07 * lookUp
+    book.rotation.z = -.045 * lean
+    // Six sweeps per spread. Follow the corner back across instead of snapping to column one.
+    const scan = Math.min(6, u / 1.06), down = scan % 1
+    const column = Math.min(5, Math.floor(scan) + ease((down - .85) / .15))
+    const across = (.1 - .04 * column) + .2 * ease((u - 6.64) / 1.28)
+    const nod = -.09 * ease(down / .85) * (1 - ease((down - .85) / .15)) - .045 * lean
     g.bones.head.quaternion.copy(head0)
-      .multiply(q.setFromAxisAngle(Y, (.1 - .04 * (column % 6)) * (1 - lookUp) - .45 * lookUp))
-      .multiply(q.setFromAxisAngle(X, (-.09 * Math.min(1, down * 1.15) * (1 - ease((down - .88) / .12))) * (1 - lookUp) + .4 * lookUp))
+      .multiply(q.setFromAxisAngle(Y, across * (1 - lookUp) - .45 * lookUp))
+      .multiply(q.setFromAxisAngle(X, nod * (1 - lookUp) + .4 * lookUp))
     for (const [i, bone] of [g.bones.ankleL, g.bones.ankleR].entries())
       bone.quaternion.copy(feet0[i]).multiply(q.setFromAxisAngle(Y, .22 * Math.sin(time * 2.1 + i * 2.6) * ease(Math.sin(time * .37 + i) * 3)))
+    const swivel = .13 * lean - .09 * lookUp + .035 * Math.sin(time * .82)
+    hipL.quaternion.copy(hip0).multiply(q.setFromAxisAngle(leg, swivel))
+    ankleL.quaternion.premultiply(q.setFromAxisAngle(shin, -swivel))
     g.updateMatrixWorld(true)
-    const turning = ease((u - 6.6) / 1.2), angle = .28 + (Math.PI - .56) * turning
-    hinge.rotation.y = angle
-    hinge.visible = u > 6.3 && u < 8.2
+    turn(u)
     // Each hand under its own side of the book, fingers behind the cover.
     book.updateMatrixWorld(true)
     for (const [side, s] of [['L', 1], ['R', -1]] as const) {
       // The palm just under the lowest edge of the cover.
-      g.worldToLocal(book.localToWorld(at.set(s * .072, -.075, 0)))
+      g.worldToLocal(book.localToWorld(at.set(s * .072, -.075, -.02)))
       at.y += .005
       at.z -= .004
       // The left hand leaves its side to take the leaf's corner across, and comes back.
-      const away = side === 'L' ? ease((u - 6) / .6) * ease((8.6 - u) / .7) : 0
+      const away = side === 'L' ? ease((u - 6) / .56) * ease((8.45 - u) / .8) : 0
       // In the book's own space: the palm up under its bottom edge, the fingers running in and behind the cover.
       fingers.set(-s * .5, .2, .85).applyQuaternion(book.quaternion)
       flatOn.set(0, 1, -.2 * away).applyQuaternion(book.quaternion)
       if (away) {
-        const along = .28 + (Math.PI - .56) * Math.min(turning, .62)
-        g.worldToLocal(book.localToWorld(edge.set(Math.cos(along) * .093, -.052, -.0115 - Math.sin(along) * .093)))
+        g.worldToLocal(book.localToWorld(edge.copy(paper)))
         at.lerp(edge, away)
+        at.y -= .024 * Math.sin(Math.PI * away)
+        fingers.lerp(miss.set(-.65, .55, .52).applyQuaternion(book.quaternion), away)
       }
       place(side, at, fingers, flatOn)
       let shape = carry[side]
@@ -641,7 +580,7 @@ function reader() {
         g.updateMatrixWorld(true)
         const hand = g.bones[`hand${side}`]
         const closed = mixShapes(HAND_SHAPES.flat, HAND_SHAPES.flat, 0)
-        const page = hand.worldToLocal(book.localToWorld(corner.set(s * .085, -.05, -.017)))
+        const page = hand.worldToLocal(book.localToWorld(corner.set(s * .085, -.05, -.038)))
         // Each finger curled up behind the cover, the further ones a little more, the thumb on the page.
         closed.index = [.28, .42, .3]
         closed.middle = [.34, .5, .34]
@@ -652,13 +591,18 @@ function reader() {
       if (!away) g.shape(side, alive(shape, time, s, .2))
       else {
         // Thumb and finger close on the corner, and let it go as the leaf goes over.
-        const nip = pinch(g, side, .011), shut = ease((u - 6.35) / .3) * ease((8 - u) / .3)
+        const nip = pinch(g, side, .011)
+        const shut = ease((u - 6.36) / .26) * ease((7.43 - u) / .12)
         g.shape(side, change(change(shape, opened(nip), away), nip, shut))
-        // Bring the finger ends themselves onto the corner.
-        g.updateMatrixWorld(true)
-        pinched(g, g, side, corner)
-        miss.subVectors(edge, corner).multiplyScalar(away * shut)
-        place(side, at.add(miss), fingers, flatOn)
+        // Wrist limits can move the pads off the target. Measure again after each correction.
+        for (let pass = 0; pass < 3; pass++) {
+          pinched(g, g, side, corner)
+          miss.subVectors(pass ? edge : at, corner)
+          if (miss.lengthSq() < .000001) break
+          at.addScaledVector(miss, pass ? shut : away)
+          place(side, at, fingers, flatOn)
+          if (!shut) break
+        }
       }
     }
     g.update(time, dt)

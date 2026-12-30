@@ -7,6 +7,7 @@ import { random } from '../../../../engine/objects'
 import { suspend } from '../../../../engine/cloth'
 import { sheer, type Weave } from '../cloth/sheer'
 import { canvasMap } from '../../../materials/canvas-map'
+import { sew, type Draft } from './sewn'
 import { weave } from '../cloth'
 
 export type Kind = 'sheet' | 'towel' | 'fold' | 'shirt' | 'vest' | 'trousers' | 'shorts' | 'strip' | 'sock' | 'bag'
@@ -103,27 +104,7 @@ function cut(kind: Kind, w: number, h: number): Patch[] {
       { left: line(-half, -half * .9), right: line(half, half * .94), bottom: h, z: .013 },
       { left: line(-half * .96, -half), right: line(half * .97, half * .9), bottom: h * .72, z: -.013 }]
     case 'strip': return [{ left: line(-half, -half * .8), right: line(half, half * 1.1), bottom: h, z: .012, cols: 3 }]
-    case 'shirt': {
-      const body = w * .29
-      return [
-        { left: v => -body * (v < .3 ? 1 : .96 + .12 * (v - .3)), right: v => body * (v < .3 ? 1 : .96 + .12 * (v - .3)), bottom: h, z: .012 },
-        // Sleeves fall from the shoulders, a little clear of the body, with narrow cuffs.
-        { left: line(-half * .84, -half), right: line(-body + .03, -half * .72), top: .006, bottom: h * .78, z: .008, cols: 5 },
-        { left: line(body - .03, half * .72), right: line(half * .84, half), top: .006, bottom: h * .78, z: .008, cols: 5 }]
-    }
-    case 'vest': return [
-      // Two straps down to a scooped neck, then the body, flaring to the hem.
-      { left: () => -half * .7, right: () => -half * .38, bottom: h * .2 + .02, z: .008, cols: 3 },
-      { left: () => half * .38, right: () => half * .7, bottom: h * .2 + .02, z: .008, cols: 3 },
-      { left: v => -half * (.72 + .28 * Math.min(1, v * 2.4)), right: v => half * (.72 + .28 * Math.min(1, v * 2.4)), top: h * .2, bottom: h, z: .012 }]
-    case 'trousers': return [
-      { left: line(-half, -half * 1.02), right: line(half, half * 1.02), bottom: h * .3 + .02, z: .012 },
-      { left: line(-half * 1.02, -half * 1.08), right: line(-.012, -half * .34), top: h * .3, bottom: h, z: .008, cols: 5 },
-      { left: line(.012, half * .3), right: line(half * 1.02, half), top: h * .3, bottom: h * .97, z: .016, cols: 5 }]
-    case 'shorts': return [
-      { left: line(-half * .86, -half * .93), right: line(half * .86, half * .93), bottom: h * .45 + .02, z: .012 },
-      { left: line(-half * .93, -half), right: line(-.008, -half * .2), top: h * .45, bottom: h, z: .008, cols: 5 },
-      { left: line(.008, half * .2), right: line(half * .93, half), top: h * .45, bottom: h * .98, z: .015, cols: 5 }]
+    case 'shirt': case 'vest': case 'trousers': case 'shorts': return [] // Sewn in one piece.
     case 'sock': return [
       { left: line(-half, -half * .7), right: line(half * .3, half * .4), bottom: h, z: .012, cols: 3 }]
     case 'bag': return [
@@ -133,7 +114,6 @@ function cut(kind: Kind, w: number, h: number): Patch[] {
   }
 }
 
-type Draft = { at: number[], uv: number[], shade: number[], index: number[] }
 const draft = (): Draft => ({ at: [], uv: [], shade: [], index: [] })
 function finish(d: Draft) {
   const g = new T.BufferGeometry()
@@ -162,7 +142,7 @@ export function washing(parent: T.Object3D, line: Line, items: Item[]) {
   const cord = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points), 80, cordRadius, 7),
     new T.MeshStandardMaterial({ color: line.cord ?? (line.pole ? '#86683c' : '#8d8470'), roughness: line.pole ? .6 : .9 }))
   parent.add(cord)
-  const pegs: T.BufferGeometry[] = []
+  const pegs: T.BufferGeometry[] = [], springs: T.BufferGeometry[] = []
   const r = random(Math.round(line.z * 100) + 977)
   const wood = new T.MeshStandardMaterial({ color: '#b08a5c', roughness: .75 })
 
@@ -177,7 +157,8 @@ export function washing(parent: T.Object3D, line: Line, items: Item[]) {
     const count = wide < .15 ? 1 : Math.max(2, Math.round(wide / .55) + 1)
     // A long top edge droops between one peg and the next.
     const droop = (local: number) => count < 3 || Math.abs(local) > hold / 2 ? 0 : .03 * Math.sin(Math.PI * (local / hold + .5) * (count - 1)) ** 2
-    for (const patch of cut(item.kind, wide, drop)) {
+    const sewn = sew(d, item, phase, unit, hold, height, line.z, cordRadius)
+    for (const patch of sewn ? [] : cut(item.kind, wide, drop)) {
       const top = patch.top ?? 0, cols = patch.cols ?? Math.max(8, Math.round(wide * 44)), rows = Math.max(4, Math.round((patch.bottom - top) * 30))
       const base = d.at.length / 3, z = patch.z ?? .012
       for (let j = 0; j <= rows; j++) {
@@ -234,7 +215,12 @@ export function washing(parent: T.Object3D, line: Line, items: Item[]) {
       strap.userData.doc = item.id
       parent.add(strap)
     }
-    for (let k = 0; k < count; k++) pegs.push(...peg(x + (count === 1 ? 0 : (k / (count - 1) - .5) * hold), line.z, height, cordRadius, (r() - .5) * .32))
+    for (let k = 0; k < count; k++) {
+      const at = x + (count === 1 ? 0 : (k / (count - 1) - .5) * hold)
+      const tilt = (r() - .5) * .32
+      if (sewn) clasp(pegs, springs, at, height(at), line.z, cordRadius, tilt)
+      else pegs.push(...peg(at, line.z, height, cordRadius, tilt))
+    }
     return mesh
   })
   // A few pegs left on the bare cord between the pieces.
@@ -246,6 +232,12 @@ export function washing(parent: T.Object3D, line: Line, items: Item[]) {
   const held = new T.Mesh(mergeGeometries(pegs)!, wood)
   held.userData.doc = 'home-clothes-pegs'
   parent.add(held)
+  if (springs.length) {
+    const steel = new T.MeshStandardMaterial({ color: '#716858', metalness: .45, roughness: .62 })
+    const coils = new T.Mesh(mergeGeometries(springs)!, steel)
+    coils.userData.doc = held.userData.doc
+    parent.add(coils)
+  }
   return { cord, cloths: built, height }
 }
 
@@ -264,4 +256,22 @@ function peg(x: number, z: number, height: (x: number) => number, cordRadius: nu
   parts.push(coil)
   for (const g of parts) { g.rotateZ(tilt); g.translate(x, y, z) }
   return parts
+}
+
+// Both layers are held against the near side. The spring clears the cord
+// even where the wider jaws straddle a bamboo pole.
+function clasp(jaws: T.BufferGeometry[], springs: T.BufferGeometry[], x: number, y: number, z: number, radius: number, tilt: number) {
+  const gap = radius + .0053
+  const pivot = radius + gap + .003
+  const place = (g: T.BufferGeometry) => g.rotateZ(tilt).translate(x, y, z - .005)
+  for (const side of [-1, 1]) {
+    const length = pivot + .062
+    const jaw = new T.BoxGeometry(.012, length, .007)
+    jaws.push(place(jaw.translate(0, length / 2 - .037, side * (gap + .0035))))
+  }
+  const path = Array.from({ length: 49 }, (_, i) => {
+    const angle = i * Math.PI / 6
+    return new T.Vector3((i / 48 - .5) * .009, pivot + (gap - .001) * Math.sin(angle), (gap - .001) * Math.cos(angle))
+  })
+  springs.push(place(new T.TubeGeometry(new T.CatmullRomCurve3(path), 48, .00095, 6)))
 }

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, rod, paint } from '../../../../engine/objects'
 import { person, mixShapes, HAND_SHAPES, type HandShape, type PersonName } from '../people'
+import { poseHand } from '../people/finger-play'
 import { between, loose, pinch } from '../people/holds'
 import { routine, type Action } from '../routine'
 
@@ -93,7 +94,12 @@ export function worker(seated: boolean, work = new T.Vector3(0, 1.3, -.58), name
     rod(tool, at.clone().addScaledVector(along, -.095).toArray(), at.clone().addScaledVector(along, .022).toArray(), .004, '#1b3037', 9)
     rod(tool, at.clone().addScaledVector(along, .022).toArray(), at.clone().addScaledVector(along, .034).toArray(), .0015, '#c8b068', 6)
     // The middle finger lies under the barrel.
-    Object.assign(hold, self.fingerTo('R', 'middle', at.clone().addScaledVector(along, -.008), hold))
+    const middle = self.jointsIn('R', 'middle', hold)
+    const support = at.clone().addScaledVector(along, -.008)
+    // Offset the pad centre from the shaft by the barrel and fingertip radii (hand.ts).
+    const radius = .004 + .23 * middle[0].distanceTo(middle[1])
+    const outward = middle[3].clone().sub(support).projectOnPlane(along).normalize()
+    Object.assign(hold, self.fingerTo('R', 'middle', support.addScaledVector(outward, radius), hold))
   } else {
     // Held by the end of its back, the teeth hanging the way the fingers point.
     const comb = new T.Group(), teeth = new T.Vector3(0, -1, 0).projectOnPlane(thumbward).normalize()
@@ -105,6 +111,8 @@ export function worker(seated: boolean, work = new T.Vector3(0, 1.3, -.58), name
   }
 
   const eye = new T.Vector3(), left = new T.Vector3(), right = new T.Vector3()
+  // Fit the picking fingers once on the right rig. poseHand mirrors the thumb and fan.
+  const pick = pinch(self, 'R', seated ? .012 : .015)
   let shown = loose(1)
   let attending = false, greeting = 0, close = false
   const talk: Action = { name: 'talk', seconds: [1, 1], pose(t, p) {
@@ -144,14 +152,16 @@ export function worker(seated: boolean, work = new T.Vector3(0, 1.3, -.58), name
     // curl of hair, spread in a stretch, and otherwise loose.
     const doing = attending ? 'talk' : day.doing, resting = loose(seated ? 6 : 2, t)
     const flat = mixShapes(HAND_SHAPES.flat, resting, .4)
+    // Let the outside fingers cradle the notes or hair while thumb and index close.
+    const picking = doing === 'count' || doing === 'roll'
     const other: HandShape = doing === 'write' || doing === 'watch' ? flat
-      : doing === 'count' ? mixShapes(resting, HAND_SHAPES.pinch, .8 + .2 * Math.sin(t * 5))
-      : doing === 'roll' ? mixShapes(resting, HAND_SHAPES.pinch, .65 + .15 * Math.sin(t * 3.1))
+      : picking ? mixShapes({ ...resting, ring: pick.ring, little: pick.little }, pick,
+        doing === 'count' ? .8 + .2 * Math.sin(t * 5) : .75 + .2 * Math.sin(t * 3.1))
       : doing === 'comb' || doing === 'wipe' ? flat
       : doing === 'stretch' ? { ...HAND_SHAPES.flat, spread: .12 }
       : mixShapes(resting, HAND_SHAPES.wrapThin, pose.gripLeft * .35)
     shown = mixShapes(shown, other, 1 - Math.exp(-7 * Math.min(dt, .5)))
-    self.shape('L', shown)
+    poseHand(self, 'L', shown)
     self.shape('R', hold)
     self.update(t, dt)
   }

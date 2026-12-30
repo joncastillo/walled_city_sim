@@ -4,7 +4,7 @@ import { paintGeometry, paintedCells } from './painted-geometry'
 import { box } from '../../../../engine/objects'
 import { batch, glow, grime, random } from '../../../../engine/objects'
 import { wallFinish } from '../../../materials/wall-finish'
-import { rubbishPile } from '../../../components/props/rubbish'
+import { wallLitter } from './castoffs'
 import { enamel } from '../../../components/signs/enamel'
 import { alleyBMetres, alleyWidth, crossLane, fromPlan, type Plan } from './plan'
 import { extensions, Plain, distToLine } from './extensions'
@@ -159,7 +159,7 @@ export function northBlock(fittings: Promise<void>[]) {
   const r = random(7001), low = tier === 'low'
   const alley = alleyBMetres
   const cross = crossLane.map(fromPlan)
-  const litter = random(515)
+  const litter = wallLitter(random(515))
   const finishes = [0, 1, 2, 3].map(i => wallFinish(i % 2 ? 'exterior' : 'cement', 31 + i, ['#8c8576', '#77776f', '#968d7b', '#6b6a62'][i], .9))
   // Blocks on the road were painted, and the paint is stained and patchy (city4, the panorama). Behind them stays bare grey.
   const painted = ['#c4b595', '#b39388', '#8fa58c', '#c9bda0', '#94a0a6', '#b59c70'].map((tint, i) => wallFinish(i % 2 ? 'exterior' : 'cement', 41 + i, tint, .95))
@@ -309,14 +309,16 @@ export function northBlock(fittings: Promise<void>[]) {
               }
             }
           }
-          if (!fittedCooler) casement(soup, { at, yaw, u, y, seed, dark: open ? '#0d0f10' : dark, bars })
+          if (!fittedCooler) casement(soup, { at, yaw, u, y, seed, cage, dark: open ? '#0d0f10' : dark, bars })
           // Tin hoods over some road windows, in whatever paint each household had. A separate draw, so nothing else moves.
           if (street) {
             const h = random(li * 613 + i * 97 + f * 29 + Math.round(u * 10))
             if (h() < .3 && !(at(u, 0)[0] > -22 && at(u, 0)[0] < 1)) { const [hx, hz] = at(u, .22); soup.box(['#5f8f72', '#9a5a41', '#b8ad8e', '#4d7f8c'][Math.floor(h() * 4)], hx, y + .66, hz, 1.45, .05, .42, yaw) }
           }
-          const [sx, sz] = at(u, .12)
-          soup.box('#777667', sx, y - .6, sz, 1.4, .07, .22, yaw)
+          if (fittedCooler) {
+            const [sx, sz] = at(u, .12)
+            soup.box('#777667', sx, y - .6, sz, 1.4, .07, .22, yaw)
+          }
           // Caged balconies with hanging laundry on the road faces (blue1, study-12).
           if (cage) {
             // A walk-out cage 0.75 m deep: slab floor and roof, a grille on three sides, a clothes pole and things to see (blue1, study-12, study-11).
@@ -445,11 +447,10 @@ export function northBlock(fittings: Promise<void>[]) {
         // Rubbish lies scattered and lined along the wall foot in low, thin strips, never heaped (study-0, blue5).
         if (L > 2.5 && distToLine(mid, cross) < 3.4) for (let u = -L / 2 + .8; u < L / 2 - .8; u += 2.4 + r() * 2.2) {
           if (r() < (low ? .6 : .35)) continue
-          const pile = rubbishPile(.6 + r() * .5, .22 + r() * .08, litter, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(r() * 4)])
+          const pile = litter.pile(.6 + r() * .5, .22 + r() * .08, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(r() * 4)])
           const [x, z] = at(u, 0)
           pile.position.set(x, 0, z)
           pile.rotation.y = Math.atan2(-n[1], n[0])
-          pile.scale.y = .55
           piles.push(pile)
         }
       }
@@ -512,10 +513,12 @@ export function northBlock(fittings: Promise<void>[]) {
   // Plank and sheet doors with frames and steps, and hoses, along both walls of alley B (fittings.ts).
   alleyFittings(soup, alley, alleyWidth, (x, z) => z < 10.2 || distToLine([x, z], cross) < 1.9 || abreast(x, z, .9, 2.4), low)
   // The cable mat, painted numbers, notices and wet ground of the lane photographs (lane-dressing.ts).
+  const pavementTop = .09
   const lane = alleyGround(alley, alleyWidth, 41)
   lane.children[0].name = 'Alley B paving'
   root.add(lane) // Before the dressing, which rests things on it.
-  root.add(alleyGround(cross, alleyWidth * .9, 43))
+  const crossFloor = alleyGround(cross, alleyWidth * .9, 43)
+  root.add(crossFloor)
   // The other alley mouths on the road front. Only their first 12 m are built: the plots behind are not traced.
   for (const [i, x] of frontMouths.entries()) {
     const floor = alleyGround([[x, .6], [x, 13.5]], alleyWidth, 60 + i)
@@ -533,11 +536,10 @@ export function northBlock(fittings: Promise<void>[]) {
         if (rr() < (low ? .55 : .25)) continue
         const side = rr() < .5 ? -1 : 1, px = ax + dx * u, pz = az + dz * u
         if (pz < 6 || distToLine([px, pz], cross) < 1.7 || abreast(px, pz, .6, 2.4)) continue
-        const pile = rubbishPile(.5 + rr() * .5, .2 + rr() * .08, litter, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(rr() * 4)])
+        const pile = litter.pile(.5 + rr() * .5, .2 + rr() * .08, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(rr() * 4)])
         const face = alleyWidth / 2 - .03
         pile.position.set(px + nx * side * face, 0, pz + nz * side * face)
         pile.rotation.y = Math.atan2(nz * side, -nx * side)
-        pile.scale.y = .55
         piles.push(pile)
       }
     }
@@ -699,8 +701,8 @@ export function northBlock(fittings: Promise<void>[]) {
     ;(root.userData.rooms ??= []).push(room)
     if (s.kind === 'barber') barberSalon(root, room, { ...s, side: barberSide(s), claim: claimOpening })
     if (s.kind === 'store' || s.kind === 'dentist') {
-      fittings.push(originalShop(room, s.kind, low, repaint))
-      shopThreshold(room, s.width)
+      fittings.push(originalShop(room, s.kind, low, repaint, 'provided'))
+      shopThreshold(room, s.width, s.kind, lane.children[0] as T.Mesh, pavementTop)
     }
     if (s.kind === 'provisions') keungShop(root, room, s, low)
     if (s.kind === 'noodle' || s.kind === 'repair') laneWorkshop(room, s, low)
@@ -725,6 +727,7 @@ export function northBlock(fittings: Promise<void>[]) {
     }
   }
   // Everything small and still is merged by material so a phone draws a few hundred meshes, not a thousand.
+  litter.seat(lane.children[0] as T.Mesh, crossFloor.children[0] as T.Mesh)
   detail.add(...decals.filter(d => d.isMesh), ...piles, ...tubes)
   shareMaterials(detail)
   batch(detail)
@@ -762,6 +765,6 @@ export function northBlock(fittings: Promise<void>[]) {
   asphalt.color.set('#8a8a86')
   slabs.color.set('#8b877f')
   box(root, [0, -.11, (road.kerb + road.farKerb) / 2 + .1], [300, .14, road.kerb - road.farKerb + .2], asphalt)
-  box(root, [0, .02, -.7], [300, .14, 3.8], slabs)
+  box(root, [0, pavementTop - .07, -.7], [300, .14, 3.8], slabs)
   return root
 }

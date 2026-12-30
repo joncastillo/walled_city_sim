@@ -56,15 +56,24 @@ export function heapHeight(x: number, z: number, radius: number, seed: number) {
   return cone + lumps - dug * .032
 }
 
-// `outline` moves a point of the round heap to fit another mouth, such as a sack's.
-export function grainHeap(grain: Grain, radius: number, seed = 1, outline: (x: number, z: number) => [number, number] = (x, z) => [x, z]) {
-  const g = new T.Group(), kind = kinds[grain], rings = 22, turns = 56
+// A sack supplies its inner rim in heap coordinates, starting at +X and turning toward +Z.
+export function grainHeap(grain: Grain, radius: number, seed = 1, rim?: T.Vector3[]) {
+  const g = new T.Group(), kind = kinds[grain], rings = 22, turns = rim?.length ?? 56
+  const point = new T.Vector3()
+  function fit(x: number, y: number, z: number, column: number, fraction: number) {
+    if (!rim) return point.set(x, y, z)
+    const i = Math.floor(column)
+    point.lerpVectors(rim[i % turns], rim[(i + 1) % turns], column - i)
+    // Leave a hair of clearance. Fade the scoop hollow out at the cloth and the lip's sag out at the centre.
+    const spread = fraction * .999
+    return point.set(point.x * spread, y * Math.min(1, (1 - fraction) * rings) + point.y * fraction ** 2, point.z * spread)
+  }
   const at: number[] = [], uv: number[] = [], index: number[] = []
   for (let i = 0; i <= rings; i++) for (let j = 0; j <= turns; j++) {
     const d = radius * i / rings, a = j / turns * Math.PI * 2
     const x = Math.cos(a) * d, z = Math.sin(a) * d
-    const [wx, wz] = outline(x, z)
-    at.push(wx, heapHeight(x, z, radius, seed), wz)
+    const { x: wx, y, z: wz } = fit(x, heapHeight(x, z, radius, seed), z, j, i / rings)
+    at.push(wx, y, wz)
     uv.push(wx / TILE, wz / TILE)
   }
   for (let i = 0; i < rings; i++) for (let j = 0; j < turns; j++) {
@@ -84,16 +93,19 @@ export function grainHeap(grain: Grain, radius: number, seed = 1, outline: (x: n
   const shape = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
   const tris = [0, 2, 4, 4, 2, 1, 1, 2, 5, 5, 2, 0, 4, 3, 0, 1, 3, 4, 5, 3, 1, 0, 3, 5]
   const v = new T.Vector3(), turn = new T.Euler(), tone = new T.Color()
+  // Allow for a full grain tip even across the narrow axis of a creased sack.
+  const reach = rim ? radius - kind.long : radius * .985
   for (let i = 0; i < count; i++) {
-    const d = Math.sqrt(r()) * radius * .985, a = r() * Math.PI * 2
+    const d = Math.sqrt(r()) * reach, a = r() * Math.PI * 2
     const x = Math.cos(a) * d, z = Math.sin(a) * d, y = heapHeight(x, z, radius, seed)
     const slopeX = (heapHeight(x + .004, z, radius, seed) - y) / .004, slopeZ = (heapHeight(x, z + .004, radius, seed) - y) / .004
     turn.set(-Math.atan(slopeZ) + (r() - .5) * .5, r() * Math.PI, Math.atan(slopeX) + (r() - .5) * .5, 'XZY')
     tone.set(kind.tones[Math.floor(r() * 4)])
-    const base = points.length / 3, size = .85 + r() * .3, [wx, wz] = outline(x, z)
+    const base = points.length / 3, size = .85 + r() * .3
+    const centre = fit(x, y, z, a / (Math.PI * 2) * turns, d / radius)
     for (const [sx, sy, sz] of shape) {
       v.set(sx * kind.long / 2, sy * kind.wide / 2, sz * kind.wide / 2).multiplyScalar(size).applyEuler(turn)
-      points.push(wx + v.x, y + v.y + kind.wide * .3, wz + v.z)
+      points.push(centre.x + v.x, centre.y + v.y + kind.wide * .3, centre.z + v.z)
       shades.push(tone.r, tone.g, tone.b)
     }
     for (const t of tris) faces.push(base + t)

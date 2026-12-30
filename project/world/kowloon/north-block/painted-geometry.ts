@@ -1,8 +1,29 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
+// Match the 80 cm wear tile on engine boxes. Work in local axes before turning the wall.
+function fitGrime(g: T.BufferGeometry, x: number, y: number, z: number) {
+  const { uv, normal } = g.attributes
+  const offset = Math.sin(x * 7 + y * 13 + z * 29)
+  const tile = .8
+  if (g instanceof T.BoxGeometry) {
+    const { width, height, depth } = g.parameters
+    for (let i = 0; i < uv.count; i++) {
+      const across = Math.abs(normal.getX(i)) > .5 ? depth : width
+      const up = Math.abs(normal.getY(i)) > .5 ? depth : height
+      uv.setXY(i, offset + uv.getX(i) * across / tile, offset * 3 + uv.getY(i) * up / tile)
+    }
+  } else if (g instanceof T.CylinderGeometry && g.parameters.height > 1) {
+    // Keep one full turn at the pipe seam and leave the circular caps alone.
+    const { height, heightSegments, radialSegments } = g.parameters
+    const sideCount = (heightSegments + 1) * (radialSegments + 1)
+    for (let i = 0; i < sideCount; i++) uv.setY(i, offset + uv.getY(i) * height / tile)
+  }
+}
+
 // Keep shared vertices, normals and UV seams when combining the block's fixed fittings.
 export function paintGeometry(g: T.BufferGeometry, color: string, x: number, y: number, z: number, yaw: number) {
+  fitGrime(g, x, y, z)
   g.rotateY(yaw).translate(x, y, z)
   const tint = new T.Color(color)
   const rgb = [tint.r, tint.g, tint.b].map(c => Math.round(c * 65535))

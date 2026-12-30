@@ -10,6 +10,7 @@ import { box, random, rod } from '../../../../../../engine/objects'
 import { tag } from '../../../../../../engine/tag'
 import { canvasMap } from '../../../../../materials/canvas-map'
 import { aged } from '../../../../../materials/oxidation'
+import { armSpacing, bracketX, bracketY, study5Wall, wallFace, wallX, wallY } from './study5-wall'
 import { bayCenter, bayWidth, beamY } from './plan'
 
 // The two lowest floors at the east end of the upper front, above the name boards, as
@@ -154,9 +155,13 @@ export function study5Upper(g: T.Group) {
   put('bl-boxes-bottom', stack, 16.12, 4.262, bay9)
 
   // Centre block: the streaked pink-beige wall with rags on a bracket.
-  put('wc-wall-lower', renderPanel(.9, 2.38, .075, '#b39a8a', 41), 14.95, 4.7, bay9)
+  put('wc-wall-lower', study5Wall(), wallX, wallY, bay9)
   const rags = group()
-  for (const x of [-.11, .11]) { rod(rags, [x, 0, .004], [x, 0, .2], .009, iron, 6); rod(rags, [x, -.14, .004], [x, -.004, .17], .007, iron, 6) }
+  for (const x of [-armSpacing, armSpacing]) {
+    box(rags, [x, -.07, .003], [.042, .18, .006], iron)
+    rod(rags, [x, 0, .007], [x, 0, .1805], .009, iron, 6)
+    rod(rags, [x, -.14, .011], [x, -.015, .17], .007, iron, 6)
+  }
   box(rags, [0, .006, .19], [.3, .014, .018], iron)
   hanging(rags, -.08, .008, .185, .1, .26, '#d8d5c8', 7)
   hanging(rags, .03, .008, .19, .12, .19, '#c9c6bc', 19)
@@ -164,15 +169,15 @@ export function study5Upper(g: T.Group) {
   const sprig = leafBush({ width: .18, height: .2, depth: .14, seed: 17, leaves: 40, size: .045 })
   sprig.position.set(-.05, .015, .08)
   rags.add(sprig)
-  put('wc-hanging-bits', rags, 14.86, 5.35, bay9 - .077)
+  put('wc-hanging-bits', rags, bracketX, bracketY, bay9 - wallFace - .001)
 
   // bl-ladder-frame: a pale painted steel ladder stood off the wall on four stubs.
   const ladder = group(), pale = aged('#d3d1c6')
   for (const x of [-.1, .1]) {
     rod(ladder, [x, -.56, .085], [x, .56, .085], .014, pale, 8)
     for (const y of [-.46, .46]) {
-      rod(ladder, [x, y, .004], [x, y, .085], .009, iron, 6)
-      box(ladder, [x, y, .006], [.04, .06, .012], iron)
+      rod(ladder, [x, y, .024], [x, y, .0705], .009, iron, 6)
+      box(ladder, [x, y, .017], [.04, .06, .012], iron)
     }
   }
   // Rungs spaced by eye, clear of the name boards' irons that run through between them.

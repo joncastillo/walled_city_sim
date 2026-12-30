@@ -4,7 +4,6 @@ import * as T from 'three'
 import { light, box, glow, random, rod, wire } from '../../../../../../engine/objects'
 import { aged } from '../../../../../materials/oxidation'
 import { worn } from '../../../../../materials/surfaces'
-import { dampConcrete } from './damp'
 import { wallFinish } from '../../../../../materials/wall-finish'
 import { canvasMap } from '../../../../../materials/canvas-map'
 import { notice } from '../../../../../components/signs/notice'
@@ -18,7 +17,7 @@ import { stairOpening } from '../../kwong-ming/stair-threshold'
 import { surfaceSpots } from '../../kwong-ming/lane-surfaces'
 import { northBox } from '../../kwong-ming/end-runs'
 import { cableFixings } from './cable-fixings'
-import { floorDrain } from './floor-drain'
+import { passageFloor } from './floor-drain'
 import { mouthWear } from './mouth'
 import { pipeFittings } from './pipe-fittings'
 import { passagePost } from './post'
@@ -33,11 +32,10 @@ export function approach(shell: T.Group) {
   const steel = aged('#60645f')
   const rust = aged('#7a563d')
   const shutter = worn('shutter', 70)
-  const concrete = dampConcrete()
   const pipeRadii:number[]=[]
   const glass = glow('#f1ca8a', 0.55)
-  tracedBlocks(shell, concrete, plaster, tiles)
-  shell.add(tag(floorDrain(), 'road-passage-floor'))
+  tracedBlocks(shell, plaster, tiles)
+  shell.add(tag(passageFloor(), 'road-passage-floor'))
   for (const i of [1, points.length - 1]) {
     const a = points[i - 1], b = points[i]
     const length = a.z - b.z
@@ -58,10 +56,6 @@ export function approach(shell: T.Group) {
       box(g, [0, 2.975, -0.1], [2 * outer, 0.45, 0.2], plaster)
       mouthWear(g, outer, plaster) })
     }
-    const floor = tag(box(g, [0, -0.05, -length / 2], [2 * half, 0.1, length], concrete), 'road-passage-floor')
-    const uv = floor.geometry.attributes.uv
-    for (let n = 0; n < uv.count; n++)
-      uv.setXY(n, uv.getX(n) * 2 * half / 3, (uv.getY(n) * length - a.z) / 3)
     upperFaces(g, length, i, plaster, steel)
     about(g, 'road-passage-pipes', () => { for (let k = 0; k < 9; k++) {
       const x = -1.004 + .116 * (k%5) + .026*Math.floor(k/5)

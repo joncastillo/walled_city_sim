@@ -9,6 +9,45 @@ import { lampSmears } from '.'
 export type Patch = [number, number, number, number]
 const TILE = .02
 
+// Inferred wear on the city2 passage floor. Keep relief in red and roughness in green
+// so the two maps share one texture. Dark silt on the glaze need not cut into it.
+function exposedTile(c: CanvasRenderingContext2D, surface: CanvasRenderingContext2D,
+  x: number, y: number, size: number, tone: number, stain: number, wear: () => number) {
+  c.fillStyle = '#383229'
+  c.fillRect(x, y, size, size)
+  surface.fillStyle = '#29bd00'
+  surface.fillRect(x, y, size, size)
+  if (stain < 0) return
+
+  // Vary the joint width and clip an occasional broken corner back to the bedding.
+  const gap = size * (.045 + wear() * .04)
+  const left = x + gap + size * (wear() - .5) * .04
+  const top = y + gap + size * (wear() - .5) * .04
+  const span = size - 2 * gap
+  const corners = Array.from({ length: 4 }, () => size * (.06 + wear() ** 8 * .35))
+  const rim = new Path2D()
+  rim.roundRect(left, top, span, span, corners)
+  c.fillStyle = `rgb(${tone - 44},${tone - 49},${tone - 63})`
+  c.fill(rim)
+  surface.fillStyle = '#86a000'
+  surface.fill(rim)
+
+  const bevel = size * .073
+  const face = new Path2D()
+  face.roundRect(left + bevel, top + bevel, span - 2 * bevel, span - 2 * bevel,
+    corners.map(radius => Math.max(0, radius - bevel)))
+  c.fillStyle = `rgb(${tone},${tone - 3},${tone - 15})`
+  c.fill(face)
+  if (stain) {
+    c.fillStyle = `rgba(62,46,26,${stain})`
+    c.fill(rim)
+  }
+  const height = 192 + Math.floor(wear() * 27)
+  const grit = Math.round(92 + wear() * 37 + stain * 48)
+  surface.fillStyle = `rgb(${height},${grit},0)`
+  surface.fill(face)
+}
+
 export function wornMosaic(wide: number, long: number, patches: Patch[], seed: number, scale = 768) {
   const w = Math.round(wide * scale), h = Math.round(long * scale), tile = TILE * scale
   // A ragged rim around a centre: how far out the edge is at each angle.
@@ -29,16 +68,20 @@ export function wornMosaic(wide: number, long: number, patches: Patch[], seed: n
   const c = colour.getContext('2d')!, q = rough.getContext('2d')!, r = random(seed)
   // Black wet grime: nearly flat black, mottled with brown silt, mirror smooth where water stands.
   c.fillStyle = '#0d0c0a'; c.fillRect(0, 0, w, h)
-  q.fillStyle = '#5c5c5c'; q.fillRect(0, 0, w, h)
+  q.fillStyle = '#985c00'; q.fillRect(0, 0, w, h)
   for (let i = 0; i < 260; i++) {
     const x = r() * w, y = r() * h, reach = 10 + r() ** 2 * w * .11, wet = i % 3 === 0
-    for (const [ctx, inner, outer] of [[c, wet ? '#02030399' : ['#2a241a66', '#3a342a44'][i % 2], '#0d0c0a00'], [q, wet ? '#1c1c1ccc' : '#8a8a8a66', '#60606000']] as const) {
+    for (const [ctx, inner, outer] of [
+      [c, wet ? '#02030399' : ['#2a241a66', '#3a342a44'][i % 2], '#0d0c0a00'],
+      [q, wet ? '#981c00cc' : '#a08a0066', '#98600000'],
+    ] as const) {
       const fade = ctx.createRadialGradient(x, y, 0, x, y, reach)
       fade.addColorStop(0, inner); fade.addColorStop(1, outer)
       ctx.fillStyle = fade; ctx.fillRect(x - reach, y - reach, reach * 2, reach * 2)
     }
   }
-  // The tiles, row by row. Each bare one has its own tone; grout is black with dirt.
+  // Keep wear independent of the seed sequence that places the bare patches and silt.
+  const wear = random(seed + 107)
   for (let y = 0; y < h; y += tile) for (let x = 0; x < w; x += tile) {
     const ghost = r(), here = bare(x + tile / 2, y + tile / 2, (r() - .5) * .34)
     if (!here) {
@@ -46,14 +89,9 @@ export function wornMosaic(wide: number, long: number, patches: Patch[], seed: n
       if (ghost < .16 && bare(x + tile * 4, y - tile * 3) || ghost < .018) { c.fillStyle = `rgba(150,146,130,${.1 + r() * .2})`; c.fillRect(x + 1.5, y + 1.5, tile - 3, tile - 3) }
       continue
     }
-    c.fillStyle = '#211e18'; c.fillRect(x, y, tile + .5, tile + .5)
     const tone = 174 + Math.round((r() - .5) * 62), lost = r()
-    if (lost > .035) {
-      c.fillStyle = `rgb(${tone},${tone - 3},${tone - 15})`
-      c.fillRect(x + 1.3, y + 1.3, tile - 2.6, tile - 2.6)
-      if (lost < .2) { c.fillStyle = `rgba(62,46,26,${.25 + r() * .5})`; c.fillRect(x + 1.3, y + 1.3, tile - 2.6, tile - 2.6) }
-    }
-    q.fillStyle = '#6e6e6e'; q.fillRect(x + 1.3, y + 1.3, tile - 2.6, tile - 2.6)
+    const stain = lost <= .035 ? -1 : lost < .2 ? .25 + r() * .5 : 0
+    exposedTile(c, q, x, y, tile, tone, stain, wear)
   }
   // Silt dragged by feet across tiles and grime alike.
   for (let i = 0; i < 150; i++) {
@@ -69,6 +107,14 @@ export function wornMosaic(wide: number, long: number, patches: Patch[], seed: n
     const creep = c.createRadialGradient(x, y, 0, x, y, reach)
     creep.addColorStop(0, i % 5 ? '#0c0a07c0' : '#53432880'); creep.addColorStop(1, '#0c0a0700')
     c.fillStyle = creep; c.fillRect(x - reach, y - reach, reach * 2, reach * 2)
+    // Standing water smooths the joints and carries the lamp reflection across them.
+    if (i % 5) {
+      const pool = q.createRadialGradient(x, y, 0, x, y, reach)
+      pool.addColorStop(0, '#b02a00dd')
+      pool.addColorStop(1, '#b02a0000')
+      q.fillStyle = pool
+      q.fillRect(x - reach, y - reach, reach * 2, reach * 2)
+    }
   }
   // The sheet dies away unevenly into the paving.
   const image = c.getImageData(0, 0, w, h), edge = ragged(random(seed + 5))
@@ -83,7 +129,8 @@ export function wornMosaic(wide: number, long: number, patches: Patch[], seed: n
   const roughnessMap = canvasMap(w, h, to => to.drawImage(rough, 0, 0))
   roughnessMap.colorSpace = T.NoColorSpace
   const sheet = new T.Mesh(new T.PlaneGeometry(wide, long).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({
-    map, roughnessMap, roughness: .75, metalness: .08, envMap: lampSmears(), envMapIntensity: .3, bumpMap: map, bumpScale: .7, transparent: true, depthWrite: false,
+    map, roughnessMap, roughness: .75, metalness: 0, envMap: lampSmears(), envMapIntensity: .3,
+    bumpMap: roughnessMap, bumpScale: .52, transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   }))
   sheet.receiveShadow = true

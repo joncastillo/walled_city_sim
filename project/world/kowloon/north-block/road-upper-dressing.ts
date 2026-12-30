@@ -13,6 +13,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { windowAircons } from '../../../components/household/window-aircon'
 import { potPlant } from '../../../components/household/balcony-things'
 import { birdCage } from '../../../components/household/bird-cage'
+import { plain, printed, worn } from '../../../components/household/cloth/print'
 import { shirtShape, trousersShape } from '../../../components/household/washing/garments'
 import { bayCenter, bayWidth, gateHalfWidth } from '../ground/tung-tau-tsuen/shops/plan'
 import { passageReach, passageTop } from '../ground/tung-tau-tsuen/approach/upper-faces'
@@ -42,10 +43,25 @@ export function upperDressing(g: T.Group, cells: Cell[], low: boolean, taken = n
     dummy.position.set(x, y - h / 2, z - .0025 - jitter * .001); dummy.scale.set(w, h, 1); dummy.rotation.set(0, Math.PI, 0); dummy.updateMatrix()
     streaks.push(dummy.matrix.clone())
   }
-  const garment = (x: number, top: number, z: number, turn: number) => {
+  const shirt = shirtShape(), pants = trousersShape()
+  const garment = (x: number, top: number, z: number, turn: number, onPole = false) => {
     const long = r() < .3, w = long ? .28 + r() * .08 : .34 + r() * .18, h = long ? .6 + r() * .18 : .36 + r() * .24
-    dummy.position.set(x, top - h / 2, z); dummy.scale.set(w, h, 1); dummy.rotation.set(0, turn, 0); dummy.updateMatrix()
+    const points = (long ? pants : shirt).attributes.position
+    const drop = onPole ? .058 + h * points.getY(0) : h / 2
+    dummy.position.set(x, top - drop, z)
+    dummy.scale.set(w, h, 1)
+    dummy.rotation.set(0, turn, 0)
+    dummy.updateMatrix()
     ;(long ? trousers : shirts).push([dummy.matrix.clone(), pick(cottons)])
+    if (onPole) {
+      // Use the folded top edge itself for the two ties. Keep clear of the sleeve seams.
+      let last = 0
+      while (points.getY(last + 1) === points.getY(0)) last++
+      for (const side of [-1, 1]) {
+        const edge = new T.Vector3().fromBufferAttribute(points, side < 0 ? 1 : last - 1).applyMatrix4(dummy.matrix)
+        kit.rod('road-front-washing', [x + side * .0215, top, z], [edge.x, edge.y + .003, edge.z], .0024, '#665942')
+      }
+    }
   }
 
   // Each thing: the room it needs about its spot (half width, under, over, out from the wall), and how to build it.
@@ -80,13 +96,17 @@ export function upperDressing(g: T.Group, cells: Cell[], low: boolean, taken = n
   } }
   const pole: Thing = { w: .3, under: .86, over: .2, out: 1.14, rise: () => 1.25 + r() * .9, build: (x, y, z) => {
     const doc = 'road-front-washing', lift = .05 + r() * .12, end = z - .85 - r() * .25
-    kit.rod(doc, [x, y - .02, z - .005], [x, y + lift, end], .019, pick(['#a58f5c', '#8c7646', '#77736a']))
-    kit.solid('cube', doc, [x, y - .03, z - .02], [.09, .12, .04], '#3a2c22')
-    // A stay back up to the wall, and two or three things threaded on.
-    kit.rod(doc, [x, y + .17, z - .006], [x, y + lift * .7, z + (end - z) * .7], .004, '#2e2c26')
+    // blue1 shows projecting washing poles. The socket, tie lengths and spacing are provisional.
+    const root = z - .048
+    const height = (t: number) => y - .02 + (lift + .02) * t
+    const depth = (t: number) => root + (end - root) * t
+    kit.rod(doc, [x, height(0), root], [x, height(1), end], .019, pick(['#a58f5c', '#8c7646', '#77736a']), 'drum')
+    kit.solid('cube', doc, [x, y - .03, z - .024], [.09, .12, .036], '#3a2c22')
+    kit.rod(doc, [x, y + .187, z - .008], [x, height(.94) + .024, depth(.94)], .004, '#2e2c26')
     for (let i = 0, n = 2 + Math.floor(r() * 2); i < n; i++) {
-      const t = .28 + i * .28
-      garment(x + (r() - .5) * .04, y + lift * t - .012, z + (end - z) * t, Math.PI / 2 + (r() - .5) * .5)
+      // Hang across the pole so the sleeves clear the next garment, even on the shortest pole.
+      const t = .26 + i * .3 + (r() - .5) * .022
+      garment(x, height(t), depth(t), (r() - .5) * .24, true)
     }
   } }
   const rail: Thing = { w: .47, under: .82, over: .08, out: .3, rise: () => 1.2 + r(), build: (x, y, z) => {
@@ -198,16 +218,21 @@ export function upperDressing(g: T.Group, cells: Cell[], low: boolean, taken = n
   }
 
   const group = kit.build(low)
+  const cotton = low ? printed('road-washing', 128, 128, (c, rng) => {
+    c.fillStyle = '#f1ede4'
+    c.fillRect(0, 0, 128, 128)
+    worn(c, rng, 128, 128)
+  }) : plain('#ffffff', .5)
   const hanging = (geometry: T.BufferGeometry, list: [T.Matrix4, string][]) => {
-    const mesh = new T.InstancedMesh(geometry, new T.MeshStandardMaterial({ roughness: .92, side: T.DoubleSide }), list.length)
+    const mesh = new T.InstancedMesh(geometry, cotton, list.length)
     list.forEach(([m, colour], i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, new T.Color(colour)) })
     mesh.computeBoundingSphere()
     mesh.userData.doc = 'road-front-washing'
     mesh.userData.live = true
     group.add(mesh)
   }
-  hanging(shirtShape(), shirts)
-  hanging(trousersShape(), trousers)
+  hanging(shirt, shirts)
+  hanging(pants, trousers)
   if (!low) {
     const map = canvasMap(128, 256, c => {
       const q = random(19)

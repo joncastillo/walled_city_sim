@@ -146,11 +146,20 @@ export function mumHands(mum: Person, book: Book) {
     door.updateWorldMatrix(true, false)
     const a = into('L', door.localToWorld(new T.Vector3(.485, .66, .085))), b = into('L', door.localToWorld(new T.Vector3(.485, .9, .085)))
     const bar = rod(a, b, .011)
-    // The thumb closes the ring: round the bar to lie against the first finger.
     const wrapped = mum.wrap('L', bar, { most: MOST })
-    const points = mum.jointsIn('L', 'index', wrapped)
-    const fit = thumbRound('L', wrapped, points[1].clone().lerp(points[2], .5), bar, [1, 2], 1, handle?.thumb)
-    return handle = handle ? mixShapes(handle, fit, 1 - Math.exp(-step * 14)) : fit
+    // Fit the thumb to the fingers as they curl, including the lag as the door swings.
+    const grip = handle ? mixShapes(handle, wrapped, 1 - Math.exp(-step * 14)) : wrapped
+    const [knuckle, middle, last, tip] = mum.jointsIn('L', 'index', grip)
+    // Match the tapered finger in hand.ts. The thumb rests on the upper side of the
+    // middle segment, one thumb pad radius clear of the skin.
+    const length = knuckle.distanceTo(middle)
+    const base = rod(knuckle, middle, .28 * length)
+    const mid = rod(middle, last, .26 * length)
+    const end = rod(last, tip, .23 * length)
+    const outside: Solid = p => Math.min(bar(p), base(p), mid(p), end(p))
+    const up = b.clone().sub(a).projectOnPlane(last.clone().sub(middle)).normalize()
+    const target = middle.clone().lerp(last, .5).addScaledVector(up, .26 * length + .009)
+    return handle = thumbRound('L', grip, target, outside, [1, 2], 2, handle?.thumb)
   }
   // Two fingertips over the front edge of the fridge's upper wire shelf and the thumb beneath (meis-things.ts).
   function onShelf(inFridge: (x: number, y: number, z: number) => T.Vector3): HandShape {

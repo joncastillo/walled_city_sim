@@ -39,7 +39,8 @@ Start the local Admin page from the folder with the merge data.
 
     python project\tools\rented-agents\admin.py
 
-Open http://127.0.0.1:8790, choose the tool server port, and press
+Open http://127.0.0.1:8790 and check the folder and branch at the top.
+Choose the tool server port and press
 **Start tool server**. Merge review, Vast fleet and Rented machines share that
 server. The Admin page itself accepts `--port` if 8790 is occupied.
 
