@@ -4,8 +4,10 @@
 // ladder; then one climbs to see to the hung bundle while the other holds it.
 import * as T from 'three'
 import { living } from '../room-people/live'
+import { deliverySlip } from './delivery-slip'
 import { HAND_SHAPES, mixShapes, rod as bar, type HandShape } from '.'
 import { fingerPlay, idle, pinchOf } from './finger-play'
+import { pinched } from '../room-people/fingers'
 import { handTurn, holdOf, palmOf } from './pose'
 import { rod } from '../room-people/seated'
 import { canvasMap } from '../../../materials/canvas-map'
@@ -513,8 +515,7 @@ function talker(who: PersonName, top: string, clip: Clip, side: 'L' | 'R', face:
     })
   }
   const hands = { L: track(keys.L, duration), R: track(keys.R, duration) }
-  const world = new T.Object3D()
-  const tick = (mate: Living, slip: Slip) => run((time, dt) => {
+  const pose = (time: number, dt: number) => {
     const now = motion.apply(time, (now, left, right) => {
       const t = now.t - now.travel, work = ease(t / .3) * ease((now.hold - t) / .3)
       if (now.beat === 'open' || now.beat === 'hail') left.y += .03 * Math.sin(t * 3.6) * work, right.y += .04 * Math.sin(t * 3.6 + 1) * work
@@ -522,16 +523,6 @@ function talker(who: PersonName, top: string, clip: Clip, side: 'L' | 'R', face:
       if (now.beat === 'point') right.z -= .035 * Math.max(0, Math.sin(t * 5)) * work
       if (now.beat === 'scratch') right.x += .018 * Math.sin(t * 12) * work
       if (now.beat === 'chin') right.x += .012 * Math.sin(t * 2.4) * work
-      if (now.beat === 'offer' || now.beat === 'back') {
-        // Both hands to the one spot between them, a little short of each other.
-        g.updateWorldMatrix(false, false)
-        mate.g.updateWorldMatrix(false, false)
-        here.setFromMatrixPosition(g.matrixWorld)
-        there.setFromMatrixPosition(mate.g.matrixWorld)
-        meet.copy(here).add(there).multiplyScalar(.5).add(here.sub(there).setLength(.035))
-        meet.y += 1.1
-        ;(side === 'L' ? left : right).lerp(self.model.worldToLocal(meet), ease(now.t / now.travel))
-      }
     })
     const beat = now.beat, clock = time % duration
     const laugh = beat === 'laugh' ? ease(now.t / .6) * ease((now.travel + now.hold - now.t) / .6) : 0
@@ -547,41 +538,21 @@ function talker(who: PersonName, top: string, clip: Clip, side: 'L' | 'R', face:
       self.bones.head.rotateX(-.17 * Math.max(0, Math.sin(along * 8)) * nods)
       self.bones.head.rotateZ(.1 * Math.sin(along * .9))
     }
-    // Who has the slip: it changes hands halfway through each meeting of their hands.
-    const passed = now.t > now.travel + .4
-    const holds = side === 'L'
-      ? beat === 'fetch' && now.t > now.travel * .9 || beat === 'offer' && !passed || beat === 'back' && passed || beat === 'stow' && now.t < now.travel
-      : beat === 'offer' && passed || beat === 'wait' || beat === 'back' && !passed
-    const grip = (hand: 'L' | 'R') => holds && (hand === side || beat === 'wait' && side === 'R') ? .55 : open
-    settle(person, time, dt, L.w > .02 ? L.curl : grip('L'), R.w > .02 ? R.curl : beat === 'point' ? .5 : grip('R'),
+    settle(person, time, dt, L.w > .02 ? L.curl : open, R.w > .02 ? R.curl : beat === 'point' ? .5 : open,
       beat === 'open' || beat === 'chop' || beat === 'point' || beat === 'wait' && side === 'L' || beat === 'hail', laugh)
-    if (holds) {
-      g.updateMatrixWorld(true)
-      // In the fingers of one hand, or between the two while it is read, its face to their eyes.
-      gripAt(self.bones, side, world, here)
-      // The other hand has to arrive before the slip is shared between them.
-      if (beat === 'wait') here.lerp(gripAt(self.bones, 'L', world, there), .5 * ease((now.t - now.travel * .7) / .5))
-      here.y += .012
-      self.bones.head.getWorldPosition(there).sub(here).normalize()
-      slip.quaternion.setFromUnitVectors(up, there)
-      slip.parent!.updateWorldMatrix(true, false)
-      slip.quaternion.premultiply(turn.setFromRotationMatrix(slip.parent!.matrixWorld).invert())
-      slip.parent!.worldToLocal(slip.position.copy(here))
-      slip.visible = true
-    } else if (side === 'L' && (beat !== 'offer' && beat !== 'wait' && beat !== 'back')) slip.visible = false
-  })
-  return { g, person, tick }
+    return now
+  }
+  return { g, person, run, pose }
 }
 
-type Slip = T.Group
 const paper = new T.MeshStandardMaterial({ color: '#e8e2cf', roughness: .9 }), ink = new T.MeshStandardMaterial({ color: '#55504a', roughness: .9 })
-const here = new T.Vector3(), there = new T.Vector3(), meet = new T.Vector3(), up = new T.Vector3(0, 1, 0), turn = new T.Quaternion()
 
 // The two by the ladder, who pass a delivery slip between them.
 function talkers() {
   const first = talker('porter', '#1c1c22', ladderA as Clip, 'L', 'packing-ladder-young'),
     second = talker('elder', '#a89678', ladderB as Clip, 'R', 'packing-ladder-elder')
   const slip = new T.Group()
+  slip.name = 'packing-delivery-slip'
   slip.add(new T.Mesh(new T.BoxGeometry(.085, .003, .115), paper))
   for (let i = 0; i < 4; i++) {
     const line = new T.Mesh(new T.BoxGeometry(.06 - .008 * (i % 2), .001, .006), ink)
@@ -590,9 +561,19 @@ function talkers() {
   }
   slip.visible = false
   first.g.add(slip)
-  first.tick(second.person, slip)
-  second.tick(first.person, slip)
-  return [at(first.g, -.82, -3.3, -1.5), at(second.g, -.42, -3.68, 2.8)]
+  const actors = [at(first.g, -.82, -3.3, -1.5), at(second.g, -.42, -3.68, 2.8)]
+  const exchange = deliverySlip(first.person, second.person, slip)
+  let last = -1
+  const tick = (time: number, dt: number) => {
+    if (time === last) return
+    last = time
+    const now = first.pose(time, dt)
+    second.pose(time, dt)
+    exchange(now)
+  }
+  first.run(tick)
+  second.run(tick)
+  return actors
 }
 
 
@@ -847,7 +828,7 @@ function stooped() {
       // Lead the free end from the outside of the wrap to the pinch, clear of the gathered mouth.
       const centre = sacks[tie.sack].g.position
       const strand = (side: Side, line: typeof lines[number]) => {
-        const end = g.worldToLocal(self.bones[`hand${side}`].localToWorld(a.copy(pinches[side].at)))
+        const end = pinched(self, g, side, a)
         const angle = Math.atan2(end.x - centre.x, (end.z - centre.z) / .86)
         knot.set(.026 * Math.sin(angle), .123, .026 * .86 * Math.cos(angle)).add(centre)
         line.between(knot, end)
