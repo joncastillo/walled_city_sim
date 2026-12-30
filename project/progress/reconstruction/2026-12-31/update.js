@@ -1,4 +1,7 @@
 import { workspaceTabs } from '../../workspace-tabs.js'
+import { updateMedia } from './update-media.js'
+
+updateMedia()
 
 const list = document.querySelector('[role="tablist"]')
 const panels = [...document.querySelectorAll('[role="tabpanel"]')]

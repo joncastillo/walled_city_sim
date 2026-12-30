@@ -12,7 +12,7 @@
 <main>
   <header>
     <div class="mast"><span>Kowloon Walled City</span><time datetime="2026-12-31">31 December 2026</time></div>
-    <h1>From the barber shop to the rooftops</h1>
+    <h1>Lighting fixes, characters and the roof survey</h1>
     <p>How we checked the lighting on Kwong Ming Street and tested a way to measure the city from old photographs.</p>
   </header>
   <nav aria-label="Update sections" role="tablist" hidden>
@@ -25,7 +25,24 @@
     <h2>Why the mosquito net looked like wire</h2>
     <p>WebGPU was cutting away the soft edges of the threads. It also lost the glow of a lamp behind the cloth.
       Both effects now use the original WebGL material. The weave and its spacing stayed the same.</p>
-    <div data-review="graphics"></div>
+    <div data-paired-study="net">
+      <div class="study-controls">
+        <label>View <select data-angle><option value="2">Net close-up</option><option value="3">Fine threads</option><option value="0">Bunk bed</option><option value="1">Foot of bed</option><option value="4">Across the room</option></select></label>
+        <label>Compare with <select data-reference><option value="net-before">Earlier WebGPU</option><option value="net-webgl">WebGL reference</option></select></label>
+      </div>
+      <figure class="note-comparison">
+  <div data-note-compare data-left="WebGPU before" data-right="WebGPU after">
+    <img src="./comparisons/net-before-2.webp" alt="The mosquito net with hard wire-like threads before the WebGPU fix" loading="lazy">
+    <img src="./comparisons/net-after-2.webp" alt="The same mosquito net after restoring soft thread edges" loading="lazy">
+    <span class="note-divider" aria-hidden="true"></span>
+    <input type="range" min="0" max="100" value="50" aria-label="Compare WebGPU before and WebGPU after">
+  </div>
+  <div class="note-compare-labels" aria-hidden="true"><span>WebGPU before</span><span>WebGPU after</span></div>
+  <figcaption>Mosquito net close-up. Drag the divider to compare the threads under the same light.</figcaption>
+</figure>
+    </div>
+    <details>
+    <summary>Material measurements and test method</summary>
     <h3>How closely does WebGPU match WebGL?</h3>
     <p>We held the light and camera positions steady for each pair of samples. We checked them up close,
       at a distance and with the light behind them.</p>
@@ -44,8 +61,7 @@
     <p>Of 416 shader programs sampled in the original block, 406 came within 1% of WebGL.
       The other ten covered fans, shower fittings and a doorframe. Six programs need another check on their
       original geometry. These figures cover browser materials only.</p>
-    <details>
-      <summary>How we checked the numbers</summary>
+
       <p>The checker compares average colour and contrast in four-by-four pixel squares. It reports the larger
         change as a share of the full colour range. We repeated five samples after the last two changes.
         Chrome reported no rendering errors during the checks.</p>
@@ -58,7 +74,38 @@
     <h2>The barber and his customer</h2>
     <p>In our first Windows test, both were missing. In the new local preview, the barber turns beside
       the chair. Both people appear in the mirror.</p>
-    <div data-review="unreal"></div>
+    <div data-paired-study="salon">
+      <div class="study-controls">
+        <label>View <select data-angle><option value="0">Barber mirror</option><option value="1">Side of the shop</option><option value="2">Fluorescent tube</option></select></label>
+
+      </div>
+      <figure class="note-comparison">
+  <div data-note-compare data-left="Original lighting" data-right="Revised lighting">
+    <img src="./comparisons/salon-original-0.webp" alt="Original Unreal barber shop lighting test" loading="lazy">
+    <img src="./comparisons/salon-light-0.webp" alt="Revised Unreal barber shop lighting test with two people by the mirror" loading="lazy">
+    <span class="note-divider" aria-hidden="true"></span>
+    <input type="range" min="0" max="100" value="50" aria-label="Compare Original lighting and Revised lighting">
+  </div>
+  <div class="note-compare-labels" aria-hidden="true"><span>Original lighting</span><span>Revised lighting</span></div>
+  <figcaption>The mirror-side camera is matched. The two Unreal recordings capture different moments in the characters' movement.</figcaption>
+</figure>
+    </div>
+    <figure>
+      <img src="./comparisons/cast-fixed-0.webp" alt="Barber and customer in the Unreal character test" loading="lazy">
+      <figcaption>The barber and customer in the local Windows test after the hair was attached to the moving character.</figcaption>
+    </figure>
+    <details>
+    <summary>See the first cast import and movement notes</summary>
+    <figure class="note-comparison">
+  <div data-note-compare data-left="First cast import" data-right="Hair attached">
+    <img src="./comparisons/cast-first-0.webp" alt="Barber at the mirror in the first local cast import" loading="lazy">
+    <img src="./comparisons/cast-fixed-0.webp" alt="Barber in the local cast test after attaching the hair" loading="lazy">
+    <span class="note-divider" aria-hidden="true"></span>
+    <input type="range" min="0" max="100" value="50" aria-label="Compare First cast import and Hair attached">
+  </div>
+  <div class="note-compare-labels" aria-hidden="true"><span>First cast import</span><span>Hair attached</span></div>
+  <figcaption>Two local Unreal character tests.</figcaption>
+</figure>
     <h3>Who appears in the room?</h3>
     <p>The standard Unreal download includes Mei. The buildings stream in separately. Other residents need
       their own animation files and a level that places them in the city. This test has not shipped.</p>
@@ -67,6 +114,7 @@
       moved in her chair.</p>
     <p>Of 161 characters, 11 moved during the recording. We imported those 11 into Unreal. Another 144
       held one pose and six had no animation tracks. Conversations and responses to visitors still need work.</p>
+    </details>
     <h3>Light and surface detail</h3>
     <p>The new Windows build brought out more of the counter. From the side, the cupboard is still too dark
       even though the wall behind the fluorescent tube is already bright.</p>

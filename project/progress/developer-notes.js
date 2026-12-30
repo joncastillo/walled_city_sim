@@ -1,12 +1,23 @@
 import { $, make } from './contributor.js'
+import { noteComparisons } from './note-comparison.js'
+import './developer-note.css'
 
 export function developerNotes(dateLabel) {
   const text = $('developer-note-search'), topic = $('developer-note-topic')
   const label = $('developer-note-search-label'), nav = $('developer-notes-nav')
+  noteComparisons()
+  const template = $('developer-note-template')
   const notes = [...document.querySelectorAll('[data-note-date]')].map(article => {
     const { noteDate: date, noteTopic: subject } = article.dataset
     const words = (subject + ' ' + article.textContent).toLowerCase()
-    article.prepend(make('span', 'inline-block rounded-full border border-line bg-panel px-3 py-1 text-xs text-amber', subject))
+    const head = template.content.firstElementChild.cloneNode(true)
+    const title = article.querySelector(':scope > h2')
+    const time = head.querySelector('time')
+    time.dateTime = date
+    time.textContent = dateLabel(date)
+    head.querySelector('[data-note-category]').textContent = subject
+    head.querySelector('[data-note-title]').replaceWith(title)
+    article.prepend(head)
     return { article, date, subject, words }
   })
   for (const subject of [...new Set(notes.map(note => note.subject))].sort()) topic.add(new Option(subject, subject))
