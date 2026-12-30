@@ -42,6 +42,7 @@
     { "pattern": "kowloon.joncastillo.dev/api/contribute/choices", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/photos", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/reference-comments*", "zone_name": "joncastillo.dev" },
+    { "pattern": "kowloon.joncastillo.dev/api/contribute/question*", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/api/contribute/queue", "zone_name": "joncastillo.dev" },
     { "pattern": "kowloon.joncastillo.dev/contribute.py", "zone_name": "joncastillo.dev" }
   ]

@@ -1,4 +1,8 @@
 // Feedback is private to the contributor who picked the task.
+import { INTERACTIVE_ANSWER_CREDITS as CREDIT } from './shop.js'
+
+export const REVIEW_HOURS = 6
+export const REVIEW_LIMIT = 10
 const idPattern = /^[a-f0-9-]{36}$/
 const choices = {
   accuracy: [['yes', 'Looks accurate'], ['change', 'Needs a correction'], ['unsure', 'Not sure']],
@@ -29,9 +33,80 @@ function previewType(bytes) {
 }
 
 export async function clearQuestions(env, task, contributor) {
-  const { results } = await env.DB.prepare('delete from helper_questions where task=? and contributor=? returning preview')
-    .bind(task, contributor).all()
+  const { results } = await env.DB.prepare('delete from helper_questions where task=? and (? is null or contributor=?) returning preview')
+    .bind(task, contributor ?? null, contributor ?? null).all()
   for (const file of new Set(results.map(row => row.preview).filter(Boolean))) await env.FILES.delete('questions/' + file)
+}
+
+// A draft has one deadline for both stages. A lost helper can restart during
+// the review. A new claimant gets the original task, never a stranger's draft.
+export const incompleteReview = `exists (select 1 from helper_questions first
+    where first.task=tasks.id and first.contributor=tasks.contributor and first.stage='accuracy'
+    and (first.answer is null or (first.answer like 'Needs a correction%' and not exists
+      (select 1 from helper_questions final where final.task=first.task and final.contributor=first.contributor
+        and final.stage='changes' and final.answer is not null))))`
+
+// The single-draft helper stored a list. A queued draft also supplies the
+// follow-up options, so a correction can be reviewed while the helper is busy.
+function unpack(row) {
+  const data = JSON.parse(row.choices)
+  return Array.isArray(data) ? { choices: data } : data
+}
+
+export async function pendingReviews(env, who, now) {
+  const row = await env.DB.prepare(`select count(*) n from helper_questions q join tasks t on t.id=q.task
+    where q.contributor=? and t.state='claimed' and t.contributor=q.contributor
+    and q.answer is null and q.expires>?`).bind(who.id, now).first()
+  return row.n
+}
+
+// The private receipt contains no draft, answer or media. Keep a single
+// reward per person and task. A second valid stage raises its ceiling to 20.
+// The older submission trigger skips the existing reward on conflict.
+async function answerQuestion(env, who, row, now, answer) {
+  const receipt = crypto.randomUUID()
+  const statements = [
+    env.DB.prepare(`update helper_questions set answer=?
+      where id=? and contributor=? and answer is null and expires>? and exists
+      (select 1 from tasks where id=helper_questions.task and state='claimed' and contributor=helper_questions.contributor)`)
+      .bind(answer, row.id, who.id, now),
+    env.DB.prepare(`insert into contributions(id,contributor,kind,state,at,task,private)
+      select ?,q.contributor,'decision','credited',?,q.task,1 from helper_questions q
+      join contributors c on c.id=q.contributor
+      where changes()=1 and q.id=? and q.contributor=? and q.answer=? and q.expires>? and c.user_id is not null
+      and not exists (select 1 from interactive_rewards where contributor=q.contributor and task=q.task)`)
+      .bind(receipt, now, row.id, who.id, answer, now),
+    env.DB.prepare(`insert into interactive_rewards(contributor,task,contribution,tokens)
+      select contributor,task,id,? from contributions where id=? on conflict(contributor,task) do nothing`)
+      .bind(CREDIT, receipt),
+  ]
+  const correction = row.stage === 'accuracy' && answer.startsWith('Needs a correction')
+  const followUp = correction && unpack(row).followUp
+  if (followUp) {
+    statements.push(env.DB.prepare(`insert into helper_questions(id,task,contributor,stage,draft,choices,created,expires,preview,media)
+      select ?,q.task,q.contributor,'changes',q.draft,?,?,q.expires,q.preview,q.media from helper_questions q
+      join tasks t on t.id=q.task and t.contributor=q.contributor and t.state='claimed'
+      where q.id=? and q.answer=? and q.expires>? on conflict(task,contributor,stage) do nothing`)
+      .bind(crypto.randomUUID(), JSON.stringify(followUp), now, row.id, answer, now))
+  }
+  if (row.stage === 'changes') {
+    statements.push(env.DB.prepare(`update interactive_rewards set tokens=?
+      where contributor=? and task=? and tokens=? and exists
+        (select 1 from contributions where id=interactive_rewards.contribution and kind='decision')
+      and exists (select 1 from helper_questions q join tasks t on t.id=q.task
+        where q.id=? and q.answer=? and q.expires>? and t.contributor=q.contributor and t.state='claimed')
+      and exists (select 1 from contributors where id=? and user_id is not null)`)
+      .bind(CREDIT * 2, who.id, row.task, CREDIT, row.id, answer, now, who.id))
+  }
+  if (!correction) {
+    // Leave time to finish and submit after a last-minute response.
+    statements.push(env.DB.prepare(`update tasks set lease_until=? where id=? and contributor=?
+      and state='claimed' and exists (select 1 from helper_questions where id=? and answer=? and expires>?)`)
+      .bind(new Date(Date.parse(now) + REVIEW_HOURS * 36e5).toISOString(), row.task, who.id, row.id, answer, now))
+  }
+  const [saved, , first, second] = await env.DB.batch(statements)
+  if (!saved.meta.changes) return null
+  return CREDIT * (first.meta.changes + (row.stage === 'changes' ? second.meta.changes : 0))
 }
 
 export async function questionRoute(request, env, who, now, path, json, fail) {
@@ -40,11 +115,24 @@ export async function questionRoute(request, env, who, now, path, json, fail) {
     where ${owned} and q.id=?`).bind(who.id, id).first()
   const view = row => row && ({
     id: row.id, task: row.task, title: row.title, stage: row.stage, draft: row.draft,
-    choices: JSON.parse(row.choices), until: row.expires, now, answer: row.answer,
+    choices: unpack(row).choices, until: row.expires, now, answer: row.answer,
     status: row.answer ? 'answered' : row.expires <= now ? 'expired' : 'waiting',
     preview: row.preview ? '/api/contribute/question-media/' + row.preview : null,
     media: row.media,
   })
+  if (path === 'question/reviews' && request.method === 'GET') {
+    // One private poll for all local drafts, including answers received while offline.
+    const { results } = await env.DB.prepare(`select q.task,q.id,q.answer accuracy,f.answer correction,
+      q.expires, t.lease_until from helper_questions q join tasks t on t.id=q.task
+      left join helper_questions f on f.task=q.task and f.contributor=q.contributor and f.stage='changes'
+      where ${owned} and q.stage='accuracy' and t.lease_until>? order by q.expires`).bind(who.id, now).all()
+    return json({ reviews: results, now, paused: who.paused === 1, limit: REVIEW_LIMIT })
+  }
+  if (path === 'question/inbox' && request.method === 'GET') {
+    const { results } = await env.DB.prepare(`select q.*, t.title from helper_questions q join tasks t on t.id=q.task
+      where ${owned} and q.answer is null and q.expires>? order by q.created,q.id`).bind(who.id, now).all()
+    return json({ questions: results.map(view) })
+  }
   if (path === 'question/active' && request.method === 'GET') {
     const row = await env.DB.prepare(`select q.*, t.title from helper_questions q join tasks t on t.id=q.task
       where ${owned} and q.answer is null and q.expires>? order by q.created limit 1`).bind(who.id, now).first()
@@ -54,15 +142,22 @@ export async function questionRoute(request, env, who, now, path, json, fail) {
     const form = await request.formData()
     const task = String(form.get('task') || ''), stage = form.get('stage')
     if (!idPattern.test(task) || !['accuracy', 'changes'].includes(stage)) fail(400, 'Name a task and a question')
-    const picked = await env.DB.prepare(`select t.kind from tasks t join picks p on p.task=t.id and p.contributor=t.contributor
+    // A retry may arrive after a mode change. It must return the same private
+    // question without starting another review or restarting the clock.
+    const prior = await env.DB.prepare(`select q.*,t.title from helper_questions q join tasks t on t.id=q.task
+      where ${owned} and q.task=? and q.stage=?`).bind(who.id, task, stage).first()
+    if (prior) return json(view(prior), 201)
+    if (stage === 'accuracy' && who.mode !== 'manual') fail(409, 'Automated helpers make their own decisions')
+    const picked = await env.DB.prepare(`select t.kind,t.lease_until from tasks t join picks p on p.task=t.id and p.contributor=t.contributor
       where t.id=? and t.state='claimed' and t.contributor=?`).bind(task, who.id).first()
     if (!picked) fail(404, 'No picked task is held by this helper')
-    const prior = await env.DB.prepare('select * from helper_questions where task=? and contributor=? and stage=?')
-      .bind(task, who.id, stage).first()
-    if (prior) return json(view(await read(prior.id)), 201)
+    if (picked.lease_until && picked.lease_until <= now) fail(409, 'This task has expired')
     const draft = String(form.get('draft') || '').trim().slice(0, 1600)
-    const available = JSON.stringify(options(stage, picked.kind, form.get('options')))
-    const id = crypto.randomUUID(), expires = new Date(Date.parse(now) + 300000).toISOString()
+    const choices = options(stage, picked.kind, form.get('options'))
+    const available = JSON.stringify(stage === 'accuracy' && form.get('queued') === '1'
+      ? { choices, followUp: options('changes', picked.kind, form.get('options')) } : choices)
+    const id = crypto.randomUUID()
+    let expires = new Date(Date.parse(now) + REVIEW_HOURS * 36e5).toISOString()
     let preview = null, media = null
     const image = form.get('preview')
     if (stage === 'accuracy' && image && typeof image !== 'string' && image.size <= 8 * 2 ** 20) {
@@ -75,16 +170,26 @@ export async function questionRoute(request, env, who, now, path, json, fail) {
     } else if (stage === 'changes') {
       const first = await env.DB.prepare("select * from helper_questions where task=? and contributor=? and stage='accuracy'")
         .bind(task, who.id).first()
-      if (!first || (!first.answer && first.expires > now)) fail(409, 'The accuracy question is still open')
+      if (!first?.answer) fail(409, 'Answer the accuracy question first')
+      if (first.expires <= now) fail(409, 'This review has expired')
+      if (!first.answer.startsWith('Needs a correction')) {
+        // Older helpers always ask twice. Finish an accepted or uncertain draft immediately.
+        return json({ ...view(first), status: 'answered', answer: 'Keep current draft' }, 201)
+      }
+      expires = first.expires
       preview = first.preview
       media = first.media
     }
-    await env.DB.prepare(`insert into helper_questions(id,task,contributor,stage,draft,choices,created,expires,preview,media)
-      values(?,?,?,?,?,?,?,?,?,?) on conflict(task,contributor,stage) do nothing`)
-      .bind(id, task, who.id, stage, draft, available, now, expires, preview, media).run()
+    const insert = env.DB.prepare(`insert into helper_questions(id,task,contributor,stage,draft,choices,created,expires,preview,media)
+      select ?,id,contributor,?,?,?,?,?,?,? from tasks where id=? and state='claimed' and contributor=?
+      and (lease_until is null or lease_until>?) on conflict(task,contributor,stage) do nothing`)
+      .bind(id, stage, draft, available, now, expires, preview, media, task, who.id, now)
+    await env.DB.batch([insert, env.DB.prepare(`update tasks set lease_until=? where id=? and state='claimed'
+      and contributor=? and exists (select 1 from helper_questions where id=?)`).bind(expires, task, who.id, id)])
     const saved = await env.DB.prepare('select id from helper_questions where task=? and contributor=? and stage=?')
       .bind(task, who.id, stage).first()
-    if (preview === id && saved.id !== id) await env.FILES.delete('questions/' + id)
+    if (preview === id && saved?.id !== id) await env.FILES.delete('questions/' + id)
+    if (!saved) fail(409, 'This task has expired')
     return json(view(await read(saved.id)), 201)
   }
   const id = path.slice(path.indexOf('/') + 1)
@@ -92,22 +197,23 @@ export async function questionRoute(request, env, who, now, path, json, fail) {
   const row = await read(id)
   if (!row) fail(404, 'Question unavailable')
   if (path.startsWith('question-media/') && request.method === 'GET' && row.preview === id) {
+    if (row.expires <= now) fail(404, 'Preview unavailable')
     const file = await env.FILES.get('questions/' + id)
     if (!file) fail(404, 'Preview unavailable')
     return new Response(file.body, { headers: { 'content-type': row.media, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
   }
   if (request.method === 'GET') return json(view(row))
   if (request.method !== 'POST' || !path.startsWith('question/')) fail(404, 'Question unavailable')
+  if (row.answer || row.expires <= now) fail(409, 'This question has closed')
   const answer = await request.json().catch(() => null)
-  const option = JSON.parse(row.choices).find(([key]) => key === answer?.choice)
+  const option = unpack(row).choices.find(([key]) => key === answer?.choice)
   const other = String(answer?.other || '').trim().slice(0, 800)
-  const saved = option?.[1] || (answer?.choice === 'other' && other) ||
+  const explain = row.stage === 'accuracy' && ['change', 'unsure'].includes(answer?.choice)
+  const saved = (option && option[1] + (explain && other ? '\n' + other : '')) ||
+    (answer?.choice === 'other' && row.stage === 'changes' && other) ||
     (answer?.choice === 'skip' && row.stage === 'changes' && 'Keep current draft')
   if (!saved) fail(400, 'Choose an answer or write what should change')
-  const done = await env.DB.prepare(`update helper_questions set answer=?
-    where id=? and contributor=? and answer is null and expires>? and exists
-    (select 1 from tasks where id=helper_questions.task and state='claimed' and contributor=helper_questions.contributor)`)
-    .bind(saved, id, who.id, now).run()
-  if (!done.meta.changes) fail(409, 'This question has closed')
-  return json(view(await read(id)))
+  const credits = await answerQuestion(env, who, row, now, saved)
+  if (credits === null) fail(409, 'This question has closed')
+  return json({ ...view(await read(id)), credits })
 }

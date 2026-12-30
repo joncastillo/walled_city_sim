@@ -27,6 +27,7 @@ Connect this computer. Copy the line it shows and run it.
 Everything it keeps is in the folder .kowloon-contribute in your home folder. Delete it to undo.
 """
 import argparse, builtins, datetime, difflib, fnmatch, hashlib, json, os, platform, re, shutil, ssl, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid, webbrowser
+from contextlib import contextmanager
 from importlib.util import find_spec
 from pathlib import Path
 from typing import NoReturn
@@ -65,6 +66,7 @@ ASTRA = (8, .40, 40)
 WAIT = 300
 # How often a helper that the page steers asks for a task while it has none.
 ASK = 60
+REVIEW_LIMIT = 10
 # How often a running helper tells the service that it is still there.
 BEAT = 60
 # One name for this run of the helper, so the page can show how long it has run and what it gave. Agents side by side share it.
@@ -1066,43 +1068,219 @@ def ask_feedback(me, task, stage, draft, options, preview):
     files = {'preview': (preview.name, preview.read_bytes())} if preview else {}
     status, question = call('POST', 'question', me['token'], fields, files, may_fail=True)
     if status != 201:
+        GIVEN_UP.set()
         return ''
-    print('Your contributions: %s (five minutes to answer).' %
-          ('Does this look accurate?' if stage == 'accuracy' else 'What should change?'), flush=True)
-    deadline = time.monotonic() + 305
-    while status in (200, 201) and time.monotonic() < deadline and not GIVEN_UP.is_set():
-        if question.get('status') != 'waiting':
+    print('Open Tasks to review this draft by %s. %s' %
+          (question['until'], 'Does this look accurate?' if stage == 'accuracy' else 'What should change?'), flush=True)
+    # Both decisions share the first question's deadline. Use the server's
+    # clock, even on a machine that is ahead or behind.
+    from datetime import datetime
+    stamp = lambda value: datetime.fromisoformat(value.replace('Z', '+00:00'))
+    deadline = time.monotonic() + (stamp(question['until']) - stamp(question['now'])).total_seconds()
+    path = 'question/' + question['id']
+    while not GIVEN_UP.is_set():
+        if status in (200, 201) and question.get('status') == 'answered':
             return question.get('answer') or ''
-        if GIVEN_UP.wait(4):
+        if status in (401, 403, 404, 409) or question.get('status') == 'expired' or time.monotonic() >= deadline:
+            GIVEN_UP.set()
             break
-        status, question = call('GET', 'question/' + question['id'], me['token'], may_fail=True)
+        if GIVEN_UP.wait(min(15, max(0, deadline - time.monotonic()))):
+            break
+        status, question = call('GET', path, me['token'], may_fail=True)
     return ''
 
 
-def improve_with_feedback(me, task, name, path, model, args, dollars, brief, draft, image):
+def review_prompt(draft, image):
     options = re.findall(r'^\s*option\s+[123]\s*:\s*(.+)$', draft, re.I | re.M)[:3]
     summary = re.sub(r'^\s*option\s+[123]\s*:.*$', '', draft, flags=re.I | re.M).strip()
-    local = image.parent
-    candidates = [image, *(local / ('contribution-preview.' + ext) for ext in ('mp3', 'wav', 'ogg', 'png', 'webp'))]
-    preview = next((candidate for candidate in candidates if local_preview(candidate)), None)
+    candidates = [image, *(image.parent / ('contribution-preview.' + ext) for ext in ('mp3', 'wav', 'ogg', 'png', 'webp'))]
+    return summary, options, next((candidate for candidate in candidates if local_preview(candidate)), None)
+
+
+def revise(me, task, name, path, model, args, dollars, brief, summary, image, accuracy, change):
+    if GIVEN_UP.is_set() or change == 'Keep current draft' or accuracy == 'Looks accurate':
+        return None
+    if not change and not accuracy.startswith(('Needs a correction', 'Not sure')):
+        return None
+    request = (brief + '\n\nCheck the draft already in this folder against the available evidence. '
+               'Treat the private review below as feedback about this draft only. '
+               'If the reviewer is unsure, recheck their concern and keep supported details. '
+               'Keep the original scope, capture the revised result if this task requires an image, '
+               'and do not quote private feedback in the submission.\n'
+               + 'Previous summary: ' + summary[:1500] + '\nAccuracy answer: ' + accuracy +
+               '\nRequested change: ' + (change or 'Review accuracy'))
+    if requires_result_image(task):
+        image.unlink(missing_ok=True)
+    return agent(name, path, PROMPT.format(title=task['title'], brief=request), model, args.minutes, dollars)
+
+
+def improve_with_feedback(me, task, name, path, model, args, dollars, brief, draft, image):
+    """One-off runs and servers without a review queue wait for this draft."""
+    summary, options, preview = review_prompt(draft, image)
     try:
         accuracy = ask_feedback(me, task, 'accuracy', summary, [], preview)
         if GIVEN_UP.is_set():
             return None
-        change = ask_feedback(me, task, 'changes', summary, options, None)
+        change = ask_feedback(me, task, 'changes', summary, options, None) if accuracy.startswith('Needs a correction') else ''
     except (OSError, Trouble):
-        print('The feedback connection was interrupted. Keeping the current draft.', flush=True)
+        GIVEN_UP.set()
+        print('The feedback connection was interrupted. No unreviewed work will be sent.', flush=True)
         return None
-    if GIVEN_UP.is_set() or change == 'Keep current draft' or (not change and accuracy != 'Needs a correction'):
-        return None
-    feedback = '\nAccuracy answer: ' + (accuracy or 'No answer') + '\nRequested change: ' + (change or 'Review accuracy')
-    request = (brief + '\n\nRevise the draft already in this folder using the contributor feedback below. '
-               'Use the project tools relevant to the task, such as Blender for a model when available. '
-               'Keep the requested scope and capture the revised result if this task requires an image.\n'
-               + 'Previous summary: ' + summary[:1500] + feedback)
-    if requires_result_image(task):
-        image.unlink(missing_ok=True)
-    return agent(name, path, PROMPT.format(title=task['title'], brief=request), model, args.minutes, dollars)
+    return revise(me, task, name, path, model, args, dollars, brief, summary, image, accuracy, change)
+
+
+def review_root(me):
+    # Separate accounts and worker slots. The checkpoint never contains a login key.
+    owner = hashlib.sha256((SITE + '/' + me['name']).encode()).hexdigest()[:16]
+    return HOME / 'reviews' / owner / str(SLOT)
+
+
+def review_dir(me, task_id):
+    if not re.fullmatch('[0-9a-f-]{36}', task_id):
+        raise Trouble('The helper received an invalid task ID.')
+    return review_root(me) / task_id
+
+
+def save_review(folder, state):
+    temporary = folder / 'pending.tmp'
+    temporary.write_text(json.dumps(state), encoding='utf-8')
+    temporary.replace(folder / 'pending.json')
+
+
+def discard_review(folder, state):
+    # Only remove the exact helper-created draft and unused baseline for this slot.
+    root = folder.parent
+    if folder.is_symlink() or folder.resolve().parent != root.resolve() or folder.name != state['task']['id']:
+        raise Trouble('The draft folder has moved. Check ' + str(folder))
+    shutil.rmtree(folder)
+    baseline = root / ('base-' + state['base'])
+    if baseline.is_dir() and not baseline.is_symlink() and baseline.resolve().parent == root.resolve():
+        for note in root.glob('*/pending.json'):
+            if json.loads(note.read_text(encoding='utf-8'))['base'] == state['base']:
+                return
+        shutil.rmtree(baseline)
+
+
+def publish_review(me, folder, state):
+    summary, options, preview = review_prompt(state['said'], folder / 'work' / '.local' / 'contribution-result.jpg')
+    fields = {'task': state['task']['id'], 'stage': 'accuracy', 'queued': '1',
+              'draft': summary if len(summary) <= 1600 else summary[:1320] + '\n...\n' + summary[-260:],
+              'options': json.dumps(options)}
+    files = {'preview': (preview.name, preview.read_bytes())} if preview else {}
+    status, reply = call('POST', 'question', me['token'], fields, files)
+    if status in (404, 409):
+        discard_review(folder, state)
+        return False
+    if status != 201:
+        raise Trouble('Could not queue the draft. The helper will try again.')
+    state['question'] = reply['id']
+    save_review(folder, state)
+    print('Queued "%s" in Tasks until %s.' % (state['task']['title'], reply['until']), flush=True)
+    return True
+
+
+def park_review(me, task, name, model, brief, base, said, used, tokens, cost):
+    # download() will refresh both working files and the baseline on the next
+    # task. Save one clean baseline per commit, shared by drafts in this slot.
+    folder = review_dir(me, task['id'])
+    folder.mkdir(parents=True, exist_ok=True)
+    if not re.fullmatch('[0-9a-f]{40}', base):
+        raise Trouble('The draft did not identify its source revision.')
+    baseline = folder.parent / ('base-' + base)
+    if not baseline.exists():
+        staging = folder / 'baseline'
+        shutil.copytree(KEPT, staging)
+        staging.rename(baseline)
+    state = dict(task=task, name=name, model=model, brief=brief, base=base, said=said,
+                 used=used, tokens=tokens, cost=cost)
+    COPY.rename(folder / 'work')
+    save_review(folder, state)
+    with review_files(folder, state):
+        return 'queued' if publish_review(me, folder, state) else 'cancelled'
+
+
+@contextmanager
+def review_files(folder, state):
+    global COPY, KEPT
+    previous = COPY, KEPT
+    try:
+        COPY, KEPT = folder / 'work', folder.parent / ('base-' + state['base'])
+        yield
+    finally:
+        COPY, KEPT = previous
+
+
+def pending_reviews(me):
+    """Poll once for every draft. Offline helpers never discard a draft on a failed poll."""
+    root = review_root(me)
+    notes = sorted(root.glob('*/pending.json'))
+    if not notes:
+        return [], False
+    status, view = call('GET', 'question/reviews', me['token'])
+    if status != 200 or not isinstance(view.get('reviews'), list):
+        raise Trouble('Could not check draft reviews. The saved work is still on this computer.')
+    by_id = {row['id']: row for row in view['reviews']}
+    pending = []
+    for note in notes:
+        state = json.loads(note.read_text(encoding='utf-8'))
+        folder = review_dir(me, state['task']['id'])
+        if folder != note.parent or not re.fullmatch('[0-9a-f]{40}', state['base']):
+            raise Trouble('Could not verify the saved draft in ' + str(note.parent))
+        if not state.get('question'):
+            with review_files(folder, state):
+                if not publish_review(me, folder, state):
+                    continue
+            return pending_reviews(me)
+        row = by_id.get(state['question'])
+        if not row or row['task'] != state['task']['id']:
+            discard_review(folder, state)
+            continue
+        state['answer'] = row
+        pending.append(state)
+    return sorted(pending, key=lambda state: state['answer']['expires']), view.get('paused', False)
+
+
+def review_ready(state):
+    answer = state['answer']
+    accuracy = answer['accuracy']
+    return bool(accuracy and (not accuracy.startswith('Needs a correction') or answer['correction']))
+
+
+def resume_review(args, me, have, state, dollars):
+    task, name, model = state['task'], state['name'], state['model']
+    answer = state.pop('answer')
+    folder = review_dir(me, task['id'])
+    with review_files(folder, state):
+        image = COPY / '.local' / 'contribution-result.jpg'
+        if not COPY.is_dir() or not (KEPT / '.listing.json').is_file():
+            raise Trouble('The saved draft or its original files are missing. Check ' + str(folder))
+        GIVEN_UP.clear()
+        IN_HAND['task'] = task['id']
+        quiet = ticking('Review of ' + task['title'])
+        try:
+            ownership = quietly('alive', me, task=task['id'])
+            if not ownership or ownership.get('held') is not True or STOPPED.is_set():
+                return 'review'
+            if not state.get('reviewed'):
+                summary = review_prompt(state['said'], image)[0]
+                refined = revise(me, task, name, have.get(name), model, args, dollars, state['brief'], summary, image,
+                                 answer['accuracy'], answer['correction'])
+                state.update(said=summary, ok=True)
+                if refined:
+                    ok, said, used, extra, price = refined
+                    state.update(said=said, used=used, ok=ok, tokens=state['tokens'] + extra, cost=state['cost'] + price)
+                if GIVEN_UP.is_set():
+                    return 'cancelled'
+                state['reviewed'] = True
+                save_review(folder, state)
+        finally:
+            quiet()
+            IN_HAND['task'] = ''
+        result = finish(args, me, have, task, name, model, dollars, state['base'], state['ok'],
+                        state['said'], state['used'], state['tokens'], state['cost'])
+    if result in ('done', 'failed', 'cancelled'):
+        discard_review(folder, state)
+    return result
 
 
 def deliver(me, task, minutes=0):
@@ -1152,10 +1330,27 @@ def one(args, me, have, has):
         if deliver(me, note.stem):
             print('Sent the work saved from before. Thank you.')
     status, mine = call('GET', 'me', me['token'])
-    mine = mine if status == 200 else {}
+    if status != 200:
+        raise Trouble('Could not check your helper settings. No AI task was started.')
     ME.update(me)
     TRUST['on'] = isinstance(mine, dict) and mine.get('trusted') is True
-    dollars = max(0.01, float(mine['weekly_usd']) - float(mine['usd_this_week'])) if mine.get('weekly_usd') else 0
+    queue = args.command in ('start', 'work') and me.get('send') != 'git'
+    pending, paused = pending_reviews(me)
+    if paused:
+        return 'review'
+    # Drafts have already used tokens but are credited only after submission.
+    # Reserve that usage when deciding whether to start another task.
+    spent = float(mine.get('usd_this_week') or 0) + sum(item['cost'] for item in pending)
+    used_tokens = int(mine.get('used_this_week') or 0) + sum(item['tokens'] for item in pending)
+    dollars = max(.01, float(mine['weekly_usd']) - spent) if mine.get('weekly_usd') else 0
+    for state in pending:
+        answer = state['answer']
+        if review_ready(state) and (state.get('reviewed') or answer['accuracy'] == 'Looks accurate'
+                                    or answer['correction'] == 'Keep current draft'):
+            return resume_review(args, me, have, state, dollars)
+    if pending and ((mine.get('weekly_usd') and spent >= mine['weekly_usd']) or
+                    (mine.get('weekly_cap') and used_tokens >= mine['weekly_cap'])):
+        return 'review'
     # The person's page says which AI may work. One that is not ready on this computer cannot, so the ready one works.
     wanted = mine.get('use_tools') or 'both'
     selected = mine.get('selected_models')
@@ -1190,12 +1385,17 @@ def one(args, me, have, has):
         kind, resets = limited(one_name, have[one_name], model)
         if kind:
             hold(one_name, have[one_name], model, kind, resets)
+    for state in pending:
+        if review_ready(state) and state['name'] in names:
+            return resume_review(args, me, have, state, dollars)
+    if len(pending) >= REVIEW_LIMIT:
+        return 'review'
     # The task the person picked from the list is asked for once. After it, tasks come in order.
     # Recheck between jobs. A busy card or a newly constrained rental may no longer fit.
     has.update(hardware())
     status, task = call('POST', 'claim', me['token'], {
         'tools': names, 'models': [variant for _, variant in variants], 'ready': list(have),
-        'hardware': has, 'slot': SLOT, 'task': args.task, 'session': SESSION,
+        'hardware': has, 'slot': SLOT, 'task': args.task, 'session': SESSION, 'review_queue': queue,
     })
     args.task = ''
     if status == 410:
@@ -1213,6 +1413,8 @@ def one(args, me, have, has):
             print('\n' + waiting)
         SAID = waiting
         # The page can ask the helper to wait: it is paused, or the person has not picked a task yet.
+        if pending or task.get('wait') == 'reviews':
+            return 'review'
         return 'wait' if task.get('wait') else 'none'
     if status == 409:
         print('\n%s. Thank you. Change it with: python contribute.py choose' % task['error'])
@@ -1284,7 +1486,9 @@ def one(args, me, have, has):
                       'save it at .local/contribution-preview.mp3 for their review.')
         ok, said, used, tokens, cost = agent(name, have[name], PROMPT.format(title=task['title'], brief=brief),
                                             model, args.minutes, dollars)
-        if ok and task.get('interactive') and not GIVEN_UP.is_set():
+        if ok and task.get('interactive') and not GIVEN_UP.is_set() and (not needs_image or result_image(image)):
+            if queue and task.get('review_queue'):
+                return park_review(me, task, name, model, brief, base, said, used, tokens, cost)
             budget = max(.01, dollars - cost) if dollars else 0
             refined = improve_with_feedback(me, task, name, have[name], model, args, budget, brief, said, image)
             if refined:
@@ -1294,6 +1498,13 @@ def one(args, me, have, has):
     finally:
         quiet()
         IN_HAND['task'] = ''
+    return finish(args, me, have, task, name, model, dollars, base, ok, said, used, tokens, cost)
+
+
+def finish(args, me, have, task, name, model, dollars, base, ok, said, used, tokens, cost):
+    branch, direct = 'contrib/%s-%s' % (slug(me['name']), task['id'][:8]), me.get('send') != 'git'
+    image = COPY / '.local' / 'contribution-result.jpg'
+    needs_image = requires_result_image(task)
     if GIVEN_UP.is_set():
         print('The helper no longer holds this task. No work or tokens were submitted.')
         return 'cancelled'
@@ -1466,8 +1677,13 @@ def obey(args, me, have, has):
     stay_in_touch(me)
     args.yes, failed = True, 0
     while not STOPPED.is_set():
-        result = one(args, me, have, has)
-        if result == 'done':
+        try:
+            result = one(args, me, have, has)
+        except Trouble as trouble:
+            print('%s\nTrying again in one minute.' % trouble, flush=True)
+            STOPPED.wait(60)
+            continue
+        if result in ('queued', 'done'):
             failed = 0
         elif result == 'failed':
             # After three failures in a row the AI has likely reached its own usage limit, so the helper rests.
@@ -1475,6 +1691,8 @@ def obey(args, me, have, has):
             if failed % 3 == 0:
                 print('Three tasks in a row did not work out. Your AI may have reached its own usage limit. Trying again in 60 minutes.')
                 STOPPED.wait(3600)
+        elif result == 'review':
+            STOPPED.wait(15)
         elif result == 'full':
             print('It starts again when the new week begins, on Monday.')
             STOPPED.wait(3600)
@@ -1554,6 +1772,11 @@ def run(args):
                 raise
             print('%s\nTrying again in a minute.' % trouble, flush=True)
             STOPPED.wait(60)
+            continue
+        if result in ('queued', 'review'):
+            empty = 0
+            if result == 'review':
+                STOPPED.wait(15)
             continue
         # "Nothing for you" can be a passing answer, so a run that stops on an empty queue asks three times first.
         empty = empty + 1 if result == 'none' else 0

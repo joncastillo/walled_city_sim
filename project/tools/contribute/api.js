@@ -9,7 +9,7 @@ import { periods, periodOf, weekStart } from './periods.js'
 import { AVATAR_PRICE_UNIT, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
   avatarItems, backgrounds, COLOURS, EARNED, SLOTS, items } from './shop.js'
 import { isSiteAdmin, accounts, signedIn } from './accounts.js'
-import { clearQuestions, questionRoute } from './questions.js'
+import { clearQuestions, questionRoute, incompleteReview, pendingReviews, REVIEW_LIMIT } from './questions.js'
 import creatures from '../rented-agents/creatures.json' with { type: 'json' }
 import { recollectionRoute } from './recollections.js'
 import { objectEvidence, recentRenders } from './evidence.js'
@@ -513,7 +513,10 @@ async function claim(request, env, who, now) {
   if (!tools.length) fail(400, 'List the tools you have: claude, codex or both')
   await nameRunningMachine(env, who, tools)
   // Tasks held by a helper that was cut off without a goodbye go back to the queue, for this helper or the next.
-  await env.DB.prepare("update tasks set state='open', contributor=null, lease_until=null, step=null where state='claimed' and contributor in (select id from contributors where session is not null and seen<=?)")
+  // A draft can still be reviewed or submitted after reconnecting. FREE handles its deadline.
+  await env.DB.prepare(`update tasks set state='open', contributor=null, lease_until=null, step=null
+    where state='claimed' and contributor in (select id from contributors where session is not null and seen<=?)
+    and not exists (select 1 from helper_questions q where q.task=tasks.id and q.contributor=tasks.contributor)`)
     .bind(ago(now, SILENT_MINUTES)).run()
   const spent = await used(env, who, now)
   if (who.weekly_cap && spent.tokens >= who.weekly_cap) fail(409, 'Your weekly token budget is reached')
@@ -534,8 +537,13 @@ async function claim(request, env, who, now) {
   if (!started.meta.changes) return stoppedClaim(env, who, run)
   // Agents working side by side each claim under their own slot, so each holds its own task.
   const slot = Math.max(0, Math.min(16, Math.floor(Number(body.slot) || 0)))
-  const held = await env.DB.prepare("select id,title,brief,needs,model,kind,previous,lease_until,note,reviews,requires,source from tasks where contributor=? and slot=? and state='claimed' and lease_until>?").bind(who.id, slot, now).first()
-  if (held) return assignment(held, (await picked(env, who)).includes(held.id))
+  // New helpers park finished drafts and resume them from a local checkout.
+  // Never return a parked task as fresh work or overwrite its private files.
+  const held = await env.DB.prepare(`select id,title,brief,needs,model,kind,previous,lease_until,note,reviews,requires,source
+    from tasks where contributor=? and slot=? and state='claimed' and lease_until>?
+    and (?=0 or not exists (select 1 from helper_questions q where q.task=tasks.id and q.contributor=tasks.contributor))`)
+    .bind(who.id, slot, now, Number(body.review_queue === true)).first()
+  if (held) return assignment(held, who.mode === 'manual' && (await picked(env, who)).includes(held.id), body.review_queue)
   if (who.paused === 1) return json({ error: 'Paused on your contributions page', wait: 'paused' }, 404)
   if (await atWeeklyReserve(env, who, tools, now)) {
     // A queue-empty response would end older helpers and trigger their idle destruction timer.
@@ -548,18 +556,25 @@ async function claim(request, env, who, now) {
   // Tasks the person picked come first, in the order they were picked, then the one the helper asked for, then rendering
   // before the other kinds, the oldest first. In manual mode only the picks count. Another worker may take one first, so the next is tried.
   const place = row => mine.includes(row.id) ? mine.indexOf(row.id) : mine.length + (row.id !== wanted)
-  const choices = who.mode === 'manual' ? results.filter(row => mine.includes(row.id)) : results
+  const manual = who.mode === 'manual'
+  const choices = manual ? results.filter(row => mine.includes(row.id)) : results
+  // Count active work too. Two slots racing for the last space must share the cap.
+  const room = "(select count(*) from tasks active where active.contributor=? and active.state='claimed' and active.lease_until>?) < ?"
+  const checkLimit = manual ? [who.id, now, REVIEW_LIMIT] : []
+  if (manual && !await env.DB.prepare('select 1 where ' + room).bind(...checkLimit).first()) {
+    return json({ error: 'Review a draft in Tasks to make room for more work', wait: 'reviews' }, 404)
+  }
   const able = choices.filter(row => fits(row.requires, has)).sort((one, two) => place(one) - place(two))
   for (const row of able) {
     const task = await env.DB.prepare("update tasks set state='claimed', contributor=?, lease_until=?, slot=?, step=null, step_at=?, score_required=(source is not null) where id=? and " + FREE +
       ' and model=? and needs=? and exists (select 1 from contributors where id=? and paused=0 and session is ?)' +
-      ' returning id,title,brief,needs,model,kind,previous,lease_until,note,reviews,requires,source')
-      .bind(who.id, until, slot, now, row.id, now, row.model, row.needs, who.id, run).first()
+      (manual ? ' and ' + room : '') + ' returning id,title,brief,needs,model,kind,previous,lease_until,note,reviews,requires,source')
+      .bind(who.id, until, slot, now, row.id, now, row.model, row.needs, who.id, run, ...checkLimit).first()
     if (task) {
-      const interactive = mine.includes(task.id)
-      // A fresh claim can follow an abandoned review, even if the new claim is automatic.
-      await clearQuestions(env, task.id, who.id)
-      return assignment(task, interactive)
+      const interactive = who.mode === 'manual' && mine.includes(task.id)
+      // Fresh claim. Discard old private media before another contributor begins.
+      await clearQuestions(env, task.id)
+      return assignment(task, interactive, body.review_queue)
     }
   }
   if (choices.length && !able.length) {
@@ -579,7 +594,7 @@ async function claim(request, env, who, now) {
 
 // A running copy of the older helper can send a screenshot too. It gets
 // updated capture instructions on its next task, without interrupting this one.
-function assignment(task, interactive) {
+function assignment(task, interactive, queued) {
   // Previously queued briefs showed the old number before the helper made its own check.
   if (task.source) task.brief = task.brief.replace(
     /HOW IT SCORES NOW\n(?:The project's checker gave its kept picture [\d.]+ of 100\.|It has no score yet\.)/,
@@ -593,7 +608,8 @@ function assignment(task, interactive) {
   }
   const brief = visual ? task.brief + '\nCapture the actual work for the contributor. Save a JPEG at .local/contribution-result.jpg before finishing, even for a revision you decide not to keep. For motion, show the changed pose or a short sequence of frames. A reference photo or an old render cannot substitute for this result.' : task.brief
   const capture = visual ? '\nThis copy omits large assets. For missing imports run python project/tools/contribute/render_assets.py with the exact model or texture paths. Use --cast for loadPeople or --face ID for the cast with a specific face. Start the capture server afterwards.' : ''
-  return json({ ...task, ...taskProfile(task), brief: brief + capture + (task.source ? "\n" + reviewGuide : ""), interactive })
+  return json({ ...task, ...taskProfile(task), brief: brief + capture + (task.source ? "\n" + reviewGuide : ""), interactive,
+    ...(interactive && queued === true ? { review_queue: true } : {}) })
 }
 
 // The kinds of task, in the order they are handed out. The page lists tasks under these.
@@ -605,13 +621,15 @@ const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' t
 // The tasks nobody holds that this person's tools can do: by kind, then oldest first. Nobody checks their own report
 // or reviews their own work.
 const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
-const SUBMITTABLE = "id=? and (state='open' or (state='claimed' and contributor=?))"
+const SUBMITTABLE = `id=? and (state='open' or (state='claimed' and contributor=? and not ${incompleteReview}))`
 // everyModel lists the tasks of other models too, for the page: each row says which model it is for.
 async function waiting(env, who, now, tools, everyModel = false, models = configuredModels(who)) {
   const claude = tools.includes('claude') ? models.filter(model => MODELS.includes(model)) : []
   const codex = +(tools.includes('codex') && models.includes('codex'))
-  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, model, requires, kind, priority from tasks where ' + FREE + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (? or model in (\'\'' + ',?'.repeat(claude.length) + ') or (? and model=\'' + ASTRA + '\' and needs=\'codex\')) order by priority desc, ' + BY_KIND + ', created')
-    .bind(now, ...tools, who.id, who.id, everyModel ? 1 : 0, ...claude, codex).all()
+  const { results } = await env.DB.prepare('select id, title, substr(brief,1,600) brief, needs, model, requires, kind, priority from tasks where ' + FREE +
+    // An expired review belongs to the next contributor. Never bounce it back to the same slot.
+    ` and not (state='claimed' and contributor=? and ${incompleteReview})` + " and needs in ('any'" + ',?'.repeat(tools.length) + ') and (note is null or note not in (select id from contributions where contributor=?)) and (reviews is null or reviews not in (select id from contributions where contributor=?)) and (? or model in (\'\'' + ',?'.repeat(claude.length) + ') or (? and model=\'' + ASTRA + '\' and needs=\'codex\')) order by priority desc, ' + BY_KIND + ', created')
+    .bind(now, who.id, ...tools, who.id, who.id, everyModel ? 1 : 0, ...claude, codex).all()
   return results.map(row => ({ ...row, ...taskProfile(row) }))
 }
 
@@ -750,11 +768,12 @@ async function alive(request, env, who, now) {
   const limit = hit(body.limit, now)
   if (limit && (limit[0] || who.limit_kind)) await env.DB.prepare('update contributors set limit_kind=?, limit_until=? where id=?').bind(...limit, who.id).run().catch(missing())
   // A task held through a limit stays with its helper past the usual lease, until an hour after the reset.
-  if (limit?.[0] && task) await env.DB.prepare("update tasks set lease_until=max(lease_until, ?) where id=? and contributor=? and state='claimed'")
+  if (limit?.[0] && task) await env.DB.prepare(`update tasks set lease_until=max(lease_until, ?) where id=? and contributor=? and state='claimed' and not ${incompleteReview}`)
     .bind(new Date(Date.parse(limit[1]) + 36e5).toISOString(), task, who.id).run()
   // The helper stops its AI if it lost the task while it was offline, or if the person cancelled it.
   if (!task) return json({})
-  const claim = await env.DB.prepare("select contributor from tasks where id=? and state='claimed'").bind(task).first()
+  const claim = await env.DB.prepare(`select contributor from tasks where id=? and state='claimed'
+    and (lease_until>? or not ${incompleteReview})`).bind(task, now).first()
   return json(claim && claim.contributor !== who.id ? { held: false, reason: 'reassigned' } : { held: Boolean(claim) })
 }
 
@@ -995,7 +1014,9 @@ async function dashboard(request, env, who, now) {
   const floor = (await refineSetting(env)).tries
   const has = machine(read(who.hardware))
   // A picked task that is no longer waiting or being worked on was done or closed, so it leaves the list.
-  await env.DB.prepare("delete from picks where contributor=? and task not in (select id from tasks where state in ('open','claimed'))").bind(who.id).run()
+  await env.DB.prepare(`delete from picks where contributor=? and task in
+    (select id from tasks where state not in ('open','claimed')
+      or (state='claimed' and contributor=? and lease_until<=? and ${incompleteReview}))`).bind(who.id, who.id, now).run()
   const [open, busy, picks, renders, motions] = await Promise.all([
     waiting(env, who, now, ['claude', 'codex'], true),
     env.DB.prepare('select t.id, t.title, t.kind, t.requires, t.model, t.source, t.object_key, t.previous, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by (t.contributor=?) desc, t.step_at desc limit 30").bind(now, who.id).all(),
@@ -1033,6 +1054,7 @@ async function dashboard(request, env, who, now) {
     // model is the name of the model the task is for (empty: any). yours is false when the helper is set to another one.
     // How many tasks wait in all. The list below holds the ones this page shows.
     waiting: total?.n ?? open.length,
+    pending_reviews: await pendingReviews(env, who, now),
     motions,
     limited: stopped.map(row => ({ shown: row.shown, yours: row.id === who.id, kind: row.kind, until: row.until })),
     open: open.map(row => {
@@ -1862,13 +1884,19 @@ export async function websiteContributor(request, env, now = new Date().toISOStr
   const route = request.method + ' ' + path
   const respond = websiteRoutes.get(route), admin = ownerRoutes.get(route)
   const recollection = path === '/api/contribute/recollections' || path.startsWith('/api/contribute/recollections/')
+  const question = path === '/api/contribute/question' || path.startsWith('/api/contribute/question/') ||
+    path.startsWith('/api/contribute/question-media/')
   const comments = route === 'GET /api/contribute/reference-comments'
   const counts = route === 'GET /api/contribute/task-counts'
   const board = route === 'PUT /api/contribute/work/board'
   const inspect = route.startsWith('GET /api/contribute/object/')
-  if (!respond && !admin && !recollection && !board && !counts && !inspect && !comments) return null
+  if (!respond && !admin && !recollection && !board && !counts && !inspect && !comments && !question) return null
   try {
     if (!env.DB) fail(503, 'Contributions are unavailable')
+    if (question) {
+      const who = await member(request, env, now)
+      return await questionRoute(request, env, who, now, path.slice('/api/contribute/'.length), json, fail)
+    }
     if (comments) return await publicComments(env, url.searchParams.get('reference'))
     if (inspect) return await publicObject(env, path.slice('/api/contribute/object/'.length), url)
     if (counts) return await publicTaskCounts(request, env, now)
@@ -1949,9 +1977,6 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     // The owner's review page on the PC shows the picture on record beside each patch (rented-agents/review.py).
     if (request.method === 'GET' && path.startsWith('shot/') && SHOT.test(path.slice(5)) && env.CONTRIBUTE_ADMIN_KEY && bearer(request) === env.CONTRIBUTE_ADMIN_KEY) return await workFile(env, 'work/' + path, 'image/jpeg', 'private, max-age=604800, immutable')
     const who = await member(request, env, now)
-    if (path === 'question' || path.startsWith('question/') || path.startsWith('question-media/')) {
-      return await questionRoute(request, env, who, now, path, json, fail)
-    }
     if (route === 'GET work') return await workList(url, env)
     if (request.method === 'GET' && path.startsWith('reference/') && SHOT.test(path.slice(10))) {
       const photo = await env.FILES.get('work/ref/' + path.slice(10))

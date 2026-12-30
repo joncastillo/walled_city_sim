@@ -1415,19 +1415,20 @@ test('completed attempts retain evidence, scores and credit after a submission r
 
 test('private picked-task feedback is timed, ordered, and tied to the current draft', async () => {
   const { call, join } = site(), token = await join('Feedback_Tester'), other = await join('Other_Tester')
+  await call('POST', 'helper', { token, body: { mode: 'manual' } })
   const { data: task } = await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Rework a voice line', brief: 'Check delivery', kind: 'narration' } })
   await call('POST', 'pick', { token, body: { task: task.id, pick: true } })
   const claim = await call('POST', 'claim', { token, body: { tools: ['claude'] } })
   assert.equal(claim.data.interactive, true)
   const ask = (stage, at) => call('POST', 'question', { token, at, form: fields({ task: task.id, stage, draft: 'Draft line' }) })
   const { data: accuracy } = await ask('accuracy')
-  assert.equal(accuracy.until, '2026-12-23T10:05:00.000Z')
+  assert.equal(accuracy.until, '2026-12-23T16:00:00.000Z')
   assert.equal((await call('GET', 'question/active', { token: other })).data, null)
   assert.equal((await ask('changes')).status, 409)
   assert.equal((await call('POST', 'question/' + accuracy.id, { token: other, body: { choice: 'yes' } })).status, 404)
   await call('POST', 'question/' + accuracy.id, { token, body: { choice: 'change' } })
   const { data: changes } = await ask('changes', '2026-12-23T10:01:00.000Z')
-  assert.equal(changes.until, '2026-12-23T10:06:00.000Z')
+  assert.equal(changes.until, '2026-12-23T16:00:00.000Z')
   assert.equal(changes.choices.length, 3)
   const answer = { choice: 'other', other: 'Soften the last syllable' }
   assert.equal((await call('POST', 'question/' + changes.id, { token, body: answer })).data.answer, answer.other)
@@ -1436,12 +1437,12 @@ test('private picked-task feedback is timed, ordered, and tied to the current dr
 })
 
 async function reviewDraft(mode, name = 'Review_Tester') {
-  const { call, env, join } = site(), token = await join(name)
+  const { call, env, join, files } = site(), token = await join(name)
   const { data: task } = await call('POST', 'tasks', { token: 'owner-key', body: { title: 'A bell', brief: 'Check the sound', kind: 'narration' } })
   await call('POST', 'helper', { token, body: { mode } })
   await call('POST', 'pick', { token, body: { task: task.id, on: true } })
   const claim = async () => (await call('POST', 'claim', { token, body: { tools: ['claude'] } })).data
-  assert.equal((await claim()).interactive, true)
+  assert.equal((await claim()).interactive, mode === 'manual')
   const answer = async (stage, choice, at) => {
     const { data } = await call('POST', 'question', { token, form: fields({ task: task.id, stage, draft: 'Draft' }) })
     return call('POST', 'question/' + data.id, { token, body: { choice }, at })
@@ -1450,47 +1451,135 @@ async function reviewDraft(mode, name = 'Review_Tester') {
     token, form: fields({ task: task.id, model: 'sonnet', tokens: 20000, interactive_bonus: 999, ...result })
   })
   const wallet = async () => (await call('GET', 'me', { token })).data.earned_tokens
-  return { env, call, token, task: task.id, answer, claim, submit, wallet }
+  return { env, call, join, files, token, task: task.id, answer, claim, submit, wallet }
 }
 
-for (const mode of ['auto', 'manual']) test('a reviewed pick earns a spendable bonus on submission in ' + mode, async () => {
-  const { env, call, token, answer, submit, wallet } = await reviewDraft(mode)
-  assert.equal((await answer('accuracy', 'yes')).status, 200)
-  assert.equal((await answer('changes', 'skip')).status, 200)
-  assert.equal((await wallet()).interactive, 0)
-  const result = await submit(mode === 'auto' ? { link: 'https://github.com/shop/bell/pull/1' } : undefined)
-  assert.ok(result.status < 300)
+test('automated helpers ignore a prior pick for feedback and never create a review', async () => {
+  const { call, token, task } = await reviewDraft('auto')
+  const post = await call('POST', 'question', { token, form: fields({ task, stage: 'accuracy' }) })
+  assert.equal(post.status, 409)
+  assert.equal((await call('GET', 'queue', { token })).data.pending_reviews, 0)
+  assert.deepEqual((await call('GET', 'question/inbox', { token })).data.questions, [])
+})
+
+for (const link of [false, true]) test('each answer earns 10 immediately, including a ' + (link ? 'patch' : 'no-update'), async () => {
+  const { env, call, token, answer, submit, wallet } = await reviewDraft('manual')
+  assert.equal((await answer('accuracy', 'change')).data.credits, 10)
   assert.equal((await wallet()).interactive, 10)
-  assert.equal((await wallet()).left, 511)
+  assert.equal((await answer('accuracy', 'yes')).status, 409)
+  assert.equal((await answer('changes', 'skip')).data.credits, 10)
+  assert.equal((await wallet()).interactive, 20)
+  const result = await submit(link ? { link: 'https://github.com/shop/bell/pull/1' } : undefined)
+  assert.ok(result.status < 300)
+  assert.equal((await wallet()).interactive, 20)
+  assert.equal((await wallet()).left, 521)
   assert.equal((await env.DB.prepare('select count(*) n from helper_questions').first()).n, 0)
   const read = path => siteWorker.fetch(new Request('https://x/api/contribute/' + path, { headers: { authorization: 'Bearer ' + token } }), env)
   const totals = await (await read('mine?summary=1')).json()
-  assert.equal(totals.earned_tokens.left, 511)
+  assert.equal(totals.earned_tokens.left, 521)
   const { work } = await (await read('mine/work')).json()
-  assert.equal(work[0].interactive_bonus, 10)
-  assert.equal(work[0].tokens, 20000)
-  assert.equal(work[0].task_kind, 'narration')
-  // Leave exactly the price of an entry avatar including the bonus.
-  await env.DB.prepare("insert into owned(contributor,item,price,at) select id,'face:f202',11000,? from contributors where name=?")
+  const receipt = work.find(item => item.kind === 'decision')
+  assert.equal(receipt.interactive_bonus, 20)
+  assert.equal(receipt.private, 1)
+  assert.ok(!receipt.text)
+  const job = work.find(item => item.kind === 'token')
+  assert.equal(job.tokens, 20000)
+  assert.equal(job.task_kind, 'narration')
+  await env.DB.prepare("insert into owned(contributor,item,price,at) select id,'face:f202',21000,? from contributors where name=?")
     .bind('2026-12-22T00:00:00.000Z', 'Review_Tester').run()
   assert.equal((await call('POST', 'buy', { token, body: { item: 'face:f201' } })).data.left, 0)
 })
 
-test('a late answer, an abandoned draft or a script-only account earns no bonus', async () => {
-  for (const reason of ['late', 'released', 'rental']) {
-    const { env, call, token, task, answer, claim, submit, wallet } = await reviewDraft('auto')
-    await answer('accuracy', 'change')
-    const late = reason === 'late'
-    assert.equal((await answer('changes', 'skip', late ? '2026-12-23T10:05:01.000Z' : undefined)).status, late ? 409 : 200)
-    if (reason === 'released') {
-      await call('POST', 'release', { token, body: { task } })
-      await call('POST', 'pick', { token, body: { task, on: false } })
-      assert.equal((await claim()).interactive, false)
-    }
-    if (reason === 'rental') await env.DB.prepare('update contributors set user_id=null').run()
-    assert.ok((await submit()).status < 300)
-    assert.equal((await wallet()).interactive, 0, reason)
+test('a script-only account cannot earn decision credits', async () => {
+  const { env, answer, submit, wallet } = await reviewDraft('manual')
+  await env.DB.prepare('update contributors set user_id=null').run()
+  assert.equal((await answer('accuracy', 'change')).data.credits, 0)
+  assert.equal((await answer('changes', 'skip')).data.credits, 0)
+  assert.ok((await submit()).status < 300)
+  assert.equal((await wallet()).interactive, 0)
+})
+
+test('unfinished reviews expire after six hours, even after a restart or one accepted answer', async () => {
+  const { env, call, token, task, wallet, join, files, submit } = await reviewDraft('manual')
+  const next = await join('Next_Helper')
+  await env.DB.prepare("update contributors set session='offline',seen='2026-12-23T10:00:00.000Z' where name='Review_Tester'").run()
+  const ask = (stage, at) => call('POST', 'question', { token, at, form: fields({ task, stage, preview: png }) })
+  const claim = (token, at) => call('POST', 'claim', { token, at, body: { tools: ['claude'] } })
+  const at = '2026-12-23T10:20:00.000Z', end = '2026-12-23T16:20:00.000Z'
+  const { data: first } = await ask('accuracy', at)
+  assert.equal(first.until, end)
+  assert.ok(files.has('questions/' + first.id))
+  assert.equal((await call('GET', 'queue', { token, at })).data.pending_reviews, 1)
+  assert.equal((await call('GET', 'question/inbox', { token: next, at })).data.questions.length, 0)
+  assert.equal((await call('GET', 'question-media/' + first.id, { token: next, at })).status, 404)
+  assert.equal((await claim(next, '2026-12-23T12:10:00.000Z')).status, 404)
+  assert.equal((await call('POST', 'question/' + first.id, { token, at: '2026-12-23T12:15:00.000Z', body: { choice: 'change' } })).status, 200)
+  const { data: followUp } = await ask('changes', '2026-12-23T12:16:00.000Z')
+  assert.equal(followUp.until, end)
+  assert.equal((await claim(next, '2026-12-23T16:19:59.999Z')).status, 404)
+  assert.equal((await call('POST', 'question/' + followUp.id, { token, at: end, body: { choice: 'skip' } })).status, 409)
+  assert.equal((await wallet()).interactive, 10)
+  assert.equal((await call('GET', 'question/active', { token, at: end })).data, null)
+  assert.equal((await call('GET', 'queue', { token, at: end })).data.picks.length, 0)
+  assert.equal((await call('POST', 'alive', { token, at: end, body: { task } })).data.held, false)
+  assert.equal((await claim(token, end)).status, 404)
+  assert.ok((await submit()).status >= 400)
+  assert.equal((await claim(next, end)).data.id, task)
+  assert.ok(!files.has('questions/' + first.id))
+  assert.equal((await call('GET', 'question/' + first.id, { token, at: end })).status, 404)
+})
+
+test('one interactive helper parks ten private drafts and finishes them out of order', async () => {
+  const { call, join } = site(), token = await join('Ten_Reviews'), guest = await join('Other_Reviewer')
+  await call('POST', 'helper', { token, body: { mode: 'manual' } })
+  const claim = (slot = 0) => call('POST', 'claim', { token, body: { slot, tools: ['claude'], review_queue: true } })
+  const review = (account = token) => call('GET', 'question/reviews', { token: account })
+  const decisions = () => call('GET', 'question/inbox', { token })
+  const send = (id, choice, other) => call('POST', 'question/' + id, { token, body: { choice, other } })
+  const ids = [], drafts = []
+  for (let i = 0; i < 11; i++) {
+    const { data: job } = await call('POST', 'tasks', { token: 'owner-key', body: { title: 'Bell ' + i, brief: 'Check a bell', kind: 'narration' } })
+    await call('POST', 'pick', { token, body: { task: job.id, on: true } })
+    ids.push(job.id)
   }
+  for (const task of ids.slice(0, 10)) {
+    const job = await claim()
+    assert.equal(job.data.id, task)
+    assert.equal(job.data.interactive, true)
+    assert.equal((await claim()).data.id, task, 'a retry before creating a draft returns the same task')
+    const ask = () => call('POST', 'question', { token, form: fields({ task, stage: 'accuracy', queued: '1',
+      options: JSON.stringify(['Shorter', 'Softer', 'Louder']), draft: 'Listen', preview: png }) })
+    const first = await ask()
+    assert.equal(first.status, 201)
+    assert.equal(first.data.id, (await ask()).data.id)
+    drafts.push(first.data.id)
+  }
+  for (const slot of [0, 1, 9, 16]) assert.equal((await claim(slot)).data.wait, 'reviews')
+  assert.equal((await decisions()).data.questions.length, 10)
+  assert.equal((await call('GET', 'queue', { token })).data.pending_reviews, 10)
+  assert.equal((await review(guest)).data.reviews.length, 0)
+  assert.equal((await review()).data.reviews.length, 10)
+  assert.equal((await send(drafts[5], 'yes', 'discard this text')).data.answer, 'Looks accurate')
+  assert.equal((await send(drafts[5], 'yes')).status, 409)
+  assert.equal((await send(drafts[2], 'unsure', 'No period recording')).data.answer, 'Not sure\nNo period recording')
+  assert.equal((await send(drafts[7], 'change', 'The bell is too loud')).data.credits, 10)
+  const pending = (await decisions()).data.questions
+  assert.equal(pending.length, 8)
+  const next = pending.find(question => question.stage === 'changes')
+  assert.equal(next.task, ids[7])
+  assert.equal(next.choices[1][1], 'Softer')
+  assert.equal(next.preview, '/api/contribute/question-media/' + drafts[7])
+  assert.equal((await send(next.id, '2')).data.credits, 10)
+  const received = (await review()).data.reviews.find(row => row.task === ids[7])
+  assert.equal(received.accuracy, 'Needs a correction\nThe bell is too loud')
+  assert.equal(received.correction, 'Softer')
+  assert.equal((await decisions()).data.questions.length, 7)
+  assert.equal((await call('GET', 'me', { token })).data.earned_tokens.interactive, 40)
+  const result = await call('POST', 'submit', { token,
+    form: fields({ task: ids[5], model: 'sonnet', tokens: 200, outcome: 'no-update' }) })
+  assert.ok(result.status < 300)
+  assert.equal((await claim()).data.id, ids[10])
+  assert.equal((await claim(1)).data.wait, 'reviews')
 })
 
 test('the interactive migration can run twice and a repeated task can earn only one bonus', async () => {
@@ -1507,10 +1596,10 @@ test('the interactive migration can run twice and a repeated task can earn only 
       await env.DB.prepare("update tasks set state='claimed',contributor=(select id from contributors limit 1) where id=?").bind(task).run()
       await env.DB.prepare("insert into picks(task,contributor,at) select id,contributor,'2026-12-23' from tasks where id=?").bind(task).run()
     }
-    assert.equal((await answer('accuracy', 'unsure')).status, 200)
+    assert.equal((await answer('accuracy', 'change')).status, 200)
     assert.equal((await answer('changes', 'skip')).status, 200)
     assert.ok((await submit({ link: 'https://github.com/shop/bell/pull/' + (pass + 1) })).status < 300)
-    assert.equal((await wallet()).interactive, 10)
+    assert.equal((await wallet()).interactive, 20)
   }
 })
 

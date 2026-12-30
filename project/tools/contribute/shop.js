@@ -2,6 +2,7 @@
 // Coins: 1 for every 10,000 tokens, 50 for a photo, 20 for a note or bug report, 100 for each US dollar.
 export const EARNED = 'tokens/10000 + photos*50 + notes*20 + cents'
 export const API_TOKENS_PER_CONTRIBUTOR_TOKEN = 20000
+export const INTERACTIVE_ANSWER_CREDITS = 10
 export const ENTRY_AVATAR_PRICE = 500
 export const AVATAR_WELCOME_TOKENS = ENTRY_AVATAR_PRICE
 export const FABLE_TOKEN_MULTIPLIER = 3
