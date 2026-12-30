@@ -208,3 +208,29 @@ roofs. Existing access belongs to the detailed buildings.
 Run astra-city-20261230, private progress record 808, holds the
 comparison crops, registration picks, independent reviews and the
 remaining evidence checklist.
+
+## Terminal deck trace at Nos. 160 and 158
+
+The full Cobb frame is 2600 pixels wide. A registration against the
+smaller published crop retained 1,402 training matches. Of 494 held-out
+pairs, 483 transferred within 7 full-frame pixels, with a median error
+of 1.15 pixels among those inliers. This measures transfer between
+copies of the same frame. The camera-to-plan error is separate.
+
+- No. 160. Trace the visible Lambot rear contact from about (875,1176)
+  to (900,1187). At the current 31.23 mPD plane its endpoints lie about
+  0.8 m and 0.5 m inside the mapped wall towards No. 158. Probing the
+  picked pixel windows over the 13.6 to 18.8 m above-grade height range
+  gives in-lot spans between 2.3 and 5.2 m. Cobb shows a possible rear
+  contact at x 1237-1275, y 1356-1361. Even after aligning the near
+  corner, the transferred Lambot mark does not land on this contact.
+  Keep the trace provisional and the lower deck intact.
+- No. 158. Lambot shows a short edge near (897,1090) to (922,1100).
+  The projected segment crosses the mapped boundary at the current
+  level. Full-resolution Cobb separates two overlapping roof volumes.
+  Their bearing walls do not both trace to No. 158. Find a view across
+  their bases from the rear before fitting a setback or either volume.
+- Nos. 156-154. Cobb shows a broken row of light and dark roof surfaces
+  above the front. The rear is in shadow and merges with No. 152-150's
+  deck. Match the lower wall and the two ends of the break before
+  dividing this placeholder.
