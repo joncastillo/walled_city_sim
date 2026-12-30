@@ -4,6 +4,7 @@ import { rolledSleeves, sleeveCuffs } from './sleeves'
 import { jacket } from './jacket'
 import { blouse } from './blouse'
 import { barePressed, handTone, leatherShoes } from './finish'
+import { lipShapes } from './lip-shapes'
 import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
 import { lightGraphics, desktopHigh, textureURL, tier } from '../../../../engine/quality'
@@ -333,6 +334,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     get talking() { return cues !== null },
     // The clock gives seconds into the recording, so lips follow the sound itself.
     say(next: Cue[], seconds: () => number, direction = '') {
+      lipShapes(source!, model, name, now)
       cues = next
       clock = seconds
       gesture.begin(direction)
