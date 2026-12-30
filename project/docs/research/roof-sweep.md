@@ -509,3 +509,11 @@ roof row still needs a contemporary frontage or clearance plan plus
 a recognizable ground bay or address before it can be assigned to
 individual lots. The wider SCMP copy adds image detail from the
 same exposure. Its capture date remains open.
+
+The registered 1984 and 1987 Lands Department sheets show the
+numbered southeast plots and the road verge. The 1982 orthophoto
+shows a strip of low roofs along that verge. The oblique photos
+show several roof overlaps and shadows that hide the ground
+divisions across the strip. Use a paired ground bay, address or
+clearance plan to resolve the roof-to-plot join. The 1989 survey
+edition omits the individual plots.
