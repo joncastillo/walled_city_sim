@@ -16,6 +16,7 @@ const actions = make('div', 'site-header-actions')
 const landing = header.hasAttribute('data-site-home')
 const contribute = document.getElementById('city-contribute')
 const workspace = document.getElementById('join-workspace')
+const waiting = document.getElementById('tasks-waiting')
 nav.setAttribute('aria-label', 'Site navigation')
 const links = landing ? [] : [
     ['Back', 'Back', '/', 'm10 6-6 6 6 6M4 12h16'],
@@ -108,13 +109,18 @@ fitButtons()
 new ResizeObserver(fitButtons).observe(bar)
 new MutationObserver(fitButtons).observe(bar, { childList: true, subtree: true, attributeFilter: ['hidden', 'aria-expanded'] })
 
-let accountRevision = 0
+let accountRevision = 0, queueOwner
 export function showHeaderAccount(person) {
   accountRevision++
   if (workspace) workspace.hidden = !person
+  if (waiting && (!person || queueOwner !== person.name)) {
+    waiting.hidden = true
+    waiting.textContent = ''
+  }
+  queueOwner = person?.name
   if (contribute) {
-    contribute.href = person ? '/progress/contributions.html' : '#about'
-    contribute.querySelector('span').textContent = person ? 'Contributors Workspace' : 'About the Project'
+    contribute.href = person ? '/progress/contributions.html' : '#help'
+    contribute.querySelector('span').textContent = person ? "Contributor's Workspace" : 'Join the Project'
   }
   home.hidden = Boolean(person)
   balance.hidden = !person
@@ -164,8 +170,19 @@ function drawMeters(helper) {
 }
 
 async function refreshHelper(animate = false) {
-  const view = await call('queue')
-  const draw = () => showHeaderHelper({ ...view.helper, limit: view.limited?.find(one => one.yours) })
+  const revision = accountRevision
+  const view = await call('queue').catch(error => {
+    if (waiting && revision === accountRevision) waiting.hidden = true
+    throw error
+  })
+  const draw = () => {
+    if (revision !== accountRevision || balance.hidden) return
+    if (waiting) {
+      waiting.hidden = !Number.isSafeInteger(view.waiting) || view.waiting < 0
+      waiting.textContent = waiting.hidden ? '' : 'Tasks waiting (' + count(view.waiting) + ')'
+    }
+    showHeaderHelper({ ...view.helper, limit: view.limited?.find(one => one.yours) })
+  }
   if (animate) await crossfade(draw)
   else draw()
 }

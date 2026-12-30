@@ -368,9 +368,9 @@
   min-height: 2.64rem;
   padding: .25rem;
   border: 1px solid #dec49e57;
-  background: #100f0e;
+  background: var(--button-fill);
   border-radius: .48rem;
-  color: var(--accent);
+  color: var(--button-ink);
   cursor: pointer;
 }
 .build-controls button:disabled { opacity: .45; cursor: default; }
