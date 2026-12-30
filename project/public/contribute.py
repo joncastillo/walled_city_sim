@@ -1235,6 +1235,11 @@ def pending_reviews(me):
         if not row or row['task'] != state['task']['id']:
             discard_review(folder, state)
             continue
+        if row.get('timed_out') and not view.get('paused') and not review_ready({'answer': row}):
+            status, resumed = call('POST', 'question/resume', me['token'], {'id': row['id']}, may_fail=True)
+            if status != 200 or resumed.get('task') != row['task']:
+                raise Trouble('Could not resume the expired review. The draft is still saved on this computer.')
+            row = resumed
         state['answer'] = row
         pending.append(state)
     return sorted(pending, key=lambda state: state['answer']['expires']), view.get('paused', False)
@@ -1263,8 +1268,11 @@ def resume_review(args, me, have, state, dollars):
                 return 'review'
             if not state.get('reviewed'):
                 summary = review_prompt(state['said'], image)[0]
+                correction = answer['correction']
+                if correction == 'Automatic continuation':
+                    correction = 'Choose the best correction based on the contributor feedback and the available evidence.'
                 refined = revise(me, task, name, have.get(name), model, args, dollars, state['brief'], summary, image,
-                                 answer['accuracy'], answer['correction'])
+                                 answer['accuracy'], correction)
                 state.update(said=summary, ok=True)
                 if refined:
                     ok, said, used, extra, price = refined
@@ -1345,7 +1353,7 @@ def one(args, me, have, has):
     dollars = max(.01, float(mine['weekly_usd']) - spent) if mine.get('weekly_usd') else 0
     for state in pending:
         answer = state['answer']
-        if review_ready(state) and (state.get('reviewed') or answer['accuracy'] == 'Looks accurate'
+        if review_ready(state) and (state.get('reviewed') or answer['accuracy'] in ('Looks accurate', 'Automatic continuation')
                                     or answer['correction'] == 'Keep current draft'):
             return resume_review(args, me, have, state, dollars)
     if pending and ((mine.get('weekly_usd') and spent >= mine['weekly_usd']) or

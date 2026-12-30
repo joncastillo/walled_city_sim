@@ -9,7 +9,7 @@ import { periods, periodOf, weekStart } from './periods.js'
 import { AVATAR_PRICE_UNIT, AVATAR_TOKENS, AVATAR_WELCOME_TOKENS,
   avatarItems, backgrounds, COLOURS, EARNED, SLOTS, items } from './shop.js'
 import { isSiteAdmin, accounts, signedIn } from './accounts.js'
-import { clearQuestions, questionRoute, incompleteReview, pendingReviews, REVIEW_LIMIT } from './questions.js'
+import { clearQuestions, questionRoute, incompleteReview, pendingReviews, parkedReview, REVIEW_LIMIT } from './questions.js'
 import creatures from '../rented-agents/creatures.json' with { type: 'json' }
 import { recollectionRoute } from './recollections.js'
 import { objectEvidence, recentRenders } from './evidence.js'
@@ -559,7 +559,8 @@ async function claim(request, env, who, now) {
   const manual = who.mode === 'manual'
   const choices = manual ? results.filter(row => mine.includes(row.id)) : results
   // Count active work too. Two slots racing for the last space must share the cap.
-  const room = "(select count(*) from tasks active where active.contributor=? and active.state='claimed' and active.lease_until>?) < ?"
+  const room = `(select count(*) from tasks active where active.contributor=? and active.state='claimed'
+    and (active.lease_until>? or ${parkedReview('active')})) < ?`
   const checkLimit = manual ? [who.id, now, REVIEW_LIMIT] : []
   if (manual && !await env.DB.prepare('select 1 where ' + room).bind(...checkLimit).first()) {
     return json({ error: 'Review a draft in Tasks to make room for more work', wait: 'reviews' }, 404)
@@ -620,7 +621,7 @@ function taskProfile(row) {
 const BY_KIND = 'case kind ' + KINDS.map((kind, place) => "when '" + kind + "' then " + place).join(' ') + ' else ' + KINDS.length + ' end'
 // The tasks nobody holds that this person's tools can do: by kind, then oldest first. Nobody checks their own report
 // or reviews their own work.
-const FREE = "(state='open' or (state='claimed' and lease_until<=?))"
+const FREE = `(state='open' or (state='claimed' and lease_until<=? and not ${parkedReview()}))`
 const SUBMITTABLE = `id=? and (state='open' or (state='claimed' and contributor=? and not ${incompleteReview}))`
 // everyModel lists the tasks of other models too, for the page: each row says which model it is for.
 async function waiting(env, who, now, tools, everyModel = false, models = configuredModels(who)) {
@@ -1016,7 +1017,7 @@ async function dashboard(request, env, who, now) {
   // A picked task that is no longer waiting or being worked on was done or closed, so it leaves the list.
   await env.DB.prepare(`delete from picks where contributor=? and task in
     (select id from tasks where state not in ('open','claimed')
-      or (state='claimed' and contributor=? and lease_until<=? and ${incompleteReview}))`).bind(who.id, who.id, now).run()
+      or (state='claimed' and contributor=? and lease_until<=? and ${incompleteReview} and not ${parkedReview()}))`).bind(who.id, who.id, now).run()
   const [open, busy, picks, renders, motions] = await Promise.all([
     waiting(env, who, now, ['claude', 'codex'], true),
     env.DB.prepare('select t.id, t.title, t.kind, t.requires, t.model, t.source, t.object_key, t.previous, t.step, t.step_at, t.contributor, ' + WHO + " from tasks t join contributors c on c.id=t.contributor where t.state='claimed' and t.lease_until>? order by (t.contributor=?) desc, t.step_at desc limit 30").bind(now, who.id).all(),

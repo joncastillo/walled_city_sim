@@ -3,6 +3,12 @@ import { INTERACTIVE_ANSWER_CREDITS as CREDIT } from './shop.js'
 
 export const REVIEW_HOURS = 6
 export const REVIEW_LIMIT = 10
+const automatic = 'Automatic continuation'
+
+// A queued draft lives on the original helper's computer until it submits or is cancelled.
+export const parkedReview = (task = 'tasks') => `exists (
+  select 1 from helper_questions q where q.task=${task}.id and q.contributor=${task}.contributor
+  and q.stage='accuracy' and json_type(q.choices)='object')`
 const idPattern = /^[a-f0-9-]{36}$/
 const choices = {
   accuracy: [['yes', 'Looks accurate'], ['change', 'Needs a correction'], ['unsure', 'Not sure']],
@@ -123,10 +129,34 @@ export async function questionRoute(request, env, who, now, path, json, fail) {
   if (path === 'question/reviews' && request.method === 'GET') {
     // One private poll for all local drafts, including answers received while offline.
     const { results } = await env.DB.prepare(`select q.task,q.id,q.answer accuracy,f.answer correction,
-      q.expires, t.lease_until from helper_questions q join tasks t on t.id=q.task
+      q.expires, t.lease_until, json_type(q.choices)='object' and q.expires<=? as timed_out
+      from helper_questions q join tasks t on t.id=q.task
       left join helper_questions f on f.task=q.task and f.contributor=q.contributor and f.stage='changes'
-      where ${owned} and q.stage='accuracy' and t.lease_until>? order by q.expires`).bind(who.id, now).all()
+      where ${owned} and q.stage='accuracy' and (t.lease_until>? or json_type(q.choices)='object') order by q.expires`)
+      .bind(now, who.id, now).all()
     return json({ reviews: results, now, paused: who.paused === 1, limit: REVIEW_LIMIT })
+  }
+  if (path === 'question/resume' && request.method === 'POST') {
+    const { id } = (await request.json().catch(() => null)) || {}
+    if (!idPattern.test(id || '')) fail(404, 'Question unavailable')
+    const row = await read(id)
+    if (!row || row.stage !== 'accuracy' || !unpack(row).followUp) fail(404, 'Question unavailable')
+    if (row.expires > now) fail(409, 'This draft is still waiting for your review')
+    const held = "exists (select 1 from tasks t where t.id=helper_questions.task and t.contributor=? and t.state='claimed')"
+    const until = new Date(Date.parse(now) + REVIEW_HOURS * 36e5).toISOString()
+    await env.DB.batch([
+      env.DB.prepare(`update helper_questions set answer=? where id=? and answer is null and ${held}`)
+        .bind(automatic, row.id, who.id),
+      env.DB.prepare(`update helper_questions set answer=? where task=? and contributor=? and stage='changes'
+        and expires<=? and answer is null and ${held}`).bind(automatic, row.task, who.id, now, who.id),
+      env.DB.prepare("update tasks set lease_until=max(lease_until,?) where id=? and contributor=? and state='claimed'")
+        .bind(until, row.task, who.id),
+    ])
+    const result = await read(row.id)
+    if (!result) fail(404, 'Question unavailable')
+    const followUp = await env.DB.prepare("select answer from helper_questions where task=? and contributor=? and stage='changes'")
+      .bind(row.task, who.id).first()
+    return json({ id: row.id, task: row.task, expires: row.expires, accuracy: result.answer, correction: followUp?.answer ?? null })
   }
   if (path === 'question/inbox' && request.method === 'GET') {
     const { results } = await env.DB.prepare(`select q.*, t.title from helper_questions q join tasks t on t.id=q.task

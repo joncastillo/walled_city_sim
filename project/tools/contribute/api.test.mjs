@@ -1529,6 +1529,30 @@ test('unfinished reviews expire after six hours, even after a restart or one acc
   assert.equal((await call('GET', 'question/' + first.id, { token, at: end })).status, 404)
 })
 
+test('a queued draft switches to automatic submission after six hours', async () => {
+  const { call, join, token, task, wallet } = await reviewDraft('manual')
+  const rival = await join('Timeout_Rival')
+  const at = '2026-12-23T10:20:00.000Z', end = '2026-12-23T16:20:00.000Z'
+  const ask = await call('POST', 'question', { token, at, form: fields({ task, stage: 'accuracy', queued: '1' }) })
+  assert.equal(ask.status, 201)
+  const id = ask.data.id
+  const resume = (account, stamp) => call('POST', 'question/resume', { token: account, at: stamp, body: { id } })
+  assert.equal((await resume(token, at)).status, 409)
+  assert.equal((await resume(rival, end)).status, 404)
+  assert.equal((await call('POST', 'claim', { token: rival, at: end, body: { tools: ['claude'] } })).status, 404)
+  assert.equal((await call('GET', 'question/inbox', { token, at: end })).data.questions.length, 0)
+  assert.equal((await call('GET', 'question/reviews', { token, at: end })).data.reviews[0].timed_out, 1)
+  assert.equal((await resume(token, end)).data.accuracy, 'Automatic continuation')
+  assert.equal((await resume(token, end)).data.accuracy, 'Automatic continuation')
+  assert.equal((await call('GET', 'queue', { token, at: end })).data.helper.mode, 'manual')
+  assert.equal((await wallet()).interactive, 0)
+  assert.equal((await call('POST', 'alive', { token, at: end, body: { task } })).data.held, true)
+  const sent = await call('POST', 'submit', { token, at: end,
+    form: fields({ task, model: 'sonnet', tokens: 200, outcome: 'no-update' }) })
+  assert.ok(sent.status < 300)
+  assert.equal((await wallet()).interactive, 0)
+})
+
 test('one interactive helper parks ten private drafts and finishes them out of order', async () => {
   const { call, join } = site(), token = await join('Ten_Reviews'), guest = await join('Other_Reviewer')
   await call('POST', 'helper', { token, body: { mode: 'manual' } })

@@ -91,7 +91,7 @@ export function helperFeedback() {
     buttons.setAttribute('role', 'group')
     buttons.setAttribute('aria-label', prompt.textContent)
     const note = make('p', 'mt-1 text-sm text-stone-300',
-      '+' + INTERACTIVE_ANSWER_CREDITS + ' Kowloon Credits per answer. 6 hours to review.')
+      '+' + INTERACTIVE_ANSWER_CREDITS + ' Kowloon Credits per answer. The helper continues automatically after 6 hours.')
 
     async function send(choice, other) {
       if (entry.sending) return

@@ -226,11 +226,12 @@ short description. You can answer in any order.
 - **Needs a correction** asks what needs fixing. Choose a suggested change,
   describe one or keep the original when the helper offers alternatives.
 
-Each draft has six hours from the first question. A follow-up uses the same
-deadline. An unfinished task becomes available to another contributor when
-time runs out. They start with a fresh copy. Your private comments stay
-with your review. Closing the helper and starting it again on the same
-computer resumes saved drafts in `.kowloon-contribute/reviews/`.
+Each queued draft has six hours from the first question. A follow-up uses
+the same deadline. When time runs out, the same helper automatically submits
+the draft or carries out the correction already requested. It stays in
+Interactive mode for new tasks. If the helper is offline, it resumes the
+saved draft when you restart it on the same computer. You can cancel a
+task from the workspace to release it. Only answers you send earn credits.
 
 Each answer earns a signed-in person 10 Kowloon Credits immediately.
 A correction with a follow-up can earn 20 in total. Replaying an answer
