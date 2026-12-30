@@ -263,3 +263,28 @@ Jidanni supports coarse masses and gaps. The park model helps locate
 possible recesses and roof boxes. Its limited west-side controls leave
 the ownership of the recess open. No verified rail mounts, roof exits
 or new roof dimensions came out of these comparisons.
+
+## Back Road roof contacts
+
+Back Road 27, 27A and 31 were compared against the resident plan and
+the full Cobb frame. The three saved sweep planes helped locate roofs
+in the images. They give no ownership or access reading on their own.
+
+- No. 27. Lambot (about 1148,777) and Cobb (about 1598,783)
+  show the same near corner on a broad grey roof. The pale facade
+  below it repeats. Other proposed corners land on different lots
+  at the fitted levels. Find the far wall and its seam with No. 29
+  before fitting the whole roof.
+- No. 27A. The low grey plane in both views is a possible match.
+  The bright higher eave in Cobb belongs to the background row.
+  The lower roof needs a reverse or overhead view with two visible
+  corners and the party-wall line.
+- No. 31. The No. 27 roof repeats at the top of this crop. A separate
+  pale block and stepped roof occur lower in both photos. The lower
+  terrace and its support are partly hidden. Find the wall beneath
+  the middle return and the edge of the adjacent lower terrace before
+  splitting this deck.
+
+The blind reviewer could identify the first corner and the two
+separate roof groups. Jidanni adds coarse roof bands. Keep all three
+lot shells at their provisional levels with access unresolved.
