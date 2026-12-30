@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 function run(command) {
@@ -29,6 +29,10 @@ for (const file of tracked.filter(file => textures.test(file) || comparison.test
   mkdirSync(dirname(output), { recursive: true })
   copyFileSync(file, output)
   if (file.endsWith('.mp4')) videoSizes[file.slice('public'.length)] = statSync(output).size
+}
+// Vite emits the survey films with a content hash. Safari seeks by byte range.
+for (const file of readdirSync('.local/site-dist/site-assets')) {
+  if (file.endsWith('.mp4')) videoSizes['/site-assets/' + file] = statSync('.local/site-dist/site-assets/' + file).size
 }
 writeFileSync('.local/site-dist/site-video-sizes.json', JSON.stringify(videoSizes))
 writeFileSync('.local/site-dist/_headers', '/site-assets/*\n  Cache-Control: public, max-age=31536000, immutable\n')

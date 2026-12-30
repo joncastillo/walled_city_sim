@@ -30,6 +30,41 @@ test('developer notes and public updates describe the project without addressing
   for (const { title, words } of NOTES) assert.doesNotMatch(title + ' ' + words, directAddress, title)
 })
 
+test('chapter films support the initial byte probe, a seek and end-of-file ranges', async t => {
+  // Cloudflare provides this stream in production. Check its length contract in Node.
+  if (!globalThis.FixedLengthStream) {
+    globalThis.FixedLengthStream = class extends TransformStream {
+      constructor(expected) {
+        let written = 0
+        super({
+          transform(chunk, controller) { written += chunk.byteLength; controller.enqueue(chunk) },
+          flush() { assert.equal(written, expected) },
+        })
+      }
+    }
+    t.after(() => { delete globalThis.FixedLengthStream })
+  }
+  const path = '/site-assets/kwc-match-abc123.mp4'
+  const bytes = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7])
+  const env = {
+    ASSETS: { fetch: request => {
+      if (new URL(request.url).pathname === '/site-video-sizes.json') return Response.json({ [path]: bytes.length })
+      assert.equal(request.headers.has('range'), false)
+      return new Response(bytes, { headers: { 'content-type': 'video/mp4' } })
+    } },
+    GAME: { fetch: () => assert.fail('Film request escaped to the simulation') },
+  }
+  for (const [range, start, end] of [['0-1', 0, 1], ['3-5', 3, 5], ['-3', 5, 7], ['5-', 5, 7]]) {
+    const response = await worker.fetch(new Request('https://example.test' + path, { headers: { range: 'bytes=' + range } }), env)
+    assert.equal(response.status, 206)
+    assert.equal(response.headers.get('content-range'), 'bytes ' + start + '-' + end + '/8')
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes.slice(start, end + 1))
+  }
+  const beyond = await worker.fetch(new Request('https://example.test' + path, { headers: { range: 'bytes=8-' } }), env)
+  assert.equal(beyond.status, 416)
+  assert.equal(beyond.headers.get('content-range'), 'bytes */8')
+})
+
 const news = method => worker.fetch(new Request('https://example.test/progress/news.json', { method }), {})
 
 test('the Unreal feed shares the public notes and strips website markup', async () => {
