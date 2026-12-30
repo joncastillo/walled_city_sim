@@ -271,9 +271,9 @@ def execute(db, cmd, *args, lease=None):
         import hierarchy
 
         mode, key, *rest = args
-        if mode == "load":
+        if mode in ("load", "extend"):
             raw = sys.stdin.read() if rest[0] == "-" else Path(rest[0]).read_text()
-            return hierarchy.load(db, key, json.loads(raw))
+            return getattr(hierarchy, mode)(db, key, json.loads(raw))
         if mode == "register":
             return hierarchy.register(db, key, *rest)
         if mode == "tree":
@@ -282,7 +282,7 @@ def execute(db, cmd, *args, lease=None):
             return hierarchy.check(db, key, *rest)
         if mode == "remaining":
             return hierarchy.remaining(db, key, *rest)
-        raise ValueError("hierarchy load|tree|register|check|remaining")
+        raise ValueError("hierarchy load|extend|tree|register|check|remaining")
     if cmd == "import":
         return importer.load(db)
     if cmd == "set":
