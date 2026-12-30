@@ -18,6 +18,11 @@ aside small{color:#80502a}#facts{margin:18px 0;padding-top:16px;border-top:1px s
 a{color:#005f61}path{stroke:#086a61;stroke-width:2;fill:#00af8555}
 .street,.area,.game{fill:none;stroke-width:8;stroke:#a35700;stroke-dasharray:9 4;opacity:.85}
 .area{stroke-width:2;fill:#ffa32b30}.game{stroke:#4948c0;stroke-width:5;stroke-dasharray:4 3}
+.game-area{fill:#6551d770;stroke:#4230a9;stroke-width:1.8;stroke-linejoin:round}
+.game{stroke:#2a1b7e;stroke-width:2.2}
+.route-point{fill:#2a1b7e;stroke:white;stroke-width:1.4}
+.route-label{fill:#2a1b7e;stroke:white;stroke-width:2;paint-order:stroke;font-size:8px}
+.route-key{margin:.8rem 0 0;padding-left:1.25rem;font-size:14px}
 g circle{fill:#00554d;stroke:white;stroke-width:1.5}
 g text{pointer-events:none;fill:white;font:bold 11px system-ui;text-anchor:middle}
 g{cursor:pointer}g:hover circle,g.selected circle{stroke:#ffb52c;stroke-width:3}
@@ -29,15 +34,29 @@ i{display:inline-block;border-radius:2px;width:11px;height:11px;margin-right:4px
 <nav aria-label="Map views">
 <button data-view="0 0 850 672" aria-pressed="true">Full plan</button>
 <button data-view="145 390 340 269">Tai Chang</button>
-<button data-view="529 289 321 254">Game route</button>
+<button data-view="706 400 144 114">Proposed game area</button>
 <button id="hide" aria-pressed="false">Hide notes</button>
 </nav></header>
 <p><i style="background:#086a61"></i>Likely lot &nbsp; <i style="background:#a35700"></i>Street or area only &nbsp;
-<i style="background:#4948c0"></i>Game route</p>
+<i style="background:#6551d7"></i>Proposed game area</p>
 <section>
 <figure>
-<svg viewBox="0 0 850 672" role="img" aria-label="Resident plan with provisional shop locations">
+<svg viewBox="0 0 850 672" role="img" aria-label="Resident plan with provisional shop locations and the proposed game area">
 <image href="../../public/references/study-3.png" width="850" height="672"/>
+<g data-key="route">
+<path class="game-area" d="M742 449 L758 449 758 441 773 440 773 447 789 446 800 450
+  806 454 809 450 827 464 824 468 830 473 823 482 813 475 808 479 798 471
+  801 467 795 459 788 456 742 460 Z"/>
+<path class="game" d="M746 454 L789 451 798 454 823 474"/>
+<rect class="route-point" x="743" y="451" width="6" height="6" rx="1"/>
+<rect class="route-point" x="763" y="450" width="6" height="6" rx="1"/>
+<rect class="route-point" x="795" y="451" width="6" height="6" rx="1"/>
+<rect class="route-point" x="820" y="471" width="6" height="6" rx="1"/>
+<text class="route-label" x="746" y="445">A</text>
+<text class="route-label" x="766" y="440">B</text>
+<text class="route-label" x="798" y="446">C</text>
+<text class="route-label" x="828" y="470">D</text>
+</g>
 <g data-key="store"><path d="M289 488 L326 489 326 510 287 511 287 495Z"/>
 <circle cx="309" cy="499" r="8"/><text x="309" y="503">1</text></g>
 <g data-key="barber"><path d="M287 516 L309 515 310 532 287 534Z"/>
@@ -50,14 +69,19 @@ i{display:inline-block;border-radius:2px;width:11px;height:11px;margin-right:4px
 <circle cx="553" cy="567" r="8"/><text x="553" y="571">5</text></g>
 <g data-key="north"><path class="street" d="M18 210L197 194 360 164 425 130 520 67 615 9"/>
 <circle cx="451" cy="114" r="8"/><text x="451" y="118">6</text></g>
-<g data-key="route"><path class="game" d="M746 454 L789 451 798 454 842 489"/>
-<circle cx="796" cy="452" r="8"/><text x="796" y="456">7</text></g>
 </svg>
-<figcaption>Resident plan, 850 x 672 pixels. Numbers identify notes. Dashed lines show search areas.
+<figcaption>Purple shading marks the proposed playable area. The purple dashed line follows the walk.
+The numbered historical notes show possible shop lots and streets to investigate.
 <a href="https://www.chunghwabook.com.hk/blog/detail/id/404">Plan source</a></figcaption>
 </figure>
 <aside><small>SELECT A LOCATION</small><div id="choices"></div>
 <div id="facts" aria-live="polite"><small id="level"></small><h2></h2><p id="note"></p><a id="source">View evidence</a></div>
+<ol id="route-key" class="route-key" type="A" hidden>
+<li>Start at the existing south junction.</li>
+<li>Pass the bicycle repair bay.</li>
+<li>Turn onto South Street, about 17 m into the game walk.</li>
+<li>End after the pork shop and clinic frontages, about 24 m in.</li>
+</ol>
 <a href="shop-addresses.md">Address register and unresolved leads</a></aside>
 </section>
 </main>
@@ -79,9 +103,9 @@ const records={
  'https://www.thenewslens.com/article/98485'],
  north:['Tung Tau Tsuen / Clinic','Address reported, lot unresolved',
  'Tsin Mu Lam worked on the second floor of No. 10 from 1973 to 1992. The plan label is unclear. Keep the street as a search area.',book],
- route:['South passage / Shop walk','Gameplay only',
- 'The current junction connects to bicycle repair and South Street. The shop tenants and standpipe here are illustrative.',
- '../../world/kowloon/survey/south.ts']
+ route:['South passage / Proposed game area','Approximate gameplay footprint',
+ 'Keep the existing passage walls and bend. Include the nearby shop fronts and enough of South Street to reach them. The historical water point is still a search area on Tai Chang (note 3). The clinic-side tap in the game is illustrative.',
+ '../../world/kowloon/ground/south/walk/plan.ts']
 }
 const svg=document.querySelector('svg')
 const views=[...document.querySelectorAll('nav [data-view]')]
@@ -96,25 +120,34 @@ function view(button){
  svg.setAttribute('viewBox',button.dataset.view)
  for(const b of views)b.setAttribute('aria-pressed',String(b===button))
 }
-for(const b of views)b.onclick=()=>view(b)
+for(const b of views)b.onclick=()=>{
+ view(b)
+ if(b===views[2]){
+  if(toggle.getAttribute('aria-pressed')==='true')toggle.click()
+  select('route')
+ }
+}
 function select(key){
  const [title,level,note,source]=records[key]
  document.querySelector('h2').textContent=title
  document.querySelector('#level').textContent=level.toUpperCase()
  document.querySelector('#note').textContent=note
  document.querySelector('#source').href=source
+ document.querySelector('#route-key').hidden=key!=='route'
  for(const b of document.querySelectorAll('#choices button'))b.setAttribute('aria-pressed',String(b.dataset.key===key))
  for(const g of svg.querySelectorAll('g'))g.classList.toggle('selected',g.dataset.key===key)
 }
-for(const [i,g] of [...svg.querySelectorAll('g')].entries()){
- const key=g.dataset.key
+for(const [i,key] of Object.keys(records).entries()){
+ const g=svg.querySelector(`[data-key="${key}"]`)
  const b=document.createElement('button')
  b.dataset.key=key
  b.textContent=(i+1)+'  /  '+records[key][0]
  b.onclick=()=>{if(toggle.getAttribute("aria-pressed")==="true")toggle.click();view(views[i<3?1:i===6?2:0]);select(key)}
- g.onclick=()=>select(key)
+ g.onclick=()=>key==='route'?viewAndSelectRoute():select(key)
  document.querySelector('#choices').append(b)
 }
-select('store')
+function viewAndSelectRoute(){ view(views[2]);select('route') }
+if(location.hash==='#game-area')viewAndSelectRoute()
+else select('store')
 </script>
 </html>
