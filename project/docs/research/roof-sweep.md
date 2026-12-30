@@ -536,3 +536,27 @@ of the other Lambot rim marks stays in the lot at those planes.
 Find a third bearing that shows the two roof returns clear of the
 tall wall and ties them to the supporting frontage. Keep the height
 provisional and the roof access closed.
+
+## Kwong Ming east rim, latrine and Lo Yan 6
+
+The solid pale rim in the Kwong Ming 4 East comparison also appears
+in the East North crop. It carries the same wall windows and roof
+clutter. Its lower end is clipped at the top of the latrine's Cobb
+crop. Three independently picked marks transfer between the
+overlapping views within one pixel of their original images. Index
+one pale roof rim. Its bearing wall and the East North parcel seam
+still need a dated tie.
+
+The latrine crop separately shows a darker taller block behind a
+low stepped roof with a pale edge. A tan wall and a lower rim are
+visible in Lambot. No common corner or wall base ties the low roof
+to the mapped latrine. Seek a view of the labeled ground footprint,
+both low roof returns and any entrance.
+
+At Lo Yan 6 both aerials show a gray cap over a pale front and
+another flat roof behind it. In the common 31.21 mPD trial one cap
+mark misses Cobb by about five native pixels and projects seven
+resident pixels outside the lot. A mark on the return projects
+inside the lot but misses Cobb by about 26 native pixels. A third
+bearing showing both bearing walls or a dated section from entrance
+e225 is needed to place the cap or either roof.
