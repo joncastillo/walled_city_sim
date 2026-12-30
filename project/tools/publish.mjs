@@ -49,6 +49,14 @@ const comparisons = new Set(git('ls-files', 'public/progress/compare/', 'public/
     /^public\/progress\/wood\/(control\/A|(sonnet|astra|fable)\/[BC])\/(close|walk|grazing|group|night|mid|low)\.webp$/.test(name))
   .map(name => name.slice('public/'.length)))
 
+// Vite bundles the public build guide and the approved examples imported by its worksheet.
+const progressArt = new Map(git('ls-files', 'progress/build-study/', 'progress/inspect-door.webp',
+  'progress/join-research.webp', 'progress/join-servers.webp', 'progress/join-wrapper.webp',
+  'progress/kowloon-sketch.webp', 'progress/mahjong-table.webp', 'progress/volunteer-study.webp',
+  'progress/data/studies/img/11b01f0db2a35a17.jpg', 'progress/data/studies/img/7908aabd5fbfdd61.jpg',
+  'progress/data/studies/img/bc72e6bd8a367f05.webp').split('\n')
+  .filter(name => /\.(jpg|webp)$/.test(name)).map(name => [name.split('/').pop(), name]))
+
 const photoVoices = new Set(git('ls-files', 'game/location-photos/voices/').split('\n').map(path => path.split('/').pop().replace('.mp3', '')))
 const references = new Set(git('ls-files', 'public/references/').split('\n')
   .filter(name => /^public\/references\/[a-z0-9-]+\.(jpg|png|webp)$/.test(name))
@@ -118,6 +126,9 @@ const narration = new Set(git('ls-files', 'public/narration/').split('\n')
 for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })) {
   if (path.isDirectory()) continue
   const file = (path.parentPath + '/' + path.name).replaceAll('\\', '/').replace(/^dist\//, '')
+  const art = /^assets\/([a-z0-9-]+)-[a-zA-Z0-9_-]{8}(\.(?:jpg|webp))$/.exec(file)
+  const source = art && progressArt.get(art[1] + art[2])
+  if (path.isFile() && source && readFileSync('dist/' + file).equals(readFileSync(source))) continue
   if (path.isFile() && file === 'home-icon.png') continue
   if (path.isFile() && /^assets\/(?:reconstruction-study|kowloon-night-alley|yamen-courtyard|keung-store|kai-tak-approach)-[a-zA-Z0-9_-]{8}\.webp$/.test(file)) continue
   if (path.isFile() && /^assets\/three\.(?:core|module|tsl|webgpu)-[a-zA-Z0-9_-]{8}\.js$/.test(file)) continue
