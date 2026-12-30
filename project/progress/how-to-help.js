@@ -7,7 +7,7 @@ import SCENES from './how-to-help.json'
 // The workspace supplies its own header and close button.
 const within = window.parent !== window && new URLSearchParams(location.search).get('inside') === 'workspace'
 if (within) {
-  document.body.classList.add('guide-embedded')
+  document.body.classList.replace('banners', 'guide-embedded')
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') window.parent.document.getElementById('guide-dialog')?.close()
   })

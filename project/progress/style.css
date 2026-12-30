@@ -218,16 +218,48 @@ dialog.settings-pane > form { max-height: calc(min(94dvh, 64rem) - 2px); }
   dialog.settings-pane { background: #1c1d1d; backdrop-filter: none; }
 }
 
-body.guide-embedded { background: transparent; }
+body.guide-embedded { background: #10100f; color-scheme: dark; }
 .guide-embedded :is(header, main > h1, main a[href*="contributions"]) { display: none; }
-.guide-embedded main.site-panel { width: 100%; padding: 0 1rem 1rem; margin: 0; border: 0; background: transparent; box-shadow: none; }
-.guide-embedded .film { margin: 0 auto; width: min(100%, 123vh); }
+.guide-embedded main.site-panel {
+  display: grid;
+  align-content: safe center;
+  width: 100%;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: clamp(.6rem, 2.4vw, 1rem);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.guide-embedded .film {
+  margin: 0 auto;
+  width: min(100%, max(13rem, calc((100dvh - 11rem) * 16 / 10)));
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: 16 / 10;
+  background: #151411;
+}
 .guide-embedded #caption { font-size: .95rem; margin-top: .5rem; line-height: 1.4; }
-#guide-dialog { overflow: hidden; }
+@media (max-width: 36rem) {
+  .guide-embedded .film { aspect-ratio: 5 / 4; }
+  .guide-embedded .film-scene { gap: .4rem; padding-inline: .65rem; font-size: .83rem; }
+  .guide-embedded .film-scene h2 { font-size: clamp(1.15rem, 5vw, 1.5rem); }
+  .guide-embedded .film-dot { width: 1.35rem; }
+}
 
 dialog.info-popup[open] { display: flex; flex-direction: column; overflow: hidden; }
 .popup-heading { @apply flex shrink-0 items-center gap-3 p-3 sm:px-5 sm:py-4; }
 .popup-heading + * { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.popup-media {
+  display: block;
+  width: 100%;
+  height: min(77dvh,43rem);
+  border: 0;
+  background: #10100f;
+}
+@media (max-width: 36rem) {
+  .popup-media { height: min(77dvh,31rem); }
+}
 .reset-action { @apply mr-auto min-h-10 text-sm text-orange-200 underline-offset-4 hover:underline; }
 @media (max-width: 365px) {
   .reset-action { width: 100%; text-align: left; }
