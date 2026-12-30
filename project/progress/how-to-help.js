@@ -5,6 +5,8 @@ import { fillGuideArt } from './helper-film-art.js'
 import './site-header.css'
 import SCENES from './how-to-help.json'
 
+const recordings = import.meta.glob('../public/help-film/*.mp3', { eager: true, import: 'default', query: '?url' })
+
 // The workspace supplies its own header and close button.
 const within = window.parent !== window && new URLSearchParams(location.search).get('inside') === 'workspace'
 if (within) {
@@ -65,7 +67,7 @@ function show(index) {
   for (const moving of parts[scene.id].getAnimations({ subtree: true })) moving.currentTime = 0
   $('caption').textContent = scene.say
   remaining = scene.seconds * 1000
-  if (!scene.seconds) voice.src = '/help-film/' + scene.id + '.mp3?v=20261231'
+  if (!scene.seconds) voice.src = recordings['../public/help-film/' + scene.id + '.mp3']
   play()
 }
 
