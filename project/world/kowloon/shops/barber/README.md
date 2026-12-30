@@ -19,6 +19,24 @@ the storage room's stays shut, so the room behind it is not walkable.
 
 The shop here is fictional; do not identify it with Ho Chi Kam's.
 
+## Mei's ground-floor salon
+
+Use the long mirror and counter edges in study-9 to line up the view toward
+the street door. The reflected towels belong on the opposite wall. The
+reflection of the doorway and air conditioner shows the same fittings a
+second time. Use the direct door opening as a scale check and the reflected
+one as a camera check.
+
+The current public-room estimate is 3.75 m along the mirror wall, 2.50 m
+across it and 2.68 m high. The mirror is about 3.3 m long after fitting it
+into that room. The photo crops off the far end and does not establish the
+depth behind the partition. Treat these as working dimensions.
+
+The two green trigger bottles, two blue cans and towel on the doorway pier
+follow the photo. The
+0.62 m rear wash basin is a provisional fit behind the curtain. The
+public photo does not establish the basin's original placement or size.
+
 ## Inferred
 
 All sizes and the position in lot 7. The alley B window, the storage room and its door, its contents, the name on the

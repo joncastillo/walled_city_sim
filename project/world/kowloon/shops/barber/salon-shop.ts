@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, light, random } from '../../../../../engine/objects'
+import { box, light, random, rod } from '../../../../../engine/objects'
 import { about } from '../../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { hairdresser } from '../../studies/hairdresser'
@@ -9,6 +9,7 @@ import { layout } from '../../studies/hairdresser/layout'
 import { salonMirror } from '../../studies/hairdresser/mirror'
 import { capping, tiles } from '../../studies/hairdresser/tiles'
 import { mosaic } from '../../studies/hairdresser/floor'
+import { stripes, towel } from '../../studies/hairdresser/hangers'
 import { plasticChair } from '../../../../components/household/plastic-chair'
 import { salonBack } from './salon-back'
 import { salonDoors } from './salon-doors'
@@ -100,6 +101,12 @@ export function salonShop(scene: T.Scene, low: boolean, shop: { x: number, z: nu
   }
   salonBack(g, x, z)
   salonDoors(g, x, z, width)
+  // The towel on the doorway pier is visible directly in study-9, separate from the reflected row.
+  about(g, 'shop-drying-towels', () => {
+    const wall = x + width - .004, track = z + 1.48
+    rod(g, [wall, 2.27, track], [wall - .055, 2.27, track], .006, '#8d8d85', 8)
+    towel(g, stripes(), [wall - .055, 2.24, track], -Math.PI / 2, .46, 11)
+  })
   const air = new T.Group()
   doorAircon(air, 0)
   air.position.set(x + width, 0, z + .88 - (layout.entryStart + layout.entryEnd) / 2)

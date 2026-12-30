@@ -105,9 +105,10 @@ export function salonBack(g: T.Group, x: number, z: number) {
 
   // The toilet and wash area: a sink, the washing machine, a bucket and a basket of used towels.
   about(g, 'shop-basin', () => {
-    const basin = washBasin()
+    // Wider utility basin behind the curtain. The public photo does not show this corner.
+    const basin = washBasin(.62)
     basin.rotation.y = Math.PI / 2
-    basin.position.set(x + .19, 0, z + 2.93)
+    basin.position.set(x + .19, 0, z + 2.92)
     g.add(basin)
   })
   about(g, 'shop-shower', () => shower(g, x + 1.9, 0, z + 4.55, -1))

@@ -20,13 +20,13 @@ const profile = (points: number[][], wide: number, deep: number, square = 4) => 
   return geo
 }
 
-export function washBasin() {
+export function washBasin(width = .42) {
   const g = new T.Group(), top = .79
   const glaze = glossEnamel('#d9d8cd', { chips: .5, roughness: .14 })
   const brass = new T.MeshStandardMaterial({ color: '#a5843f', roughness: .3, metalness: .85 })
   const iron = aged('#4d554e'), pipe = aged('#6a6d66')
   const sink = new T.Mesh(profile([[0, -.135], [.82, -.135], [.93, -.11], [.98, -.012], [1.03, -.004], [1.02, .012], [.95, .016],
-    [.88, .006], [.84, -.085], [.74, -.104], [.1, -.112], [0, -.112]], .21, .17), glaze)
+    [.88, .006], [.84, -.085], [.74, -.104], [.1, -.112], [0, -.112]], width / 2, .17), glaze)
   sink.position.y = top
   g.add(sink)
   const drain = new T.Mesh(new T.TorusGeometry(.019, .006, 6, 18), brass)
@@ -35,7 +35,8 @@ export function washBasin() {
   g.add(drain)
   for (let k = -1; k <= 1; k++) rod(g, [-.017, top - .112, k * .008], [.017, top - .112, k * .008], .002, brass, 6)
   // Angle-iron brackets from the wall.
-  for (const x of [-.15, .15]) {
+  const bracket = width / 2 - .06
+  for (const x of [-bracket, bracket]) {
     rod(g, [x, top - .145, -.19], [x, top - .145, .1], .009, iron, 8)
     rod(g, [x, top - .34, -.19], [x, top - .15, .03], .008, iron, 8)
     rod(g, [x, top - .36, -.188], [x, top - .12, -.188], .01, iron, 8)

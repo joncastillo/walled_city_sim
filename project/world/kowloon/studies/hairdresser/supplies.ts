@@ -16,7 +16,7 @@ export function supplies(g: T.Group, x: number) {
   const shadow = canvasMap(165, 1620, c => {
     c.translate(82.5,810)
     c.scale(500,500)
-    for (const [dx,z,r] of [[.062,.34,.057],[-.051,-.395,.045],[.05,-.18,.045],
+    for (const [dx,z,r] of [[.062,.34,.057],[.033,.57,.055],[-.051,-.395,.045],[-.065,-.51,.045],[.05,-.18,.045],
       [-.02,-.292,.056],[.025,.99,.124],[.038,.69,.063]]) {
       const shade = c.createRadialGradient(dx,z,r*.62,dx,z,r*1.7)
       shade.addColorStop(0,'#000000df')
@@ -46,12 +46,20 @@ export function supplies(g: T.Group, x: number) {
   group.add(spray)
   spray.position.set(.062, 0, .34)
   spray.rotation.y = -.49
+  const spareSpray = sprayBottle('#63934d')
+  spareSpray.position.set(.033, 0, .57)
+  spareSpray.rotation.y = .28
+  group.add(spareSpray)
 
   said('shop-spray-bottle')
   const can = hairSpray()
   can.position.set(-.051,0,-.395)
   can.rotation.y = 3.05
   group.add(can)
+  const spareCan = hairSpray()
+  spareCan.position.set(-.065, 0, -.51)
+  spareCan.rotation.y = 2.6
+  group.add(spareCan)
 
   said('shop-hair-spray')
   const cup = new T.Group()

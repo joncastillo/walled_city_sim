@@ -15,7 +15,7 @@ export const salon: Room = {
   ],
   doors: [[.7, 1.45, 2.5, 2.6], [2.4, 3.2, 2.5, 2.6], [3.75, 3.9, .48, 1.28]],
   // Counter and side cupboard; then the sink, washing machine and storage shelves.
-  blocks: [[0, 3.75, 0, .33], [0, .3, .45, 1.43], [0, .36, 2.75, 3.1], [0, .62, 3.25, 3.85], [3.3, 3.75, 2.7, 5],
+  blocks: [[0, 3.75, 0, .33], [0, .3, .45, 1.43], [0, .37, 2.60, 3.24], [0, .62, 3.25, 3.85], [3.3, 3.75, 2.7, 5],
     // The shut storage door, and the open leaf of the street door.
     [2.4, 3.2, 2.47, 2.6], [2.95, 3.75, .48, .53]],
   // Two barber chairs, the curler stand, the fan, two waiting chairs, the towel basket and the bucket.
