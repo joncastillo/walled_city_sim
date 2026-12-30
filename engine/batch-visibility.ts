@@ -148,6 +148,7 @@ export function reflectThrough(pane: T.Mesh & { camera: T.Camera }) {
 // things whose reflection no wet ground can read are left out too.
 type Ground = { mirror: T.Mesh, reach: number, smallest: number, spread: T.Vector2 | null }
 const grounds = new WeakMap<T.Camera, Ground>(), groundList: Ground[] = []
+export function reflectionCamera(camera: T.Camera) { return panes.has(camera) || grounds.has(camera) }
 export function reflectGround(mirror: T.Mesh & { camera: T.Camera }, reach = 26, smallest = .45, spread: T.Vector2 | null = null) {
   const ground = { mirror, reach, smallest, spread }
   grounds.set(mirror.camera, ground)
@@ -649,7 +650,9 @@ export function batchVisibility(scene: T.Scene, player?: T.Camera) {
     if (shadowed()) return
 
     // 3. Set each rule up for this view.
-    view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    // WebGPU clips at zero. Treating the near plane as -1 admits walls behind
+    // the glass and lets them hide the whole room from the reflected eye.
+    view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem)
     if (walling && ground) answers = ask(renderer, camera as T.PerspectiveCamera, ground)
     const inside = room.update(camera,eye,view)
     if (inside) hideActorsOutsideRoom()

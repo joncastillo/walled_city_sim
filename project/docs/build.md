@@ -53,8 +53,16 @@ alley and Unreal clients use the [exported world](unreal/chunks.md).
 The project's finishes are written once, as patches of the Three.js WebGL shaders
 (`onBeforeCompile`). On WebGPU they are translated the first time they are drawn
 ([gpu-shaders](../../engine/gpu-shaders/index.ts)), so a new finish needs no port. The High lens,
-sky, wet ground and water films are ported by hand. Whole shaders of the project's
-own (`ShaderMaterial`) are skipped and counted until they are ported, and so are mirrors.
+sky, wet ground, water films and salon mirror have their own WebGPU shaders.
+Other custom `ShaderMaterial` finishes are skipped and counted until they are ported.
+
+On desktop Ultra, both browser renderers place the live salon reflection behind
+the worn glass in the prebuilt street. The pane follows the glass as its piece
+loads and leaves. The second view runs only near the front of the glass with
+the pane in view. Check `?start=salon` and turn towards the door and back.
+Reflected surfaces can request shaders without bringing back boxes in the
+main view. Once the first solid surface of a piece shows, its boxes fade even
+if some details still need their shaders.
 
 `?engine=webgpu&textures=low` runs the [street made ahead](#step-4-the-street-for-phones)
 on WebGPU instead, in a finished build with its `ready/` folder. In eight places

@@ -65,6 +65,37 @@ test('turning to reveal another mesh does not restore boxes over a settled stree
   assert.equal(queue.waits(copy), false)
 })
 
+test('a shader needed only in a reflection does not bring back boxes in the main view', () => {
+  const queue = webgpuArrivals({ info: { frame: 1 } })
+  const back = new Mesh(), salon = new Group().add(back)
+  queue.play()
+  queue.budget(0)
+  assert.equal(queue.may(back, back.material, assert.fail, true), false)
+  assert.equal(queue.waits(salon), false)
+  assert.equal(queue.may(back, back.material, assert.fail), false)
+  assert.equal(queue.waits(salon), true)
+})
+
+test('the first solid surface retires the whole piece of boxes until it leaves the scene', () => {
+  const queue = webgpuArrivals({ info: { frame: 1 } })
+  const chair = new Mesh(), back = new Mesh(), glass = new Mesh()
+  const piece = new Group().add(chair, back, glass)
+  glass.material.transparent = true
+  assert.equal(queue.may(glass, glass.material, assert.fail), true)
+  assert.equal(queue.may(chair, chair.material, assert.fail, true), true)
+  queue.play()
+  queue.budget(0)
+  assert.equal(queue.may(back, back.material, assert.fail), false)
+  assert.equal(queue.waits(piece), true)
+  assert.equal(queue.may(chair, chair.material, assert.fail), true)
+  assert.equal(queue.waits(piece), false)
+  assert.equal(queue.may(back, back.material, assert.fail), false)
+  assert.equal(queue.waits(piece), false)
+  const replacement = new Group().add(back)
+  assert.equal(queue.may(back, back.material, assert.fail), false)
+  assert.equal(queue.waits(replacement), true)
+})
+
 test('startup, characters and grouped props are still drawn together', () => {
   const queue = webgpuArrivals({ info: { frame: 1 } })
   const first = new Mesh()
