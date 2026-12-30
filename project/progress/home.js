@@ -5,6 +5,7 @@ import { residentRecollections } from './recollections.js'
 import { sectionScroll } from './section-scroll.js'
 import { evidenceForm } from './evidence-form.js'
 import { buildGuide } from './build-guide.js'
+import { projectIntro } from './project-intro.js'
 import { laundry } from './laundry.js'
 import { laneWalk } from './lane-walk.js'
 
@@ -30,6 +31,7 @@ laundry(document.querySelector('.laundry'))
 buildGuide(document.querySelector('[data-topic="built"]'))
 signExample(document.querySelector('.sign-example'))
 projectTopics($('about'), '#introduction')
+projectIntro(document.querySelector('.project-intro'))
 projectTopics($('help'), '#memories')
 
 function projectTopics(section, initial) {

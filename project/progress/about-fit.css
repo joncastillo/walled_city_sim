@@ -196,7 +196,7 @@
   }
   .join-panels #join-memories { --art-column: 51%; --art-limit: min(23rem, 50cqh); }
   /* The text wraps around a square, including below it when needed. */
-  .join-panels :is(#join-memories, #join-researcher):not([inert]) {
+  .join-panels :is(#join-memories, #join-researcher, #join-developer):not([inert]) {
     display: flow-root;
     align-content: center;
     padding-inline-end: .5rem;
@@ -206,6 +206,15 @@
     position: static;
     float: right;
     width: min(calc(var(--art-column) - .5rem), var(--art-limit, min(18rem, 44cqh)));
+    height: auto;
+    aspect-ratio: 1;
+    margin-inline-start: .5rem;
+  }
+  .join-panels #join-developer:not([inert]) { align-content: start; }
+  #join-developer .laundry {
+    position: static;
+    float: right;
+    width: min(36%, 16rem, 37cqh);
     height: auto;
     aspect-ratio: 1;
     margin-inline-start: .5rem;
@@ -492,4 +501,29 @@
   #about .build-view p { font-size: clamp(.68rem, 1.6cqi, .79rem); margin-top: .16rem; line-height: 1.17; }
   .build-detail { width: 31%; }
   .build-controls button, .build-controls input { min-height: 1.95rem; height: 1.95rem; }
+}
+
+
+#about .about-story .project-intro:not([inert]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: clamp(.32rem, 1.4cqh, .85rem);
+  padding: .25rem 0 0;
+}
+.intro-example {
+  display: grid;
+  grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+  align-items: center;
+  gap: clamp(.4rem, 1.7cqi, 1.1rem);
+}
+.intro-example canvas {
+  display: block;
+  width: 100%;
+  max-height: 27cqh;
+  object-fit: contain;
+}
+.intro-replay { justify-self: end; min-height: 2rem; font-size: .78rem; padding: .25rem .65rem; }
+@container about (max-width: 28rem) and (min-height: 32rem) {
+  .intro-example { grid-template-columns: 1fr; gap: .3rem; }
 }

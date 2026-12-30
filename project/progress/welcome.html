@@ -67,12 +67,19 @@
               <a href="#streaming">How the city fits on a phone</a>
             </nav>
             <div class="about-panels">
-              <div class="about-panel study-panel" data-topic="introduction">
-                <p><a href="https://foldingathome.org/about/" target="_blank" rel="noopener">Folding@home</a>
-                  inspired us. Volunteers share computing power to study how proteins fold.</p>
-                <p>Here, volunteers run AI agents on their computers. One traces a building. Another checks its door against a photo.</p>
-                <img class="about-study" src="./volunteer-study.webp" width="1168" height="658" loading="lazy"
-                  alt="Illustration of a volunteer comparing a shopfront photo with the model on a laptop" />
+              <div class="about-panel project-intro" data-topic="introduction">
+                <div class="intro-example">
+                  <p><a href="https://foldingathome.org/about/" target="_blank" rel="noopener">Folding@home</a>
+                    inspired us. Volunteers share computing power to study how proteins fold.</p>
+                  <canvas width="640" height="220" id="protein-animation" role="img"
+                    aria-label="A folded protein opens into a long strand."></canvas>
+                </div>
+                <div class="intro-example">
+                  <p>Here, volunteers run AI agents on their computers. One traces a building. Another checks its door against a photo.</p>
+                  <canvas width="640" height="220" id="volunteer-animation" role="img"
+                    aria-label="Remote computers send updates that become a shop, sign, crates and street lamp."></canvas>
+                </div>
+                <button type="button" class="ghost intro-replay" disabled>Replay animations</button>
               </div>
               <div class="about-panel" data-topic="sources" inert>
                 <p>Where records are missing, AI estimates what stood here in 1989. Some details will be wrong.</p>
@@ -170,11 +177,11 @@
                   <h3>Residents' memories matter most</h3>
                   <p class="join-more">Was the lane paved? Which shop was upstairs?</p>
                   <p>Even the colour of a candy wrapper can help us recreate a shop counter.</p>
+                  <p>Photos are private by default. You can let us recreate people as characters. We can't promise an exact likeness.</p>
+                  <p>You can also share a <span class="join-more">reviewed, credited </span>copy in our
+                    <a class="link" href="/development_log#developer-notes/2026-12-17">public gallery</a>
+                    so neighbours can help identify shops and streets.</p>
                 </div>
-                <p>Photos are private by default. You can let us recreate people as characters. We can't promise an exact likeness.</p>
-                <p>You can also share a <span class="join-more">reviewed, credited </span>copy in our
-                  <a class="link" href="/development_log#developer-notes/2026-12-17">public gallery</a>
-                  so neighbours can help identify shops and streets.</p>
               </div>
               <div class="about-panel account-invite" id="join-researcher" data-topic="researcher" inert>
                 <img src="./join-research.webp" width="624" height="624" loading="lazy"
