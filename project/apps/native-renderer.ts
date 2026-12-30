@@ -82,7 +82,8 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
       throw Error(`WebGPU draw failed for ${name} (${material.name || material.type}): ${String(error)}`, { cause: error })
     }
   })
-  async function compile(scene: Scene, camera: PerspectiveCamera, progress: CompileProgress = () => {}, preload = false) {
+  async function compile(scene: Scene, camera: PerspectiveCamera, progress: CompileProgress = () => {}, preload = false,
+    pause?: () => Promise<void>) {
     check()
     const hidden: Material[] = []
     const materials = sceneMaterials(scene, alignVertices)
@@ -106,7 +107,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
         }, (done, total) => progress(done, total, 0))
         check()
         await gpu.waitForGPU()
-      } else await compileInTurns(gpu, () => gpu.compileAsync(scene, camera), progress, check)
+      } else await compileInTurns(gpu, () => gpu.compileAsync(scene, camera), progress, check, pause, pause ? 5 : 10)
       check()
     } finally {
       for (const material of hidden) material.visible = true

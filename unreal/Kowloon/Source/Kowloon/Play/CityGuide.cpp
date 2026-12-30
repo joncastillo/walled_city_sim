@@ -86,12 +86,23 @@ void SCityGuide::Construct(const FArguments&, APlayerController* Player, AKowloo
 	Sky = Lighting;
 	Settings = Preferences();
 	Resume = Tab(EPage::Closed, TEXT("Return to the city   Esc"), TEXT("Return to the city with Escape or the gamepad back button"));
-	const auto NewsPage = Tab(EPage::News, TEXT("N   News"), TEXT("Project updates and recent work"));
+	const auto NewsPage = Tab(EPage::News, TEXT("News"), TEXT("Project updates and recent work"));
 	const FSlateBrush* White = FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"));
 	const FSlateFontInfo Copy = FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 12);
 	Foot = SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().Padding(0, 0, 3, 0) [ Button(EControl::Refresh, TEXT("Refresh")) ]
 		+ SHorizontalBox::Slot().Padding(3, 0, 0, 0) [ Button(EControl::Website, TEXT("Project website")) ];
+	InspectTools = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 8)
+		[
+			SNew(STextBlock).Font(Copy).ColorAndOpacity(Gold).AutoWrapText(true)
+			.Text_Lambda([this]() { return FText::FromString(InspectedId.IsEmpty() ? TEXT("Click an object to inspect it.") : TEXT("Object ID: ") + InspectedId); })
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SBox).IsEnabled_Lambda([this]() { return !InspectedId.IsEmpty(); })
+			[ Button(EControl::BugReport, TEXT("Report a bug")) ]
+		];
 	Marker = SNew(SOverlay)
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
@@ -135,6 +146,7 @@ void SCityGuide::Construct(const FArguments&, APlayerController* Player, AKowloo
 				]
 			]
 		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0) [ InspectTools.ToSharedRef() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0) [ Foot.ToSharedRef() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0) [ Resume.ToSharedRef() ]
 	];
@@ -164,9 +176,9 @@ void SCityGuide::Construct(const FArguments&, APlayerController* Player, AKowloo
 					[
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot()
-						[ Tab(EPage::Inspect, TEXT("F / RT  Inspect"), TEXT("Look closer with F or the right trigger")) ]
+						[ Tab(EPage::Inspect, TEXT("Inspect"), TEXT("Look closer with F or the right trigger")) ]
 						+ SHorizontalBox::Slot().Padding(4, 0)
-						[ Tab(EPage::Settings, TEXT("Tab   Settings"), TEXT("Adjust your camera and controls")) ]
+						[ Tab(EPage::Settings, TEXT("Settings"), TEXT("Adjust your camera and controls")) ]
 						+ SHorizontalBox::Slot() [ NewsPage ]
 					]
 				]

@@ -22,7 +22,7 @@ function breathe() {
 // A new kind of material can be much slower than another copy of a wall.
 // Check after small groups and aim to release the main thread every 10 ms.
 export async function compileInTurns(renderer: object, compile: () => Promise<void>,
-    progress: CompileProgress, check: () => void, pause = breathe) {
+    progress: CompileProgress, check: () => void, pause = breathe, sliceMs = 10) {
   const gpu = renderer as Compiler
   if (gpu.prepareDrawList) throw Error('Already preparing a WebGPU scene')
   gpu.prepareDrawList = async (opaque, transparent, draw, pipelines) => {
@@ -55,7 +55,7 @@ export async function compileInTurns(renderer: object, compile: () => Promise<vo
           const cost = Math.max(.1, performance.now() - from)
           group = Math.max(1, Math.min(64, group * 2, Math.floor(3 * (end - done) / cost)))
           done = end
-        } while (done < total && performance.now() - start < 10 && pending + pipelines.length < limit)
+        } while (done < total && performance.now() - start < sliceMs && pending + pipelines.length < limit)
         watch()
         progress(done, total, pending)
         // Bound the number of asynchronous pipeline creations on a busy device.

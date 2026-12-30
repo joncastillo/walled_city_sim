@@ -4,6 +4,7 @@
 #include "World/ChunkStreamer.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformProcess.h"
+#include "PlatformHttp.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Text/STextBlock.h"
@@ -14,11 +15,16 @@ void SCityGuide::CheckShortcuts()
 	const auto Pressed = [this](FKey Key) { return Controller->WasInputKeyJustPressed(Key); };
 	if (Pressed(EKeys::Tab) || Pressed(EKeys::Escape) || Pressed(EKeys::Gamepad_Special_Right)) Show(EPage::Settings);
 	else if (Pressed(EKeys::N) || Pressed(EKeys::Gamepad_Special_Left)) Show(EPage::News);
-	else if (Pressed(EKeys::F) || Pressed(EKeys::LeftMouseButton) || Pressed(EKeys::Gamepad_RightTrigger)) Show(EPage::Inspect);
+	else if (Pressed(EKeys::F) || Pressed(EKeys::Gamepad_RightTrigger)) Show(EPage::Inspect);
 }
 
-FReply SCityGuide::OnMouseButtonDown(const FGeometry&, const FPointerEvent&)
+FReply SCityGuide::OnMouseButtonDown(const FGeometry&, const FPointerEvent& Event)
 {
+	if (Page == EPage::Inspect && Event.GetEffectingButton() == EKeys::LeftMouseButton)
+	{
+		Inspect(true);
+		return FReply::Handled();
+	}
 	// A click on empty space must not leave keyboard focus on a viewport that is ignoring player input.
 	if (Page != EPage::Closed) return FReply::Handled().SetUserFocus(Resume.ToSharedRef());
 	return FReply::Unhandled();
@@ -79,6 +85,7 @@ FReply SCityGuide::Show(EPage Target)
 	Panel->SetVisibility(EVisibility::Visible);
 	Settings->SetVisibility(Page == EPage::Settings ? EVisibility::Visible : EVisibility::Collapsed);
 	Foot->SetVisibility(Page == EPage::News ? EVisibility::Visible : EVisibility::Collapsed);
+	InspectTools->SetVisibility(Page == EPage::Inspect ? EVisibility::Visible : EVisibility::Collapsed);
 	Reports->SetVisibility(Page == EPage::News ? EVisibility::Visible : EVisibility::Collapsed);
 	Marker->SetVisibility(Page == EPage::Inspect ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
 	Pawn->Inspect(Page == EPage::Inspect);
@@ -90,7 +97,7 @@ FReply SCityGuide::Show(EPage Target)
 		UpdateSettings();
 		Article(TEXT("Settings"),
 			TEXT("Walk with WASD, run with Shift and jump with Space. Press V to switch views.\n\n")
-			TEXT("Aim at an object and press F, click or use the right trigger to look closer. Press N for news."));
+			TEXT("Aim at an object and press F or use the right trigger to look closer. Press N for news."));
 	}
 	FInputModeUIOnly Menu;
 	Menu.SetWidgetToFocus(Resume).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
@@ -124,6 +131,18 @@ FReply SCityGuide::Handle(EControl Action)
 		++Request;
 		Scroll->ScrollToStart();
 		ReadNews();
+		return FReply::Handled();
+	}
+	if (Action == EControl::BugReport)
+	{
+		if (InspectedId.IsEmpty() || !Controller.IsValid()) return FReply::Handled();
+		const APawn* Pawn = Controller->GetPawn();
+		const FVector At = Pawn ? Pawn->GetActorLocation() : InspectedPoint;
+		const FString Url = FString::Printf(
+			TEXT("https://kowloon.joncastillo.dev/play?report=unreal&object=%s&x=%.2f&y=%.2f&z=%.2f&tx=%.2f&ty=%.2f&tz=%.2f"),
+			*FPlatformHttp::UrlEncode(InspectedId), At.X / 100, At.Z / 100, At.Y / 100,
+			InspectedPoint.X / 100, InspectedPoint.Z / 100, InspectedPoint.Y / 100);
+		FPlatformProcess::LaunchURL(*Url, nullptr, nullptr);
 		return FReply::Handled();
 	}
 	if (Action == EControl::Website)

@@ -25,21 +25,24 @@ const wrap = (mode: number) => mode === 1000 ? REPEAT : mode === 1002 ? 33648 : 
 // The glTF words for the looks of one chunk, with the pictures, samplers and textures they point at.
 async function describe(looks: Look[], save: Save) {
   const images: { uri: string }[] = [], samplers: { wrapS: number, wrapT: number }[] = [], textures: object[] = []
-  function placeTexture(map?: T.Texture, name?: string) {
+  const pictures = new Set<string>(), lightmaps = new Set<string>()
+  function placeTexture(map?: T.Texture, name?: string, baked: boolean | null = false) {
     if (!map || !name) return
+    const dependencies = baked ? lightmaps : pictures
+    if (baked !== null) dependencies.add('pictures/' + name)
     const uri = '../pictures/' + name, wrapS = wrap(map.wrapS), wrapT = wrap(map.wrapT)
     let image = images.findIndex(one => one.uri === uri), sampler = samplers.findIndex(one => one.wrapS === wrapS && one.wrapT === wrapT)
     if (image < 0) image = images.push({ uri }) - 1
     if (sampler < 0) sampler = samplers.push({ wrapS, wrapT }) - 1
     return { index: textures.push({ source: image, sampler }) - 1 }
   }
-  async function texture(map?: T.Texture, kind: PictureKind = 'plain') {
-    return placeTexture(map, map && await pictureFile(map, save, kind))
+  async function texture(map?: T.Texture, kind: PictureKind = 'plain', baked: boolean | null = false) {
+    return placeTexture(map, map && await pictureFile(map, save, kind), baked)
   }
   const materials = []
   for (const look of looks) {
     const glow = Math.max(...look.emissive, 1)
-    const kind = look.waterTiles ? 'basin' : look.shade ? 'shade' : look.cement ? 'cement'
+    const kind = look.waterTiles ? 'basin' : look.multiply ? 'multiply' : look.shade ? 'shade' : look.cement ? 'cement'
       : look.gauze ? 'gauze' : look.alphaOnly ? 'alpha' : 'plain'
     const [baseColorTexture, normalMap, metallicRoughnessTexture, emissiveTexture] =
       [await texture(look.maps.color, kind), placeTexture(look.maps.normal ?? look.maps.bump, await normalFile(look, save)),
@@ -51,7 +54,7 @@ async function describe(looks: Look[], save: Save) {
       ...(normalX === normalY ? {} : { extras: { scaleXY: [normalX, normalY] } }),
     }
     // glTF has no word for baked light, so it goes in the extras.
-    const lightTexture = await texture(look.maps.light), light = lightTexture && { ...lightTexture, texCoord: 1, gain: look.lightGain }
+    const lightTexture = await texture(look.maps.light, 'plain', look.lightGain > 0 ? true : null), light = lightTexture && { ...lightTexture, texCoord: 1, gain: look.lightGain }
     const noCollision = !!look.waterTiles || look.noCollision
     materials.push({
       pbrMetallicRoughness: { baseColorFactor: look.color, metallicFactor: look.metalness, roughnessFactor: look.roughness,
@@ -64,7 +67,8 @@ async function describe(looks: Look[], save: Save) {
         ...(noCollision ? { noCollision: true } : {}) } } : {}),
     })
   }
-  return { materials, images, samplers, textures, extensionsUsed: ['KHR_materials_emissive_strength', 'KHR_materials_unlit'] }
+  return { gltf: { materials, images, samplers, textures, extensionsUsed: ['KHR_materials_emissive_strength', 'KHR_materials_unlit'] },
+    pictures: [...pictures], lightmaps: [...lightmaps] }
 }
 
 async function writeCell(cell: Cell, save: Save, number: (id: string) => number) {
@@ -79,11 +83,12 @@ async function writeCell(cell: Cell, save: Save, number: (id: string) => number)
     if (!look.noCollision && !look.waterTiles) inspect.add(pieces, shape.index)
     return { shape, material }
   })
-  const bytes = writeGlb(parts, await describe(groups.map(group => group.look), save))
+  const { gltf, pictures, lightmaps } = await describe(groups.map(group => group.look), save)
+  const bytes = writeGlb(parts, gltf)
   const hash = hex(await crypto.subtle.digest('SHA-256', bytes as BufferSource))
   const file = 'chunks/' + cell.id + '-' + hash + '.glb'
   await save(file, bytes)
-  return { id: cell.id, file, bytes: bytes.length, triangles: cell.triangles, box: [min, max],
+  return { id: cell.id, file, bytes: bytes.length, triangles: cell.triangles, box: [min, max], pictures, lightmaps,
     ...(inspect.ranges.length ? { inspect: inspect.ranges } : {}) }
 }
 

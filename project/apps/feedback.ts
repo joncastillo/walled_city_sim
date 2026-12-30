@@ -222,6 +222,21 @@ export function feedback(where: () => Spot, view: View): ReportObject {
       status.replaceChildren('You need to be signed in. ', link, ', then press Send again.')
     }
   }
+  const request = new URLSearchParams(location.search)
+  if (request.get('report') === 'unreal') {
+    const id = request.get('object')?.trim()
+    const terms = ['x', 'y', 'z', 'tx', 'ty', 'tz'].map(key => request.get(key))
+    const [x, y, z, tx, ty, tz] = terms.map(Number)
+    if (id && terms.every(term => term?.trim() && Number.isFinite(Number(term)))) {
+      const categories = form.elements.namedItem('category') as RadioNodeList
+      categories.value = 'bug'
+      here = { place: 'Unreal', x, y, z, facing: 0 }
+      target = { target: id, tx, ty, tz }
+      aim.textContent = 'Point again'
+      aimed.textContent = 'Pointing at: ' + id
+      open()
+    }
+  }
   return (name, id, position, category) => {
     const categories = form.elements.namedItem('category') as RadioNodeList
     categories.value = category

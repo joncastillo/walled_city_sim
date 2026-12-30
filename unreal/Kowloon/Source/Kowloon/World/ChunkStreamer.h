@@ -65,6 +65,7 @@ public:
 private:
 	enum class EState : uint8 { Away, Coming, Dressing, Here, Failed };
 
+	void PlanStartupDownload();
 	void Bring(int32 Index);
 	using FShape = TSharedPtr<FMeshDescription>;
 	using FSpots = TArray<struct FLampSpot>;
@@ -78,11 +79,13 @@ private:
 	FChunkList Chunks;
 	TArray<EState> States;
 	int32 Coming = 0;
+	TOptional<uint64> StartupNetworkBytes;
 	int32 StartupTotal = 0;
 	int32 StartupSettled = 0;
 	FString StartupError;
 	TSharedPtr<FStartupDownload> StartupDownload;
 	bool bListRead = false;
+	bool bStartupPlanned = false;
 	bool bStartReady = false;
 	bool bBusy = true;
 	bool bNight = false;
