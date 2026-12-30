@@ -148,7 +148,9 @@ def roof(model,key,b):
                 assert name==item["id"]
                 sections.append(dict(item,xz=polygons(p),uv=points(geodesy.drawing(q) for q in item["grid"])))
             evidence = dict(info,sections=sections,edgeUV=sections[0]["uv"],
-                            scope="upper lengths west of retained slab",heightBasis="highest fitted deck")
+                            scope="upper lengths west of retained slab",heightBasis="highest fitted deck",
+                            fit="Rear podium tapers to retained shop depth. Stair overhang and rear supports unresolved.",
+                            rearBeforeFit=polygons(estate.support))
             matched = sum(r["used"] for r in info["pairs"])>=2
             outline = "1982 upper lengths, 1989 oblique checks, estimated joints"
     elif b.kind in ("two views","street elevation"):

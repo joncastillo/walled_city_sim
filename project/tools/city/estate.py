@@ -83,11 +83,32 @@ po = Polygon([register(housing.to_comparison(q)) for q in housing.outline("mei-p
 podium = Polygon([*walk, *((x,z-9) for x,z in reversed(walk))])
 # The estimated rear line of the podium runs across a recess at the bend.
 # Bridge only this fitting gap. Both source outlines are solid here.
-tung = podium.union(base)
-for ring in tung.interiors:
+support = podium.union(base)
+for ring in support.interiors:
     if ring.bounds[0] > JOIN-34 and Polygon(ring).area < 6:
-        tung = tung.union(Polygon(ring))
-lengths = list(estate_roofs.wings(register,tung,SIDE,JOIN,GZ))
+        support = support.union(Polygon(ring))
+
+
+def fit_rear(body, tower):
+    # At the retained end the stair projects behind the podium. Taper
+    # only the last wing's rear wall. Keep the front and tower in place.
+    x = tower.bounds[0]
+    rear = body.intersection(LineString([(x,-220), (x,0)])).bounds[1]
+    notch = Polygon([(x,rear),(JOIN,GZ-31.8),(JOIN,-220),(x,-220)])
+    return body.difference(notch)
+
+
+def contact():
+    # farSide in north-block/farside.ts. Keep the fronts for the dressed
+    # shops and screens free. Subtract only faces inside the retained volumes.
+    for lo,hi,back,front in [(0,3.2,31.8,24.33),(3.2,3.3,31.8,22.8),
+                             (3.3,6.2,31.8,23.36),(6.232,26.35,38.1,27.5)]:
+        yield ("retained", "existing", lo, hi, sh.set_precision(
+            box(JOIN, GZ-back, JOIN+1, GZ-front),.0001))
+
+
+lengths = list(estate_roofs.wings(register,support,SIDE,JOIN,GZ))
+tung = fit_rear(support,next(p for key,h,p,j in lengths if key=="east"))
 slab = sh.union_all([p for key,h,p,joint in lengths])
 carriage = Polygon([*near,*reversed(far)])
 far_walk = Polygon([*far,*reversed(walk)]).difference(tung)

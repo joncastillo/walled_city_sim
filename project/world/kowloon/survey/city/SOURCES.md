@@ -54,10 +54,13 @@ slab with their stair screens. The last 34 m of the extension blend into
 the existing straight road at x = -29 m in the gate frame. The new 9 m
 podium depth and 6.2 m deck continue the fitted parts of the existing model.
 At the eastern bend fill the 5.2 square metre gap between the estimated
-podium rear line and the fitted base. The transition and western podium
-limit remain provisional. Mei Po is a
-separate block in the background. The map does not document an interior
-route through the estate.
+podium rear line and the fitted base. In the last 12.13 m of the eastern
+wing, taper the rear podium wall to the 9 m deep shop core. Keep the rear
+overhang of the retained stair, which projects about 6 m past that wall.
+The 20 mm deck lip belongs to the existing podium. Keep the registered
+outline intact. The transition, historical supports and western podium
+limit remain provisional. Mei Po is a separate block in the background.
+The map does not document an interior route through the estate.
 
 ## What changes at street level
 

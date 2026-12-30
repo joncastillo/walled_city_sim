@@ -60,8 +60,11 @@ def exposed(index, edge, candidates, all_edges):
         yield [x+u*start,z+v*start,x+u*end,z+v*end,lo,hi]
 
 
-def exterior(plates):
+def exterior(plates, retained=()):
     """A plate holds (key, material, bottom, top, polygon). Output follows input."""
+    # Only the new plates are emitted. Retained faces supply contact tests.
+    original = len(plates)
+    plates = [*plates,*retained]
     shapes = [p for *_,p in plates]
     tree = sh.STRtree(shapes)
     all_edges = []
@@ -75,7 +78,7 @@ def exterior(plates):
     neighbours = [[] for edge in all_edges]
     for i,j in zip(*adjacent):
         neighbours[i].append(j)
-    for k,(_,_,y,h,p) in enumerate(plates):
+    for k,(_,_,y,h,p) in enumerate(plates[:original]):
         near = sorted(tree.query(p))
         above = [shapes[j] for j in near if plates[j][2] == h]
         below = [shapes[j] for j in near if plates[j][3] == y]

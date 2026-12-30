@@ -72,7 +72,8 @@ def encode(m, walk):
         for p in pieces(shape):
             plates.append((key,"cover",head,head+.22,p))
             lintels.append(dict(id=key,y=head,h=rounded(head+.22),shape=rings(p)))
-    for index,((key,kind,y,h,p),(side,top,base)) in enumerate(zip(plates,exterior(plates),strict=True)):
+    skin = exterior(plates,estate.contact())
+    for index,((key,kind,y,h,p),(side,top,base)) in enumerate(zip(plates,skin,strict=True)):
         if not side and not top and not base:
             continue
         identity = dict(feature=owners[index]) if index in owners else {}

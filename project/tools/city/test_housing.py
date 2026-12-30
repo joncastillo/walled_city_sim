@@ -1,3 +1,4 @@
+import json
 import math
 import unittest
 
@@ -6,7 +7,7 @@ from shapely.geometry import LineString, Polygon
 import estate
 import estate_roofs
 import housing
-from plan import read
+from plan import WORLD, read
 
 
 class Estate(unittest.TestCase):
@@ -35,7 +36,7 @@ class Estate(unittest.TestCase):
         self.assertFalse(roof.interiors)
         self.assertFalse(estate.tung.interiors)
         self.assertGreater(roof.bounds[0]-estate.tung.bounds[0],80)
-        self.assertLess(roof.difference(estate.tung).area,.02)
+        self.assertLess(roof.difference(estate.support).area,.02)
         self.assertAlmostEqual(sum(p.area for k,h,p,j in estate.lengths),roof.area,places=4)
         self.assertEqual(sum(j for k,h,p,j in estate.lengths),2)
         x=round(estate.JOIN,4)
@@ -43,6 +44,31 @@ class Estate(unittest.TestCase):
         self.assertAlmostEqual(edge.length,10,places=3)
         self.assertAlmostEqual(edge.bounds[1],estate.GZ-37.8,places=3)
         self.assertAlmostEqual(edge.bounds[3],estate.GZ-27.8,places=3)
+
+    def test_podium_rear(self):
+        line=LineString([(estate.JOIN,-200),(estate.JOIN,0)])
+        edge=estate.tung.intersection(line)
+        self.assertAlmostEqual(edge.length,9,places=3)
+        self.assertAlmostEqual(edge.bounds[1],estate.GZ-31.8,places=3)
+        self.assertAlmostEqual(edge.bounds[3],estate.GZ-22.8,places=3)
+        self.assertFalse(estate.tung.interiors)
+        self.assertGreater(estate.support.difference(estate.tung).bounds[0],estate.JOIN-12.2)
+        self.assertLess(estate.slab.difference(estate.tung).area,23)
+
+    def test_retained_estate_walls_are_single(self):
+        walls=json.loads((WORLD/'ground/city/data/walls.json').read_text())
+        seam=[(b["kind"],min(z,v),max(z,v),lo,hi)
+              for b in walls if b["id"]=="mei-tung-house"
+              for x,z,u,v,lo,hi in b["side"] if max(abs(x-estate.JOIN),abs(u-estate.JOIN))<.0001]
+        self.assertTrue(seam)
+        for kind,a,b,lo,hi in seam:
+            # Only the shop returns, recessed screen and small difference
+            # between the high stair foot and podium can need an end face.
+            if kind=="podium":
+                self.assertGreater(a,estate.GZ-24.331)
+            else:
+                self.assertGreaterEqual(lo,6.2)
+                self.assertLessEqual(hi,6.232)
 
     def test_mei_po(self):
         sheets=housing.PO
