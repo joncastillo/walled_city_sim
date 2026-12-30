@@ -2,6 +2,8 @@ import * as T from 'three'
 import { fadeIn } from './fade-in.ts'
 import type { ShaderWait } from './shader-wait.ts'
 import { treeChanges } from './still-scene.ts'
+import { uploadBudget } from './upload-budget.ts'
+export { uploadBudget }
 
 // Spread first-use uploads across frames. Keep the largest surfaces first,
 // including walls that hid other parts of the street during visibility tests.
@@ -49,12 +51,7 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, play
       pending.sort((a,b) => looks.get(b)! - looks.get(a)!)
     }
     const able = waits && playing?.() && pending.length ? waits(args[0], pending) : pending
-    // Those that can be drawn first, each group in the order it had.
-    if (able.length < pending.length) {
-      const first = new Set(able), rest = pending.filter(mesh => !first.has(mesh))
-      pending.splice(0, pending.length, ...able, ...rest)
-    }
-    admitted = admit(able, count, (count <= 24 ? 2 : count <= 40 ? 3 : 6) * 1024 * 1024)
+    admitted = admit(pending, count, (count <= 24 ? 2 : count <= 40 ? 3 : 6) * 1024 * 1024, able)
     scene.userData.waitingMeshes = pending.length - admitted
     for (let i = 0; i < pending.length; i++) {
       const mesh = pending[i]
@@ -257,41 +254,4 @@ export async function warmShaders(renderer: T.WebGLRenderer, scene: T.Scene, cam
     upcoming.children.push(o)
   })
   await renderer.compileAsync(upcoming, camera, scene)
-}
-
-// Estimate first uploads, not total GPU memory. A shared map or geometry
-// should only charge the first mesh using it. Always admit one large mesh.
-export function uploadBudget() {
-  const geometry = new WeakSet<T.BufferGeometry>()
-  const textures = new WeakSet<T.Texture>()
-  const maps = new Set<T.Texture>()
-  return (pending: T.Mesh[], count: number, limit: number) => {
-    let bytes = 0, accepted = 0
-    for (const mesh of pending) {
-      if (accepted >= count) break
-      let cost = 0
-      const g = mesh.geometry
-      if (!geometry.has(g)) {
-        cost += g.index?.array.byteLength ?? 0
-        for (const a of Object.values(g.attributes)) cost += a.array.byteLength
-      }
-      maps.clear()
-      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-        for (const map of Object.values(material)) {
-          if (!(map instanceof T.Texture) || textures.has(map) || maps.has(map) || map.isRenderTargetTexture) continue
-          const image = map.image
-          if (!image?.width || !image.height) continue
-          maps.add(map)
-          cost += image.width * image.height * 4 * (map.generateMipmaps ? 4/3 : 1)
-        }
-      }
-      if (accepted && bytes + cost > limit) break
-      bytes += cost
-      geometry.add(g)
-      for (const map of maps) textures.add(map)
-      accepted++
-    }
-    maps.clear()
-    return accepted
-  }
 }
