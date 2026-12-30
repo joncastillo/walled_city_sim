@@ -1,11 +1,13 @@
 import type { Fitting } from '../module'
 
+const waitingChair = [2.08, 2.85] as const
+
 // The woman waits on a chair beside an empty examination bed, facing the door.
 export const operatingRoom: Fitting = {
   name: 'Operating room',
   items: [
     ['optable', 1.30, 2.7, 'w', .75, 1.8, 0, 'waitingBed'],
-    ['chair', 2.2, 2.85, 's', .43, .43],
+    ['chair', ...waitingChair, 's', .43, .43],
     ['oplamp', 1.35, 2.3, 'e', 0, 0, 0, 'orlamp'],
     ['oplamp', 1.35, 3.15, 'w', 0, 0, 0, 'orlamp'],
     ['ivstand', 0.25, 1.75, 'w', 0.3, 0.3, 0, 'ordrip'],
@@ -36,6 +38,6 @@ export const operatingRoom: Fitting = {
     ['surgeon', 0.64, 3.0, 'w', 0.4, 0.4],
     ['nurse', 0.59, 2.24, 'w', 0.4, 0.4],
     // Allow for her knees and shoes in the aisle without blocking the door.
-    ['patient', 2.2, 2.85, 's', .48, .96],
+    ['patient', ...waitingChair, 's', .48, .96],
   ],
 }
