@@ -1,0 +1,123 @@
+{
+  "credit": "Government of the Hong Kong SAR, Lands Department and CSDI Portal. See SOURCES.md.",
+  "sheet": "T11-NE-11A-82",
+  "date": "1982-10",
+  "basis": "Use the Mei Tung reference edge and its apparent local scale to test southern roof displacements. The implied centre and flying height are a local approximation. Do not use them as physical flight metadata.",
+  "reading": "Each edge runs west to east, in original aerial pixels. Test the endpoints against specified resident corners. These are earlier views, never an automatic substitute for the later roof.",
+  "grade": "Use the mPD model at the base of each edge. Use the west road spot for the estate. Record cross-ray error in metres at sheet scale. The 1.5 m limit is a rejection test only.",
+  "edges": {
+    "lung-chun-158": {
+      "indices": [
+        4,
+        3
+      ],
+      "trace": [
+        [
+          795,
+          2587
+        ],
+        [
+          830,
+          2574
+        ]
+      ],
+      "note": "Outer edge of the narrow pale bay. A darker strip crosses it at the rear."
+    },
+    "lung-chun-156-154": {
+      "indices": [
+        3,
+        2
+      ],
+      "trace": [
+        [
+          848,
+          2552
+        ],
+        [
+          872,
+          2545
+        ],
+        [
+          884,
+          2559
+        ],
+        [
+          945,
+          2542
+        ]
+      ],
+      "note": "Step between pale rectangles. The 1989 photographs do not confirm a split here.",
+      "unresolved": true
+    },
+    "lung-chun-152-150": {
+      "indices": [
+        3,
+        2
+      ],
+      "trace": [
+        [
+          957,
+          2507
+        ],
+        [
+          1040,
+          2478
+        ],
+        [
+          1148,
+          2437
+        ]
+      ],
+      "note": "Long shared line under the mottled roof. A later enclosure may have changed the silhouette."
+    },
+    "lung-chun-146-140": {
+      "indices": [
+        6,
+        5
+      ],
+      "trace": [
+        [
+          1157,
+          2440
+        ],
+        [
+          1290,
+          2394
+        ]
+      ],
+      "note": "Deliberately separate from the A and B estimates. Lean and the visible return vary near the alley."
+    }
+  },
+  "unresolved": {
+    "lung-chun-146-140": [
+      {
+        "type": "possible raised cover",
+        "source": "A",
+        "at": [
+          [
+            1085,
+            944
+          ],
+          [
+            1125,
+            922
+          ],
+          [
+            1165,
+            947
+          ],
+          [
+            1111,
+            968
+          ]
+        ],
+        "rise": 2.4,
+        "range": [
+          0,
+          3.2
+        ],
+        "note": "Yellow patch and short return. Rear and floor level unknown. The outline uses a trial plane. No access, room or tank inferred."
+      }
+    ]
+  }
+}

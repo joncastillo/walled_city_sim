@@ -127,3 +127,31 @@ The panorama is unsuitable for measuring depth directly.
    Solid teal in the portable overlay means two photo readings. A dashed
    teal line means a street elevation only. Neither settles the hidden roof
    edges, feature depth, door ownership, or walkable access.
+
+## Earlier aerial edge checks
+
+For four long frontages on Lung Chun Road, [the 1982 edge readings](earlier-edges.json)
+give a separate check on the two 1989 obliques. The 1982 aerial shows
+the upper corners displaced from the ground survey.
+
+1. Use the apparent enlargement of Mei Tung House and its west corner
+   to estimate the local centre of displacement in the October aerial.
+   Infer a working camera elevation from the estimated top and the road
+   spot. This assumes the same projection across the short test area.
+   It is a local model of the image, not surveyed flight information.
+2. At each frontage end, project the displacement onto the line from
+   this centre through the ground corner. Use similar triangles to get
+   a height estimate. Keep the perpendicular miss in metres. The largest
+   of the eight misses is 1.29 m, which can still cover a doorway.
+3. Keep the earlier result separate. The two ends at Nos. 156-154 differ
+   by 3.56 m. The visible step may predate the target period. At Nos.
+   146-140 the trial outline of a possible cover uses an estimated plane
+   only. Both remain dashed in the overlay.
+4. At Nos. 152-150 two pale walls and roofs in A stand above the front.
+   Trace them separately. The fitted returns stop at the lot boundary.
+   At No. 118 the panorama supports an aerial and laundry frame. The
+   west white strip could be cloth. Its supports are unknown.
+
+The 1987 night view by Greg Girard, [MoMA, section 9](https://post.moma.org/hong-kong-is/),
+is useful for comparing construction at the southwest corner. The
+undated southern view P20 is context only. Neither sets a 1989 level.

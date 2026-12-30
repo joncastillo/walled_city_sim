@@ -74,6 +74,11 @@ def drawing(data):
                     trace=data["building/"+r["key"]]["uv"]
                     rows.append('<g><title>'+escape(" / ".join(a["note"] for a in r["unresolved"]))+"</title>")
                     line(trace+[trace[0]],"#ac4866",.78,'stroke-dasharray="1 2"')
+                    for item in r["unresolved"]:
+                        points=item.get("uv")
+                        if points and item.get("type") in ("earlier step","possible raised cover"):
+                            outline=points+[points[0]] if len(points)>2 else points
+                            line(outline,"#ac4866",1.08,'stroke-dasharray="2 1"')
                     rows.append("</g>")
             elif kind=="line":
                 line(uv,"#776d5c",.52)

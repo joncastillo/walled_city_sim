@@ -12,6 +12,7 @@ from shapely.geometry import LineString, Polygon
 import datum
 import estate
 import estate_roofs
+import earlier
 import elevation
 import geodesy
 import fixtures
@@ -162,6 +163,11 @@ def roof(model,key,b):
     elif b.kind == "trace":
         src = ["world/kowloon/survey/trace.json"]
     unresolved = elevation.open_items(key)
+    if key in earlier.EDGES:
+        compare=earlier.check(key,evidence["crown"])
+        evidence=dict(evidence,earlier=compare)
+        src.append(earlier.SOURCE)
+        unresolved.extend(earlier.questions(key,evidence["datum"]))
     if unresolved and not src:
         src = [elevation.D["id"]]
         outline = "unresolved upper wall, provisional extrusion"
@@ -203,6 +209,7 @@ def inventory(scene):
                    height="Provisional roof deck above local grade, or retained scene level. Check limits.",
                    openings="Unknown widths and thresholds remain null. Panel sizes are estimates."),
         obliques={k:v for k,v in oblique.DATA.items() if k not in ("fronts","additions")},
+        earlier=dict(earlier.DATA,localFit=earlier.camera()),
         elevation={k:v for k,v in elevation.D.items() if k not in ("fronts","features")},
         rings="Join last vertex to first. Polygon sets use exterior then inner rings.",
         lines="Open lines, in reading order. A contact in plan does not prove vertical access.",

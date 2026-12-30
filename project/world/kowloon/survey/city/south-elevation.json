@@ -43,6 +43,13 @@
   },
   "reading": "For each facade, UV locates the two plan corners and span gives the D columns over that width when the observed edge is partial. Slabs, count of levels and estimated rim rise constrain the deck. The separate A pick is at the first corner unless end is 1. Extra is its estimated offset in D pixels above the edge. Occlusions and weak fits stay in the record but do not set heights. A facade confirms neither the depth nor the use of an elevated feature.",
   "ambiguities": {
+    "lung-chun-118": [
+      {
+        "type": "cover",
+        "bounds": [17, 251, 60, 262],
+        "note": "White sloping strip could be fabric or a canopy. Hidden supports and depth. Keep separate from the roof calculation."
+      }
+    ],
     "lung-chun-86": [
       {
         "uv": [
@@ -129,6 +136,47 @@
     ]
   },
   "fronts": {
+    "lung-chun-118": {
+      "uv": [
+        [
+          516,
+          565
+        ],
+        [
+          536.5,
+          562
+        ]
+      ],
+      "edge": [
+        [
+          17,
+          271
+        ],
+        [
+          55,
+          271
+        ],
+        [
+          100,
+          273
+        ]
+      ],
+      "slabs": [
+        301,
+        334,
+        368,
+        402,
+        435,
+        468,
+        502,
+        539,
+        576,
+        606
+      ],
+      "levels": 11,
+      "rim": 0.32,
+      "note": "West of the recessed lamp bay. Candidate match. Count the white window tier and stop beneath the laundry. The tree hides the lowest part. Top edge and west seam uncertain."
+    },
     "lung-chun-114-112": {"uv":[[536.5,562],[553.5,558.5]],"edge":[[96,395],[131,395],[178,394]],"slabs":[430,465,503,539,574,609],"levels":7,"rim":0,"note":"Street edge partly behind a lamp. The higher pale structure recedes behind it."},
     "lung-chun-110": {"uv":[[559.5,557],[571,555.5]],"edge":[[183,322],[211,322],[239,319]],"slabs":[357,393,429,465,502,538,575],"levels":9,"rim":0.3,"note":"Pale green top strip. Upper blue room behind may belong to a deeper lot. East seam drifts."},
     "lung-chun-108": {"uv":[[571,552],[585.5,550.5]],"edge":[[241,323],[285,323]],"slabs":[359,394,430,467,503,539,575,608],"levels":9,"rim":0.2,"note":"Narrow bay below a separate red and white sign frame. The frame crosses the apparent lot line."},

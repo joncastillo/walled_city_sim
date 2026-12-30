@@ -47,6 +47,17 @@ class Register(unittest.TestCase):
         self.assertEqual(len(self.data["roof/lung-chun-76-74"]["additions"]),2)
         self.assertIn(b"roof/lung-chun-86",drawing(self.data))
 
+    def test_earlier_edges(self):
+        roof=self.data["roof/lung-chun-146-140"]
+        marks=roof["readings"]["earlier"]
+        self.assertIn(marks["source"],roof["source"])
+        self.assertFalse(marks["usedForHeight"])
+        self.assertEqual(len(marks["ends"]),2)
+        self.assertIn(b"Yellow patch",drawing(self.data))
+        rooms=self.data["roof/lung-chun-152-150"]["additions"]
+        self.assertEqual([s["id"] for s in rooms],["covered-room","east-room"])
+        self.assertFalse(self.data["roof/lung-chun-118"]["observed"])
+
     def test_retained(self):
         ends=self.data["link/workshop"]["ends"]
         self.assertEqual([(e["floor"],e["y"]) for e in ends],[(9,24.64),(9,24.64)])

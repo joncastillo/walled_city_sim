@@ -17,6 +17,8 @@ export const views = {
   southend:[[5.7,37,26],[-16,-6,243],30],
   tops:[[4.9,38,22],[-1,213,7],32],
   estate:[[-138,16,-133],[-30,220,248],248],
+  westpair:[[-132,30,23],[-42,105,129],47],
+  laundry:[[-65,30,23.3],[-34,55,91],11.2],
 }
 
 export function camera([target,offset,width],aspect) {
