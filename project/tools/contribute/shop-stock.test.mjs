@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { applyChoice, preview, quote, stock } from '../../progress/shop-stock.js'
-import { avatarItems, backgrounds, COLOURS, items } from './shop.js'
+import { existsSync } from 'node:fs'
+import { avatarItems, backgrounds, characterAvatars, COLOURS, items } from './shop.js'
 
 const shelves = stock(['dog', 'f1'])
 const all = Object.values(shelves).flatMap(groups => groups.flatMap(group => group.goods))
@@ -18,6 +19,18 @@ test('the shop offers each priced item exactly once and only lists free items as
   for (const key of COLOURS) assert.equal(item('colour:' + key).price, 0)
   for (const [key, row] of Object.entries(backgrounds)) assert.equal(item('background:' + key).price, row.price || 0)
   assert.equal(all.some(row => /poster/i.test(row.id)), false)
+})
+
+test('the character portraits are each available on their corresponding shelf', () => {
+  for (const [key, entry] of Object.entries(characterAvatars)) {
+    const id = 'face:' + key
+    assert.equal(all.filter(row => row.id === id).length, 1)
+    assert.equal(item(id).price, entry.price)
+    assert.equal(item(id).name, entry.name)
+    const shelf = shelves.avatars[entry.price ? 0 : 1]
+    assert.ok(shelf.goods.some(row => row.id === id))
+    assert.ok(existsSync(new URL('../../progress/character-avatars/' + key + '.jpg', import.meta.url)))
+  }
 })
 
 test('browsing does not change a saved look or mix the two balances', () => {

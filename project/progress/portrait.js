@@ -2,6 +2,9 @@
 // The cartoons are the same ones the game draws beside its workers' speech bubbles.
 import { CUTE_FACES, face } from '../apps/faces.ts'
 
+// Bundle the captures with the shop. The site build omits the game's public directory.
+const characterPictures = import.meta.glob('./character-avatars/*.jpg', { eager: true, query: '?url', import: 'default' })
+
 // The cartoons offered in the settings: the named animals first, then 200 made from a number. Any can be chosen.
 export const FACES = [...CUTE_FACES, ...Array.from({ length: 200 }, (_, n) => 'f' + (n + 1))]
 export const stored = name => /^[0-9a-f]{32}\.(jpg|png|webp)$/.test(name || '')
@@ -19,13 +22,16 @@ export function portrait(pic, size = 28) {
   const box = document.createElement('span')
   box.className = 'inline-block shrink-0 overflow-hidden rounded-full bg-panel align-middle'
   box.style.width = box.style.height = size + 'px'
-  if (stored(pic)) {
-    const image = Object.assign(new Image(size, size), { src: '/api/contribute/file/' + pic, alt: '' })
+  const key = String(pic || '').replace(/^face:/, '')
+  const captured = characterPictures['./character-avatars/' + key + '.jpg']
+  if (stored(pic) || captured) {
+    const src = captured || '/api/contribute/file/' + pic
+    const image = Object.assign(new Image(size, size), { src, alt: '', decoding: 'async' })
     image.style.cssText = 'display:block;width:100%;height:100%;object-fit:cover'
     box.append(image)
   } else {
     // The drawing is built from fixed shapes. The name only picks among them.
-    box.innerHTML = face(String(pic || '').replace(/^face:/, '')).svg
+    box.innerHTML = face(key).svg
     box.firstElementChild.style.cssText = 'display:block;width:100%;height:100%'
   }
   return box

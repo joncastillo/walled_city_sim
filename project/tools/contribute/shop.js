@@ -28,7 +28,24 @@ export const backgrounds = {
     video: '/profile-backgrounds/rooftop-loop.mp4', price: 1300 },
 }
 
+// Portraits captured from the character rigs. Use stable IDs for profile and purchase records.
+export const characterAvatars = {
+  candywrap: { name: 'Candy wrapper', price: ENTRY_AVATAR_PRICE },
+  freezergirl: { name: 'Freezer-side resident', price: ENTRY_AVATAR_PRICE },
+  streetboy: { name: 'Street boy', price: ENTRY_AVATAR_PRICE },
+  streetfriend: { name: 'Street companion', price: ENTRY_AVATAR_PRICE },
+  candyworker: { name: 'Candy maker', price: ENTRY_AVATAR_PRICE },
+  streetb11: { name: 'Lane resident 1', price: 0 },
+  streetb13: { name: 'Lane resident 2', price: 0 },
+  streetc4: { name: 'Lane resident 3', price: 0 },
+  streetc7: { name: 'Lane resident 4', price: 0 },
+  streetd5: { name: 'Lane resident 5', price: 0 },
+}
+
 export const avatarItems = {
+  ...Object.fromEntries(Object.entries(characterAvatars)
+    .filter(([, item]) => item.price)
+    .map(([key, item]) => ['face:' + key, item])),
   'face:f201': { name: 'Lantern maker', price: ENTRY_AVATAR_PRICE },
   'face:f202': { name: 'Night watch', price: ENTRY_AVATAR_PRICE },
   'face:f203': { name: 'Roof gardener', price: 650 },

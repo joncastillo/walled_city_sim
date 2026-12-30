@@ -1681,6 +1681,18 @@ test('the avatar shop weights model tokens and requires ownership of premium cho
   assert.equal((await buy('colour:#ffa193')).data.left, 0)
 })
 
+test('a captured free portrait can be equipped and a premium portrait requires purchase', async () => {
+  const { call, join } = site()
+  const token = await join('Captured_Avatar', 0)
+  const set = face => call('POST', 'profile', { token, body: { face } })
+  const buy = item => call('POST', 'buy', { token, body: { item } })
+  assert.equal((await set('streetb11')).data.pic, 'face:streetb11')
+  assert.equal((await set('candywrap')).status, 403)
+  assert.equal((await buy('face:candywrap')).data.left, 0)
+  assert.equal((await set('candywrap')).data.pic, 'face:candywrap')
+  assert.equal((await buy('face:candywrap')).data.left, 0)
+})
+
 test('existing contributors can redeem one entry-level avatar through the website signup grant', async () => {
   const { call, env } = site(), at = '2026-12-28T00:00:00.000Z'
   const body = { username: 'Welcome_Tester', password: 'correct horse' }

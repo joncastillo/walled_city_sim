@@ -1,5 +1,5 @@
 // The service sets prices and checks purchases. Never infer ownership from a preview.
-import { avatarItems, backgrounds, COLOURS, items, SLOTS } from '../tools/contribute/shop.js'
+import { avatarItems, backgrounds, characterAvatars, COLOURS, items, SLOTS } from '../tools/contribute/shop.js'
 import { readLook } from './avatar.js'
 
 const free = (kind, key, name) => ({ kind, key, name, id: kind + ':' + key, price: 0 })
@@ -15,7 +15,11 @@ export function stock(faces) {
   return {
     avatars: [
       shelf('Featured avatars', premium.filter(item => item.kind === 'face')),
-      shelf('Free avatars', faces.map(key => free('face', key, portraitName(key)))),
+      shelf('Free avatars', [
+        ...Object.entries(characterAvatars).filter(([, item]) => !item.price)
+          .map(([key, item]) => free('face', key, item.name)),
+        ...faces.map(key => free('face', key, portraitName(key))),
+      ]),
     ],
     backgrounds: [
       shelf('Still backgrounds', premium.filter(item => item.kind === 'background' && !item.video)),
