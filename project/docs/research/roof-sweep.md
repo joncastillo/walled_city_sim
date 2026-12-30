@@ -157,3 +157,16 @@ The September 1991 Roger Price photograph corroborates the raised room
 and the distinctive facade at No. 84. It supplies no identified roof
 door. See private progress record 804 for the captures
 and remaining checks at Nos. 100, 106-104 and 110.
+
+## Bronze west side coverage
+
+The [north model photograph](https://commons.wikimedia.org/wiki/File:Kowloon_Walled_City_Park_11-03-2012%2817%29.jpg)
+shows the north road label and a 1:200 scale. The
+[second photograph](https://commons.wikimedia.org/wiki/File:Kowloon_Walled_City_Park_11-03-2012%2818%29.jpg)
+shows the west facade, southwest corner, recessed decks and raised
+roof boxes more clearly. Match the street corners and courtyard across
+views before assigning a detail to a resident lot. Record each aerial,
+rail and exit candidate individually. A hidden or indistinct fitting
+stays unknown.
+
+The west crop and source links are in private progress record 805.
