@@ -199,6 +199,7 @@ export async function readyWorld(tier: Tier = 'low', drawDistance?: () => number
   // On desktop, cover nearby gaps without drawing boxes across the skyline. The debug flag shows the full range.
   const rough = wantsBoxes && roughFile ? plainBlocks(roughFile, pieces, simple) : null
   const roughReach = tier !== 'low' && boxes !== 'on' ? 6 : near
+  let boxReach = roughReach
   return {
     areas, notes, files,
     // Preserve the opening view when making room for the first background requests.
@@ -214,8 +215,13 @@ export async function readyWorld(tier: Tier = 'low', drawDistance?: () => number
     structure: (at: Spot, entry = false) => structure?.(at, entry),
     // The plain boxes: put 'mesh' in the scene, and call 'fillGaps' as she walks. 'visible' says whether a piece is drawn.
     boxes: rough?.mesh, simple: simple?.mesh,
+    setBoxDistance(metres?: number) {
+      boxReach = metres ?? roughReach
+      if (rough) rough.mesh.visible = boxReach > 0
+    },
     fillGaps(at: Spot, time: number, visible: (id: string) => boolean) {
-      rough?.update(time, i => inView[i](at), roughReach, i => visible(areas[i].id),
+      if (!rough || boxReach === 0) return
+      rough.update(time, i => inView[i](at), boxReach, i => visible(areas[i].id),
         tier === 'low' ? undefined : i => areas[i].priority!(at), tier === 'low' ? undefined : 3)
     },
     // What the game looks for by name before play begins.

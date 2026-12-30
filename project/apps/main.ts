@@ -127,6 +127,12 @@ distanceSetting('draw-distance', 'distance', value => {
   camera.far = drawDistance(value)
   camera.updateProjectionMatrix()
 })
+document.querySelector<HTMLButtonElement>('#reset-distances')!.onclick = () => {
+  for (const field of document.querySelectorAll<HTMLSelectElement>('#draw-distance, #box-distance, #detail-radius')) {
+    field.value = 'auto'
+    field.dispatchEvent(new Event('change'))
+  }
+}
 // Bound the total pixel count on large displays and after rotation.
 const phone = tier === 'low' && (safe || matchMedia('(pointer: coarse)').matches)
 const ratio = phone || tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : tier === 'low' ? .75 : undefined

@@ -38,6 +38,12 @@ export function drawDistance(value: string | null) {
   return [30, 50, 70, 100].includes(metres) ? metres : 70
 }
 
+export function boxDistance(value: string | null) {
+  if (value === 'off') return 0
+  const metres = Number(value)
+  return [3, 6, 12, 20, 30].includes(metres) ? metres : undefined
+}
+
 // Keep loaded prebuilt scenery around the player, subject to the GPU memory budget.
 export function detailRadius(value: string | null) {
   const metres = Number(value)

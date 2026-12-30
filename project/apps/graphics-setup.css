@@ -94,6 +94,7 @@ body > .game-cover-card[hidden] { display: none; }
 .graphics-options label svg { color: #eba75d }
 .graphics-options label:has(:disabled) { opacity: .65 }
 #graphics-setup .graphics-options select { width: 100%; background: #1c2829; color: #fff4de; font-size: .95rem }
+.graphics-reset { margin-top: .8rem; }
 #graphics-setup :focus-visible { outline: 2px solid #ffd798; outline-offset: 3px }
 .arrival-choice { min-width: 0; border: 0; margin: 1.15rem 0 0; padding: 0 }
 .arrival-choice:not([hidden]) { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem }

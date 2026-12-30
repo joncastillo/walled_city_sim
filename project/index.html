@@ -198,6 +198,19 @@
               <small id="graphics-distance-help">How far away scenery is drawn. Shorter distances can run faster.</small>
             </label>
             <label>
+              <span id="graphics-box-distance-label">Box distance</span>
+              <select name="box-distance" aria-labelledby="graphics-box-distance-label" aria-describedby="graphics-box-distance-help">
+                <option value="auto">Default</option>
+                <option value="off">Off</option>
+                <option value="3">3 m</option>
+                <option value="6">6 m</option>
+                <option value="12">12 m</option>
+                <option value="20">20 m</option>
+                <option value="30">30 m</option>
+              </select>
+              <small id="graphics-box-distance-help">How far out streaming placeholders appear.</small>
+            </label>
+            <label>
               <span id="graphics-radius-label">
                 <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12h9M12 10v4"/></svg>
                 Detail radius
@@ -214,6 +227,7 @@
               <small id="graphics-radius-help">How far around Mei detail stays loaded while memory allows.</small>
             </label>
           </div>
+          <button type="button" class="graphics-reset" data-reset-distances>Reset distances</button>
           <fieldset class="arrival-choice" hidden>
             <legend>As you explore</legend>
             <label><input type="radio" name="arrival" value="stream" checked>
@@ -292,6 +306,15 @@
           <option value="70">Draw distance (70 m)</option>
           <option value="100">Draw distance (100 m)</option>
         </select>
+        <select hidden id="box-distance" aria-label="Box distance">
+          <option value="auto">Box distance (default)</option>
+          <option value="off">Boxes off</option>
+          <option value="3">Box distance (3 m)</option>
+          <option value="6">Box distance (6 m)</option>
+          <option value="12">Box distance (12 m)</option>
+          <option value="20">Box distance (20 m)</option>
+          <option value="30">Box distance (30 m)</option>
+        </select>
         <select hidden id="detail-radius" aria-label="Detail radius"
           title="Keep loaded scenery around Mei, including above and below, while memory allows.">
           <option value="auto">Detail radius (default 5 m)</option>
@@ -302,6 +325,7 @@
           <option value="20">Detail radius (20 m)</option>
           <option value="30">Detail radius (30 m)</option>
         </select>
+        <button type="button" id="reset-distances">Reset distances</button>
         <select hidden id="memory-use" aria-label="Memory use">
           <option value="auto">Auto memory use</option>
           <option value="safer">Safer memory use</option>

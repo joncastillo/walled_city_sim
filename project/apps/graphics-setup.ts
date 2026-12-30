@@ -1,7 +1,7 @@
 import { beginBenchmark, benchmarkParam, benchmarkResult, queueBenchmark, runGraphicsBenchmark } from './graphics-benchmark'
 import { autoTextures, lowerGraphicsTier, phoneSceneryTier, readGraphics, saveGraphics, smallTouchDevice, supportsWebGpuTier, type Tier } from '../../engine/graphics-preferences'
 
-const keys = ['engine', 'textures', 'ready', 'room', 'resolution', 'frames', 'distance', 'radius', 'phone-scenery'] as const
+const keys = ['engine', 'textures', 'ready', 'room', 'resolution', 'frames', 'distance', 'box-distance', 'radius', 'phone-scenery'] as const
 const urlKeys = [...keys, 'memory-target', 'arrival']
 const desktopOnly = ['radius', 'ready', 'room', 'memory-target', 'arrival']
 
@@ -52,6 +52,10 @@ export function showGraphicsSetup(status: HTMLElement) {
   const scenery = field('phone-scenery')
   const enter = form.querySelector<HTMLButtonElement>('button[type=submit]')!
   const options = form.querySelector<HTMLFieldSetElement>('.arrival-choice')!
+  form.querySelector<HTMLButtonElement>('[data-reset-distances]')!.onclick = () => {
+    for (const key of ['distance', 'box-distance', 'radius']) field(key).value = 'auto'
+    update()
+  }
   const arrival = params.get('arrival') ?? previous.get('arrival')
   for (const choice of options.querySelectorAll('input')) if (choice.value === arrival) choice.checked = true
   const report = benchmarkResult()
@@ -159,6 +163,7 @@ export function showGraphicsSetup(status: HTMLElement) {
     ready.value = mobile ? 'on' : ready.disabled ? 'off' : requestedReady
     room.disabled = ready.disabled || ready.value !== 'on'
     field('radius').disabled = room.disabled
+    field('box-distance').disabled = !mobile && room.disabled
     options.hidden = options.disabled = room.disabled
     startTest.disabled = mobile || (probing && renderer.value === 'auto')
     message.textContent = ''
@@ -243,6 +248,7 @@ export function showGraphicsSetup(status: HTMLElement) {
     if (!benchmark && streamed && entry !== 'stream') selected.set('arrival', entry)
     if (!benchmark && streamed && room.value !== 'auto') selected.set('memory-target', room.value)
     if (streamed && field('radius').value !== 'auto') selected.set('radius', field('radius').value)
+    if ((streamed || mobile) && field('box-distance').value !== 'auto') selected.set('box-distance', field('box-distance').value)
     for (const key of ['resolution', 'frames', 'distance']) if (field(key).value !== 'auto') selected.set(key, field(key).value)
     for (const [key, value] of selected) next.searchParams.set(key, value)
     if (benchmark) {

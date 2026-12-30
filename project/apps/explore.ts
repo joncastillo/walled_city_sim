@@ -2,7 +2,7 @@ import { objectWear } from '../world/kowloon/ground/kwong-ming/object-wear'
 import { look } from '../engine/lighting/look'
 import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
-import { detailRadius } from '../../engine/graphics-preferences'
+import { boxDistance, detailRadius } from '../../engine/graphics-preferences'
 import { distanceSetting } from './distance-setting'
 import { showGpuMemory } from './graphics-setup'
 import { streamingTarget } from './graphics-benchmark'
@@ -360,6 +360,7 @@ export async function explore(
     }
     loadStep('let go of ' + area.name, !('file' in area))
   } })
+  if (ready?.boxes) distanceSetting('box-distance', 'box-distance', value => ready.setBoxDistance(boxDistance(value)))
   if (ready && desktopReady) {
     distanceSetting('detail-radius', 'radius', value => ahead.setDetailRadius(detailRadius(value)))
   }
