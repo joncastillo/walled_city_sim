@@ -11,8 +11,9 @@ the storage room's stays shut, so the room behind it is not walkable.
   on an alley with white tile beside it, a unit over the door and a striped pole to its right; inside, a long mirrored
   counter with three red chairs on one side, a reclining wash chair, gas heater, tile dado and towels on the other, and a
   far wall with clock, red paper, small mirror, coats, board dado and a green trolley.
-- Girard, Hairdresser, 1989 (public/references/study-9.jpg): the same room towards its door, hood dryers on wall
-  brackets, style photos, curler tray.
+- Girard, Hairdresser, 1989 (public/references/study-9.jpg): a view toward the door, with hood dryers on wall
+  brackets, style photos and a curler tray. The location is unconfirmed. Keep this composition separate
+  from the Tai Chang Street shop until there is evidence linking the two photographs.
 
 - The street door and the storage door are leaves of nearly the same size with the game's chipped paint
   (materials/painted.ts); the red-glazed light follows the small window in study-9.
@@ -34,8 +35,10 @@ depth behind the partition. Treat these as working dimensions.
 
 The two green trigger bottles, two blue cans and towel on the doorway pier
 follow the photo. The radio moves to storage to clear the visible counter end.
-The 0.62 m rear wash basin is a provisional fit behind the curtain. The
-public photo does not establish the basin's original placement or size.
+The owner identified the basin behind the barber in the mirror. It stands
+against the wall opposite the counter, inside the salon, where the nearer
+waiting chair used to be. Its 0.62 m size and exact offset are provisional.
+The existing toilet and storage layouts are still inferred.
 
 ## Inferred
 

@@ -11,6 +11,7 @@ import { capping, tiles } from '../../studies/hairdresser/tiles'
 import { mosaic } from '../../studies/hairdresser/floor'
 import { stripes, towel } from '../../studies/hairdresser/hangers'
 import { plasticChair } from '../../../../components/household/plastic-chair'
+import { washBasin } from '../../../../components/household/wash-basin'
 import { salonBack } from './salon-back'
 import { salonDoors } from './salon-doors'
 import { salonPlaces } from './salon-places'
@@ -93,12 +94,17 @@ export function salonShop(scene: T.Scene, low: boolean, shop: { x: number, z: nu
     floor(x, front, z, wall + .1)
     floor(x + 1.95, front, wall + .1, z + shop.depth)
   })
-  for (const [along, color] of [[1.92, '#a94a32'], [3.45, '#517d75']] as const) {
-    const seat = plasticChair(color)
-    seat.position.set(x + along, .008, z + 2.25)
-    seat.rotation.y = Math.PI + (along < 2 ? .1 : -.12)
-    about(g, 'shop-waiting-chairs', () => g.add(seat))
-  }
+  about(g, 'shop-basin', () => {
+    // Face the mirror from the salon side of the wall, behind the barber.
+    const basin = washBasin(.62)
+    basin.rotation.y = Math.PI
+    basin.position.set(x + 1.79, .008, z + far - .19)
+    g.add(basin)
+  })
+  const seat = plasticChair('#517d75')
+  seat.position.set(x + 3.45, .008, z + 2.25)
+  seat.rotation.y = Math.PI - .12
+  about(g, 'shop-waiting-chairs', () => g.add(seat))
   salonBack(g, x, z)
   salonDoors(g, x, z, width)
   // The towel on the doorway pier is visible directly in study-9, separate from the reflected row.

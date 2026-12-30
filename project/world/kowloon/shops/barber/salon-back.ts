@@ -4,7 +4,6 @@ import { asCloth } from '../../../../materials/grain'
 import { box, random, rod, wire } from '../../../../../engine/objects'
 import { about } from '../../../../../engine/tag'
 import { topLoader } from '../../../../components/household/top-loader'
-import { washBasin } from '../../../../components/household/wash-basin'
 import { washTile } from '../../../../components/plumbing/wash-corner/tile'
 import { washBucket } from '../../interiors/washroom'
 import { paintedMap } from '../../../../materials/painted'
@@ -104,14 +103,7 @@ export function salonBack(g: T.Group, x: number, z: number) {
       box(g, [x + .73 + i * .045, 1.03, z + 2.63 + (i % 2) * .03], [.05, 2, .012], i % 2 ? '#7a6a3c' : '#8a3a2a')
   })
 
-  // The toilet and wash area: a sink, the washing machine, a bucket and a basket of used towels.
-  about(g, 'shop-basin', () => {
-    // Wider utility basin behind the curtain. The public photo does not show this corner.
-    const basin = washBasin(.62)
-    basin.rotation.y = Math.PI / 2
-    basin.position.set(x + .19, 0, z + 2.92)
-    g.add(basin)
-  })
+  // The toilet and laundry area: the washing machine, a bucket and a basket of used towels.
   about(g, 'shop-shower', () => shower(g, x + 1.9, 0, z + 4.55, -1))
   // On the tiles, which stand 8 mm up.
   about(g, 'washroom-bucket', () => bucketAndScoop(g, x + 1.68, .0082, z + 4.2, 0, true))
