@@ -69,6 +69,12 @@ Vite prints the local address. For scene automation, start with the
 [scene database setup](project/docs/scene-database.md). The
 [build guide](project/docs/build.md) covers lighting bakes and release builds.
 
+### Build and Admin tools
+
+Run `npm run admin` from the repository root. Open the local address it
+prints to start a build or open Merge Review and Vast Fleet. For terminal
+builds and port options, see the [Admin guide](project/docs/merge-patches.md#start).
+
 ## Architecture and porting
 
 The reusable engine and scene-building tools are separate from Kowloon's

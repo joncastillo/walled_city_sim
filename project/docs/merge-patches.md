@@ -35,9 +35,9 @@ running the local server.
 
 ## Start
 
-Start the local Admin page from the folder with the merge data.
+Start the local Admin page from the repository root with the merge data.
 
-    python project\tools\rented-agents\admin.py
+    npm run admin
 
 Open http://127.0.0.1:8790 and check the folder and branch at the top.
 Choose the tool server port and press
@@ -51,9 +51,9 @@ packages and checks the site. Publishing is a separate command.
 
 For the same tools from a terminal:
 
-    python project/tools/rented-agents/admin.py --list-builds
-    python project/tools/rented-agents/admin.py --build browser
-    python project/tools/rented-agents/admin.py --start-tools 8791
+    npm run admin '--' --list-builds
+    npm run admin '--' --build browser
+    npm run admin '--' --start-tools 8791
 
 The build list shows the platform targets supported on this computer. Admin
 and its terminal build command share a per-checkout lock. Wait for a build

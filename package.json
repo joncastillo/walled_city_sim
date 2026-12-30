@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "cd project && vite",
+    "admin": "python -B project/tools/rented-agents/admin.py",
     "bake:devices": "cd project && node tools/bake-surfaces.mjs --devices",
     "bake:all": "cd project && node tools/bake-surfaces.mjs",
     "bake:plan": "cd project && node tools/bake-surfaces.mjs --plan",
