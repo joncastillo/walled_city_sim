@@ -51,3 +51,11 @@ The branch reproduced all 10 generated tables and passed 43 city
 tests. The CPU mesh check found zero possible gaps or obstructions in
 27,987 probes. Ground traversal passed 256 directions and 280,428
 steps. Weekly Codex usage was 84 percent at the review milestone.
+
+### West wall details
+
+Two small dark rectangles on the covered room's west wall match in the
+Cobb and Lambot images. The southern rectangle is wider. The CPU
+comparison kept both panels on the existing enclosure and an
+independent reviewer selected the fitted variant. Span, height and
+recess depth remain estimates. The wall and its access stay closed.

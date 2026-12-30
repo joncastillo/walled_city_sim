@@ -32,8 +32,10 @@ class Fittings(unittest.TestCase):
     def test_supports_and_recorded_depth(self):
         for row,data in self.items:
             b=self.model.buildings[row["lot"]]
-            f=Fixture(row,b)
             count=Counter(a[0] for a in data["beams"])
+            if row["type"] == "panel":
+                continue
+            f=Fixture(row,b)
             if row["type"]=="canopy":
                 self.assertEqual(count["sheet"],2)
                 for beam in data["beams"]:
@@ -66,6 +68,22 @@ class Fittings(unittest.TestCase):
                     if other!=data["id"] and min(ph,h)>max(py,y):
                         self.assertGreater(math.hypot(x-px,z-pz),(w+gauge)/2,other)
                 groups.setdefault(key,[]).append((data["id"],x,y,z,h,w))
+
+    def test_oblique_panels_contact_the_west_wall(self):
+        panels = [(row, data) for row, data in self.items if row["type"] == "panel"]
+        self.assertEqual(len(panels), 2)
+        for row, data in panels:
+            building = self.model.buildings[row["lot"]]
+            index, = (i for i, owner in building.identities.items() if owner == row["support"])
+            _, deck, top, shape = building.plates[index]
+            _, x, y, z, u, _, v, height, depth = data["beams"][0]
+            ux, uz = data["axis"]
+            self.assertGreater(y - height / 2, deck)
+            self.assertLess(y + height / 2, top)
+            from shapely.geometry import Point
+            for px, pz in ((x, z), (u, v)):
+                self.assertFalse(shape.covers(Point(px, pz)))
+                self.assertTrue(shape.covers(Point(px + uz * depth / 2, pz - ux * depth / 2)))
 
     def test_reject_displaced_support(self):
         row=deepcopy(next(r for r in SOURCE["items"] if r["type"]=="window"))

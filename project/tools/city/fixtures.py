@@ -9,6 +9,7 @@ import math
 from shapely.geometry import Point
 
 from elevation import D, FRONTS, SCALE, frontage, position, reading
+from oblique import DATA as OBLIQUE
 from plan import local, read
 
 SOURCE = read("south-details")
@@ -175,6 +176,34 @@ class Fixture:
                     axis=rounded(self.axis),beams=self.beams)
 
 
+def enclosure_panel(item, building):
+    """Place a shallow visual panel on the west face of an oblique roof room."""
+    support = item["support"]
+    index, = (i for i, owner in building.identities.items() if owner == support)
+    _, base, top, shape = building.plates[index]
+    ring = list(shape.exterior.coords)
+    a, b = min(zip(ring, ring[1:]), key=lambda edge: (edge[0][0] + edge[1][0]) / 2)
+    a, b = sorted((a, b), key=lambda point: point[1])
+    length = math.dist(a, b)
+    ux, uz = ((end - start) / length for start, end in zip(a, b))
+    left, right = item["span"]
+    lower, upper = item["rise"]
+    if not (0 < left < right < 1 and 0 < lower < upper < top - base and uz > .5):
+        raise ValueError("Check enclosure panel " + item["id"])
+
+    depth = .024
+    centre = base + (lower + upper) / 2
+    offset = depth / 2 - .003
+
+    def position_at(fraction):
+        return a[0] + length * fraction * ux - offset * uz, centre, a[1] + length * fraction * uz + offset * ux
+
+    start, end = (position_at(fraction) for fraction in (left, right))
+    key = f'building/{building.key}/roof/{support}/{item["id"]}'
+    beam = ["dark", *rounded(start), *rounded(end), round(upper - lower, 4), depth]
+    return dict(id=key, lot=building.key, type="panel", name=item["name"], axis=rounded((ux, uz)), beams=[beam])
+
+
 def fixtures(model):
     if SOURCE["source"]!=D["id"] or SOURCE["date"]!=D["date"]:
         raise ValueError("Recheck calibration")
@@ -185,3 +214,9 @@ def fixtures(model):
             raise ValueError("Duplicate "+f.id)
         seen.add(f.id)
         yield row,f.make()
+    for row in OBLIQUE.get("westWallPanels", []):
+        panel = enclosure_panel(row, model.buildings[row["lot"]])
+        if panel["id"] in seen:
+            raise ValueError("Duplicate " + panel["id"])
+        seen.add(panel["id"])
+        yield row, panel

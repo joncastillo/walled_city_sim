@@ -55,6 +55,16 @@
        "use":"second roof above the cream strip of windows. Rear and eastern returns estimated and clipped at the lot."}
     ]
   },
+  "westWallPanels": [
+    {"lot":"lung-chun-152-150","support":"covered-room","id":"west-vent-north",
+     "name":"provisional dark vent panel near the rear corner","type":"panel","span":[0.10,0.19],"rise":[1.65,1.90],
+     "sources":["library/1da03187b8c73ee706ab4af3","https://www.nationalgeographic.com/history/article/kowloon-walled-city-history"],
+     "note":"Lambot and Cobb show the smaller dark opening. Span and height are estimated on the clipped west wall."},
+    {"lot":"lung-chun-152-150","support":"covered-room","id":"west-vent-middle",
+     "name":"provisional dark vent panel near the middle","type":"panel","span":[0.28,0.40],"rise":[1.62,1.87],
+     "sources":["library/1da03187b8c73ee706ab4af3","https://www.nationalgeographic.com/history/article/kowloon-walled-city-history"],
+     "note":"Lambot and Cobb show the wider dark opening by the pale bay. The finish and function remain provisional."}
+  ],
   "open": [
     "At 146-140 the yellow-edged patch in A may be a second roof. Record the trace without closing the space below.",
     "The east end at 844,498.5 gives heights more than ten metres apart. Verify the matching corners before changing it.",
