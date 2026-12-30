@@ -46,13 +46,14 @@ browser. Close the browser after each capture and stop the server between
 rounds. Claim disjoint tasks and share dimensions. Give each maker its own
 module files so branches do not edit the same file. Merge one branch at a time.
 
-Use the GPU and Blender queues. A claim that returns false means wait.
-Never start the job on false. Follow the project's limit on makers.
+Use the GPU and Blender queues. If a claim returns `false`, wait for
+a successful claim before starting the job. Follow the project's limit on makers.
 
 ## Handoff
 
-[Check changed work](_workflow_shared_checks.md) using the Checker table at
-the bottom of the active stage. Use an independent checker for each stage.
+Use the [subtask grading tables](_workflow_shared_checks.md#how-to-use-the-grading-tables)
+where applicable. Have an independent checker review the changed work
+against the Checker table at the end of each active stage.
 Record the checker, scope, build or evidence IDs, verdict and unresolved
 items in the scene database. Save each numerical score on the 0-100 scale
 with its attempt, including rejected results. Keep stages awaiting an

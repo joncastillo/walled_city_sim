@@ -1,16 +1,20 @@
 # Request and import Hong Kong photographs
 
+## Before you start
+
 Use the existing research queue when a builder lacks evidence. Search for
 the component and the feature in question. Target 1989, accepting verified
 capture years from 1987 through 1992. Record unsupported details as inferred.
 
-## Choose a research track
+## Steps
+
+### Choose a research track
 
 Both tracks use the research run, budget and database. Keep requests,
 searches and claims separate. Use the unfiltered search for older records
 without labels and verify each source before classifying it.
 
-### Site Research
+#### Site Research
 
 Ask what was at a specific site. Check the resident plan, verified Walled
 City photos and sightlines. A photo elsewhere inside the city still needs
@@ -21,7 +25,7 @@ a location match. Leave disputed positions open.
     python tools/workflow/scene.py research site pending SCENE
     python tools/workflow/scene.py research site claim TASK_ID
 
-### Period Comparisons
+#### Period Comparisons
 
 Ask how a similar item was made or used in Hong Kong. Search by object,
 period and neighbourhood. These images cannot establish an address.
@@ -36,14 +40,14 @@ lease for claims. The selected track restricts results to labeled library
 records. Use research find without a track to check unclassified material.
 Use research pending SCENE for all outstanding photo requests.
 
-Find returns catalog matches and a web search link. Open the relevant
+The `find` command returns catalog matches and a web search link. Open the relevant
 records and verify the year before relying on them. If the gap remains,
 submit one request per distinct question. Keep the returned task ID with
 the object. Repeated identical requests preserve existing claims and status.
 Research workers use their usual research run and lease. Claim the returned
 task ID. Finish with source and asset IDs or record the blocker and next lead.
 
-## Search and inspect
+### Search and inspect
 
 1. Search by object and neighbourhood in English and Traditional Chinese.
    Try Sham Shui Po, Mong Kok, Yau Ma Tei, Sheung Wan, To Kwa Wan and Kowloon City.
@@ -72,7 +76,7 @@ Example manifest with placeholder filename, hash and crop coordinates
       "crops": [{"box": [315, 0, 790, 1100], "caption": "Yellow projecting sign"}]
     }]
 
-## Register and verify
+### Register and verify
 
 Use Pillow and the configured scene login. Preview first. Review the results
 before importing. Check source rights yourself. The flags record your review.
@@ -92,6 +96,14 @@ arguments to drain. Repeat claims in batches of up to 12.
     python tools/workflow/scene.py index SCENE vision-save TOKEN -
     python tools/workflow/scene.py index SCENE drain ID1 ID2
 
-Check search results and report any pending models. Record which part of
-the original each crop answers. Follow [secondary weights](visual-references.md)
+Check search results and report any pending models. Record which question
+each crop answers and where it appears in the original. Follow [secondary weights](visual-references.md)
 for new cutout baselines. Do not count multiple crops as independent sources.
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Provenance | Check the capture year, location, creator and rights. Separate site evidence from period comparisons. |
+| Import | Compare the preview with the original. Verify crop bounds, credit and links to the source record. |
+| Search | Find the imported detail and record its asset ID, question and any indexing blockers. |

@@ -1,11 +1,15 @@
 # Match a Blender render in play
 
+## Before you start
+
 Use one matched view for each new or substantially reworked realistic
 3D scene. Start with a small area the player can reach. The scene owner
 keeps the comparison. Reuse it for smaller edits while its inputs match.
-For stills delivered from Blender, skip the runtime transfer.
+For stills delivered from Blender, skip the steps for moving the result into the game.
 
-## 1. Match the view
+## Steps
+
+### 1. Match the view
 
 For a reconstruction, [match the original camera](_workflow_shared_photo-matching.md#match-the-camera-first)
 and use it in both Blender and the player. Keep the normal gameplay
@@ -27,7 +31,7 @@ rebuild script, settings and outputs in the project's approved locations.
 If Blender is unavailable, use the project's equivalent offline renderer
 or record the missing comparison and continue independent work.
 
-## 2. Build and inspect in Blender
+### 2. Build and inspect in Blender
 
 Read the [crop notes](_workflow_cutouts_visual-extraction.md) beside the full
 view. Link the feature ID to the component. Ask for another angle when
@@ -45,7 +49,7 @@ depth or construction is unclear. Continue with supported parts.
    second angle. Save a clean render once noise no longer hides the detail.
    Compare it with the photos. A render cannot establish historical facts.
 
-## 3. Bring one improvement into play
+### 3. Bring one improvement into play
 
 | What you see | What to try next |
 | --- | --- |
@@ -70,3 +74,11 @@ If only the offline version improves, leave the task open.
 Refresh only affected views when inputs change. Save the best version and
 next test in the scene database. Switching tools does not reset the
 [attempt limits](_workflow_shared_run.md).
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Camera | Compare near and far edges in Blender and the game from the same camera. |
+| Improvement | Show the defect before and after the change in play. Check a nearby angle for lost depth. |
+| Cost | Record the retained version, remaining difference and any required performance measurements. |
