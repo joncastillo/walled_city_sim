@@ -27,4 +27,5 @@ not include the cast, traffic or scenery outside the survey.
   It looks 14 m ahead at y 6.5 and z 23. The first frame is the street still.
 - Raised camera at (-40, 32, 77) looks at (4, 23, 25) metres.
 - The eight-second pass has 96 frames and is exported as silent H.264.
-- Capture uses the city from a717c0ab1, with provisional roof metalwork.
+- Capture includes the provisional terrace metalwork at No. 78 Lung Chun Road.
+  The matching scene database progress record is 803.
