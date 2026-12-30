@@ -25,6 +25,7 @@ let owner: symbol | undefined
 export function voiceTurn() {
   const id = Symbol()
   return {
+    get blocked() { return owner !== undefined && owner !== id },
     take() {
       if (owner && owner !== id) return false
       owner = id

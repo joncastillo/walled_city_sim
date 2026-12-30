@@ -477,6 +477,7 @@ export async function explore(
     }
     objects.stop()
     talks.stop()
+    keeper.leave()
     pos.set(to.x, feet(to).y + .006, to.z)
     girl.model.rotation.y = to.yaw
     input.face(to.yaw, 'pitch' in to && typeof to.pitch === 'number' ? to.pitch : undefined)
