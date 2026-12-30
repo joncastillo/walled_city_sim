@@ -121,3 +121,10 @@ export function handOver(renderer: WebGPURenderer, draw: () => void) {
   try { draw() } finally { Object.assign(own, { _handleObjectFunction: how, _compilationPromises: before }) }
   return Promise.all(building)
 }
+
+// Animation schedules its next update before drawing. Keep its original callback so the frame number,
+// render counters and node clock still advance exactly once, including after a missed refresh.
+export function useFrameClock(renderer: WebGPURenderer, clock: AnimationFrameProvider) {
+  const gpu = renderer as unknown as { _animation: { setContext(context: AnimationFrameProvider): void } }
+  gpu._animation.setContext(clock)
+}

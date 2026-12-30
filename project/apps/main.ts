@@ -32,6 +32,7 @@ import { fitViewport } from '../../apps/viewport'
 import * as T from 'three'
 import { mobileLights } from '../../engine/mobile-lights'
 import { crashLog } from '../../engine/crash-log'
+import { recoverLateFrames } from '../../engine/frame-clock'
 import { timings } from '../../engine/stream-timing'
 import { streamPace } from '../../engine/stream-pace'
 import { frameLimit, frameSetting } from '../../engine/frame-limit'
@@ -707,6 +708,7 @@ export async function start() {
         mark('first frame')
         if (!native && !comparison) measure = stats(renderer, scene)
         // From here on a frame is drawn only when the frame limit says one is due.
+        if (native && desktopReady && scene.userData.readyMade) recoverLateFrames(native.gpu)
         void activeRenderer.setAnimationLoop(now => {
           if (!pace.due(now)) return
           const from = performance.now()
