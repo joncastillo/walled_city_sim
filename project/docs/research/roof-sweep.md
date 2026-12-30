@@ -351,3 +351,26 @@ Lambot roofs. Find two corners at one level and the wall beneath them.
 The blind reviewer identified the forms before plan projections.
 Jidanni adds the broad roof and facade bands. Keep the three
 placeholder roofs at their current provisional levels.
+
+## East-side Back Road caps
+
+The slate-grey cap with the pale lower face repeats in the Back 23-21
+and Back 25 crops. It also appears in the Back 18-6 review. The two
+principal aerials support the same near corner and a short contact
+below it. At the existing Back 23-21 deck level, three cap picks
+project into Back 18-6 and miss Cobb's marks by 19 to 42 native pixels.
+The lower common trial plane puts the picks farther away, across two
+North lots. Find the full bearing walls and their mapped party lines
+before attributing the cap to one lot.
+
+Back 2 East repeats a pale stepped block above red roofs. Its lower
+wall contact is obscured. Back 25 has a separate pale terrace turn
+behind the shared cap. The long arm is clear in Cobb and partly hidden
+in Lambot. Both require a view that connects two corners to the lower
+walls. Keep the provisional roof heights and closed routes.
+
+The [bronze southwest registration](#southwest-roof-step-and-open-checks)
+also has a private sector overlay for 27 lots in scene record 829.
+The camera and trial heights can move a roof mark by up to 26 image
+pixels. Several projected outlines cross upper walls. Use the overlay
+to locate groups before matching a single roof in dated photographs.
