@@ -170,3 +170,41 @@ rail and exit candidate individually. A hidden or indistinct fitting
 stays unknown.
 
 The west crop and source links are in private progress record 805.
+
+## Southwest roof step and open checks
+
+The bronze southwest view and the 1989 Lambot and Cobb aerials show a
+short corner stack beside a taller wall. Jidanni also shows the height
+break. The [Lambot print at M+](https://www.mplus.org.hk/en/collection/objects/kowloon-walled-cityaerial-view-from-the-southwest-2013143/)
+identifies the bearing. The [1987 Girard night view](https://bluelotus-gallery.com/new-events/2019/11/8/city-of-darkness-by-greg-girard-amp-ian-lambot)
+adds a low view of parapets and metalwork, with many roof surfaces hidden.
+
+The period projections support the existing lower deck at No. 160
+Lung Chun Road and the higher edge at No. 158. The bronze fit places
+the step in the same lot pair. An independent reviewer matched the
+large height break and lower lip, but found no common ground seam in
+the crops. Keep both deck estimates provisional. The small white patch
+on No. 160 in Lambot has no clear shape or matching mount in Cobb or
+Jidanni. Leave its function and dimensions open.
+
+| Lot or view | Reading and next evidence |
+| --- | --- |
+| West 19-17 and West 13-14 | The bronze recess projects across both frontages and several rear lots as the level changes. Find a west-side view that shows the ledge and its two party-wall returns. |
+| West 27-26 | Lambot and Cobb both show the terrace and enclosure. The dark recess has no resolved jambs, sill or landing. Find a direct deck view or stair section. |
+| Back 56-61 and Sai Kung Street | The bronze raised-box pick spans several lots in the rough fit. Match a shared wall corner and box base in a dated overhead or reverse view. |
+| Nos. 110 and 106-104 Lung Chun Road | The two aerial crops repeat the same long red-brown cap. Find its supporting wall and lower storey from a higher or opposite bearing. |
+| No. 100 Lung Chun Road | A separate pale edge appears by the back of the notched terrace. Find two adjoining wall corners and the next lot's roof edge. |
+| Nos. 94-92, 82, 78 and 76-74 Lung Chun Road | Retain the provisional aerials and metalwork. Locate the mounts, endpoints and terrace level from a view along the parapets. |
+| No. 84 Lung Chun Road | Lambot and Price support the front eave. The east return depth and any roof exit need a side or roof-level view. |
+| Nos. 152-150 Lung Chun Road | Two volumes are present. A dated roof-level view or section must tie a door and landing to the same enclosure. |
+| Roof hatch (source P55) | The foreground hatch is visible. Match the opposite facade or the roof outline to locate the lot, then trace the approach below the hatch. |
+
+The exported survey has 306 lot shells, parapets on 32 lots, six
+enclosures and four aerial fittings. It has two provisional metal rail
+runs, at No. 78 and Nos. 76-74. The rail types do not establish safety
+barriers. The survey exports no playable routes to these placeholder
+roofs. Existing access belongs to the detailed buildings.
+
+Run astra-city-20261230, private progress record 808, holds the
+comparison crops, registration picks, independent reviews and the
+remaining evidence checklist.
