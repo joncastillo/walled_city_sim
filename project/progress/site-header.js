@@ -112,7 +112,7 @@ export function showHeaderAccount(person) {
   accountRevision++
   if (contribute) {
     contribute.href = person ? '/progress/contributions.html' : '#help'
-    contribute.querySelector('span').textContent = person ? 'Your Contributions' : 'Learn How to Contribute'
+    contribute.querySelector('span').textContent = person ? 'Your Contributions' : 'Join the Project'
   }
   home.hidden = Boolean(person)
   balance.hidden = !person
