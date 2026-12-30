@@ -100,6 +100,9 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<URectLightComponent>> RoofSky;
 
+	UPROPERTY()
+	TArray<TObjectPtr<URectLightComponent>> RoadSky;
+
 	// Applies to the whole world, not to a box.
 	UPROPERTY()
 	TObjectPtr<UPostProcessComponent> Grade;

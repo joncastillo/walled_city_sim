@@ -50,28 +50,52 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 	// An afternoon sun from the south-west until the list names one.
 	const FVector Travel = List.bHasSun ? List.SunTravel : FVector(-.4, -.5, -.76).GetSafeNormal();
 	Sun->SetWorldRotation(Travel.Rotation());
-	// Roofs block the direct sun. The sky is visible outdoors and adds no ambient fill.
+	// Roofs and canopies block the direct sun.
 	Sun->SetCastShadows(true);
 	for (URectLightComponent* Old : RoofSky) if (Old) Old->DestroyComponent();
+	for (URectLightComponent* Old : RoadSky) if (Old) Old->DestroyComponent();
 	RoofSky.Reset();
-	// A large, shadowed source gives the exposed roofs a soft sky contribution.
-	// Exposed roof areas come from the same survey as the rain, well above the covered lanes.
-	for (const FChunkRain& Strip : List.Rain)
+	RoadSky.Reset();
+	const auto SkySource = [this](const FVector& Place, const FRotator& Rotation, float Width, float Height, float Reach)
 	{
-		if (Strip.bSheltered || Strip.At.Z < 1200.f) continue;
-		const FVector Middle = Strip.At + .5 * (Strip.East + Strip.South);
 		URectLightComponent* Fill = NewObject<URectLightComponent>(this);
 		Fill->SetMobility(EComponentMobility::Movable);
 		Fill->SetIntensityUnits(ELightUnits::Lumens);
 		Fill->SetLightColor(FLinearColor(.6f, .73f, 1.f));
-		Fill->SetSourceWidth(Strip.East.Size() * .8f);
-		Fill->SetSourceHeight(Strip.South.Size() * .8f);
-		Fill->SetAttenuationRadius(FMath::Clamp(120.f + .55f * (Strip.East + Strip.South).Size(), 350.f, 850.f));
+		Fill->SetSourceWidth(Width);
+		Fill->SetSourceHeight(Height);
+		Fill->SetAttenuationRadius(Reach);
 		Fill->SetCastShadows(true);
 		Fill->AttachToComponent(RootComponent, FAttachmentTransformRules::KeepRelativeTransform);
 		Fill->RegisterComponent();
-		Fill->SetWorldLocationAndRotation(Middle + FVector(0, 0, 260), FRotator(-90, 0, 0));
-		RoofSky.Add(Fill);
+		Fill->SetWorldLocationAndRotation(Place, Rotation);
+		return Fill;
+	};
+
+	// Exposed surfaces use soft, shadowed light placed over their surveyed footprints.
+	for (const FChunkRain& Strip : List.Rain)
+	{
+		if (Strip.bSheltered) continue;
+		const float Width = Strip.East.Size();
+		const float Depth = Strip.South.Size();
+		if (Strip.At.Z >= 1200.f)
+		{
+			const FVector Middle = Strip.At + .5 * (Strip.East + Strip.South);
+			const float Reach = FMath::Clamp(120.f + .55f * (Strip.East + Strip.South).Size(), 350.f, 850.f);
+			RoofSky.Add(SkySource(Middle + FVector(0, 0, 260), FRotator(-90, 0, 0), Width * .8f, Depth * .8f, Reach));
+		}
+		else if (Width >= 2000.f && Depth >= 800.f)
+		{
+			// The carriageway has room for a broad view of the sky. Tilt its light towards the street fronts.
+			// Narrow passages and rain gaps never get a source.
+			const int32 Rows = FMath::CeilToInt(Width / 1300.f);
+			const FVector TowardFront = .7f * Strip.South.GetSafeNormal() - FVector::UpVector;
+			for (int32 Row = 0; Row < Rows; ++Row)
+			{
+				const FVector Place = Strip.At + ((Row + .5f) / Rows) * Strip.East + .3f * Strip.South + FVector(0, 0, 680);
+				RoadSky.Add(SkySource(Place, TowardFront.Rotation(), Width / Rows, Depth * .55f, 1550.f));
+			}
+		}
 	}
 	SetNight(bNight);
 	Sun->SetLightColor(FLinearColor(1.f, .96f, .88f));
@@ -127,6 +151,12 @@ void AKowloonSky::SetNight(bool bEnable)
 	bNightTime = bEnable;
 	Sun->SetIntensity(bNightTime ? 0.f : SunStrength);
 	for (URectLightComponent* Fill : RoofSky) if (Fill) Fill->SetIntensity(bNightTime ? 140.f : 460.f);
+	for (URectLightComponent* Fill : RoadSky)
+	{
+		if (!Fill) continue;
+		Fill->SetIntensity(1450.f);
+		Fill->SetVisibility(!bNightTime);
+	}
 	for (UPointLightComponent* Lamp : NightLamps) if (Lamp) Lamp->SetVisibility(bNightTime);
 }
 
