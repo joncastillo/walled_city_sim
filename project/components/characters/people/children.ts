@@ -68,7 +68,7 @@ const profiles: Record<string, Child> = {
   'wrapping-girl': {
     firstBlink: 2.97,
     portrait: {
-      grain: .18, warmth: 1.04, closure: .948, tuck: .00038, iris: [.89, .824, .93208, .0001],
+      grain: .195, warmth: 1.05, closure: .948, tuck: .00038, iris: [.943, .871, .93225, .0003],
       lid: { lower: [23.25, 1200.22, .51, 3.07], upper: [8.43, .31, 4.6, 1.46] },
     },
     height: 1.31, headWidth: 1, waist: 0,

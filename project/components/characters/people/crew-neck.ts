@@ -3,9 +3,14 @@ import { random } from '../../../../engine/objects'
 
 // Opening in the boy's shirt, from the centre back around the neck.
 // Use the seam's skin weights so the ribbing moves with his shoulders.
-const edge = [
+const boy = [
   636,1656,339,1655,635,1616,319,1505,286,1506,640,2359,639,2138,530,2137,534,2151,643,1403,
   249,1361,227,1363,642,2360,641,1404,250,898,62,899,638,2357,634,2355,633,2356,637,2358,
+]
+// The opening on the smaller, seated girl's shirt follows a different seam.
+const small = [
+  1399,331,1398,332,1400,426,1571,425,1570,424,1394,328,1393,329,1395,428,1572,427,1397,330,1396,396,
+  1546,421,1569,420,1568,419,815,111,816,423,1567,418,820,114,821,422,818,112,817,113,819,429,
 ]
 // Across the shirt, above its surface (millimetres), and relative brightness.
 const roll = [
@@ -13,7 +18,7 @@ const roll = [
   [7,3.5,.95], [9,3.2,.83], [9.5,3.3,.96], [10,3,.91], [10.5,2,.75], [11,-2,.58],
 ]
 let knit: T.DataTexture | undefined
-function ribs() {
+export function ribs() {
   if (knit) return knit
   const next = random(32047), pixels = new Uint8Array(128 * 64 * 4)
   for (let i = 0; i < 128 * 64; i++) {
@@ -33,6 +38,7 @@ function ribs() {
 }
 
 export function crewNeck(shirt: T.SkinnedMesh, colour: string) {
+  const edge = shirt.name === 'meiTop' ? small : boy
   const { position, normal, skinWeight, skinIndex, uv } = shirt.geometry.attributes
   const points: number[] = [], offsets: number[] = [], triangles: number[] = [], shade: number[] = []
   const bones: number[] = [], weights: number[] = []
@@ -44,6 +50,7 @@ export function crewNeck(shirt: T.SkinnedMesh, colour: string) {
     const p = at(j), tangent = at(j + 1).sub(at(j - 1)).normalize()
     const n = up(j).multiplyScalar(2).add(up(j - 1)).add(up(j + 1)).normalize()
     const outward = n.clone().cross(tangent).normalize()
+    if (edge === small) outward.negate()
     for (const [k, [d,h,v]] of roll.entries()) {
       const point = p.clone().addScaledVector(outward, d / 1000).addScaledVector(n, h / 1000)
       points.push(point.x, point.y, point.z)
@@ -75,6 +82,7 @@ export function crewNeck(shirt: T.SkinnedMesh, colour: string) {
   band.castShadow = band.receiveShadow = true
   shirt.parent!.add(band)
 
+  if (edge === small) return
   // The cuff turn and the soles occupy isolated parts of the top atlas.
   const dye = new T.Color(colour), fibers = new T.BufferAttribute(new Float32Array(position.count * 3), 3)
   for (let i = 0; i < position.count; i++) {
