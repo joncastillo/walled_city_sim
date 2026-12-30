@@ -42,7 +42,7 @@ function sum(days) {
 }
 const totals = sum(samples)
 const generation = {
-  before, after, before_score: 66, score: 82, username: account.shown,
+  before, after, before_score: 66, score: 82, username: account.name,
   title: submitted.title, model: submitted.model, at: submitted.at,
 }
 
@@ -106,7 +106,7 @@ export function previewCall(path, options) {
       const limit = Number(url.searchParams.get('limit')) || 10
       const filter = field => url.searchParams.get(field)?.trim().toLowerCase() || ''
       const matches = work.filter(item => item.title.toLowerCase().includes(filter('metadata'))
-        && account.shown.toLowerCase().includes(filter('username')))
+        && account.name.toLowerCase().includes(filter('username')))
       const rows = matches.slice(start, start + limit).map(item => ({
         title: item.title, key: item.id, place: "Mei's room", kind: 'Rendering',
         status: 'Reviewed', references: [], generations: [{ ...generation, model: item.model, at: item.at }],

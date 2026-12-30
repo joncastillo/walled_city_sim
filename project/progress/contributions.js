@@ -186,7 +186,9 @@ $('work-refresh').onclick = () => loadWork(true)
 $('work-more').onclick = () => loadWork(false)
 
 const communityFilter = $('community-filter')
-let communityRequest, communityLoaded = false, communityOffset = 0, communityParams = new URLSearchParams()
+let communityParams = new URLSearchParams()
+const clearCommunity = $('community-clear')
+let communityRequest, communityLoaded = false, communityOffset = 0
 
 function communityGeneration(generation) {
   const block = make('article', 'w-[min(23rem,100%)] shrink-0 rounded border border-line bg-ink p-2')
@@ -208,6 +210,11 @@ function communityCard(item) {
   const card = make('article', 'min-w-0 rounded border border-line p-3')
   const title = make('h3', 'font-display text-xl break-words', item.title)
   card.append(title, make('p', 'mt-1 text-sm text-muted', 'Location: ' + (item.place || 'Unrecorded')))
+  const usernames = [...new Set(item.generations.map(generation => generation.username).filter(Boolean))]
+  if (usernames.length) {
+    const credit = make('p', 'mt-1 break-words text-sm text-ivory', (item.earlier ? 'Recent work by ' : 'Worked on by ') + usernames.join(', '))
+    card.append(credit)
+  }
   const details = make('details', 'mt-1 text-sm')
   details.append(make('summary', 'cursor-pointer text-amber', 'Object metadata'),
     make('p', 'mt-1 max-w-none break-words', [item.kind, item.status, item.key].filter(Boolean).join(' / ')))
@@ -257,7 +264,6 @@ async function loadCommunity(reset) {
   if (reset) {
     communityRequest?.abort()
     communityOffset = 0
-    communityParams = new URLSearchParams(new FormData(communityFilter))
   }
   const request = communityRequest = new AbortController()
   const name = profile.name, status = $('community-status'), moreButton = $('community-more'), list = $('community-rows')
@@ -285,7 +291,42 @@ async function loadCommunity(reset) {
   }
 }
 
-communityFilter.onsubmit = event => { event.preventDefault(); loadCommunity(true) }
+function closeCommunityFilter(menu) {
+  menu.open = false
+  menu.querySelector('summary').focus()
+}
+
+for (const menu of communityFilter.querySelectorAll('details')) {
+  const form = menu.querySelector('form')
+  const input = form.querySelector('input')
+  form.onsubmit = event => {
+    event.preventDefault()
+    const value = input.value.trim()
+    if (value && value !== input.defaultValue) communityParams.set(input.name, value)
+    else communityParams.delete(input.name)
+    menu.toggleAttribute('data-filtered', communityParams.has(input.name))
+    clearCommunity.disabled = !communityParams.size
+    closeCommunityFilter(menu)
+    void loadCommunity(true)
+  }
+  menu.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !menu.open) return
+    event.stopPropagation()
+    closeCommunityFilter(menu)
+  })
+}
+
+clearCommunity.onclick = () => {
+  communityParams = new URLSearchParams()
+  for (const menu of communityFilter.querySelectorAll('details')) {
+    menu.querySelector('form').reset()
+    menu.removeAttribute('data-filtered')
+    menu.open = false
+  }
+  clearCommunity.disabled = true
+  communityFilter.querySelector('summary').focus()
+  void loadCommunity(true)
+}
 $('community-more').onclick = () => loadCommunity(false)
 
 function draw(data) {

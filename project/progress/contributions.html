@@ -197,20 +197,34 @@
         <section id="community-panel" class="site-card log-section workspace-list" role="tabpanel" aria-labelledby="community-tab" hidden>
           <h2 class="font-display text-2xl">Community contributions</h2>
           <p class="mt-1 text-sm text-muted">Reviewed objects, highest scores first.</p>
-          <form id="community-filter" class="mt-3 flex flex-wrap items-end gap-3">
-            <label class="grid min-w-0 flex-1 basis-32 gap-1 text-sm">Username
-              <input name="username" type="search" maxlength="180" class="min-h-11 w-full rounded border border-line bg-ink px-3" />
-            </label>
-            <label class="grid min-w-0 flex-[2] basis-52 gap-1 text-sm">Object type or details
-              <input name="metadata" type="search" maxlength="180" class="min-h-11 w-full rounded border border-line bg-ink px-3" />
-            </label>
-            <label class="grid w-24 gap-1 text-sm">Items
-              <input name="limit" type="number" min="1" max="100" value="10" required class="min-h-11 rounded border border-line bg-ink px-3" />
-            </label>
-            <button class="ghost" type="submit">Apply filters</button>
+          <div id="community-filter" class="community-filters" role="group" aria-label="Community contribution filters">
+            <details name="community-filters">
+              <summary class="ghost" title="Filter by username">Username</summary>
+              <form class="community-filter-menu">
+                <label>Username <input name="username" type="search" maxlength="180" /></label>
+                <button class="ghost" type="submit">Apply</button>
+              </form>
+            </details>
+            <details name="community-filters">
+              <summary class="ghost" title="Filter by object type or details">Object details</summary>
+              <form class="community-filter-menu">
+                <label>Object type or details <input name="metadata" type="search" maxlength="180" /></label>
+                <button class="ghost" type="submit">Apply</button>
+              </form>
+            </details>
+            <details name="community-filters">
+              <summary class="ghost" title="Results per batch">Items</summary>
+              <form class="community-filter-menu">
+                <label>Items per batch <input name="limit" type="number" min="1" max="100" value="10" required /></label>
+                <button class="ghost" type="submit">Apply</button>
+              </form>
+            </details>
+            <button id="community-clear" class="ghost" type="button" disabled>Clear all</button>
+          </div>
+          <div class="community-results">
+            <p id="community-status" class="text-sm text-muted" role="status"></p>
             <button id="community-more" class="ghost" type="button" hidden>Get more</button>
-          </form>
-          <p id="community-status" class="text-sm text-muted" role="status"></p>
+          </div>
           <div id="community-scroll" data-scroll-panel role="region" tabindex="0" aria-label="Community contributions">
             <div id="community-rows" class="grid gap-3"></div>
           </div>
