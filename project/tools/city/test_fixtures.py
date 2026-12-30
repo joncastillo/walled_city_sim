@@ -53,6 +53,20 @@ class Fittings(unittest.TestCase):
                     self.assertGreater(min(y,h),b.h)
                     self.assertLess(max(y,h),f.base)
 
+    def test_separate_jambs(self):
+        groups={}
+        for row,data in self.items:
+            if row["type"]!="window":
+                continue
+            key=(row["lot"],row["support"])
+            for kind,x,y,z,u,h,v,w,d in data["beams"]:
+                if kind!="sash" or y==h:
+                    continue
+                for other,px,py,pz,ph,gauge in groups.get(key,[]):
+                    if other!=data["id"] and min(ph,h)>max(py,y):
+                        self.assertGreater(math.hypot(x-px,z-pz),(w+gauge)/2,other)
+                groups.setdefault(key,[]).append((data["id"],x,y,z,h,w))
+
     def test_reject_displaced_support(self):
         row=deepcopy(next(r for r in SOURCE["items"] if r["type"]=="window"))
         row["depth"][0]+=1
