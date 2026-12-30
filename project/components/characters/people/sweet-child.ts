@@ -15,7 +15,7 @@ import plan from './sweet-plan.json'
 
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c) }
 
-export function sweetChild(child: Person) {
+export function sweetChild(child: Person, jarHeight: number) {
   const { model, bones } = child
   const clip = player(child, motion as Clip, plan)
   const legs = (['hips', 'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR'] as const).map(name => bones[name])
@@ -35,7 +35,7 @@ export function sweetChild(child: Person) {
     bit.position.set(.032 * Math.cos(i * 2.4), .022 + i * .006, .032 * Math.sin(i * 2.4))
     jar.add(bit)
   }
-  jar.position.set(.27, .5, -.09)
+  jar.position.set(.27, jarHeight, -.09)
   // A boiled sweet in its paper, the two ends twisted.
   const sweet = new T.Group(), ball = new T.Mesh(new T.SphereGeometry(.016, 14, 10), red)
   const foil = paper.clone()
@@ -45,6 +45,9 @@ export function sweetChild(child: Person) {
   sweet.add(ball, ...twists)
   ball.geometry.userData.live = true
   const { mesh: wrapper, fold } = loosePaper(foil)
+  jar.name = 'sweet jar'
+  sweet.name = 'sweet'
+  wrapper.name = 'sweet paper'
   model.add(jar, sweet, wrapper)
   const spin = new T.Quaternion(), axis = new T.Vector3()
   const offset = new T.Vector3(), unworld = new T.Matrix4()
@@ -53,8 +56,13 @@ export function sweetChild(child: Person) {
   const fidget = (time: number) => {
     model.updateMatrixWorld(true)
     bones.hips.worldToLocal(bones.ankleL.getWorldPosition(axis)).sub(bones.hipL.position).normalize()
-    bones.hipL.quaternion.premultiply(spin.setFromAxisAngle(axis, .16 * Math.sin(time * 4.6) * ease(Math.sin(time * .55) * 2 + .6)))
-    bones.ankleR.rotateX(.35 * Math.max(0, Math.sin(time * 7.5)) * ease(Math.sin(time * .7 + 2) * 2 - .4))
+    const lift = .02 + .038 * (.5 + .5 * Math.sin(time * 4.6)) * ease(Math.sin(time * .55) * 2 + .6)
+    bones.hipL.quaternion.premultiply(spin.setFromAxisAngle(axis, lift))
+    // The toes come up about the heel. Let the knee flex enough to
+    // clear the thickness of the sole as the foot rocks back.
+    const tap = Math.max(0, Math.sin(time * 7.5)) ** 2 * ease(Math.sin(time * .7 + 2) * 2 - .4)
+    bones.kneeR.rotateX(.016 * tap)
+    bones.ankleR.rotateX(.124 * tap)
     model.updateMatrixWorld(true)
   }
   const part = new T.Vector3(), left = new T.Vector3(), right = new T.Vector3()
@@ -87,6 +95,8 @@ export function sweetChild(child: Person) {
     out.lerp(thumb, .5)
   }
   const open: HandShape = { ...mixShapes(HAND_SHAPES.flat, HAND_SHAPES.rest, .5), thumb: [.4, .5, .05, .1], spread: .1 }
+  const head = model.getObjectByName('meiHead') as T.SkinnedMesh
+  let fitted = head.geometry
   const lips = lipsOf(child)
   // How the hands are turned, in the child's own space (the left of the first pair is -x).
   const way = (side: Side, x: number, y: number, z: number, px: number, py: number, pz: number) =>
@@ -94,10 +104,15 @@ export function sweetChild(child: Person) {
   const working = { L: way('L', .72, .05, -.69, .6, .5, .62), R: way('R', -.72, .05, -.69, -.6, .5, .62) }
   const delving = way('R', .05, -.95, -.3, -1, 0, -.1)
   const showing = way('R', -.45, .62, -.64, -.7, -.1, .7)
-  const feeding = way('R', -.7, .5, .2, -.2, -.3, .93)
+  const feeding = way('R', -.85, .4, .15, -.64, -.45, .88)
   const turnNow = new T.Quaternion(), spinBy = new T.Quaternion(), tq = new T.Quaternion(), alongX = new T.Vector3(1, 0, 0), upright = new T.Vector3(0, 1, 0)
   const target = new T.Vector3(), mid = new T.Vector3(), span = new T.Vector3()
   onDraw(model, (time, dt) => {
+    // The near-view portrait can arrive after the first pose.
+    if (head.geometry !== fitted) {
+      fitted = head.geometry
+      lips.copy(lipsOf(child))
+    }
     const now = clip.apply(time, (now, hand, other) => {
       // apply() has just sat the body by the clip: put the legs back as built before the arms reach.
       for (const { bone, at, turn } of sat) bone.position.copy(at), bone.quaternion.copy(turn)
@@ -105,6 +120,10 @@ export function sweetChild(child: Person) {
       const t = now.t - now.travel, work = ease(t / .4) * ease((now.hold - t) / .4)
       fidget(time)
       if (now.pose === 'wave') hand.x += .07 * Math.sin(t * 9) * work, hand.y += .012 * Math.cos(t * 18) * work
+      // Carry the wrist over the raised knee, then let it descend into the jar at her right.
+      const rest = 1 - T.MathUtils.smoothstep(other.x, .125, .25)
+      other.y += rest * (1 - T.MathUtils.smoothstep(other.y, .974, 1.135)) * .184
+      other.x += .061 * rest
       left.copy(hand)
       right.copy(other)
     }, now => {
@@ -131,7 +150,7 @@ export function sweetChild(child: Person) {
 
     if (beat === 'unwrap') {
       // Picking at the paper: both hands pinch an end and turn them against each other in short bursts.
-      both = ease(t / .7) * ease((end - t) / .4)
+      both = ease((t - (empty ? 0 : .36)) / .78) * ease((end - t) / .4)
       taken = empty ? 0 : ease((t - end + 1.1) / .5)
       // Slide the right pinch out to the neck only once the left has caught its end.
       ends = empty ? both : ease((t - .7) / .45) * (1 - taken)
@@ -158,28 +177,32 @@ export function sweetChild(child: Person) {
       // Down into the jar, finger and thumb round a sweet, and out with it.
       const down = ease(t / now.travel), out = ease((t - now.travel - .25) / .7)
       target.set(jar.position.x, jar.position.y + .125, jar.position.z)
-      target.y += .09 * Math.sin(Math.PI * Math.min(1, t / now.travel))
+      target.y += .142 * Math.sin(Math.PI * Math.min(1, t / now.travel))
       target.lerp(part.copy(right).add(offset.set(0, .04, -.04)), out)
       turnNow.copy(delving).slerp(working.R, out)
-      placeHand(child, 'R', round.at, target, turnNow, down, .9)
+      placeHand(child, 'R', round.at, target, turnNow, down * (1 - out), 1.18)
       shapeR = mixShapes(mixShapes(shapeR, open, ease(t / (now.travel * .7))), round.shape, ease((t - now.travel * .85) / .25))
     }
     if (beat === 'show') {
       // Held up to the light and rolled between finger and thumb.
       const up = ease(t / now.travel)
       target.set(.09, .0, -.3).add(bones.head.getWorldPosition(part).applyMatrix4(unworld.copy(model.matrixWorld).invert()))
-      turnNow.copy(working.R).slerp(showing, up).premultiply(spinBy.setFromAxisAngle(upright, .25 * Math.sin((t - now.travel) * 2.6) * up))
-      placeHand(child, 'R', round.at, target.lerpVectors(part.copy(right).add(offset.set(0, .04, -.04)), target, up), turnNow, 1, .8)
+      const roll = .25 * Math.sin((t - now.travel) * 2.6) * up * ease((end - t) / .4)
+      turnNow.copy(working.R).slerp(showing, up).premultiply(spinBy.setFromAxisAngle(upright, roll))
+      target.lerpVectors(part.copy(right).add(offset.set(0, .04, -.04)), target, up)
+      placeHand(child, 'R', round.at, target, turnNow, ease(t / .56), .99)
       shapeR = round.shape
     }
     if (beat === 'eat') {
       // To the lips, let go, and the hand falls away.
       const up = ease(t / now.travel), away = ease((t - now.travel * 1.3) / .4)
-      model.worldToLocal(bones.head.localToWorld(target.copy(lips)))
-      target.z -= .012
+      // The jaw morph is centred behind the lips. Let only the sweet
+      // cross the remaining gap as the fingers release it.
+      target.copy(lips).add(offset.set(0, .002, -.0385))
+      model.worldToLocal(bones.head.localToWorld(target))
       part.set(.09, .0, -.3).add(offset.copy(bones.head.getWorldPosition(mid)).applyMatrix4(unworld.copy(model.matrixWorld).invert()))
       target.lerpVectors(part, target, up)
-      placeHand(child, 'R', round.at, target, turnNow.copy(showing).slerp(feeding, up), 1 - away, .8)
+      placeHand(child, 'R', round.at, target, turnNow.copy(showing).slerp(feeding, up), 1 - away, .99 + .51 * up)
       shapeR = mixShapes(round.shape, open, ease((t - now.travel * 1.25) / .25))
     }
     if (beat === 'yawn') {

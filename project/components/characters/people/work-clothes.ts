@@ -86,6 +86,7 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
         ? `fleshTone * (.9+.17*fract(sin(dot(floor(cut*520.),vec3(12.99,78.23,37.71)))*43758.55)) * (.95+.05*sin(x*90.+y*140.)*sin(cut.z*120.))`
         : 'vec3(.52,.275,.153) * (.94+.13*diffuseColor.g)'};
       ${childHeight ? 'flesh *= 1. - .29 * smoothstep(.328, .352, y);' : ''}
+      ${childHeight && tone ? 'flesh = mix(fleshTone, flesh, .28);' : ''}
       if (y > .55 && seam > 0. && seam < .008) diffuseColor.rgb *= .81;
       ${bare ? 'if (y > .55) skin = 1.0;' : ''}
       ${string ? stringMesh : ''}

@@ -16,6 +16,16 @@ export function bareArms(mesh: T.SkinnedMesh, material: T.MeshPhysicalMaterial) 
   ctx.drawImage(image, 0, 0)
   ctx.fillStyle = '#' + tone.getHexString()
   for (const u of [0, .654]) ctx.fillRect(u * image.width, .28 * image.height, .346 * image.width, .215 * image.height)
+  // Fade out the old cuff shadow before the palm meets the bare arm.
+  for (const side of [-1, 1]) {
+    const start = (side < 0 ? .888 : .112) * canvas.width
+    const end = start + side * .044 * canvas.width
+    const paint = ctx.createLinearGradient(start, 0, end, 0)
+    paint.addColorStop(0, '#' + tone.getHexString() + '00')
+    paint.addColorStop(1, '#' + tone.getHexString())
+    ctx.fillStyle = paint
+    ctx.fillRect(start, 0, side * .072 * canvas.width, .25 * canvas.height)
+  }
   const skin = map.clone()
   skin.source = new T.Source(canvas)
   skin.needsUpdate = true
@@ -66,4 +76,18 @@ export function bareArms(mesh: T.SkinnedMesh, material: T.MeshPhysicalMaterial) 
   }
   geometry.setIndex(triangles)
   geometry.computeVertexNormals()
+  // The map splits the wrist and palm. Share a normal at each coincident
+  // pair so bending the hand does not leave a dark line around the wrist.
+  const directions = geometry.attributes.normal
+  for (let i = 0; i < position.count; i++) {
+    if (uv.getY(i) < .27 || along(i) >= .017 || position.getY(i) < .6) continue
+    a.fromBufferAttribute(position, i)
+    for (let j = 0; j < position.count; j++) {
+      if (uv.getY(j) > .27 || !a.equals(b.fromBufferAttribute(position, j))) continue
+      normal.fromBufferAttribute(directions, i).add(c.fromBufferAttribute(directions, j)).normalize()
+      for (const k of [i, j]) directions.setXYZ(k, normal.x, normal.y, normal.z)
+      break
+    }
+  }
+  return tone
 }
