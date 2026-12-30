@@ -3,7 +3,7 @@ import { Node, type LightingModel, type MeshStandardNodeMaterial, type NodeBuild
 import {
   attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, diffuseColor, expression, frontFacing, mat4,
   materialLightMap, modelNormalMatrix, modelViewMatrix, modelWorldMatrix, nodeObject, normalLocal, normalView, normalViewGeometry,
-  positionLocal, positionView, positionViewDirection, screenCoordinate,
+  positionLocal, positionView, positionViewDirection, screenCoordinate, screenSize,
   select, varyingProperty, vec3, vec4,
 } from 'three/tsl'
 import type { LightingContext } from 'three/src/nodes/lighting/LightingContextNode.js'
@@ -92,7 +92,8 @@ function putOn(node: MeshStandardNodeMaterial, source: T.Material, finish: Finis
 
   node.setupDiffuseColor = () => {
     call('fragment', 0, { ...from.fragment.inputs, ...given, ...camera, gl_FrontFacing: select(frontFacing, 1, 0),
-      gl_FragCoord: vec4(screenCoordinate, 0, 1) })
+      // WebGL counts rows from the bottom. Match its ordered coverage pattern even on offscreen targets.
+      gl_FragCoord: vec4(screenCoordinate.x, screenSize.y.sub(screenCoordinate.y), 0, 1) })
     diffuseColor.assign(shared('diffuseColor', 'vec4'))
     // The translated alpha test already ran. Some finishes replace it with their own sample coverage.
     if (!node.transparent && node.blending === T.NormalBlending && !node.alphaToCoverage) diffuseColor.a.assign(1)
