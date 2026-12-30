@@ -65,28 +65,6 @@ function sprayed(ink: string, mark: Draw, name: string, seed: number) {
   return mesh
 }
 
-// The call for helpers, sprayed under Astra's mark.
-function helpWanted(width: number, height: number) {
-  const map = canvasMap(496, 240, c => {
-    c.fillStyle = c.shadowColor = '#e8c04a'
-    c.shadowBlur = 8
-    c.textAlign = 'center'; c.textBaseline = 'middle'
-    c.translate(248, 120); c.rotate(-.03)
-    c.font = '900 50px "Arial Black", Impact, Arial, sans-serif'
-    c.fillText('NEEDS MORE WORKERS', 0, -44, 470)
-    c.font = 'italic 900 80px "Arial Black", Impact, Arial, sans-serif'
-    c.fillText('HELP NEEDED', 0, 40, 470)
-    // Two runs of paint.
-    c.shadowBlur = 0; c.globalAlpha = .7
-    c.fillRect(-150, 72, 4, 40); c.fillRect(96, 72, 4, 26)
-  })
-  const face = new T.MeshStandardMaterial({ map, roughness: .9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .12 })
-  const mesh = new T.Mesh(new T.PlaneGeometry(width, height), face)
-  mesh.userData.excludeFromBake = true
-  mesh.rotation.y = Math.PI / 2
-  return mesh
-}
-
 export function creditSigns(g: T.Group) {
   const signs = [
     // Smaller than Astra's, to sit on the narrow pier between the stair door and the salon's door.
@@ -94,14 +72,11 @@ export function creditSigns(g: T.Group) {
       text: "Mei's building was built only with Anthropic Claude Sonnet." },
     { key: 'credit-wing', mesh: sprayed('#e8e6dc', openaiKnot, 'Astra', 23), x: wingLot.east + .21, z: wingDoor.to + .55, y: .9, scale: 1,
       text: 'Kwong Wing, Building 2, was built only with OpenAI ChatGPT Astra.' },
-    { key: 'credit-help', mesh: helpWanted(.6, .29), x: wingLot.east + .21, z: wingDoor.to + .55, y: .34, scale: 1,
-      text: 'Needs more workers. Help needed.' },
   ]
   for (const { key, mesh, x, y, z, scale, text } of signs) {
     mesh.scale.set(scale, scale, 1)
     mesh.position.set(x + .012, y, z)
-    const high = key === 'credit-help' ? .29 : size.height
-    notice(g, mesh, key, text, size.width * scale, high * scale)
+    notice(g, mesh, key, text, size.width * scale, size.height * scale)
     g.add(tag(mesh, key))
   }
 }
