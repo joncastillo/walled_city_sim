@@ -93,15 +93,17 @@ test('reflections and comparisons are drawn whole', () => {
   assert.deepEqual(look(), [])
 })
 
-test('where nothing is covered the check rests for a while, and then tries again', async () => {
+test('where nothing is covered the check rests for a while, and then tries again', t => {
+  // Keep the scan budget and the rest period independent of host load.
+  let clock = 0
+  t.mock.method(performance, 'now', () => clock += .02)
   const { scene, box, look } = street({ finish: { transparent: true } })
   delete scene.userData.showCovered
   for (let i = 0; i < 5; i++) look()
   box('late wall', 0, -5, 8, 8)
   for (let i = 0; i < 200; i++) box('far ' + i, 0, -8, .4, 1)
   assert.deepEqual(look(), [])
-  await new Promise(done => setTimeout(done, 1050))
-  // New pieces are taken in for 2 ms a frame, so a busy computer needs a few frames for all.
+  clock += 1050
   assert.equal(Math.max(...[1, 2, 3, 4].map(() => look().length)), 200)
 })
 
