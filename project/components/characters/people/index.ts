@@ -2,7 +2,8 @@ import { describe } from '../../../../engine/entities'
 import { sandals, workClothes } from './work-clothes'
 import { rolledSleeves, sleeveCuffs } from './sleeves'
 import { jacket } from './jacket'
-import { blouse } from './blouse'
+import { bareWrist, bangle } from './packing-wrist'
+import { blouse, type Sleeve } from './blouse'
 import { barePressed, handTone, leatherShoes } from './finish'
 import { lipShapes } from './lip-shapes'
 import { speechGesture } from './speech-gesture'
@@ -15,7 +16,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import full from './people.glb?url'
 import mum from './mum.glb?url'
 import mumHead from './mum-head.glb?url'
-import { adultPortrait, companion, wearPortrait } from './adult-portrait'
+import { adultPortrait, residentPortrait, wearPortrait } from './adult-portrait'
 import crowd from './crowd.glb?url'
 import clinic from './clinic.glb?url'
 import { eyes, glance } from './eyes'
@@ -34,7 +35,7 @@ export { HAND_SHAPES, mixShapes, rod, block, either, within, type FingerName, ty
 export type PersonName = 'keeper' | 'barber' | 'customer' | 'mei' | 'mum' | 'porter' | 'clerk' | 'elder' | 'patient' | 'nurse' | 'boy' | 'surgeon'
 export type Clothes = { top?: string, bottom?: string, vest?: 'shorts' | 'trousers', bare?: boolean, boots?: boolean, rolled?: boolean | 'fitted', jacket?: string, stringVest?: boolean,
   /** Bare forearms in the figure's own hand colour, and leather shoes of this colour. */
-  ownSkin?: boolean, shoes?: string,
+  ownSkin?: boolean, shoes?: string, blouse?: Sleeve,
   /** This one person's face, by the id it was made under (tools/faces/pack.py). */
   face?: string,
   /** Multipliers on the cast's skin and hair pictures, in linear light, to tell figures that share a head apart. */
@@ -137,6 +138,10 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '', ow
     }
     if (slot === 'Limbs') copy.color.set('#dccebf')
   }
+  if (slot === 'Limbs' && clothes.blouse) {
+    copy.color.set('#e3d5c7')
+    bareWrist(copy)
+  }
   if (slot === 'Hair') { copy.roughness = .8; copy.specularIntensity = .15 }
   // Uncle Keung's hands are seen close by candle light: keep them the tone of his face.
   if (slot === 'Limbs' && name === 'keeper') { copy.color.set('#c6b2a6'); copy.specularIntensity = .2 }
@@ -170,7 +175,9 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   let gaze: T.Vector2 | undefined
   const child = clothes.face ? childProfile(clothes.face) : undefined
   const portrait = own && adultPortrait(clothes.face)
-  const bob = name === 'mum' && clothes.face === 'street-front-b6' ? ownHeads.mum : undefined
+  const template = name === 'mum' ? ownHeads.mum : undefined
+  const resident = template && residentPortrait(clothes.face)
+  const bob = resident && clothes.face === 'street-front-b6'
   let wrinkle: ReturnType<typeof addWrinkles> | undefined
   // The hand colour is wanted before the shirt is made.
   let skinTone: T.Color | null = null
@@ -184,14 +191,14 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     if (!(shared instanceof T.Mesh)) return
     if (portrait && /(?:Hair|Strands)$/.test(shared.name)) return
     const part = (own?.getObjectByName(shared.name) ?? shared) as typeof shared
-    const look = dress(part.material, clothes, name, !!portrait || !!bob)
+    const look = dress(part.material, clothes, name, !!portrait || !!resident)
     if (look instanceof T.MeshPhongMaterial) gaze = look.userData.gaze
     // The GLB already contains the portrait map sized for this tier.
     if (part.material.name.startsWith('Head') && look.map)
       look.map.userData.tierSized = true
     if (part.material.name.startsWith('Head') &&
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
-      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', name, bob ? companion : portrait ?? child?.portrait)
+      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', name, resident ?? portrait ?? child?.portrait)
     if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
       // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')
@@ -262,12 +269,15 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     if (head.normalMap) head.normalMap.userData.inView = true
     if (head.roughnessMap) head.roughnessMap.userData.inView = true
   }
-  const moveShirt = bob ? blouse(model, '#e1d3b7') : portrait && name === 'mum' ? blouse(model) : undefined
+  const moveShirt = name !== 'mum' ? undefined
+    : clothes.blouse ? blouse(model, clothes.top, clothes.blouse)
+      : bob ? blouse(model, '#e1d3b7') : portrait ? blouse(model) : undefined
+  if (clothes.face === 'packing-woman-a') bangle(bones, rest, inverse)
   let moveHair: ReturnType<typeof tiedHair> | undefined
   if (portrait) wearPortrait(model, portrait)
   else if (clothes.face) {
     const worn = (slot: string) => model.getObjectByName(name + slot) as T.Mesh
-    const fitted = bob && { template: bob, finish: () => wearPortrait(model, companion) }
+    const fitted = template && resident && { template, finish: () => wearPortrait(model, resident) }
     wearFace(clothes.face, { Head: worn('Head'), Eyes: worn('Eyes'), Mouth: worn('Mouth') }, fitted)
     if (clothes.face === 'tobacco-child') bunHair(worn('Head') as T.SkinnedMesh, bones)
     if (clothes.face === 'wrapping-girl') moveHair = tiedHair(worn('Head') as T.SkinnedMesh, bones)
@@ -295,7 +305,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     }
     now.blink = glance(name, time, gaze, child?.firstBlink)
     // The upper lids follow the irises down the page, including between blinks.
-    if (((portrait || bob) && name === 'mum') || clothes.face === 'wrapping-woman') now.blink += (1 - now.blink) * .2 * T.MathUtils.smoothstep(-aim.y, .002, .009)
+    if (((portrait || resident) && name === 'mum') || clothes.face === 'wrapping-woman') now.blink += (1 - now.blink) * .2 * T.MathUtils.smoothstep(-aim.y, .002, .009)
     gaze?.add(aim)
     wrinkle?.(now)
     for (const face of faces) for (const key in face.morphTargetDictionary)

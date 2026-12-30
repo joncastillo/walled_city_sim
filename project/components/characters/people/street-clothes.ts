@@ -10,10 +10,23 @@ import { random } from '../../../../engine/objects'
 // Summer street clothes added to a standing figure before it is posed: printed shirts, shorts with bare legs under
 // a sleeved shirt, and skirts. The cast's clothes are plain, so prints are worked into the shirt's own shader from
 // where each point lies on the unposed body, and stay put on the cloth when the figure moves.
-export type Print = 'plaid' | 'stripe' | 'floral' | 'bands'
+export type Print = 'plaid' | 'stripe' | 'floral' | 'smallFloral' | 'bands'
 const prints: Record<Print, string> = {
   plaid: 'float a = step(.62, fract(q.x * 24.0)), b = step(.62, fract(q.y * 24.0)); diffuseColor.rgb *= 1.0 - .2 * a - .2 * b; diffuseColor.r *= 1.0 - .12 * step(.9, fract(q.y * 8.5));',
   stripe: 'diffuseColor.rgb *= 1.0 - .34 * step(.55, fract(q.x * 46.0));',
+  smallFloral: `
+    vec2 cloth = q.xy * 31.0;
+    cloth.x += .42 * step(1.0, mod(floor(cloth.y), 2.0));
+    vec2 petal = fract(cloth) - .5;
+    float angle = atan(petal.y, petal.x);
+    float d = length(petal) + .094 * sin(angle * 5.0);
+    float edge = max(.024, fwidth(d));
+    float flower = 1.0 - smoothstep(.23 - edge, .23 + edge, d);
+    vec3 dye = mix(vec3(.36, .392, .37), vec3(.50, .482, .386),
+      .5 + .5 * sin(floor(cloth.y) * 1.7 + floor(cloth.x) * 2.3));
+    diffuseColor.rgb = mix(diffuseColor.rgb, dye, .87 * flower);
+    diffuseColor.rgb *= 1.0 - .29 * flower * (1.0 - smoothstep(.048, .082, length(petal)));
+  `,
   bands: 'diffuseColor.rgb *= 1.0 - .72 * step(.56, fract(q.y * 19.0));',
   floral: 'vec2 c = vec2(q.x, q.y) * 19.0; c.x += .5 * step(1.0, mod(c.y, 2.0)); vec2 f = fract(c) - .5; float d = length(f) + .12 * sin(atan(f.y, f.x) * 5.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .7, .64), step(d, .3)); diffuseColor.rgb *= 1.0 - .3 * step(d, .09);',
 }
@@ -31,7 +44,10 @@ export function printed(body: Person, print: Print) {
     material.onBeforeCompile = (shader, renderer) => {
       before.call(material, shader, renderer)
       shader.vertexShader = 'varying vec3 vPrint;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPrint = position;')
-      shader.fragmentShader = 'varying vec3 vPrint;\n' + shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      // A fitted blouse carries its dye in the vertices. Print after
+      // that dye has been applied, so the petals remain pale on blue.
+      const layer = material.vertexColors ? '#include <color_fragment>' : '#include <map_fragment>'
+      shader.fragmentShader = 'varying vec3 vPrint;\n' + shader.fragmentShader.replace(layer, layer + `
         { vec3 q = vPrint; ${prints[print]} }`)
     }
     material.customProgramCacheKey = () => key + 'print-' + print

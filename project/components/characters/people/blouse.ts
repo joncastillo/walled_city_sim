@@ -1,5 +1,7 @@
 import * as T from 'three'
-import { collar, fasten } from './blouse-collar'
+import { longSleeve } from './long-sleeve'
+import { ribs } from './crew-neck'
+import { collar, fasten, crewBand } from './blouse-collar'
 import { cotton, shirtPanel, type Panel } from './shirt-panel'
 
 const { smoothstep, damp, lerp } = T.MathUtils
@@ -27,23 +29,24 @@ const cut = [
 ]
 const bottom = 24, top = 33
 
-function torso(panel: Panel) {
+function torso(panel: Panel, knit: boolean) {
   const rows: number[][] = []
   for (const [row, [h, w, front, back]] of cut.entries()) {
     const line: number[] = []
     for (let i = 0; i <= segments; i++) {
       const a = (i / segments - .5) * PI * 2, f = cos(a)
       const close = smoothstep(h, 1250, 1340)
-      const drop = close * 65 * Math.max(f, 0) ** 4
+      const drop = close * (knit ? 21 : 65) * Math.max(f, 0) ** 4
       const y = h - drop + (1 - smoothstep(h, 790, 895)) * (4 * sin(5 * a) + 3 * cos(3 * a))
       const drape = sin(11 * a + h * .013) + .55 * sin(18 * a - h * .007 + .3)
       const arm = smoothstep(h, 1130, 1230) * (1 - smoothstep(h, 1285, 1335)) * smoothstep(abs(sin(a)), .68, 1)
       const waist = bell((h - 950) / 110) * sin(h * .105 + a * 2.3 + sin(4 * a))
       const side = 1 - bell(a / .24)
+      const extra = knit ? (1 - close) * (7 + 8 * bell((h - 1050) / 135)) : 0
       const fold = side * (waist * 2.84 + drape * (1.19 + 1.41 * bell((h - 829) / 104)))
-      const x = (w + fold) * sin(a)
-      const round = (.5 * (front + back) - f * (.5 * (back - front) + fold))
-      const placket = abs(i - segments / 2)
+      const x = (w + fold + extra) * sin(a)
+      const round = (.5 * (front + back) - f * (.5 * (back - front) + fold + extra))
+      const placket = knit ? Infinity : abs(i - segments / 2)
       const z = round - 15 * close * Math.max(f, 0) ** 4 - (placket <= 1 ? 3 : 0)
         - 11 * bell((h - 1157) / 47) * f * bell((abs(x) - 72) / 48)
       const seam = placket === 2 ? .74 : placket === 1 ? 1.08 : 1
@@ -64,7 +67,7 @@ function torso(panel: Panel) {
 
 // Walk once round the armhole from the front of the armpit. Ease those
 // four arcs into a round sleeve, and turn its stitched hem back inside.
-function sleeve(panel: Panel, rows: number[][], side: number) {
+function sleeve(panel: Panel, rows: number[][], side: number, cut: Sleeve) {
   const middle = 40 + 20 * side
   const seam: number[] = []
   const index = (j: number) => middle + j * side
@@ -80,6 +83,7 @@ function sleeve(panel: Panel, rows: number[][], side: number) {
   ]
   let last = [...seam, seam[0]]
   for (const [row, [d, rad, turn]] of profile.entries()) {
+    if (cut !== 'short' && d > 127) return longSleeve(panel, side, last, cut === 'knit')
     const edge = last.map((_, j) => {
       const a = -PI * (.75 + 2 * j / seam.length)
       const fold = 2.1 * sin(6 * a + d * .027) + 1.38 * sin(9 * a - d * .021 + side)
@@ -100,13 +104,14 @@ function sleeve(panel: Panel, rows: number[][], side: number) {
 
 // Remove the old dress and its covered skin. The cuffs start well above
 // the remaining forearm mesh, including when she reaches for the fridge.
-function forearms(model: T.Group) {
+function forearms(model: T.Group, cut: Sleeve) {
   const limbs = model.getObjectByName('mumLimbs') as T.SkinnedMesh
   const g = limbs.geometry.clone(), p = g.attributes.position, keep: number[] = []
   const index = g.index!.array
+  const covered = cut === 'knit' ? .29 : cut === 'long' ? .33 : .086
   function outside(i: number) {
     const x = Math.abs(p.getX(i)), y = p.getY(i)
-    return y < .56 || (x > .165 && (x - .156) * .739 + (1.254 - y) * .673 > .086)
+    return y < .56 || (x > .165 && (x - .156) * .739 + (1.254 - y) * .673 > covered)
   }
   for (let i = 0; i < index.length; i += 3) {
     const a = index[i], b = index[i + 1], c = index[i + 2]
@@ -116,16 +121,21 @@ function forearms(model: T.Group) {
   limbs.geometry = g
 }
 
-export function blouse(model: T.Group, colour?: string) {
+export type Sleeve = 'short' | 'long' | 'knit'
+
+export function blouse(model: T.Group, colour?: string, cut: Sleeve = 'short') {
   const top = model.getObjectByName('mumTop') as T.SkinnedMesh
   const panel = shirtPanel(top.skeleton, colour)
-  const rows = torso(panel)
-  for (const side of [-1, 1]) sleeve(panel, rows, side)
-  collar(panel, rows[rows.length - 1])
-  fasten(panel, rows)
-  forearms(model)
+  const rows = torso(panel, cut === 'knit')
+  for (const side of [-1, 1]) sleeve(panel, rows, side, cut)
+  if (cut === 'knit') crewBand(panel, rows[rows.length - 1])
+  else {
+    collar(panel, rows[rows.length - 1])
+    fasten(panel, rows)
+  }
+  forearms(model, cut)
   top.geometry = panel.finish()
-  top.material = cotton()
+  top.material = cotton(cut === 'knit' ? ribs() : undefined)
   top.updateMorphTargets()
   const folds = top.morphTargetInfluences!
   const arms = ['armL', 'armR'].map(name => model.getObjectByName(name)!)

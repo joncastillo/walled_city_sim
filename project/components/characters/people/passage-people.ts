@@ -2,7 +2,7 @@
 // blue print seated at the low table. The two at the wrapping bench are in wrappers-crew.ts.
 import * as T from 'three'
 import { living } from '../room-people/live'
-import { packer, packs, sleeves } from './packers'
+import { packer, packs } from './packers'
 import { brightShirt, printed } from './street-clothes'
 import type { Clip } from './clip'
 import { tuckedWithSneakers } from './passage-dress'
@@ -19,27 +19,6 @@ function held(hips: Point, lean: number, head: [number, number], left: Point, ri
 
 const steel = new T.MeshStandardMaterial({ color: '#b8b8ac', roughness: .28, metalness: .85 })
 const leather = new T.MeshStandardMaterial({ color: '#17130f', roughness: .45 })
-
-// A blouse closed to the neck: the woman's own top is cut low, so the skin of the chest is coloured as cloth.
-function buttonUp(model: T.Object3D, color: string) {
-  const cloth = new T.Color(color)
-  model.traverse(o => {
-    if (!(o instanceof T.SkinnedMesh && /(Limbs|Head)$/.test(o.name))) return
-    const material = o.material as T.MeshPhysicalMaterial, before = material.onBeforeCompile, key = material.customProgramCacheKey()
-    material.onBeforeCompile = (shader, renderer) => {
-      before.call(material, shader, renderer)
-      shader.uniforms.blouse = { value: cloth }
-      shader.vertexShader = 'varying vec3 vChest;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvChest = position;')
-      shader.fragmentShader = 'varying vec3 vChest; uniform vec3 blouse;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        // The neckline dips a little at the throat.
-        if (vChest.y > 1.0 && abs(vChest.x) < .17 && vChest.y < 1.335 - .03 * max(0.0, 1.0 - abs(vChest.x) * 18.0)) {
-          diffuseColor.rgb = blouse;
-          totalEmissiveRadiance = blouse * .08;
-        }`)
-    }
-    material.customProgramCacheKey = () => key + '-buttoned' + color
-  })
-}
 
 // A belt drawn close round whatever the figure wears at this height, found by looking in from all sides.
 function waistBelt(model: T.Object3D, y: number) {
@@ -119,11 +98,8 @@ function walker() {
 
 // In the back workshop, low on a stool with their back to the passage, busy at something on their lap.
 export function backWorker() {
-  const clip = held([0, .47, 0], .22, [.3, .1], [-.09, .6, -.27], [.09, .6, -.27], [-.12, .09, -.34], [.12, .09, -.3])
-  const sits = living('mum', { top: '#d2a018', bottom: '#a87c9c', face: 'passage-back-worker' }, clip), { g, self, motion, run } = sits
-  sleeves(sits, '#d2a018', true)
-  brightShirt(self)
-  buttonUp(self.model, '#d2a018')
+  const clip = held([0, .52, 0], .22, [.3, .1], [-.09, .6, -.27], [.09, .6, -.27], [-.12, .0935, -.34], [.12, .0935, -.3])
+  const sits = living('mum', { top: '#d2a018', bottom: '#a87c9c', face: 'passage-back-worker', blouse: 'short' }, clip), { g, self, motion, run } = sits
   run((time, dt) => {
     motion.apply(time, (_, left, right) => {
       right.y += .014 * Math.sin(time * 2.6) * Math.max(0, Math.sin(time * .5) + .4)
@@ -139,7 +115,6 @@ export function backWorker() {
 
 export function passagePeople() {
   const blue = packer({ top: '#4a6890', bottom: '#2c3040', face: 'passage-table-woman' }, packs.b, true)
-  printed({ model: blue } as unknown as Person, 'floral')
-  buttonUp(blue, '#3a5474')
+  printed({ model: blue } as unknown as Person, 'smallFloral')
   return { walker: walker(), blue }
 }

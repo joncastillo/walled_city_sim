@@ -3,6 +3,7 @@
 // nothing. Keep the fitted points on Low and limit the number of simultaneous decodes.
 import * as T from 'three'
 import { lightGraphics, tier } from '../../../../engine/quality'
+import { residentPortrait } from './adult-portrait'
 import { shade } from './fitted-skin'
 import { fitSurface } from './fit-surface'
 import { neckline, tuckCollar } from './neckline'
@@ -44,7 +45,7 @@ function load(id: string) {
         // Keep the moving eyes on the same atlas as the face at every resolution.
         if (tier !== 'high' && id !== 'mei') {
           const small = document.createElement('canvas')
-          small.width = small.height = child || id === 'street-front-b6' ? 1024 : 512
+          small.width = small.height = child || residentPortrait(id) ? 1024 : 512
           small.getContext('2d')!.drawImage(map.image as CanvasImageSource, 0, 0, small.width, small.height)
           map.image = small
         }

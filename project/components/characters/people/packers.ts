@@ -89,24 +89,6 @@ function settle({ self, face }: Living, time: number, dt: number, left: number, 
   face({ aa: .45 * Math.max(laugh, speaking ? Math.max(0, Math.sin(time * 9) * Math.sin(time * 2.3 + 1)) : 0) })
 }
 
-// A woolly sleeve over one arm, carried on its bones: the shared woman wears a sleeveless top.
-export function sleeves({ self }: Living, color: string, short = false) {
-  const wool = new T.MeshStandardMaterial({ color, roughness: .95 }), { bones } = self
-  const down = new T.Vector3(0, -1, 0)
-  for (const side of ['L', 'R'] as const) {
-    const parts = [[bones[`arm${side}`], bones[`elbow${side}`], .058, .047], [bones[`elbow${side}`], bones[`hand${side}`], .047, .033]]
-    for (const [bone, next, top, end] of parts.slice(0, short ? 1 : 2) as [T.Bone, T.Bone, number, number][]) {
-      const length = next.position.length()
-      const tube = new T.Mesh(new T.CylinderGeometry(top, end, length, 12, 1, true), wool)
-      tube.position.copy(next.position).multiplyScalar(.5)
-      tube.quaternion.setFromUnitVectors(down, next.position.clone().normalize())
-      const joint = new T.Mesh(new T.SphereGeometry(top, 12, 8), wool)
-      bone.add(tube, joint)
-    }
-  }
-}
-
-
 // A place as the women's plans name it: to their right, up, and ahead of them.
 const P = (r: number, y: number, f: number) => v(-r, y, f)
 const BAG = { wide: .074, high: .11, deep: .036 }
@@ -181,15 +163,21 @@ function sweetPacket() {
 type Pack = { clip: Clip, hold: Side, gx: number, tray: [number, number], row: [number, number][], basket: [number, number], rest: [number, number][], stack: [number, number] }
 
 export function packer(clothes: { top: string, bottom: string, face?: string }, plan: Pack, short = false) {
-  const { clip, hold } = plan, person = living('mum', clothes, clip), { g, self, motion, run } = person
-  sleeves(person, clothes.top, short)
+  const { clip, hold } = plan
+  // The low table is on a rush mat, 6 mm above the boards at her feet.
+  const seated = { hips: .47, ankle: short ? .0995 : .0935 }
+  const blouse = short ? 'short' : clothes.face === 'packing-woman-a' ? 'knit' : 'long'
+  const person = living('mum', { ...clothes, blouse }, { ...clip, seated })
+  const { g, self, motion, run } = person
   const seat = new T.Group()
   const top = new T.Mesh(new T.BoxGeometry(.28, .05, .24), seatWood)
-  top.position.set(0, .4, 0)
+  // The trousers sit 9 cm below this rig's hip joint.
+  const height = seated.hips - .0915
+  top.position.set(0, height - .025, 0)
   seat.add(top)
   for (const x of [-.11, .11]) for (const z of [-.09, .09]) {
-    const leg = new T.Mesh(new T.CylinderGeometry(.016, .02, .39, 6), seatWood)
-    leg.position.set(x, .19, z)
+    const leg = new T.Mesh(new T.CylinderGeometry(.016, .02, height - .04, 8), seatWood)
+    leg.position.set(x, (height - .04) / 2, z)
     seat.add(leg)
   }
   const s = hold === 'L' ? -1 : 1, scoop: Side = hold === 'L' ? 'R' : 'L', gather: Side = hold === 'L' ? 'R' : 'L', gq = gather === 'L' ? -1 : 1
@@ -845,7 +833,7 @@ function at(piece: T.Object3D, x: number, z: number, yaw: number) {
 export function packingCrew() {
   return [
     at(packer({ top: '#8f989c', bottom: '#23252a', face: 'packing-woman-a' }, packs.a), -.2, -1.72, -2),
-    at(packer({ top: '#3d2436', bottom: '#1d1d22', face: 'packing-woman-b' }, packs.b), -.18, -2.22, -1.6),
+    at(packer({ top: '#583549', bottom: '#1d1d22', face: 'packing-woman-b' }, packs.b), -.18, -2.22, -1.6),
     at(stooped(), .02, -3.3, .12),
     ...talkers(),
   ]

@@ -55,3 +55,27 @@ export function fasten(panel: Panel, rows: number[][]) {
     }
   }
 }
+
+// The grey pullover in P36 has a ribbed neck. Start at the matching
+// shoulder ring, then roll the edge in towards the throat.
+export function crewBand(panel: Panel, top: number[]) {
+  let last = top
+  const profile = [
+    [0, 3, .65], [2, 5, .84], [5, 6, 1], [10, 6, 1], [14, 5, 1.12],
+    [15, 4, 1.04], [15, 2, .77], [13, 0, .61], [5, -2, .48],
+  ]
+  for (const [rise, ease, tone] of profile) {
+    const line = top.map((i, j) => {
+      const a = Math.PI * (2 * j / (top.length - 1) - 1)
+      const rib = Math.cos(37 * a)
+      const start = panel.at(i)
+      const radius = ease + rib * .64
+      start.x += radius * Math.sin(a)
+      start.z -= radius * Math.cos(a)
+      start.y += rise + .53 * Math.sin(5 * a)
+      return panel.point(start, a * 72, rise, tone + .097 * rib)
+    })
+    panel.join(last, line)
+    last = line
+  }
+}

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { hairMaterial, locks, type Locks } from './hair-locks'
 import { bobCut, looseWaves } from './bob'
+import { roundCut, croppedCut, brushedEnds } from './round-bob'
 import { rolls, taper, type Guides } from './swept-cuts'
 
 const { smoothstep } = T.MathUtils
@@ -56,7 +57,7 @@ function panel(guides: Guides, side: number, mum: boolean) {
   }
 }
 
-function brush(batch: Locks, cut: Guides[], mum: boolean) {
+function brush(batch: Locks, cut: Guides[], mum: boolean, bob: boolean) {
   const part = rows * 3 / (cut[0].length - 1)
   const surfaces = cut.map((rows, i) => panel(rows, i ? 1 : -1, mum))
   const next = random(mum ? 716143 : 236753)
@@ -66,7 +67,7 @@ function brush(batch: Locks, cut: Guides[], mum: boolean) {
       const u = row / rows
       const shade = .87 + .107 * cos(u * 55 + 2 * i) + .078 * sin(219 * u)
       const root = .042 * (1 - smoothstep(row, part * .52, part * 1.1))
-      const centre = cut === bobCut ? sample(u, steps) : undefined
+      const centre = bob ? sample(u, steps) : undefined
       for (let j = 0; j <= steps; j++) {
         const p = sample(u, j)
         if (j === 0 && row <= part) p.lerp(surfaces[1 - i](u, j), .5)
@@ -142,18 +143,21 @@ function chignon(batch: Locks) {
   }
 }
 
-export function sweptHair(head: T.SkinnedMesh, mum: boolean, bob = false) {
+export function sweptHair(head: T.SkinnedMesh, mum: boolean, bob = false, cut?: 'round' | 'flipped' | 'cropped') {
   const { skeleton } = head
   const bone = skeleton.bones.find(b => b.name === 'head')!
   const batch = locks()
-  brush(batch, bob ? bobCut : mum ? rolls : taper, mum)
-  if (bob) looseWaves(batch)
-  else if (mum) chignon(batch)
+  const style = cut === 'cropped' ? croppedCut : cut ? roundCut : bob ? bobCut : mum ? rolls : taper
+  brush(batch, style, mum, !!cut || bob)
+  if (cut === 'round' || cut === 'flipped') brushedEnds(batch)
+  else if (bob) looseWaves(batch)
+  else if (mum && !cut) chignon(batch)
   const hair = new T.Mesh(batch.finish(), hairMaterial())
-  hair.material.roughness = bob ? .462 : mum ? .39 : .429
-  hair.material.specularIntensity = bob ? .255 : mum ? .29 : .236
+  hair.material.roughness = cut ? .545 : bob ? .462 : mum ? .39 : .429
+  hair.material.specularIntensity = cut ? .19 : bob ? .255 : mum ? .29 : .236
   hair.material.color.set('#f3f7ff')
-  hair.name = bob ? 'wavyBob' : mum ? 'pinnedWaves' : 'sidePart'
+  if (cut === 'flipped') hair.scale.set(-.967, 1.038, .969)
+  hair.name = cut ? 'shopBob' : bob ? 'wavyBob' : mum ? 'pinnedWaves' : 'sidePart'
   hair.position.setFromMatrixPosition(skeleton.boneInverses[skeleton.bones.indexOf(bone)])
   hair.position.add(new T.Vector3(0, mum ? 1.465 : 1.582, mum ? -.034 : -.097))
   hair.castShadow = hair.receiveShadow = true
