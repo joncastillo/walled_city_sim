@@ -12,6 +12,7 @@ import texture from './build-study/texture.webp'
 import colour from './build-study/colour.webp'
 
 const seconds = 7
+const tracks = import.meta.glob('./build-study/narration/*.mp3', { eager: true, import: 'default', query: '?url' })
 const model = { plan, shells, openings, balconies, texture, colour }
 const layers = Object.keys(model)
 const clamp = n => Math.min(1, Math.max(0,n))
@@ -36,6 +37,10 @@ export function buildGuide(panel) {
   }
   panel.addEventListener('keydown', event => { if (event.key === 'Escape') enlarge(false) })
   const play = panel.querySelector('[data-play]')
+  const voiceButton = panel.querySelector('[data-voice]')
+  const voice = new Audio()
+  voice.preload = 'none'
+  let narration = false, voiceFailed = false, track
   const prev = panel.querySelector('[data-prev]'), next = panel.querySelector('[data-next]')
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
   const frames = {}
@@ -142,6 +147,13 @@ export function buildGuide(panel) {
   function select(i, position) {
     stage = Math.max(0,Math.min(steps.length-1,i))
     progress = position
+    voice.pause()
+    if (track) {
+      voice.removeAttribute('src')
+      voice.load()
+    }
+    voiceFailed = false
+    track = undefined
     const [section,label,,first,second] = steps[stage]
     chapter.textContent = section + '  /  ' + (stage+1) + ' of ' + steps.length
     title.textContent = label
@@ -159,11 +171,17 @@ export function buildGuide(panel) {
     const now = performance.now(), delta = Math.min(150, now-last)
     last = now
     const previous = progress
-    progress = clamp(progress + delta/(1000*seconds))
+    if (track && !voiceFailed) {
+      if (!Number.isFinite(voice.duration)) return
+      progress = voice.ended ? 1 : clamp(voice.currentTime / voice.duration)
+    } else progress = clamp(progress + delta/(1000*seconds))
     const continuous = ['walk','audio','light','test','claim','check','score','feedback'].includes(steps[stage][2])
     if (previous < (continuous ? .8 : .7)) draw()
     if (progress < 1) return
-    if (stage+1 < steps.length) select(stage+1,0)
+    if (stage+1 < steps.length) {
+      select(stage+1,0)
+      if (narration) sync()
+    }
     else { playing = false; sync() }
   }
 
@@ -176,22 +194,40 @@ export function buildGuide(panel) {
     }))
   }
 
+  function syncVoice() {
+    if (voiceFailed) return
+    const file = tracks['./build-study/narration/' + steps[stage][2] + '.mp3']
+    if (!file) return
+    if (track !== file) {
+      track = file
+      voice.src = track
+    }
+    if (!voice.paused) return
+    voice.play().catch(error => {
+      if (track === file && error.name !== 'AbortError') voiceFailed = true
+    })
+  }
+  voice.addEventListener('error', () => { if (track) voiceFailed = true })
+
   function sync() {
     clearInterval(timer)
     const active = visible && !panel.inert && !document.hidden
     const end = stage === steps.length-1 && progress >= 1
     play.textContent = playing ? 'Pause' : end ? 'Replay' : 'Play'
+    if (!active || !playing || !narration) voice.pause()
     if (!active) return
     if (!loading) {
       loading = true
       load(model).then(() => {
         ready = true
+        voiceButton.disabled = false
         draw()
         sync()
         for (const set of [photos,streetFrames]) load(set).then(draw).catch(() => {})
       }).catch(() => { detail.hidden = true; playing = false; play.hidden = true })
     }
     if (ready && playing) {
+      if (narration) syncVoice()
       last = performance.now()
       timer = setInterval(tick,1000/24)
     }
@@ -207,6 +243,20 @@ export function buildGuide(panel) {
   play.onclick = () => {
     playing = !playing
     if (playing && progress >= 1) select(stage === steps.length-1 ? 0 : stage,0)
+    sync()
+  }
+  voiceButton.onclick = () => {
+    narration = !narration
+    voiceButton.setAttribute('aria-pressed', String(narration))
+    if (narration) {
+      select(stage,0)
+      playing = true
+    } else if (track) {
+      voice.pause()
+      voice.removeAttribute('src')
+      voice.load()
+      track = undefined
+    }
     sync()
   }
   calm.addEventListener('change', () => { if (calm.matches) choose(stage) })
