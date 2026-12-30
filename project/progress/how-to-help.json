@@ -12,7 +12,7 @@
   {
     "id": "ready",
     "expression": "friendly and clear",
-    "say": "Install Python and either Claude Code or Codex on your computer. Sign in to whichever AI tool you plan to use."
+    "say": "Install Python three and one command-line tool: Claude Code C L I or Codex C L I. Open it in your terminal and sign in."
   },
   {
     "id": "signin",
@@ -42,7 +42,7 @@
   {
     "id": "feedback",
     "expression": "warm and curious",
-    "say": "Does the draft look accurate? If it needs a correction, describe what should change. If you are unsure, tell us why. You have six hours to answer before it returns to the queue."
+    "say": "Does the draft look accurate? Tell us what to correct, or say why you are unsure. After six hours, your helper continues automatically on that draft."
   },
   {
     "id": "bonus",
