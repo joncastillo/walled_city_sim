@@ -177,7 +177,8 @@ const narration = new Set(git('ls-files', 'public/narration/').split('\n')
 
 // Vite fingerprints the reviewed build guide images and narration as public assets.
 const progressMedia = git('ls-files', 'progress/build-study/', 'progress/character-avatars/',
-  'progress/reconstruction/full-city/', 'public/help-film/', 'progress/inspect-door.webp',
+  'progress/reconstruction/full-city/', 'progress/reconstruction/2026-12-31/comparisons/',
+  'public/help-film/', 'progress/inspect-door.webp',
   'progress/join-research.webp', 'progress/join-servers.webp', 'progress/join-wrapper.webp',
   'progress/kowloon-sketch.webp', 'progress/mahjong-table.webp', 'progress/volunteer-study.webp',
   'progress/data/studies/img/11b01f0db2a35a17.jpg', 'progress/data/studies/img/7908aabd5fbfdd61.jpg',
