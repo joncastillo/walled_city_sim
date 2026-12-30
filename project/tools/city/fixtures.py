@@ -177,18 +177,20 @@ class Fixture:
 
 
 def enclosure_panel(item, building):
-    """Place a shallow visual panel on the west face of an oblique roof room."""
+    """Place a shallow visual panel on a supported face of an oblique roof room."""
     support = item["support"]
     index, = (i for i, owner in building.identities.items() if owner == support)
     _, base, top, shape = building.plates[index]
     ring = list(shape.exterior.coords)
-    a, b = min(zip(ring, ring[1:]), key=lambda edge: (edge[0][0] + edge[1][0]) / 2)
-    a, b = sorted((a, b), key=lambda point: point[1])
+    axis, outside_edge = {"west": (0, min), "south": (1, max)}[item["wall"]]
+    a, b = outside_edge(zip(ring, ring[1:]), key=lambda edge: (edge[0][axis] + edge[1][axis]) / 2)
+    a, b = sorted((a, b), key=lambda point: point[1 - axis])
     length = math.dist(a, b)
     ux, uz = ((end - start) / length for start, end in zip(a, b))
     left, right = item["span"]
     lower, upper = item["rise"]
-    if not (0 < left < right < 1 and 0 < lower < upper < top - base and uz > .5):
+    direction = (uz, ux)[axis]
+    if not (0 < left < right < 1 and 0 < lower < upper < top - base and direction > .5):
         raise ValueError("Check enclosure panel " + item["id"])
 
     depth = .024
@@ -214,7 +216,7 @@ def fixtures(model):
             raise ValueError("Duplicate "+f.id)
         seen.add(f.id)
         yield row,f.make()
-    for row in OBLIQUE.get("westWallPanels", []):
+    for row in OBLIQUE.get("enclosurePanels", []):
         panel = enclosure_panel(row, model.buildings[row["lot"]])
         if panel["id"] in seen:
             raise ValueError("Duplicate " + panel["id"])

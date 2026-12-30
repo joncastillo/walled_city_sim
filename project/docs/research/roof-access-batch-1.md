@@ -59,3 +59,8 @@ Cobb and Lambot images. The southern rectangle is wider. The CPU
 comparison kept both panels on the existing enclosure and an
 independent reviewer selected the fitted variant. Span, height and
 recess depth remain estimates. The wall and its access stay closed.
+
+The two taller openings on the south return also repeat in both
+photos. A second blind comparison selected the paired panels for their
+spacing and wall position. The openings are shown as dark panels.
+Trim, glazing and depth still need closer evidence.

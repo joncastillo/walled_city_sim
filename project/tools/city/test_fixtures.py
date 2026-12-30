@@ -69,9 +69,9 @@ class Fittings(unittest.TestCase):
                         self.assertGreater(math.hypot(x-px,z-pz),(w+gauge)/2,other)
                 groups.setdefault(key,[]).append((data["id"],x,y,z,h,w))
 
-    def test_oblique_panels_contact_the_west_wall(self):
+    def test_oblique_panels_contact_their_wall(self):
         panels = [(row, data) for row, data in self.items if row["type"] == "panel"]
-        self.assertEqual(len(panels), 2)
+        self.assertEqual(Counter(row["wall"] for row, _ in panels), {"west": 2, "south": 2})
         for row, data in panels:
             building = self.model.buildings[row["lot"]]
             index, = (i for i, owner in building.identities.items() if owner == row["support"])
