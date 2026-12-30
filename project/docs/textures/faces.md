@@ -131,8 +131,14 @@ low tie and full cheeks. Her number 3 (fitBhigh5day) is reserved for a
 different girl. Its fitted head and hair are at f58e2293b. Do not use
 that spare for Mei or the girl at the bench.
 
-Her texture loads at 3072 px on High. The reader, clinic child and
-street boy still use separate 2048 px Krea portraits. All four load on
+Her texture and the shop child's load at 3072 px on High. The child
+on the freezer wears a swept bun with loose hairs at the ear and nape.
+Keep the cheek mark and the neutral portrait with the repaired forehead.
+Check the bun from both sides, then run `node tools/motion/sweet-check.mjs`
+from `project/` for the seat, contact and reach checks on all three tiers.
+
+The reader, clinic child and
+street boy still use separate 2048 px Krea portraits. All five load on
 first close view and use 1024 px on Mid and Low. Their rigs are
 configured before the room poses are applied. See `people/children.ts` for the fitted profiles,
 `people/lid-shape.ts` and `people/lashes.ts` for the moving fold and lashes, and
@@ -146,8 +152,8 @@ follow the short cuts and the sweet wrapper's tied hair to the nape.
 Turn the head both ways. A black patch at the collar can come from the
 hair on the next part of the texture even when the edges meet.
 
-After changing any of these five heads, hairlines or collars, run
-`node tools/faces/shade.mjs` from `project/` to bake the five
+After changing any of these six heads, hairlines or collars, run
+`node tools/faces/shade.mjs` from `project/` to bake the six
 `shade-*.bin` files. Run `node tools/faces/shade.mjs --check` to verify
 the stored shading, neck joins at three turns and closed lids from
 45 angles per character. For an individual assignment, add

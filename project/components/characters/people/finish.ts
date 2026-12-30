@@ -1,4 +1,5 @@
 import * as T from 'three'
+import vestShoulders from './vest-shoulders.json'
 import type { Joint } from './skeleton'
 
 // Optional finishes for a figure seen close: bare forearms in the figure's own skin colour, and dark leather shoes.
@@ -46,7 +47,7 @@ export function leatherShoes(material: T.MeshPhysicalMaterial, color: string) {
 
 // A shirt painted as a singlet leaves its collar and sleeve rolls standing on what is now bare skin. Press the collar
 // to the neck and draw each sleeve in to the shape of an arm.
-export function barePressed(source: T.BufferGeometry, joints: Joint[], rest: Map<Joint, T.Vector3>) {
+export function barePressed(source: T.BufferGeometry, joints: Joint[], rest: Map<Joint, T.Vector3>, vest?: 'shorts' | 'trousers') {
   const geometry = source.clone()
   const { position, skinIndex, skinWeight } = geometry.attributes
   const p = new T.Vector3(), on = new T.Vector3(), line = new T.Line3(), neck = rest.get('neck')!
@@ -77,6 +78,15 @@ export function barePressed(source: T.BufferGeometry, joints: Joint[], rest: Map
     } else if (p.y > neck.y - .005) {
       const x = p.x - neck.x, z = p.z - neck.z, far = Math.hypot(x, z)
       if (far > .056) position.setXYZ(i, neck.x + x / far * .056, p.y - (p.y - neck.y + .005) * .5, neck.z + z / far * .056)
+    }
+  }
+  if (vest) {
+    // The work shirts use the same porter template. Coordinates from
+    // tools/faces/vest_shoulders.py are in tenths of a millimetre.
+    const cut = geometry.attributes.tailor, vestHeight = vest === 'shorts' ? 1.74 : 1.68
+    for (const [i, x, y, z] of vestShoulders) {
+      position.setXYZ(i, x / 10000, y / 10000, z / 10000)
+      cut.setXYZ(i, Math.abs(x) / 10000, y / (10000 * vestHeight), z / 10000)
     }
   }
   geometry.computeVertexNormals()

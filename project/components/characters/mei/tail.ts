@@ -35,7 +35,10 @@ export function hangingHair(root: T.Group, bones: Bones, batch: Locks, path: num
   // Limit the bend as well as the length. Otherwise adjacent links can
   // alternate directions as a loose lock settles under gravity.
   const links = rest.slice(1).flatMap((_, i) => i ? [i, i + 1, i - 1, i + 1] : [i, i + 1])
-  const reaches = rest.map((_, i) => i < 2 ? 0 : .16 * ((i - 1) / (last - 1)) ** 1.4)
+  // A short tail must turn with the neck before it can swing clear.
+  // Cap its travel relative to its length so it cannot fold back onto the tie.
+  const reach = Math.min(.16, .54 * rest[0].distanceTo(rest[last]))
+  const reaches = rest.map((_, i) => i < 2 ? 0 : reach * ((i - 1) / (last - 1)) ** 1.4)
   const body = [bar(.096), bar(.12), bar(.118)]
   if (bag) body.push(bar(.085), bar(.084))
   const target = new Float32Array(n * 3)
@@ -50,7 +53,7 @@ export function hangingHair(root: T.Group, bones: Bones, batch: Locks, path: num
   }
   const tip = new T.Vector3()
   const step = 1 / 60
-  let elapsed = 0
+  let elapsed = 0, lastTime = -Infinity
   return (time: number, dt: number, wind?: Weather['wind']) => {
     root.updateWorldMatrix(true, false)
     for (let i = 0; i < n; i++) v.copy(rest[i]).applyMatrix4(root.matrixWorld).toArray(target, i * 3)
@@ -64,6 +67,21 @@ export function hangingHair(root: T.Group, bones: Bones, batch: Locks, path: num
       across(body[3], bag, .092, .317, .167)
       across(body[4], bag, .098, .235, .175)
     }
+    // Initial assembly, room transitions and returning after a long absence
+    // can place the tie metres from its last position. Start at the new pose
+    // before interpolating. Otherwise the collider sweeps through the ends.
+    const old = pieces[0]?.home
+    const jump = old && v.fromArray(target).distanceToSquared(a.fromArray(old)) > .45 ** 2
+    if (jump || time < lastTime || time - lastTime > .25) {
+      elapsed = 0
+      for (const piece of pieces) {
+        piece.home.set(target)
+        piece.homeBefore.set(target)
+        piece.at.set(target)
+        piece.before.set(target)
+      }
+    }
+    lastTime = time
     for (let i = 0; i < layers.length; i++) {
       pieces[i] ??= worn(target, reaches, links)
       layers[i].wind = wind

@@ -57,14 +57,14 @@ function fringe(batch: Locks, rand: () => number) {
   section([[-12,1282,-30], [5,1271,-43], [25,1263,-42], [43,1249,-34], [55,1218,-9]], 4, 7, .52, 27)
   section([[33,1275,-25], [51,1247,-25], [58,1220,-9], [61,1200,8], [61,1183,12]], 4, 12, .28, 18)
   section([[-37,1278,-20], [-53,1256,-21], [-63,1229,-6], [-68,1203,3], [-71,1182,6],
-    [-68,1161,8], [-56,1140,13]], 6, 23, 1.08, 71)
-  section([[-48,1250,-18], [-65,1221,-1], [-71,1198,6], [-73,1175,6], [-68,1155,9], [-52,1136,14]], 5, 28, .47, 39)
+    [-68,1161,8], [-56,1140,13]], 5, 26, .71, 62)
+  section([[-48,1250,-18], [-65,1221,-1], [-71,1198,6], [-73,1175,6], [-68,1155,9], [-52,1136,14]], 5, 29, .31, 36)
   section([[42,1241,-9], [62,1223,9], [64,1206,3], [65,1185,6], [62,1160,13], [55,1140,15]], 3, 15, .14, 16)
 }
 
 // One low tie. The short lengths at its edge lag the core when she looks up.
-const tail: Path = [[0,1199,133], [0,1185,143], [1,1162,146], [4,1131,140], [2,1107,128],
-  [-3,1089,117], [-7,1072,117], [-10,1061,122]]
+const tail: Path = [[0,1199,133], [0,1185,143], [1,1162,146], [3,1131,144], [2,1106,139],
+  [-3,1085,135], [-7,1068,131], [-10,1054,132]]
 
 function lengths(batch: Locks, rand: () => number) {
   let outer = 0
@@ -72,22 +72,22 @@ function lengths(batch: Locks, rand: () => number) {
     if (i === 68) outer = batch.count()
     const loose = i >= 68, fly = loose && i % 4 !== 0
     const angle = i * 2.4, lift = rand() * 26 - 9, wave = rand() * .7, curl = rand() * 2 - 1
-    const radius = (loose ? .93 + rand() * .16 : Math.sqrt(rand())) * 30
+    const radius = (loose ? .93 + rand() * .16 : Math.sqrt(rand())) * 25
     const path = tail.map(([x, y, z], j) => {
       const t = j / (tail.length - 1), s = Math.sin(t * 2.84)
       const bend = wave * Math.sin(t * 5.1 + angle) + angle + .73 * t
-      const r = radius * (.17 + s * .83)
+      const r = radius * (.23 + s * .67)
       return new T.Vector3(x + r * Math.cos(bend) + curl * 13 * t ** 3,
         y + lift * t * t, z + r * Math.sin(bend) * .77)
     })
-    const width = fly ? .07 + rand() * .091 : (.58 + rand() * .48) * 7.4
-    batch.lock(path, t => width * (.67 + .4 * Math.sin(t * 3)) * (1 - t ** 3.8), 24,
+    const width = fly ? .07 + rand() * .091 : (.58 + rand() * .48) * 6.4
+    batch.lock(path, t => width * (.65 + .42 * Math.sin(t * 3)) * (1 - t ** 3.3), 24,
       fly ? 3 : 7, .79 + rand() * 1.12, .82, 1)
   }
   return outer
 }
 
-export function tiedHair(head: T.SkinnedMesh, bones: Bones) {
+export function tiedRoots(head: T.SkinnedMesh, bones: Bones) {
   const model = head.parent!
   for (const part of ['meiFringe', 'meiLocks', 'meiStrands']) model.getObjectByName(part)?.removeFromParent()
   head.geometry = head.geometry.clone()
@@ -95,6 +95,11 @@ export function tiedHair(head: T.SkinnedMesh, bones: Bones) {
   const root = new T.Group()
   root.position.setFromMatrixPosition(head.skeleton.boneInverses[head.skeleton.bones.indexOf(bones.head)])
   bones.head.add(root)
+  return root
+}
+
+export function tiedHair(head: T.SkinnedMesh, bones: Bones) {
+  const root = tiedRoots(head, bones)
   const cap = locks(), ends = locks(), rand = random(4630)
   crown(cap)
   const top = cap.count()

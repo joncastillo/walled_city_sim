@@ -2,32 +2,18 @@ import * as T from 'three'
 import type { Area } from '../../../../../../engine/areas'
 import { loadClinicCast, loadCrowd } from '../../../../../components/characters/people'
 import { gate } from '../approach/plan'
-import { figure, type Figure } from './front-figure'
-import { figures } from './front-life'
-import { absent, road, standing } from './plan'
-import { companionGlance } from './companion-glance'
+import { equipment } from './front-work'
+import { residents as blocks, placePeople, type Resident } from './front-life'
+import { absent } from './plan'
 
-type Resident = { outfit: Figure, seed: number, x: number, z: number }
 export type PhoneCrowdArea = Area & { name: string, residents: Resident[] }
 
-// Use the existing pavement placements. Jobs that need a cart, stall or
-// seat wait for their prop, and the walkers stop here while they are idle.
+// The phone pack contains the surrounding street. Stream the residents
+// and their seats, loads and carts together on top of that scenery.
 export function phoneCrowdAreas(): PhoneCrowdArea[] {
-  const blocks = new Map<number, Resident[]>()
-  figures.forEach((outfit, seed) => {
-    const [id, yaw, who, clothes, pose, extra] = outfit
-    const at = standing.find(one => one.id === id)
-    if (!at || at.z < road.curb + .18 || at.x >= road.frontEast ||
-        pose === 'sit' || pose === 'serve' || pose === 'push' || extra?.hands) return
-    absent.add(id)
-    const block = Math.floor(at.x / 4)
-    if (!blocks.has(block)) blocks.set(block, [])
-    // The companions are waiting by the pavement, with room to look
-    // towards one another without a full turn in place.
-    const facing = id === 'front-b5' ? 1.68 : id === 'front-b6' ? .35 : yaw
-    blocks.get(block)!.push({ outfit: [id, facing, who, clothes, 'stand', extra], seed, x: at.x + gate.x, z: at.z + gate.z })
-  })
-  return Array.from(blocks, ([block, residents]) => {
+  return Array.from(blocks(), ([block, group]) => {
+    const residents = group.map(one => ({ ...one, x: one.x + gate.x, z: one.z + gate.z }))
+    crowdPresent({ residents }, false)
     const away = (x: number, z: number, y: number) =>
       Math.max(0, Math.min(...residents.map(one => Math.hypot(x - one.x, z - one.z, 3 * y))) - 3)
     return {
@@ -40,29 +26,20 @@ export function phoneCrowdAreas(): PhoneCrowdArea[] {
 
 export async function buildPhoneCrowd(area: PhoneCrowdArea) {
   await loadCrowd()
-  // The boy shares the same small rig as the clinic child.
-  if (area.residents.some(({ outfit }) => outfit[2] === 'boy')) await loadClinicCast()
+  // Both rigs occur in several blocks, which can arrive in any order.
+  if (area.residents.some(({ outfit }) => outfit[2] === 'boy' || outfit[2] === 'patient')) await loadClinicCast()
   const root = new T.Group()
   root.name = area.id
-  const companions = companionGlance()
-  for (const one of area.residents) {
-    const [id] = one.outfit
-    const person = figure(one.outfit, (model, id, yaw = 0) => {
-      model.name = 'road-' + id
-      model.userData.drawTogether = true
-      model.position.set(one.x, 0, one.z)
-      model.rotation.y = yaw
-      root.add(model)
-      return model
-    }, one.seed, companions.cue(id))
-    companions.add(id, person)
-  }
+  placePeople(root, area.residents)
   return root
 }
 
-export function crowdPresent(area: PhoneCrowdArea, present: boolean) {
+export function crowdPresent(area: Pick<PhoneCrowdArea, 'residents'>, present: boolean) {
   for (const { outfit: [id] } of area.residents) {
-    if (present) absent.delete(id)
-    else absent.add(id)
+    for (const item of [id, equipment[id]]) {
+      if (!item) continue
+      if (present) absent.delete(item)
+      else absent.add(item)
+    }
   }
 }

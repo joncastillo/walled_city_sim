@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { drawingRoot } from './entities.ts'
 import { mixNext, plain } from './three-internals.ts'
 
 // Lets a solid mesh come in over a moment and not all at once. The usual way, making its material transparent, builds
@@ -20,7 +21,8 @@ export function fadeIn(mesh: T.Mesh) {
   const own = T.Object3D.prototype
   if (coming.has(mesh) || mesh.onBeforeRender !== own.onBeforeRender || mesh.onAfterRender !== own.onAfterRender) return
   if ([mesh.material].flat().some(material => material.transparent || material.blending !== T.NormalBlending)) return
-  if (canHide(mesh)) return
+  // Mixing a face separately from its eyes and teeth exposes the inside of the head.
+  if (drawingRoot(mesh) || canHide(mesh)) return
   coming.add(mesh)
   const order = mesh.renderOrder
   // After the other solid things, or what stands behind it would not be there yet to mix with.

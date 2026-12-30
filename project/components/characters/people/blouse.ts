@@ -116,9 +116,9 @@ function forearms(model: T.Group) {
   limbs.geometry = g
 }
 
-export function blouse(model: T.Group) {
+export function blouse(model: T.Group, colour?: string) {
   const top = model.getObjectByName('mumTop') as T.SkinnedMesh
-  const panel = shirtPanel(top.skeleton)
+  const panel = shirtPanel(top.skeleton, colour)
   const rows = torso(panel)
   for (const side of [-1, 1]) sleeve(panel, rows, side)
   collar(panel, rows[rows.length - 1])

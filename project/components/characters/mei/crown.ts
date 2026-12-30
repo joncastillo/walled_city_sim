@@ -119,11 +119,11 @@ function smooth(points: T.Vector3[][]) {
   }
 }
 
-export function crown(batch: Locks) {
+export function crown(batch: Locks, makePanel = panel) {
   const rand = random(18442), fringe = random(8521), rows = 104
-  const left = panel(-1), right = panel(1)
+  const left = makePanel(-1), right = makePanel(1)
   // Both panels start on the same line until they split at the brow.
-  const part = Array.from({ length: rows / 4 + 1 }, (_, i) =>
+  const part = Array.from({ length: makePanel === panel ? rows / 4 + 1 : 1 }, (_, i) =>
     left(i / rows, 0).lerp(right(i / rows, 0), .5))
   for (const side of [-1, 1]) {
     const surface = side < 0 ? left : right, start = batch.count()
@@ -133,13 +133,14 @@ export function crown(batch: Locks) {
     for (let i = 0; i <= rows; i++) {
       const u = i / rows
       const shade = .84 + .071 * Math.sin(84 * u + side) + .077 * Math.sin(219 * u)
-      const root = .0165 * (1 - T.MathUtils.smoothstep(u, .092, .17))
+      const root = makePanel !== panel ? 0 : .0165 * (1 - T.MathUtils.smoothstep(u, .092, .17))
         + .030 * (1 - T.MathUtils.smoothstep(u, .2, .28))
       for (let j = 0; j <= 36; j++) {
         const trail = u * 1.5 + .147 * side + .0047 * Math.sin(29 * u + .2 * j)
         const p = grid[i][j]
         const arc = T.MathUtils.smoothstep(j, 0, 1.65) * (1 - T.MathUtils.smoothstep(j, 2, 13))
-        batch.point(p, trail, .91 * j / 36 + root + .023 * arc, shade)
+        const along = makePanel === panel ? .91 * j / 36 + root + .023 * arc : .91 * j / 36 - .013 * arc
+        batch.point(p, trail, along, shade)
       }
     }
     batch.connect(start, rows, 36, side < 0)

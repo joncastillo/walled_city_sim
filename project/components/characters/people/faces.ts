@@ -1,13 +1,14 @@
 // A face that belongs to one person: a picture for the head and the moved points of head, eyes and mouth, made by
 // tools/faces/pack.py. Both are fetched when the camera first comes close, so people never visited cost
-// nothing. Low keeps the cast heads except for children.
+// nothing. Keep the fitted points on Low and limit the number of simultaneous decodes.
 import * as T from 'three'
-import { tier } from '../../../../engine/quality'
+import { lightGraphics, tier } from '../../../../engine/quality'
 import { shade } from './fitted-skin'
 import { fitSurface } from './fit-surface'
+import { neckline } from './neckline'
 import { closableLids } from './lids'
 import { upperLashes } from './lashes'
-import { childBuild, childFace, childMarks, childProfile, liftLids } from './children'
+import { childBuild, childMarks, childProfile } from './children'
 import seats from '../faces/seats.json'
 
 const pictures = import.meta.glob('../faces/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
@@ -27,6 +28,12 @@ async function relief(id: string) {
   return map
 }
 
+async function read(url: string) {
+  const answer = await fetch(url)
+  if (!answer.ok) throw Error('Portrait data returned HTTP ' + answer.status)
+  return answer.arrayBuffer()
+}
+
 function load(id: string) {
   let found = loading.get(id)
   if (!found) {
@@ -37,7 +44,7 @@ function load(id: string) {
         // Keep the moving eyes on the same atlas as the face at every resolution.
         if (tier !== 'high' && id !== 'mei') {
           const small = document.createElement('canvas')
-          small.width = small.height = child?.portrait ? 1024 : 512
+          small.width = small.height = child || id === 'street-front-b6' ? 1024 : 512
           small.getContext('2d')!.drawImage(map.image as CanvasImageSource, 0, 0, small.width, small.height)
           map.image = small
         }
@@ -47,10 +54,14 @@ function load(id: string) {
         map.anisotropy = 4
         return map
       }),
-      fetch(points[`../faces/face-${id}.bin`]).then(answer => answer.arrayBuffer()).then(data => new Float32Array(data)),
+      read(points[`../faces/face-${id}.bin`]).then(data => new Float32Array(data)),
       relief(id),
-      mask ? fetch(mask).then(r => r.arrayBuffer()).then(b => new Uint8Array(b)).catch(() => null) : null,
+      mask ? read(mask).then(b => new Uint8Array(b)).catch(() => null) : null,
     ])
+    // Coalesce concurrent requests. Leave ownership of an adult's picture
+    // with the room so unloading the room can release its decoded pixels.
+    const forget = () => { loading.delete(id) }
+    void found.then(childProfile(id) ? undefined : forget, forget)
     loading.set(id, found)
   }
   return found
@@ -78,11 +89,15 @@ export function seatFace(kind: string, x: number, z: number, y: number, piece: T
   if (found.Head && found.Eyes && found.Mouth) wearFace(id, found as Record<'Head' | 'Eyes' | 'Mouth', T.Mesh>)
 }
 
+let decoding = false
+
 // Give the head, eyes and mouth of one figure its own face. The parts are those of one cast figure.
-export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.Mesh>) {
+type FittedHead = { template: T.Group, finish: () => void }
+export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.Mesh>, fitted?: FittedHead) {
   const child = childProfile(id)
-  if ((tier === 'low' && !child) || !pictures[`../faces/face-${id}.webp`]) return
+  if (!pictures[`../faces/face-${id}.webp`]) return
   if (child) childBuild(parts.Head, child)
+  const join = !fitted && id.startsWith('street-') ? neckline(parts.Head) : undefined
   parts.Head.userData.face = id
   if (id === 'mei' && mei) {
     apply(mei)
@@ -91,7 +106,7 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
   // The fitted geometry is cloned after the first draw. Retain its UVs and
   // normals on Mid, where releaseGeometry drops static buffers on upload.
   for (const mesh of [parts.Head, parts.Eyes, parts.Mouth]) mesh.geometry.userData.live = true
-  let asked = false, frames = 0, since = 0, last = 0
+  let asked = false, frames = 0, since = 0, last = 0, retry = 0
   const here = new T.Vector3(), eye = new T.Vector3()
   // The head may already move its owner as it is drawn (room-people/live.ts): that goes on.
   const before = parts.Head.onBeforeRender
@@ -103,41 +118,66 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
     const now = performance.now()
     if (now - last > 500) { frames = 0; since = now }
     last = now
-    if (!child?.portrait && (++frames < 20 || now - since < 1000)) return
+    if (!child && !fitted && (++frames < 20 || now - since < 1000)) return
+    // Wait for another draw instead of queueing people the player has
+    // already passed. A close child or the player can always load first.
+    const limited = !child && (tier === 'low' || lightGraphics)
+    if (now < retry || (limited && decoding)) return
+    if (limited) decoding = true
     asked = true
-    void load(id).then(apply)
+    void load(id).then(apply, error => {
+      console.warn('Unable to load portrait', id, error)
+      asked = false
+      retry = performance.now() + 10000
+    }).finally(() => { if (limited) decoding = false })
   }
 
   function apply([map, moved, bumps, mask]: Detail) {
     const blink = parts.Head.morphTargetDictionary?.blink
     const look = parts.Head.material as T.MeshPhysicalMaterial
     const meshes = [parts.Head, parts.Eyes, parts.Mouth]
-    // A lighter copy of the cast has other points: it takes the picture and keeps its own shape.
-    if (meshes.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count * 3, 0) === moved.length) {
+    // Borrow only topology, rig weights and UV layout. Switch the head,
+    // eyes, mouth and hair together once this resident's atlas has arrived.
+    const sources = meshes.map(m => (fitted?.template.getObjectByName(m.name) as T.Mesh | undefined)?.geometry ?? m.geometry)
+    const matches = sources.reduce((sum, g) => sum + g.attributes.position.count * 3, 0) === moved.length
+    // An older pack can still have the cast-size points. Keep the
+    // original atlas on that head instead of mixing two UV layouts.
+    if (fitted && !matches) return
+    if (matches) {
       let at = 0
-      for (const mesh of meshes) {
-        const geometry = mesh.geometry.clone(), count = geometry.attributes.position.count * 3
+      for (const [i, mesh] of meshes.entries()) {
+        const geometry = sources[i].clone(), count = geometry.attributes.position.count * 3
+        if (fitted && mesh === parts.Head) {
+          // The ear rebuild packed the nape into the lower right corner.
+          // Retain the original continuous chest UVs down to the collar.
+          const old = mesh.geometry.attributes.uv, next = geometry.attributes.uv
+          for (let k = 0; k < old.count; k++) {
+            const v = old.getY(k)
+            if (v > .65 && v < .769) next.setXY(k, old.getX(k), v)
+          }
+        }
         const points = moved.slice(at, at += count)
-        if (child) childFace(points, geometry.attributes.position, child)
         geometry.setAttribute('position', new T.BufferAttribute(points, 3))
-        if (child && mesh === parts.Head && blink !== undefined) liftLids(geometry, blink, child)
-        if (child?.portrait) fitSurface(mesh, geometry, child.portrait)
-        if (child?.portrait && mask && mesh === parts.Head)
+        if (child) fitSurface(mesh, geometry, child.portrait)
+        if (child && mask && mesh === parts.Head)
           shade(look, geometry, mask, mesh.name === 'boyHead', child.portrait.warmth)
         mesh.geometry = geometry
       }
-      if (child?.portrait && blink !== undefined && parts.Head instanceof T.SkinnedMesh)
+      if (child && blink !== undefined && parts.Head instanceof T.SkinnedMesh)
         upperLashes(parts.Head, child.portrait.lid, blink)
     }
     const geometry = parts.Head.geometry
     // Each fitted portrait includes the skin and lash line of the closed lid.
-    const shown = !child?.portrait && blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
+    const shown = !child && !fitted && blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
     // Lid painting can already have replaced the diffuse atlas. Keep the fill in sync.
     if (look.emissiveMap) look.emissiveMap = shown
+    shown.name = 'face-' + id
     look.map = shown
+    join?.()
     if (bumps) { look.normalMap = bumps; bumps.userData.tierSized = true }
     look.map.userData.tierSized = true
-    if (child?.portrait) {
+    fitted?.finish()
+    if (child) {
       // The iris occupies its original island in the same UV atlas.
       const eyes = parts.Eyes.material as T.MeshPhongMaterial
       eyes.map = shown

@@ -66,20 +66,8 @@ export function dressFor(man: Person, wear: Wear[], seed: number) {
       for (const s of [-1, 1]) wire(g, [[s * .015, waist, .14], [s * .05, waist - .08, .15], [s * .06, waist - .2, .14]], .006, m)
       put(bones.hips, g)
     } else if (item === 'towel') {
-      // A face towel round the neck, both ends down the chest.
-      const g = new T.Group(), y = head.y - .02
       const m = cloth('towel', '#d8d2c0', c => { c.fillStyle = '#a8443a'; c.fillRect(0, 196, 256, 14); c.fillRect(0, 220, 256, 6) })
-      g.add(new T.Mesh(new T.TorusGeometry(.066, .009, 6, 28).rotateX(Math.PI / 2 - .25).scale(1.05, 1.5, 1).translate(0, y - .012, .008), m))
-      for (const s of [-1, 1]) {
-        const tail = new T.PlaneGeometry(.052, .22, 4, 8), p = tail.attributes.position
-        for (let i = 0; i < p.count; i++) { const down = .5 - p.getY(i) / .22; p.setX(i, p.getX(i) * (.6 + .4 * down)); p.setZ(i, -Math.sin(down * 2.2) * .055 + .006 * Math.sin(p.getX(i) * 140 + down * 7)) }
-        tail.computeVertexNormals()
-        const end = new T.Mesh(tail, m)
-        end.position.set(s * .052, y - .13, -.09)
-        end.rotation.z = s * (.11 + .04 * r())
-        g.add(end)
-      }
-      put(bones.torso, g)
+      put(bones.torso, new T.Mesh(towel(head.y, 7 + (r() + r()) * 9), m))
     } else if (item === 'hat') {
       // A woven straw hat with a low crown and a wide brim.
       const m = cloth('straw', '#b99a5c', c => { for (let y = 0; y < 256; y += 9) for (let x = (y / 9 % 2) * 6; x < 256; x += 12) { c.fillStyle = 'rgba(90,64,24,.45)'; c.fillRect(x, y, 6, 4) } })
@@ -122,4 +110,45 @@ export function gunnySack() {
   g.add(new T.Mesh(body, hessian()))
   g.add(new T.Mesh(new T.TorusGeometry(.033, .008, 6, 18).translate(0, 0, -.252), cloth('twine', '#6b5530')))
   return g
+}
+
+// One folded strip across the nape and down the two sides of the chest.
+// The edge curves give the towel width as it rolls over each shoulder.
+function towel(head: number, offset: number) {
+  const geometry = new T.BufferGeometry()
+  const position: number[] = [], uv: number[] = [], index: number[] = []
+  const scale = head / 1.458
+  const across = 10, rows = 30
+  for (const side of [-1, 1]) {
+    const end = 302 + side * offset
+    const centre = new T.CatmullRomCurve3([
+      [0, 38, 62], [48, 39, 48], [66, 47, 17], [70, 56, -28], [67, 79, -70],
+      [55, 119, -93], [51, 173, -114], [55, 224, -126], [61, end, -129],
+    ].map(([x, y, z]) => new T.Vector3(x * side, -y, z)))
+    const start = position.length / 3
+    for (let i = 0; i <= rows; i++) {
+      const t = i / rows
+      const at = centre.getPoint(t), down = centre.getTangent(t)
+      const roll = T.MathUtils.smoothstep(t, .09, .47) * Math.PI / 2
+      const width = new T.Vector3(side * Math.sin(roll), Math.cos(roll), 0).projectOnPlane(down).normalize()
+      const out = width.clone().cross(down).multiplyScalar(side)
+      const half = 17 + 10 * T.MathUtils.smoothstep(t, .37, .9)
+      for (let j = 0; j <= across; j++) {
+        const u = j / across, w = 2 * u - 1
+        const ridge = 2.7 * Math.cos(10 * w + t * 4) + 2.2 * w * w
+        const p = at.clone().addScaledVector(width, half * w).addScaledVector(out, ridge)
+        position.push(.001 * scale * p.x, head + .001 * scale * p.y, .001 * scale * p.z)
+        uv.push(u, 1 - t)
+        if (i === 0 || j === 0) continue
+        const a = start + i * (across + 1) + j, b = a - across - 1
+        if (side > 0) index.push(b - 1, b, a, b - 1, a, a - 1)
+        else index.push(b - 1, a, b, b - 1, a - 1, a)
+      }
+    }
+  }
+  geometry.setIndex(index)
+  geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.computeVertexNormals()
+  return geometry
 }

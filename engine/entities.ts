@@ -13,12 +13,21 @@ type Part = Omit<Entity, 'node' | 'instance'>
 // Every person built so far, so that conversations can find who is near without walking the whole scene.
 export const people = new Set<Object3D>()
 
+function together(one: Object3D) {
+  const kind = one.userData.entity?.kind
+  return kind === 'person' || kind === 'animal' || one.userData.drawTogether
+}
+
+// Prefer the person to the larger crew or street group that contains them.
+export function drawingRoot(node: Object3D) {
+  for (let one: Object3D | null = node; one; one = one.parent) if (together(one)) return one
+}
+
 // Parts that need to draw together, including props attached to a person or a live streamed crew.
 export function drawingGroup(node: Object3D) {
   let protectedArea = false
   for (let one: Object3D | null = node; one; one = one.parent) {
-    const kind = one.userData.entity?.kind
-    if (kind === 'person' || kind === 'animal' || one.userData.drawTogether) return 'together'
+    if (together(one)) return 'together'
     if (one.userData.keepDrawn) protectedArea = true
   }
   return protectedArea ? 'structure' : 'ordinary'

@@ -4,8 +4,7 @@ import type { Person } from '../people'
 // The small movements of someone who stays where they are: breathing, the weight going from one leg to the other,
 // a look to the side, and for free hands now and then the time on the wrist. Every turn is laid on the pose the figure
 // was given, worked out from the clock, so it never drifts. It runs only while the figure is drawn and near, and it
-// moves nothing that holds, pushes or sits on something. Faces are left alone: person.update(), called from inside a
-// draw, now and then left a head undrawn for that frame (seen 2026-12-25), so these figures do not blink.
+// moves nothing that holds, pushes or sits on something.
 export type Stance = 'stand' | 'walk' | 'busy' | 'sit'
 
 const reach = 20
@@ -14,7 +13,7 @@ const chance = (seed: number, step: number) => { const v = Math.sin(seed * 127.1
 
 export type IdleCue = (person: Person, time: number) => void
 
-export function idle(body: Person, stance: Stance, seed: number, cue?: IdleCue) {
+export function idle(body: Person, stance: Stance, seed: number, cue?: IdleCue, feet?: () => void) {
   const { bones, model } = body
   let carrier: T.Mesh | undefined
   model.traverse(part => { if (!carrier && part instanceof T.SkinnedMesh && part.name.endsWith('Top')) carrier = part })
@@ -41,19 +40,25 @@ export function idle(body: Person, stance: Stance, seed: number, cue?: IdleCue) 
     if ((eye[12] - here[12]) ** 2 + (eye[14] - here[14]) ** 2 > reach * reach) return
     const t = now + phase
     last = now
+    // Changing the morph weights during a draw could drop the head for
+    // one frame. Set them for the next frame once this draw has finished.
+    if (!body.talking) queueMicrotask(() => body.updateFace(t))
     const breath = Math.sin(t * 1.55)
     const step = Math.floor(t / gaze), into = smooth((t / gaze - step) * gaze / .9)
     const yaw = look(step - 1) + (look(step) - look(step - 1)) * into
     set('head', breath * .008 + Math.sin(t * .63) * .025, yaw, Math.sin(t * .37) * .02)
     if (stance === 'busy' || stance === 'sit') set('torso', breath * .004, 0, 0)
     else {
-      // The weight stays on one leg for a while, then crosses over. The legs tip back under the pelvis so the feet stay.
+      // A planted pose holds its footprints. Other poses keep their existing tilt.
       const lean = Math.tanh(2.6 * Math.sin(t * Math.PI * 2 / period)), shift = lean * (stance === 'walk' ? .008 : .022)
-      const tilt = Math.asin(shift / .86)
       bones.hips.position.x = middle + shift
-      set('hips', 0, 0, -shift)
-      set('hipL', 0, 0, shift - tilt)
-      set('hipR', 0, 0, shift - tilt)
+      if (feet) feet()
+      else {
+        const tilt = Math.asin(shift / .86)
+        set('hips', 0, 0, -shift)
+        set('hipL', 0, 0, shift - tilt)
+        set('hipR', 0, 0, shift - tilt)
+      }
       set('torso', breath * .009, yaw * .1, shift * 1.5)
       const sway = Math.sin(t * .9) * .02
       // Now and then a free hand comes up and the head goes down to it.

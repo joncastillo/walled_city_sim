@@ -152,7 +152,7 @@ export const standing: { id: string, x: number, z: number, hw: number, hd: numbe
   { id: 'front-red-bags', x: 14.14, z: -2.82, hw: 0.45, hd: 0.3 },
   { id: 'front-post', x: -1.05, z: -2.98, hw: 0.07, hd: 0.07 },
   { id: 'front-tin', x: -1.44, z: -1.12, hw: 0.13, hd: 0.11 },
-  { id: 'front-truck', x: -4.2, z: -3.34, hw: 0.3, hd: 0.24 },
+  { id: 'front-truck', x: -4.6, z: -3.34, hw: 0.3, hd: 0.24 },
 ]
 // Street fittings of public/references/city4.jpg that front-life does not set (city4-street.ts): middle x and z,
 // half width along and across. Their places along the road are inferred.

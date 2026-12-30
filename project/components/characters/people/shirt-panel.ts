@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // Cut in bind millimetres, with the cloth, placket and buttons on the
 // same skeleton. The two sleeve folds can respond independently to a reach.
-export function shirtPanel(skeleton: T.Skeleton) {
+export function shirtPanel(skeleton: T.Skeleton, colour = '#629888') {
   const positions: number[] = [], colours: number[] = [], uv: number[] = []
   const skin: number[] = [], weights: number[] = [], indices: number[] = []
   const folds: number[][] = [[], [], []]
@@ -10,7 +10,7 @@ export function shirtPanel(skeleton: T.Skeleton) {
   const torso = joint('torso'), hips = joint('hips')
   const arms = [joint('armL'), joint('armR')], legs = [joint('hipL'), joint('hipR')]
   const { smoothstep } = T.MathUtils
-  const dye = new T.Color('#629888'), button = new T.Color('#e1d8b6')
+  const dye = new T.Color(colour), button = new T.Color('#e1d8b6')
 
   function point(p: T.Vector3, u: number, v: number, shade: number, arm = 0, motion = 0, pearl = false) {
     const { x, y, z } = p, side = x < 0 ? 0 : 1

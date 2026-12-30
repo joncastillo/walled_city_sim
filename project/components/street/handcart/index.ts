@@ -53,7 +53,7 @@ export function handcart(seed: number) {
     for (const y of [.11, .21]) box(g, [(r() - .5) * .02, bed + y, s * .312], [1.26, .062, .016], m.wood)
     // The handles run out from the frame and are worn smooth at the grips.
     rod(g, [.55, bed - .05, s * .24], [1.02, bed + .02, s * .24], .022, m.wood, 8)
-    rod(g, [1.0, bed + .017, s * .24], [1.16, bed + .04, s * .24], .026, m.tyre, 8)
+    rod(g, [1.0, bed + .017, s * .24], [1.16, bed + .04, s * .24], .026, m.tyre, 8).name = s > 0 ? 'handle-L' : 'handle-R'
     spoked(g, -.08, s * .37, .3, m)
     rod(g, [.5, bed - .06, s * .22], [.55, .012, s * .25], .02, m.wood, 6)
     for (const x of [-.6, .6]) box(g, [x, bed, s * .318], [.07, .08, .012], m.iron)
@@ -71,7 +71,7 @@ export function sackTruck(loaded = true) {
   const g = new T.Group(), m = materials(), frame = new T.Group()
   for (const s of [-1, 1]) {
     rod(frame, [s * .19, .06, 0], [s * .19, 1.2, 0], .018, m.iron, 8)
-    rod(frame, [s * .19, 1.2, 0], [s * .19, 1.27, -.09], .022, m.tyre, 8)
+    rod(frame, [s * .19, 1.2, 0], [s * .19, 1.27, -.09], .022, m.tyre, 8).name = s < 0 ? 'handle-L' : 'handle-R'
     const wheel = new T.Mesh(new T.TorusGeometry(.085, .035, 8, 20), m.tyre)
     wheel.position.set(s * .25, .12, .06)
     wheel.rotation.y = Math.PI / 2

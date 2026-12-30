@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { hairMaterial, locks, type Locks } from './hair-locks'
+import { bobCut, looseWaves } from './bob'
 import { rolls, taper, type Guides } from './swept-cuts'
 
 const { smoothstep } = T.MathUtils
@@ -38,6 +39,12 @@ function panel(guides: Guides, side: number, mum: boolean) {
       p.x -= side * 5.5 * temple * (1 - smoothstep(t, 0, .48))
       p.z += 2.4 * wave
     }
+    if (guides === bobCut[side < 0 ? 0 : 1]) {
+      const turn = smoothstep(t, .55, 1) * smoothstep(width, 0, 4) * (1 - smoothstep(width, 12, 14))
+      p.x += 5.9 * turn * sin(1.2 * width - 2.81 * t + .73)
+      p.y += 1.43 * turn * sin(width * 1.3)
+      p.z += turn * sin(width * 1.77 + 2.7 * t) * .63
+    }
     // Fine ridging on the part catches light in broken groups.
     const lock = sin(PI * smoothstep(t, 0, .38)) * smoothstep(width, 0, 1.3) * (1 - smoothstep(width, 5.5, 8))
     p.y += lock * (.82 * cos(width * 14) + 1.34 * sin(width * 6.8 - 3 * t))
@@ -59,10 +66,19 @@ function brush(batch: Locks, cut: Guides[], mum: boolean) {
       const u = row / rows
       const shade = .87 + .107 * cos(u * 55 + 2 * i) + .078 * sin(219 * u)
       const root = .042 * (1 - smoothstep(row, part * .52, part * 1.1))
+      const centre = cut === bobCut ? sample(u, steps) : undefined
       for (let j = 0; j <= steps; j++) {
         const p = sample(u, j)
         if (j === 0 && row <= part) p.lerp(surfaces[1 - i](u, j), .5)
-        const trail = u * 1.77 + .215 * side + .006 * sin(35 * u + .24 * j)
+        // Turn both surfaces onto a single rear arc. Match the comb
+        // direction and grain where the waves meet behind the head.
+        const turn = centre ? smoothstep(j, 28, 36) * smoothstep(u, .02, .22) * (1 - smoothstep(u, .83, .99)) : 0
+        if (centre && turn) {
+          const x = p.x - centre.x
+          p.z += (centre.z - .0051 * x * x - p.z) * turn
+          p.y += (centre.y + .163 * x + .0014 * x * x - p.y) * turn
+        }
+        const trail = u * 1.77 + .215 * side * (1 - turn) + .006 * sin(35 * u + .24 * j)
         const thin = .009 * smoothstep(row, part, part + 12) * (1 - smoothstep(j, 0, 4))
         batch.point(p, trail, .934 * j / steps + root - thin + .009 * (1 - smoothstep(j, 0, 2)), shade)
       }
@@ -126,17 +142,18 @@ function chignon(batch: Locks) {
   }
 }
 
-export function sweptHair(head: T.SkinnedMesh, mum: boolean) {
+export function sweptHair(head: T.SkinnedMesh, mum: boolean, bob = false) {
   const { skeleton } = head
   const bone = skeleton.bones.find(b => b.name === 'head')!
   const batch = locks()
-  brush(batch, mum ? rolls : taper, mum)
-  if (mum) chignon(batch)
+  brush(batch, bob ? bobCut : mum ? rolls : taper, mum)
+  if (bob) looseWaves(batch)
+  else if (mum) chignon(batch)
   const hair = new T.Mesh(batch.finish(), hairMaterial())
-  hair.material.roughness = mum ? .39 : .429
-  hair.material.specularIntensity = mum ? .29 : .236
+  hair.material.roughness = bob ? .462 : mum ? .39 : .429
+  hair.material.specularIntensity = bob ? .255 : mum ? .29 : .236
   hair.material.color.set('#f3f7ff')
-  hair.name = mum ? 'pinnedWaves' : 'sidePart'
+  hair.name = bob ? 'wavyBob' : mum ? 'pinnedWaves' : 'sidePart'
   hair.position.setFromMatrixPosition(skeleton.boneInverses[skeleton.bones.indexOf(bone)])
   hair.position.add(new T.Vector3(0, mum ? 1.465 : 1.582, mum ? -.034 : -.097))
   hair.castShadow = hair.receiveShadow = true
