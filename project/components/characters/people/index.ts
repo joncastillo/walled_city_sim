@@ -119,6 +119,9 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '', ow
   // A lamp reflected in the eye keeps a face from looking blank.
   if (slot === 'Eyes') {
     const fitted = ownPortrait || (!!clothes.face && !!childProfile(clothes.face))
+    // The clerk has the stock iris UVs. Keep the reflected lamp on
+    // that island, without the lower rim from the fitted child atlas.
+    if (clothes.face === 'wrapping-woman') return eyes(map, .9)
     return eyes(map, name === 'mei' || fitted ? 1 : name === 'boy' ? .65 : 0, fitted)
   }
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
@@ -126,6 +129,14 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '', ow
   if (slot === 'Strands') { copy.normalMap = null; if (material.userData.name === 'keeperStrands') copy.color.set('#c9c9cc'); copy.side = T.DoubleSide; copy.specularIntensity = .3; breeze(copy) }
   if (slot === 'Head') { copy.color.set(name === 'mei' ? '#d4cbb7' : '#d3cac4'); copy.roughness = .7; copy.specularIntensity = .22 }
   if (slot === 'Head' && name === 'mei') copy.normalScale.setScalar(.48)
+  if (clothes.face === 'wrapping-woman') {
+    if (slot === 'Head') {
+      copy.color.set('#f2e6de')
+      copy.normalScale.setScalar(.26)
+      copy.specularIntensity = .36
+    }
+    if (slot === 'Limbs') copy.color.set('#dccebf')
+  }
   if (slot === 'Hair') { copy.roughness = .8; copy.specularIntensity = .15 }
   // Uncle Keung's hands are seen close by candle light: keep them the tone of his face.
   if (slot === 'Limbs' && name === 'keeper') { copy.color.set('#c6b2a6'); copy.specularIntensity = .2 }
@@ -192,7 +203,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     if (name !== 'mei' && look instanceof T.MeshPhysicalMaterial &&
         (name === 'mum' || /^(Head|Limbs|Strands)/.test(part.material.name))) {
       look.emissiveMap = look.map
-      look.emissive.copy(look.color).multiplyScalar(name === 'mum' ? .17 : .09)
+      look.emissive.copy(look.color).multiplyScalar(name === 'mum' ? .17 : clothes.face === 'wrapping-woman' ? .125 : .09)
     }
     // Beside skin painted from a photo, the cast's unlit eyes and teeth read as black holes: give them some fill.
     if (part !== shared && /^(Eyes|Mouth)/.test(part.material.name)) {
@@ -266,10 +277,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   const now: Record<string, number> = {}, goal: Record<string, number> = {}
   for (const face of faces) for (const key in face.morphTargetDictionary) now[key] = 0
   // Worn over the figure's own top, which comes off once the jacket has been fitted to it.
-  if (clothes.jacket) {
-    jacket(model, bones, clothes.jacket)
-    for (const part of [...model.children]) if (part.name.endsWith('Top')) model.remove(part)
-  }
+  if (clothes.jacket) jacket(model, bones, clothes.jacket)
   if (clothes.rolled) sleeveCuffs(bones, clothes.top ?? '#d8d0bd', clothes.rolled === 'fitted')
   if (clothes.vest && !clothes.boots) sandals(bones, inverse, clothes.vest === 'shorts', skinTone)
   const gesture = speechGesture(bones, name)
@@ -287,7 +295,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     }
     now.blink = glance(name, time, gaze, child?.firstBlink)
     // The upper lids follow the irises down the page, including between blinks.
-    if ((portrait || bob) && name === 'mum') now.blink += (1 - now.blink) * .2 * T.MathUtils.smoothstep(-aim.y, .002, .009)
+    if (((portrait || bob) && name === 'mum') || clothes.face === 'wrapping-woman') now.blink += (1 - now.blink) * .2 * T.MathUtils.smoothstep(-aim.y, .002, .009)
     gaze?.add(aim)
     wrinkle?.(now)
     for (const face of faces) for (const key in face.morphTargetDictionary)
