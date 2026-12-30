@@ -78,6 +78,7 @@ Loading
 - fade-by.ts: shows a moving thing at any strength, such as a car that drives out of reach.
 - send-all.ts: sends pictures and meshes to the graphics card on the loading screen.
 - send-pictures.ts: sends the pictures near the player to the card before they come into view, a little a frame.
+- upload-budget.ts: limits first-time mesh and texture uploads per frame and keeps each character's parts together.
 - view-pictures.ts: fetches a surface's picture only when the player gets to see it.
 - farther.ts: makes a surface count as farther away, so that it does not flicker against another in the same place.
 - sharp-pictures.ts, squeeze-worker.ts: sharper pictures near the player on a phone, squeezed away from the page's thread.
