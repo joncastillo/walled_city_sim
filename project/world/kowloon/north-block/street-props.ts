@@ -3,6 +3,7 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { siteFence, panelWidth } from './site-fence'
 import { shops } from './shops'
 import { parkedVehicles } from './parked'
 import { diningTable } from '../../../components/street/dining-table'
@@ -122,14 +123,13 @@ export function streetProps(root: T.Group, blockers: Block[], free: (x: number) 
     box('#4a4a44', x, floor + 1.58, z + .2, 1.34, .035, .035)
     for (let k = 0; k < 6; k++) add(new T.TorusGeometry(.09 + r() * .06, .012, 4, 16), ['#3f6f66', '#8a3a30', '#2a2c2e'][k % 3], x - .5 + k * .2, floor + 1.43, z + .2)
   })
-  // Site fencing: rusty corrugated sheets on posts, leaning a little, where ground has been cleared (U18-03).
+  // U18-03, rusty corrugated sheets on posts at the edge of cleared ground.
   const fence = (x: number, z: number, sheets: number) => {
-    for (let k = 0; k < sheets; k++) {
-      const sx = x + k * .92, color = ['#7a5a44', '#8a8f88', '#55655c', '#8b4a34'][Math.floor(r() * 4)], h = 1.8 + r() * .25
-      for (let i = 0; i < 9; i++) box(color, sx + i * .1, floor + h / 2, z + (i % 2) * .035, .1, h, .02)
-      box('#3b342c', sx - .06, floor + 1.05, z + .08, .07, 2.1, .07)
-    }
-    blockers.push({ x: x + sheets * .46, z, hw: sheets * .46, hd: .15 })
+    const run = siteFence(sheets, r)
+    run.position.set(x, floor, z)
+    root.add(run)
+    const half = sheets * panelWidth / 2
+    blockers.push({ x: x + half, z, hw: half, hd: .15 })
   }
 
   // Canvas and tin awnings over the ground-floor fronts, each a little different in drop and length (U02-03, U04-03,

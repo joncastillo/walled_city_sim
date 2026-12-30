@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { canvasMap } from '../../../materials/canvas-map'
+import { dropSides } from './drop-sides'
 import { weather } from './road-grime'
 
 // A 1980s light van and small drop-side lorry with worn paint. Metres; rear at x 0, nose toward -x, wheels on y 0.
@@ -164,10 +165,6 @@ export function lorry(color: string) {
     k.pane([[2.82, 1.28], [3.88, 1.28], [3.7, 1.84], [2.82, 1.84]], z)
     for (const u of [2.74, 3.9]) k.box(trim, -u, .9, z, .012, .68, .006)
     k.box(steel, -2.94, 1.14, z + s * .008, .13, .035, .02)
-    // Drop side with posts and hinges.
-    k.add(uvSide(new T.BoxGeometry(2.52, .44, .05)), skin, -1.28, .98, s * .84)
-    for (const u of [.04, 1.28, 2.52]) k.box(trim, -u, .99, s * .875, .05, .48, .03)
-    k.box(steel, -1.28, 1.21, s * .84, 2.5, .03, .065)
     for (const u of [.85, 3.3]) k.wheel(u, s)
     k.box(rubber, -.34, .36, s * .76, .03, .34, .28)
   }
@@ -175,7 +172,13 @@ export function lorry(color: string) {
   screen.rotation.z = -.28
   k.box(trim, -2, .58, 0, 3.6, .16, .9)
   k.box(std('#5d4a35', .95), -1.28, .74, 0, 2.56, .07, 1.66)
-  k.add(uvSide(new T.BoxGeometry(.05, .43, 1.64)), skin, -.02, .975)
+  dropSides(k.g, skin, trim, steel)
+  // A rear crossmember carries the lamp housings and two bumper irons.
+  k.box(trim, -.099, .659, 0, .194, .088, 1.65)
+  for (const s of [-1, 1]) {
+    k.box(trim, .015, .72, s * .74, .032, .216, .144)
+    k.box(trim, -.08, .536, s * .36, .156, .154, .065)
+  }
   k.box(trim, -2.58, 1.14, 0, .05, .76, 1.62)
   // Sacks, taped cartons and a slatted crate roped on the bed.
   const hessian = sacking(), wood = std('#8a6a44', .95), rope = std('#b5a272', 1)
@@ -201,10 +204,13 @@ export function lorry(color: string) {
     for (const dz of [-.305, .305]) k.box(wood, cx, y, cz + dz, .47, .085, .016)
   }
   // Ropes over the load and down to the drop sides.
-  for (const [u, top] of [[.62, 1.55], [1.86, 1.585]]) {
-    const line = new T.CatmullRomCurve3([[-.84, 1.2], [-.56, 1.34], [-.18, top], [.14, top], [.56, 1.34], [.84, 1.2]].map(([z, y]) => new T.Vector3(-u, y, z)), false, 'catmullrom', .15)
-    k.add(new T.TubeGeometry(line, 32, .009, 5), rope)
+  function lash(u: number, profile: [number, number][]) {
+    const points = profile.map(([z, y]) => new T.Vector3(-u, y, z))
+    const line = new T.CatmullRomCurve3(points, false, 'catmullrom', .06)
+    k.add(new T.TubeGeometry(line, 48, .009, 6), rope)
   }
+  lash(.62, [[-.85, 1.233], [-.23, 1.49], [0, 1.536], [.23, 1.49], [.85, 1.233]])
+  lash(1.86, [[-.85, 1.233], [-.37, 1.572], [-.35, 1.578], [.25, 1.578], [.27, 1.572], [.85, 1.233]])
   // A spare wheel slung under the bed, an exhaust pipe, and a jerrycan strapped behind the cab.
   const spare = k.add(new T.TorusGeometry(.24, .09, 10, 24).rotateX(Math.PI / 2), rubber, -1.5, .48, .3)
   spare.scale.y = .9

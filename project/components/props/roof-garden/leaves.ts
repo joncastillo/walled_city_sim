@@ -156,30 +156,7 @@ export function broadClump(p: T.Object3D, at: XYZ, size: number, count: number, 
   }
 }
 
-// Little five-petalled heads scattered through an ellipsoid, on the skin of a shrub.
-export function blooms(p: T.Object3D, at: XYZ, wide: number, high: number, count: number, tone: string, seed: number, size = .022) {
-  const r = random(seed), petal = new T.CircleGeometry(size * .55, 7).scale(1, 1.25, 1).translate(0, size * .6, 0)
-  const colour = flat(tone, .6), eye = flat('#e3b52a', .6), up = new T.Vector3(0, 0, 1)
-  for (let i = 0; i < count; i++) {
-    const a = r() * 6.3, y = r() * 1.7 - .7, ring = Math.sqrt(Math.max(0, 1 - y * y))
-    const out = new T.Vector3(Math.cos(a) * ring, y, Math.sin(a) * ring)
-    const head = new T.Group()
-    head.position.set(at[0] + out.x * wide, at[1] + out.y * high, at[2] + out.z * wide)
-    head.quaternion.setFromUnitVectors(up, out.add(new T.Vector3(r() - .5, .6, r() - .5)).normalize())
-    for (let k = 0; k < 5; k++) {
-      const hinge = new T.Group()
-      hinge.rotation.z = k * Math.PI * .4
-      const one = new T.Mesh(petal, colour)
-      one.rotation.x = .28
-      hinge.add(one)
-      head.add(hinge)
-    }
-    const centre = new T.Mesh(new T.SphereGeometry(size * .25, 6, 4), eye)
-    centre.position.z = size * .14
-    head.add(centre)
-    p.add(head)
-  }
-}
+export { blooms } from './blooms'
 
 let rind: T.MeshStandardMaterial | undefined
 // Small ripe citrus: dimpled skin and a green calyx, each hung at a given point.

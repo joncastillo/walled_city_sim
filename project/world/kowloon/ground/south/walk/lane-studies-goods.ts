@@ -12,6 +12,7 @@ import { grime, deskExtras } from './desk-wear'
 //phone-desk>
 import { fishballLadle } from './fishball-ladle'
 //fishball-basket>
+import { wrappingStool } from './wrapping-stool'
 import { setback } from './plan'
 import sweetsPacket from '/.local/street-detail/sweets.bin?url'
 import drumPacket from '/.local/street-detail/drum.bin?url'
@@ -224,18 +225,6 @@ function deskPhones() {
   return g
 }
 
-function stoolAt(g: T.Group, x: number, z: number, h: number, seat: M, legs: M, turn: number) {
-  const s = new T.Group()
-  s.position.set(x, 0, z)
-  s.rotation.y = turn
-  g.add(s)
-  rbox(s, .27, .035, .27, seat, 0, h, 0, .008)
-  // Apron boards under the seat, pegged heads on top and a worn foot pad under each leg.
-  for (const d of [-1, 1]) { rbox(s, .2, .045, .016, legs, 0, h - .04, d * .105, .003); rbox(s, .016, .045, .2, legs, d * .105, h - .04, 0, .003) }
-  for (const dx of [-1, 1]) for (const dz of [-1, 1]) { rbox(s, .016, .003, .016, legs, dx * .105, h + .0185, dz * .105, .001); rbox(s, .04, .008, .04, flat('#3a2a1c', .9), dx * .105, .004, dz * .105, .002) }
-  for (const dx of [-1, 1]) for (const dz of [-1, 1]) rbox(s, .034, h - .01, .034, legs, dx * .105, (h - .02) / 2, dz * .105, .005)
-  for (const d of [-1, 1]) { rbox(s, .21, .028, .018, legs, 0, h * .36, d * .105, .003); rbox(s, .018, .028, .21, legs, d * .105, h * .5, 0, .003) }
-}
 function tableAt(g: T.Group, w: number, d: number, h: number, m: M, x = 0, z = 0) {
   rbox(g, w, .028, d, m, x, h - .014, z, .006)
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) rbox(g, .04, h - .03, .04, m, x + sx * (w / 2 - .05), (h - .03) / 2, z + sz * (d / 2 - .05), .005)
@@ -262,13 +251,14 @@ function tray(g: T.Group, w: number, d: number, m: M, x: number, y: number, z: n
 // goods-8: two stools and a low table with cartons of lilac wrappers, a tray of sweets and a yellow box.
 function stoolSet() {
   const g = new T.Group(), r = random(208), h = .52
-  const wood = worn('#5a2c18', 41, .45), ochre = worn('#b9881c', 42, .3, .1), card = worn('#9a7748', 43, .9), steel = worn('#a8a89e', 44, .28, .8)
+  const wood = worn('#5a2c18', 41, .45), card = worn('#9a7748', 43, .9), steel = worn('#a8a89e', 44, .28, .8)
   const lilac = ['#d8a6cf', '#eac6e0', '#c98cc4', '#f0dcea', '#b98ac2']
   tableAt(g, .62, .4, h, wood, .1, -.1)
-  stoolAt(g, -.33, .14, .44, ochre, wood, .25)
-  stoolAt(g, .06, .25, .36, wood, wood, -.15)
-  // city2: the second, empty stool in shadow beside the sitter's, darker and taller.
-  stoolAt(g, .37, .27, .48, worn('#38220f', 53, .4, 0, '#140b05', '#6a5036'), worn('#2c1a0c', 54, .5, 0, '#100804', '#5a4430'), .12)
+  const feet: T.Vector3[] = []
+  wrappingStool(g, -.33, .14, .44, .25, '#b9881c', '#5a2c18', 42, feet)
+  wrappingStool(g, .06, .25, .36, -.15, '#5a2c18', '#5a2c18', 48, feet)
+  // city2: the empty stool in shadow beside the sitter's, darker and taller.
+  wrappingStool(g, .37, .27, .48, .12, '#38220f', '#2c1a0c', 53, feet)
   // Two open cartons tipped forward, spilling wrappers.
   const carton = (x: number, z: number, w: number, turn: number, seed: number) => {
     const c = new T.Group()
@@ -310,7 +300,30 @@ function stoolSet() {
     c.fillStyle = '#2d6b30'; c.font = 'bold 40px serif'; c.textAlign = 'center'; c.fillText('菊花', 64, 100); c.fillStyle = '#c1481a'; c.beginPath(); c.arc(64, 148, 26, 0, 7); c.fill()
   }, 50, .5)
   rbox(g, .075, .11, .05, juice, .39, h + .055, .06, .004).rotation.y = -.25
-  wrappers(g, 90, 52, q => [(q() - .5) * .9, .006, -.05 + q() * .45], lilac)
+  // Keep the fallen pieces clear of the stool pads, table legs and each other.
+  for (const x of [-.16, .36]) feet.push(new T.Vector3(x, 0, .05))
+  const fallen: T.Vector3[] = []
+  for (let i = 0; i < 800 && fallen.length < 90; i++) {
+    const p = new T.Vector3((r() - .5) * .9, .001, -.05 + r() * .45)
+    if (feet.every(f => p.distanceTo(f) > .05) && fallen.every(f => p.distanceTo(f) > .04)) fallen.push(p)
+  }
+  // The loose paper opens into two pleated fans with a pinched centre.
+  const scrap = new T.PlaneGeometry(.034, .017, 6, 4).rotateX(-Math.PI / 2)
+  const points = scrap.attributes.position
+  for (let i = 0; i < points.count; i++) {
+    const x = points.getX(i), z = points.getZ(i), flare = Math.abs(x) / .017
+    const ridge = Math.floor(i / 7) % 2 ? .004 : 0
+    points.setXYZ(i, x, ridge * (.35 + flare) + flare ** 2 * r() * .004, z * (.18 + .82 * flare))
+  }
+  scrap.computeVertexNormals()
+  const paper = flat('#ffffff', .64)
+  paper.side = T.DoubleSide
+  paper.flatShading = true
+  many(g, scrap, paper, fallen.length, (at, i) => {
+    at.position.copy(fallen[i])
+    at.scale.set(.72 + r() * .28, .4 + r(), .65 + r() * .35)
+    at.rotation.y = r() * Math.PI
+  }, lilac, r)
   return g
 }
 

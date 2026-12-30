@@ -8,6 +8,7 @@ import { counter as clinic } from '../../../shops/clinic'
 import { counter as herbs } from '../../../shops/herbalist'
 import { about, tag } from '../../../../../../engine/tag'
 import * as T from 'three'
+import { dryingPole } from '../../../../../components/architecture/cage-balcony/drying-pole'
 import { cageFronts } from '../../../../../components/architecture/cage-balcony'
 import { tier } from '../../../../../../engine/quality'
 import { weather } from '../../../../../materials/weathering'
@@ -363,7 +364,15 @@ function cages(g: T.Group, fronts: ReturnType<typeof cageFronts>, cells: { x: nu
     // The door opens onto the balcony wherever that stretch is.
     const doorAt = Math.max(-1, Math.min(1, (centre + (pick() - .5) * (room - 1)) / (wide / 2 - .55)))
     fronts.facade(span, { door: true, doorAt })
-    fronts.cage(from, to, y, z, seed + 3, depth)
+    // blue6, floor 2 bay B. The cell and the individual pieces of washing are inferred.
+    if (bay === 1 && level === 2 && !low) {
+      fronts.cage(from, to, y, z, seed + 3, depth, undefined, (x, floor, front, width) => {
+        const pole = dryingPole(width)
+        pole.position.set(x, floor + 1.78, front)
+        pole.rotation.y = Math.PI
+        about(g, 'road-front-washing', () => { g.add(pole) })
+      })
+    } else fronts.cage(from, to, y, z, seed + 3, depth)
   }
   // Pipes and cables climb each building's left edge, and its roof has a rail, aerials and what people put up there.
   for (const side of [-1, 1]) for (let bay = 0; bay < 5; bay++) {

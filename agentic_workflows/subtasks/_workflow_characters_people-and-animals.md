@@ -1,12 +1,16 @@
 # People and animals
 
+## Before you start
+
 Use the [asset contract](_workflow_shared_reusable-components.md). Keep identity, shape, surface,
 motion and scene direction separately replaceable. Review the real rig
 from all sides before spending time painting it.
 For edits, use only the relevant steps below. A clothing change can reuse
 face and gait evidence if the rig, silhouette and movement are unchanged.
 
-## People
+## Steps
+
+### People
 
 For each playable person, identify the required actions. Reuse working
 motion and [create missing actions](_workflow_motion_generation.md).
@@ -41,7 +45,7 @@ gait and hand contact. Use a species-specific rig for animals.
    Check weave scale, seams, folds at joints, hair roots and collisions.
    Compare a second body or garment using the same attachment interface.
 
-## Face and likeness
+### Face and likeness
 
 Choose the source before shaping the head. Follow the host project's face
 guide for allowed images, tools, rig and budget. Record the source, rights,
@@ -90,11 +94,12 @@ head within 30 minutes. Record the time taken.
    Check distant simplification and near detail at actual output resolution.
    Keep the candidate on a branch until it improves both front and profile.
 7. Score the head with the parts below. Use measured face points and a
-   separate scorer. Ask the scorer three times and average. Show a
+   separate scorer. Save all three ratings from that scorer in the scene
+   database and report their average. Show a
    progress page with pictures, model tags and times. Use the run guide's
    separate whole-character grades for `judge`.
 
-| Part | Weight |
+| Part | Weight (%) |
 | --- | --- |
 | Likeness from the front | 20 |
 | Likeness at the photo's angle | 20 |
@@ -104,15 +109,14 @@ head within 30 minutes. Record the time taken.
 | Expressions | 10 |
 | Hair | 10 |
 
-A measured likeness score does not see black eye sockets, grey lids or a
-missing mouth. Trust the game pictures over the number.
+Inspect the game images for missing mouth geometry, dark eye sockets
+or grey eyelids. A high landmark score can miss those faults.
 
-Fix the worst fault first and render only the views it changes. Stop a
-person after two tries in a row bring no gain, and keep the best. A fault
-that every head shares (eyes, lids, teeth, neck join) is fixed once on
-the base head, not on each person.
+Fix the most visible fault first. Render only the affected views.
+Keep the best version after the [configured number of ties or losses](../06_WORKFLOW_CHARACTERS.md).
+Fix defects shared by the cast once on the base head.
 
-## Animals
+### Animals
 
 1. Choose the actual species and age. Measure body length, shoulder height,
    joint limits, toe placement and eye orientation from independent views.
@@ -130,3 +134,11 @@ the base head, not on each person.
    slope or obstacle. Run two individuals together. Check feet for sliding,
    clipping and floating, and check that removing one leaves the other
    active. Save both stills and motion.
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Shape and identity | Compare matched front, side and angled views with the approved design or species references. |
+| Movement | Show a full action and return to rest. Check foot contact, joint limits and clothing or coat movement. |
+| Review | For people, record head scores separately from whole-character grades. For animals, save stills and a motion clip. |

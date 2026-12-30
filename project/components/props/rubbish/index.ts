@@ -6,7 +6,8 @@ import { canvasMap } from '../../../materials/canvas-map'
 import { paintedMap } from '../../../materials/painted'
 import url from './rubbish.glb?url'
 import { brokenBrick, clothRag, crushedCan, leafBlade, loosePage, newspapers, tornBoard } from './scraps'
-import { mattressRoll, mealBox, shoe, tieBag } from './castoffs'
+import { mattressRoll, placeMattress } from './mattress'
+import { mealBox, shoe, tieBag } from './castoffs'
 import { brokenTiles, mortarHeap, openTin, produce, spill, wovenBasket } from './spoil'
 import { rubble, stoneFinish } from '../worn-stone'
 import { carton as usedCarton } from '../carton'
@@ -323,10 +324,7 @@ const relics: ((g: T.Group, r: Rand) => void)[] = [
     }
     spill(g, .1, .2, '#3f6b5e')
   },
-  (g, r) => { // A rolled mattress.
-    mattressRoll(g, r)
-    g.rotation.y = .4
-  },
+  mattressRoll,
   g => { // Split wooden crate.
     for (let i = 0; i < 4; i++) for (const z of [-.14, .14]) box(g, [(i % 2) * .02, .035 + i * .06, z], [.4 - (i === 3 ? .17 : 0), .04, .014], i % 2 ? '#8d7450' : '#75603f')
     for (const x of [-.19, .19]) for (const z of [-.14, .14]) box(g, [x, .12, z + Math.sign(z) * .016], [.03, .24, .02], '#5c4a30')
@@ -412,12 +410,13 @@ export function rubbishPile(length: number, depth: number, random: Rand, refuse:
   const relic = new T.Group()
   // A builder's tip is mostly spoil: its one large thing is always the paint tins.
   const turn = next++
-  relics[refuse === 'builder' ? 4 : turn % relics.length](relic, random)
+  const makeRelic = relics[refuse === 'builder' ? 4 : turn % relics.length]
+  makeRelic(relic, random)
   const stand = new T.Group()
   stand.add(relic)
   stand.position.set(.22 + random() * .12, .01, spread() * .5)
   stand.rotation.y = random() * 1.6 - .8
-  g.add(stand)
+  if (makeRelic !== mattressRoll) g.add(stand)
   // Each tip leans to its own few kinds of refuse.
   const items = mix.items.map(([name, n]) => [name, n * (.15 + random() * 1.9)] as const)
   const total = items.reduce((sum, [, n]) => sum + n, 0)
@@ -436,5 +435,6 @@ export function rubbishPile(length: number, depth: number, random: Rand, refuse:
     scrap(g, .2 + random() * .4, pick([...mix.tints, '#5d4a35', '#39322b'], random), random)
       .position.set(.05 + random() * depth * 1.25, .002, spread() * 1.25)
   if (refuse !== 'market') rod(g, [.05, .9 + random() * .5, spread() * .4], [.2 + random() * .2, .05, spread() * .6], .011, pick(['#4a3a2b', '#8a7440', '#5a5f58'], random), 6)
+  if (makeRelic === mattressRoll) placeMattress(g, stand, length)
   return g
 }

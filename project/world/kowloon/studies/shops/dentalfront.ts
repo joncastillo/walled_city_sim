@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { box, rod, place, random, canvasMap, wire, type Shop } from './kit'
-import { person, mixShapes, HAND_SHAPES } from '../../../../components/characters/people'
+import { person, rod as gripRod, HAND_SHAPES } from '../../../../components/characters/people'
 import { clasp, idle, lay } from '../../../../components/characters/people/holds'
 import { bucket } from './bucket'
 
@@ -133,7 +133,8 @@ export function dentalFrontStudy(): Shop {
   }
   for (const y of [234, 302]) solid(0, 185, y, y + 5, tone('#4a3626', 29), .3, 8.1)
   const wood = tone('#4a3224', 30)
-  solid(20, 150, 316, 325, wood, .5, 6.4)
+  const tableDepth = 6.4, tableLeft = 20, tableRow = 316
+  solid(tableLeft, 150, tableRow, 325, wood, .5, tableDepth)
   for (const x of [40, 134]) solid(x, x + 7, 325, 440, wood, .05, 6.4)
   for (const [x, y, d] of [[2, 382, 5.6], [86, 386, 5.4]]) {
     solid(x, x + 56, y, y + 9, wood, .26, d)
@@ -147,9 +148,15 @@ export function dentalFrontStudy(): Shop {
   g.add(sitter.model)
   sitter.model.updateMatrixWorld(true)
   sitter.update(0, .5)
-  // One hand lies on the table, the other hangs loose.
-  lay(sitter, 'R', g.localToWorld(new T.Vector3(X(112, 6.4), Y(316, 6.4) - .012, -6.27)), new T.Vector3(0, 1, 0), new T.Vector3(.25, 0, 1),
-    { shape: mixShapes(HAND_SHAPES.flat, HAND_SHAPES.rest, .65) })
+  // Rest the heel just inside the near end. Let each pad settle separately on the wood.
+  const rest = g.localToWorld(new T.Vector3(X(tableLeft, tableDepth) + .105, Y(tableRow, tableDepth), -tableDepth + .04))
+  const open = { ...HAND_SHAPES.flat, spread: .07, thumb: HAND_SHAPES.flatCarry.thumb }
+  lay(sitter, 'R', rest, new T.Vector3(0, 1, 0), new T.Vector3(.85, 0, .53), { shape: open })
+  const wrist = sitter.bones.handR
+  const topPlane = new T.Plane(new T.Vector3(0, 1, 0), -rest.y).applyMatrix4(wrist.matrixWorld.clone().invert())
+  sitter.shape('R', sitter.wrap('R', point => topPlane.distanceToPoint(point), {
+    from: open, most: HAND_SHAPES.rest, free: HAND_SHAPES.flatCarry,
+  }))
   idle(sitter, 'L', 5)
   // The slanted post, the rolled awning and the thin iron pole.
   const post = place(g, new T.Mesh(new T.BoxGeometry(.3, 3.6, .08), tone('#c9c0ae', 31)), X(190, 7.2), Y(270, 7.2), -7.2)
@@ -294,9 +301,16 @@ export function dentalFrontStudy(): Shop {
   washer.update(0, .5)
   // She is wringing out a piece of the washing: a fist round each end, thumbs towards each other.
   const hands = washer.model.position.clone().add(new T.Vector3(.02, 1.04, .43))
-  for (const [side, out] of [['L', 1], ['R', -1]] as const)
-    clasp(washer, side, g.localToWorld(hands.clone().setX(hands.x + out * .11)), new T.Vector3(-out, 0, 0), .018,
-      { palm: new T.Vector3(0, -.6, -out * .3) })
+  for (const [side, out] of [['L', 1], ['R', -1]] as const) {
+    const centre = g.localToWorld(hands.clone().setX(hands.x + out * gripOffset))
+    const hand = bones[`hand${side}`]
+    const radius = gripRadius / hand.getWorldScale(new T.Vector3()).x
+    clasp(washer, side, centre, new T.Vector3(-out, 0, 0), radius, { palm: new T.Vector3(0, -.6, -out * .3) })
+    // Wrist limits can leave the palm tilted. Close around the actual cloth axis in the posed hand.
+    const end = (dx: number) => hand.worldToLocal(centre.clone().setX(centre.x + dx))
+    const bundle = gripRod(end(-.065), end(.065), radius)
+    washer.shape(side, washer.wrap(side, bundle, { free: HAND_SHAPES.wrapThin }))
+  }
   g.add(wrung(hands, cloth))
   // Her permed hair, a full round mop of curls, and the short sleeves of her blouse.
   const headAt = bones.head.getWorldPosition(new T.Vector3()), black = new T.MeshStandardMaterial({ color: '#141011', roughness: .7 })
@@ -323,18 +337,32 @@ export function dentalFrontStudy(): Shop {
   return { group: g, footprint: { width: 9, depth: 1 }, solids: [] }
 }
 
-// A wet cloth twisted into a rope between two hands, its ends hanging past them.
+const gripOffset = .11, gripRadius = .018
+
+// One continuous cloth surface. The folds flatten under the fingers and open up between the fists.
 function wrung(at: T.Vector3, cloth: T.Material) {
-  const made = new T.Group()
-  const sag = (x: number) => -.016 * Math.max(0, 1 - (x / .11) ** 2) - .11 * Math.max(0, (Math.abs(x) - .15) / .08) ** 1.6
-  // Three folds wound round one another, tightest between the fists.
-  for (let fold = 0; fold < 3; fold++) {
-    const points = Array.from({ length: 49 }, (_, i) => {
-      const x = -.23 + i / 48 * .46, turn = x * 62 + fold * Math.PI * 2 / 3, off = Math.abs(x) < .075 ? .011 : .007
-      return new T.Vector3(x, sag(x) + Math.cos(turn) * off, Math.sin(turn) * off)
-    })
-    made.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points), 96, .0125, 8), cloth))
+  const sides = 24, sections = 96
+  const geometry = new T.CylinderGeometry(1, 1, .46, sides, sections)
+  const points = geometry.attributes.position
+  for (let i = 0; i < points.count; i++) {
+    const x = points.getY(i), y = -points.getX(i), z = points.getZ(i)
+    const middle = 1 - T.MathUtils.smoothstep(Math.abs(x), 0, gripOffset - .055)
+    const tail = Math.max(0, (Math.abs(x) - gripOffset - .055) / .065)
+    const sag = .016 * middle + .11 * tail ** 1.6
+    const fold = Math.cos(3 * (Math.atan2(z, y) - x * 62))
+    const radius = gripRadius + (.001 + .004 * (middle + tail)) * fold - .001
+    points.setXYZ(i, x, y * radius - sag, z * radius)
   }
-  made.position.copy(at)
-  return made
+  geometry.computeVertexNormals()
+  // The two edges of the texture share a fold. Give them the same lighting.
+  const normals = geometry.attributes.normal, normal = new T.Vector3()
+  for (let row = 0; row <= sections; row++) {
+    const first = row * (sides + 1), last = first + sides
+    normal.fromBufferAttribute(normals, first).add(new T.Vector3().fromBufferAttribute(normals, last)).normalize()
+    normals.setXYZ(first, normal.x, normal.y, normal.z)
+    normals.setXYZ(last, normal.x, normal.y, normal.z)
+  }
+  const bundle = new T.Mesh(geometry, cloth)
+  bundle.position.copy(at)
+  return bundle
 }

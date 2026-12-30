@@ -9,7 +9,7 @@ import { random, rod } from '../../../../engine/objects'
 
 // Old brown gloss on softwood: grain showing through, chips down to bare wood, hand grease and floor splash.
 // `along` is the height in pixels of a sheet 128 wide, so that the grain runs the length of the timber.
-function timber(seed: number, along: number) {
+export function timber(seed: number, along: number) {
   return canvasMap(128, along, c => {
     const r = random(seed)
     c.fillStyle = '#4d4034'; c.fillRect(0, 0, 128, along)

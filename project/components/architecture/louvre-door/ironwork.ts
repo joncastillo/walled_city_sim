@@ -25,7 +25,8 @@ export function blades(group: T.Object3D, length: number, height: number, paint:
       geometry.rotateY(-Math.PI / 2).translate(length / 2, 0, 0)
       const { position, uv } = geometry.attributes
       const colours = new Float32Array(position.count * 3)
-      const u = r(), v = r(), angle = .56 + r() * .18
+      const u = r(), v = (row % 8 + .5) / 8 + (r() - .5) * .012
+      const angle = .56 + r() * .18
       const tilt = (r() - .5) * .006, sag = .001 + r() * .004
       const dent = row === bruised ? .017 : r() ** 2 * .006
       const centre = (r() - .5) * length * .65
@@ -39,7 +40,7 @@ export function blades(group: T.Object3D, length: number, height: number, paint:
         const depth = z * Math.cos(angle) - y * Math.sin(angle) - knock
         position.setXYZ(i, x, rise, depth)
         // Carry the paint around the return. The brighter patches belong to the bent metal itself.
-        uv.setXY(i, u + x, v + (y + z * .65) * 8)
+        uv.setXY(i, u + x / .5, v + Math.max(y, -.038) - Math.max(0, z - .001))
         const rub = T.MathUtils.smoothstep(z, .004, .011) * scuff[Math.round((span + .5) * 24)]
         const shade = 1 - .34 * T.MathUtils.smoothstep(y, .016, .044)
         colours.set([shade + rub * 1.3, shade + rub * .85, shade + rub * .56], i * 3)

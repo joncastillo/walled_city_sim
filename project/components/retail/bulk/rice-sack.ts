@@ -89,7 +89,7 @@ function shapeOf(height: number, seed: number) {
     const deeper = roll * ease(0, .03, H - y) * (.009 * Math.sin(2 * a + seed * 3) + .005 * Math.sin(5 * a + seed))
     return new T.Vector3(-Math.cos(a) * WIDE * out, y + sag(a) * ease(.35, 1, y / H) - deeper, -Math.sin(a) * DEEP * out)
   }
-  return { radius, sag, point }
+  return { radius, point }
 }
 
 // A flat shade the shape of the foot: dark where the cloth meets the floor, gone a few centimetres out.
@@ -240,26 +240,17 @@ export function riceSack(height = .4, seed = 1) {
     fibre ??= new T.MeshStandardMaterial({ color: '#b99a66', roughness: 1, side: T.DoubleSide })
     g.add(new T.Mesh(fuzz, fibre))
   }
-  // The rice fills the mouth right out to the cloth, creases and all.
-  const level = H - .016
-  const rice = grainHeap('long', MOUTH, seed + 3, (x, z) => {
-    const d = Math.hypot(x, z) / MOUTH
-    if (!d) return [0, 0]
-    // The outline's angle runs the other way round from the heap's.
-    const a = Math.atan2(-z, -x), out = d * .988 * shape.radius(a, level, .9)
-    return [-Math.cos(a) * WIDE * out, -Math.sin(a) * DEEP * out]
+  // Follow the actual inner row below the roll, including the folds and the uneven drop of the hem.
+  const row = (LIP - 1) * steps, level = rows[row][0]
+  const rim = Array.from({ length: around }, (_, i) => {
+    // Cloth starts at -Z, the heap at +X.
+    const column = (i + around / 4) % around
+    const p = new T.Vector3().fromBufferAttribute(body.attributes.position, row * (around + 1) + column)
+    p.y -= level
+    return p
   })
+  const rice = grainHeap('long', MOUTH, seed + 3, rim)
   rice.position.y = level
-  // Its edge follows the sag of the mouth.
-  for (const part of rice.children as T.Mesh[]) {
-    const p = part.geometry.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i) / WIDE, z = p.getZ(i) / DEEP, a = Math.atan2(-z, -x)
-      const edge = clamp(Math.hypot(x, z) / shape.radius(a, level, .9))
-      p.setY(i, p.getY(i) + shape.sag(a) * edge ** 2)
-    }
-    part.geometry.computeVertexNormals()
-  }
   g.add(rice)
   g.add(footShade(a => shape.point(a, .018, 1.045, .5, 0), .00035 + seed % 4 * .00005))
   return g

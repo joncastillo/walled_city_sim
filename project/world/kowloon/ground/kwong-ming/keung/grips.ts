@@ -75,10 +75,69 @@ export function around(actor: Person, x: number, y: number, radius: number): Han
   return { ...shape, thumb: best }
 }
 
+// The usual wrap keeps the thumb spread fixed. Let it swing in to brace the rim, keeping
+// the rest of the thumb clear of the container and the fingers already curled round it.
+function brace(actor: Person, shape: HandShape, solid: Solid, previous?: HandShape['thumb']) {
+  const fingers: Solid[] = []
+  for (const finger of FINGER) {
+    const points = actor.jointsIn('L', finger, shape)
+    const length = points[0].distanceTo(points[1])
+    for (const [i, scale] of [.28, .26, .23].entries()) {
+      fingers.push(rod(points[i], points[i + 1], length * scale))
+    }
+  }
+  // Use the same tapered pad sizes as the shared hand solver.
+  const [base, joint] = actor.jointsIn('L', 'thumb', shape)
+  const length = base.distanceTo(joint)
+  const radii = [.33, .31, .29].map(scale => length * scale)
+  const probe = new T.Vector3()
+  let best = shape.thumb, cost = Infinity
+  const prefer = previous ?? shape.thumb
+  function tryPose(thumb: HandShape['thumb']) {
+    const points = actor.jointsIn('L', 'thumb', { ...shape, thumb })
+    const gap = solid(points[3]) - radii[2] - .0005
+    let miss = Math.abs(gap)
+    for (let i = 0; i < 4; i++) miss += .0004 * (thumb[i] - prefer[i]) ** 2
+    if (miss >= cost) return
+    let penalty = 0
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j <= 4; j++) {
+        probe.copy(points[i]).lerp(points[i + 1], j / 4)
+        let distance = solid(probe)
+        for (const finger of fingers) distance = Math.min(distance, finger(probe))
+        penalty = Math.max(penalty, 12 * (radii[i] + .0005 - distance))
+        if (miss + penalty >= cost) return
+      }
+    }
+    best = thumb
+    cost = miss + penalty
+  }
+  if (previous) tryPose(previous)
+  tryPose(shape.thumb)
+  // Start on both sides of the original spread, then refine near the best contact.
+  for (const oppose of [.35, .75, 1.15]) for (const out of [-.1, .2, .5, .7]) {
+    tryPose([oppose, out, .22, .16])
+  }
+  const limits = [[0, 1.4], [-.3, .7], [-.1, 1], [0, 1]]
+  for (let step = .2; step > .004; step *= .5) {
+    for (const [i, [low, high]] of limits.entries()) {
+      const start = best
+      for (const sign of [-1, 1]) {
+        const trial: HandShape['thumb'] = [...start]
+        trial[i] = T.MathUtils.clamp(start[i] + sign * step, low, high)
+        tryPose(trial)
+      }
+    }
+  }
+  return best
+}
+
 /** The left hand under the foot of a tin or bottle, from where the thing really is this frame: the fingers come up
  *  round it and stop where they touch. The thing's own Y is its axis; it reaches from y = `foot` to y = `top`.
  *  Returns how near the hand is (0 away, 1 under it) and, when near, the fitted shape. */
-export function supporting(actor: Person, thing: T.Object3D, foot: number, top: number, radius: number) {
+export function supporting(
+  actor: Person, thing: T.Object3D, foot: number, top: number, radius: number, previous?: HandShape['thumb']
+) {
   const hand = actor.bones.handL
   hand.updateWorldMatrix(true, false)
   thing.updateWorldMatrix(true, false)
@@ -88,7 +147,9 @@ export function supporting(actor: Person, thing: T.Object3D, foot: number, top: 
   if (near <= 0) return { near, shape: undefined }
   const from = { ...HAND_SHAPES.flat, ...same([-.2, 0, 0]), thumb: [.1, .5, -.1, 0] as HandShape['thumb'], spread: .1 }
   const most = shaped([.9, 1.1, .7], [.95, 1.15, .7], [1.0, 1.2, .7], [1.05, 1.2, .7], [.8, .5, .4, .5])
-  return { near, shape: actor.wrap('L', can(base, up, top - foot, radius), { from, most, free: SHAPES.cup, gap: .0005 }) }
+  const solid = can(base, up, top - foot, radius)
+  const shape = actor.wrap('L', solid, { from, most, free: SHAPES.cup, gap: .0005 })
+  return { near, shape: { ...shape, thumb: brace(actor, shape, solid, previous) } }
 }
 const PALM_L = new T.Vector3(.017, -.07, .005)
 const same = (b: Bend) => ({ index: b, middle: b, ring: b, little: b })

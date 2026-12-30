@@ -10,7 +10,7 @@ import { enclosedBalcony } from '../../../../../components/architecture/enclosed
 import { framedWindow, type FramedWindow } from '../../../../../components/architecture/framed-window'
 import { windowAircons } from '../../../../../components/household/window-aircon'
 import { potPlant } from '../../../../../components/household/balcony-things'
-import { plain, worn } from '../../../../../components/household/cloth/print'
+import { plain, printed, worn } from '../../../../../components/household/cloth/print'
 import { projectingBay, rackArm } from '../../../../../components/architecture/enclosed-bay'
 import { shirtShape, trousersShape } from '../../../../../components/household/washing/garments'
 
@@ -201,22 +201,47 @@ function sideCage(o: T.Group, d: number) {
     rod(o, [x, top, front + .03], [x, top + .02, .014], .018, white, 8)
     rod(o, [x, 2.2, front], [x, top, front + .03], .01, white, 6)
   }
-  // The plate hangs by a string from the middle rail, its rim and well catching the light.
-  const enamel = flat('#a9c4d2', .28, .1), py = 1.2, pz = front - .045
-  for (const [radius, depth, z] of [[.088, .012, 0], [.058, .008, .0095]] as const) {
-    const disc = new T.Mesh(new T.CylinderGeometry(radius, radius, depth, 20), enamel)
-    disc.rotation.x = Math.PI / 2
-    disc.position.set(mid + .02, py, pz + z)
-    o.add(disc)
-  }
-  const rim = new T.Mesh(new T.TorusGeometry(.086, .006, 6, 24), flat('#4f6a86', .3, .2))
-  rim.position.set(mid + .02, py, pz + .008)
-  o.add(rim)
-  wire(o, [[mid + .02, py + .086, pz], [mid + .02, 1.34, pz + .02], [mid + .02, 1.48, front]], .0028, '#55483a')
+  hangingPlate(o, mid + .02, front)
   // Stored things on the floor behind the boards' top.
   for (let i = 0; i < 3; i++) box(o, [x0 + .11 + i * .13, .12 + .48 + i % 2 * .06, back + .05], [.1, .96 + i % 2 * .12, .06],
     aged(['#6e5f46', '#4f4a3e', '#8f8a7a'][i]))
   drip(o, mid + .06, .06, x1 - x0, .3, front + .019)
+}
+
+// The pale blue item in study-5's side cage. The pressed section and chipped enamel are inferred.
+function hangingPlate(o: T.Group, x: number, front: number) {
+  // Follow the back out to the rolled lip, then return down the shoulder into the well.
+  const section = [
+    [0, -.009], [.047, -.009], [.053, -.008], [.059, -.005], [.072, .004], [.08, .007],
+    [.087, .008], [.09, .008], [.092, .01], [.091, .013], [.088, .014],
+    [.08, .011], [.071, .008], [.058, -.001], [.052, -.004], [.047, -.005], [0, -.005],
+  ]
+  const shape = new T.LatheGeometry(section.map(([r, depth]) => new T.Vector2(r, depth)), tier === 'low' ? 16 : 32)
+  shape.normalizeNormals()
+  const enamel = printed('study5-blue-plate', 256, 128, (c, r) => {
+    c.fillStyle = '#a9c4d2'
+    c.fillRect(0, 0, 256, 128)
+    // Each step of the section takes eight rows. The dark border wraps around the lip.
+    c.fillStyle = '#405e7b'
+    c.fillRect(0, 48, 256, 32)
+    worn(c, r, 256, 128, .35)
+    for (let i = 0; i < 9; i++) {
+      const u = 3 + r() * 250, v = 54 + r() * 20
+      c.fillStyle = '#815338'
+      c.beginPath()
+      c.ellipse(u, v, .7 + r(), 1 + r() * 4, r() - .5, 0, Math.PI * 2)
+      c.fill()
+      c.fillStyle = '#302d2b'
+      c.fillRect(u - .5, v - 1, 1, 2)
+    }
+  }, .24)
+  const plate = new T.Mesh(shape, enamel)
+  plate.rotation.x = Math.PI / 2
+  const y = 1.2, z = front - .045
+  plate.position.set(x, y, z)
+  o.add(plate)
+  // Keep the taut cord between the uprights and just clear of both the lip and the rail.
+  rod(o, [x, y + .093, z + .01], [x, 1.466, front + .009], .002, flat('#55483a'), 6)
 }
 
 function upperBalcony(o: T.Group, aircons: ReturnType<typeof windowAircons>) {
@@ -370,26 +395,65 @@ function sunroom(o: T.Group) {
   const x = .66, depth = .46, bay = projectingBay(1.12, depth, .27, 2.66, 'glazed', 111)
   bay.position.x = x
   o.add(bay)
-  const rust = flat('#7a3c2a', .75, .4), white = flat('#d6d3c6', .6, .3)
-  // The basket on its rack, below the lights.
-  for (const u of [.3, .66]) {
-    box(o, [u, .82, depth + .11], [.022, .022, .17], rust)
-    rod(o, [u, .6, depth + .018], [u, .81, depth + .18], .008, rust, 5)
+  const fittings = new T.Group()
+  fittings.position.z = depth
+  o.add(fittings)
+  plantRack(fittings)
+  crossedGuard(fittings)
+}
+
+// Local z starts at the parapet. Leave the stain sheet behind the mounting plates.
+function plantRack(o: T.Group) {
+  const iron = aged('#633f30'), rust = aged('#874c34')
+  for (const x of [.3, .66]) {
+    box(o, [x, .75, .011], [.046, .3, .01], iron)
+    box(o, [x, .886, .132], [.022, .02, .23], iron)
+    rod(o, [x, .634, .024], [x, .869, .223], .009, iron, 8)
+    for (const y of [.667, .843]) rod(o, [x, y, .017], [x, y, .025], .008, rust, 6)
+    drip(o, x, .599, .085, .29, .0045)
   }
-  box(o, [.48, .905, depth + .13], [.48, .15, .16], rust)
-  box(o, [.48, .99, depth + .13], [.51, .022, .18], rust)
-  pots(o, .26, .7, 1.002, depth + .13, 3, 67)
-  // The small white cage with its crossed bars.
-  const u = .96, y = .86, out = depth + .14
-  for (const s of [-1, 1]) {
-    for (const t of [-1, 1]) {
-      rod(o, [u + s * .2, y + t * .18, out], [u + s * .2, y + t * .18, depth + .014], .009, white, 6)
+
+  // Slats carry the pot bases. The front and back rails stand outside the slats.
+  for (const z of [.078, .123, .168, .213]) {
+    box(o, [.48, .903, z], [.48, .012, .037], iron)
+  }
+  for (const z of [.052, .239]) {
+    for (const y of [.905, 1.001]) box(o, [.48, y, z], [.512, .015, .013], rust)
+    for (let i = 0; i <= 8; i++) {
+      box(o, [.232 + i * .062, .953, z], [.009, .079, .009], iron)
     }
-    rod(o, [u + s * .2, y - .18, out], [u + s * .2, y + .18, out], .01, white, 6)
-    rod(o, [u - .2, y + s * .18, out], [u + .2, y + s * .18, out], .01, white, 6)
-    rod(o, [u - .2, y - s * .18, out + .006], [u + .2, y + s * .18, out + .006], .006, white, 5)
   }
-  drip(o, .48, .83, .46, .5, depth + .018)
+  for (const x of [.232, .728]) {
+    for (const y of [.905, 1.001]) box(o, [x, y, .1455], [.013, .015, .172], rust)
+  }
+  const plants = new T.Group()
+  plants.position.set(.48, .91, .1455)
+  plants.scale.setScalar(.8)
+  pots(plants, -.3, .3, 0, 0, 3, 67)
+  o.add(plants)
+}
+
+function crossedGuard(o: T.Group) {
+  const paint = aged('#d6d3c6'), iron = aged('#837561')
+  for (const side of [-1, 1]) {
+    const x = .96 + side * .2, y = .86 + side * .18
+    for (const h of [.68, 1.04]) {
+      box(o, [x, h, .011], [.047, .052, .01], iron)
+      box(o, [x, h, .074], [.016, .016, .114], paint)
+    }
+    box(o, [x, .86, .14], [.018, .378, .016], paint)
+    box(o, [.96, y, .14], [.38, .018, .016], paint)
+
+    // One flat strap is packed out at its ends to clear the other at the crossing.
+    const z = side > 0 ? .152 : .159
+    const strap = box(o, [.96, .86, z], [Math.hypot(.4, .36), .013, .006], paint)
+    strap.rotation.z = side * Math.atan2(.36, .4)
+    for (const end of [-1, 1]) {
+      const u = .96 + end * .197, h = .86 + end * side * .1773
+      if (side < 0) rod(o, [u, h, .149], [u, h, .155], .005, iron, 8)
+      rod(o, [u, h, z + .004], [u, h, z + .008], .004, iron, 6)
+    }
+  }
 }
 
 function shopLevel(o: T.Group, aircons: ReturnType<typeof windowAircons>) {

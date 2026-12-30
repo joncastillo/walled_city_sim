@@ -6,6 +6,7 @@ import { boxLantern } from '../../../../components/electrical/box-lantern'
 import { hardHat } from '../../../../components/props/hard-hat'
 import { oilDrum } from '../../../../components/props/oil-drum'
 import { carrierBag } from '../../../../components/props/carrier-bag'
+import { clippedPipe } from '../../../../components/plumbing/clipped-pipe'
 import { rubbishPile } from '../../../../components/props/rubbish'
 import { alleyElbow } from './alley-six-elbow'
 import { crumpled } from './alley-six-floor'
@@ -55,10 +56,14 @@ function eastSide(g: T.Group) {
 function westSide(g: T.Group, rest: Rest) {
   onWall(g, hardHat(), -1, 1.72, -12.76, 'lane-hard-hat')
   // A yellowed length of pipe stood behind the drum.
-  const hose = new T.Group()
+  const z = -12.98
+  let foot = rest(WEST + .08, z)
+  for (const dx of [-.014, .014]) for (const dz of [-.014, .014]) {
+    foot = Math.max(foot, rest(WEST + .08 + dx, z + dz))
+  }
+  const hose = clippedPipe(1.38 - foot, '#a08a3c')
+  hose.position.set(WEST, foot, z)
   g.add(tag(hose, 'lane-yellow-pipe'))
-  wire(hose, [[-1.42, rest(-1.42, -12.98) + .012, -12.98], [-1.455, .7, -13.0], [-1.47, 1.38, -12.98]], .014, '#a08a3c')
-  box(hose, [WEST + .017, 1.32, -12.98], [.03, .022, .05], '#4a4036')
 
   const drum = oilDrum({ radius: .2, height: .36, paint: '#5a3320', seed: 23 })
   drum.position.set(-1.29, rest(-1.29, -13.27) + .001, -13.27)

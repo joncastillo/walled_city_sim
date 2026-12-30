@@ -25,27 +25,44 @@ export type Idle = {
   read: number,
 }
 
+// Count only the quiet intervals between page turns. She starts partway through a spread.
+function readingTime(index: number) {
+  let seconds = 0
+  for (let i = index; i < index + order.length; i++) {
+    const [move, rest] = order[i % order.length]
+    seconds += rest
+    if (move === 'page') break
+  }
+  return seconds
+}
+
 // Her own clock: it waits in the quiet between moves while something else has her attention.
 export function mumIdle() {
-  let index = 0, waited = 0, at = -1, since = 0
+  let index = 0, waited = 0, at = -1
+  let duration = readingTime(order.length - 1), since = duration - order[0][1]
   return function step(dt: number, hold: boolean): Idle {
     const [name, rest] = order[index]
     const clip = moves[name], length = (clip.length - 1) / 30
     if (at < 0) {
-      if (!hold) { waited += dt; since += dt }
+      if (!hold) {
+        const elapsed = Math.min(dt, rest - waited)
+        waited += elapsed
+        since += elapsed
+      }
       if (waited >= rest) at = 0
     } else {
       at += dt
-      since += dt
       if (at >= length) {
         at = -1
         waited = 0
-        if (name === 'page') since = 0
         index = (index + 1) % order.length
+        if (name === 'page') {
+          since = 0
+          duration = readingTime(index)
+        }
       }
     }
-    // Two pages take about this long to read at her pace.
-    const read = (since / 19) % 1
+    const read = Math.min(1, since / duration)
     if (at < 0) return { move: null, t: 0, length: 0, frame: none, away: 0, read }
     const x = at * 30, i = Math.min(clip.length - 2, Math.floor(x))
     const frame = clip[i].map((v, c) => v + (clip[i + 1][c] - v) * (x - i))

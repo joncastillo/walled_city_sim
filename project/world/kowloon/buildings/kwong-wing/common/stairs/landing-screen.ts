@@ -1,10 +1,11 @@
 import grilleSteel from './grille-steel.webp'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { box, random, rod, type XYZ } from '../../../../../../../engine/objects'
+import { box, random, type XYZ } from '../../../../../../../engine/objects'
 import { tier } from '../../../../../../../engine/quality'
 import { tag } from '../../../../../../../engine/tag'
 import { canvasMap } from '../../../../../../materials/canvas-map'
+import { screenSill } from './screen-sill'
 import { topHood } from './landing-hood'
 
 // P38, viewed from the stair turn. The opening and paper share the
@@ -19,9 +20,9 @@ export function landingScreen(clearance: number, notice: T.Material) {
   const upright = .022, rail = .018
 
   // The sheet sits behind the lips of the frame. Butt the cross rails
-  // into each upright and leave the ledge in contact with the wall.
-  const cover = screenEnamel(g, 2 * half + upright, split, sill, height)
-  box(g, [0, sill - .021, .038], [2 * half + .048, .042, .076], '#b4ad99')
+  // into each upright and keep the ledge just clear of the wall.
+  const cover = screenEnamel(g, 2 * half + upright, split, sill, height, transom)
+  screenSill(g, sill, half, split)
   for (const x of [-half, half])
     cover([x, sill + height / 2, .027], [upright, height, .054])
   cover([split, (sill + transom) / 2, .027], [upright, transom - sill, .054])
@@ -33,7 +34,7 @@ export function landingScreen(clearance: number, notice: T.Material) {
   for (const [start, end] of [[-half, split], [split, half]]) {
     const x = (start + end) / 2, width = end - start - upright
     const top = start < split ? mid : transom
-    cover([x, (sill + top) / 2, .012], [width, top - sill, .024])
+    cover([x, (sill + top) / 2, .012], [width, top - sill, .024], true)
     if (start < split) panel(x, mid, width, transom - mid, false)
     for (const y of [sill + rail / 2, sill + height * .25, mid]) {
       cover([x, y, .037], [width, rail, .026])
@@ -42,7 +43,7 @@ export function landingScreen(clearance: number, notice: T.Material) {
   }
   // A narrow glazing bead closes the reveal below the transom rail.
   cover([(split - half) / 2, transom - .0055, .027], [split + half - upright, .011, .006])
-  tag(box(g, [-.18, mid - .1, .0243], [.19, .175, .0006], notice), 'wing-stair-notice').rotation.z = -.028
+  tag(box(g, [-.18, mid - .1, .02435], [.19, .175, .0006], notice), 'wing-stair-notice').rotation.z = -.028
   topHood(g, head, transom)
   pastedPaper(g, mid)
   return g
@@ -84,7 +85,7 @@ function pastedPaper(g: T.Group, mid: number) {
     const curl = Math.max(0, .25 - u - v)
     const edge = Math.min(u, 1 - u, v, 1 - v) < .01
     position.setY(i, position.getY(i) + (edge ? .003 * (rand() - .5) : 0))
-    position.setZ(i, .0011 + .12 * curl * curl + .0004 * Math.sin(18 * u + 5 * v))
+    position.setZ(i, .0013 + .12 * curl * curl + .0004 * Math.sin(18 * u + 5 * v))
   }
   shape.computeVertexNormals()
   const sheet = new T.Mesh(shape, new T.MeshStandardMaterial({ map: paper, roughness: .94, side: T.DoubleSide }))
@@ -305,7 +306,7 @@ function grille(g: T.Group) {
 
 // A single coat over both leaves. Small chips cluster beside the rails,
 // leaving the large areas of olive paint intact as in P38.
-function screenEnamel(g: T.Group, width: number, split: number, sill: number, height: number) {
+function screenEnamel(g: T.Group, width: number, split: number, sill: number, height: number, transom: number) {
   const size = tier === 'low' ? 256 : 512
   const surface = (relief: boolean) => canvasMap(size, size, c => {
     c.scale(size / 512, size / 512)
@@ -329,22 +330,6 @@ function screenEnamel(g: T.Group, width: number, split: number, sill: number, he
       const r = .4 + rand() ** 3 * 1.7
       c.fillStyle = relief ? '#60585291' : ['#4435279a', '#27302099', '#ebd9ae6d'][i % 3]
       c.fillRect(x, y, r * (across ? 2 : 1), r * (across ? 1 : 2))
-    }
-    if (!relief) {
-      for (const y of [0, 126, 256, 384, 508]) {
-        const shadow = c.createLinearGradient(0, y, 0, y + 18)
-        shadow.addColorStop(0, '#16261cee')
-        shadow.addColorStop(.3, '#243329bb')
-        shadow.addColorStop(1, '#24332900')
-        c.fillStyle = shadow
-        c.fillRect(0, y, 512, 18)
-        c.fillStyle = '#c7d3b680'
-        c.fillRect(0, y - 4, 512, 1.4)
-      }
-      for (const x of [10, 256 + split * 512 / width, 502]) {
-        c.fillStyle = '#13241974'
-        c.fillRect(x + 5, 0, 3, 512)
-      }
     }
     // Rain tracks below corroded joints.
     for (let i = 0; i < 84; i++) {
@@ -391,12 +376,51 @@ function screenEnamel(g: T.Group, width: number, split: number, sill: number, he
   const enamel = new T.MeshStandardMaterial({
     map, bumpMap: wear, bumpScale: .092, roughnessMap: wear, roughness: .41, metalness: .19,
   })
-  return (at: XYZ, dimensions: XYZ) => {
-    const { position, normal, uv } = box(g, at, dimensions, enamel).geometry.attributes
+  // Only the recessed sheet collects dirt under the projecting steel.
+  // Keep it off the faces of the rails and the mesh above the notice.
+  const sheet = enamel.clone()
+  sheet.map = canvasMap(size, size, c => {
+    c.drawImage(map.image, 0, 0, size, size)
+    c.scale(size / width, size / height)
+    const edge = (x: number, y: number, length: number, depth: number, angle: number) => {
+      c.save()
+      c.translate(x, y)
+      c.rotate(angle)
+      const shade = c.createLinearGradient(0, 0, 0, depth)
+      shade.addColorStop(0, '#121910d9')
+      shade.addColorStop(.24, '#25261b70')
+      shade.addColorStop(1, '#37291500')
+      c.fillStyle = shade
+      c.fillRect(0, 0, length, depth)
+      c.restore()
+    }
+    const centre = width / 2 + split
+    const top = height - (transom - sill)
+    edge(0, top, width, .029, 0)
+    for (const y of [height / 2, height * .75]) {
+      edge(0, y + .007, width, .036, 0)
+      edge(width, y - .007, width, .012, Math.PI)
+    }
+    edge(width, height - .016, width, .026, Math.PI)
+    for (const [left, right] of [[.022, centre - .011], [centre + .011, width - .022]]) {
+      edge(left, height, height, .017, -Math.PI / 2)
+      edge(right, 0, height, .014, Math.PI / 2)
+    }
+  })
+  return (at: XYZ, dimensions: XYZ, recessed = false) => {
+    const radius = Math.min(.0018, Math.min(...dimensions) * .22)
+    // Leave 0.1 mm clear on each face at butt joints.
+    const [w, h, d] = dimensions.map(length => length - .0002)
+    const geometry = new RoundedBoxGeometry(w, h, d, 1, radius)
+    const part = new T.Mesh(geometry, recessed ? sheet : enamel)
+    part.position.set(...at)
+    g.add(part)
+    const { position, normal, uv } = geometry.attributes
+    // Turn the grain around the edges at the same scale as the front.
     for (let i = 0; i < uv.count; i++) {
-      const z = position.getZ(i)
-      const x = position.getX(i) + at[0] + normal.getX(i) * z
-      const y = position.getY(i) + at[1] + normal.getY(i) * z
+      const back = d / 2 - position.getZ(i)
+      const x = position.getX(i) + at[0] - normal.getX(i) * back
+      const y = position.getY(i) + at[1] - normal.getY(i) * back
       uv.setXY(i, .5 + x / width, (y - sill) / height)
     }
   }

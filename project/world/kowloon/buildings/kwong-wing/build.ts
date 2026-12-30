@@ -1,3 +1,4 @@
+import { firstFloorRender } from './common/stairs/first-floor-render'
 import { northWallWear } from './common/corridor/north-wall'
 import { landingFloor } from './common/stairs/landing-floor'
 import { landingCeiling } from './common/stairs/landing-ceiling'
@@ -19,10 +20,12 @@ import { solids } from './walk'
 import { openEntrance } from './common/corridor/open-entrance'
 import { lightwell, wellDoor } from './lightwell'
 import { passageFinish } from './common/corridor/passage-finish'
+import { bathDado } from './apartment/bath-dado'
 import { washerDado } from './apartment/washer-dado'
 import { flatFinish } from './flat-finish'
 import { flatATube } from './apartment/rooms/living/tube-light'
 import { batten } from './common/corridor/passage'
+import { northBatten } from './common/corridor/north-batten'
 import { createKit } from './kit'
 import { apartment } from './apartment/index'
 import { ceiling1A } from './apartment/ceiling'
@@ -106,21 +109,24 @@ export function wingOn(parent: T.Group, only?: number, kit = createKit(parent)) 
     const ceiling = floorY(n + 1) - .2
     about(g, 'wing-stair', () => flights(kit, n))
     about(g, 'wing-walls', () => {
-      span(stair.landing, lot.east, stair.inner - .05, stair.inner + .05, y, ceiling, added ? bare : n===1 ? stairPaint : commonWall)
-      span(stair.end, stair.end + .1, stair.inner + .05, lot.south, y, ceiling, added ? bare : n===1 ? stairPaint : commonWall)
+      const wall = added ? bare : n === 1 ? firstFloorRender() : commonWall
+      span(stair.landing, lot.east, stair.inner - .05, stair.inner + .05, y, ceiling, wall)
+      span(stair.end, stair.end + .1, stair.inner + .05, lot.south, y, ceiling, wall)
     })
     about(g, 'wing-walls', () => {
       // Line the end bay flush with the same datum used for the other partitions.
       const dividing = added ? partition : flatFinish('plaster')
       span(corridor + .05, lot.east, lot.north, lot.north + .05, y, ceiling, dividing)
-      wallZ(corridor, lot.north, stair.inner - .05, y, ceiling - y, .1, added ? bare : commonWall, bays.map((_, b) => [doorZ(b), .42]))
+      wallZ(corridor, lot.north, stair.inner - .05, y, ceiling - y, .1, added ? bare : commonWall,
+        bays.map((_, b) => [doorZ(b), .42, n === 1 && b === 0 ? '1A' : undefined]))
       for (const [b, [, south]] of bays.entries()) {
         if (b < 2) span(corridor + .05, lot.east, south - .05, south + .05, y, ceiling, dividing)
         if (added) continue
         const tint = ['#6f7f73', '#7d8a94', '#8c7a63'][(n + b) % 3]
         const dado = flatFinish('paint', tint)
         span(toiletEnd + .03, kitchen, bays[b][0] + .05, bays[b][0] + .062, y, y + 1.1, dado)
-        if (n === 1 && b === 1) g.add(washerDado(y, south - .05, dado))
+        if (n === 1 && b === 0) g.add(bathDado(y, south - .05, dado))
+        else if (n === 1 && b === 1) g.add(washerDado(y, south - .05, dado))
         else span(corridor + .05, lot.east, south - .062, south - .05, y, y + 1.1, dado)
       }
     })
@@ -136,7 +142,8 @@ export function wingOn(parent: T.Group, only?: number, kit = createKit(parent)) 
           const fitting = b === 0 ? flatATube(tube) : batten(.8, tube)
           put(n, fitting, 'wing-lamp', -5.8, ceiling, firstFloorLampZ(b), Math.PI / 2)
         }
-        for (const z of [-15, -11.5, -7.6]) put(n, batten(.7, tube), 'wing-lamp', -8.62, ceiling, z)
+        put(n, northBatten(tube), 'wing-lamp', -8.62, ceiling, -15)
+        for (const z of [-11.5, -7.6]) put(n, batten(.7, tube), 'wing-lamp', -8.62, ceiling, z)
         return
       }
       if (!added) for (const b of [0, 1, 2]) span(-6.2, -5.4, middle(b) - .035, middle(b) + .035, ceiling - .04, ceiling, tube)

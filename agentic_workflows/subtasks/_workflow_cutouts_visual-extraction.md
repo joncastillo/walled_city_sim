@@ -1,5 +1,7 @@
 # Turn a photo into building instructions
 
+## Before you start
+
 Keep the original unchanged. Give each photo a stable ID. On a working
 copy, mark overlapping regions that cover the view. Use a single region
 for a simple photo. Start with the region blocking the next task.
@@ -16,28 +18,33 @@ Read the whole image first. Inspect small details at native resolution.
 Mark unreadable or hidden features as unknown. Enlarging an image cannot
 recover missing evidence. Use a repeated detail once and note its spacing.
 
-## List a dense photo tile by tile
+## Steps
 
-A crowded photo or a drawing of a building cut open holds hundreds of things. One look at the whole
-image keeps a few dozen and loses the rest. List such a photo in tiles.
+### List a dense photo tile by tile
 
-1. Cut the photo into overlapping tiles and enlarge each one, so the smallest object is easy to see.
-   Keep the grid with the photo, so a box on a tile can be turned into a box on the photo.
-2. List one tile at a time, corner to corner. Give every thing its own entry: kind, box, what it is,
-   colour, material, wording, size guess, wear, and the room or place it is in. Count repeats in
-   one entry ("ten cups"). In a cut-open drawing every room is an entry, and so is everything in it.
-3. Draw the boxes on the tile and look at what has no box. Add it and draw again. The tile is
-   done when a whole look adds nothing.
-4. Join the tile lists. An entry that two overlapping tiles both hold counts once.
-5. Listing and building are separate tasks. Plan the build from the joined list, worst match first.
+For a crowded photo or cutaway drawing, inspect small sections in turn.
 
-A photo is saturated when every tile is listed and a fresh agent, shown the boxes, adds nothing.
+1. Divide a working copy into overlapping tiles. Save the grid so you
+   can map each box back to the original image.
+2. Scan each tile from corner to corner. For each item, record its type,
+   bounding box, appearance, colour, material, text, estimated size,
+   wear and location. Group repeats with a count, such as "ten cups".
+   In a cutaway, list each room and its contents.
+3. Draw the boxes on the tile. Inspect uncovered areas and add missing
+   items. Repeat until a full scan finds nothing new.
+4. Merge the lists and remove duplicates where tiles overlap.
+5. Plan the build from the merged list. Start with the largest mismatch.
 
-## Hand off each useful finding
+Mark a dense photo as saturated only when every tile has a list and a
+second reviewer finds no additional items after checking the boxes.
+
+### Hand off each useful finding
 
 Save a numbered overview and a close crop. Keep the surrounding context
 for scale. Record the source and the crop in original pixels (left, top,
-width, height).
+width, height). For the [photo import manifest](photo-research.md),
+convert width and height to the right and bottom edges by adding
+them to the left and top coordinates, respectively.
 Give each finding an ID and a short description. Link it to its task.
 
 | Recipient | What to send |
@@ -55,7 +62,7 @@ Send each finding as soon as it is useful. Keep private files local and
 update [coverage](_workflow_cutouts_reference-coverage.md) without waiting for
 the whole photo to be finished.
 
-## Compare each cutout
+### Compare each cutout
 
 Work through one photo at a time. Give each useful detail a stable ID
 and a source rectangle. Keep the original unchanged. Record the scene
@@ -71,3 +78,11 @@ Never count it as proof of placement or approval of a whole scene.
 Check the next unresolved detail before repainting an entire object.
 Use the project's review viewer and read any saved feedback first.
 If a detail cannot be seen or does not belong here, explain why and move on.
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Coverage | Match each region to its applicable passes. For dense images, verify tile coverage and remove duplicates. |
+| Location | Map each crop back to the original and check its task ID and description. |
+| Comparison | Show the corresponding game view at the same scale. Leave missing views pending. |

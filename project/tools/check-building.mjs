@@ -102,7 +102,17 @@ try {
       const way = layout.doorway(side), dz = (way.north + way.south) / 2, mx = middle(side)[0]
       go(-3, line); go(-3, dz)
       if (side.shut) barred(mx, dz)
-      else { go(mx, dz); inside(side); toilet(0); go(mx, dz) }
+      else {
+        go(mx, dz); inside(side)
+        if (side.name === 'Operating room') {
+          // Follow the aisle east of the waiting chair to the toilet.
+          const t = plan.toilets[0], aisle = (t.west + t.east) / 2 - .07
+          go(aisle, dz); go(aisle, t.north - .35)
+          toilet(0)
+          go(aisle, t.north - .35); go(aisle, dz)
+        } else toilet(0)
+        go(mx, dz)
+      }
       if (alcove.wall !== 'closed' && !side.shut) {
         const up = layout.doorway(alcove), ux = (up.west + up.east) / 2
         go(ux, dz); go(ux, -2.7); go(ux, -3.4)

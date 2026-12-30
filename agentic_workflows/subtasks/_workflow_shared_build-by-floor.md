@@ -1,55 +1,52 @@
 # Build every building by floor
 
-A phone closes the page when a scene needs too much memory. It gives no
-error. A building that can only be built whole breaks the whole scene on
-that phone, however far away it stands. Follow these rules for every new
-building and for each change to an old one. Computers may still build all
-floors at once.
+## Before you start
 
-## Rules
+A phone can run out of memory while loading a building. Build only the
+floors the player needs. Use the same floor modules on desktop, where
+the loader may choose to load the entire building.
 
-1. **One floor at a time.** A building says where it stands, how high each
-   floor is and how to build one named floor. Never build all floors and
-   take the unseen ones away: the memory was already used.
-2. **Each floor stands alone.** It can be built, removed and built again in
-   any order. Keep no state of another floor. Put shared walls, slabs and
-   stair flights on one owner floor.
-3. **A light shell for the distance.** Give the building a cheap outer shell
-   with its outline, front and roof. It stands where the floors do not.
-4. **Navigation without shapes.** Plans, collision, floor heights and place
-   names work for floors that are not built.
-5. **Load what the floor needs.** Fetch models and pictures with the floor
-   that uses them, not for the whole building at the start.
-6. **Give memory back.** Removing a floor frees its shapes and every picture
-   that nothing else uses. Something shared stays.
-7. **No phone code in a building.** The shared loader chooses floors by
-   distance and height, fades them in and removes them. Use it. Do not add
-   distances, device names or fades to a building.
+## Steps
 
-The same rules hold for a street, a yard or a large shop: split it into
-stretches in place of floors.
+### Rules
 
-## Sizes
+1. Store the building position and floor heights in the plan. Let the
+   loader request one floor by ID. Loading every floor and then hiding
+   some of them still uses memory during startup.
+2. Make each floor easy to load, unload and reload in any order. Assign
+   each shared wall, slab and stair flight to one floor.
+3. Use a simple exterior model for distant views. Match its outline,
+   facade and roof to the detailed building.
+4. Keep the plan, collision, floor heights and place names available
+   even when the floor's visible model is unloaded.
+5. Fetch models and textures when their floor loads. On removal, free
+   geometry and textures only when no other floor uses them.
+6. Let the shared loader decide when to load, fade and remove floors
+   based on distance and height. Keep device settings in the loader.
 
-- Measure the memory of each floor and shell. Never type in a guess.
-- Set the limit from readings on a real device. A simulator can show
-  far less. Record the device, date and highest reading,
-  while loading as well as during play.
-- Leave part of the limit free. Loading needs more than the finished scene.
-- A floor over the limit is split by room or made lighter. Do not raise the
-  limit to let it through.
+For streets, yards and large shops, divide the area into sections and
+apply the same rules to each section.
 
-## Before calling it done
+### Sizes
 
-1. Start the game on the ground outside, on a middle floor and on the roof,
-   by link. Only the near floors are built each time.
-2. Climb to the top and come back. Floors arrive before she reaches them
-   and leave after. Memory does not grow from one round to the next.
-3. Compare matched pictures of the full build and the build by floor. The
-   near floors look the same. The shell has no holes or doubled walls.
-4. Run the host project's size check. It covers every listed building and
-   every start, and fails on one that cannot be built by floor.
-5. Report the devices tried. Without a phone, say it is untested there.
+Use the host project's loader, building list, memory budget and size check.
+Set the budget from real device measurements. Emulators can underestimate
+memory use. Record the device, date and peak memory for each floor and
+exterior during loading and play. Allow for temporary loading costs.
+Split or simplify any floor that exceeds the budget.
 
-The host project names its loader, its list of places, its limit and its
-check command in its own notes.
+### Before calling it done
+
+Open direct links to the street, a middle floor and the roof. Check that
+only nearby floors load at each start. Check memory on repeated trips to the roof and back.
+Compare the same views with every floor loaded and with the shared loader active.
+Run the project's size check for every listed building and starting point.
+List the devices tested and mark any missing phone test as untested.
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Loading | Show which floors load at each start. Check floors load before arrival and unload after departure. |
+| Memory | Record peak memory and compare repeated trips. Flag growth or a failed size check. |
+| Appearance | Compare nearby floors with the full build. Look for holes or doubled walls at the exterior. |

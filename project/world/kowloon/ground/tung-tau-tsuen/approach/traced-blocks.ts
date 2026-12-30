@@ -24,7 +24,7 @@ function clip(ring: Corner[], z: number, direction: number) {
   return out
 }
 
-export function tracedBlocks(shell: T.Group, paving: T.Material, plaster: T.Material, tiles: T.Material) {
+export function tracedBlocks(shell: T.Group, plaster: T.Material, tiles: T.Material) {
   const shape = (ring: Corner[]) => new T.Shape(ring.map(p => new T.Vector2(p.x, -p.z)))
   const r = random(831)
   const dim = glow('#d6a362', .62)
@@ -119,10 +119,4 @@ export function tracedBlocks(shell: T.Group, paving: T.Material, plaster: T.Mate
     if (i<path.length-1)
       shell.add(tag(crossbar(b.z, i), 'road-passage-crossbar'))
   }
-  const edge = (side: number) => path.map(({ x, z }) => ({ x: x + side * 6, z }))
-  const floor = new T.ShapeGeometry(shape([...edge(-1), ...edge(1).reverse()]))
-  floor.rotateX(-Math.PI / 2)
-  const uv = floor.attributes.uv
-  for (let i=0; i<uv.count; i++) uv.setXY(i, uv.getX(i)/3, uv.getY(i)/3)
-  shell.add(tag(new T.Mesh(floor, paving), 'road-passage-floor'))
 }

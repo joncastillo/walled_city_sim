@@ -1,16 +1,20 @@
 # Create a character action
 
+## Before you start
+
 Start with the action the player needs to see. Reuse a good clip or
 controller. Generate only the missing movement. Use the project's rig,
 units, rights and [check policy](_workflow_shared_checks.md#when-to-check).
 
-## Plan the contacts
+## Steps
+
+### Plan the contacts
 
 Write down the start pose, end pose, route, contacts and interruption
 points. Put targets on the furniture, prop or other character so moving
 the scene also moves the targets. Keep the action independent of dialogue.
 
-| Example beat | What controls it |
+| Action | What controls it |
 | --- | --- |
 | Stand up | Seat height, feet on the floor and weight shifting forward |
 | Walk to a shelf | A clear route, stride and a stop within reach |
@@ -18,7 +22,7 @@ the scene also moves the targets. Keep the action independent of dialogue.
 | Give it to a child | The receiver's actual hand height and a shared contact cue |
 | Return and sit | A clear seat, a turn and a controlled descent |
 
-## Generate and retarget
+### Generate and retarget
 
 1. Use the project's motion tool to generate missing transitions. Keep the
    character's skeleton and rest pose for playback.
@@ -34,7 +38,7 @@ the scene also moves the targets. Keep the action independent of dialogue.
    Match cadence to distance travelled. Check starting, walking, running,
    turning, slowing down and stopping at the speeds used in play.
 
-## Fit the action to the scene
+### Fit the action to the scene
 
 - Use inverse kinematics (IK) to keep planted feet and grips on target.
   Fade constraints in and out. Step closer or stop if a target is beyond
@@ -50,10 +54,18 @@ the scene also moves the targets. Keep the action independent of dialogue.
   body. Apply wind in the wearer's frame. Limit long time steps, handle
   jumps in position and keep loose parts clear of the body and props.
 
-## Deliver
+### Deliver
 
-For browser playback, bake reusable clips offline. Keep the model and
-authoring tools out of the client. Save the rig version, inputs, clip
+For browser playback, bake reusable clips offline. Keep the motion generation model
+and authoring tools out of the client. Save the rig version, inputs, clip
 timing and contact events. On Low, simplify distant updates and secondary
 motion while preserving gameplay events, speech timing and nearby grips.
 Use the [motion review](_workflow_motion_review.md) when required.
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Motion | Replay the action in the game. Check stride, turns and transitions for sliding or double movement. |
+| Contact | Move the target and replay. Hands and feet follow their targets without stretching through obstacles. |
+| Ownership | Interrupt the transfer on both sides of the grip. Confirm a single owner and one visible prop. |

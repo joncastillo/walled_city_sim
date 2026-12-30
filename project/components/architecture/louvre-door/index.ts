@@ -190,7 +190,9 @@ export function louvreDoor(o: T.Object3D, { height = 2.45, door = .62, screen = 
     }
     return m
   }
-  const frame = muddy(iron(seed, '#44667a', .6, 384, 768)), slat = muddy(iron(seed + 1, '#5c8694', .2, 512, 128)), dark = new T.MeshStandardMaterial({ color: '#07090b', roughness: 1 })
+  const frame = muddy(iron(seed, '#44667a', .6, 384, 768))
+  const slat = muddy(iron(seed + 1, '#5c8694', .2, 384, 768))
+  const dark = new T.MeshStandardMaterial({ color: '#07090b', roughness: 1 })
   // Door: stiles, rails, two banks of blades over a black backing and the chalked panel between them.
   slab([0, height / 2, -.05], [door, height, .02], dark)
   for (const s of [-1, 1]) slab([s * (door / 2 - .035), (height + .03) / 2, 0], [.07, height - .03, .07], frame, [.3, 1])

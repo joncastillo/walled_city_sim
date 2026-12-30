@@ -274,7 +274,8 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
   }
 
   /** One household's cage, welded on later. `from` and `to` are its ends across the front. */
-  function cage(from: number, to: number, y: number, wall: number, seed: number, maxDepth = .72, height?: number) {
+  function cage(from: number, to: number, y: number, wall: number, seed: number, maxDepth = .72, height?: number,
+    outerWash?: (x: number, floor: number, front: number, width: number) => void) {
     const { r, pick } = kit(seed)
     const w = to - from, mid = (from + to) / 2
     const depth = Math.min(maxDepth, .48 + r() * .3), spread = r(), tall = height ?? 2.14 + spread * .22, floor = y + .12
@@ -343,15 +344,19 @@ export function cageFronts({ low = false, rust = .35 }: { low?: boolean, rust?: 
     }
     if (r() < .35) put('pot', '#c02a22', mid + (r() - .5) * (w - .6), floor + .07, wall - depth * .55, .4, .14, .4)
     // Washing on a pole inside, and sometimes pushed out beyond the bars.
-    const hang = (out: number, height: number, count: number) => {
-      iron(0, height, out, w * .94, .022, .022, '#a89466')
+    const hang = (out: number, height: number, count: number, replaced = false) => {
+      if (!replaced) iron(0, height, out, w * .94, .022, .022, '#a89466')
+      // Keep the same random draws for the fittings that follow a custom pole.
       for (let i = 0; i < count; i++) {
         const cw = .2 + r() * .24, ch = .34 + r() * .56
-        put(low ? 'cloth' : pick(['cloth', 'shirt', 'shirt', 'trousers'] as const), pick(cloths), mid + (r() - .5) * (w - cw - .1), floor + height - ch / 2 - .01, wall - out, cw * 1.15, ch, 1, 0, (r() - .5) * .3)
+        const kind = low ? 'cloth' : pick(['cloth', 'shirt', 'shirt', 'trousers'] as const)
+        const colour = pick(cloths), dx = (r() - .5) * (w - cw - .1), angle = (r() - .5) * .3
+        if (!replaced) put(kind, colour, mid + dx, floor + height - ch / 2 - .01, wall - out, cw * 1.15, ch, 1, 0, angle)
       }
     }
     hang(depth * .55, tall - .34, low ? 2 : 5 + Math.floor(r() * 6))
-    if (r() < .75) hang(depth + .2, lower + .75 + r() * .4, low ? 2 : 3 + Math.floor(r() * 6))
+    if (r() < .75) hang(depth + .2, lower + .75 + r() * .4, low ? 2 : 3 + Math.floor(r() * 6), !!outerWash)
+    outerWash?.(mid, floor, wall - depth, w)
     if (r() < .22) { const cw = Math.min(w * .5, .8 + r() * 1.1); put(r() < .6 ? 'stripe' : 'cloth', pick(['#dfe4e4', '#8fb0c8', '#c9b89a', '#6d665c', '#3c4250']), mid + (r() - .5) * (w - cw), floor + lower + .4, wall - depth - .09, cw, Math.min(1.1 + r() * .6, tall * .68), 1, 0, (r() - .5) * .08) }
     if (!low) {
       // The back of the cage lies in shadow under the floor above.

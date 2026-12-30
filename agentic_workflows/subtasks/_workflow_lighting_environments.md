@@ -1,9 +1,13 @@
 # Buildings, environments and light
 
+## Before you start
+
 Use the [contract](_workflow_shared_reusable-components.md). Start with one connected route. Keep a
 reference camera at walking height and a second at the closest usable view.
 
-## Assemble a place
+## Steps
+
+### Assemble a place
 
 1. Establish the project's units, levels, boundaries, drainage, openings, sightlines
    and navigation from the project plan. Document historical evidence and
@@ -32,16 +36,15 @@ reference camera at walking height and a second at the closest usable view.
    material and visibility where measured draw cost warrants it. Keep
    interactive instances addressable. Verify unloading frees local resources.
 
-## Lighting
+### Lighting
 
 Separate sky, powered fixtures, practical emitters and reflected light.
 Check openings and power states before compensating with exposure.
 
-- Every light source has a visible fitting. Take the bake's lights and
+- Match each fixture light to a visible fitting. Take the bake's lights and
   the scene's fittings from one list. Give each fitting its own light,
   within the phone light budget.
-- Bake contact shadows under furniture. Without them it looks pasted on.
-
+- Bake contact shadows under fixed furniture.
 - Inspect grey geometry, normals and wall thickness. Trace leaks and
   implausible shadows to an actual emitter or opening. Check direct light,
   then indirect response, then reflections and camera adaptation.
@@ -62,3 +65,11 @@ If a chair floats, check leg contact before increasing shadow strength.
 If paving repeats across a corner, inspect mapping scale before repainting.
 Compare the failed view and a neighbouring control within the
 [review limits](_workflow_shared_run.md).
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Structure | Check openings, drainage, weather exposure and adjoining surfaces along the route. |
+| Lighting | Compare the affected view and a nearby view. Trace leaks or duplicate lighting to a source. |
+| Playback | Test moving shadows, switches and affected bakes. Record the device and quality tier. |

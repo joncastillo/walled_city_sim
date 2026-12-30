@@ -8,7 +8,7 @@ import { artMaterial } from './art'
 import { cornerAngle, fasciaPanel, fixingColumns, fixingRows } from './cola-fascia'
 import { rollerShutter } from '../../../../components/architecture/roller-shutter'
 import { loadCrowd, loadPeople, person } from '../../../../components/characters/people'
-import { idle } from '../../../../components/characters/people/holds'
+import { streetHands } from './street-hands'
 import { alive } from '../../../../../engine/ready-made/alive'
 
 // Signs and a shut front read from road photographs: P03 (cola boards over a fruit store), P06 (tobacco light
@@ -444,7 +444,7 @@ const shutterPasser = alive('shutter-passer', (shop: T.Group) => {
   g.add(model)
   model.updateMatrixWorld(true)
   walker.update(0, .5)
-  for (const side of ['L', 'R'] as const) idle(walker, side, 11)
+  streetHands(walker, 'shutter')
   // Folded flat and pressed between the upper arm and the ribs, its ends showing before and behind.
   model.updateMatrixWorld(true)
   const under = g.worldToLocal(bones.armL.getWorldPosition(new T.Vector3()).lerp(bones.elbowL.getWorldPosition(new T.Vector3()), .62))

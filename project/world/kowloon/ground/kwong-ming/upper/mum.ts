@@ -197,15 +197,23 @@ export function readingMum(scene: T.Scene) {
     bones.hips.position.set(.006 * sway, seated.y, seated.z)
     bones.torso.rotation.set(-.12 + .009 * breath + tx * (1 - body) + .08 * body, ty * (1 - body) + towards * .3 * body + .008 * sway, tz * (1 - body) - .016 * sway)
     // Down the upright columns, right page then left, a quicker lift back to the top of each.
-    const column = (idle.read * 20) % 1, line = column < .86 ? column / .86 : 1 - smooth(.86, 1, column)
-    const across = .09 - .18 * smooth(0, 1, idle.read)
-    const busy = idle.move && idle.move !== 'page' ? smooth(0, .4, idle.t) * (1 - smooth(idle.length - .5, idle.length, idle.t)) : 0
+    const progress = idle.read * 20
+    const column = Math.min(19, Math.floor(progress)), down = progress - column
+    const line = column === 19 ? smooth(0, .86, down) : smooth(0, .86, down) - smooth(.86, 1, down)
+    // She faces -Z. Positive yaw takes her towards her left hand as it picks up the corner.
+    // Let the recorded head turn take over, then settle on the new right page before the hand returns.
+    const turning = idle.move === 'page'
+    const lift = turning ? smooth(.85, 2.2, idle.t) : 0
+    const across = turning ? .09 * (1 - smooth(0, .6, idle.t) - smooth(1.65, 2.75, idle.t)) : .18 * idle.read - .09
+    const busy = idle.move && !turning ? smooth(0, .4, idle.t) * (1 - smooth(idle.length - .5, idle.length, idle.t)) : 0
     const quiet = (1 - busy) * (1 - head)
-    aimHead(-.51 - .006 * breath + hx * (1 - head) + (.035 - .06 * line) * quiet + .6 * head,
+    const focus = line * (1 - lift)
+    aimHead(-.51 - .006 * breath + hx * (1 - head) + (.015 - .024 * focus) * quiet + .6 * head,
       hy * (1 - head) + towards * .7 * head + across * quiet, hz * (1 - head) + .02 * sway)
-    // The iris steps column by column and runs down each.
-    const page = (-.0085 + (.5 - line) * .0025) * quiet * (1 - eyes)
-    mum.aim.set(-across * .012 * quiet + towards * .0016 * (eyes - head), page + .0006 * (eyes - head))
+    // The eyes follow the leaf across the spine ahead of the head.
+    const scan = turning ? 2 * lift - 1 : (column + smooth(.86, 1, down) * Number(column < 19)) / 9.5 - 1
+    const page = (-.0085 + (.5 - focus) * .0025) * quiet * (1 - eyes)
+    mum.aim.set(-scan * .00108 * quiet + towards * .0016 * (eyes - head), page + .0006 * (eyes - head))
     model.updateMatrixWorld(true)
     for (const side of ['L', 'R'] as const) {
       const s = seatedFeet[side]
@@ -235,7 +243,7 @@ export function readingMum(scene: T.Scene) {
     const take = smooth(.3, .85, t), back = smooth(2.0, 2.75, t)
     book.turn(t > .84 && t < 2.2 ? Math.max(.001, over) : null)
     const held = onBook('R', slide)
-    const corner = book.leafPoint(Math.min(.86, over), .126, new T.Vector2())
+    const corner = book.leafPoint(Math.min(.86, over), .133, new T.Vector2())
     const q = book.group.getWorldQuaternion(new T.Quaternion())
     const dir = (x: number, y: number, z: number) => v(x, y, z).normalize().applyQuaternion(q)
     const fingers = dir(.55, -.22, -.8), roll = -.85 * smooth(.2, .8, over)
@@ -244,7 +252,7 @@ export function readingMum(scene: T.Scene) {
     const turn = handTurn('L', fingers, palm), point = hands.pinchPoint('L')
     const pinch: Goal = { at: touch.clone().sub(point.clone().sub(holdOf('L')).applyQuaternion(turn)), turn, flare: .6 }
     const pinched = take * (1 - back), exact = onPads('L', pinch, touch, pinched > 0 ? 1 : 0, point)
-    let goal = between(onBook('L'), exact, take, dir(-.3, 1, .2).multiplyScalar(.035))
+    let goal = between(onBook('L'), exact, take, dir(-1, .65, .2).multiplyScalar(.075))
     if (back > 0) goal = between(exact, onBook('L'), back, dir(0, 1, .3).multiplyScalar(.05))
     return {
       left: goal, right: held, slide,

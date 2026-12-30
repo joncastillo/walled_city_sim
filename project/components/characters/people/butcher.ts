@@ -5,6 +5,7 @@
 import * as T from 'three'
 import { person, type Clothes, type PersonName } from '.'
 import { lookAt, player, type Clip, type Plan } from './clip'
+import { cutHeight, knifeGrip, steadyCut } from './butcher-hands'
 import { crew } from '../laborer'
 import { cleaver, porkCut } from '../../props/pork/cuts'
 import chopping from './chopper-motion.json'
@@ -47,13 +48,6 @@ function worker(parent: T.Object3D, name: PersonName, clothes: Clothes, clip: Cl
   return { self, group, motion, talk }
 }
 
-// Turn the wrist round a handle lying along way (model space) and give where in the model the handle then sits.
-function hold(self: ReturnType<typeof person>, side: 'L' | 'R', way: T.Vector3, out: T.Vector3) {
-  const { model } = self
-  const axis = model.localToWorld(out.copy(way)).sub(model.getWorldPosition(new T.Vector3()))
-  return model.worldToLocal(self.grip(side, axis, out))
-}
-
 const basis = new T.Matrix4()
 // Lay a thing whose local +X runs along way, with its local +Z as near to down as it can be.
 function point(thing: T.Object3D, way: T.Vector3) {
@@ -69,6 +63,9 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
   // The block stands .5 m ahead, its top at .63.
   const blade = cleaver()
   const slab = slice(.24, .11, .05, 2.3)
+  const grasp = knifeGrip(self, .016), steady = steadyCut(self)
+  slab.geometry.computeBoundingBox()
+  const slabTop = slab.geometry.boundingBox!.max.y
   const pieces = Array.from({ length: 14 }, (_, i) => slice(.028, .1, .045, i * 1.7))
   const rag = new T.Mesh(new T.BoxGeometry(.09, .025, .08), solid('#c9c4b4', .95))
   const tray = new T.Group()
@@ -134,8 +131,7 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
     bones.torso.rotateY(-.5 * meet)
     model.updateMatrixWorld(true)
     if (meet && mates[1].head) lookAt(self, mates[1].head.getWorldPosition(way), meet)
-    self.close('R', .95)
-    self.close('L', beat.startsWith('chop') ? .35 : beat === 'wipe' ? .7 : beat === 'call' || beat === 'brow' ? .12 : .3)
+    self.shape('L', beat === 'wipe' ? 'wrapThick' : beat === 'brow' ? 'flatCarry' : 'rest')
     self.update(time, dt, beat === 'listen' ? .8 * ease((t - 1.4) / .6) : 0)
     talk(beat === 'call' ? ease((t - now.travel * .6) / .3) * ease((3.6 - t) / .3) : 0, time)
     // The blade points ahead over the block, hangs while they stand, and lies across to be wiped.
@@ -145,12 +141,16 @@ function chopper(parent: T.Object3D, at: [number, number], yaw: number, mates: [
     if (wiping) way.lerp(v(-.85, .1, -.5), wiping)
     way.normalize()
     model.updateMatrixWorld(true)
-    hold(self, 'R', way, grip)
+    grasp(way, grip)
     point(blade, way)
     blade.position.copy(grip).sub(palm.set(-.15, .012, -.02).applyQuaternion(blade.quaternion))
     // The slab shortens from the blade's end and the pieces gather there until swept into the tray.
     slab.scale.x = (end - left) / length
     slab.position.set((left + end) / 2, .631, -.49)
+    // Keep clear of the chopping edge as the slab shortens. Settle again after the lift.
+    const held = t - now.travel
+    const pat = beat === 'turn' ? ease((held - .85) / .35) * ease((now.hold - held) / .3) : 0
+    steady(Math.min(left + .06, slab.position.x), slab.position.y + slabTop, slab.position.z, pat || chopHere * ease((now.hold - held) / .3))
     const before = Math.floor(struck(swept.start)), cleared = clock >= swept.start + swept.travel + .2
     pieces.forEach((piece, i) => {
       // One piece for every other strike.
@@ -193,6 +193,7 @@ function trimmer(parent: T.Object3D, at: [number, number], yaw: number, mates: [
   mates[1].head = bones.head
   // The table top is at .75.
   const knife = boningKnife()
+  const grasp = knifeGrip(self, .013), steady = steadyCut(self)
   const twine = solid('#d8d0b4', .9)
   const loop = new T.TorusGeometry(1, .07, 5, 24).rotateY(Math.PI / 2)
   const cut = () => {
@@ -210,6 +211,7 @@ function trimmer(parent: T.Object3D, at: [number, number], yaw: number, mates: [
     return { g, meat, ties }
   }
   const work = cut(), tied = cut()
+  const height = cutHeight(work.meat)
   const trimmings = Array.from({ length: 8 }, (_, i) => slice(.035, .014, .008, i * 2.9))
   model.add(knife, work.g, tied.g, ...trimmings)
   const way = new T.Vector3(), grip = new T.Vector3(), palm = new T.Vector3()
@@ -264,8 +266,8 @@ function trimmer(parent: T.Object3D, at: [number, number], yaw: number, mates: [
     model.updateMatrixWorld(true)
     if (meet && mates[0].head) lookAt(self, mates[0].head.getWorldPosition(way), meet)
     const armed = clock < tie.start + .4 || clock >= fresh.start + 2.4
-    self.close('R', armed ? .9 : beat === 'reply' || beat === 'hear' ? .25 : beat === 'brow' ? .3 : .7)
-    self.close('L', beat === 'reply' ? .15 : .55)
+    if (!armed) self.shape('R', beat === 'tie' ? 'pinch' : beat === 'show' || beat === 'lay' ? 'bowl' : 'rest')
+    self.shape('L', beat === 'tie' ? 'pinch' : beat === 'show' || beat === 'lay' ? 'bowl' : 'rest')
     self.update(time, dt, beat === 'hear' ? .5 : 0)
     talk(beat === 'reply' ? ease((t - now.travel * .5) / .3) * ease((3.2 - t) / .3) : 0, time)
     model.updateMatrixWorld(true)
@@ -273,7 +275,7 @@ function trimmer(parent: T.Object3D, at: [number, number], yaw: number, mates: [
       way.set(-.45, -.35, -.82)
       if (draw) way.lerp(v(-.75, -.45, -.45), draw)
       way.normalize()
-      hold(self, 'R', way, grip)
+      grasp(way, grip)
       point(knife, way)
       knife.position.copy(grip)
     } else {
@@ -300,6 +302,11 @@ function trimmer(parent: T.Object3D, at: [number, number], yaw: number, mates: [
       at.copy(spare).lerp(spot, pulled)
       work.g.rotation.set(0, 0, 0)
     }
+    // Follow the cut through the turn, including the new underside after it lands.
+    const held = t - now.travel
+    const flip = beat === 'flip' ? ease(t / now.travel) * ease((now.hold - held) / .35) : 0
+    const press = beat === 'trim3' ? draw * ease((held - 1.5) / .4) : draw || flip
+    if (press) steady(at.x - .055, at.y + height(work.g.rotation.x), at.z, press)
     const wound = gone ? 0 : clock < tie.start ? 0 : clock >= tie.start + tie.travel + tie.hold ? 4 : Math.floor(knot * 4.4)
     work.ties.forEach((ring, i) => ring.visible = i < wound)
     // The one tied last time round lies by until this one takes its place.

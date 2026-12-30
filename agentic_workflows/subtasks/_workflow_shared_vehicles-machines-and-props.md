@@ -1,13 +1,17 @@
 # Manufactured assets
 
+## Before you start
+
 Use the [contract](_workflow_shared_reusable-components.md). Separate the underlying material from
 manufacturing marks, printed information and wear accumulated in use.
 
-## Mechanisms
+## Steps
+
+### Mechanisms
 
 1. Identify the make, period, revision and use. Establish a scale from
    a wheelbase, standard part or service drawing. List visible assemblies
-   and the functional states that matter to a player. Keep estimates local.
+   and the functional states that matter to a player. Label estimates and store them with the placement.
 2. Block out the main volumes. Check front, side, top and three-quarter
    outlines before modelling details. Compare door thickness, panel gaps,
    wheel wells and ground clearance. On a bus, model recessed doors,
@@ -17,8 +21,9 @@ manufacturing marks, printed information and wear accumulated in use.
    rest pose, limits, units, clearance and attachment points. Derive
    visual travel and collision from the same parameter.
 4. For a car, place steering pivots at the hubs and wheel roll beneath
-   steering. For rolling without slip use distance divided by radius in
-   radians. Test left and right turns, braking and wheel travel. Keep
+   steering. For a wheel rolling without slipping, divide the distance
+   travelled by its radius to get the rotation in radians.
+   Test left and right turns, braking and wheel travel. Keep
    seats, doors, mirrors and lamps attached through every transform.
 5. For a machine, follow the energy path from control to motor, shaft,
    linkage and output. Derive connected movement from the drive state.
@@ -36,7 +41,7 @@ manufacturing marks, printed information and wear accumulated in use.
    interrupted. Repeat a cycle only to investigate drift or reset errors.
    A finish change alone can reuse existing motion evidence.
 
-## Everyday items
+### Everyday items
 
 1. Classify how the object was made. Measure the outline and wall thickness
    against a hand, shelf or neighboring product. Test its support, opening,
@@ -60,3 +65,11 @@ manufacturing marks, printed information and wear accumulated in use.
 6. Use a group view for repetition, a close view for label seams or a
    moving view for texture swimming. Check pickup and return when a
    change affects grip, placement or ownership.
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Construction | Compare outlines, thickness, joints and support points with a measured reference. |
+| Operation | For moving parts, check clearance and collision throughout the cycle. For handled items, test pickup and return. |
+| Finish | Inspect adjacent copies, seams, wear and lettering at the intended viewing distance. |

@@ -11,7 +11,7 @@ import { lotMetres, shops, abreast } from './shops'
 import { casement, groundWindow } from './windows'
 import { door, wallHoses, type Parts } from './fittings'
 import { wallPapers } from './signage'
-import { rubbishPile } from '../../../components/props/rubbish'
+import { wallLitter } from './castoffs'
 import { shareMaterials } from '../shops/shared/settle'
 
 // Closes the block and finishes the gaps between lots, so every place that can be walked to has a floor and walls.
@@ -67,17 +67,19 @@ export function yard() {
   root.name = 'yard'
   const low = tier === 'low', r = random(5309), mould = mouldTextures()
   const cross = crossLane.map(fromPlan)
-  const piles: T.Group[] = [], litter = random(929)
+  const piles: T.Group[] = [], litter = wallLitter(random(929))
 
   const solids = [...lots.map(l => lotMetres(l.id)), ...perimeterWalls, ...towers.map(([x0, x1, z0, z1]): Plan[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]])]
   const within = ([x, z]: Plan) => solids.some(poly => inside(x, z, poly))
 
   // Thin strips of rubbish at a wall foot, as along the lanes.
   function strew(x: number, z: number, yaw: number) {
-    const pile = rubbishPile(.5 + r() * .6, .2 + r() * .08, litter, (['household', 'market', 'paper', 'builder'] as const)[Math.floor(r() * 4)])
+    const length = .5 + r() * .6, depth = .2 + r() * .08
+    const kind = (['household', 'market', 'paper', 'builder'] as const)[Math.floor(r() * 4)]
+    const pile = litter.pile(length, depth, kind)
     pile.position.set(x, 0, z)
-    pile.rotation.y = yaw
-    pile.scale.y = .55
+    // The yard uses +Z for the wall normal. The household strip faces +X.
+    pile.rotation.y = kind === 'household' ? yaw - Math.PI / 2 : yaw
     piles.push(pile)
   }
 
@@ -108,8 +110,6 @@ export function yard() {
         if (r() < .2) continue
         const y = f * storey + 1.25
         casement(soup, { at, yaw, u, y, seed: seed * 53 + f * 7 + Math.round(u * 10), dark, bars })
-        const [x, z] = at(u, .12)
-        soup.box('#777667', x, y - .6, z, 1.4, .07, .22, yaw)
         if (r() < .1) { const [cx, cz] = at(u + .1, .3); soup.box('#b9b6a8', cx, y + .2, cz, .8, .5, .4, yaw) }
       }
     }
@@ -221,11 +221,13 @@ export function yard() {
   dress({ a: [12, 11.5], b: [12, 13], poly: corner, seed: 701, floors: 4 })
   dress({ a: [12, 13], b: [13.8, 13], poly: corner, seed: 702, floors: 4 })
 
+  const paving = floor()
+  litter.seat(paving)
   detail.add(...decals, ...piles)
   shareMaterials(detail)
   batch(detail)
   if (soup.parts.length) root.add(paintedCells(soup.parts, new T.MeshLambertMaterial({ vertexColors: true, map: grime })))
-  root.add(detail, floor())
+  root.add(detail, paving)
   return root
 }
 

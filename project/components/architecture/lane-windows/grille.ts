@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { frameUV, grilleFinish } from './grille-finish'
 import { hewnStone, noise } from './hewn'
 import { hangingPaper } from './paper'
 
@@ -40,10 +41,15 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   for (const s of [-1, 1]) { plate(s * (w / 2 - .007), 0, .039, .012, h, .046, shade); plate(0, s * (top - .007), .039, w - .0264, .012, .046, shade) }
 
   // Angle iron: uprights run through, rails and the middle bar fit between them; bolted at corners and middle.
+  const bolts = [-top + .016, -h * .17, h * .2, top - .016]
+  const railWidth = w - .0644, frame = grilleFinish(h, railWidth, bolts)
   for (const s of [-1, 1]) {
-    plate(s * (w / 2 - .016), 0, .075, .032, h, .022, iron)
-    plate(0, s * (top - .016), .075, w - .0644, .032, .022, iron)
-    for (const y of [-top + .016, -h * .17, h * .2, top - .016]) screw(s * (w / 2 - .016), y, .086)
+    const x = s * (w / 2 - .016)
+    const post = plate(x, 0, .075, .032, h, .022, frame)
+    const rail = plate(0, s * (top - .016), .075, railWidth, .032, .022, frame)
+    frameUV(post.geometry, s < 0 ? 0 : 1, h)
+    frameUV(rail.geometry, s < 0 ? 2 : 3, railWidth)
+    for (const y of bolts) screw(x, y, .086)
   }
   plate(-w * .12, 0, .0784, .012, h - .0644, .008, iron)
 
@@ -183,13 +189,6 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
     wire(o, [[x, lip, front], [x, base + .006, front], [x, base, front - .006], [x, base, back], [x, lip, back]], .0017, steel)
   }
   for (const x of [x0, x1]) wire(o, [[x, lip, front], [x, by - .08, .165], [x + (bx - x) * .2, by - .064, .165]], .002, steel)
-  // Paint lifting and rust blisters along the angle frame.
-  const flake = new T.MeshStandardMaterial({ color: '#59564c', roughness: .9 }), blister = new T.MeshStandardMaterial({ color: '#4a2412', roughness: .95 })
-  for (let i = 0; i < 60; i++) {
-    const side = i % 2 ? 1 : -1, size = .002 + r() * r() * .008
-    const [x, y] = i % 3 ? [side * (w / 2 - .016 + (r() - .5) * .022), (r() - .5) * h * .96] : [(r() - .5) * (w - .08), side * (top - .016 + (r() - .5) * .022)]
-    add(hewnStone(size, size * (1 + r()), size * .25, i), i % 5 < 2 ? flake : blister, x, y, .0862)
-  }
 }
 
 // Pulls a stone's corners and sides in unevenly, so that no two are the same shape. Inward only: it stays

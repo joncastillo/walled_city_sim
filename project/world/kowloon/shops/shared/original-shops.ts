@@ -95,7 +95,10 @@ function threshold(room: T.Group, model: T.Object3D) {
   part(new T.PlaneGeometry(wide, .22).rotateX(-Math.PI / 2).rotateY(Math.PI), dirt, x, .006, z - .17)
 }
 
-export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: boolean, dress?: (model: T.Group) => void) {
+export function originalShop(
+  room: T.Group, kind: 'store' | 'dentist', low: boolean, dress?: (model: T.Group) => void,
+  sill: 'default' | 'provided' = 'default'
+) {
   const url = textureURL(kind === 'store' ? 'sundry.glb' : 'dentist.glb', files[kind])
   if (!cache.has(url)) cache.set(url, new GLTFLoader().loadAsync(url).then(g => low ? g.scene : reprint(g.scene, kind)))
   const fitted = cache.get(url)!.then(source => {
@@ -124,7 +127,7 @@ export function originalShop(room: T.Group, kind: 'store' | 'dentist', low: bool
     shareMaterials(model)
     settle(model)
     room.add(model)
-    threshold(room, model)
+    if (sill === 'default') threshold(room, model)
   })
   if (kind === 'store') shopkeeper(room)
   if (!low) {

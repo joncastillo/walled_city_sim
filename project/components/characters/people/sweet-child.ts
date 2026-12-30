@@ -4,7 +4,8 @@
 // moves the trunk, head and hands.
 import * as T from 'three'
 import { HAND_SHAPES, mixShapes, type HandShape, type Person } from '.'
-import { fingerPlay, idle, inModel, lipsOf, pinchOf, placeHand, turnOf } from './finger-play'
+import { fingerPlay, idle, lipsOf, pinchOf, placeHand, turnOf } from './finger-play'
+import { loosePaper, twistedEnd } from './sweet-paper'
 import { handTurn } from './pose'
 import type { Side } from './skeleton'
 import { player, turnIn, turnWrist, type Clip } from './clip'
@@ -37,21 +38,13 @@ export function sweetChild(child: Person) {
   jar.position.set(.27, .5, -.09)
   // A boiled sweet in its paper, the two ends twisted.
   const sweet = new T.Group(), ball = new T.Mesh(new T.SphereGeometry(.016, 14, 10), red)
-  const twists = [-1, 1].map(side => {
-    const end = new T.Mesh(new T.ConeGeometry(.011, .024, 8), paper)
-    end.rotation.z = side * Math.PI / 2
-    end.position.x = side * .026
-    return end
-  })
+  const foil = paper.clone()
+  foil.side = T.DoubleSide
+  foil.roughness = .38
+  const twists = [-1, 1].map(side => twistedEnd(foil, side))
   sweet.add(ball, ...twists)
-  // The wrapper once it is off: a creased square, smoothed between both hands or crumpled up in the left.
-  const creased = new T.PlaneGeometry(.062, .046, 8, 6), points = creased.getAttribute('position')
-  for (let i = 0; i < points.count; i++) points.setZ(i, .0025 * Math.sin(points.getX(i) * 190 + points.getY(i) * 70) * Math.cos(points.getY(i) * 230))
-  creased.computeVertexNormals()
-  const wrapper = new T.Mesh(creased, paper.clone())
-  wrapper.material.side = T.DoubleSide
-  // Rewritten every frame, so the batcher must leave it alone.
-  ball.geometry.userData.live = twists[0].geometry.userData.live = twists[1].geometry.userData.live = creased.userData.live = true
+  ball.geometry.userData.live = true
+  const { mesh: wrapper, fold } = loosePaper(foil)
   model.add(jar, sweet, wrapper)
   const spin = new T.Quaternion(), axis = new T.Vector3()
   const offset = new T.Vector3(), unworld = new T.Matrix4()
@@ -69,10 +62,30 @@ export function sweetChild(child: Person) {
   const play = fingerPlay(child)
   const twist = { L: pinchOf(child, 'L'), R: pinchOf(child, 'R') }
   const round = (() => {
-    const apart = child.jointsIn('R', 'thumb', HAND_SHAPES.pinch)[3].sub(child.jointsIn('R', 'index', HAND_SHAPES.pinch)[3]).normalize().multiplyScalar(.021)
-    const at = child.jointsIn('R', 'index', twist.R.shape)[3].lerp(child.jointsIn('R', 'thumb', twist.R.shape)[3], .5)
-    return { at, shape: child.fingerTo('R', 'index', at.clone().sub(apart), child.fingerTo('R', 'thumb', at.clone().add(apart), HAND_SHAPES.pinch)) }
+    const base: HandShape = {
+      ...HAND_SHAPES.pinch, middle: [.53, .9, .5], ring: [.93, 1.06, .57], little: [1.12, 1.18, .64],
+      aside: { middle: .18, ring: .1, little: .06 },
+    }
+    // Move the ball clear of the middle knuckle and oppose the pads along the hand's long axis.
+    const apart = new T.Vector3(0, .017, 0)
+    const at = twist.R.at.clone().add(new T.Vector3(-.013, -.008, -.014))
+    const opposed = child.fingerTo('R', 'thumb', at.clone().add(apart), base)
+    const shape = child.fingerTo('R', 'index', at.clone().sub(apart), opposed)
+    return { at: child.jointsIn('R', 'thumb', shape)[3].lerp(child.jointsIn('R', 'index', shape)[3], .5), shape }
   })()
+  const fist: HandShape = {
+    ...twist.L.shape, middle: [1.19, 1.42, .79], ring: [1.3, 1.51, .84], little: [1.36, 1.57, .9],
+  }
+  // The last joint centres are slightly behind the soft pads on this rig.
+  const padOffset = new T.Vector3(-.002, .005, 0)
+  const clearance = new T.Vector3(.012, -.034, -.047)
+  const pads = new T.Vector3(), thumb = new T.Vector3()
+  function grip(side: Side, out: T.Vector3) {
+    model.worldToLocal(child.tip(side, 'index', out))
+    model.worldToLocal(child.tip(side, 'thumb', thumb))
+    if (side === 'L') pads.subVectors(out, thumb).normalize()
+    out.lerp(thumb, .5)
+  }
   const open: HandShape = { ...mixShapes(HAND_SHAPES.flat, HAND_SHAPES.rest, .5), thumb: [.4, .5, .05, .1], spread: .1 }
   const lips = lipsOf(child)
   // How the hands are turned, in the child's own space (the left of the first pair is -x).
@@ -111,27 +124,35 @@ export function sweetChild(child: Person) {
     const inJar = beat === 'take' && t < now.travel + .12
     const eaten = beat === 'chew' || beat === 'wave' || beat === 'yawn' || beat === 'eat' && t > now.travel * 1.25
     const bare = beat === 'show' || beat === 'eat'
-    let shapeL = mixShapes(idle(time, 'L'), twist.L.shape, .85), shapeR = idle(time, 'R')
+    const squeeze = .8 + .18 * Math.sin(time * 3.2)
+    let shapeL = mixShapes(twist.L.shape, fist, squeeze), shapeR = idle(time, 'R')
     // both: how far the two hands are together at the paper. taken: the paper coming off the sweet at the end of it.
-    let both = 0, taken = 0
+    let both = 0, taken = 0, ends = 0
 
     if (beat === 'unwrap') {
       // Picking at the paper: both hands pinch an end and turn them against each other in short bursts.
       both = ease(t / .7) * ease((end - t) / .4)
       taken = empty ? 0 : ease((t - end + 1.1) / .5)
-      const busy = ease(Math.sin((t - now.travel) * 2.2) * 2 + 1) * ease((t - now.travel) / .4) * (1 - taken)
-      // Between the two hands as the clip has them, a little up, clear of the knee.
+      // Slide the right pinch out to the neck only once the left has caught its end.
+      ends = empty ? both : ease((t - .7) / .45) * (1 - taken)
+      const busy = ease(Math.sin((t - now.travel) * 2.2) * 2 + 1) * ease((t - now.travel) / .4) * ends
       mid.addVectors(left, right).multiplyScalar(.5).add(part.set(0, .035, -.035))
       for (const side of ['L', 'R'] as const) {
         const q = side === 'L' ? -1 : 1
-        target.copy(mid).x += q * (.031 + .004 * Math.sin(t * 3) - (side === 'R' ? .031 * taken : 0))
-        target.y += q * .006 * Math.cos(t * 9) * busy
+        target.copy(mid).x += q * .031 * (empty || side === 'L' ? 1 : ends)
+        if (side === 'L') target.x -= .033 * ease((t - end + .6) / .25)
+        target.y += q * .005 * Math.cos(t * 9) * busy
         turnNow.setFromAxisAngle(alongX, q * .28 * Math.sin(t * 9) * busy).multiply(working[side])
-        placeHand(child, side, side === 'R' && taken > 0 ? offset.copy(twist.R.at).lerp(round.at, taken) : twist[side].at, target, turnNow, both, .7)
+        if (!empty && side === 'R') {
+          // Match the wrist at both boundaries with the take and show beats.
+          target.lerp(part.copy(right).add(offset.set(0, .04, -.04)), 1 - both)
+          // While the left holds the paper, circle under the sweet to change grip.
+          target.addScaledVector(clearance, Math.sin(Math.PI * ends))
+          placeHand(child, side, offset.copy(round.at).lerp(twist.R.at, ends), target, turnNow, 1, .8)
+        } else placeHand(child, side, twist[side].at, target, turnNow, both, .7)
       }
-      shapeL = mixShapes(shapeL, twist.L.shape, both)
-      if (!empty) shapeR = mixShapes(shapeR, mixShapes(twist.R.shape, round.shape, taken), Math.max(both, ease((end - t) / .4 + .6)))
-      else shapeR = mixShapes(shapeR, twist.R.shape, both)
+      shapeL = mixShapes(shapeL, twist.L.shape, both * (1 - taken))
+      shapeR = mixShapes(empty ? shapeR : round.shape, twist.R.shape, empty ? ends : ease((ends - .48) / .32))
     }
     if (beat === 'take') {
       // Down into the jar, finger and thumb round a sweet, and out with it.
@@ -168,7 +189,7 @@ export function sweetChild(child: Person) {
     if (beat === 'wave') shapeR = idle(time, 'R', 1.2)
 
     play('L', shapeL, dt)
-    play('R', shapeR, dt)
+    play('R', shapeR, dt, beat === 'unwrap' && !empty ? 45 : 14)
     child.update(time, dt, beat === 'show' ? .7 * ease(t / now.travel) : 0)
     const yawn = beat === 'yawn' ? ease((t - now.travel * .5) / .5) * ease((end - t) / .5) : 0
     const chew = beat === 'chew' ? .25 * Math.max(0, Math.sin(t * 8)) : 0
@@ -180,37 +201,28 @@ export function sweetChild(child: Person) {
     })
     model.updateMatrixWorld(true)
 
-    // The sweet goes where the fingers are: between thumb and finger of one hand, or stretched between both.
-    const pinched = inModel(child, 'R', offset.copy(beat === 'unwrap' ? twist.R.at : round.at), part)
-    if (beat === 'unwrap') {
-      inModel(child, 'L', twist.L.at, span)
-      sweet.position.copy(pinched)
-      mid.addVectors(span, pinched).multiplyScalar(.5)
-      sweet.position.lerp(mid, both * (1 - taken))
-      if (taken > 0) inModel(child, 'R', offset.copy(twist.R.at).lerp(round.at, taken), sweet.position).lerp(mid, both * (1 - taken))
-      sweet.quaternion.setFromUnitVectors(alongX, span.subVectors(pinched, span).normalize())
-    } else {
-      sweet.position.copy(pinched)
-      turnOf(child, 'R', sweet.quaternion)
-      // The twists stand out to the sides of the pinch.
-      sweet.quaternion.multiply(tq.setFromAxisAngle(upright, Math.PI / 2))
+    // Follow the pads after fingerPlay has eased the joints into place.
+    grip('R', right)
+    grip('L', left)
+    turnOf(child, 'R', sweet.quaternion)
+    sweet.position.copy(right).addScaledVector(offset.copy(padOffset).applyQuaternion(sweet.quaternion), 1 - ends)
+    sweet.quaternion.multiply(tq.setFromAxisAngle(upright, Math.PI / 2))
+    if (beat === 'unwrap' && !empty) {
+      // The left supports the sweet alone until the right has closed on the other end.
+      const caught = ease((ends - .99) / .01)
+      sweet.position.lerp(offset.copy(left).addScaledVector(alongX, .035), ease(ends * 4))
+      sweet.position.lerp(mid.addVectors(left, right).multiplyScalar(.5), caught)
+      span.subVectors(right, left).normalize().lerp(alongX, 1 - caught).normalize()
+      sweet.quaternion.slerp(tq.setFromUnitVectors(alongX, span), both)
     }
     // The last of the way is between the lips.
     if (beat === 'eat') sweet.position.lerp(model.worldToLocal(bones.head.localToWorld(span.copy(lips))), ease((t - now.travel) / (now.travel * .25)))
     if (inJar) sweet.position.lerp(span.set(jar.position.x, jar.position.y + .11, jar.position.z), 1 - ease((t - now.travel * .9) / .2))
     sweet.visible = !empty && !eaten && (beat !== 'take' || t > now.travel * .9)
-    for (const piece of twists) piece.visible = !bare && taken < .5
+    for (const piece of twists) piece.visible = !bare && taken < .92
 
     // The wrapper: across both pinches while it is smoothed out, else crumpled in the left fingers.
-    wrapper.visible = empty || bare || eaten || beat === 'take' || taken >= .5
-    const spread = empty && beat === 'unwrap' ? both : 0
-    inModel(child, 'L', twist.L.at, wrapper.position)
-    turnOf(child, 'L', wrapper.quaternion)
-    if (spread > 0) {
-      inModel(child, 'R', twist.R.at, span).sub(wrapper.position)
-      wrapper.position.addScaledVector(span, .5 * spread)
-      wrapper.quaternion.slerp(tq.setFromUnitVectors(alongX, span.normalize()), spread)
-    }
-    wrapper.scale.set(.4 + .6 * spread, .45 + .55 * spread, 1 + 1.6 * (1 - spread))
+    wrapper.visible = empty || bare || eaten || beat === 'take' || taken >= .92
+    if (wrapper.visible) fold(left, right, pads, turnOf(child, 'L', tq), empty ? both : 0)
   })
 }
