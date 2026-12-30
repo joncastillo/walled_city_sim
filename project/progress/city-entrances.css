@@ -66,13 +66,13 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   text-decoration: none;
 }
 .city-entrances .city-entry { text-wrap: balance; overflow-wrap: anywhere; }
-#city-contribute:has(small:not([hidden])) {
+#city-contribute:has(small:not([hidden])), .city-entrances .city-explore {
   flex-direction: column;
   gap: .12rem;
   padding: .22rem .14rem;
   line-height: 1.12;
 }
-#tasks-waiting { font-size: .77em; font-weight: 500; font-variant-numeric: tabular-nums; }
+#tasks-waiting, .city-explore small { font-size: .8em; font-weight: 500; font-variant-numeric: tabular-nums; }
 .city-entry[hidden] { display: none; }
 .city-entry svg {
   width: 1.125rem;
