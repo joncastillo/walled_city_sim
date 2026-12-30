@@ -3,7 +3,7 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
 
 /* The shop is on the right of the passage. */
 .home-layout .city-page {
-  --paper: #f4f6f8;
+  --paper: #fff5e6;
   --accent: var(--site-accent);
   --rule: 1px solid #e2d2bb33;
   --inset: clamp(1rem, 3vw, 1.65rem);
@@ -20,8 +20,7 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
 .city-passage { z-index: -2; object-fit: cover; object-position: 72% center; }
 .city-view::before {
   content: ''; z-index: -1;
-  background: linear-gradient(0deg, #101110 1%, #101110e6 16%, transparent 42%),
-    linear-gradient(90deg, #100f0dbf, #100f0d8c 39%, transparent 63%);
+  background: radial-gradient(ellipse 85% 140% at bottom left, #100d0afc 0%, #100d0ad9 45%, #100d0a80 68%, transparent 100%);
 }
 .view-credit {
   position: absolute; right: 1.2rem; top: 1.1rem; color: #efece4; font-size: .7rem;
@@ -61,29 +60,36 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   gap: var(--card-pad);
   margin-top: var(--card-pad);
 }
-.city-entry:not([hidden]) {
-  display: grid;
-  justify-items: center;
-  gap: .2rem;
-  padding: .75rem .25rem;
+.city-entry {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .55rem;
+  padding: .5rem;
+  min-height: 3.375rem;
   border-radius: .42rem;
   border: 1px solid var(--color-line);
   background: var(--color-ink);
-  color: var(--color-ivory);
-  font-size: .8rem;
+  color: #f5e5cf;
+  font: 600 .875rem/1.3 var(--font-sans);
   text-align: center;
   text-decoration: none;
 }
+.city-entry[hidden] { display: none; }
+.city-entry svg {
+  width: 1.125rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .city-entry:is(:hover, :focus-visible) { border-color: var(--color-muted); background: #171717; }
-.city-entry b { color: #f5f5f5; font-size: clamp(1.1rem, 4.7cqi, 1.25rem); font-weight: 600; letter-spacing: -.025em; }
-.city-entry > span { display: flex; align-items: center; gap: .4rem; }
-.entry-brand {
-  display: grid;
-  justify-items: center;
-  font-size: .625rem;
-  font-weight: 650;
-  color: #e5e7eb;
-  line-height: 1;
+a.city-entry { background: #f4dfbd; color: #382314; border-color: transparent; }
+a.city-entry:is(:hover, :focus-visible) { background: #fff1dc; }
+@container (max-width: 26rem) {
+  .city-entrances { grid-auto-flow: row; }
 }
 .street-action {
   display: flex; align-items: center; gap: .8rem;
@@ -94,7 +100,7 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round;
 }
 .street-action b { display: block; font-size: 1.07rem; font-weight: 620; line-height: 1.3; }
-.street-action:not(:disabled):is(:hover,:focus-visible) b { color: #d6edff; text-decoration: underline; text-underline-offset: .23em; }
+.street-action:not(:disabled):is(:hover,:focus-visible) b { color: #ffdbab; text-decoration: underline; text-underline-offset: .23em; }
 .street-action .action-arrow { margin-left: auto; width: 1.2rem; stroke: currentColor; }
 .street-action small { display: block; margin-top: .25rem; color: #d2cec6; font-size: .85rem; }
 
@@ -134,14 +140,14 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
 
 #unreal-preview { width: min(36rem, 94vw); padding: 0; border-color: #655443; border-radius: .8rem; }
 .download-card { padding: clamp(1.15rem, 5vw, 1.6rem); }
-.download-card h2 { color: #f4f6f8; }
+.download-card h2 { color: #fff5e6; }
 .download-card p { font-size: .93rem; line-height: 1.5; color: #b9b4ad; }
 .platforms { margin-top: 1.35rem; gap: .75rem; }
 .platforms > * {
   display: flex; align-items: center; gap: .8rem; min-height: 5.5rem; padding: .9rem;
-  border: 1px solid #424a54; border-radius: .5rem; background: #181b1f; color: #e4eef6; text-align: left;
+  border: 1px solid #524437; border-radius: .5rem; background: #1d1915; color: #f6e3cc; text-align: left;
 }
-.platforms a:hover, .platforms a:focus-visible { color: #ffffff; background: #202a33; border-color: var(--site-accent); }
+.platforms a:hover, .platforms a:focus-visible { color: #ffffff; background: #33261b; border-color: var(--site-accent); }
 .platforms button:disabled { cursor: not-allowed; color: #a7a7a7; background: #1b1b1b; border-color: #363636; }
 .platforms svg { width: 1.65rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
 .platforms .get { margin-left: auto; width: 1.18rem; }
@@ -166,7 +172,10 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   .view-credit { top: .6rem; left: var(--inset); right: auto; font-size: .65rem; }
   .city-view { padding-top: 37cqi; }
   .city-passage { object-position: 74% center; }
-  .city-view::before { background: linear-gradient(0deg, #101110f5 2%, #101110c9 42%, transparent 88%); }
+  .city-view::before {
+    background: linear-gradient(0deg, #100d0a80, transparent 48%),
+      radial-gradient(ellipse 140% 105% at bottom left, #100d0afc 0%, #100d0ad9 46%, #100d0a80 70%, transparent 100%);
+  }
   .city-story p { max-width: 100%; font-size: .93rem; }
   .city-story h1 { font-size: clamp(2.7rem, 12.5cqi, 3.6rem); }
   .street-action small { font-size: .8rem; margin-top: .15rem; }
