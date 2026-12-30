@@ -102,7 +102,10 @@
           </div>
         </section>
 
-        <section id="helper-feedback" aria-labelledby="feedback-question" class="mt-6 rounded-lg border border-amber bg-panel p-4" hidden></section>
+        <section id="helper-feedback" aria-labelledby="feedback-question" class="mt-6 rounded-lg border border-amber bg-panel p-4" tabindex="-1" hidden></section>
+        <button id="review-alert" type="button" class="action fixed bottom-4 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap shadow-lg" hidden>
+          Review your draft
+        </button>
 
         <!-- The address names the open tab, so a link can open it directly. -->
         <div id="tabs" class="contributions-tabs mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="Parts of this page">
@@ -141,7 +144,13 @@
               </div>
             </div>
             <div id="helper-mode" class="mt-4 grid grid-cols-2 gap-2 sm:gap-3" role="group" aria-label="How the helper takes tasks"></div>
-            <p class="mt-2 text-sm text-muted">Pick a task in either mode. Answer both review questions to earn 10 extra Kowloon Credits on submission, once per task.</p>
+            <section id="pick-guide" class="mt-3 rounded-lg border border-line p-3 sm:p-4" aria-labelledby="pick-title" hidden>
+              <h3 class="font-display text-xl text-ivory" id="pick-title" aria-live="polite">Waiting for your picks</h3>
+              <p class="mt-1 text-sm text-muted" id="pick-state"></p>
+              <div class="mt-3" id="pick-example" hidden></div>
+              <button type="button" class="ghost mt-3" id="browse-tasks">Browse all tasks</button>
+            </section>
+            <p class="mt-2 text-sm text-muted">You can review your picks in either mode. Answer both questions to earn 10 extra Kowloon Credits when your helper submits the task.</p>
             <details id="computer-details" class="mt-4 mb-0 border-t border-line pt-3">
               <summary class="cursor-pointer text-sm font-semibold">Your computer</summary>
               <p id="computer" class="text-sm"></p>
