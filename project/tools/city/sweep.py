@@ -6,6 +6,7 @@ to the world, the database or any review scores.
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import multiprocessing
+import os
 import time
 from pathlib import Path
 
@@ -56,7 +57,8 @@ def score_levels(p,images,elevations,volume_path,offset):
 
 def score_batch(sources,levels,volume_path,offset):
     cv2.setNumThreads(1)
-    return score_levels(Plane(),source_images(*sources),levels,volume_path,offset)
+    scores = score_levels(Plane(),source_images(*sources),levels,volume_path,offset)
+    return scores,os.getpid()
 
 
 def run(p,images,elevations,path,sources,workers=1):
@@ -75,7 +77,9 @@ def run(p,images,elevations,path,sources,workers=1):
         bounds=np.linspace(0,len(elevations),workers+1,dtype=int)
         with ProcessPoolExecutor(max_workers=workers,mp_context=multiprocessing.get_context("spawn")) as pool:
             jobs=[pool.submit(score_batch,sources,elevations[a:b],volume_path,a) for a,b in zip(bounds,bounds[1:])]
-            ncc=np.concatenate([job.result() for job in jobs])
+            results=[job.result() for job in jobs]
+        ncc=np.concatenate([scores for scores,_ in results])
+        print(f"{len({pid for _,pid in results})} separate processes completed roof-plane ranges",flush=True)
     np.savez(path/"scores.npz",keys=p.keys,levels=elevations,origin="mPD",ppm=p.ppm,grade=p.average(p.base),
              sources=[SOURCES[k] for k in VIEWS],areas=p.areas/p.ppm**2,pairs=PAIRS,ncc=ncc)
     print(f"{len(elevations)} levels with {workers} worker(s) in {time.perf_counter()-start:.2f} s",flush=True)
