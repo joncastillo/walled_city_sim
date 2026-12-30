@@ -106,6 +106,16 @@ function record(row) {
 export function workflowPanel(panel, data, json, display) {
   panel.replaceChildren(totals(data.counts))
   if (!display) return
+  if (import.meta.env.DEV) {
+    const tools = el('nav', null, 'flex flex-wrap gap-4 mt-3 text-amber text-sm')
+    tools.setAttribute('aria-label', 'Private review tools')
+    for (const [name, path] of [['Reference images', 'references'], ['Object review', 'object-review']]) {
+      const link = el('a', name, 'underline')
+      link.href = '/tools/' + path + '/'
+      tools.append(link)
+    }
+    panel.append(tools)
+  }
   const controls = el('div', null, 'flex flex-wrap gap-2 my-4')
   const body = el('div')
   panel.append(el('p', 'Project spend $' + data.spent.toFixed(2) + ' / ' +

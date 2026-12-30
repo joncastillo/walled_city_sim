@@ -115,6 +115,10 @@ def save(db, packet):
 def browse(db, args):
     scene = identifier(args["scene"])
     op = args["op"]
+    if op == "archive":
+        import reference_archive
+
+        return reference_archive.browse(db, args["collection"])
     if op == "record":
         return previous(db, scene, args["id"])
     if op == "source":

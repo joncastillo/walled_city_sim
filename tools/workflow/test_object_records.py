@@ -90,6 +90,34 @@ class ObjectRecords(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"finite"):
             self.submit()
 
+    def test_archive_and_native_detail(self):
+        import picture_text
+        from reference_archive import credit
+
+        self.submit()
+        source = self.query("archive", collection="source")
+        self.assertEqual([r["id"] for r in source], ["front"])
+        self.assertEqual(self.query("archive", collection="cutout")[0]["source"], "front")
+        reviews = [r for r in self.query("archive", collection="library") if r["type"] == "review"]
+        self.assertEqual(len(reviews), 3)
+        self.assertNotIn("path", reviews[0])
+        self.assertIsNone(credit("C:/Users/owner/image.jpg"))
+        self.assertEqual(credit("https://archive.org/a?token=test"), "https://archive.org/a")
+        a, h = reviews[0]["asset"], reviews[0]["hash"]
+        with storage.connect() as db:
+            scan = {"size": list(object_packet.SIZE), "regions": [[[2,2,20,28],"Shop",.97]]}
+            db.execute("insert into image_descriptions(digest,model,version,caption) values(?,?,?,?)",
+                       (h, picture_text.MODEL, picture_text.VERSION, json.dumps(scan)))
+        row = next(r for r in self.query("archive", collection="library") if r["hash"] == h)
+        self.assertEqual(row["letters"], ["Unverified OCR. Shop"])
+        for size, dims in (("thumb",(420,236)), ("pixel-5000-5000",(1536,1080))):
+            with Image.open(run("object-media",a,h,size)) as im:
+                self.assertEqual(im.size,dims)
+        with self.assertRaisesRegex(ValueError,"Invalid image size"):
+            run("object-media",a,h,"pixel-10001-0")
+        with self.assertRaisesRegex(ValueError,"Choose a collection"):
+            self.query("archive", collection="../")
+
     def test_baseline_and_play_camera(self):
         before=self.asset("first.png")
         after=self.asset("new.png")
