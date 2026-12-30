@@ -159,8 +159,7 @@
     font-size: clamp(.825rem, 2.05cqh, .93rem);
     line-height: 1.38;
   }
-  .join-heading .join-intro p { margin-top: 0; }
-  .join-heading .join-intro p:last-child { grid-column: 1 / -1; }
+  .join-heading .join-intro p { margin-top: 0; grid-column: 1; }
   .join-heading .join-topics { margin-top: .55rem; padding-bottom: .55rem; }
   .join-heading .join-topics button { min-height: 2.65rem; line-height: 1.18; padding: .25rem .45rem; }
   .city-help .source-actions .city-entry, .city-help .about-nav .city-entry {
