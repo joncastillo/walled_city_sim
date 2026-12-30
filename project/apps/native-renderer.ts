@@ -12,7 +12,8 @@ import { webgpuArrivals } from '../../engine/webgpu-arrivals'
 import { reflectionCamera } from '../../engine/batch-visibility'
 import { webgpuVertices } from '../../engine/webgpu-vertices'
 import { compileInTurns, type CompileProgress } from '../../engine/webgpu-compile'
-import { usePointShadowAtlas } from '../../engine/three-internals'
+import { handOver, usePointShadowAtlas } from '../../engine/three-internals'
+import { actorShaders } from '../../engine/actor-shaders'
 
 export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boolean, lost: (reason: string) => void) {
   if (!navigator.gpu) throw Error('This browser does not expose WebGPU.')
@@ -45,6 +46,11 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
   const supported = (material: Material) => material.userData.nativeClouds ||
     ('isNodeMaterial' in material) || !!gpu.library.getMaterialNodeClass(material.type)
   type Clip = Parameters<typeof gpu.renderObject>[7]
+  let actors: ReturnType<typeof actorShaders> | undefined, player: PerspectiveCamera | undefined, warmed = -1
+  function prepareActors(areas: import('three').Object3D, camera: PerspectiveCamera) {
+    actors = actorShaders(areas)
+    player = camera
+  }
   gpu.setRenderObjectFunction((object, scene, camera, geometry, material, group, lights, clip?: Clip, pass?: string | null) => {
     // GLSL materials can have WebGL-only callbacks, including reflector passes.
     if (!supported(material)) {
@@ -56,6 +62,19 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
     try {
       // Shadows are drawn with one plain finish for all.
       if (scene.overrideMaterial || arrivals.may(object, material, draw, reflectionCamera(camera))) draw()
+      // Use the player's actual lighting and render target. Never warm a shadow or mirror variant here.
+      if (actors && camera === player && warmed !== gpu.info.frame && !scene.overrideMaterial && !pass && !group) {
+        warmed = gpu.info.frame
+        actors(gpu.info.frame, arrivals.sent, (mesh, finish) => {
+          if (!supported(finish)) return
+          alignVertices(mesh.geometry)
+          const failed = (error: unknown) => console.warn('Actor shader preparation failed', mesh.name, error)
+          try {
+            void handOver(gpu, () => gpu.renderObject(mesh, scene, camera, mesh.geometry, finish, group, lights, clip))
+              .catch(failed)
+          } catch (error) { failed(error) }
+        })
+      }
     } catch (error) {
       const name = object.name || object.parent?.name || object.type
       throw Error(`WebGPU draw failed for ${name} (${material.name || material.type}): ${String(error)}`, { cause: error })
@@ -92,7 +111,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
     }
   }
   const fixtureShadow = (light: PointLight) => usePointShadowAtlas(light, pointShadow(light))
-  return { gpu, omitted, untranslated, compile, prepareReflections, arrivals, fixtureShadow }
+  return { gpu, omitted, untranslated, compile, prepareReflections, arrivals, fixtureShadow, prepareActors }
 }
 
 function sceneMaterials(scene: Scene, align?: ReturnType<typeof webgpuVertices>) {

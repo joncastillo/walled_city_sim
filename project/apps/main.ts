@@ -725,7 +725,10 @@ export async function start() {
         })
         bar.value = 100
         ready()
-        if (native && query.get('wait') !== 'off') native.arrivals.play()
+        if (native && query.get('wait') !== 'off') {
+          native.arrivals.play()
+          if (desktopReady && scene.userData.readyMade && laterAreas) native.prepareActors(laterAreas, camera)
+        }
         loadStep('first frame')
         setInterval(() => { if (!document.hidden) playStep(playState()) }, 5000)
         if (mobile) {
