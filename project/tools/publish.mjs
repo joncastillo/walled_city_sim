@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { step } from './build-steps.mjs'
 import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { relative } from 'node:path'
@@ -152,10 +152,21 @@ const narration = new Set(git('ls-files', 'public/narration/').split('\n')
   .filter(name => /^public\/narration\/[a-z0-9-]+-(\d+|near\d+|read)-(en|yue|tl|hi|de|fr|es)\.mp3$/.test(name))
   .map(name => name.slice('public/'.length)))
 
+// Vite fingerprints the reviewed build guide images and narration as public assets.
+const progressMedia = new Map(git('ls-files', 'progress/build-study/', 'progress/inspect-door.webp',
+  'progress/join-research.webp', 'progress/join-servers.webp', 'progress/join-wrapper.webp',
+  'progress/kowloon-sketch.webp', 'progress/mahjong-table.webp', 'progress/volunteer-study.webp',
+  'progress/data/studies/img/11b01f0db2a35a17.jpg', 'progress/data/studies/img/7908aabd5fbfdd61.jpg',
+  'progress/data/studies/img/bc72e6bd8a367f05.webp').split('\n')
+  .filter(name => /\.(?:jpg|webp|mp3)$/.test(name)).map(name => [name.split('/').pop(), name]))
+
 // Reject unexpected files, including local reports accidentally copied into public.
 for (const path of readdirSync(dist, { recursive: true, withFileTypes: true })) {
   if (path.isDirectory()) continue
   const file = relative(dist, path.parentPath + '/' + path.name).replaceAll('\\', '/')
+  const mediaName = /^assets\/([a-z0-9-]+)-[a-zA-Z0-9_-]{8}(\.(?:jpg|webp|mp3))$/.exec(file)
+  const media = mediaName && progressMedia.get(mediaName[1] + mediaName[2])
+  if (path.isFile() && media && readFileSync(dist + '/' + file).equals(readFileSync(media))) continue
   if (path.isFile() && file === 'home-icon.png') continue
   if (path.isFile() && /^assets\/(?:reconstruction-study|kowloon-night-alley|yamen-courtyard|keung-store|kai-tak-approach)-[a-zA-Z0-9_-]{8}\.webp$/.test(file)) continue
   if (path.isFile() && /^assets\/three\.(?:core|module|tsl|webgpu)-[a-zA-Z0-9_-]{8}\.js$/.test(file)) continue
@@ -180,19 +191,22 @@ for (const path of readdirSync(dist, { recursive: true, withFileTypes: true })) 
     throw Error('Unexpected deploy file: ' + file)
 }
 checkTree()
+if (!dryRun) {
+  // A pinned release that is already on main stays publishable when a newer website commit lands.
+  git('fetch', '--quiet', 'origin', '+refs/heads/main:refs/remotes/origin/main')
+  const upstream = spawnSync('git', ['merge-base', '--is-ancestor', head, 'origin/main'])
+  if (upstream.status !== 0) {
+    execFileSync('git', ['push', 'origin', head + ':refs/heads/main'], {
+      stdio: 'inherit', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, timeout: 60000,
+    })
+  }
+}
 run('npx --offline wrangler deploy --config wrangler.jsonc --assets ' + dist + (dryRun ? ' --dry-run' : ''))
 if (dryRun) {
   console.log('Dry run complete at ' + dist)
   process.exit(0)
 }
 mkdirSync('.local', { recursive: true })
-try {
-  execFileSync('git', ['push', 'origin', head + ':refs/heads/main'], {
-    stdio: 'inherit', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, timeout: 60000,
-  })
-} catch {
-  throw Error('Site deployed at ' + head + ' but GitHub push failed. Release baseline unchanged.')
-}
 // A successful upload can still leave the public launcher without a pack.
 run('node tools/check-ready.mjs --match-dist=' + dist)
 writeFileSync(sceneryState, (sceneryBase ?? head) + '\n')
