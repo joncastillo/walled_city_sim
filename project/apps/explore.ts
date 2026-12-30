@@ -1,6 +1,8 @@
 import { objectWear } from '../world/kowloon/ground/kwong-ming/object-wear'
 import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
+import { detailRadius } from '../../engine/graphics-preferences'
+import { distanceSetting } from './distance-setting'
 import { showGpuMemory } from './graphics-setup'
 import { takeStep } from '../world/kowloon/step'
 import { streamingTarget } from './graphics-benchmark'
@@ -323,7 +325,6 @@ export async function explore(
   }
   ready?.startStreaming()
   const ahead = areasAhead({ ...plan, room, build: buildArea, failed,
-    retainWithin: ready && desktopReady ? 5 : undefined,
     arrivalRest: ready && desktopReady ? 400 : undefined,
     pollInterval: ready && desktopReady ? 80 : undefined,
     soon: ready ? areas => ready.comeSoon(areas as ReadyArea[]) : undefined, drop(area) {
@@ -343,6 +344,9 @@ export async function explore(
     }
     loadStep('let go of ' + area.name, !('file' in area))
   } })
+  if (ready && desktopReady) {
+    distanceSetting('detail-radius', 'radius', value => ahead.setDetailRadius(detailRadius(value)))
+  }
   const learn = ready && !desktopReady && !params.has('room') ? learnRoom(ready.areas.reduce((sum, area) => sum + area.mb, 0) / readyRoom, share => {
     ahead.resize(readyRoom * share)
     loadStep('how frames keep up: room for ' + Math.round(readyRoom * share) + ' MB')

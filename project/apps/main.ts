@@ -7,7 +7,8 @@ import { batchVisibility, useOcclusion } from '../../engine/batch-visibility'
 import { entities, forgetParts } from '../../engine/entities'
 import { phoneScale } from '../../engine/phone-scale'
 import { bareUpstairs, configureTextures, graphicsLost, making, startsLow, tier, textureTier, phoneDetail, phoneDetailCap, lightGraphics, paintLimit, textureTiers } from '../../engine/quality'
-import { drawDistance, readGraphics, saveGraphics } from '../../engine/graphics-preferences'
+import { drawDistance } from '../../engine/graphics-preferences'
+import { distanceSetting } from './distance-setting'
 import { dropSentBatches, releaseGeometry } from '../../engine/release-geometry'
 import { sendToCard } from '../../engine/send-all'
 import { picturesAhead } from '../../engine/send-pictures'
@@ -17,6 +18,7 @@ import { limitShaders } from '../../engine/old-shaders'
 import { shaderWait } from '../../engine/shader-wait'
 import { shadersReady } from '../../engine/shaders-ready'
 import { viewDrawnToScreen } from '../../engine/reflection-format'
+import { streamedGlass } from '../engine/streamed-glass'
 import { firstDraws } from '../../engine/first-draws'
 import { restScene } from '../../engine/still-scene'
 import { shareShapes } from '../../engine/shared-shapes'
@@ -120,24 +122,10 @@ Object.assign(window, { sceneEntities })
 // Lets the hierarchy harvest note which module adds each object.
 if (import.meta.env.DEV) (window as any).__watch?.(T.Object3D.prototype)
 const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
-const distance = document.querySelector<HTMLSelectElement>('#draw-distance')!
-const savedDistance = params.get('distance') ?? readGraphics().get('distance') ?? 'auto'
-distance.value = [...distance.options].some(option => option.value === savedDistance) ? savedDistance : 'auto'
-function setDrawDistance() {
-  camera.far = drawDistance(distance.value)
+distanceSetting('draw-distance', 'distance', value => {
+  camera.far = drawDistance(value)
   camera.updateProjectionMatrix()
-}
-setDrawDistance()
-distance.onchange = () => {
-  setDrawDistance()
-  const settings = readGraphics(), url = new URL(location.href)
-  for (const values of [settings, url.searchParams]) {
-    if (distance.value === 'auto') values.delete('distance')
-    else values.set('distance', distance.value)
-  }
-  saveGraphics(settings)
-  history.replaceState(history.state, '', url.href)
-}
+})
 // Bound the total pixel count on large displays and after rotation.
 const phone = tier === 'low' && (safe || matchMedia('(pointer: coarse)').matches)
 const ratio = phone || tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : tier === 'low' ? .75 : undefined
@@ -356,7 +344,10 @@ export async function start() {
     : mode === 'pipe'
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
             : await (await import('./explore')).explore(scene, camera, canvas, mobile, progress, capture => { nextDraw = capture })
-  native?.prepareWaterFilms(scene)
+  const laterAreas = scene.getObjectByName('later-areas')
+  const glass = scene.userData.readyMade && laterAreas && tier === 'high' && !mobile
+    ? streamedGlass(scene, laterAreas) : undefined
+  native?.prepareReflections(scene, camera)
   if (making && tier !== 'low') {
     if (tier === 'mid') fitTextures(scene, 1024, false, paintLimit)
     ready()
@@ -376,7 +367,6 @@ export async function start() {
   // The far stretch of road builds itself during play, an object at a time.
   const farRoad = mode ? undefined : scene.getObjectByName('fable-zone')
   const arrive = !native && farRoad ? arrivals(renderer, scene, camera, farRoad, target, sendFirst) : undefined
-  const laterAreas = scene.getObjectByName('later-areas')
   const arriveAreas = !native && laterAreas ? arrivals(renderer, scene, camera, laterAreas, target, sendFirst) : undefined
   const pictures = picturesInView() ? picturesAround(scene, camera) : null
   if (pictures && phoneDetailCap !== 'low' && query.get('sharp') !== 'off') {
@@ -424,6 +414,7 @@ export async function start() {
     previous = ms
     // Capture scripts may hold the camera for a study view. Dev server only.
     if (import.meta.env.DEV) (window as any).__shot?.(camera, scene)
+    glass?.(camera)
     relight?.(camera)
     stream()
     pictures?.(ms)
@@ -445,6 +436,7 @@ export async function start() {
   }
   // Compile all shaders side by side. Drawing first would compile them one at a time.
   tick(0, 0)
+  glass?.(camera)
   relight?.(camera)
   placePaintedMaps(scene)
   // A phone rests between these, so that the page gives back what each one leaves behind.

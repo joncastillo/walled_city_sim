@@ -30,6 +30,12 @@ export function drawDistance(value: string | null) {
   return [30, 50, 70, 100].includes(metres) ? metres : 70
 }
 
+// Keep loaded prebuilt scenery around the player, subject to the GPU memory budget.
+export function detailRadius(value: string | null) {
+  const metres = Number(value)
+  return [3, 5, 10, 15, 20, 30].includes(metres) ? metres : 5
+}
+
 export function detect(gl:WebGL2RenderingContext):Tier {
   const memory = (navigator as Navigator & {deviceMemory?:number}).deviceMemory
   const threads = navigator.hardwareConcurrency

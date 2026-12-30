@@ -1,9 +1,9 @@
 import { beginBenchmark, benchmarkParam, benchmarkResult, queueBenchmark, runGraphicsBenchmark } from './graphics-benchmark'
 import { autoTextures, readGraphics, saveGraphics, smallTouchDevice, supportsWebGpuTier, type Tier } from '../../engine/graphics-preferences'
 
-const keys = ['engine', 'textures', 'ready', 'room', 'resolution', 'frames', 'distance'] as const
+const keys = ['engine', 'textures', 'ready', 'room', 'resolution', 'frames', 'distance', 'radius'] as const
 const urlKeys = [...keys, 'memory-target', 'arrival']
-const desktopOnly = ['ready', 'room', 'memory-target', 'arrival']
+const desktopOnly = ['radius', 'ready', 'room', 'memory-target', 'arrival']
 
 // A browser can expose navigator.gpu without a working adapter. Never
 // make a person wait indefinitely for the check or change texture quality.
@@ -128,6 +128,7 @@ export function showGraphicsSetup(status: HTMLElement) {
     ready.disabled = mobile || !desktopAssets || available.get(tier) === false
     ready.value = mobile ? 'on' : ready.disabled ? 'off' : requestedReady
     room.disabled = ready.disabled || ready.value !== 'on'
+    field('radius').disabled = room.disabled
     options.hidden = options.disabled = room.disabled
     startTest.disabled = mobile || (probing && renderer.value === 'auto')
     message.textContent = ''
@@ -200,6 +201,7 @@ export function showGraphicsSetup(status: HTMLElement) {
     const entry = options.querySelector<HTMLInputElement>('input:checked')!.value
     if (!benchmark && streamed && entry !== 'stream') selected.set('arrival', entry)
     if (!benchmark && streamed && room.value !== 'auto') selected.set('memory-target', room.value)
+    if (streamed && field('radius').value !== 'auto') selected.set('radius', field('radius').value)
     for (const key of ['resolution', 'frames', 'distance']) if (field(key).value !== 'auto') selected.set(key, field(key).value)
     for (const [key, value] of selected) next.searchParams.set(key, value)
     if (benchmark) {

@@ -1,4 +1,4 @@
-import type { Fitting } from '../module'
+import { resident, type Fitting } from '../module'
 
 const waitingChair = [2.08, 2.85] as const
 
@@ -35,9 +35,9 @@ export const operatingRoom: Fitting = {
     ['tubelight', 1.8, 1.5, 'n', 0, 0],
     // West of the middle, so its batten stops short of the washroom wall.
     ['tubelight', 1.4, 4.2, 'n', 0, 0],
-    ['surgeon', 0.64, 3.0, 'w', 0.4, 0.4],
-    ['nurse', 0.59, 2.24, 'w', 0.4, 0.4],
+    resident('operating-doctor', 'surgeon', 0.64, 3.0, 'w', 0.4, 0.4),
+    resident('operating-nurse', 'nurse', 0.59, 2.24, 'w', 0.4, 0.4),
     // Allow for her knees and shoes in the aisle without blocking the door.
-    ['patient', ...waitingChair, 's', .48, .96],
+    resident('operating-patient', 'patient', ...waitingChair, 's', .48, .96),
   ],
 }

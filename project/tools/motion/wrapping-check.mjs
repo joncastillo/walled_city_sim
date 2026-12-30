@@ -1,5 +1,6 @@
 // Run from project with node tools/motion/wrapping-check.mjs [high low ...].
 import { stage } from './open.mjs'
+import { checkTwist } from './twisting-check.mjs'
 
 function checkShop(mode) {
   const { T, group, seek, draw, tier } = window.stage
@@ -154,6 +155,7 @@ for (const mode of tiers.length ? tiers : ['high', 'low']) {
   const { page, errors, close } = await stage(query, 'packing-stage.html')
   try {
     console.log(await page.evaluate(checkShop, mode))
+    console.log(await page.evaluate(checkTwist, mode))
     if (errors.length) throw Error(errors.join('\n'))
   } finally {
     await close()

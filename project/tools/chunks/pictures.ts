@@ -1,5 +1,6 @@
 import type * as T from 'three'
 import { brightest, leadMap, type Look } from './look.ts'
+import { heightNormals } from './height.ts'
 
 // Saves the pictures behind the game's textures as PNG files, once each. A file is named after its contents, so the
 // same picture keeps its name from one export to the next and chunks can share it.
@@ -17,14 +18,14 @@ const RGBA = 1023, RED = 1028, BYTES = 1009
 type Any = Record<string, any>
 
 // Draws a picture the way the browser holds it. Returns nothing for a kind that cannot be read, such as a packed one.
-function draw(map: T.Texture, kind: PictureKind) {
+function draw(map: T.Texture, kind: PictureKind | 'height') {
   const image = map.image as Any | undefined
   if (!image?.width || !image.height || (map as Any).isCompressedTexture) return
   const canvas = new OffscreenCanvas(image.width, image.height), pen = canvas.getContext('2d')!
   if (!(map as Any).isDataTexture) pen.drawImage(image as CanvasImageSource, 0, 0)
   else if (map.format === RGBA && map.type === BYTES)
     pen.putImageData(new ImageData(new Uint8ClampedArray(image.data.buffer, image.data.byteOffset, image.data.length), image.width), 0, 0)
-  else if (kind === 'basin' && map.format === RED && map.type === BYTES) {
+  else if ((kind === 'basin' || kind === 'height') && map.format === RED && map.type === BYTES) {
     const rgba = pen.createImageData(image.width, image.height)
     for (let i = 0; i < image.data.length; i++) {
       rgba.data[i * 4] = image.data[i]
@@ -68,7 +69,17 @@ function greyCement(pixels: Uint8ClampedArray) {
     pixels[i] = pixels[i + 1] = pixels[i + 2] = Math.round(255 * grey)
   }
 }
-export type PictureKind = 'plain' | 'shade' | 'alpha' | 'basin' | 'cement'
+// The cloth shader multiplies linear colour by .56 + .56 * red. A factor of 1.12 lives on the material.
+// The net's green channel stores how much of a pixel is thread, including partial coverage at its edge.
+export function gauzePicture(pixels: Uint8ClampedArray) {
+  for (let i = 0; i < pixels.length; i += 4) {
+    const shade = .5 + .5 * pixels[i] / 255
+    pixels[i + 3] = pixels[i + 1]
+    pixels[i] = pixels[i + 1] = pixels[i + 2] = Math.round(255 * (1.055 * shade ** (1 / 2.4) - .055))
+  }
+}
+
+export type PictureKind = 'plain' | 'shade' | 'alpha' | 'basin' | 'cement' | 'gauze'
 
 // Save the same encoded pixels once even when several materials share a pair of maps.
 function savePicture(id: string, save: Save, make: () => OffscreenCanvas | undefined) {
@@ -86,6 +97,22 @@ function savePicture(id: string, save: Save, make: () => OffscreenCanvas | undef
   return files.get(id)!
 }
 
+export function normalFile(look: Look, save: Save) {
+  const { normal, bump } = look.maps
+  if (normal) return pictureFile(normal, save)
+  if (!bump) return
+  const flip = bump.flipY !== leadMap(look)!.flipY
+  const key = [pictureId(bump), bump.colorSpace, bump.wrapS, bump.wrapT, flip]
+  return savePicture('height' + JSON.stringify(key), save, () => {
+    const canvas = draw(bump, 'height')
+    if (!canvas) return
+    const pen = canvas.getContext('2d')!, image = pen.getImageData(0, 0, canvas.width, canvas.height)
+    heightNormals(image.data, canvas.width, canvas.height, bump, flip)
+    pen.putImageData(image, 0, 0)
+    return canvas
+  })
+}
+
 // The file name of a map's picture under pictures/, saving it first if this is its first use.
 export function pictureFile(map: T.Texture, save: Save, kind: PictureKind = 'plain') {
   return savePicture(pictureId(map) + kind, save, () => {
@@ -95,6 +122,7 @@ export function pictureFile(map: T.Texture, save: Save, kind: PictureKind = 'pla
       const pen = canvas.getContext('2d')!, all = pen.getImageData(0, 0, canvas.width, canvas.height)
       if (kind === 'shade') greyShade(all.data)
       else if (kind === 'cement') greyCement(all.data)
+      else if (kind === 'gauze') gauzePicture(all.data)
       else opacityPicture(all.data, kind === 'basin')
       pen.putImageData(all, 0, 0)
     }

@@ -14,7 +14,7 @@ const { reachable } = await load('spots'), { pack } = await load('pack'), { forg
 const { leaveShaders, limitShaders } = await server.ssrLoadModule('../engine/old-shaders.ts')
 const { nearest, trimmer } = await load('trim')
 const { liveUniform } = await load('live-uniforms'), { roughOf, writeBoxes } = await load('rough'), { plainBlocks } = await load('blocks')
-const { readyWorld, streetAhead } = await load('index')
+const { readyWorld, streetAhead, toBox } = await load('index')
 const { spatialGroups } = await load('pieces')
 const { describe, drawsTogether, people } = await server.ssrLoadModule('../engine/entities.ts')
 const { letGo } = await server.ssrLoadModule('../engine/let-go.ts')
@@ -43,6 +43,14 @@ test('desktop tiers select their own finished street and reject a phone manifest
   assert.ok(mid.areas[0].away(80, 1, 0) > mid.areas[0].near)
   assert.equal(await readyWorld('high'), null)
   assert.deepEqual(urls, ['/ready/phone.json', '/ready/mid.json', '/ready/high.json'])
+})
+
+test('detail radius measures a sphere from eye height to the nearest point of each piece', () => {
+  const at = { x: 0, y: 10, z: 0 }
+  assert.equal(toBox([0, 16.4, 0, 1, 17, 1], at).toFixed(2), '5.00')
+  assert.equal(toBox([0, 5, 0, 1, 6.4, 1], at), 5)
+  assert.equal(toBox([3, 15.4, 0, 8, 20, 1], at), 5)
+  assert.ok(toBox([3, 15.4, 1, 8, 20, 2], at) > 5)
 })
 
 test('phones and desktops show boxes for missing nearby geometry unless explicitly disabled', async t => {
@@ -277,6 +285,22 @@ test('a streamed person draws with their props and leaves the people list when u
   assert.equal(people.has(person), true)
   letGo(chunk)
   assert.equal(people.has(person), false)
+})
+
+test('entering box range with finished scenery never starts a placeholder fade', () => {
+  const wall = { low: [0, 0, 0], high: [1, 2, .1], area: 2, colour: [1, 1, 1], light: 0 }
+  const { mesh, update } = plainBlocks(writeBoxes([wall]).buffer, [{ boxes: 1 }])
+  const step = (time, distance, visible) => update(time, () => distance, 6, () => visible)
+  step(0, 8.1, true)
+  step(350, 7.9, true)
+  assert.equal(mesh.count, 0, 'no new boxes under a ready wall')
+  step(700, 7.9, false)
+  assert.equal(mesh.count, 1, 'an unloaded wall still gets cover')
+  step(1050, 7.9, true)
+  assert.equal(mesh.count, 1, 'existing cover stays through the fade')
+  step(1400, 8.1, true)
+  step(1750, 7.9, true)
+  assert.equal(mesh.count, 0, 'backtracking cannot restart discarded cover')
 })
 
 test('distant wall boxes split into their real smaller shapes as the player comes closer', () => {

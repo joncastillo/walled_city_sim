@@ -8,6 +8,7 @@ export type Clip = {
   fps: number
   beats: { name: string, pose: string, start: number, travel: number, hold: number }[]
   frames: number[][]
+  seated?: { hips: number, ankle: number }
 }
 
 const down = new T.Vector3(0, -1, 0), ahead = new T.Vector3(0, 0, -1)
@@ -54,6 +55,16 @@ export function player(person: Person, clip: Clip, plan?: Plan) {
     const f = now * clip.fps, a = Math.floor(f) % clip.frames.length, b = (a + 1) % clip.frames.length, s = f - Math.floor(f)
     // The loop's last frame runs into the first, so no blend is needed at the seam.
     for (let k = 0; k < row.length; k++) row[k] = clip.frames[a][k] + (clip.frames[b][k] - clip.frames[a][k]) * s
+    // A measured stool supports the hips while the torso leans. These
+    // seated clips keep both soles planted at the opening foot positions.
+    if (clip.seated) {
+      row[1] = clip.seated.hips
+      for (const k of [17, 20]) {
+        row[k] = clip.frames[0][k]
+        row[k + 1] = clip.seated.ankle
+        row[k + 2] = clip.frames[0][k + 2]
+      }
+    }
     const beat = clip.beats[i]
     return { index: i, beat: beat.name, pose: beat.pose, t: now - beat.start, travel: beat.travel, hold: beat.hold, row }
   }

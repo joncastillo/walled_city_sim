@@ -5,10 +5,11 @@ import { ACESFilmicToneMapping, PCFShadowMap, WebGPURenderer, type MeshStandardN
 import { nativeStandIn } from './native-ready'
 import { nativeClouds } from './native-clouds'
 import { isWetPatch, nativeWetPatch } from './native-wet-patch'
-import { prepareWaterFilms } from './native-water-film'
+import { prepareReflections } from './native-water-film'
 import { isPatched, untranslated, wearPatch } from '../../engine/gpu-shaders'
 import { preloadDraws, preloadPictures } from '../../engine/preload-draws'
 import { webgpuArrivals } from '../../engine/webgpu-arrivals'
+import { reflectionCamera } from '../../engine/batch-visibility'
 import { webgpuVertices } from '../../engine/webgpu-vertices'
 import { compileInTurns, type CompileProgress } from '../../engine/webgpu-compile'
 import { usePointShadowAtlas } from '../../engine/three-internals'
@@ -54,7 +55,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
     const draw = () => gpu.renderObject(object, scene, camera, geometry, material, group, lights, clip, pass)
     try {
       // Shadows are drawn with one plain finish for all.
-      if (scene.overrideMaterial || arrivals.may(object, material, draw)) draw()
+      if (scene.overrideMaterial || arrivals.may(object, material, draw, reflectionCamera(camera))) draw()
     } catch (error) {
       const name = object.name || object.parent?.name || object.type
       throw Error(`WebGPU draw failed for ${name} (${material.name || material.type}): ${String(error)}`, { cause: error })
@@ -91,7 +92,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
     }
   }
   const fixtureShadow = (light: PointLight) => usePointShadowAtlas(light, pointShadow(light))
-  return { gpu, omitted, untranslated, compile, prepareWaterFilms, arrivals, fixtureShadow }
+  return { gpu, omitted, untranslated, compile, prepareReflections, arrivals, fixtureShadow }
 }
 
 function sceneMaterials(scene: Scene, align?: ReturnType<typeof webgpuVertices>) {

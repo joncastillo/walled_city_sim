@@ -1,3 +1,18 @@
+/* Only the welcome screen swaps cards. Other pages still scroll normally.
+   Apply the lock after the card controls have started so links work without JS. */
+@media screen {
+  html[data-welcome-cards], html[data-welcome-cards] body {
+    overflow: hidden;
+    overscroll-behavior-y: none;
+  }
+}
+@media screen and (pointer: coarse) {
+  html[data-welcome-cards] body {
+    position: fixed;
+    inset: 0;
+  }
+}
+
 /* Match News and chat: an outer pane of glass, a grey card and dark content inside. */
 .home-layout {
   --frame-pad: .75rem;

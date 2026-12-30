@@ -14,7 +14,9 @@ import type { WebGPURenderer } from 'three/webgpu'
 export const checkedWith = '180'
 
 type PointShadowTarget = {
-  setupRenderTarget(shadow: T.PointLight['shadow'], builder: unknown): {
+  setupRenderTarget(shadow: T.PointLight['shadow'], builder: {
+    renderer: { _textures: { updateRenderTarget(target: T.RenderTarget): void } }
+  }): {
     shadowMap: T.RenderTarget
     depthTexture: T.DepthTexture
   }
@@ -30,8 +32,9 @@ export function usePointShadowAtlas(light: T.PointLight, node: object) {
     const frames = shadow.getFrameExtents()
     const width = shadow.mapSize.x * frames.x, height = shadow.mapSize.y * frames.y
     result.shadowMap.setSize(width, height)
-    result.depthTexture.image.width = width
-    result.depthTexture.image.height = height
+    // An idle lamp is sampled before it is ever drawn. Three also replaces both textures on the first clear
+    // if the target's size and sample count are unknown, even when the atlas was already the right size.
+    builder.renderer._textures.updateRenderTarget(result.shadowMap)
     return result
   }
   Object.assign(light.shadow, { shadowNode: node })

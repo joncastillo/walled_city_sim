@@ -92,3 +92,39 @@ export function barePressed(source: T.BufferGeometry, joints: Joint[], rest: Map
   geometry.computeVertexNormals()
   return geometry
 }
+
+// Some cast shirts and both shoes share one material. Strip only the
+// shirt, then close the narrow split across the vamp where the two
+// differently simplified surfaces meet. Both halves follow the ankle.
+export function removeShirt(model: T.Group, shirt: T.SkinnedMesh) {
+  const { position } = shirt.geometry.attributes, faces = shirt.geometry.index?.array
+  const panels: number[] = []
+  if (faces) for (let i = 0; i < faces.length; i += 3) {
+    const a = faces[i], b = faces[i + 1], c = faces[i + 2]
+    if (Math.max(position.getY(a), position.getY(b), position.getY(c)) < .15) panels.push(a, b, c)
+  }
+  if (!panels.length) {
+    model.remove(shirt)
+    return
+  }
+  const limbs = model.getObjectByName(shirt.name.slice(0, -3) + 'Limbs')
+  shirt.name = 'shoePanels'
+  shirt.geometry = shirt.geometry.clone().setIndex(panels)
+  if (!(limbs instanceof T.SkinnedMesh)) return
+  const inside = limbs.geometry.attributes.position, outside = shirt.geometry.attributes.position
+  const low: number[] = []
+  for (let i = 0; i < inside.count; i++) if (inside.getY(i) < .075) low.push(i)
+  const a = new T.Vector3(), b = new T.Vector3()
+  for (const i of new Set(panels)) {
+    if (outside.getY(i) >= .072) continue
+    a.fromBufferAttribute(outside, i)
+    let distance = .003 ** 2
+    for (const j of low) {
+      const d = b.fromBufferAttribute(inside, j).distanceToSquared(a)
+      if (d >= distance) continue
+      distance = d
+      outside.setXYZ(i, b.x, b.y, b.z)
+      if (!d) break
+    }
+  }
+}

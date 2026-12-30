@@ -164,7 +164,7 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
     const visible = (one: A) => one.bounds && at.sees?.(one.bounds)
     const inView = visible(area), arrivalDistance = awayFrom(area, at), returning = returningTo(area, at)
     const optional = retainWithin > 0 && area.spare && !area.essential?.(at)
-    const outside = new Set<A>()
+    const outside = new Set<A>(), nearby = new Set<A>()
     const far = nearest(standing.filter(one => {
       if (one.essential?.(at) || heldForEntry(one) || expensive(one, at)) return false
       const distance = awayFrom(one, at)
@@ -173,12 +173,15 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       if (staysNear(distance) && distance <= arrivalDistance + clearly) return false
       const seen = visible(one)
       if (inView === false && seen === true) return false
+      if (staysNear(distance)) nearby.add(one)
       if (seen === false) outside.add(one)
       return distance > one.near + (one.spare ? 1 : 5) || one.spare && time - swapped > wait &&
         (returning && distance > arrivalDistance + clearly || until(one, at) > limit || inView === true && seen === false && distance > 3)
     }), at).reverse()
-    if (outside.size) {
-      const evictionRank = (one: A) => 2 * Number(!outside.has(one)) + Number(time - (seenAt.get(one) ?? -Infinity) < recentlySeen)
+    if (outside.size || nearby.size) {
+      // Spend distant scenery first, even if a nearby piece is behind the camera.
+      const evictionRank = (one: A) => 4 * Number(nearby.has(one)) + 2 * Number(!outside.has(one)) +
+        Number(time - (seenAt.get(one) ?? -Infinity) < recentlySeen)
       far.sort((a, b) => evictionRank(a) - evictionRank(b))
     }
     // Try the exchange before dropping anything. Count a picture as freed only
@@ -268,6 +271,8 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       return true
     },
     standing: () => standing.map(area => area.id),
+    // Change the retention sphere without rebuilding the queue or discarding loaded pieces.
+    setDetailRadius(metres: number) { retainWithin = metres },
     // The device turned out to hold more, or less. What is near comes, and what is far goes, with the next updates.
     resize(to: number) {
       left += to - room

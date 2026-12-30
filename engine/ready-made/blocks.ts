@@ -51,6 +51,7 @@ export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaite
   mesh.userData.live = mesh.geometry.userData.live = true
   mesh.raycast = () => {}
   const colour = new T.Color(), standing = new Map<number, number>(), places = mesh.instanceMatrix.array
+  const covered = new Uint8Array(pieces.length)
   let shown = '', next = 0, count = 0
 
   const coarse = new Map<number, Int16Array>()
@@ -99,13 +100,24 @@ export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaite
       const distant = new Set<number>()
       for (let piece = 0; piece < pieces.length; piece++) {
         const far = away(piece)
-        if (far > near + beyond) continue
+        if (far > near + beyond) {
+          covered[piece] = 0
+          continue
+        }
         if (!visible(piece)) {
+          covered[piece] = 1
           standing.delete(piece)
           if (far > detailWithin) distant.add(piece)
+        } else {
+          // Only fade out existing cover. A finished piece can enter range before it ever needs boxes.
+          if (!covered[piece]) continue
+          if (!standing.has(piece)) standing.set(piece, time)
+          if (time - standing.get(piece)! >= fades) {
+            covered[piece] = 0
+            continue
+          }
         }
-        else if (!standing.has(piece)) standing.set(piece, time)
-        if (time - (standing.get(piece) ?? time) < fades) list.push({ piece, far: priority?.(piece) ?? far })
+        list.push({ piece, far: priority?.(piece) ?? far })
       }
       const pick = list.sort((a, b) => a.far - b.far).map(one => one.piece)
       const key = [...pick].sort((a, b) => a - b).map(piece => piece + (standing.has(piece) ? '+' : distant.has(piece) ? '-' : '')).join(',')

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Node, type LightingModel, type MeshStandardNodeMaterial, type NodeBuilder, type NodeMaterial } from 'three/webgpu'
 import {
-  attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, diffuseColor, expression, frontFacing, mat4, materialAlphaTest,
+  attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, diffuseColor, expression, frontFacing, mat4,
   materialLightMap, modelNormalMatrix, modelViewMatrix, modelWorldMatrix, nodeObject, normalLocal, normalView, normalViewGeometry,
   positionLocal, positionView, positionViewDirection, screenCoordinate,
   select, varyingProperty, vec3, vec4,
@@ -20,8 +20,8 @@ const stockPatch = T.Material.prototype.onBeforeCompile
 export const isPatched = (material: T.Material) => material.onBeforeCompile !== stockPatch && !!stockOf(material)
 
 const known = new Map<string, Finish | null>()
-function finishOf(material: T.Material, object: T.Object3D, geometry: T.BufferGeometry) {
-  const defines = definesOf(material, object, geometry)
+function finishOf(material: T.Material, { object, geometry, renderer }: NodeBuilder) {
+  const defines = definesOf(material, object!, geometry!, renderer.getRenderTarget()?.samples ?? renderer.samples)
   const key = material.type + material.customProgramCacheKey() + JSON.stringify(defines)
   let finish = known.get(key)
   if (finish !== undefined) return finish
@@ -40,7 +40,7 @@ function finishOf(material: T.Material, object: T.Object3D, geometry: T.BufferGe
 export function wearPatch(node: NodeMaterial, source: T.Material) {
   const setup = node.setup.bind(node)
   node.setup = builder => {
-    const finish = finishOf(source, builder.object!, builder.geometry!)
+    const finish = finishOf(source, builder)
     if (finish) {
       try { putOn(node as MeshStandardNodeMaterial, source, finish, builder) } catch (error) {
         untranslated.set(source.name || source.customProgramCacheKey().slice(0, 60), String(error))
@@ -94,7 +94,7 @@ function putOn(node: MeshStandardNodeMaterial, source: T.Material, finish: Finis
     call('fragment', 0, { ...from.fragment.inputs, ...given, ...camera, gl_FrontFacing: select(frontFacing, 1, 0),
       gl_FragCoord: vec4(screenCoordinate, 0, 1) })
     diffuseColor.assign(shared('diffuseColor', 'vec4'))
-    if (node.alphaTest > 0) diffuseColor.a.lessThanEqual(materialAlphaTest).discard()
+    // The translated alpha test already ran. Some finishes replace it with their own sample coverage.
     if (!node.transparent && node.blending === T.NormalBlending && !node.alphaToCoverage) diffuseColor.a.assign(1)
   }
   if (has(finish, 'normal') && lit) node.normalNode = shared('normal', 'vec3')
@@ -106,10 +106,21 @@ function putOn(node: MeshStandardNodeMaterial, source: T.Material, finish: Finis
   const gathered = Object.fromEntries(['directDiffuse', 'indirectDiffuse', 'directSpecular', 'indirectSpecular']
     // Three.js gathers the light in variables of these names.
     .map(name => ['reflected_' + name, lit ? expression(name, 'vec3') : vec3(0)]))
-  if (finish.bends || finish.dyes) {
+  if (finish.bends || finish.dyes || finish.backlit) {
     const model = node.setupLightingModel.bind(node)
     node.setupLightingModel = () => {
-      const lamps = model(), indirect = (lamps as LightingModel).indirect.bind(lamps)
+      const lamps = model()
+      if (finish.backlit) {
+        const direct = lamps.direct.bind(lamps)
+        lamps.direct = (light, own) => {
+          direct(light, own)
+          const behind = normalView.dot(light.lightDirection).negate().saturate()
+          const reflected = nodeObject(light.reflectedLight.directDiffuse)
+          reflected.addAssign(diffuseColor.rgb.mul(light.lightColor).mul(behind).mul(from.fragment.inputs.through).mul(1 / Math.PI))
+        }
+      }
+      if (!finish.bends && !finish.dyes) return lamps
+      const indirect = (lamps as LightingModel).indirect.bind(lamps)
       lamps.indirect = given => {
         const context = (given as unknown as { context: LightingContext }).context as unknown as Record<string,
           unknown> & { reflectedLight: object }

@@ -1,4 +1,4 @@
-import { Quaternion, Vector3, type Camera, type Object3D } from 'three'
+import { Quaternion, Vector3, type Camera, type Material, type Object3D } from 'three'
 import type { WebGPURenderer } from 'three/webgpu'
 import { fadeIn } from './fade-in.ts'
 import { handOver } from './three-internals.ts'
@@ -32,19 +32,41 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
   const add = (list: typeof ready, object: Object3D, material: object) =>
     list.has(object) ? list.get(object)!.add(material) : list.set(object, new WeakSet([material]))
   const missed = new WeakMap<Object3D, number>()
+  const prepared = new WeakSet<Object3D>(), settled = new WeakSet<Object3D>()
+  // Keep boxes through initial preparation. Once the piece has taken over,
+  // revealing a single new detail must not put boxes over the whole piece again.
+  function waits(object: Object3D) {
+    if (settled.has(object)) return false
+    if (performance.now() - (missed.get(object) ?? -Infinity) < 200) return true
+    if (prepared.has(object)) settled.add(object)
+    return false
+  }
+  // The pack has one set of boxes per piece, even if it includes an entire
+  // shop. Once the first solid finish shows, let the boxes recede behind
+  // it and fade. A later shader must never put them back over the shop.
+  function show(object: Object3D, material: object, reflected: boolean) {
+    if (!reflected && !settled.has(object)) {
+      const finish = material as Material
+      const mark = finish.isMaterial && !finish.transparent && finish.depthWrite && !finish.alphaTest ? settled : prepared
+      for (let one: Object3D | null = object; one && !mark.has(one); one = one.parent) mark.add(one)
+    }
+    return true
+  }
   let playing = false, frame = -1, spent = 0
   // Whether to draw 'object' now. 'draw' is the renderer's own way to draw it.
-  function may(object: Object3D, material: object, draw: () => void) {
-    if (has(ready, object, material)) return true
+  function may(object: Object3D, material: object, draw: () => void, reflected = false) {
+    if (has(ready, object, material)) return show(object, material, reflected)
     // A protected floor or wall stays visible, but its chunk may also contain hundreds of unrelated meshes.
     // Only actors and explicitly grouped props need to bypass preparation as one unit.
     const group = playing ? drawingGroup(object) : 'together'
     if (group === 'together') {
       add(ready, object, material)
-      return true
+      return show(object, material, reflected)
     }
     const now = performance.now()
-    for (let one: Object3D | null = object; one; one = one.parent) {
+    // A mirror may need the other side of a room. Only a gap in the
+    // player's own view needs a stand-in for the piece.
+    for (let one: Object3D | null = reflected ? null : object; one && !settled.has(one); one = one.parent) {
       if (missed.get(one) === now) break
       missed.set(one, now)
     }
@@ -85,7 +107,6 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
     get structureMs() { return structureShare },
     // Whether the card has what it needs to draw it.
     sent: (object: Object3D) => ready.has(object),
-    // Whether a part of 'object' was left out of the picture just now, so that what stands in for it can stay.
-    waits: (object: Object3D) => performance.now() - (missed.get(object) ?? -Infinity) < 200,
+    waits,
   }
 }

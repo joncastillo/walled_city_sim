@@ -1,4 +1,4 @@
-import type { Fitting } from '../module'
+import { resident, type Fitting } from '../module'
 
 // Three people and their washing machine: bunk, slung bed, a basin of washing and clothes everywhere.
 export const washingFlat: Fitting = {
@@ -17,7 +17,7 @@ export const washingFlat: Fitting = {
     ['washing', 2.35, 1.05, 'n', 0, 0],
     ['crowd22up', 0, 1.12, 'w', 0, 0],
     ['crowd8up', 3.35, 3.42, 'e', 0, 0],
-    ['homecookmum', 2.68, 1.65, 'w', 0.36, 0.36],
+    resident('washing-flat-cook', 'homecookmum', 2.68, 1.65, 'w', 0.36, 0.36),
     ['bottles', 3.0, 0, 'n', 0, 0],
     ['wallart', 1.2, 3.25, 'w', 0, 0],
     ['wallart', 3.35, 2.4, 'e', 0, 0],

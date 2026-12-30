@@ -136,7 +136,13 @@ UStaticMesh* ChunkMesh::Build(UObject* Owner, const FMeshDescription& Shape, con
 	UStaticMesh* Mesh = NewObject<UStaticMesh>(Owner, NAME_None, RF_Transient);
 	// The walker stands on the same triangles that are drawn, so the processor needs to keep them.
 	Mesh->bAllowCPUAccess = true;
-	for (int32 Look = 0; Look < Surfaces.Num(); Look++) Mesh->GetStaticMaterials().Add(FStaticMaterial(Surfaces[Look], SlotName(Look)));
+	for (int32 Look = 0; Look < Surfaces.Num(); Look++)
+	{
+		// Keep the exported slot names. The fast runtime build has no editor
+		// pass to fill this in, so use the same default as UStaticMesh::AddMaterial.
+		FStaticMaterial& Slot = Mesh->GetStaticMaterials().Emplace_GetRef(Surfaces[Look], SlotName(Look));
+		Slot.UVChannelData = FMeshUVChannelInfo(1.f);
+	}
 
 	UStaticMesh::FBuildMeshDescriptionsParams How;
 	How.bMarkPackageDirty = false;

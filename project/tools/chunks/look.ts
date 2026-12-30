@@ -1,7 +1,8 @@
 import type * as T from 'three'
+import { alignedHeight } from './height.ts'
 
 // What a surface looks like, in the words of a glTF material. Surfaces with the same look share one material in a
-// chunk. Wear painted by a patched shader, bump maps and the web reflection camera are left out.
+// chunk. Most wear painted by a patched shader and the web reflection camera are left out.
 // See docs/unreal/chunks.md.
 export type Look = {
   // Linear red, green, blue, then opacity.
@@ -24,9 +25,10 @@ export type Look = {
   // For a puddle, the red basin map supplies the opacity of a native reflective surface.
   waterTiles?: number
   alphaOnly?: boolean
+  gauze?: boolean
   noCollision?: boolean
   cement?: { width: number, phase: number, gain: number }
-  maps: { color?: T.Texture, normal?: T.Texture, rough?: T.Texture, metal?: T.Texture, emissive?: T.Texture, light?: T.Texture }
+  maps: { color?: T.Texture, normal?: T.Texture, bump?: T.Texture, rough?: T.Texture, metal?: T.Texture, emissive?: T.Texture, light?: T.Texture }
   // How strongly the baked light map is drawn.
   lightGain: number
 }
@@ -61,31 +63,38 @@ export function lookOf(material: T.Material): Look | undefined {
   const strength = m.emissiveIntensity ?? 1
   const shade = !!m.userData.shadeInRed && !!m.map
   const cement = m.map ? m.userData.chunkCement : undefined
+  const color = m.map || m.alphaMap || undefined
+  const gauze = !!m.userData.chunkGauze && !!m.alphaMap && !m.map
+  const tint = (v: number) => gauze ? Math.min(1, 1.12 * v) : v * (shade ? brightest : cement?.gain ?? 1)
+  const lead = color || m.roughnessMap || m.metalnessMap || m.emissiveMap
+  // A supplied normal map takes precedence in Three as well. Cement generates new world-space UVs.
+  const bump = !m.normalMap && !cement && m.bumpMap && m.bumpScale && alignedHeight(m.bumpMap, lead) ? m.bumpMap : undefined
+  const bumpScale = m.side === 1 ? -m.bumpScale : m.bumpScale
   return {
     // A picture holds nothing above one, so a shade is stored darker and the colour makes up for it.
-    color: [...m.color.toArray().map((v: number) => v * (shade ? brightest : cement?.gain ?? 1)), m.transparent ? m.opacity : 1].map(round),
-    shade, cement,
+    color: [...m.color.toArray().map(tint), m.transparent ? m.opacity : 1].map(round),
+    shade, cement, gauze,
     noCollision: !!m.userData.chunkNoCollision,
     alphaOnly: !m.map && !!m.alphaMap,
     emissive: m.emissive ? m.emissive.toArray().map((v: number) => round(v * strength)) : [0, 0, 0],
     roughness: round(m.isMeshStandardMaterial ? m.roughness : m.isMeshPhongMaterial ? fromShine(m.shininess) : 1),
     metalness: round(m.isMeshStandardMaterial ? m.metalness : 0),
-    normalScale: m.normalMap && m.normalScale ? [m.normalScale.x, m.normalScale.y] : undefined,
-    // A cut-out stays a cut-out even where the game blends its edge: a blended surface casts no traced shadow.
-    alpha: m.alphaTest > 0 ? 'MASK' : m.transparent ? 'BLEND' : 'OPAQUE',
+    normalScale: m.normalMap && m.normalScale ? [m.normalScale.x, m.normalScale.y] : bump ? [bumpScale, bumpScale] : undefined,
+    // Non-shadowing gauze needs fractional coverage and filtered mip levels. Other cutouts keep traced shadows.
+    alpha: gauze ? 'BLEND' : m.alphaTest > 0 ? 'MASK' : m.transparent ? 'BLEND' : 'OPAQUE',
     cutoff: round(m.alphaTest || .5),
     doubleSided: m.side !== 0,
     unlit: !!m.isMeshBasicMaterial,
     vertexColors: !!m.vertexColors,
     lamp: !!m.userData.lamp,
-    maps: { color: m.map || m.alphaMap || undefined, normal: m.normalMap || undefined, rough: m.roughnessMap || undefined,
+    maps: { color, normal: m.normalMap || undefined, bump, rough: m.roughnessMap || undefined,
       metal: m.metalnessMap || undefined, emissive: m.emissiveMap || undefined, light: m.lightMap || undefined },
     lightGain: m.lightMap ? round(m.lightMapIntensity ?? 1) : 0,
   }
 }
 
 // The picture that places the others: Three moves each map by its own numbers, and a chunk keeps one set for a surface.
-export const leadMap = (look: Look) => look.maps.color || look.maps.normal || look.maps.rough || look.maps.metal || look.maps.emissive
+export const leadMap = (look: Look) => look.maps.color || look.maps.normal || look.maps.rough || look.maps.metal || look.maps.emissive || look.maps.bump
 
 // How the lead map shifts, turns and repeats its texture coordinates, and whether Three flips the picture.
 export function placing(look: Look) {
@@ -103,6 +112,6 @@ export function lightPlacing({ maps: { light } }: Look) {
 
 // The same text for the same look. 'pictureId' names the picture behind a map.
 export function lookKey(look: Look, pictureId: (map: T.Texture) => number) {
-  const maps = Object.entries(look.maps).map(([slot, map]) => map ? [slot, pictureId(map), map.wrapS, map.wrapT, map.flipY] : null)
+  const maps = Object.entries(look.maps).map(([slot, map]) => map ? [slot, pictureId(map), map.wrapS, map.wrapT, map.flipY, map.colorSpace] : null)
   return JSON.stringify([{ ...look, maps }, placing(look)])
 }

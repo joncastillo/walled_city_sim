@@ -1,6 +1,7 @@
 // The clinic, the operating room and the brush works with only their furniture and people, for looking at
 // their motion close up. Driven by rooms.mjs. Time is set by hand, so any moment of a loop can be drawn.
 import * as T from 'three'
+import { configureTextures, startsLow, tier } from '../../../engine/quality'
 import { releaseGeometry } from '../../../engine/release-geometry'
 import { loadClinicCast, loadCrowd, loadPeople } from '../../components/characters/people'
 import { loadB1Parts } from '../../components/architecture/b1-parts'
@@ -24,12 +25,13 @@ const BONES = ['hips', 'torso', 'neck', 'head', 'armL', 'elbowL', 'handL', 'armR
   'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR'] as const
 
 async function open() {
+  const renderer = new T.WebGLRenderer({ antialias: !startsLow(), preserveDrawingBuffer: true })
+  const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
   await loadPeople()
   await loadCrowd()
   await loadClinicCast()
   await loadB1Parts()
   await Promise.all([loadRoomProps(), loadTradeProps(), loadHomeProps(), loadPainted()])
-  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
   renderer.setSize(800, 800)
   document.body.append(renderer.domElement)
   const camera = new T.PerspectiveCamera(40, 1, .03, 30)
@@ -119,6 +121,7 @@ async function open() {
       return hit ? [+hit.point.y.toFixed(3), hit.object.name] : null
     })
   }
-  Object.assign(window, { stage: { shot, probe, seek, heights, rooms, T } })
+  ready()
+  Object.assign(window, { stage: { shot, probe, seek, heights, rooms, T, tier } })
 }
 open().catch(error => Object.assign(window, { stageError: String(error?.stack ?? error) }))

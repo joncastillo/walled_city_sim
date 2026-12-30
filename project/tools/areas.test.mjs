@@ -77,6 +77,32 @@ test('nearby furnishings survive a camera turn and release their budget after th
   assert.deepEqual(edits, ['-cabinet', '+street'])
 })
 
+test('changing the detail radius protects an upstairs piece until the radius shrinks', async () => {
+  const upstairs = { ...strip('upstairs', 0, 1, 40, 60), spare: true, away: (x, z, y) => Math.hypot(x, 8 - y, z),
+    priority: () => 20 }
+  const street = { ...strip('street', 10, 12, 40, 60), spare: true, priority: () => 0 }
+  const ahead = areasAhead({ now: [upstairs], later: [street], room: 40, left: 0, arrivalRest: 0,
+    build: async () => {}, drop: () => {}, failed: assert.fail })
+  ahead.setDetailRadius(10)
+  ahead.update({ x: 0, z: 0, y: 0 }, 1000)
+  assert.deepEqual(ahead.standing(), ['upstairs'])
+  ahead.setDetailRadius(5)
+  ahead.update({ x: 0, z: 0, y: 0 }, 2000)
+  await new Promise(setImmediate)
+  assert.deepEqual(ahead.standing(), ['street'])
+})
+
+test('swap distant scenery before an unseen detail inside the sphere', async () => {
+  const spare = (name, x, priority) => ({ ...strip(name, x, x + 1, 40, 60), spare: true, priority: () => priority })
+  const inside = spare('inside', 8, 20), outside = spare('outside', 14, 12), next = spare('near', 1, 0)
+  const ahead = areasAhead({ now: [inside, outside], later: [next], room: 80, left: 0, arrivalRest: 0,
+    build: async () => {}, drop: () => {}, failed: assert.fail })
+  ahead.setDetailRadius(10)
+  ahead.update({ x: 0, z: 0 }, 1000)
+  await new Promise(setImmediate)
+  assert.deepEqual(ahead.standing(), ['inside', 'near'])
+})
+
 test('nearby furnishings can give up room to a much closer chunk', async () => {
   const cabinet = { ...strip('cabinet', 4, 5, 40, 60), spare: true, priority: () => 12 }
   const counter = { ...strip('counter', 0, 1, 40, 60), spare: true, priority: () => 0 }

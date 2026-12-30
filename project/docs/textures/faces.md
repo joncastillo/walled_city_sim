@@ -94,11 +94,17 @@ port 8188 and the avatar files in `.local/rocketbox`.
 For ordinary variants, `tools/faces/pack.py` paints a new Krea portrait
 on a cast head and keeps a 1024 px picture and the moved points (about
 0.14 MB) in `components/characters/faces/`.
-`person(cast, { face: id })` wears it. People placed by furniture in Mei's building are named in
-`tools/faces/seats-by-room.json`; run `node tools/faces/seats.mjs` on it after moving a seat.
+`person(cast, { face: id })` wears it. In Mei's building, put the face ID
+on the resident in the room's `items` list. For example,
+`resident('family-home-reader', 'homeread', 5.7, 3.08, 'e', .36, .4)`
+keeps the reader's portrait when the seat moves. Preserve the ID when moving
+the seat or its room. From `project/`, run `node tools/faces/seats.mjs`
+to refresh both coordinate lists for older records. Use `--check` to
+verify the lists and the portrait files without writing them. Run `node tools/faces/residents-check.mjs`
+to test the room builders with displaced and rotated seats.
 
 - Ordinary variants load within 6 m after at least a second and 20
-  frames in view. Mid halves the texture. Low keeps the cast heads.
+  frames in view. Mid and Low keep the fitted points and halve the texture.
   Children have separate rules under [Mei](#mei).
 - Ask for black hair. Grey and white hair are still painted black.
 - Ask for good-looking people, with soft flat light and matte skin.

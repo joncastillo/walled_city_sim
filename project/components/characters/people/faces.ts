@@ -3,9 +3,10 @@
 // nothing. Keep the fitted points on Low and limit the number of simultaneous decodes.
 import * as T from 'three'
 import { lightGraphics, tier } from '../../../../engine/quality'
+import { residentPortrait } from './adult-portrait'
 import { shade } from './fitted-skin'
 import { fitSurface } from './fit-surface'
-import { neckline } from './neckline'
+import { neckline, tuckCollar } from './neckline'
 import { closableLids } from './lids'
 import { upperLashes } from './lashes'
 import { childBuild, childMarks, childProfile } from './children'
@@ -44,7 +45,7 @@ function load(id: string) {
         // Keep the moving eyes on the same atlas as the face at every resolution.
         if (tier !== 'high' && id !== 'mei') {
           const small = document.createElement('canvas')
-          small.width = small.height = child || id === 'street-front-b6' ? 1024 : 512
+          small.width = small.height = child || residentPortrait(id) ? 1024 : 512
           small.getContext('2d')!.drawImage(map.image as CanvasImageSource, 0, 0, small.width, small.height)
           map.image = small
         }
@@ -73,11 +74,10 @@ export async function prepareMei() {
   mei = await load('mei')
 }
 
-// The person placed by one piece of furniture in Mei's building: seats.json names them by kind and place.
-export function seatFace(kind: string, x: number, z: number, y: number, piece: T.Object3D) {
-  // Placed as the building places them, floor by floor (tools/faces/seats.mjs writes the list).
+// New room plans carry the portrait. Older furniture records only stored the position.
+export function seatFace(kind: string, x: number, z: number, y: number, piece: T.Object3D, resident?: string) {
   const named = seats as Record<string, string>
-  const id = named[`${kind}@${x.toFixed(2)},${z.toFixed(2)}@${Math.round(y)}`]
+  const id = resident ?? named[`${kind}@${x.toFixed(2)},${z.toFixed(2)}@${Math.round(y)}`]
   if (!id) return
   const found: Partial<Record<'Head' | 'Eyes' | 'Mouth', T.Mesh>> = {}
   piece.traverse(part => {
@@ -97,7 +97,16 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
   const child = childProfile(id)
   if (!pictures[`../faces/face-${id}.webp`]) return
   if (child) childBuild(parts.Head, child)
-  const join = !fitted && id.startsWith('street-') ? neckline(parts.Head) : undefined
+  const wrapper = id === 'wrapping-woman'
+  const coat = wrapper || id === 'street-front-b9'
+  // The mum mesh packs shoulder panels into the eye and mouth
+  // materials as well as the skin. Fit each panel on its own copy.
+  const panels = wrapper ? [parts.Head] : [parts.Head, parts.Eyes, parts.Mouth]
+  if (coat) for (const panel of panels) {
+    panel.geometry = panel.geometry.clone()
+    tuckCollar(panel.geometry, wrapper)
+  }
+  const join = !fitted && (wrapper || id.startsWith('street-')) ? neckline(parts.Head, wrapper) : undefined
   parts.Head.userData.face = id
   if (id === 'mei' && mei) {
     apply(mei)
@@ -158,13 +167,17 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
         }
         const points = moved.slice(at, at += count)
         geometry.setAttribute('position', new T.BufferAttribute(points, 3))
+        if (coat && panels.includes(mesh)) tuckCollar(geometry, wrapper)
         if (child) fitSurface(mesh, geometry, child.portrait)
         if (child && mask && mesh === parts.Head)
           shade(look, geometry, mask, mesh.name === 'boyHead', child.portrait.warmth)
         mesh.geometry = geometry
       }
-      if (child && blink !== undefined && parts.Head instanceof T.SkinnedMesh)
-        upperLashes(parts.Head, child.portrait.lid, blink)
+      const lid = child?.portrait.lid ?? (wrapper ? {
+        lower: [32.4, 1605.92, .28, 3.1], upper: [9.85, .5, 3.84, 1.88],
+      } as const : undefined)
+      if (lid && blink !== undefined && parts.Head instanceof T.SkinnedMesh)
+        upperLashes(parts.Head, lid, blink)
     }
     const geometry = parts.Head.geometry
     // Each fitted portrait includes the skin and lash line of the closed lid.
@@ -177,7 +190,7 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
     if (bumps) { look.normalMap = bumps; bumps.userData.tierSized = true }
     look.map.userData.tierSized = true
     fitted?.finish()
-    if (child) {
+    if (child || wrapper) {
       // The iris occupies its original island in the same UV atlas.
       const eyes = parts.Eyes.material as T.MeshPhongMaterial
       eyes.map = shown

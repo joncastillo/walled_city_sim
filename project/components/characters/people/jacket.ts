@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { removeShirt } from './finish'
+import { jacketFront } from './jacket-front'
 import { canvasMap } from '../../../materials/canvas-map'
 import type { Bones, Joint } from './skeleton'
 
@@ -37,7 +39,10 @@ export function jacket(model: T.Group, bones: Bones, color: string, shirt = '#aa
   const hips = world('hips'), neck = world('neck'), hem = hips.y - .075, top = neck.y + .012
   const shoulder = world('armR'), armpit = shoulder.y - .085
   // Outer radius of the trunk by height and angle about the spine; angle 0 faces forward (-Z).
-  const centre = (y: number) => T.MathUtils.lerp(hips.z, neck.z, T.MathUtils.clamp((y - hips.y) / (neck.y - hips.y), 0, 1)) * .5
+  const centre = (y: number) => {
+    const spine = T.MathUtils.lerp(hips.z, neck.z, T.MathUtils.clamp((y - hips.y) / (neck.y - hips.y), 0, 1))
+    return spine * (.5 + .46 * T.MathUtils.smoothstep(y, top - .135, top))
+  }
   const radius: number[][] = []
   const step = (top - hem) / ROWS
   for (let r = 0; r <= ROWS; r++) {
@@ -71,7 +76,10 @@ export function jacket(model: T.Group, bones: Bones, color: string, shirt = '#aa
 
   const bound: Joint[] = ['hips', 'torso', 'neck', 'armL', 'elbowL', 'armR', 'elbowR']
   const position: number[] = [], uv: number[] = [], skin: number[] = [], weight: number[] = [], index: number[] = []
-  const vertex = (p: T.Vector3, u: number, v: number, mix: [Joint, number][]) => {
+  const shades: number[] = []
+  const plain = new T.Color(1, 1, 1)
+  const vertex = (p: T.Vector3, u: number, v: number, mix: [Joint, number][], tint = plain) => {
+    shades.push(tint.r, tint.g, tint.b)
     position.push(p.x, p.y, p.z)
     uv.push(u, v)
     for (let k = 0; k < 4; k++) {
@@ -92,8 +100,12 @@ export function jacket(model: T.Group, bones: Bones, color: string, shirt = '#aa
     const at = (row: number) => T.MathUtils.lerp(radius[row][i0 % SEGMENTS], radius[row][(i0 + 1) % SEGMENTS], h)
     let far = T.MathUtils.lerp(at(r0), at(r0 + 1), f) + .011 + out
     // Slope in to the collar over the shoulders, and settle into soft creases above the waist.
-    const close = T.MathUtils.smoothstep(y, top - .062, top)
-    far = T.MathUtils.lerp(far, .058 + out, close * close)
+    const align = Math.abs(Math.cos(a))
+    const close = T.MathUtils.smoothstep(y, top - .066 - .081 * align, top)
+    far = T.MathUtils.lerp(far, .059 + out, close * close)
+    const side = Math.sin(a)
+    far += .003 * side * Math.sin(70 * y - 11 * Math.cos(a)) * Math.exp(-((y - armpit + .074) ** 2) / .013)
+    far += .0022 * Math.sin(a * 14 + 4 * y) * (1 - T.MathUtils.smoothstep(y, hem, hips.y + .2))
     far += Math.sin(a * 7 + y * 34) * .0022 * Math.exp(-((y - hips.y - .09) ** 2) / .004) + (y < hips.y ? (hips.y - y) * .07 : 0)
     return new T.Vector3(Math.sin(a) * far, y, centre(y) - Math.cos(a) * far)
   }
@@ -101,7 +113,7 @@ export function jacket(model: T.Group, bones: Bones, color: string, shirt = '#aa
     const t = T.MathUtils.smoothstep(y, hips.y - .02, hips.y + .17)
     return [['torso', t], ['hips', 1 - t]]
   }
-  for (let r = 0; r <= ROWS; r++) {
+  for (let r = 0; r <= ROWS; r += r < ROWS - 6 ? 1 : .25) {
     const y = hem + step * r
     trunk.push(Array.from({ length: SEGMENTS + 1 }, (_, i) => {
       const a = i / SEGMENTS * Math.PI * 2 - Math.PI
@@ -113,26 +125,28 @@ export function jacket(model: T.Group, bones: Bones, color: string, shirt = '#aa
   for (const side of ['L', 'R'] as const) {
     const sign = side === 'L' ? -1 : 1
     const from = world(`arm${side}`), mid = world(`elbow${side}`), end = world(`hand${side}`)
-    const upper = from.y - mid.y, fore = mid.y - end.y, rings: number[][] = []
-    const along = [-.2, -.13, -.04, .08, .2, .34, .48, .62, .76, .88, .96, 1, 1.04, 1.12, 1.24, 1.38, 1.52, 1.66, 1.8, 1.9, 1.93]
+    const upper = from.y - mid.y, rings: number[][] = []
+    const along = [-.2, -.13, -.04, .08, .2, .34, .48, .62, .72, .78, .84, .9, .96, 1, 1.04, 1.1, 1.16, 1.22, 1.28, 1.35, 1.42, 1.51, 1.59, 1.66, 1.74, 1.8, 1.85, 1.87, 1.95, 1.96, 1.955]
     for (const [n, t] of along.entries()) {
       const c = t <= 1 ? from.clone().lerp(mid, t) : mid.clone().lerp(end, t - 1)
       const near = body.filter(s => s.arm > .5 && s.side === sign && Math.abs(s.p.y - c.y) < .022)
       let far = 0
       for (const s of near) far = Math.max(far, Math.hypot(s.p.x - c.x, s.p.z - c.z))
       far = T.MathUtils.clamp(far + .008, t > 1.6 ? .031 : .037, t < .3 ? .056 : .05)
-      if (n === 0) far = .016
+      if (n === 0) far = 0
       else if (n === 1) far = .046
       else if (n === 2) far = .059
+      if (t > 1.8) far = n === along.length - 1 ? .019 : t > 1.85 ? .033 : .034
       // Cloth gathers inside the bent elbow and again above the cuff.
-      const crease = Math.exp(-((t - 1) ** 2) / .03) + Math.exp(-((t - 1.75) ** 2) / .01)
+      const crease = Math.exp(-((t - 1) ** 2) / .063) + Math.exp(-((t - 1.69) ** 2) / .016)
       const blend = T.MathUtils.smoothstep(t, .82, 1.18), root = 1 - T.MathUtils.smoothstep(t, -.1, .28)
       // The shoulder end leans in over the joint.
       c.x -= sign * root * .014
-      if (n === 0) c.y = from.y + upper * .2
+      if (n === 0) c.y = from.y + upper * .167
       rings.push(Array.from({ length: SLEEVE + 1 }, (_, i) => {
         const a = i / SLEEVE * Math.PI * 2
-        const k = far * (1 + crease * .1 * Math.sin(a * 2 + t * 47))
+        const gather = .029 * Math.sin(a * 4 - t + sign) + .012 * Math.sin(9 * a + t * 3)
+        const k = far * (1 + crease * .089 * Math.sin(a * 2 + t * 33) + gather * (t < 1.83 ? 1 : .08))
         const p = new T.Vector3(c.x + Math.cos(a) * k * sign, c.y, c.z + Math.sin(a) * k)
         const mix: [Joint, number][] = blend ? [[`elbow${side}`, blend], [`arm${side}`, 1 - blend]] : [[`arm${side}`, 1 - root * .6], ['torso', root * .6]]
         return vertex(p, i / SLEEVE, .24 - (t + .2) / 2.13 * .23, mix)
@@ -143,67 +157,27 @@ export function jacket(model: T.Group, bones: Bones, color: string, shirt = '#aa
     // The mirrored side winds the other way, and rings run downward.
     if (sign < 0) for (let i = count; i < index.length; i += 3) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]]
   }
-  strip(model, bones, hem, top, world('handR').y + .035)
+  strip(model, bones, hem, top, world('handR').y + .083)
+  for (const part of [...model.children]) {
+    if (part instanceof T.SkinnedMesh && part.name.endsWith('Top')) removeShirt(model, part)
+  }
+  jacketFront(hem, top, color, shirt, surface, (p, tint) =>
+    vertex(p, .5 + p.x * .84, .26 + (p.y - hem) * 1.16, trunkWeight(p.y), tint), stitch)
   const geometry = new T.BufferGeometry()
+  geometry.setAttribute('color', new T.Float32BufferAttribute(shades, 3))
   geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3))
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geometry.setAttribute('skinIndex', new T.Uint16BufferAttribute(skin, 4))
   geometry.setAttribute('skinWeight', new T.Float32BufferAttribute(weight, 4))
   geometry.setIndex(index)
   geometry.computeVertexNormals()
-  const cloth = new T.MeshStandardMaterial({ map: weave(color), roughness: .92, side: T.DoubleSide })
+  const cloth = new T.MeshStandardMaterial({ map: weave(color), vertexColors: true, roughness: .92, side: T.DoubleSide })
   const coat = new T.SkinnedMesh(geometry, cloth)
   coat.name = 'jacket'
   // The rest pose is the pose it was measured in.
   coat.bind(new T.Skeleton(bound.map(j => bones[j]), bound.map(j => bones[j].matrixWorld.clone().invert().multiply(model.matrixWorld))), new T.Matrix4())
   coat.boundingSphere = new T.Sphere(new T.Vector3(0, .9, 0), 2.2)
 
-  // What shows in the opening, the turned collar, the front edge, buttons and pocket flaps ride the trunk.
-  const trims = new T.Group(), inner = bones.torso.getWorldPosition(new T.Vector3())
-  model.worldToLocal(inner)
-  const lining = new T.MeshStandardMaterial({ color: shirt, roughness: .85, side: T.DoubleSide })
-  const facing = new T.MeshStandardMaterial({ map: weave(color), color: '#d6d6d6', roughness: .9, side: T.DoubleSide })
-  const horn = new T.MeshStandardMaterial({ color: '#4a4038', roughness: .35 })
-  const patch = (material: T.Material, rows: [number, number, number][], out: number, parent: T.Object3D, origin: T.Vector3) => {
-    // Each row is height, from angle and to angle, laid on the jacket's own surface.
-    const p: number[] = [], t: number[] = [], f: number[] = [], wide = 8
-    for (const [r, [y, a, b]] of rows.entries()) for (let i = 0; i <= wide; i++) {
-      const q = surface(y, T.MathUtils.lerp(a, b, i / wide), out).sub(origin)
-      p.push(q.x, q.y, q.z)
-      t.push(i / wide, r / (rows.length - 1))
-      if (r && i) {
-        const at = r * (wide + 1) + i
-        f.push(at - wide - 2, at - 1, at, at - wide - 2, at, at - wide - 1)
-      }
-    }
-    const g = new T.BufferGeometry()
-    g.setAttribute('position', new T.Float32BufferAttribute(p, 3))
-    g.setAttribute('uv', new T.Float32BufferAttribute(t, 2))
-    g.setIndex(f)
-    g.computeVertexNormals()
-    parent.add(new T.Mesh(g, material))
-  }
-  const vee = top - .135, neckline = top - .008
-  const open = (y: number) => .5 * T.MathUtils.clamp((y - vee) / (neckline - vee), 0, 1)
-  const heights = Array.from({ length: 9 }, (_, i) => vee + (neckline - vee) * i / 8)
-  patch(lining, heights.map(y => [y, -open(y), open(y)]), .0035, trims, inner)
-  for (const s of [-1, 1]) {
-    patch(facing, heights.map((y, i) => [y, s * open(y), s * (open(y) + .05 + .36 * Math.sin(Math.min(1, i / 7) * Math.PI * .72))]), .007, trims, inner)
-    patch(facing, [[neckline - .012, s * .42, s * 1.3], [neckline + .006, s * .5, s * 2.2], [top + .004, s * .55, s * Math.PI]], .006, trims, inner)
-    patch(lining, [[neckline - .018, s * .04, s * .46], [neckline + .004, s * .2, s * .52]], .008, trims, inner)
-    patch(facing, [[hips.y + .004, s * .34, s * .98], [hips.y + .026, s * .34, s * .98]], .0055, trims, inner)
-  }
-  patch(facing, [hem + .004, hem + .09, hem + .18, vee].map(y => [y, -.03, .085]), .0045, trims, inner)
-  for (const y of [vee - .012, vee - .09, vee - .17]) {
-    const button = new T.Mesh(new T.CylinderGeometry(.0095, .0095, .005, 12).rotateX(Math.PI / 2), horn)
-    button.position.copy(surface(y, .035, .008).sub(inner))
-    trims.add(button)
-  }
-  // Placed in model space, then handed to the torso bone so they follow it.
-  trims.position.copy(inner)
-  model.add(trims)
-  model.updateMatrixWorld(true)
-  bones.torso.attach(trims)
   model.add(coat)
   return coat
 }
@@ -218,7 +192,7 @@ function strip(model: T.Group, bones: Bones, hem: number, top: number, wrist: nu
       let held = 0
       for (let k = 0; k < 4; k++) if (hands.has(part.skeleton.bones[index.getComponent(i, k)])) held += weight.getComponent(i, k)
       part.getVertexPosition(i, p)
-      return held < .5 && p.y > Math.max(hem, wrist) && p.y < top - .012
+      return held < .5 && p.y > Math.max(hem, wrist) && p.y < top
     })
     const faces = part.geometry.index.array, kept: number[] = []
     for (let i = 0; i < faces.length; i += 3) if (!(covered[faces[i]] && covered[faces[i + 1]] && covered[faces[i + 2]])) kept.push(faces[i], faces[i + 1], faces[i + 2])
@@ -238,26 +212,17 @@ function weave(color: string) {
     let seed = 7
     const q = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
     c.lineWidth = 1
-    for (let x = -512; x < 512; x += 4) {
-      c.strokeStyle = 'rgba(255,255,255,.07)'
+    for (let x = -512; x < 512; x += 3) {
+      c.strokeStyle = 'rgba(255,255,255,.034)'
       c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 512, 512); c.stroke()
     }
-    for (let i = 0; i < 5000; i++) {
-      c.fillStyle = q() < .5 ? 'rgba(230,230,240,.09)' : 'rgba(0,0,0,.18)'
-      c.fillRect(q() * 512, q() * 512, 1 + q() * 2, 1 + q() * 2)
-    }
-    for (let i = 0; i < 90; i++) {
-      const x = q() * 512, y = q() * 512, long = 16 + q() * 60
-      const fold = c.createLinearGradient(x, y - 4, x, y + 4)
-      fold.addColorStop(0, 'rgba(200,205,220,.1)')
-      fold.addColorStop(.5, 'rgba(0,0,0,.12)')
-      fold.addColorStop(1, 'rgba(0,0,0,0)')
-      c.fillStyle = fold
-      c.fillRect(x, y - 4, long, 8)
+    for (let i = 0; i < 25000; i++) {
+      c.fillStyle = q() < .5 ? 'rgba(230,230,240,.065)' : 'rgba(44,28,16,.065)'
+      c.fillRect(q() * 512, q() * 512, 1, 1)
     }
     // Seam lines: the side seams and the back, then the stitched hem.
-    c.strokeStyle = 'rgba(0,0,0,.45)'
-    c.lineWidth = 2
+    c.strokeStyle = 'rgba(48,33,28,.25)'
+    c.lineWidth = 1
     for (const x of [2, 128, 384, 510]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 390); c.stroke() }
     c.setLineDash([5, 3])
     c.strokeStyle = 'rgba(150,150,160,.4)'

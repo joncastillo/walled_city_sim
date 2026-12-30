@@ -181,6 +181,21 @@
                 <option value="100">100 m</option>
               </select>
             </label>
+            <label title="Keep loaded scenery around Mei, including above and below, while memory allows.">
+              <span>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12h9M12 10v4"/></svg>
+                Detail radius
+              </span>
+              <select name="radius">
+                <option value="auto">Default (5 m)</option>
+                <option value="3">3 m</option>
+                <option value="5">5 m</option>
+                <option value="10">10 m</option>
+                <option value="15">15 m</option>
+                <option value="20">20 m</option>
+                <option value="30">30 m</option>
+              </select>
+            </label>
           </div>
           <fieldset class="arrival-choice" hidden>
             <legend>As you explore</legend>
@@ -258,6 +273,16 @@
           <option value="50">Draw distance (50 m)</option>
           <option value="70">Draw distance (70 m)</option>
           <option value="100">Draw distance (100 m)</option>
+        </select>
+        <select hidden id="detail-radius" aria-label="Detail radius"
+          title="Keep loaded scenery around Mei, including above and below, while memory allows.">
+          <option value="auto">Detail radius (default 5 m)</option>
+          <option value="3">Detail radius (3 m)</option>
+          <option value="5">Detail radius (5 m)</option>
+          <option value="10">Detail radius (10 m)</option>
+          <option value="15">Detail radius (15 m)</option>
+          <option value="20">Detail radius (20 m)</option>
+          <option value="30">Detail radius (30 m)</option>
         </select>
         <select hidden id="memory-use" aria-label="Memory use">
           <option value="auto">Auto memory use</option>

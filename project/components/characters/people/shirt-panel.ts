@@ -8,11 +8,12 @@ export function shirtPanel(skeleton: T.Skeleton, colour = '#629888') {
   const folds: number[][] = [[], [], []]
   const joint = (name: string) => skeleton.bones.findIndex(b => b.name === name)
   const torso = joint('torso'), hips = joint('hips')
+  const elbows = [joint('elbowL'), joint('elbowR')]
   const arms = [joint('armL'), joint('armR')], legs = [joint('hipL'), joint('hipR')]
   const { smoothstep } = T.MathUtils
   const dye = new T.Color(colour), button = new T.Color('#e1d8b6')
 
-  function point(p: T.Vector3, u: number, v: number, shade: number, arm = 0, motion = 0, pearl = false) {
+  function point(p: T.Vector3, u: number, v: number, shade: number, arm = 0, motion = 0, pearl = false, elbow = 0) {
     const { x, y, z } = p, side = x < 0 ? 0 : 1
     const at = positions.length / 3
     positions.push(x * .001, y * .001, z * .001)
@@ -21,10 +22,10 @@ export function shirtPanel(skeleton: T.Skeleton, colour = '#629888') {
     uv.push(u / 92, v / 92)
     const chest = smoothstep(y, 822, 1105) * (1 - arm)
     const hem = (1 - smoothstep(y, 795, 884)) * (1 - smoothstep(z, -94, 121))
-    const thigh = hem * (.43 + .25 * smoothstep(Math.abs(x), 36, 136))
-    skin.push(torso, hips, arms[side], legs[side])
+    const thigh = hem * (1 - arm) * (.43 + .25 * smoothstep(Math.abs(x), 36, 136))
+    skin.push(torso, hips, arms[side], elbow ? elbows[side] : legs[side])
     // Subtract the arm share first. At the shoulder the entire remainder belongs to the chest.
-    weights.push(chest, (1 - arm) - chest - thigh, arm, thigh)
+    weights.push(chest, (1 - arm) - chest - thigh, arm - elbow, elbow + thigh)
     const waist = Math.exp(-(((y - 932) / 84) ** 2))
     const wave = waist * 2.7 * Math.sin(y * .061 + x * .009 + z * .014)
     folds[0].push(x * wave * .000006, waist * .0019, z * wave * .000008)
@@ -62,7 +63,9 @@ export type Panel = ReturnType<typeof shirtPanel>
 
 // Plain cotton with fine cross threads, filtered down to a quiet colour
 // at reading distance. Keep the tile on the cloth as it bends.
-export function cotton() {
+let woven: T.DataTexture | undefined
+function thread() {
+  if (woven) return woven
   const n = 256, pixels = new Uint8Array(n * n * 4)
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const k = (y * n + x) * 4
@@ -78,6 +81,10 @@ export function cotton() {
   map.minFilter = T.LinearMipmapLinearFilter
   map.generateMipmaps = true
   map.needsUpdate = true
+  return woven = map
+}
+
+export function cotton(map = thread()) {
   return new T.MeshStandardMaterial({
     vertexColors: true, map, bumpMap: map, bumpScale: .058, side: T.DoubleSide, roughness: .86,
   })
