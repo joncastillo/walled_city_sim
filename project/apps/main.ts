@@ -700,6 +700,8 @@ export async function start() {
     loadStep('a frame failed: ' + message)
   }
   requireGraphics()
+  // Three requests the second frame before it calls us for the first.
+  if (native && desktopReady && scene.userData.readyMade) recoverLateFrames(native.gpu)
   await new Promise<void>((resolve, reject) => {
     void activeRenderer.setAnimationLoop((ms) => {
       try {
@@ -708,7 +710,6 @@ export async function start() {
         mark('first frame')
         if (!native && !comparison) measure = stats(renderer, scene)
         // From here on a frame is drawn only when the frame limit says one is due.
-        if (native && desktopReady && scene.userData.readyMade) recoverLateFrames(native.gpu)
         void activeRenderer.setAnimationLoop(now => {
           if (!pace.due(now)) return
           const from = performance.now()
