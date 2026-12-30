@@ -235,7 +235,7 @@
   .join-panels .account-invite p { margin-top: .28rem; line-height: 1.3; }
   .join-panels .account-invite h3 { font-size: .965rem; }
   .account-invite :is(img, canvas) { width: 34%; mask-image: linear-gradient(90deg, transparent, #0003 50%, #000 69%); }
-  #join-developer a.city-entry { margin-top: .42rem; min-height: 2.3rem; font-size: .8rem; }
+  .developer-action a.city-entry { min-height: 2.3rem; font-size: .8rem; }
 }
 
 @container about (max-height: 31rem) and (max-width: 40rem) {
@@ -259,7 +259,7 @@
   .join-panels .account-invite:not([inert]) { padding: .22rem 11% .12rem .24rem; }
   .join-panels .account-invite h3 { font-size: .865rem; }
   .account-invite :is(img, canvas) { width: 29%; mask-image: linear-gradient(90deg, transparent, #0003 60%, #000 82%); }
-  .join-footer .about-nav .city-entry, .city-help .source-actions .city-entry { font-size: .725rem; min-height: 2rem; }
+  .join-footer .about-nav .city-entry, .city-help .source-actions .city-entry, .developer-action a.city-entry { font-size: .725rem; min-height: 2rem; }
 }
 @container join (max-height: 27rem) and (min-width: 30rem) {
   .join-body { display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: .4rem; }
@@ -274,7 +274,7 @@
   .join-body .join-heading { overflow: visible; align-self: start; padding: .3rem; }
   .join-heading .join-intro img, .join-heading::before { border-radius: inherit; }
   .join-heading::before { background: rgb(6 9 8 / 82%); }
-  .city-help .source-actions .city-entry, .city-help .join-footer .city-entry, #join-developer a.city-entry {
+  .city-help .source-actions .city-entry, .city-help .join-footer .city-entry, .developer-action a.city-entry {
     min-height: 1.96rem;
     padding: .15rem .25rem;
     font-size: .72rem;

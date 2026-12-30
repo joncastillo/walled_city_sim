@@ -161,7 +161,9 @@ button.city-entry { grid-column: 1 / -1; }
 .join-panels .account-invite[inert] { padding-block: 0; }
 .source-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--card-pad); margin-block: .5rem; }
 .source-actions button.city-entry { grid-column: auto; color: var(--accent); }
-#join-developer a.city-entry { margin-top: .85rem; min-height: 2.75rem; color: var(--accent); }
+.developer-action { display: none; margin-top: .2rem; }
+.city-help:has(#join-developer:not([inert])) .developer-action { display: block; }
+.developer-action a.city-entry { min-height: 2.75rem; color: var(--accent); }
 .shared-evidence [data-for], .city-help:has(:is(#join-developer,#join-servers):not([inert])) .shared-evidence { display: none; }
 .city-help:has([data-topic="memories"]:not([inert])) [data-for="memories"],
 .city-help:has([data-topic="researcher"]:not([inert])) [data-for="researcher"] { display: inline; }
