@@ -88,3 +88,27 @@ The report lists neighbors, areas, offsets in metres and pixels, intersected
 lots for each stair path, scale checks and minimum centre-line clearance.
 These checks do not exercise the player, account for fixtures or verify a
 floor connection. Keep the source overlay in private review.
+
+## Restore a plan without the photographs
+
+The [coordinate register](../../../../tools/city/register.py) assigns each lot,
+street, entrance, roof and trace an ID. A prefix such as `route/` identifies
+the layer. The street index groups segments that share a name. An unnamed
+lane keeps its route ID. The estate outlines extend beyond the resident sheet.
+
+1. Run `python project/tools/city/build.py --check` against the current game files.
+2. Run `python project/tools/city/register.py .local/city.zip` with Node installed.
+   Use a new file for each revision. The register reads the occupied shells and
+   checks both openings of the workshop bridge at their actual game level.
+3. Copy the bundle and [replay.py](../../../../tools/city/replay.py) together.
+   Run `python replay.py city.zip --restore redraw` in a new folder. Only Python
+   is needed. Open `redraw/resident.svg` and compare against the saved plan.
+4. Run `python replay.py city.zip --lookup building/tai-chang-8` for an example.
+   Use `roof/tai-chang-8` to see how the height was chosen.
+
+The SVG shows the source readings. Raw pixels, estimated HK1980 grid points,
+local game coordinates and the actual fitted blocks are separate. Each
+`city/data` file recovers a compiled part of the blockout including collision.
+Keep the matching game revision to supply the detailed buildings, actors
+and rooms. Repeating an observation exactly does not settle the unknown parts
+of the drawing. Preserve the original uncertainty when making a new edition.
