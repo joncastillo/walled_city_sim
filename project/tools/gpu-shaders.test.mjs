@@ -5,6 +5,7 @@ import { changes } from '../../engine/gpu-shaders/changes.ts'
 import { definesOf, takeApart } from '../../engine/gpu-shaders/source.ts'
 import { preprocess } from '../../engine/gpu-shaders/tokens.ts'
 import { translate } from '../../engine/gpu-shaders/translate.ts'
+import { backLight } from '../materials/back-light.ts'
 
 const wgsl = (main, head = '') => translate(head, [main], {}, {}, 'fragment').code
 const text = (code, defines = {}) => preprocess(code, defines).map(one => one.text).join(' ')
@@ -47,6 +48,52 @@ test('a patched finish of every kind comes apart, and its own code is kept', () 
     assert.deepEqual(finish.fragment.pictures, ['map'])
     assert.ok(!finish.tints && !finish.moves && !finish.bends && finish.fogged, kind)
   }
+})
+
+test('an open weave keeps its own partial coverage only on a multisampled target', () => {
+  const { vertexShader: vertex, fragmentShader } = T.ShaderLib.physical
+  const material = new T.MeshStandardMaterial({ alphaMap: new T.Texture(), alphaTest: .5, alphaToCoverage: true })
+  const mesh = new T.Mesh(new T.PlaneGeometry(), material)
+  const patch = fragmentShader.replace('#include <alphamap_fragment>', `
+    float cover = texture2D( alphaMap, vAlphaMapUv ).g;
+    #ifdef ALPHA_TO_COVERAGE
+      if ( cover < .12 ) discard;
+      diffuseColor.a = cover;
+    #else
+      if ( cover < .5 ) discard;
+    #endif
+  `).replace('#include <alphatest_fragment>', '')
+  const draw = (samples, fragment = patch) => {
+    const defines = definesOf(material, mesh, mesh.geometry, samples)
+    const { code } = takeApart(vertex, fragment, { vertex, fragment: fragmentShader }, defines).fragment
+    return { defines, code }
+  }
+  const four = draw(4)
+  assert.ok('ALPHA_TO_COVERAGE' in four.defines && !('OPAQUE' in four.defines))
+  assert.match(four.code, /g_diffuseColor\.w = g_cover/)
+  assert.doesNotMatch(four.code, /g_alphaTest/)
+  for (const samples of [0, 1]) {
+    const one = draw(samples)
+    assert.ok(!('ALPHA_TO_COVERAGE' in one.defines) && 'OPAQUE' in one.defines)
+    assert.match(one.code, /g_cover < \.5/)
+    assert.doesNotMatch(one.code, /g_diffuseColor\.w = g_cover/)
+  }
+  // A normal cutout still uses the stock alpha test, including Three's softer multisample edge.
+  assert.match(draw(4, fragmentShader).code, /g_alphaTest \+ fwidth\(g_diffuseColor\.w\)/)
+  material.alphaToCoverage = false
+  assert.match(draw(4, fragmentShader).code, /g_diffuseColor\.w < g_alphaTest/)
+})
+
+test('cloth and leaves keep their back-light uniform for direct lamps', () => {
+  const { vertexShader: vertex, fragmentShader } = T.ShaderLib.physical
+  const defines = definesOf(new T.MeshStandardMaterial(), new T.Mesh(), new T.BufferGeometry())
+  for (const type of ['float', 'vec3']) {
+    const fragment = fragmentShader.replace('#include <lights_physical_pars_fragment>', backLight(type))
+    const finish = takeApart(vertex, fragment, { vertex, fragment: fragmentShader }, defines)
+    assert.ok(finish.backlit)
+    assert.equal(finish.fragment.globals.find(one => one.name === 'through')?.type, type)
+  }
+  assert.ok(!takeApart(vertex, fragmentShader, { vertex, fragment: fragmentShader }, defines).backlit)
 })
 
 test('a thing is sent again only when a value that its finish reads has changed', () => {

@@ -18,10 +18,10 @@ const precision = ['highp', 'mediump', 'lowp', 'flat', 'smooth']
 
 // 'mains' are pieces of 'main', which become the functions 'part_0', 'part_1' and so on. 'known' are names from outside.
 export function translate(head: string, mains: string[], defines: Defines, known: Record<string, string>,
-  stage: 'vertex' | 'fragment'): Translated {
+  stage: 'vertex' | 'fragment', externalReads: string[] = []): Translated {
   const all = [...preprocess([head, ...mains.map((main, i) => `void part_${i}() {\n${main}\n}`)].join('\n'), defines)]
   const globals = new Map<string, Global & { code: string, start?: string }>(), routines: Routine[] = [], pictures = new Set<string>()
-  const helpers = new Set<string>(), done = new Map<Routine, string>(), used = new Set<string>()
+  const helpers = new Set<string>(), done = new Map<Routine, string>(), used = new Set(externalReads)
   for (const [name, type] of Object.entries(known)) globals.set(name, { name, type, kind: 'own', code: 'g_' + name })
   let at = 0, scopes: Map<string, Value>[] = [], before: string[] = [], temporary = 0, top = false, returns = 'void'
 

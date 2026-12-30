@@ -8,7 +8,7 @@ import type { Defines } from './tokens.ts'
 //   fragment 0: colour, relief and gloss         fragment 1: what is done to the lit colour
 //   fragment 2: what is done to the light that arrives, before it is thrown back    fragment 3: and after that
 export type Finish = { vertex: Translated, fragment: Translated, moves: boolean, places: boolean, tints: boolean, fogged: boolean,
-  bends: boolean, dyes: boolean }
+  bends: boolean, dyes: boolean, backlit: boolean }
 
 const heads = ['common', 'color_pars_vertex', 'uv_pars_vertex', 'normal_pars_vertex', 'color_pars_fragment', 'uv_pars_fragment',
   'map_pars_fragment',
@@ -16,7 +16,7 @@ const heads = ['common', 'color_pars_vertex', 'uv_pars_vertex', 'normal_pars_ver
   'normal_pars_fragment', 'bumpmap_pars_fragment', 'normalmap_pars_fragment', 'roughnessmap_pars_fragment', 'metalnessmap_pars_fragment',
     'specularmap_pars_fragment', 'packing']
 const bodies = ['uv_vertex', 'color_vertex', 'beginnormal_vertex', 'begin_vertex', 'map_fragment', 'color_fragment', 'alphamap_fragment',
-  'roughnessmap_fragment', 'metalnessmap_fragment', 'specularmap_fragment', 'normal_fragment_begin', 'normal_fragment_maps',
+  'alphatest_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment', 'specularmap_fragment', 'normal_fragment_begin', 'normal_fragment_maps',
     'emissivemap_fragment']
 
 function filled(text: string, keep: string[]): string {
@@ -73,14 +73,18 @@ export function takeApart(vertex: string, fragment: string, stock: { vertex: str
   const dye = filled(thrown, [])
   // A basic finish has no lamps to stand between.
   const lit = /<lights_\w+_fragment>/.test(surface), bends = lit && !!bare(bend), dyes = lit && !!bare(dye)
+  // Thin cloth and leaves add a second Lambert term inside Three's direct light function.
+  // The node lighting model runs that function, so keep its input even though main never reads it.
+  const backlit = lit && f.head.includes('through') && bare(f.head).includes(
+    'through*saturate(-dot(geometryNormal,directLight.direction))*directLight.color*BRDF_Lambert(material.diffuseColor)')
   return {
     vertex: translate(filled(v.head, heads), vertexParts, defines, vertexKnown, 'vertex'),
     fragment: translate(filled(f.head, heads), [filled(plain(look), bodies), tints ? lightPart : '', bends ? bend : '', dyes ? dye : ''],
       // The colour of a copy reaches this stage as the colour of a point does.
-      'USE_INSTANCING_COLOR' in defines ? { ...defines, USE_COLOR: '' } : defines, fragmentKnown, 'fragment'),
+      'USE_INSTANCING_COLOR' in defines ? { ...defines, USE_COLOR: '' } : defines, fragmentKnown, 'fragment', backlit ? ['through'] : []),
     moves: bare(before) !== bare(cut(halves(stock.vertex).main, mark, 'place for the point')[0]),
     places: /gl_Position/.test(after), tints, fogged: /#include <fog_fragment>/.test(light),
-    bends, dyes,
+    bends, dyes, backlit,
   }
 }
 
@@ -88,7 +92,7 @@ type Finished = T.MeshStandardMaterial & Partial<Pick<T.MeshPhongMaterial, 'bump
 const maps = ['map', 'alphaMap', 'lightMap', 'aoMap', 'bumpMap', 'normalMap', 'emissiveMap', 'roughnessMap', 'metalnessMap'] as const
 
 // What the WebGL renderer defines for a finish on a thing, as far as the parts above read it.
-export function definesOf(material: T.Material, object: T.Object3D, geometry: T.BufferGeometry): Defines {
+export function definesOf(material: T.Material, object: T.Object3D, geometry: T.BufferGeometry, samples = 1): Defines {
   const look = material as Finished, defines: Defines = { USE_UV: '' }
   const set = (name: string, on: unknown) => { if (on) defines[name] = '' }
   const { defines: own = {} } = material as T.ShaderMaterial
@@ -116,6 +120,9 @@ export function definesOf(material: T.Material, object: T.Object3D, geometry: T.
   // Colours of four parts turn on both.
   set('USE_COLOR', material.vertexColors && colour)
   set('USE_COLOR_ALPHA', material.vertexColors && colour?.itemSize === 4)
-  set('OPAQUE', !material.transparent && material.blending === T.NormalBlending)
+  const coverage = material.alphaToCoverage && samples > 1
+  set('ALPHA_TO_COVERAGE', coverage)
+  set('USE_ALPHATEST', material.alphaTest > 0)
+  set('OPAQUE', !material.transparent && material.blending === T.NormalBlending && !coverage)
   return defines
 }
