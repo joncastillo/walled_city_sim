@@ -11,6 +11,25 @@
   backdrop-filter: none;
 }
 
+.workspace-return {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .4rem;
+  flex: none;
+  min-height: 1.7rem;
+  margin: 0 auto .18rem;
+  padding: .08rem .45rem;
+  color: #ebc493;
+  font-size: .75rem;
+  text-decoration: none;
+  touch-action: none;
+}
+.workspace-return svg { width: .85rem; height: .65rem; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.workspace-return small { color: #dfc8b1; font-size: .68rem; }
+.workspace-return:hover, .workspace-return:focus-visible { color: #fff0d4; }
+@media (pointer: fine) { .workspace-return small { display: none; } }
+
 .workspace-frame:not([hidden]) {
   display: flex;
   flex: 1;

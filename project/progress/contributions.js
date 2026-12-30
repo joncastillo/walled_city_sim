@@ -16,6 +16,24 @@ for (const dialog of document.querySelectorAll('dialog[data-title]')) preparePop
 for (const panel of document.querySelectorAll('[data-scroll-panel]')) scrollPanel(panel)
 
 const resetHelperSetup = helperSetup()
+const back = $('workspace-return')
+let backSwipe
+back.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'touch' || !event.isPrimary) return
+  backSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY }
+  back.setPointerCapture(event.pointerId)
+})
+back.addEventListener('pointerup', event => {
+  if (!backSwipe || backSwipe.id !== event.pointerId) return
+  const down = event.clientY - backSwipe.y
+  const across = Math.abs(event.clientX - backSwipe.x)
+  backSwipe = undefined
+  if (down >= 32 && down > across * 1.5) {
+    event.preventDefault()
+    location.assign(back.href)
+  }
+})
+back.addEventListener('pointercancel', () => { backSwipe = undefined })
 $('open-helper-evidence').onclick = () => $('helper-evidence').showModal()
 const say = text => { $('status').textContent = text }
 const dollars = usd => 'US$' + Number(usd).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

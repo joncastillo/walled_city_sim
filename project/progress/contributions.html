@@ -10,11 +10,16 @@
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./workspace.css" />
   </head>
-  <body class="banners bg-ink text-ivory antialiased">
+  <body class="banners workspace-background bg-ink text-ivory antialiased">
     <header data-site-header data-contributors></header>
     <script type="module" src="./site-header.js"></script>
     <main class="site-panel workspace-page max-w-[1100px] px-3 pt-3 pb-8 sm:px-6 sm:pt-5">
       <h1 class="sr-only">Your contributions</h1>
+      <a id="workspace-return" class="workspace-return" href="/" aria-label="Return to the main page">
+        <svg viewBox="0 0 18 12" aria-hidden="true"><path d="m3 9 6-6 6 6"/></svg>
+        <span>Back to main page</span>
+        <small>Swipe down or tap</small>
+      </a>
       <p id="status" role="status" class="text-amber empty:hidden"></p>
 
       <!-- A person who is not signed in yet sees what sharing AI tokens means, then the sign-in box. -->
