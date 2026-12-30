@@ -55,7 +55,10 @@ def drawing(data):
                 if r["readings"]:
                     line(r["readings"]["edgeUV"],"#057886",1.12,
                          "" if r["observed"] else 'stroke-dasharray="2 1.5"')
-                for feature in r.get("additions") or []:
+                # Earlier bundles predate the unresolved field and drew edges
+                # only. Preserve their exact SVG when checking and restoring.
+                features = r.get("additions") if "unresolved" in r else None
+                for feature in features or []:
                     trace=feature["uv"]
                     line(trace+[trace[0]],"#116276",.55,'fill="#9ad6d1" fill-opacity=".36"')
                 if r.get("unresolved"):
@@ -103,7 +106,7 @@ def save_bundle(path,scene,data,live):
         # Match the live compiler's LF output, including the last newline.
         key=name+".json"
         content["city/data/"+key]=(live/key).read_text(encoding="ascii").encode("ascii")
-    content["manifest.json"]=encode(dict(scene=scene,version=3,count=len(data),
+    content["manifest.json"]=encode(dict(scene=scene,version=4,count=len(data),
         files={k:sha256(v).hexdigest() for k,v in content.items()}))
     with ZipFile(path,"x") as target:
         for k,v in sorted(content.items()):
@@ -114,7 +117,7 @@ def unpack(path):
     """Never execute bundle contents or use their paths as output filenames."""
     with ZipFile(path) as source:
         manifest=json.loads(source.read("manifest.json"))
-        if manifest["version"] not in (2,3):
+        if manifest["version"] not in (2,3,4):
             raise ValueError("Unsupported map version")
         def read(key):
             value=source.read(key)

@@ -59,6 +59,15 @@ class Register(unittest.TestCase):
         self.assertIsNone(self.data["entrance/e198"]["width"])
         self.assertIn("provisional",self.data["place/standpipe"]["status"])
 
+    def test_old_overlay(self):
+        old = {"sheet/resident":self.data["sheet/resident"]}
+        for k,v in self.data.items():
+            if k=="roof/west-27-26":
+                old[k]={field:value for field,value in v.items() if field!="unresolved"}
+        self.assertNotIn(b"#9ad6d1",drawing(old))
+        old["roof/west-27-26"]["unresolved"]=[]
+        self.assertIn(b"#9ad6d1",drawing(old))
+
     def test_portable(self):
         with TemporaryDirectory() as directory:
             base=Path(directory)
