@@ -226,7 +226,9 @@ async function photo(request, env, who, now) {
   // No upload is served, because it may show faces. The owner publishes a copy with the faces hidden.
   // anonymize stays on unless the sender lets the workers model characters on the people in the photo.
   const privatePhoto = form.get('private') !== '0', useFaces = form.get('use_faces') === '1'
-  return pending(env, who, now, 'photo', { text, source, place: clean(form.get('place'), 120),
+  const basis = form.get('basis')
+  if (basis !== null && !BASES.includes(basis)) fail(400, 'Set basis to lived, visited or researched')
+  return pending(env, who, now, 'photo', { text, source, basis, place: clean(form.get('place'), 120),
     image: await keep(env, form.get('image')), private: +privatePhoto, anonymize: +!useFaces })
 }
 

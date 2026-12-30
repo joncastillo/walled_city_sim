@@ -131,6 +131,18 @@ test('a photo needs a description and a source, and defaults to private', async 
   assert.deepEqual((await call('GET', 'board?period=all&by=photos')).data.rows.map(({ pic, ...row }) => row), [{ name: 'Photo_Giver', shown: 'Photo_Giver', colour: '', look: '{}', tokens: 0, tasks: 0, photos: 1, notes: 0, cents: 0, all_tokens: 0, all_cents: 0 }])
 })
 
+test('a memory with a photo keeps its basis and counts as one private submission', async () => {
+  const { call, join } = site(), token = await join('Shop_Visitor')
+  const photo = { description: 'The green door opened onto the stairwell.', place: 'South Street',
+    source: 'Family album / 1989', image: png }
+  const send = basis => call('POST', 'photos', { token, form: fields({ ...photo, basis }) })
+  assert.equal((await send('other')).status, 400)
+  assert.equal((await send('visited')).status, 201)
+  const pending = (await call('GET', 'pending', { token: 'owner-key' })).data
+  assert.deepEqual(pending.map(p => [p.kind, p.basis, p.text, p.source, p.place, p.private, p.anonymize]),
+    [['photo', 'visited', photo.description, photo.source, photo.place, 1, 1]])
+})
+
 test('a private photo counts but is never shown', async () => {
   const { call, join } = site(), token = await join('Quiet_Giver')
   await call('POST', 'photos', { token, form: fields({ description: 'My family at the door of our flat in 1985', source: 'Family album', private: '1', image: png }) })
