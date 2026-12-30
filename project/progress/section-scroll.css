@@ -81,15 +81,15 @@
   scrollbar-color: #645c51 transparent;
 }
 .home-frame[data-cards] .leaving { position: absolute; inset: 0 0 auto; pointer-events: none; }
-.city-page :is(.city-view, .city-preview, .help-intro, .chapter-block, .leader-board, .leader-credits) {
+.city-page :is(.city-view, .city-preview, .help-intro, .chapter-block, .support-credits) {
   border-radius: .42rem;
   border: 1px solid var(--color-line);
 }
-.city-page :is(.city-preview, .chapter-block, .leader-board, .leader-credits) {
+.city-page :is(.city-preview, .chapter-block, .support-credits) {
   padding: var(--inset);
   background: var(--glass-card, var(--color-ink));
 }
-.city-page :is(.city-preview, .chapter-block:not(:first-child), .leader-credits) { margin-top: var(--card-pad); }
+.city-page :is(.city-preview, .chapter-block:not(:first-child)) { margin-top: var(--card-pad); }
 .city-page .help-intro { overflow: hidden; }
 .city-page .city-preview video { border-radius: .3rem; }
 .city-page .about-footer { background: transparent; position: static; }
@@ -107,7 +107,7 @@
     box-shadow: var(--glass-rim), 0 .55rem 2rem rgb(0 0 0 / 24%);
   }
   .welcome-glass .site-header.site-glass { background-color: rgb(12 12 14 / 25%); }
-  .welcome-glass .city-page :is(section, .city-preview, .chapter-block, .leader-board, .leader-credits) {
+  .welcome-glass .city-page :is(section, .city-preview, .chapter-block, .support-credits) {
     box-shadow: var(--glass-rim);
   }
   .welcome-glass #news-and-chat-panel :is(.bg-panel, .bg-ink) {
@@ -320,4 +320,17 @@
 @container (max-width: 44rem) {
   .scene-steps { grid-template-columns: 1fr; gap: 1rem; }
   .scene-steps b { margin-bottom: .12rem; }
+}
+
+#credits:not([hidden]) { display: grid; align-items: center; }
+#credits .support-credits { padding: clamp(1.25rem, 4vw, 2.4rem); }
+#credits .credits { gap: .8rem; }
+#support-title { width: 100%; font-size: 1.24rem; text-align: center; letter-spacing: .015em; color: var(--paper); }
+#credits .credits svg { width: 1.7rem; height: 1.7rem; }
+#credits .credit-link { margin: 1rem auto 0; text-align: center; font-size: .7rem; }
+#credits .credit-link a { padding: .32rem; }
+@media (max-height: 28rem) {
+  #credits .support-credits { padding: .6rem; }
+  #credits .credits { gap: .35rem; }
+  #credits .credit-link { margin-top: .5rem; }
 }

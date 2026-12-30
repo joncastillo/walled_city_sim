@@ -74,12 +74,6 @@
                 <img class="about-study" src="./volunteer-study.webp" width="1168" height="658" loading="lazy"
                   alt="Illustration of a volunteer comparing a shopfront photo with the model on a laptop" />
               </div>
-              <div class="about-panel study-panel" data-topic="built" inert>
-                <p>We trace buildings on a map, estimate heights from photos and check doors and windows.</p>
-                <p>The scene database links each object to its location, sources and review history.</p>
-                <img class="about-study" src="./reconstruction-study.webp" alt="A model of a Kowloon tenement on a map and architectural drawings."
-                  width="960" height="540" loading="lazy" />
-              </div>
               <div class="about-panel" data-topic="sources" inert>
                 <p>Where records are missing, AI estimates what stood here in 1989. Some details will be wrong.</p>
                 <p>A <a href="#memories">memory</a> or <a href="#photos">photo</a> can change a whole street.
@@ -94,6 +88,23 @@
                     Compare
                     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>
                   </button>
+                </div>
+              </div>
+              <div class="about-panel study-panel" data-topic="built" inert>
+                <div class="build-view">
+                  <div class="build-copy">
+                    <h3>1. Trace the plan</h3>
+                    <p>We trace the streets, buildings and entrances on a resident map.</p>
+                    <p>The scene database stores each outline and its sources.</p>
+                  </div>
+                  <canvas width="784" height="784" role="img"
+                    aria-label="Five buildings rise from a paper plan. Doors, windows, balconies, aerials, textures and colour follow."></canvas>
+                </div>
+                <div class="build-controls" role="group" aria-label="Construction steps">
+                  <button type="button" data-play>Play</button>
+                  <button type="button" data-prev aria-label="Previous step">&#8592;</button>
+                  <input type="range" min="0" max="7" value="0" step="1" aria-label="Construction step" />
+                  <button type="button" data-next aria-label="Next step">&#8594;</button>
                 </div>
               </div>
               <div class="about-panel" data-topic="streaming" inert>
@@ -114,7 +125,7 @@
             <nav class="city-credits" aria-label="Project links">
               <a href="/development_log#developer-notes">Development log <span aria-hidden="true">&#8599;</span></a>
               <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">GitHub <span aria-hidden="true">&#8599;</span></a>
-              <a class="developer-link" href="https://joncastillo.dev/" target="_blank" rel="noopener">About the developer</a>
+              <a href="https://joncastillo.dev/" target="_blank" rel="noopener">About the developer <span aria-hidden="true">&#8599;</span></a>
             </nav>
             <nav class="about-nav" aria-label="Project navigation">
               <a class="city-entry" href="#city">Back</a>
@@ -200,43 +211,10 @@
           </footer>
         </section>
 
-        <section id="leaderboard" aria-labelledby="leaders-title">
-          <div class="leader-board">
-          <h2 id="leaders-title" class="flex items-center gap-3 font-display text-2xl">
-            <svg width="26" height="26" class="shrink-0 text-[#e1bb7b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v6m-4 1h8"/>
-            </svg>
-            Contributor leaderboard
-          </h2>
-          <p class="mt-2 max-w-none text-sm">Every accepted contribution, from a single correction to a whole room, is credited to your public display name. Private photos stay private.</p>
-          <div class="leader-filters">
-            <div class="leader-groups" role="group" aria-label="Show rankings for">
-              <button type="button" data-audience="people" aria-pressed="true">People</button>
-              <button type="button" data-audience="helpers" aria-pressed="false">Project helpers</button>
-            </div>
-            <select id="leader-by" aria-label="Rank by">
-              <option value="tokens">AI tokens shared</option>
-              <option value="tasks">Tasks completed</option>
-              <option value="help">Photos and reports</option>
-            </select>
-            <select id="leader-period" aria-label="Ranking period">
-              <option value="all">All time</option>
-              <option value="year">This year</option>
-              <option value="month">This month</option>
-              <option value="week">This week</option>
-              <option value="day">Today</option>
-            </select>
-          </div>
-          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-            <span id="leader-status" role="status"></span>
-            <button class="link underline" type="button" id="leader-retry" hidden>Try again</button>
-          </div>
-          <ol id="leader-rows" role="list" aria-label="Ranked contributors"></ol>
-          <button type="button" id="leader-more" class="ghost mt-3 w-full" hidden>Show more</button>
-          </div>
-        <div class="leader-credits">
+        <section id="credits" aria-labelledby="support-title">
+        <div class="support-credits">
         <div class="credits">
-        <span>Made possible by</span>
+        <h2 id="support-title">Made possible by</h2>
         <a href="https://www.nvidia.com/" title="NVIDIA" aria-label="NVIDIA" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.212 8.976V7.62c.127-.01.256-.017.388-.021 3.596-.117 5.957 3.184 5.957 3.184s-2.548 3.647-5.282 3.647a3.227 3.227 0 01-1.063-.175v-4.109c1.4.174 1.681.812 2.523 2.258l1.873-1.627a4.905 4.905 0 00-3.67-1.846 6.594 6.594 0 00-.729.044m0-4.476v2.025c.13-.01.259-.019.388-.024 5.002-.174 8.261 4.226 8.261 4.226s-3.743 4.69-7.643 4.69c-.338 0-.675-.031-1.007-.092v1.25c.278.038.558.057.838.057 3.629 0 6.253-1.91 8.794-4.169.421.347 2.146 1.193 2.501 1.564-2.416 2.083-8.048 3.763-11.24 3.763-.308 0-.603-.02-.894-.048V19.5H24v-15H10.21zm0 9.756v1.068c-3.356-.616-4.287-4.21-4.287-4.21a7.173 7.173 0 014.287-2.138v1.172h-.005a3.182 3.182 0 00-2.502 1.178s.615 2.276 2.507 2.931m-5.961-3.3c1.436-1.935 3.604-3.148 5.961-3.336V6.523C5.81 6.887 2 10.723 2 10.723s2.158 6.427 8.21 7.015v-1.166C5.77 16 4.25 10.958 4.25 10.958h-.002z" fill="#74B71B" fill-rule="nonzero"></path></svg></a>
         <a href="https://hunyuan.tencent.com/" title="Tencent Hunyuan" aria-label="Tencent Hunyuan" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" fill="#0055E9" r="12"></circle><path d="M12 0c.518 0 1.028.033 1.528.096A6.188 6.188 0 0112.12 12.28l-.12.001c-2.99 0-5.242 2.179-5.554 5.11-.223 2.086.353 4.412 2.242 6.146C3.672 22.1 0 17.479 0 12 0 5.373 5.373 0 12 0z" fill="#A8DFF5"></path><path d="M5.286 5a2.438 2.438 0 01.682 3.38c-3.962 5.966-3.215 10.743 2.648 15.136C3.636 22.056 0 17.452 0 12c0-1.787.39-3.482 1.09-5.006.253-.435.525-.872.817-1.311A2.438 2.438 0 015.286 5z" fill="#0055E9"></path><path d="M12.98.04c.272.021.543.053.81.093.583.106 1.117.254 1.538.44 6.638 2.927 8.07 10.052 1.748 15.642a4.125 4.125 0 01-5.822-.358c-1.51-1.706-1.3-4.184.357-5.822.858-.848 3.108-1.223 4.045-2.441 1.257-1.634 2.122-6.009-2.523-7.506L12.98.039z" fill="#00BCFF"></path><path d="M13.528.096A6.187 6.187 0 0112 12.281a5.75 5.75 0 00-1.71.255c.147-.905.595-1.784 1.321-2.501.858-.848 3.108-1.223 4.045-2.441 1.27-1.651 2.14-6.104-2.676-7.554.184.014.367.033.548.056z" fill="#ECECEE"></path></svg></a>
         <a href="https://fish.audio/" title="Fish Audio" aria-label="Fish Audio" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M23.556 12.189c.244 0 .444.126.444.28v.951c0 .154-.2.28-.444.28s-.444-.126-.444-.28v-.952c0-.153.2-.279.444-.279zm-1.764.372c.244 0 .444.126.444.28v2.095c0 .153-.2.279-.444.279-.245 0-.444-.126-.444-.28V12.84c0-.153.2-.28.444-.28zm-1.765.434c.244 0 .444.125.444.279v2.355c0 .154-.2.28-.444.28s-.444-.126-.444-.28v-2.355c0-.154.2-.28.444-.28zm-1.764.359c.244 0 .444.125.444.279v2.33c0 .153-.2.279-.444.279s-.444-.126-.444-.28v-2.33c0-.153.2-.278.444-.278zm-1.765.316c.245 0 .444.126.444.28v2.017c0 .154-.2.28-.444.28s-.444-.126-.444-.28V13.95c0-.154.2-.28.444-.28zm-1.755 1.287c.244 0 .444.125.444.28v.64c0 .153-.2.278-.444.278s-.444-.125-.444-.279v-.64c0-.154.2-.28.444-.28z" opacity=".35"></path><path d="M23.556 9.63c.244 0 .444.125.444.279v1.575c0 .154-.2.28-.444.28s-.444-.126-.444-.28V9.909c0-.154.2-.28.444-.28zm-1.764-1.058c.244 0 .444.125.444.28v2.81c0 .153-.2.278-.444.278-.245 0-.444-.125-.444-.279v-2.81c0-.154.2-.28.444-.28zm-1.765-.398c.244 0 .444.126.444.28v3.667c0 .153-.2.28-.444.28s-.444-.127-.444-.28V8.453c0-.153.2-.28.444-.28zM18.263 8c.244 0 .444.126.444.28v4.29c0 .154-.2.28-.444.28s-.444-.126-.444-.28V8.28c0-.154.2-.28.444-.28zm-1.765.109c.245 0 .444.126.444.28v4.355c0 .154-.2.28-.444.28s-.444-.126-.444-.28V8.388c0-.153.2-.28.444-.28zm-1.755.273c.244 0 .444.125.444.28v5.434c0 .153-.2.28-.444.28s-.444-.126-.444-.28V8.66c0-.154.2-.28.444-.28zm-1.801.463c.244 0 .444.125.444.279v6.162c0 .154-.2.28-.444.28s-.444-.126-.444-.28V9.124c0-.154.2-.28.444-.28zm-1.764.784c.244 0 .444.126.444.28v5.928c0 .154-.2.28-.444.28-.245 0-.444-.126-.444-.28V9.909c0-.154.2-.28.444-.28zm-1.765 1.022c.245 0 .444.126.444.28v5.161c0 .154-.2.28-.444.28s-.444-.126-.444-.28V10.93c0-.154.2-.28.444-.28zm-1.764.706c.244 0 .444.126.444.28v5.084c0 .153-.2.279-.444.279s-.444-.126-.444-.28v-5.083c0-.154.2-.28.444-.28zm-1.756.585c.245 0 .444.126.444.28v2.705c0 .154-.2.28-.444.28s-.444-.126-.444-.28v-2.706c0-.153.2-.279.444-.279zM4.076 9.304c.244 0 .444.126.444.28v3.771c0 .154-.2.28-.444.28s-.444-.126-.444-.28V9.584c0-.154.2-.28.444-.28zm-1.814.247c.244 0 .443.126.443.28v1.16c0 .153-.2.279-.443.279-.245 0-.444-.126-.444-.28V9.83c0-.153.2-.279.444-.279zM.444 9.395c.244 0 .444.126.444.28v.523c0 .153-.2.279-.444.279S0 10.351 0 10.197v-.522c0-.154.2-.28.444-.28zm5.45-.442c.244 0 .443.126.443.28v.392c0 .154-.2.28-.444.28s-.444-.126-.444-.28v-.393c0-.154.2-.28.444-.28z"></path></svg></a>
@@ -248,7 +226,6 @@
         <a href="https://www.pruna.ai/" title="Pruna AI, maker of P-H3-Image" aria-label="Pruna AI, maker of P-H3-Image" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.59.467C6.08.234 7.737.335 9.156.934c.784.33 1.496.817 2.06 1.475V2.3a.964.964 0 01.282-.705c.474-.484 1.076-.701 1.752-.602v.001c.26.038.617.15.806.519.08.156.101.31.107.419.006.108-.001.215-.008.295v.002c-.072.849-.209 1.692-.409 2.52 4.28.711 7.336 4.085 7.77 8.392.146.092.273.215.383.395.23.378.261.83.125 1.213a1.317 1.317 0 01-.56.689c-.342 2.261-1.323 4.169-2.944 5.694l-.35.314a9.272 9.272 0 01-5.363 2.19c-5.062.345-9.323-3.21-10.035-8.153-.015-.008-.03-.015-.044-.024-.534-.332-.756-.907-.65-1.445.076-.383.312-.723.66-.932.264-2.336 1.218-4.323 2.855-5.942a9.833 9.833 0 01-.655-.526l-.233-.211c-.11-.103-.317-.333-.323-.668a.775.775 0 01.079-.36c-.38-1.248-.582-2.498-.712-3.792a2.72 2.72 0 01-.016-.369c0-.165.059-.29.105-.365L3.843.84l.006-.008c.1-.149.231-.222.317-.257h.001a2 2 0 01.422-.107z" fill="#fff"></path><path d="M3.486 14.123c0-4.555 3.852-8.248 8.604-8.248 4.752 0 8.604 3.693 8.604 8.248s-3.852 8.248-8.604 8.248c-4.752 0-8.604-3.693-8.604-8.248z" fill="url(#cr-prunaai-lobe-icons-pruna-ai-0-_R_0_)"></path><path d="M9.841 21.61c3.93 0 7.115-3.89 7.115-8.69 0-2.736-1.036-5.177-2.655-6.77 3.682.934 6.397 4.15 6.397 7.973 0 4.556-3.852 8.247-8.604 8.247a8.845 8.845 0 01-4.428-1.174 5.945 5.945 0 002.175.414z" fill="url(#cr-prunaai-lobe-icons-pruna-ai-1-_R_0_)"></path><path d="M5.289 1.896c1.036.913 2.062 1.83 2.999 2.845a.017.017 0 010 .02l-.006.004a2.495 2.495 0 01-.565.121c-.162.014-.405.094-.125.279-.36.208.734.435.832.457.247.053.498.082.753.085.223.253.435.515.636.787a.03.03 0 01.003.024.026.026 0 01-.017.018A3.685 3.685 0 017.212 6.4c-.87-.37-1.313-1.131-1.534-2.01a14.735 14.735 0 01-.404-2.487c-.001-.015.003-.017.015-.007z" fill="url(#cr-prunaai-lobe-icons-pruna-ai-2-_R_0_)"></path><path d="M5.525 1.803c1.175-.052 2.466.104 3.48.713.24.345.429.753.565 1.225.155.534.128 1.04-.078 1.52l-.459-.42a.07.07 0 01-.02-.067 2.02 2.02 0 00-.01-.924c-.028-.114-.083-.255-.226-.138a.063.063 0 00-.013.017.062.062 0 00-.005.021 2.252 2.252 0 01-.159.627c0 .003-.005.006-.005.006-.003.003-.008.005-.013.004a.018.018 0 01-.008-.004l-3.056-2.56c-.015-.012-.013-.02.007-.02z" fill="url(#cr-prunaai-lobe-icons-pruna-ai-3-_R_0_)"></path><path d="M9.004 2.516c.899.515 1.576 1.322 1.794 2.324.11.502-.01.951-.358 1.35a.022.022 0 01-.015.008l-.009-.001-.008-.005-.918-.93c.207-.48.233-.987.078-1.521a4.102 4.102 0 00-.565-1.225zM7.59 5.165c.367.123.738.136 1.113.04a.038.038 0 01.02 0 .03.03 0 01.018.01l.434.493a3.788 3.788 0 01-.754-.086c-.098-.022-1.193-.249-.831-.457z" fill="#69A45C"></path><path d="M6.418 13.681a2.41 2.41 0 012.412-2.406 2.409 2.409 0 012.413 2.406 2.409 2.409 0 01-2.413 2.406 2.409 2.409 0 01-2.412-2.406zM12.674 13.681a2.41 2.41 0 012.412-2.406 2.41 2.41 0 012.414 2.406 2.41 2.41 0 01-2.414 2.406 2.409 2.409 0 01-2.412-2.406z" fill="#fff"></path><path d="M13.346 17.24c-.017.665-.621 1.331-1.342 1.331-.731 0-1.342-.665-1.342-1.383l.002-.036c.043-.012.135-.01.304.023.075.014.163.033.258.055.29.064.654.148 1 .148.359 0 .663-.058.877-.099a6.21 6.21 0 01.152-.027.94.94 0 01.09-.011z" fill="#FF94FB"></path><path clip-rule="evenodd" d="M10.784 16.896c.063.004.14.014.23.031.08.015.172.035.269.057h-.002c.295.067.633.141.945.141.333 0 .617-.053.83-.093a6 6 0 01.158-.029h.002c.038-.006.08-.011.116-.014l.273-.015-.007.273c-.01.405-.198.796-.479 1.084-.282.29-.675.492-1.115.492-.881 0-1.593-.789-1.594-1.635 0-.03.003-.054.003-.059l.016-.177.173-.045a.597.597 0 01.182-.011zm.159.53c.113.49.56.893 1.061.894.281 0 .55-.13.755-.34.123-.127.216-.277.272-.433a4.425 4.425 0 01-.805.083c-.189 0-.382-.023-.563-.054l-.492-.1c-.085-.02-.162-.037-.228-.05z" fill="#36124C" fill-rule="evenodd"></path><path d="M9.212 12.196c.755 0 1.366.67 1.366 1.497 0 .826-.611 1.498-1.366 1.498-.754 0-1.366-.672-1.366-1.498 0-.126.015-.247.042-.364a.505.505 0 00.967-.2.503.503 0 00-.613-.492c.248-.273.592-.441.97-.441z" fill="#36124C"></path><path clip-rule="evenodd" d="M8.882 11c1.484 0 2.69 1.2 2.69 2.68a2.686 2.686 0 01-2.69 2.683 2.686 2.686 0 01-2.688-2.682 2.686 2.686 0 012.688-2.682zm0 .503a2.182 2.182 0 00-2.184 2.178c0 1.201.978 2.177 2.184 2.178a2.182 2.182 0 002.186-2.178 2.182 2.182 0 00-2.186-2.178z" fill="#36124C" fill-rule="evenodd"></path><path d="M15.468 12.196c.755 0 1.366.67 1.366 1.497 0 .827-.611 1.498-1.366 1.498-.754 0-1.366-.672-1.366-1.498 0-.126.015-.247.042-.364a.505.505 0 00.967-.2.504.504 0 00-.613-.492c.248-.273.591-.441.97-.441z" fill="#36124C"></path><path clip-rule="evenodd" d="M15.135 11c1.484 0 2.688 1.2 2.688 2.68a2.686 2.686 0 01-2.688 2.683c-1.484 0-2.69-1.2-2.69-2.682a2.686 2.686 0 012.69-2.682zm0 .503a2.182 2.182 0 00-2.185 2.178c0 1.201.978 2.178 2.185 2.178a2.182 2.182 0 002.185-2.178 2.182 2.182 0 00-2.185-2.178z" fill="#36124C" fill-rule="evenodd"></path><path clip-rule="evenodd" d="M4.686 1.114c2.797-.44 6.114.404 6.948 3.487.003.012.005.012.009 0a10.23 10.23 0 00.223-2.314.308.308 0 01.09-.23c.335-.344.732-.484 1.194-.416.36.052.372.222.347.532a16.06 16.06 0 01-.572 3.107.019.019 0 00.008.021c.002.002.005.002.009.002 4.45.406 7.649 3.817 7.948 8.224 0 .007.003.013.006.02.004.005.009.01.014.013.181.105.298.108.426.317.244.4.07.981-.413 1.08a.084.084 0 00-.066.069c-.294 2.412-1.334 4.388-3.117 5.924a8.615 8.615 0 01-4.982 2.032c-4.832.329-8.883-3.15-9.39-7.95a.038.038 0 00-.006-.018.04.04 0 00-.017-.012c-.088-.033-.2-.051-.274-.098-.605-.376-.426-1.208.252-1.362a.027.027 0 00.017-.01.027.027 0 00.008-.016c.208-2.624 1.309-4.779 3.302-6.463a.018.018 0 00.006-.014.018.018 0 00-.01-.012c-.197-.12-.414-.227-.593-.357a9.223 9.223 0 01-.905-.746c-.141-.132-.179-.283.027-.373a.024.024 0 00.014-.028c-.434-1.304-.654-2.616-.793-4.006a2.135 2.135 0 01-.014-.303c0-.007.003-.014.006-.02a.036.036 0 01.017-.012c.067-.027.16-.05.28-.068zm7.975 4.988a.026.026 0 00-.008.01c-.15.411-.332.81-.546 1.193-.2.355-.392.744-.758.791a1.719 1.719 0 01-1.129-.269c-.148-.234.1-.412.262-.537a.028.028 0 00.01-.033.406.406 0 00-.169-.185.04.04 0 00-.04 0c-.803.479-1.66.517-2.56.335a.167.167 0 00-.137.03c-1.972 1.484-3.09 3.468-3.355 5.949-.023.206-.052.347-.087.424-.143.302-.375.377-.685.455-.014.004-.014.007 0 .01.446.112.707.296.774.789.408 3 2.356 5.658 5.315 6.641.173.066.35.122.53.168 4.46 1.148 8.726-1.615 9.764-6.004.052-.216.106-.522.165-.915.054-.355.275-.582.634-.651.02-.005.092-.037.014-.048-.388-.055-.59-.307-.626-.679a10.9 10.9 0 00-.12-.914c-.568-3.067-2.716-5.5-5.745-6.311a9.136 9.136 0 00-1.492-.251c-.004 0-.008 0-.01.002zM11 6.488a.588.588 0 00-.19.138.061.061 0 00-.01.02.038.038 0 000 .02.14.14 0 00.06.085.024.024 0 00.017.003.026.026 0 00.018-.009.533.533 0 00.12-.244c.004-.015-.001-.02-.015-.013zM5.274 1.903c.063.84.198 1.67.403 2.487.221.879.663 1.64 1.534 2.01a3.685 3.685 0 002.587.136.029.029 0 00.02-.03.032.032 0 00-.005-.013c-.2-.27-.413-.533-.636-.786l-.436-.493a.031.031 0 00-.016-.01.04.04 0 00-.02 0 1.92 1.92 0 01-1.113-.04c-.28-.183-.037-.264.124-.278.19-.018.379-.058.565-.121.002 0 .005-.003.006-.004a.011.011 0 00.004-.006c.001-.004 0-.01-.004-.014C7.351 3.726 6.325 2.81 5.29 1.897c-.011-.01-.018-.009-.016.006zm.249-.1c-.02 0-.022.008-.006.02l3.056 2.56c.003.003.01.004.014.003a.011.011 0 00.007-.003 2.235 2.235 0 00.162-.634c0-.007.003-.014.006-.02a.049.049 0 01.014-.017c.141-.118.197.023.225.138.075.303.077.619.009.923a.074.074 0 00.021.068l.46.419v.002l.917.93c.005.003.01.005.016.005l.008-.001a.036.036 0 00.008-.006c.348-.399.467-.85.358-1.352-.22-1.001-.896-1.809-1.795-2.323-1.014-.609-2.305-.763-3.48-.712z" fill="#36124C" fill-rule="evenodd"></path><defs><linearGradient gradientUnits="userSpaceOnUse" id="cr-prunaai-lobe-icons-pruna-ai-1-_R_0_" x1="17.021" x2="8.931" y1="22.37" y2="7.457"><stop stop-color="#6B21A8"></stop><stop offset="1" stop-color="#8636C9"></stop></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="cr-prunaai-lobe-icons-pruna-ai-2-_R_0_" x1="6.472" x2="8.833" y1="1.89" y2="6.601"><stop stop-color="#8FD376"></stop><stop offset="1" stop-color="#80C567"></stop></linearGradient><linearGradient gradientUnits="userSpaceOnUse" id="cr-prunaai-lobe-icons-pruna-ai-3-_R_0_" x1="6.472" x2="8.833" y1="1.89" y2="6.601"><stop stop-color="#8FD376"></stop><stop offset="1" stop-color="#80C567"></stop></linearGradient><radialGradient cx="0" cy="0" gradientTransform="matrix(9.00763 0 0 8.63477 7.129 14.847)" gradientUnits="userSpaceOnUse" id="cr-prunaai-lobe-icons-pruna-ai-0-_R_0_" r="1"><stop stop-color="#AC51FF"></stop><stop offset="1" stop-color="#9B36F6"></stop></radialGradient></defs></svg></a>
         </div>
         <div class="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted">
-          <a class="link" href="/development_log#developer-notes/2026-12-26">Renderer tests</a>
           <span class="inline-flex items-center gap-1.5">
             <span aria-hidden="true" class="grid size-6 place-items-center rounded-full border border-current text-[0.58rem] font-bold">UE</span>
             Unreal Engine
@@ -261,7 +238,7 @@
             WebGPU
           </span>
         </div>
-          <p class="mt-3 max-w-none text-center text-sm"><a class="link" href="https://joncastillo.dev/">About the developer</a></p>
+          <p class="credit-link"><a class="link" href="https://joncastillo.dev/">About the developer <span aria-hidden="true">&#8599;</span></a></p>
         </div>
         </section>
         </div>
@@ -477,7 +454,6 @@
       <div id="give-ways" class="mt-3 text-muted"></div>
     </dialog>
     <script type="module" src="./home.js"></script>
-    <script type="module" src="./leaderboard.js"></script>
     <script type="module" src="./side-panel.js"></script>
   </body>
 </html>

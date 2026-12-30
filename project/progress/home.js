@@ -4,6 +4,7 @@ import { $, call, make, post, whoami } from './contributor.js'
 import { residentRecollections } from './recollections.js'
 import { sectionScroll } from './section-scroll.js'
 import { evidenceForm } from './evidence-form.js'
+import { buildGuide } from './build-guide.js'
 import { laundry } from './laundry.js'
 import { laneWalk } from './lane-walk.js'
 
@@ -19,13 +20,14 @@ const dialogTopics = {
   '#create': '#developer', '#other-ways': '#developer',
 }
 const cards = {
-  '#introduction': '#about', '#sources': '#about', '#built': '#about', '#streaming': '#about',
+  '#leaderboard': '#credits', '#introduction': '#about', '#sources': '#about', '#built': '#about', '#streaming': '#about',
   '#memories': '#help', '#researcher': '#help', '#developer': '#help', '#servers': '#help',
 }
 for (const [hash, topic] of Object.entries(dialogTopics)) cards[hash] = cards[topic]
 sectionScroll(document.querySelector('.home-frame'), cards)
 streetExample(document.querySelector('.stream-lane'))
 laundry(document.querySelector('.laundry'))
+buildGuide(document.querySelector('[data-topic="built"]'))
 signExample(document.querySelector('.sign-example'))
 projectTopics($('about'), '#introduction')
 projectTopics($('help'), '#memories')
