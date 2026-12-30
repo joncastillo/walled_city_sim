@@ -154,6 +154,15 @@ def execute(db, cmd, *args, lease=None):
         return photo_research.run(db, *args, lease=lease or os.environ.get("SCENE_LEASE"))
     if cmd == "index":
         scene, mode, *rest = args
+        if mode == "read-text":
+            import picture_text
+
+            if len(rest) == 1:
+                return picture_text.inspect(db, scene, rest[0])
+            asset, raw = rest
+            return picture_text.annotate(
+                db, scene, asset, json.loads(sys.stdin.read() if raw == "-" else raw)
+            )
         if mode in ("vision-claim", "vision-save"):
             import agent_vision
 
@@ -175,6 +184,12 @@ def execute(db, cmd, *args, lease=None):
             cfg = jobs.config(db, scene)
             if mode == "retry":
                 db.execute("begin immediate")
+                import picture_text
+
+                db.execute(
+                    "delete from index_jobs where kind='ocr' and model=? and version=? and token is null",
+                    (picture_text.MODEL, picture_text.VERSION),
+                )
                 for kind in ("image", "text", "vision"):
                     db.execute(
                         "delete from index_jobs where kind=? and model=? and token is null",

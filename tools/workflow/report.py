@@ -185,11 +185,12 @@ def report(db, scene):
     run_panel.attach(db, data)
     for obj in data["objects"]:
         obj["dry_by_cutout"] = json.loads(obj["dry_by_cutout"])
-    captions = {
-        row["asset"]: row["caption"]
-        for row in vectors.catalog(db, data["settings"])
-        if row["caption"]
-    }
+    captions, lettering = {}, {}
+    for item in vectors.catalog(db, data["settings"]):
+        if item["caption"]:
+            captions[item["asset"]] = item["caption"]
+        if item["readings"]:
+            lettering[item["asset"]] = "\n".join(item["readings"])[:1800]
     for table, field in (
         ("photos", "asset"),
         ("cutouts", "asset"),
@@ -197,4 +198,6 @@ def report(db, scene):
     ):
         for row in data[table]:
             row["vision_description"] = captions.get(row[field])
+            if row[field] in lettering:
+                row["picture_text"] = lettering[row[field]]
     return data

@@ -70,6 +70,11 @@ function record(row) {
     }
   }
   if (row.vision_description) line.append(el('div', 'Vision / ' + row.vision_description, 'text-muted'))
+  if (row.picture_text) {
+    const info = el('details')
+    info.append(el('summary', 'Text in this picture'), el('div', row.picture_text, 'whitespace-pre-line break-words text-muted'))
+    line.append(info)
+  }
   if (row.url) {
     const link = el('a', row.url, 'block text-amber')
     link.href = row.url
