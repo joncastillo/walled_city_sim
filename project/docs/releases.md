@@ -202,6 +202,12 @@ Every release runs `python tools/daily_board.py --release` against the scene dat
 It stages the Daily Tracker under `.local/release-daily` for the upload.
 Set up scene database access on the release machine before publishing.
 
+Run `python project/tools/live_scene_progress.py --watch` on the scene database network
+with Cloudflare upload access to refresh the public scoring and task counts every
+minute. The website displays the last successful refresh and uses the release
+snapshot if the feed has never been published. The feed includes scores and task
+counts. It carries no task descriptions, source photos or database credentials.
+
 When the release machine lacks private usage logs, use
 `npm run release -- --keep-public-report`. This preserves the public
 summary and its original date. Missing history images stop the release.

@@ -137,39 +137,30 @@ function scoringCard(update, date, reference, enlarge) {
 
 function scores(board, enlarge) {
   const box = get('daily-scoring'), references = new Map()
-  const picker = el('div', 'site-card md:sticky md:top-20')
-  const dates = el('nav', 'log-date-list')
-  dates.setAttribute('aria-label', 'Scoring dates')
-  picker.append(el('h3', 'eyebrow px-4 pt-4', 'Scoring dates'), dates)
+  const dates = get('score-date')
   const results = el('div', 'grid gap-2')
+  const activity = el('p', 'mb-3 mt-0 text-sm')
   const selected = el('p', 'eyebrow mb-2')
   selected.setAttribute('aria-live', 'polite')
   const more = el('button', 'ghost mt-3', 'Load more updates')
   const pageSize = 12
   const days = Object.keys(board.days).filter(date => {
     const day = board.days[date]
-    return day.scoring?.length || day.shots.length || board.scores.some(score => score.date === date)
+    return day.activity?.events || day.scoring?.length || day.shots.length || board.scores.some(score => score.date === date)
   }).sort().reverse()
   let shown = pageSize, date = days[0]
-  const layout = el('div', 'mt-4 grid items-start gap-4 md:grid-cols-[11rem_minmax(0,1fr)]')
-  const content = el('div', 'min-w-0')
-  content.append(selected, results, more)
-  layout.append(picker, content)
-  box.replaceChildren(el('h2', 'font-display text-2xl', 'Scoring by date'),
-    el('p', 'text-sm', 'Choose a date and open a result to see its render and score.'), layout)
+  box.replaceChildren(selected, activity, results, more)
+  dates.replaceChildren(...days.map(day => new Option(title(day), day)))
+  dates.disabled = !days.length
   if (!days.length) {
-    layout.hidden = true
-    box.append(el('p', 'text-sm', 'No dated scoring updates are available.'))
+    box.replaceChildren(el('p', 'text-sm', 'No dated scoring updates are available.'))
     return
   }
-  for (const day of days) {
-    const button = el('button', '', title(day))
-    button.type = 'button'
-    button.dataset.date = day
-    button.onclick = () => {
-      if (date !== day) crossfade(() => { date = day; shown = pageSize; render() })
-    }
-    dates.append(button)
+  dates.onchange = () => {
+    date = dates.value
+    shown = pageSize
+    get('score-scroll').scrollTop = 0
+    render()
   }
 
   async function showUpdate(update, day, details) {
@@ -182,13 +173,15 @@ function scores(board, enlarge) {
 
   function render(append = false) {
     selected.textContent = title(date)
-    for (const button of dates.children) {
-      if (button.dataset.date === date) button.setAttribute('aria-current', 'date')
-      else button.removeAttribute('aria-current')
-    }
     const activityDate = date, day = board.days[activityDate]
     const updates = day.scoring || (day.shots.length ? day.shots : board.scores.filter(score => score.date === activityDate))
+    activity.hidden = !day.activity
+    if (day.activity) {
+      const { events, started, finished } = day.activity
+      activity.textContent = `${events} task events · ${started} tasks started · ${finished} tasks finished`
+    }
     if (!append) results.replaceChildren()
+    if (!updates.length) results.replaceChildren(el('p', 'm-0 text-sm', 'No scores recorded for this date.'))
     results.append(...updates.slice(results.childElementCount, shown).map(update => {
       const details = el('details', 'site-card m-0 min-w-0 px-4 py-3')
       details.append(el('summary', 'cursor-pointer font-semibold', update.title))
@@ -205,9 +198,30 @@ function scores(board, enlarge) {
   render()
 }
 
-export async function mountDaily(usage, enlarge) {
-  const board = await fetch(base + 'days.json').then(r => r.ok ? r.json() : null).catch(() => null)
-  if (!board) return
+export async function mountDaily(usage, enlarge, { publicLog = false } = {}) {
+  const read = path => fetch(path).then(response => response.ok ? response.json() : null).catch(() => null)
+  const [archive, live] = await Promise.all([
+    read(base + 'days.json'), publicLog && read('/progress/scene-progress.json'),
+  ])
+  if (!archive && !live) {
+    get('daily-scoring').textContent = 'The scoring archive is unavailable.'
+    return
+  }
+  const board = archive || { days: {}, scores: [] }
+  for (const [date, { scoring, ...activity }] of Object.entries(live?.days || {})) {
+    const day = board.days[date] ||= { shots: [], scoring: [] }
+    const earlier = day.scoring || day.shots
+    const stamps = new Set(earlier.map(entry => entry.title + '\\n' + (entry.current?.score ?? entry.score)))
+    day.scoring = [...earlier, ...scoring.filter(entry => !stamps.has(entry.title + '\\n' + entry.score))]
+    day.activity = activity
+  }
+  scores(board, enlarge)
+  const updated = live?.generated || archive?.generated
+  if (updated) {
+    const source = el('p', 'mb-3 mt-0 text-xs', (live ? 'Scene database updated ' : 'Release snapshot from ') + new Date(updated).toLocaleString())
+    get('daily-scoring').prepend(source)
+  }
+  if (publicLog) return
   const dates = Object.keys(board.days).sort()
   const activity = date => board.days[date].done.length + board.days[date].commits.length
   const most = Math.max(...dates.map(activity), 1)
@@ -233,5 +247,4 @@ export async function mountDaily(usage, enlarge) {
     el('p', 'text-sm text-muted', 'Tasks finished and changes made each day (UTC). Select a day.'), chart, panel)
   if (dates.length) pick(dates.at(-1))
   chart.scrollLeft = chart.scrollWidth
-  scores(board, enlarge)
 }

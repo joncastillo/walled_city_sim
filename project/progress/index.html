@@ -22,11 +22,14 @@
       </aside>
       <main class="min-w-0 px-4 pt-6 pb-16 sm:px-8 lg:px-12 lg:pt-9">
         <div class="eyebrow">Project progress</div>
-        <nav id="tabs" class="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-b border-line text-sm sm:gap-8 sm:text-base" aria-label="Progress sections">
-          <a href="#usage">Usage</a>
-          <a href="#developer-notes">Developer Notes</a>
-          <a href="#timeline">Daily Tracker</a>
-          <a href="#scoring">Scoring</a>
+        <nav id="tabs" class="log-tabs" aria-label="Progress sections">
+          <a id="usage-tab" href="#usage">Usage</a>
+          <a id="developer-notes-tab" href="#developer-notes">Developer Notes</a>
+          <a id="timeline-tab" href="#timeline" hidden>Daily Tracker</a>
+          <a id="scoring-tab" href="#scoring">Scoring</a>
+          <button id="score-filters" type="button" aria-haspopup="dialog" aria-controls="score-filter-dialog" hidden>Filters</button>
+          <button id="usage-view" type="button" aria-haspopup="dialog" aria-controls="usage-details" hidden>Details</button>
+          <button id="developer-note-filters" type="button" aria-haspopup="dialog" aria-controls="developer-note-filter-dialog" hidden>Filters</button>
         </nav>
         <p id="loading" role="status">Loading the archive...</p>
         <section data-panel="timeline" class="site-card log-section" hidden>
@@ -105,7 +108,7 @@
           <div id="strip" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"></div>
           <p class="mt-6 border-t border-line pt-5 text-sm">Game captures from a historical study. Locations, room dimensions and Mei's story include inferred or fictional details.</p>
         </section>
-        <section data-panel="developer-notes" hidden>
+        <section data-panel="developer-notes" aria-labelledby="developer-notes-tab" hidden>
           <template id="developer-note-template">
             <header class="developer-note-heading">
               <time></time>
@@ -113,25 +116,9 @@
               <div data-note-title></div>
             </header>
           </template>
-          <h1 class="mt-7">Developer Notes</h1>
-          <details class="my-4 rounded border border-line px-3 py-2">
-            <summary id="developer-note-search-label" class="cursor-pointer">Search notes</summary>
-            <div class="mt-3 flex flex-wrap gap-2">
-              <input id="developer-note-search" type="search" aria-label="Search note text" placeholder="Search note text"
-                class="min-h-11 min-w-0 flex-1 rounded border border-line bg-panel px-3">
-              <select id="developer-note-topic" aria-label="Filter by topic" class="min-h-11 rounded border border-line bg-panel px-3">
-                <option value="">All topics</option>
-              </select>
-            </div>
-          </details>
-          <div class="grid items-start gap-4 md:grid-cols-[11rem_minmax(0,1fr)]">
-            <div class="site-card md:sticky md:top-20">
-              <h2 class="eyebrow px-4 pt-4">Note dates</h2>
-              <nav id="developer-notes-nav" class="log-date-list"
-                aria-label="Developer Notes dates"></nav>
-            </div>
-            <div class="min-w-0 space-y-3">
-          <p id="developer-note-date" class="eyebrow mb-2" aria-live="polite"></p>
+          <div id="developer-note-scroll" class="site-card" tabindex="0" role="region" aria-label="Notes for the selected date">
+            <p id="developer-note-date" class="sr-only" aria-live="polite"></p>
+            <p id="developer-note-empty" class="p-4" hidden>No notes match these filters.</p>
           <article data-note-date="2026-12-31" data-note-topic="Reconstruction" class="site-card developer-note-card" tabindex="0">
             <h2 class="text-2xl">Lighting fixes, characters and the roof survey</h2>
             <figure class="note-comparison">
@@ -339,12 +326,11 @@
             <a href="/progress/textures/asphalt-passes.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/asphalt-passes.webp" alt="Asphalt passes"></a>
             <a href="/progress/textures/road-game.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/road-game.webp" alt="The new road in the game"></a>
           </article>
-            </div>
           </div>
         </section>
-        <section data-panel="scoring" class="site-card log-section" hidden>
-          <h1 class="mt-7">Scoring</h1>
-          <div id="daily-scoring" class="my-6"></div>
+        <section data-panel="scoring" aria-labelledby="scoring-tab" hidden>
+          <div id="score-scroll" class="site-card log-content" tabindex="0" role="region" aria-label="Score results">
+          <div id="daily-scoring"></div>
           <p class="text-sm">Only the checker grades new cutouts. Independent acceptance is recorded separately.</p>
           <div class="totals grid-cols-3" id="score-totals"></div>
           <details id="study-disclosure" class="site-card my-4 p-4">
@@ -353,9 +339,9 @@
           </details>
           <details id="score-disclosure" class="site-card my-4 p-4">
             <summary class="cursor-pointer font-semibold">Component score archive</summary>
-          <div class="flex flex-wrap gap-3 text-sm">
-            <input id="score-search" type="search" aria-label="Search components" placeholder="Search by component, ID or scorer" class="min-w-0 flex-auto rounded border border-line bg-panel p-3">
-            <select id="score-filter" aria-label="Filter scores" class="rounded border border-line bg-panel px-3 py-2">
+          <template id="score-filter-fields">
+            <label>Component <input id="score-search" type="search" placeholder="Component, ID or scorer"></label>
+            <label>Component status <select id="score-filter">
               <option value="all">All components</option>
               <option value="images">With images</option>
               <option value="scored">Current scores</option>
@@ -363,25 +349,30 @@
               <option value="open">Not accepted</option>
               <option value="missing">No current score</option>
               <option value="legacy">Historical measurements</option>
-            </select>
-          </div>
+            </select></label>
+          </template>
           <p class="text-sm" id="score-count" role="status"></p>
           <div id="score-list" class="mt-3 divide-y divide-line border-y border-line"></div>
           </details>
-        </section>
-        <section data-panel="usage" class="site-card log-section" hidden>
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="m-0">Time and model usage</h1>
-            <button id="usage-view" type="button" class="ghost" aria-controls="usage-tables" aria-expanded="false">Show usage tables</button>
           </div>
-      <p id="stamp">Loading recorded usage...</p>
-      <div class="totals" id="families"></div>
-      <p class="text-sm text-muted">Est. active time: <span id="elapsed"></span>. All models together: <span id="sum"></span> AI tokens, <span id="price"></span>.</p>
-      <section id="usage-graph" class="mt-6" aria-labelledby="usage-day-title">
-        <h2 id="usage-day-title" class="font-display text-2xl">Usage by UTC day</h2>
-        <div id="usage-day-chart"></div>
-      </section>
-      <div id="usage-tables" hidden>
+        </section>
+        <section data-panel="usage" aria-labelledby="usage-tab" hidden>
+          <div id="usage-scroll" class="site-card log-content" tabindex="0" role="region" aria-label="Usage summary">
+            <div class="usage-metrics">
+              <div><span>AI tokens</span><strong id="sum"></strong></div>
+              <div><span>Est. active time</span><strong id="elapsed"></strong></div>
+              <div><span>API equivalent</span><strong id="price"></strong></div>
+            </div>
+            <section id="usage-graph" aria-labelledby="usage-day-title">
+              <h2 id="usage-day-title">AI tokens by day (UTC)</h2>
+              <div id="usage-day-chart"></div>
+            </section>
+            <p id="stamp" class="text-xs">Loading recorded usage...</p>
+          </div>
+        </section>
+        <dialog id="usage-details" class="m-auto w-[min(66rem,94vw)]" data-title="Usage details">
+        <div id="usage-tables">
+        <div class="totals" id="families"></div>
       <h2 class="mt-6 font-display text-2xl">Usage by model</h2>
       <div class="scroll">
         <table>
@@ -420,7 +411,6 @@
         </table>
         </div>
       </section>
-      </div>
       <details class="mt-5 text-sm text-muted">
         <summary class="cursor-pointer">About these figures</summary>
       <p>
@@ -432,13 +422,31 @@
         OpenAI logs do not report cache writes. Models with no known rate are not in the dollar figures.
       </p>
       </details>
-        </section>
+        </div>
+        </dialog>
         <footer class="mt-8 border-t border-line pt-4 text-sm text-muted">
           About the developer: <a class="link underline" href="https://joncastillo.dev/">joncastillo.dev</a>
         </footer>
       </main>
     </div>
-    <dialog class="m-auto max-h-[96dvh] w-[96vw] max-w-6xl overflow-auto bg-panel text-ivory backdrop:bg-black/90">
+    <dialog id="developer-note-filter-dialog" class="settings-pane m-auto w-[min(29rem,94vw)]" data-title="Filter Developer Notes">
+      <div class="note-filter-fields">
+        <label>Date <select id="developer-note-date-select"></select></label>
+        <label>Topic
+          <select id="developer-note-topic">
+            <option value="">All topics</option>
+          </select>
+        </label>
+        <label>Note text <input id="developer-note-search" type="search" placeholder="Search note text"></label>
+        <button id="developer-note-reset" type="button" class="ghost">Clear filters</button>
+      </div>
+    </dialog>
+    <dialog id="score-filter-dialog" class="m-auto w-[min(29rem,94vw)]" data-title="Filter scores">
+      <div id="score-filter-content" class="note-filter-fields">
+        <label>Date (UTC) <select id="score-date"></select></label>
+      </div>
+    </dialog>
+    <dialog id="log-media-dialog" class="m-auto max-h-[96dvh] w-[96vw] max-w-6xl overflow-auto bg-panel text-ivory backdrop:bg-black/90">
       <div class="sticky top-0 flex items-center justify-between gap-4 bg-panel p-3">
         <span id="viewer-title"></span>
         <button id="close" class="ghost">Close</button>
