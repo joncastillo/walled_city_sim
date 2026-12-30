@@ -49,9 +49,9 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
   model.scale.set(size * broad, size, size * (girth === 1 ? deep / high : girth * 1.06))
   accessorise(body, who, seed)
   model.updateMatrixWorld(true)
-  brightShirt(body)
+  if (id !== 'front-b6') brightShirt(body)
   const print = extra.print ?? prints[who]?.[n % 7]
-  if (print && !clothes.vest && !clothes.jacket) printed(body, print)
+  if (print && id !== 'front-b6' && !clothes.vest && !clothes.jacket) printed(body, print)
   // The women's flats are part of the blouse mesh on this cast.
   if (who === 'patient') {
     const blouse = model.getObjectByName('patientTop') as T.Mesh | undefined

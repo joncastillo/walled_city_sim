@@ -3,8 +3,11 @@ import { fitSurface, type PortraitFit } from './fit-surface'
 import { upperLashes } from './lashes'
 import { sweptHair } from './swept-hair'
 
-// Only the two individual heads fitted to portraits. Other people on
-// these skeletons still use their cast eyes, hair and expression lines.
+// Calibrated on the fitted portrait meshes in bind millimetres.
+export const companion: PortraitFit = {
+  grain: .31, warmth: 1, closure: 1.46, tuck: -.00009, iris: [.96, .917, .933, .00038],
+  lid: { lower: [27.8, 1461.2, .65, 2.82], upper: [8.27, .05, 3.39, 1.86] },
+}
 const mother: PortraitFit = {
   grain: .28, warmth: 1, closure: 1.24, tuck: -.00009, iris: [1, .965, .9329, .0006],
   lid: { lower: [29.65, 1460.17, .26, 3.28], upper: [8.81, .35, 3.885, 2.08] },
@@ -38,13 +41,19 @@ function corners(head: T.SkinnedMesh, mesh: T.BufferGeometry, fit: PortraitFit, 
 }
 
 export function wearPortrait(model: T.Group, fit: PortraitFit) {
-  const mum = fit === mother, name = mum ? 'mum' : 'barber'
+  const bob = fit === companion, mum = fit === mother || bob, name = mum ? 'mum' : 'barber'
   const head = model.getObjectByName(name + 'Head') as T.SkinnedMesh
   const eyes = model.getObjectByName(name + 'Eyes') as T.SkinnedMesh
   const mouth = model.getObjectByName(name + 'Mouth') as T.SkinnedMesh
-  head.userData.face = mum ? 'mei-mum' : 'salon-barber'
+  if (!bob) head.userData.face = mum ? 'mei-mum' : 'salon-barber'
+  else {
+    for (const slot of ['Hair', 'Strands']) {
+      const previous = model.getObjectByName(name + slot)
+      if (previous) previous.visible = false
+    }
+  }
   for (const part of [head, eyes]) {
-    const geometry = part.geometry.clone()
+    const geometry = bob ? part.geometry : part.geometry.clone()
     fitSurface(part, geometry, fit)
     if (part === head) corners(head, geometry, fit, mum)
     part.geometry = geometry
@@ -54,9 +63,10 @@ export function wearPortrait(model: T.Group, fit: PortraitFit) {
   const skin = head.material as T.MeshPhysicalMaterial
   skin.map!.userData.keepSize = true
   if (skin.normalMap) skin.normalMap.userData.inView = true
-  skin.vertexColors = head.geometry.hasAttribute('color')
-  skin.normalScale.setScalar(.32)
-  skin.color.set(mum ? '#f1e6dc' : '#f0e6d9')
+  skin.vertexColors = !bob && head.geometry.hasAttribute('color')
+  // Keep the tangent map active for the creases, eyelids and pores.
+  skin.normalScale.setScalar(bob ? .13 : .32)
+  skin.color.set(bob ? '#fff9f4' : mum ? '#f1e6dc' : '#f0e6d9')
   skin.specularIntensity = .36
   skin.emissive.copy(skin.color).multiplyScalar(mum ? .112 : .09)
   for (const part of [eyes, mouth]) {
@@ -64,6 +74,6 @@ export function wearPortrait(model: T.Group, fit: PortraitFit) {
     material.map = skin.map
     if (material.emissiveMap) material.emissiveMap = skin.map
   }
-  sweptHair(head, mum)
+  sweptHair(head, mum, bob)
   upperLashes(head, fit.lid, head.morphTargetDictionary!.blink)
 }

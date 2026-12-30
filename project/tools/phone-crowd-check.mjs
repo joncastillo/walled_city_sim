@@ -62,7 +62,8 @@ try {
         valid: a.array?.every(Number.isFinite) && head.isSkinnedMesh && head.skeleton.bones.length > 10 }
     }, expected)
     assert.ok(state.valid, JSON.stringify(state))
-    assert.equal(state.width, rig === 'boy' ? 1024 : 512)
+    assert.equal(state.width, rig === 'boy' || id === 'front-b6' ? 1024 : 512)
+    if (id === 'front-b6') assert.equal(state.count, 5932)
     console.log(state)
   }
   const inspect = () => page.evaluate(() => {
