@@ -309,3 +309,25 @@ lot shells at their provisional levels with access unresolved.
 The blind check used the source crops before the plan projections.
 Jidanni gives broad roof bands. These three roof heights and access
 states remain provisional.
+
+## Tall roof edges and the West 24-23 upright
+
+- No. 36 Tung Tau Tsuen Road. The small tall block repeats in front
+  of the gridded estate facade, beside a rust-coloured roof. Its short
+  eave turns onto the block's own wall. The high sweep plane crosses
+  the estate facade, and the lower plane crosses the foreground.
+  Match the block's base to the resident party walls before fitting it.
+- West 11A. The banded tall building and the capped lower roof cluster
+  repeat in the two aerials. Neighboring slabs cover one end of the
+  lower wall turn. Find both ends of the same wall and its deck contact
+  before taking a height or fitting a separate cap.
+- West 24-23. The blunt tip and light shaft of one thin upright repeat
+  above the pale front wall in Lambot and Cobb. The shaft crosses the
+  near slab line in projection and appears to continue down the wall.
+  Its foot and function remain unknown. At the existing 40.68 mPD
+  deck, the Lambot slab-crossing pick is about 18 resident pixels
+  outside the lot. The trial lower planes do not align that crossing
+  with Cobb. Seek a close view of the support before fitting the upright.
+
+The blind reviewer compared both source views before the projections.
+The current roof shells and routes remain provisional.
