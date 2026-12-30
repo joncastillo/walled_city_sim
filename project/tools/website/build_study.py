@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
+from study_action import actions
 from study_model import Study, plan, survey
 from study_render import SIZE, VIEW, SCALE, project, render
 
@@ -89,6 +90,8 @@ def main():
             grey.putalpha(detail.getchannel("A"))
             save("texture",Image.alpha_composite(paper,grey))
         save(name,merged)
+    motion = actions(scene,save)
+    (OUT/"motion.json").write_text(json.dumps(motion,separators=(",",":"))+"\n",encoding="ascii",newline="\n")
 
 
 if __name__ == "__main__":

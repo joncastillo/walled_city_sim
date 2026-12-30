@@ -49,7 +49,7 @@ def raster(points, w, h):
 
 
 @njit(cache=True)
-def tone(depth, faces, shift, cast, normals, finish, colours, rough, offsets):
+def tone(depth, faces, shift, cast, normals, finish, colours, rough, offsets, night):
     h,w = depth.shape
     out = np.zeros((h,w,4), np.uint8)
     for j in range(h):
@@ -82,8 +82,10 @@ def tone(depth, faces, shift, cast, normals, finish, colours, rough, offsets):
                         if .06 < delta < 2.8:
                             occlusion += min(1, delta*6) * (1-delta/2.8)
                 exposure *= 1 - .70*occlusion/len(offsets)
+            if night:
+                exposure = .19 + .14*sky + .11*light*shadow
             if material == 1:
-                exposure = 1.12
+                exposure = 1.12 if not night else 1.48
             if material == 2:
                 # Retain the plan below the shadow of the model.
                 out[j,i,3] = 9*s
@@ -98,32 +100,35 @@ def tone(depth, faces, shift, cast, normals, finish, colours, rough, offsets):
     return out
 
 
-def render(tris, rgb, materials):
+def render(tris, rgb, materials, *, size=SIZE, scale=SCALE, origin=ORIGIN, night=False,
+           aim_at=(0.,14.,0.)):
     points = np.asarray(tris, dtype=np.float64)
     ns = np.cross(points[:,1]-points[:,0], points[:,2]-points[:,0])
     ns /= np.maximum(1.e-10,np.linalg.norm(ns,axis=1,keepdims=True))
     ns[(ns @ VIEW[2]) < 0] *= -1
     diff = np.maximum(0,ns @ SUN)
     ns = ns @ VIEW.T
-    factor = -1 / (np.maximum(.001,ns[:,2])*SCALE*SS)
+    factor = -1 / (np.maximum(.001,ns[:,2])*scale*SS)
     slopes = np.column_stack(((1+ns @ VIEW[:,1])/2, diff, ns[:,1]*factor, ns[:,0]*factor))
-    size = SIZE * SS
-    film = VIEW * np.array([[SCALE*SS],[SCALE*SS],[1.]])
-    pan = np.append(ORIGIN * SS,0.)
-    light = LIGHT * np.array([[38.],[38.],[1.]])
-    aim = np.array((1520.,1520.,0.)) - light @ (0.,14.,0.)
+    size = size * SS
+    film = VIEW * np.array([[scale*SS],[scale*SS],[1.]])
+    pan = np.append(origin * SS,0.)
+    map_size = min(3040, 2 * size)
+    density = max(38., scale)
+    light = LIGHT * np.array([[density],[density],[1.]])
+    aim = np.array((map_size/2,map_size/2,0.)) - light @ aim_at
     depth, faces = raster(points @ film.T + pan,size,size)
-    solar, _ = raster(points @ light.T + aim,3040,3040)
+    solar, _ = raster(points @ light.T + aim,map_size,map_size)
     matrix = light @ np.linalg.inv(film)
     shift = np.column_stack((matrix,aim - matrix @ pan))
     offsets = np.asarray([(round(r*math.cos(a)), round(r*math.sin(a)))
                           for r in (3,8,21) for a in np.arange(8)*math.pi/4 + .2*r],np.int64)
     random = np.random.default_rng(1989)
     grain = np.ones((size,size),dtype=np.float32)
-    for scale,weight in ((1,.09),(4,.1),(13,.12),(38,.1)):
-        grid = random.standard_normal((size//scale,size//scale),dtype=np.float32)
+    for width,weight in ((1,.09),(4,.1),(13,.12),(38,.1)):
+        grid = random.standard_normal((size//width,size//width),dtype=np.float32)
         grain += weight*np.array(Image.fromarray(grid).resize((size,size),Image.Resampling.BILINEAR))
     result = tone(depth,faces,shift,solar,slopes,np.array(materials),
-                  np.asarray(rgb,dtype=np.float32),grain,offsets)
+                  np.asarray(rgb,dtype=np.float32),grain,offsets,night)
     image = Image.fromarray(result)
-    return image.resize((SIZE,SIZE),Image.Resampling.LANCZOS)
+    return image.resize((size//SS,size//SS),Image.Resampling.LANCZOS)
