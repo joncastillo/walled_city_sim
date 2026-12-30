@@ -42,6 +42,7 @@ const kept = {
 const dock = matchMedia('(min-width: 41rem) and (min-height: 41rem), (min-width: 52rem)')
 const wide = matchMedia('(min-width: 80rem)')
 let open = wide.matches && kept.get('closed') !== '1'
+let automatic = open
 const panel = Object.assign(make('aside', 'site-panel fixed z-40 flex flex-col overflow-hidden text-ivory'),
   { id: 'news-and-chat-panel' })
 const panelBody = make('div', 'flex min-h-0 flex-1 flex-col items-stretch gap-3 overflow-y-auto overscroll-contain p-3')
@@ -88,6 +89,7 @@ function show(next) {
 }
 
 function movePanel(next) {
+  automatic = false
   return crossfade(() => {
     show(next)
     if (next) hide.focus()
@@ -444,9 +446,15 @@ const news = part('news', 'News and Messages')
 news.body.append(noteFilters, restoreNotes, noNotes, notes)
 const work = workPart(), chat = chatPart()
 show(open)
-dock.addEventListener('change', placeNews)
+dock.addEventListener('change', () => {
+  if (automatic && open && !dock.matches) show(false)
+  else placeNews()
+})
 wide.addEventListener('change', () => {
-  if (wide.matches && !open && kept.get('closed') !== '1') show(true)
+  if (wide.matches && !open && kept.get('closed') !== '1') {
+    automatic = true
+    show(true)
+  }
 })
 panel.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !event.defaultPrevented) movePanel(false)
