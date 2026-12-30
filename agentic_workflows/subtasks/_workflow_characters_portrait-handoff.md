@@ -1,12 +1,16 @@
 # A character from an approved portrait
 
+## Before you start
+
 Use this handoff when the owner asks another maker to fit a character.
 Keep the [run rules](_workflow_shared_run.md#parallel-work) and the
 [likeness checks](_workflow_characters_people-and-animals.md#face-and-likeness).
 One person owns the shared rig. Give each maker one character and its
 own files. Keep work on the same person in sequence.
 
-## Choose the design locally
+## Steps
+
+### Choose the design locally
 
 1. Confirm who keeps the old face, the character's age and the source
    rights. For a fresh design, generate numbered neutral portraits on
@@ -22,9 +26,9 @@ own files. Keep work on the same person in sequence.
    credentials and the review gallery local. If the reference is missing,
    ambiguous or revoked, hold that task until the owner resolves it.
 
-## Return one candidate
+### Return one candidate
 
-1. In a separate worktree verify the reference and revision. Capture
+1. In a separate worktree, verify the reference and revision. Capture
    the current rig first. Match the portrait, front and both profiles.
    Use the same cameras and light for the candidate.
 2. Fit the neutral face, hair and dressed body within the assigned files.
@@ -35,7 +39,7 @@ own files. Keep work on the same person in sequence.
    failed checks and missing devices. Keep the worker's normal merge
    branch untouched. A missing view or a timed-out job remains open.
 
-## Decide locally
+### Decide locally
 
 Check the revision and changed paths before trying the patch in isolation.
 Recreate the views in play, including the actual room and supported tiers.
@@ -45,3 +49,11 @@ cast for regressions. The local maker submits the model, rig and
 A different checker uses `judge`. Keep the best front and profile together.
 Only merge a verified improvement. Record the decision and next defect
 before another pass. Release the claim through the run procedure.
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Assignment | Match the approved design ID, base revision and changed paths to the private task. |
+| Candidate | Compare the same front and profile views in play. Check blink, speech, grip and the rest of the cast. |
+| Decision | Record the independent verdict, missing views or devices and the next defect. |

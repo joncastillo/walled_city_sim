@@ -40,7 +40,8 @@ render matches a relevant feature of the supporting reference. Omit any
 unsupported secondary criterion. Missing references incur no penalty.
 
 Period comparisons can inform construction, materials, wear, color and
-reflections. Generated guides can inform only the last four. Neither can
+reflections. Generated guides can inform materials, wear, color and
+reflections. Neither type of reference can
 establish scale, location, identity, historical confidence or likeness.
 Leave unknown facts pending. Never use a secondary image to fill a missing
 required primary grade. Do not change an established baseline.

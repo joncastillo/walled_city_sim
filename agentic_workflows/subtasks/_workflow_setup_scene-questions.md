@@ -6,7 +6,7 @@ describes a walk instead of metres, propose a size based on that walk.
 
 ## Place and scope
 
-- Which photos, maps or sketches should guide it? Is one view an exact
+- Which photos, maps or sketches should guide the scene? Is one view an exact
   target or are these style examples?
 - What location and year or period should we use? How closely must
   the scene follow history? For a mix, which parts can be fictional?

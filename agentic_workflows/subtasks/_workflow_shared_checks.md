@@ -28,23 +28,34 @@ the affected view. A motion verdict requires seeing the action.
   Report skipped checks as untested. Never infer a pass or bypass a
   release requirement.
 
+### How to use the grading tables
+
+Read the final table in the relevant subtask. Apply only the rows that
+affect the requested change. Record the evidence and verdict in the
+scene database. Mark a required check with missing evidence as pending.
+Use the stage's Checker table for the independent review.
+
+The tables describe what to inspect. Use the [workflow ratings](_workflow_shared_ratings.md)
+or the criteria in the claim for numerical grades. Save every score
+from 0 to 100 with its attempt, including ties and rejected results.
+Keep counts, distances and timings in their original units.
+
 ## Project settings
 
 Check the [shared code guide](../../docs/shared-code.md) for an existing
 tool or module before creating one.
 
-When creating a tool, put it in `tools/` if it uses this project's
-scenes, assets, data layout or release commands. Put project-specific engine
-code in `engine/`. Use `tools/` and `engine/` for code that another
-project can copy and run with its own inputs. Keep dependencies pointing
-from the project folders to the shared folders.
+Put reusable tools in `tools/` and reusable engine code in `engine/`.
+Use `project/tools/` and `project/engine/` for code that depends on this
+project's scenes, assets, data layout or release commands. Project code
+can import shared code. Keep shared code independent of the project.
 
 Keep scene names, asset paths, commands, review rules and permissions in
 the host project. For a new repository, use the
 [porting guide](../../docs/PORTING_guide_for_creating_similar_projects.txt).
 
 Read the project instructions and the brief linked from
-`docs/scene-workflow.md`. If there is no brief, use the request
+[the project settings](../../project/docs/scene-workflow.md). If there is no brief, use the request
 to establish the place, boundary, starting view and first test. Save
 confirmed settings in the project guide and check commands before listing
 them. Keep assignments in the scene database and permissions specific to
@@ -82,11 +93,15 @@ Use style references only for features they support.
 
 ### Count the tries
 
-The first independent checker score sets the best and starts the counter
-at zero. Any strictly higher score replaces the best and resets the
-counter to zero. Each tie or lower score adds one. At the configured number of consecutive
-non-improvements (default three) the cutout is processed. Restore the best render and
-commit. Keep the count across restarts.
+The first independent score sets the baseline. Start the counter at zero.
+
+- A new best score resets the counter to zero.
+- A tie or a lower score adds one. Keep the best version.
+- When the count reaches `stall_limit`, mark the cutout as processed.
+  Restore the best render and its commit. Keep the count across restarts.
+
+The default is three consecutive attempts without improvement. Kowloon
+contributors can choose up to ten before starting a run.
 
 Only when a target is explicitly enabled, use the [diagnose task](_workflow_refine_escalation.md)
 to test a different evidence-backed approach. Keep the original streak.
@@ -193,7 +208,7 @@ Group equivalent placements. Use the relevant criteria below under
 [When to check](#when-to-check). A blockout can meet a layout milestone. Flat placeholder
 geometry stays **partially complete** in a realism pass.
 
-Check in this order: shape, then texture and relief, then resolution.
+Check shape first, then texture and relief, then resolution.
 Judge all three close up. More pixels cannot fix a flat or faceted object.
 
 | Stage | What to check |
@@ -310,7 +325,7 @@ Check each room for these faults from several angles:
 - Something rests on a support that changed. Recheck its contact. Build
   a draped cloth and its support from the same path.
 
-Judge each object with its neighbours, not alone.
+Inspect each object alongside its neighbours.
 
 Check the merged scene in metres. Record upright floor-to-crown heights
 against the agreed scale and a measured doorway or counter. Compare the

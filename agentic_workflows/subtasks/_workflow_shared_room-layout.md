@@ -1,13 +1,17 @@
 # Lay out a scene and check the result
 
-Choose one path for the requested area. The room below is an example.
+## Before you start
+
+Choose whether to create, refine or modify the area. Use the room as an example.
 For an exterior use terrain, boundaries and paths. For a still or sequence,
 block the composition and camera first. Check only visible or contributing
 elements, including off-camera shadows, reflections and sounds.
 For a new scene or a general refinement, use the
 [scene inventory](_workflow_shared_scene-inventory.md) to identify what is missing.
 
-## Check the evidence before changing a route
+## Steps
+
+### Check the evidence before changing a route
 
 For a photographed location, [match the view](_workflow_shared_photo-matching.md)
 before placing objects. Keep the measured plan as the scale reference.
@@ -29,7 +33,7 @@ against a section or a view tied to that location. Mark estimates and
 conflicts. Keep unsupported routes out of the reconstruction. If one
 already exists, flag it for review before building anything on top of it.
 
-## Check passage and boundaries
+### Check passage and boundaries
 
 Mark each opening, level and outer edge as open, blocked or conditional
 in the scene plan. Record what opens a conditional route. Use the same
@@ -57,7 +61,7 @@ active when distant detail disappears. Avoid overlapping faces or invisible
 barriers across apparently open paths. If a defect remains, record the
 location, approach and expected behaviour. Leave the area unfinished.
 
-## Choose the scope
+### Choose the scope
 
 - **Create.** Confirm the requested room is missing. Block out walls,
   openings, levels, services and collision from shared measurements.
@@ -84,7 +88,7 @@ flowchart LR
   K --> H[Test interactions] --> I[Check lighting] --> J[Check passage and boundaries]
 ```
 
-## Work in dependency order
+### Work in dependency order
 
 1. Check the [structure and services](_workflow_lighting_environments.md#assemble-a-place).
    Use the same measurements for geometry and collision. Test daylight,
@@ -106,3 +110,11 @@ flowchart LR
    lighting evidence unless the edit affects them.
    Return to the [integration checks](_workflow_shared_run.md#handoff)
    once for the room.
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Evidence | Link each changed connection to its endpoints and level evidence. Flag uncertain routes. |
+| Access | Test both directions with the player and camera. Check blocked edges and both states of conditional routes. |
+| Integration | Inspect seams and supports with furniture in place. Record any failed interaction and its location. |
