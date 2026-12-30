@@ -21,8 +21,12 @@ and [camera notes](../../world/kowloon/survey/city/SOURCES.md).
 From the repository root, use Python 3.12, NumPy, OpenCV, Pillow and Shapely.
 Supply the three local paths in order, followed by an empty output directory.
 
-    python project/tools/city/sweep.py HIGH.jpg LOW.jpg T11-NE-11A-82.tif .local/sweep
+    python project/tools/city/sweep.py HIGH.jpg LOW.jpg T11-NE-11A-82.tif .local/sweep --workers 8
     python project/tools/city/test_sweep.py
+
+Each worker uses one CPU thread and scores a separate range of elevations.
+The original single-process mode is the default. Wall profiles and the
+final report run in the main process. All of this runs locally.
 
 1. Start with 329 resident outlines. Skip five touching the reserved
    boundary. Keep the two estate buildings on their own survey. Use a

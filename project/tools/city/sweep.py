@@ -4,6 +4,8 @@ Run on original, private files. The output is a review aid. It cannot write
 to the world, the database or any review scores.
 """
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+import multiprocessing
 import time
 from pathlib import Path
 
@@ -37,28 +39,46 @@ def correlation(images,window):
         yield cov*scale[a]*scale[b]
 
 
-def run(p,images,elevations,path):
-    start=time.time()
-    path=Path(path)
-    path.mkdir(parents=True,exist_ok=True)
-    meta=dict(keys=p.keys,levels=elevations,origin="mPD",ppm=p.ppm,grade=p.average(p.base),
-              sources=[SOURCES[k] for k in VIEWS],areas=p.areas/p.ppm**2)
+def score_levels(p,images,elevations,volume_path,offset):
     reduced=(p.size[0]//2,p.size[1]//2)
     valid=cv2.resize((p.mask>0).astype(np.uint8),reduced,interpolation=cv2.INTER_NEAREST)
-    volume=np.lib.format.open_memmap(path/"agreement.npy",mode="w+",dtype=np.int8,
-                                     shape=(len(elevations),len(PAIRS),*reduced[::-1]))
-    meta["pairs"]=PAIRS
-    ncc=np.zeros((len(elevations),len(PAIRS),len(p.keys)),np.float32)
+    volume=np.lib.format.open_memmap(volume_path,mode="r+")
+    ncc=np.empty((len(elevations),len(PAIRS),len(p.keys)),np.float32)
     for index,pd in enumerate(elevations):
         layers=low_pass(p.project(images,pd),p.ppm)
         for i,match in enumerate(correlation(layers,2*round(2.25*p.ppm)+1)):
             ncc[index,i]=p.average(match)
             small=cv2.resize(match,reduced,interpolation=cv2.INTER_AREA)
-            volume[index,i]=np.rint(100*small*valid).astype(np.int8)
-        if index%20==0 or index==len(elevations)-1:
-            print(f"{index+1}/{len(elevations)}  {pd:.2f} mPD  {time.time()-start:.2f} s",flush=True)
+            volume[offset+index,i]=np.rint(100*small*valid).astype(np.int8)
     volume.flush()
-    np.savez(path/"scores.npz",**meta,ncc=ncc)
+    return ncc
+
+
+def score_batch(sources,levels,volume_path,offset):
+    cv2.setNumThreads(1)
+    return score_levels(Plane(),source_images(*sources),levels,volume_path,offset)
+
+
+def run(p,images,elevations,path,sources,workers=1):
+    start=time.perf_counter()
+    path.mkdir(parents=True,exist_ok=True)
+    volume_path=path/"agreement.npy"
+    width,height=p.size
+    volume=np.lib.format.open_memmap(volume_path,mode="w+",dtype=np.int8,
+                                     shape=(len(elevations),len(PAIRS),height//2,width//2))
+    volume.flush()
+    del volume
+    if workers==1:
+        ncc=score_levels(p,images,elevations,volume_path,0)
+    else:
+        # Write disjoint ranges and join the scores in elevation order.
+        bounds=np.linspace(0,len(elevations),workers+1,dtype=int)
+        with ProcessPoolExecutor(max_workers=workers,mp_context=multiprocessing.get_context("spawn")) as pool:
+            jobs=[pool.submit(score_batch,sources,elevations[a:b],volume_path,a) for a,b in zip(bounds,bounds[1:])]
+            ncc=np.concatenate([job.result() for job in jobs])
+    np.savez(path/"scores.npz",keys=p.keys,levels=elevations,origin="mPD",ppm=p.ppm,grade=p.average(p.base),
+             sources=[SOURCES[k] for k in VIEWS],areas=p.areas/p.ppm**2,pairs=PAIRS,ncc=ncc)
+    print(f"{len(elevations)} levels with {workers} worker(s) in {time.perf_counter()-start:.2f} s",flush=True)
 
 
 def main():
@@ -67,7 +87,10 @@ def main():
         parser.add_argument(view,help=SOURCES[view])
     parser.add_argument("output",type=Path)
     parser.add_argument("--step",type=float,default=.5)
+    parser.add_argument("--workers",type=int,default=1,help="Separate processes for the roof planes")
     args=parser.parse_args()
+    if not 1<=args.workers<=8:
+        parser.error("Choose between 1 and 8 workers")
     if not .05<=args.step<=2:
         parser.error("Choose a step between 0.05 and 2 m")
     cv2.setNumThreads(1)
@@ -76,8 +99,9 @@ def main():
     if args.output.exists() and any(args.output.iterdir()):
         parser.error("Use a new directory so previous trials remain available")
     p=Plane()
-    images=source_images(args.A,args.B,args.V)
-    run(p,images,np.arange(9,68.001,args.step),args.output)
+    sources=(args.A,args.B,args.V)
+    images=source_images(*sources)
+    run(p,images,np.arange(9,68.001,args.step),args.output,sources,args.workers)
     sections(p,images,args.output)
     report(args.output)
 
