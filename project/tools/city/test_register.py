@@ -34,7 +34,7 @@ class Register(unittest.TestCase):
             if r["layer"]=="walkway":
                 self.assertFalse(r["open"])
             if r["layer"]=="roof":
-                match=r["key"] in DATA["fronts"] or r["key"]=="lung-chun-106-104"
+                match=r["key"] in DATA["fronts"] or r["key"] in ("lung-chun-106-104","mei-tung-house")
                 self.assertEqual(r["observed"],match)
                 if r["key"] in FRONTS:
                     self.assertTrue(r["readings"])

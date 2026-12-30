@@ -11,6 +11,7 @@ from shapely.geometry import LineString, Polygon
 
 import datum
 import estate
+import estate_roofs
 import elevation
 import geodesy
 import fixtures
@@ -25,6 +26,7 @@ LABELS = read("streets")
 SOURCES = LABELS["sources"]
 RESIDENT = SOURCES["r"]
 ESTATE = [geodesy.GRID["sourcePrefix"]+s for s in ["11-NE-11A-11", "11-NW-15B-9", "11-NW-15B-10"]]
+TOWER = [geodesy.GRID["sourcePrefix"]+s for s in ["T11-NE-11A-82","T11-NW-15B-82"]]
 NAMES = {
     "yi-hok":"Yi Hok Building", "old-peoples-centre":"Old People's Centre",
     "youth-centre":"Youth Centre", "yamen-hall":"Yamen hall",
@@ -137,7 +139,18 @@ def roof(model,key,b):
         access = "retained stair to level " + str(len(saved["floors"])-1)
     elif b.kind == "estate":
         src = ESTATE
-        outline = "fitted estate slab"
+        outline = "1989 surveyed base, estimated roof"
+        if key=="mei-tung-house":
+            src = [*src,*TOWER,*estate_roofs.ROOFS["source"]]
+            info = estate_roofs.record()
+            sections = []
+            for item,(name,h,p,joint) in zip(info["sections"],estate.lengths,strict=True):
+                assert name==item["id"]
+                sections.append(dict(item,xz=polygons(p),uv=points(geodesy.drawing(q) for q in item["grid"])))
+            evidence = dict(info,sections=sections,edgeUV=sections[0]["uv"],
+                            scope="upper lengths west of retained slab",heightBasis="highest fitted deck")
+            matched = sum(r["used"] for r in info["pairs"])>=2
+            outline = "1982 upper lengths, 1989 oblique checks, estimated joints"
     elif b.kind in ("two views","street elevation"):
         evidence = (elevation if b.kind=="street elevation" else oblique).reading(key)
         src = [r["source"] for r in evidence["records"]]
@@ -191,7 +204,7 @@ def inventory(scene):
         elevation={k:v for k,v in elevation.D.items() if k not in ("fronts","features")},
         rings="Join last vertex to first. Polygon sets use exterior then inner rings.",
         lines="Open lines, in reading order. A contact in plan does not prove vertical access.",
-        estate=estate.SOURCE,estateControl=housing.CONTROL,estateCheck=housing.check())
+        estate=estate.SOURCE,estateControl=housing.CONTROL,estateCheck=housing.check(),estateRoofs=estate_roofs.ROOFS)
     panels = {}
     for k,b in model.buildings.items():
         add("building",k,**footprint(k,b,scene),retained=model.existing.get(k))

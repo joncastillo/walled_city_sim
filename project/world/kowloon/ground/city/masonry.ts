@@ -38,7 +38,8 @@ function masonry(out: Blocks, include?: (key: string) => boolean) {
     for (const shape of lot.base) top.cap(shape,lot.y,3.6,band,true)
     top.mark(part,ring,lot.y)
     for (const shape of lot.top) top.cap(shape,lot.h,sheet ? 3.6 : 2.6,deck)
-    top.mark(!sheet && lot.h === decksAt.get(lot.id) ? building+'/roof' : part,ring,lot.h)
+    const roofFace = lot.kind === 'estate' || (lot.kind === 'wall' && lot.h === decksAt.get(lot.id))
+    top.mark(roofFace ? building+'/roof' : part,ring,lot.h)
     const foot = out.at('wall',ring)
     const color = estate ? white : cement[n%cement.length]
     const face = estate ? 'estate' : 'facade'+n%4

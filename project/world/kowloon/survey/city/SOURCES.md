@@ -28,8 +28,23 @@ estimate still assumes eight storeys of 2.9 m. Neither street camera
 establishes its roof fittings. Record the original grid locations before
 the separate fit to the gate in the playable scene.
 
-Register the near
-kerb at the original game gate, turn by -0.034 radians, and compare both
+For the Mei Tung House roof, compare the October 1982 orthophoto
+T11-NE-11A-82 with the 1987 survey corners and the two 1989 views
+in [estate-roofs.json](estate-roofs.json). The roof leans away from the
+ground position in the aerial. Anchor the western tip and undo a local
+factor of 1.028 at roof level. The next two rear corners fall within
+0.3 m of their survey marks. This is a local fit. Do not transfer it
+to a different roof. Trace three bright sections, keeping the two
+intervening darker bays as estimates. The latter may contain stair cores.
+
+Views A and B agree at three of five picks. The median top edge is
+49.59 m above Principal Datum. Allow an estimated 0.60 m for a low rim.
+The two nearby road levels give approximate deck heights of 26.7 and
+26.1 m. Preserve the eastern join at 25.45 m. The broad 22 to 31.7 m
+range allows for uncertain grade, parapet and projection. Do not assume
+that the 1982 terrace details survived or that a dark bay gives access.
+
+Register the near kerb at the original game gate, turn by -0.034 radians, and compare both
 kerbs with the curved frontage in the resident plan. The kerb samples and
 this rotation are estimates. The near kerb passes about 2 m from the
 No. 26 lane mouth. The western exit beside No. 40 is about 3 m from it.
@@ -38,7 +53,9 @@ Keep the five dressed shop fronts and the eastern lengths of the existing
 slab with their stair screens. The last 34 m of the extension blend into
 the existing straight road at x = -29 m in the gate frame. The new 9 m
 podium depth and 6.2 m deck continue the fitted parts of the existing model.
-The transition and western podium limit remain provisional. Mei Po is a
+At the eastern bend fill the 5.2 square metre gap between the estimated
+podium rear line and the fitted base. The transition and western podium
+limit remain provisional. Mei Po is a
 separate block in the background. The map does not document an interior
 route through the estate.
 

@@ -5,6 +5,7 @@ import shapely as sh
 from shapely.geometry import LineString, Polygon, box
 
 import estate
+import estate_roofs
 import elevation
 import oblique
 from fit import (APPROACH, DETAILED, ORIGINAL, RESTRICTED, UPPERS, groundOnly,
@@ -189,10 +190,17 @@ class Model:
             b.add("parapet",deck,round(deck+rise,4),rim)
 
     def background(self):
+        deck=max(h for key,h,p,joint in estate.lengths)
         b = self.buildings["mei-tung-house"] = Building(
-            "mei-tung-house", estate.tung, "estate",22.7,21.6,28.2)
+            "mei-tung-house", estate.tung, "estate",deck,*estate_roofs.ROOFS["range"])
         b.add("podium",0,6.2,estate.tung)
-        b.add("estate",6.2,22.7,estate.slab)
+        for key,h,shape,joint in estate.lengths:
+            b.add("estate",6.2,h,shape)
+            if not joint:
+                # The terminal edge continues into the retained tower.
+                rim=shape.difference(shape.buffer(-.15,join_style="mitre"))
+                rim=rim.intersection(box(estate.WEST,-250,estate.JOIN-.16,0))
+                b.add("parapet",h,round(h+estate_roofs.ROOFS["rim"],3),rim)
         self.roofs[b.key] = estate.slab
         b = self.buildings["mei-po-house"] = Building(
             "mei-po-house", estate.po,"estate",estate.SOURCE["mei-po"]["height"],21.6,25.6)

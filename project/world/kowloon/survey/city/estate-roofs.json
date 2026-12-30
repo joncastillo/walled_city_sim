@@ -1,0 +1,247 @@
+{
+  "credit": "Government of the Hong Kong SAR, Lands Department and CSDI Portal. See SOURCES.md.",
+  "sheet": "T11-NE-11A-82",
+  "date": "1982-10",
+  "source": [
+    "library/1da03187b8c73ee706ab4af3",
+    "astra-city-20261230/photo/jidanni-19890327"
+  ],
+  "anchors": [
+    [
+      8,
+      0,
+      0
+    ],
+    [
+      9,
+      0,
+      1
+    ],
+    [
+      10,
+      1,
+      0
+    ]
+  ],
+  "scale": 1.028,
+  "method": "Estimate relief displacement from the 1982 aerial roof edge at vertex 8 and the 1987 ground corners. Verify translation and radial growth on the other two rear corners. Compare A and B in 1989. One camera pick in a long bay cannot establish a door, stair or tank. Use the three bright areas for roof extents. The two darker joints are estimated spans between them.",
+  "marks": [
+    {
+      "corner": 8,
+      "A": [
+        110,
+        603
+      ],
+      "B": [
+        111,
+        269
+      ],
+      "status": "candidate"
+    },
+    {
+      "corner": 9,
+      "A": [
+        365,
+        504
+      ],
+      "B": [
+        199,
+        259
+      ],
+      "status": "candidate"
+    },
+    {
+      "corner": 10,
+      "A": [
+        409,
+        480
+      ],
+      "B": [
+        214,
+        255
+      ],
+      "status": "weak A"
+    },
+    {
+      "corner": 30,
+      "A": [
+        397,
+        537
+      ],
+      "B": [
+        216,
+        262
+      ],
+      "status": "candidate"
+    },
+    {
+      "corner": 11,
+      "A": [
+        664,
+        248
+      ],
+      "B": [
+        300,
+        235
+      ],
+      "status": "weak A and B"
+    }
+  ],
+  "pitch": "Local ground from west 22.3 mPD and no-24 22.9 mPD, not the estate entrances. Roof parapet estimated at 0.60 m. Allow 2 m of ground variation and 1.5 m for the projected edge. Preserve the existing podium and eastern game join.",
+  "rim": 0.6,
+  "range": [
+    22,
+    31.7
+  ],
+  "returns": "The end bay width blends over the last 34 game metres. Only the area west of the retained join is rebuilt. Keep the full readings for comparison. The stair core recesses, railings, roof links and access are unresolved.",
+  "sections": [
+    {
+      "id": "west",
+      "at": [
+        [
+          236,
+          903
+        ],
+        [
+          675,
+          783
+        ],
+        [
+          712,
+          918
+        ],
+        [
+          278,
+          1039
+        ],
+        [
+          259,
+          973
+        ],
+        [
+          214,
+          985
+        ],
+        [
+          200,
+          929
+        ],
+        [
+          239,
+          918
+        ]
+      ],
+      "grade": "west",
+      "storeys": [
+        8,
+        10
+      ]
+    },
+    {
+      "id": "centre",
+      "at": [
+        [
+          762,
+          740
+        ],
+        [
+          1045,
+          519
+        ],
+        [
+          1123,
+          625
+        ],
+        [
+          850,
+          846
+        ]
+      ],
+      "grade": "no-24",
+      "storeys": [
+        8,
+        10
+      ]
+    },
+    {
+      "id": "east",
+      "at": [
+        [
+          1112,
+          465
+        ],
+        [
+          1450,
+          178
+        ],
+        [
+          1463,
+          190
+        ],
+        [
+          1496,
+          162
+        ],
+        [
+          1576,
+          258
+        ],
+        [
+          1206,
+          581
+        ]
+      ],
+      "grade": "retained",
+      "storeys": [
+        9,
+        12
+      ]
+    },
+    {
+      "id": "west-joint",
+      "at": [
+        [
+          675,
+          783
+        ],
+        [
+          762,
+          740
+        ],
+        [
+          850,
+          846
+        ],
+        [
+          712,
+          918
+        ]
+      ],
+      "grade": "west",
+      "joint": true
+    },
+    {
+      "id": "east-joint",
+      "at": [
+        [
+          1045,
+          519
+        ],
+        [
+          1112,
+          465
+        ],
+        [
+          1206,
+          581
+        ],
+        [
+          1123,
+          625
+        ]
+      ],
+      "grade": "no-24",
+      "joint": true
+    }
+  ]
+}

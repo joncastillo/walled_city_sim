@@ -8,6 +8,8 @@ import math
 from shapely.geometry import LineString, Polygon, box
 
 import housing
+import estate_roofs
+import shapely as sh
 from fit import GX, GZ, local, lots, read
 
 SOURCE = read("estate")
@@ -59,10 +61,10 @@ def along(x, weight):
     return x, a+(b-a)*weight
 
 
-# These are the original front and rear edges of the slab. Blend only the
+# These are the original front and rear edges of the base. Blend only the
 # eastern joint to the retained stair and shop modules. The podium broadens
 # into a deck on the city side of the flats.
-def close_slab():
+def close_base():
     raw = Polygon([register(p) for p in SOURCE["mei-tung"]["at"]]).intersection(SIDE)
     guide = LineString([(JOIN,-220), (JOIN,0)]).intersection(raw)
     end = guide.bounds
@@ -74,12 +76,19 @@ def close_slab():
     return Polygon(vertices)
 
 
-slab = close_slab()
+base = close_base()
 po = Polygon([register(housing.to_comparison(q)) for q in housing.outline("mei-po-house")])
 # Continue the deck 9 m back from the shopfront. Further west the frontage
-# ends outside the resident frame. Keep the outside end as the surveyed slab.
+# ends outside the resident frame. Keep the low extension west of the slab.
 podium = Polygon([*walk, *((x,z-9) for x,z in reversed(walk))])
-tung = podium.union(slab)
+# The estimated rear line of the podium runs across a recess at the bend.
+# Bridge only this fitting gap. Both source outlines are solid here.
+tung = podium.union(base)
+for ring in tung.interiors:
+    if ring.bounds[0] > JOIN-34 and Polygon(ring).area < 6:
+        tung = tung.union(Polygon(ring))
+lengths = list(estate_roofs.wings(register,tung,SIDE,JOIN,GZ))
+slab = sh.union_all([p for key,h,p,joint in lengths])
 carriage = Polygon([*near,*reversed(far)])
 far_walk = Polygon([*far,*reversed(walk)]).difference(tung)
 # As the original street straightens, the north block turns away from the

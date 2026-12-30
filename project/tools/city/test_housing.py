@@ -1,9 +1,10 @@
 import math
 import unittest
 
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Polygon
 
 import estate
+import estate_roofs
 import housing
 from plan import read
 
@@ -17,6 +18,31 @@ class Estate(unittest.TestCase):
         self.assertTrue(set(housing.TIE["check"]).isdisjoint(housing.TIE["controls"]))
         for q in housing.outline("mei-tung-house")+housing.outline("mei-po-house"):
             self.assertLess(math.dist(q,housing.to_grid(housing.to_comparison(q))),1e-6)
+
+    def test_tower_evidence(self):
+        data=estate_roofs.record()
+        self.assertLess(max(data["checksM"]),.3)
+        self.assertEqual([c["corner"] for c in data["pairs"] if c["used"]],[8,9,30])
+        self.assertAlmostEqual(data["deckPD"],49,delta=.03)
+        self.assertEqual([s["height"] for s in data["sections"][:3]],[26.7,26.1,25.45])
+        self.assertEqual([s["groundPD"] for s in data["sections"][:3]],[22.3,22.9,None])
+
+    def test_tower_fits_podium(self):
+        # One continuous slab with the two reduced stair bays. The far
+        # western stretch is low. The last section joins the existing game.
+        roof=estate.slab
+        self.assertTrue(roof.is_valid and roof.geom_type=="Polygon")
+        self.assertFalse(roof.interiors)
+        self.assertFalse(estate.tung.interiors)
+        self.assertGreater(roof.bounds[0]-estate.tung.bounds[0],80)
+        self.assertLess(roof.difference(estate.tung).area,.02)
+        self.assertAlmostEqual(sum(p.area for k,h,p,j in estate.lengths),roof.area,places=4)
+        self.assertEqual(sum(j for k,h,p,j in estate.lengths),2)
+        x=round(estate.JOIN,4)
+        edge=roof.intersection(LineString([(x,-250),(x,0)]))
+        self.assertAlmostEqual(edge.length,10,places=3)
+        self.assertAlmostEqual(edge.bounds[1],estate.GZ-37.8,places=3)
+        self.assertAlmostEqual(edge.bounds[3],estate.GZ-27.8,places=3)
 
     def test_mei_po(self):
         sheets=housing.PO

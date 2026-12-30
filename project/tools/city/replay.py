@@ -65,6 +65,11 @@ def drawing(data):
                 for feature in features or []:
                     trace=feature["uv"]
                     line(trace+[trace[0]],"#116276",.55,'fill="#9ad6d1" fill-opacity=".36"')
+                if r["readings"] and r["readings"].get("sections"):
+                    for section in r["readings"]["sections"]:
+                        ring=section["uv"]
+                        line(ring+[ring[0]],"#057886",.65,
+                             'stroke-dasharray="1 2"' if section["joint"] else "")
                 if r.get("unresolved"):
                     trace=data["building/"+r["key"]]["uv"]
                     rows.append('<g><title>'+escape(" / ".join(a["note"] for a in r["unresolved"]))+"</title>")
