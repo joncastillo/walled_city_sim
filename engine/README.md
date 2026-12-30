@@ -70,6 +70,7 @@ Loading
 - shaders-ready.ts: builds every shader before play and waits for the graphics card.
 - shader-words.ts: says in plain words what a shader draws, for the loading screen.
 - first-draws.ts: draws one object for each shader ahead of play, so the first sight of it does not wait.
+- actor-shaders.ts: prepares streamed character shaders in short batches when frame time allows.
 - arrivals.ts: holds back an object built during play until its shaders are ready.
 - shader-wait.ts: the same for what stood there already but comes into view for the first time, on a phone.
 - hide-covered.ts: on a phone, leaves out of the view what stands behind solid surfaces, for pieces that arrive in play.
@@ -94,8 +95,10 @@ Phones and memory
 - phone-start.ts: spreads the first sending of meshes and pictures across frames, and takes back what is left behind.
 - phone-textures.ts: shrinks pictures to a phone's limit and closes copies the page no longer needs.
 - phone-scale.ts, view-scale.ts: automatic resolution, for phones and for computers.
+- frame-clock.ts: recovers delayed WebGPU frame callbacks in a visible tab.
 - frame-limit.ts: draws no more frames than are worth their heat.
 - free-memory.ts: gives the memory of a finished list back at once, on a phone.
+- passing.ts: slows and steers the player around nearby people in narrow spaces.
 - auto-walk.ts: walks between places by itself, to test a phone with nobody holding it (`?walk=`).
 - shared-buffers.ts: on lighter graphics puts many small lists of numbers into a few large buffers on the card.
 - release-geometry.ts: stores mesh numbers smaller and drops the page's copy once the card has its own. High only drops, and only from merged meshes (`dropSentBatches`).
