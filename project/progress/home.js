@@ -1,6 +1,6 @@
 // Welcome page dialogs for downloads, memories, reports, photos and gifts.
 // The side panel with the notes, the work in progress and the chat is side-panel.js. See docs/contributors.md.
-import { $, call, count, make, post, whoami } from './contributor.js'
+import { $, call, make, post, whoami } from './contributor.js'
 import { residentRecollections } from './recollections.js'
 import { sectionScroll } from './section-scroll.js'
 
@@ -93,26 +93,6 @@ function streetExample(lane) {
   slider.addEventListener('input', draw)
   draw()
 }
-
-// Refresh only while The City is in view. Missing data must never read as zero work.
-const progress = $('city-tasks')
-let checking = false
-async function refreshTasks() {
-  if (checking || document.hidden || $('city').inert) return
-  checking = true
-  try {
-    const { pending } = await call('task-counts')
-    progress.hidden = !Number.isSafeInteger(pending) || pending < 0
-    if (progress.hidden) return
-    $('tasks-label').textContent = pending === 1 ? 'task pending' : 'tasks pending'
-    $('tasks-pending').textContent = count(pending)
-  } catch { progress.hidden = true }
-  finally { checking = false }
-}
-void refreshTasks()
-setInterval(refreshTasks, 60000)
-document.addEventListener('visibilitychange', refreshTasks)
-new MutationObserver(refreshTasks).observe($('city'), { attributes: true, attributeFilter: ['inert'] })
 
 // Only x64 Windows and Linux builds are published. Keep unknown platforms browser-only.
 async function supportsUnreal() {
