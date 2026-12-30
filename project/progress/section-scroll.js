@@ -5,6 +5,38 @@ const atEdge = (card, direction) => direction < 0 ? card.scrollTop <= 1
   : card.scrollHeight - card.clientHeight - card.scrollTop <= 1
 const editing = target => target.closest('select, input, textarea, [contenteditable]')
 
+// A card swipe starts on a page with no document scroll. On iOS the
+// browser can still take that swipe for pull-to-refresh before touchend.
+// Leave actual scrolling, horizontal controls and pinch zoom to the browser.
+function containPageDrags() {
+  document.documentElement.dataset.welcomeCards = ''
+  let drag
+  document.addEventListener('touchstart', event => {
+    drag = undefined
+    if (event.touches.length !== 1) return
+    const point = event.touches[0]
+    const panes = []
+    for (let node = event.target; node && node !== document.body; node = node.parentElement) {
+      if (node.scrollHeight > node.clientHeight && /^(auto|scroll)$/.test(getComputedStyle(node).overflowY)) {
+        panes.push(node)
+      }
+    }
+    drag = { x: point.clientX, y: point.clientY, last: point.clientY, panes }
+  }, { capture: true, passive: true })
+  document.addEventListener('touchmove', event => {
+    if (!drag || event.touches.length !== 1 || !event.cancelable || window.visualViewport?.scale > 1) return
+    const point = event.touches[0]
+    const dy = drag.last - point.clientY
+    drag.last = point.clientY
+    if (!dy || Math.abs(point.clientX - drag.x) > Math.abs(point.clientY - drag.y)) return
+    if (drag.panes.some(node => !atEdge(node, Math.sign(dy)))) return
+    event.preventDefault()
+  }, { capture: true, passive: false })
+  const reset = () => { drag = undefined }
+  document.addEventListener('touchend', reset, true)
+  document.addEventListener('touchcancel', reset, true)
+}
+
 export function sectionScroll(frame, destinations = {}) {
   const cards = [...frame.querySelectorAll('.city-page > section')]
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -103,6 +135,7 @@ export function sectionScroll(frame, destinations = {}) {
   }
 
   frame.dataset.cards = ''
+  containPageDrags()
   for (const card of cards) card.tabIndex = 0
   followLink()
   frame.addEventListener('scroll', event => {
@@ -144,7 +177,8 @@ export function sectionScroll(frame, destinations = {}) {
   // Start a swipe at the edge. A swipe that just reaches the end should stop there.
   frame.addEventListener('touchstart', event => {
     touch = undefined
-    if (event.touches.length !== 1 || !scrollPane(cards[active]).contains(event.target) || editing(event.target)) return
+    if (event.touches.length !== 1 || window.visualViewport?.scale > 1 ||
+        !scrollPane(cards[active]).contains(event.target) || editing(event.target)) return
     const point = event.touches[0], card = scrollPane(cards[active])
     touch = { x: point.clientX, y: point.clientY, up: atEdge(card, -1), down: atEdge(card, 1), card }
   }, { passive: true })
