@@ -25,6 +25,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Build boxes, rods, wires and lights or batch geometry | [objects.ts](../engine/objects.ts) |
 | Skin a lumpy solid as one mesh from a distance field | [surface-nets.ts](../engine/surface-nets.ts). Mesh once and share the geometry; see the [cat](../project/components/architecture/cage-balcony/cat.ts). |
 | Identify an object after picking or batching | [tag.ts](../engine/tag.ts) |
+| Pass a nearby person at a walking pace | [passing.ts](../engine/passing.ts). Supply nearby body positions and the normal fixed-obstacle clearance check. The character rig supplies the pose. |
 | Keep a following camera clear of walls | [boom.ts](../engine/boom.ts). Supply your scene's clearance check. |
 | Skip hidden rooms before drawing or uploading | [batch-visibility.ts](../engine/batch-visibility.ts). Register opaque rooms and every opening. See the [porting guide](PORTING_guide_for_creating_similar_projects.txt). |
 | Leave out what walls hide, checked by the graphics card | [occlusion-cull.ts](../engine/occlusion-cull.ts). Hand the result of `enableOcclusion` to `useOcclusion`. Put parts that another object moves during drawing under a group with `userData.movedInDraw = true` |

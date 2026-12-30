@@ -79,6 +79,9 @@ import { laneRooms, studyArea } from '../world/kowloon/ground/south/walk/lane-ro
 import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
 import { mei } from '../components/characters/mei'
 import { travel } from '../components/characters/mei/travel'
+import { passingPose } from '../components/characters/mei/passing'
+import { nearbyPeople } from '../components/characters/people/passing'
+import { passingStep, personClear } from '../../engine/passing'
 import { objectTap } from '../../apps/object-tap'
 import { objectInspect } from './object-inspect'
 import { objectMetadata } from './object-metadata'
@@ -391,6 +394,10 @@ export async function explore(
   const girl = mei({ schoolbag: false }),
     pos = girl.model.position
   const move = travel(girl.model)
+  const peopleCloseBy = nearbyPeople(scene, girl.model)
+  const pass = passingStep<ReturnType<typeof peopleCloseBy>[number]>()
+  const posePass = passingPose(girl.person, side => girl.hands.now[side])
+  const clearFixed = (x: number, z: number) => openAt(x, z, .21, pos.y) && drive.clear(x, z)
   pos.set(start.x, elevation(start.x, start.z, 'y' in start && typeof start.y === 'number' ? start.y : undefined) + 0.006, start.z)
   girl.model.rotation.y = start.yaw
   scene.add(girl.model)
@@ -565,8 +572,12 @@ export async function explore(
     const climbing = isClimbing(pos.x, pos.z)
     const step = move(direction, dt, running && !guide, climbing)
     const last = pos.clone()
-    if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z) && keeper.clear(pos.x+step.x,pos.z)) pos.x += step.x
-    if (openAt(pos.x, pos.z + step.z, .21, pos.y) && drive.clear(pos.x,pos.z+step.z) && keeper.clear(pos.x,pos.z+step.z)) pos.z += step.z
+    const nearby = walking && !climbing ? peopleCloseBy() : []
+    const passing = pass(pos, step, dt, nearby, clearFixed)
+    const nextX = pos.x + step.x
+    if (step.x && clearFixed(nextX, pos.z) && personClear(pos, nextX, pos.z, nearby)) pos.x = nextX
+    const nextZ = pos.z + step.z
+    if (step.z && clearFixed(pos.x, nextZ) && personClear(pos, pos.x, nextZ, nearby)) pos.z = nextZ
     if (waitAtEntry) ahead.clearEntry()
     const nextY = walkingHeight(pos.x, pos.z, pos.y)
     if (waitAtEntry && ready && !pos.equals(last) && placeAt(pos.x, pos.z, nextY) !== placeAt(last.x, last.z, last.y)) {
@@ -586,6 +597,7 @@ export async function explore(
     }
     const rain = updateWeather(time, pos, air)
     girl.animate(time, dt, speed, air)
+    posePass(speed > .03 && !guide && !led ? passing : undefined, dt)
     trip?.act(girl.person)
     // After everyone has moved, so that a turned head and moving lips stay.
     talks.update(dt)
