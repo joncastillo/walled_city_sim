@@ -39,6 +39,24 @@ setInterval(refreshTasks, 60000)
 document.addEventListener('visibilitychange', refreshTasks)
 new MutationObserver(refreshTasks).observe($('city'), { attributes: true, attributeFilter: ['inert'] })
 
+// Only x64 Windows and Linux builds are published. Keep unknown platforms browser-only.
+async function supportsUnreal() {
+  const { userAgent, userAgentData } = navigator
+  if (userAgentData?.mobile || /Android|Mobile|CrOS|iPhone|iPad|ARM|aarch64/i.test(userAgent)) return false
+  if (!/Windows NT|Linux/i.test(userAgent)) return false
+  const fallback = /Win64|WOW64|x86_64|amd64/i.test(userAgent)
+  if (!userAgentData?.getHighEntropyValues) return fallback
+  try {
+    const { architecture, bitness } = await userAgentData.getHighEntropyValues(['architecture', 'bitness'])
+    if (architecture && architecture !== 'x86') return false
+    return bitness ? bitness === '64' : fallback
+  } catch { return fallback }
+}
+
+supportsUnreal().then(supported => {
+  document.querySelector('[data-opens="unreal-preview"]').hidden = !supported
+})
+
 function openDialog(id, options = {}) {
   if (id === 'idea') prepareIdea(options.idea || 'moment')
   if (id === 'report') prepareNote(options.basis || 'lived')
