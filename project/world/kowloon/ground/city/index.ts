@@ -19,7 +19,7 @@ function finish(key: string) {
     return mat
   }
   const surface = key === 'wall' ? 'grimycream' : key === 'metal' ? 'iron'
-    : key === 'roof' ? 'roof' : key === 'lane' ? 'lanefloor' : 'barecement'
+    : key === 'sheet' ? 'roof' : key === 'lane' ? 'lanefloor' : 'barecement'
   const map = key === 'estate' ? estateTile(411,'#c9b49c') : key === 'marks' ? null : paintedMap(surface,'color')
   return new T.MeshLambertMaterial({ map, vertexColors:true, emissiveMap:map, emissive:map ? 0x251f1b : 0 })
 }

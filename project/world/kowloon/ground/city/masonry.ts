@@ -6,7 +6,9 @@ import { Blocks } from './surfaces'
 const tint = (value: string) => new T.Color(value)
 const cement = ['#d4c8af','#b9b3a2','#a8ada6','#bdba9c','#b4aaa0','#c6b9a8'].map(tint)
 const shutters = ['#417170','#684d41','#376469','#596153','#454f55','#83644b'].map(tint)
-const roof = tint('#aeada5'), band = tint('#777469'), rebate = tint('#312e29')
+// Bare decks are provisional. Reserve sheet metal for short covered spans.
+const decks = ['#d9deeb','#e1dddf','#c6cbd3','#cbd6dc','#d5d4d7','#dadfdd'].map(tint)
+const band = tint('#777469'), rebate = tint('#312e29')
 const rim = tint('#847969'), latch = tint('#c3af82'), white = tint('#ffffff')
 
 function seed(key: string) {
@@ -21,9 +23,11 @@ function masonry(out: Blocks, include?: (key: string) => boolean) {
     const ring = lot.at, n = seed(lot.id)
     const estate = lot.kind === 'estate' || lot.kind === 'podium'
     const parapet = lot.kind === 'parapet' || lot.kind === 'enclosure'
-    const top = out.at('roof',ring)
+    const sheet = lot.kind === 'cover'
+    const top = out.at(sheet ? 'sheet' : 'roof',ring)
+    const deck = sheet ? white : decks[n%decks.length]
     for (const shape of lot.base) top.cap(shape,lot.y,3.6,band,true)
-    for (const shape of lot.top) top.cap(shape,lot.h,3.6,roof)
+    for (const shape of lot.top) top.cap(shape,lot.h,sheet ? 3.6 : 2.6,deck)
     top.mark(lot.id,ring)
     const foot = out.at('wall',ring)
     const color = estate ? white : cement[n%cement.length]
