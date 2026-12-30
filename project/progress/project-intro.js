@@ -20,38 +20,92 @@ function backdrop(ctx) {
   }
 }
 
-function protein(ctx, time) {
-  backdrop(ctx)
-  const spread = ease((time - .55) / 2.8)
-  const points = []
-  for (let i = 0; i <= 100; i++) {
-    const t = i / 100
-    const theta = t * Math.PI * 2
-    const foldedX = 320 + 127 * Math.sin(theta * 3.1) + 28 * Math.cos(theta * 7)
-    const foldedY = 110 + 64 * Math.cos(theta * 4) + 13 * Math.sin(theta * 10)
-    const strandY = 110 + 34 * Math.sin(theta * 2.4) + 12 * Math.sin(theta * 5.3)
-    points.push([mix(foldedX, 42 + 556 * t, spread), mix(foldedY, strandY, spread)])
-  }
-  const tint = ctx.createLinearGradient(40, 0, 600, 0)
-  tint.addColorStop(0, mint)
-  tint.addColorStop(.5, '#c5d584')
-  tint.addColorStop(1, amber)
+// A schematic backbone: alpha helices, three beta strands and the loops between them.
+const backbone = [
+  { kind: 'helix', start: [122, 158], end: [264, 87], turns: 3.5, color: '#75b8df', shade: '#274c77' },
+  { kind: 'loop', points: [[264, 87], [280, 61], [298, 28], [312, 39]] },
+  { kind: 'sheet', start: [312, 39], end: [376, 124], color: '#e3c970' },
+  { kind: 'loop', points: [[376, 124], [396, 154], [417, 145], [401, 112]] },
+  { kind: 'sheet', start: [401, 112], end: [342, 34], color: '#d4ba67' },
+  { kind: 'loop', points: [[342, 34], [323, 11], [359, 12], [371, 29]] },
+  { kind: 'sheet', start: [371, 29], end: [436, 113], color: '#f0d486' },
+  { kind: 'loop', points: [[436, 113], [460, 144], [494, 122], [502, 151]] },
+  { kind: 'helix', start: [502, 151], end: [342, 176], turns: 3.5, color: '#82d6af', shade: '#315e55' },
+]
+
+function blendPoint(a, b, t) {
+  return [mix(a[0], b[0], t), mix(a[1], b[1], t)]
+}
+
+function curvePoint([a, b, c, d], t) {
+  const ab = blendPoint(a, b, t)
+  const bc = blendPoint(b, c, t)
+  const cd = blendPoint(c, d, t)
+  return blendPoint(blendPoint(ab, bc, t), blendPoint(bc, cd, t), t)
+}
+
+function stroke(ctx, points, color, width) {
   ctx.beginPath()
   ctx.moveTo(...points[0])
   for (const point of points.slice(1)) ctx.lineTo(...point)
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  ctx.strokeStyle = '#130f10'
-  ctx.lineWidth = 16
+  ctx.strokeStyle = color
+  ctx.lineWidth = width
   ctx.stroke()
-  ctx.strokeStyle = tint
-  ctx.lineWidth = 10
-  ctx.stroke()
-  ctx.fillStyle = '#fff0c5'
-  for (let i = 0; i < points.length; i += 5) {
-    ctx.beginPath()
-    ctx.arc(...points[i], 2.1, 0, Math.PI * 2)
-    ctx.fill()
+}
+
+function protein(ctx, time) {
+  backdrop(ctx)
+  const spread = ease((time - 1) / 5) * (1 - ease((time - 8) / 3.5))
+  for (const [index, segment] of backbone.entries()) {
+    const { kind, start, end, turns, color, shade } = segment
+    const morph = (point, u) => {
+      const t = (index + u) / backbone.length
+      return blendPoint(point, [46 + 548 * t, 113 + 29 * Math.sin(t * Math.PI * 4)], spread)
+    }
+    if (kind === 'sheet') {
+      const [ax, ay] = morph(start, 0)
+      const [bx, by] = morph(end, 1)
+      const dx = bx - ax, dy = by - ay
+      const length = Math.hypot(dx, dy) || 1
+      const point = (t, offset) => [ax + dx * t - dy * offset / length, ay + dy * t + dx * offset / length]
+      const half = mix(9, 2.8, spread)
+      const shoulder = mix(14, 2.8, spread)
+      const arrow = [point(0, -half), point(.73, -half), point(.73, -shoulder), point(1, 0),
+        point(.73, shoulder), point(.73, half), point(0, half)]
+      ctx.beginPath()
+      ctx.moveTo(...arrow[0])
+      for (const corner of arrow.slice(1)) ctx.lineTo(...corner)
+      ctx.closePath()
+      ctx.fillStyle = color
+      ctx.fill()
+      stroke(ctx, [point(.05, -half * .66), point(.68, -half * .66)], '#fff0b9', mix(1.7, .7, spread))
+      continue
+    }
+    const steps = kind === 'helix' ? 84 : 24
+    const samples = Array.from({ length: steps + 1 }, (_, step) => {
+      const u = step / steps
+      if (kind === 'loop') return morph(curvePoint(segment.points, u), u)
+      const center = blendPoint(start, end, u)
+      const angle = u * turns * Math.PI * 2
+      const envelope = Math.sin(Math.PI * u) ** .45
+      const wave = Math.sin(angle) * 27 * envelope
+      const depth = Math.cos(angle) * 8 * envelope
+      const direction = Math.atan2(end[1] - start[1], end[0] - start[0])
+      return morph([center[0] - Math.sin(direction) * wave + Math.cos(direction) * depth,
+        center[1] + Math.cos(direction) * wave + Math.sin(direction) * depth], u)
+    })
+    if (kind === 'loop') {
+      stroke(ctx, samples, '#b5ab8d', 5)
+      continue
+    }
+    stroke(ctx, samples, '#14191c', mix(18, 8, spread))
+    for (let step = 1; step <= steps; step++) {
+      const face = Math.cos(step / steps * turns * Math.PI * 2)
+      stroke(ctx, [samples[step - 1], samples[step]], face < -.3 ? shade : color,
+        mix(10 + 4 * Math.abs(face), 5.5, spread))
+    }
   }
 }
 
@@ -164,51 +218,54 @@ export function projectIntro(panel) {
   const proteinContext = panel.querySelector('#protein-animation').getContext('2d')
   const volunteerContext = panel.querySelector('#volunteer-animation').getContext('2d')
   if (!proteinContext || !volunteerContext) return
-  const replay = panel.querySelector('.intro-replay')
+  const toggle = panel.querySelector('.intro-motion')
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  const duration = 4.2
-  let frame
+  const duration = 12
+  let frame = null
+  let elapsed = 0
+  let previous = null
   let visible = false
-  let played = false
+  let paused = false
+
   function draw(time) {
     protein(proteinContext, time)
-    volunteers(volunteerContext, time)
+    volunteers(volunteerContext, time * .46)
   }
-  function play() {
-    cancelAnimationFrame(frame)
-    if (motion.matches) {
-      draw(duration)
-      return
-    }
-    const start = performance.now()
-    function animate(now) {
-      const time = Math.min((now - start) / 1000, duration)
-      draw(time)
-      if (time < duration) frame = requestAnimationFrame(animate)
-    }
+
+  function animate(now) {
+    if (previous !== null) elapsed = (elapsed + Math.min(now - previous, 100) / 1000) % duration
+    previous = now
+    draw(elapsed)
     frame = requestAnimationFrame(animate)
   }
-  function activate() {
-    if (visible && !panel.inert && !played) {
-      played = true
-      play()
+
+  function sync() {
+    const running = visible && !panel.inert && !paused && !motion.matches
+    toggle.hidden = motion.matches
+    toggle.textContent = paused ? 'Resume animations' : 'Pause animations'
+    if (running && frame === null) {
+      frame = requestAnimationFrame(animate)
+    } else if (!running) {
+      cancelAnimationFrame(frame)
+      frame = null
+      previous = null
+    }
+    if (motion.matches) {
+      protein(proteinContext, 0)
+      volunteers(volunteerContext, 4.2)
     }
   }
-  draw(motion.matches ? duration : 0)
-  replay.disabled = motion.matches
-  replay.addEventListener('click', play)
-  motion.addEventListener('change', () => {
-    replay.disabled = motion.matches
-    cancelAnimationFrame(frame)
-    draw(duration)
+
+  draw(0)
+  toggle.addEventListener('click', () => {
+    paused = !paused
+    sync()
   })
+  motion.addEventListener('change', sync)
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
-    if (!visible) {
-      cancelAnimationFrame(frame)
-      if (played) draw(duration)
-    }
-    activate()
+    sync()
   }).observe(panel)
-  new MutationObserver(activate).observe(panel, { attributeFilter: ['inert'] })
+  new MutationObserver(sync).observe(panel, { attributeFilter: ['inert'] })
+  sync()
 }
