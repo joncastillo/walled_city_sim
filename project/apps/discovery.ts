@@ -28,7 +28,9 @@ export function discovery(scene: T.Scene, camera: T.Camera, mei: T.Object3D, sta
     },
     update(dt: number, busy = false) {
       narration.update(dt)
-      nearby.prepareAhead(aheadMs, phone)
+      // Keep actual sight lines responsive while the street is catching up.
+      const recovering = scene.userData.streamRecovery
+      nearby.prepareAhead(recovering ? .5 : aheadMs, phone || recovering)
       // What someone is saying to Mei comes before anything she would remark on.
       if (busy || chatting()) { photos.update([]); delay = 0; nearby.forget(); return }
       // A look around starts every .3 s and takes a few frames. Its answer comes on the frame it ends.

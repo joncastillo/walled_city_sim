@@ -146,7 +146,7 @@ function getsNoTree(geometry: T.BufferGeometry) {
 // Building the tree of a mesh with half a million triangles takes long enough to be felt as a pause. So the
 // work comes in steps: this hands back control each time it has handled 'stepSize' triangles, and goes on
 // when asked again. The result is the tree, or null for a mesh that gets none.
-const stepSize = 4096
+const stepSize = 1024
 type TreeSteps = Generator<void, TriangleTree | null | undefined, void>
 
 function* buildTreeInSteps(mesh: T.Mesh): TreeSteps {

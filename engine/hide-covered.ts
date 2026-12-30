@@ -33,7 +33,16 @@ const onTop = (m: T.Material) => !m.depthTest
 // The large triangles of a solid mesh, placed in the world, nine numbers each. A walk brings millions of triangles and a few
 // thousand are large, so the small ones are passed over in the mesh's own numbers.
 const spot = new T.Vector3()
+const batch = 2048 * 3
 export function largeSurfaces(mesh: T.Mesh, least = large) {
+  const steps = scanSurfaces(mesh, least)
+  let result = steps.next()
+  while (!result.done) result = steps.next()
+  return result.value
+}
+
+// Pause inside a large mesh as well as between meshes. Publish cover only after the scan finishes.
+function* scanSurfaces(mesh: T.Mesh, least: number) {
   const { index, attributes: { position }, drawRange } = mesh.geometry, corners: number[] = [], { matrixWorld } = mesh
   if (!(position instanceof T.BufferAttribute)) return new Float32Array(0)
   const to = Math.min(index ? index.count : position.count, drawRange.start + drawRange.count)
@@ -41,16 +50,23 @@ export function largeSurfaces(mesh: T.Mesh, least = large) {
   // One of the mesh's own numbers is at most this many metres.
   const unit = matrixWorld.getMaxScaleOnAxis() * (position.normalized ? T.MathUtils.denormalize(1, raw as Int16Array) : 1)
   const enough = (least * 2 / unit ** 2) ** 2 * .999
-  for (let i = drawRange.start; i + 2 < to; i += 3) {
-    const a = (list ? list[i] : i) * 3, b = (list ? list[i + 1] : i + 1) * 3, c = (list ? list[i + 2] : i + 2) * 3
-    const ax = raw[a], ay = raw[a + 1], az = raw[a + 2]
-    const ux = raw[b] - ax, uy = raw[b + 1] - ay, uz = raw[b + 2] - az, vx = raw[c] - ax, vy = raw[c + 1] - ay, vz = raw[c + 2] - az
-    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx
-    if (x * x + y * y + z * z < enough) continue
-    for (const corner of turned ? [a, c, b] : [a, b, c])
-      corners.push(...spot.fromBufferAttribute(position, corner / 3).applyMatrix4(matrixWorld).toArray())
+  for (let start = drawRange.start; start + 2 < to; start += batch) {
+    scan(start, Math.min(start + batch, to))
+    if (start + batch < to) yield
   }
   return Float32Array.from(corners)
+
+  function scan(start: number, end: number) {
+    for (let i = start; i + 2 < end; i += 3) {
+      const a = (list ? list[i] : i) * 3, b = (list ? list[i + 1] : i + 1) * 3, c = (list ? list[i + 2] : i + 2) * 3
+      const ax = raw[a], ay = raw[a + 1], az = raw[a + 2]
+      const ux = raw[b] - ax, uy = raw[b + 1] - ay, uz = raw[b + 2] - az, vx = raw[c] - ax, vy = raw[c + 1] - ay, vz = raw[c + 2] - az
+      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx
+      if (x * x + y * y + z * z < enough) continue
+      for (const corner of turned ? [a, c, b] : [a, b, c])
+        corners.push(...spot.fromBufferAttribute(position, corner / 3).applyMatrix4(matrixWorld).toArray())
+    }
+  }
 }
 
 // Where all of a mesh is just now, written into 'to'. False where that is not known. A person's ball may have been measured
@@ -83,7 +99,8 @@ function judged(mesh: T.Mesh) {
   return ![mesh.material].flat().some(onTop)
 }
 
-function takeIn(root: T.Object3D): Piece {
+function* takeIn(root: T.Object3D): Generator<void, Piece> {
+  const candidates: { mesh: T.Mesh, twoSided: boolean }[] = []
   const piece: Piece = { root, box: new Float32Array(6), still: [], moving: [], covers: [] }, all = new T.Box3()
   root.updateWorldMatrix(true, true)
   root.traverse(object => {
@@ -100,9 +117,13 @@ function takeIn(root: T.Object3D): Piece {
     // No triangle in a box is larger than this.
     const [, second, first] = box.slice(3).sort()
     if (first * second * 4 * .87 < large) return
-    const corners = largeSurfaces(mesh)
-    if (corners.length) piece.covers.push({ mesh, corners, twoSided: finishes.some(finish => finish.side === T.DoubleSide) })
+    candidates.push({ mesh, twoSided: finishes.some(finish => finish.side === T.DoubleSide) })
   })
+  for (const { mesh, twoSided } of candidates) {
+    const corners = yield* scanSurfaces(mesh, large)
+    if (corners.length) piece.covers.push({ mesh, corners, twoSided })
+    yield
+  }
   if (piece.still.length) {
     all.getCenter(middle).toArray(piece.box)
     all.getSize(half).multiplyScalar(.5).toArray(piece.box, 3)
@@ -117,6 +138,7 @@ export function hideCovered(scene: T.Scene, player: T.PerspectiveCamera, group: 
   // scene hardly changes.
   let others: T.Mesh[] = [], listedOthers = -Infinity
   let picture: ReturnType<typeof coverPicture> | null = null, rows = 0, listed = -1, fresh: T.Object3D[] = []
+  const scans = new WeakMap<T.Object3D, ReturnType<typeof takeIn>>()
   const before = scene.onBeforeRender, after = scene.onAfterRender
   const near: Piece[] = [], place = new Float32Array(6)
   // Of the views since the last decision: how many, what they saved and what they cost, in milliseconds.
@@ -142,13 +164,20 @@ export function hideCovered(scene: T.Scene, player: T.PerspectiveCamera, group: 
       listed = treeChanges()
       const there = new Set(group.children)
       for (const root of pieces.keys()) if (!there.has(root)) pieces.delete(root)
+      for (const root of fresh) if (!there.has(root)) scans.delete(root)
       fresh = group.children.filter(root => !pieces.has(root))
     }
     const until = now + share
     // One that still waits for its shaders is not drawn, so it covers nothing yet.
     for (let i = 0; i < fresh.length && performance.now() < until;) {
       if (!fresh[i].visible) { i++; continue }
-      pieces.set(fresh[i], takeIn(fresh[i]))
+      const root = fresh[i]
+      let scan = scans.get(root)
+      if (!scan) scans.set(root, scan = takeIn(root))
+      const result = scan.next()
+      if (!result.done) continue
+      scans.delete(root)
+      pieces.set(root, result.value)
       fresh.splice(i, 1)
     }
   }

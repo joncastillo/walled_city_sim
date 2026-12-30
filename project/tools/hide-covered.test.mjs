@@ -134,3 +134,25 @@ test('only the large triangles are taken, also from packed and scaled shapes', (
   plain.updateMatrixWorld()
   assert.equal(largeSurfaces(plain).length, 36)
 })
+
+test('a large wall yields between triangle batches and only covers the view once complete', t => {
+  let clock = 0
+  t.mock.method(performance, 'now', () => clock++)
+  const { scene, camera, wall, box } = street()
+  const plain = wall.geometry.toNonIndexed().attributes.position.array
+  const points = new Float32Array(4096 * 9 + plain.length)
+  points.set(plain, 4096 * 9)
+  wall.geometry = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(points, 3))
+  const far = box('far', 0, -8, .4, 1)
+  const frame = () => {
+    scene.onBeforeRender(renderer, scene, camera, null)
+    const mask = far.layers.mask
+    scene.onAfterRender(renderer, scene, camera)
+    return mask
+  }
+  assert.equal(frame(), 1)
+  assert.equal(scene.userData.coveredInfo.pieces, 0)
+  for (let i = 0; i < 8; i++) frame()
+  assert.equal(frame(), 0)
+  assert.equal(scene.userData.coveredInfo.pieces, 2)
+})
