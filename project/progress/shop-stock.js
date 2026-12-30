@@ -14,7 +14,8 @@ export function stock(faces) {
   const shelf = (title, goods) => ({ title, goods })
   return {
     avatars: [
-      shelf('Featured avatars', premium.filter(item => item.kind === 'face')),
+      shelf('Featured avatars', premium.filter(item => item.kind === 'face' && Object.hasOwn(characterAvatars, item.key))),
+      shelf('Illustrated avatars', premium.filter(item => item.kind === 'face' && !Object.hasOwn(characterAvatars, item.key))),
       shelf('Free avatars', [
         ...Object.entries(characterAvatars).filter(([, item]) => !item.price)
           .map(([key, item]) => free('face', key, item.name)),
