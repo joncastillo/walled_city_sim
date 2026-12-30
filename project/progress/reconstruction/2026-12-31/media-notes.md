@@ -15,3 +15,16 @@ These captures are local renders of the project. They are not period photos.
   The later test attaches the barber's hair to the animated model.
 - The Developer Notes card links the already published salon motion clip.
   That clip shows the browser lighting study and has no audio track.
+
+## Lung Chun Road showcase baseline
+
+Captured the experimental city survey meshes with their existing materials.
+The standalone preview uses daylight and includes the road surface. It does
+not include the cast, traffic or scenery outside the survey.
+
+- Viewport 960 x 540. Field of view 64 degrees.
+- Street camera runs east from (-29, 1.62, 28.1) to (-15, 1.62, 28.1) metres.
+  It looks 14 m ahead at y 6.5 and z 23. The first frame is the street still.
+- Raised camera at (-40, 32, 77) looks at (4, 23, 25) metres.
+- The eight-second pass has 96 frames and is exported as silent H.264.
+- Capture uses the city from a717c0ab1, with provisional roof metalwork.
