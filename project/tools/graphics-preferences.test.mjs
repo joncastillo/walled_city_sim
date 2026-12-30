@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { autoTextures, drawDistance, supportsWebGpuTier, textureLimit } from '../../engine/graphics-preferences.ts'
+import { autoTextures, detailRadius, drawDistance, supportsWebGpuTier, textureLimit } from '../../engine/graphics-preferences.ts'
 
 test('draw distance accepts the menu values and defaults to 70 metres', () => {
   for (const value of [30, 50, 70, 100]) assert.equal(drawDistance(String(value)), value)
@@ -50,4 +50,9 @@ test('a desktop RTX 4090 can use Ultra automatically and the launcher releases i
   interrupted = 'high'
   assert.equal(autoTextures(), 'mid')
   assert.equal(released, 2)
+})
+
+test('detail radius is independent of the camera range and defaults to five metres', () => {
+  for (const value of [3, 5, 10, 15, 20, 30]) assert.equal(detailRadius(String(value)), value)
+  for (const value of [null, 'auto', '-1', 'Infinity', '70']) assert.equal(detailRadius(value), 5)
 })

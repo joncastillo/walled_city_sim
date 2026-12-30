@@ -14,7 +14,7 @@ const { reachable } = await load('spots'), { pack } = await load('pack'), { forg
 const { leaveShaders, limitShaders } = await server.ssrLoadModule('../engine/old-shaders.ts')
 const { nearest, trimmer } = await load('trim')
 const { liveUniform } = await load('live-uniforms'), { roughOf, writeBoxes } = await load('rough'), { plainBlocks } = await load('blocks')
-const { readyWorld, streetAhead } = await load('index')
+const { readyWorld, streetAhead, toBox } = await load('index')
 const { spatialGroups } = await load('pieces')
 const { describe, drawsTogether, people } = await server.ssrLoadModule('../engine/entities.ts')
 const { letGo } = await server.ssrLoadModule('../engine/let-go.ts')
@@ -43,6 +43,14 @@ test('desktop tiers select their own finished street and reject a phone manifest
   assert.ok(mid.areas[0].away(80, 1, 0) > mid.areas[0].near)
   assert.equal(await readyWorld('high'), null)
   assert.deepEqual(urls, ['/ready/phone.json', '/ready/mid.json', '/ready/high.json'])
+})
+
+test('detail radius measures a sphere from eye height to the nearest point of each piece', () => {
+  const at = { x: 0, y: 10, z: 0 }
+  assert.equal(toBox([0, 16.4, 0, 1, 17, 1], at).toFixed(2), '5.00')
+  assert.equal(toBox([0, 5, 0, 1, 6.4, 1], at), 5)
+  assert.equal(toBox([3, 15.4, 0, 8, 20, 1], at), 5)
+  assert.ok(toBox([3, 15.4, 1, 8, 20, 2], at) > 5)
 })
 
 test('phones and desktops show boxes for missing nearby geometry unless explicitly disabled', async t => {

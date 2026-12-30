@@ -7,7 +7,8 @@ import { batchVisibility, useOcclusion } from '../../engine/batch-visibility'
 import { entities, forgetParts } from '../../engine/entities'
 import { phoneScale } from '../../engine/phone-scale'
 import { bareUpstairs, configureTextures, graphicsLost, making, startsLow, tier, textureTier, phoneDetail, phoneDetailCap, lightGraphics, paintLimit, textureTiers } from '../../engine/quality'
-import { drawDistance, readGraphics, saveGraphics } from '../../engine/graphics-preferences'
+import { drawDistance } from '../../engine/graphics-preferences'
+import { distanceSetting } from './distance-setting'
 import { dropSentBatches, releaseGeometry } from '../../engine/release-geometry'
 import { sendToCard } from '../../engine/send-all'
 import { picturesAhead } from '../../engine/send-pictures'
@@ -120,24 +121,10 @@ Object.assign(window, { sceneEntities })
 // Lets the hierarchy harvest note which module adds each object.
 if (import.meta.env.DEV) (window as any).__watch?.(T.Object3D.prototype)
 const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
-const distance = document.querySelector<HTMLSelectElement>('#draw-distance')!
-const savedDistance = params.get('distance') ?? readGraphics().get('distance') ?? 'auto'
-distance.value = [...distance.options].some(option => option.value === savedDistance) ? savedDistance : 'auto'
-function setDrawDistance() {
-  camera.far = drawDistance(distance.value)
+distanceSetting('draw-distance', 'distance', value => {
+  camera.far = drawDistance(value)
   camera.updateProjectionMatrix()
-}
-setDrawDistance()
-distance.onchange = () => {
-  setDrawDistance()
-  const settings = readGraphics(), url = new URL(location.href)
-  for (const values of [settings, url.searchParams]) {
-    if (distance.value === 'auto') values.delete('distance')
-    else values.set('distance', distance.value)
-  }
-  saveGraphics(settings)
-  history.replaceState(history.state, '', url.href)
-}
+})
 // Bound the total pixel count on large displays and after rotation.
 const phone = tier === 'low' && (safe || matchMedia('(pointer: coarse)').matches)
 const ratio = phone || tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : tier === 'low' ? .75 : undefined
