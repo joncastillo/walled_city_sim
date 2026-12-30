@@ -1,0 +1,10 @@
+{
+  "id": "back-latrine",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[641.5,465],[660.5,463],[662.5,475.5],[643,477]]
+}

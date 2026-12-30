@@ -1,3 +1,5 @@
+import './scroll-panel.css'
+
 // Desktop browsers already reserve space for a scrollbar. Phones often hide
 // theirs. Only add a visible, draggable indicator when the browser leaves no rail.
 export function scrollPanel(content) {

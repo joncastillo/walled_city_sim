@@ -6,7 +6,7 @@ import { hideCovered } from '../../engine/hide-covered'
 import { batchVisibility, useOcclusion } from '../../engine/batch-visibility'
 import { entities, forgetParts } from '../../engine/entities'
 import { phoneScale } from '../../engine/phone-scale'
-import { bareUpstairs, configureTextures, graphicsLost, making, startsLow, tier, textureTier, phoneDetail, phoneDetailCap, lightGraphics, paintLimit, textureTiers } from '../../engine/quality'
+import { bareUpstairs, configureTextures, graphicsLost, making, startsLow, tier, textureTier, phoneDetail, phoneDetailCap, phoneScenery, lightGraphics, paintLimit, textureTiers } from '../../engine/quality'
 import { drawDistance } from '../../engine/graphics-preferences'
 import { distanceSetting } from './distance-setting'
 import { dropSentBatches, releaseGeometry } from '../../engine/release-geometry'
@@ -74,7 +74,7 @@ const safe = lightGraphics
 if (safe && !wantsGpu && new URLSearchParams(location.search).get('shaders') !== 'keep') limitShaders(renderer, 300)
 freeAtOnce(safe && new URLSearchParams(location.search).get('free') !== 'later')
 if (safe && !wantsGpu && new URLSearchParams(location.search).get('buffers') !== 'own') shareBuffers(renderer.getContext() as WebGL2RenderingContext)
-const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low'
+const mobile = matchMedia('(pointer:coarse)').matches || tier === 'low' || phoneScenery !== 'low'
 // On a computer all shaders read the point lamps from one shared buffer (tools/three-patch.ts). ?lamps=each is the old way.
 Object.assign(globalThis, { __lampBuffer: tier !== 'low' && !mobile && new URLSearchParams(location.search).get('lamps') !== 'each' })
 const scene = new T.Scene()
@@ -223,7 +223,7 @@ export async function start() {
   mark('code')
   const query = new URLSearchParams(location.search)
   const mode = query.get('preview')
-  const desktopReady = tier !== 'low' && !mobile && query.get('ready') === 'on'
+  const desktopReady = tier !== 'low' && (!mobile || phoneScenery !== 'low') && query.get('ready') === 'on'
   if (wantsGpu) {
     // The street made ahead (textures=low), or all of it at High on a desktop.
     if (mode || query.has('studyCapture') || !safe && !desktopReady && (tier !== 'high' || mobile || loadMode !== 'full')) {
@@ -274,7 +274,8 @@ export async function start() {
     ...(safe || sendFirst || tryShaders ? [{ id: 'card', name: 'Warming up the graphics' }] : []),
     ...(picturesInView() ? [{ id: 'pictures', name: 'Pictures in view' }] : []),
   ])
-  if (played) waitingGame(document.querySelector<HTMLElement>('#startup')!)
+  const pauseGame = played ? waitingGame(document.querySelector<HTMLElement>('#startup')!) : undefined
+  const pauseMobile = mobile ? pauseGame : undefined
   // The street's own code asks for its first files as it loads, so count from here.
   if (played) stepFiles(T.DefaultLoadingManager, 'parts', textureTiers())
   renderer.shadowMap.enabled = cinematic
@@ -301,7 +302,7 @@ export async function start() {
     ? (await import('../../engine/lens')).lens(renderer, camera)
     : { draw: direct ?? ((world: T.Scene) => renderer.render(world, camera)),
         warm: (world: T.Scene, told?: (ready: number, of: number, what: string) => void, wanted?: (object: T.Object3D) => boolean) =>
-          shadersReady(renderer, world, camera, null, told, wanted), target: null }
+          shadersReady(renderer, world, camera, null, told, wanted, pauseMobile), target: null }
   const renderScene = gpuLens?.draw ?? webglDraw
   // The lens and the comparison renderer already read scene.userData.exposure.
   // Direct WebGL and the phone curve need the same outdoor change on the renderer.
@@ -533,7 +534,7 @@ export async function start() {
           logged = tenth
           loadStep('WebGPU ' + done + '/' + total + ' ' + detail, false)
         }
-      }, preload)
+      }, preload, pauseMobile)
       stepDone('shaders')
     } finally { native.gpu.setRenderTarget(null) }
   } else if (!safe && !mobile) {
@@ -608,9 +609,9 @@ export async function start() {
       const left = Number(scene.userData.waitingMeshes) || 0
       most = Math.max(most, left)
       if (most) stepCount('card', most - left, most)
-    }, fallback ? 48 : 72,
+    }, pauseMobile ? 16 : fallback ? 48 : 72,
       () => adaptive && (adaptive.ratio < 1 || adaptive.ratio > 1.25) ? 24 : 40, meshLimit,
-      waits ? shaderWait(scene, camera) : undefined)
+      waits ? shaderWait(scene, camera) : undefined, pauseMobile && (() => pauseMobile(true)))
     if (most) stepCount('card', most, most)
     // ?covered=draw draws what stands behind walls as well, to compare.
     if (scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw')
@@ -625,7 +626,8 @@ export async function start() {
       alley.rotation.set(-.12, starts.alley.yaw, 0)
       alley.far = 18
       alley.updateProjectionMatrix()
-      await warmShaders(renderer, scene, alley)
+      if (pauseMobile) await shadersReady(renderer, scene, alley, null, undefined, soonSeen(alley, near), pauseMobile)
+      else await warmShaders(renderer, scene, alley)
     }
   }
   if (native && scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw')

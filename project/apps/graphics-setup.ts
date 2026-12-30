@@ -1,7 +1,7 @@
 import { beginBenchmark, benchmarkParam, benchmarkResult, queueBenchmark, runGraphicsBenchmark } from './graphics-benchmark'
-import { autoTextures, readGraphics, saveGraphics, smallTouchDevice, supportsWebGpuTier, type Tier } from '../../engine/graphics-preferences'
+import { autoTextures, lowerGraphicsTier, phoneSceneryTier, readGraphics, saveGraphics, smallTouchDevice, supportsWebGpuTier, type Tier } from '../../engine/graphics-preferences'
 
-const keys = ['engine', 'textures', 'ready', 'room', 'resolution', 'frames', 'distance', 'radius'] as const
+const keys = ['engine', 'textures', 'ready', 'room', 'resolution', 'frames', 'distance', 'radius', 'phone-scenery'] as const
 const urlKeys = [...keys, 'memory-target', 'arrival']
 const desktopOnly = ['radius', 'ready', 'room', 'memory-target', 'arrival']
 
@@ -38,22 +38,18 @@ export function showGraphicsSetup(status: HTMLElement) {
     .some(key => params.has(key))
   const interrupted = !test && (setup || !diagnostic) && benchmarkResult()?.phase === 'running'
   if (interrupted) beginBenchmark()
-  if (!setup && !test && !interrupted && (mobile || diagnostic)) {
-    if (mobile && !diagnostic) {
-      for (const key of urlKeys) if (!params.has(key) && previous.has(key)) params.set(key, previous.get(key)!)
-      history.replaceState(history.state, '', url.href)
-    }
-    return false
-  }
+  if (!setup && !test && !interrupted && diagnostic) return false
 
   const screen = document.querySelector<HTMLElement>('#graphics-setup')!
   const form = screen.querySelector<HTMLFormElement>('form')!
   const field = (name: string) => form.elements.namedItem(name) as HTMLSelectElement
   const message = screen.querySelector<HTMLElement>('[data-graphics-message]')!
+  const recovery = screen.querySelector<HTMLElement>('[data-graphics-recovery]')!
   const summary = screen.querySelector<HTMLElement>('[data-benchmark-result]')!
   const useBest = screen.querySelector<HTMLButtonElement>('[data-use-benchmark]')!
   const startTest = screen.querySelector<HTMLButtonElement>('[data-start-benchmark]')!
   const renderer = field('engine'), textures = field('textures'), ready = field('ready'), room = field('room')
+  const scenery = field('phone-scenery')
   const enter = form.querySelector<HTMLButtonElement>('button[type=submit]')!
   const options = form.querySelector<HTMLFieldSetElement>('.arrival-choice')!
   const arrival = params.get('arrival') ?? previous.get('arrival')
@@ -83,9 +79,31 @@ export function showGraphicsSetup(status: HTMLElement) {
   const available = new Map<string, boolean>()
   const checking = new Set<string>()
   let requestedReady = ready.value
+  let stoppedScenery: string | null = null, stoppedTextures: string | null = null
+  try {
+    stoppedScenery = sessionStorage.getItem('loading-phone-scenery')
+    stoppedTextures = sessionStorage.getItem('loading-textures') ?? sessionStorage.getItem('walking-graphics')
+  } catch { /* Optional. */ }
+  let recoverySafe = stoppedTextures === 'low' || stoppedTextures === 'safe' || params.get('safe') === '1'
+  if (stoppedTextures === 'high' || stoppedTextures === 'mid' || recoverySafe) {
+    textures.value = lowerGraphicsTier(phoneSceneryTier(stoppedTextures))
+  }
+  if (mobile && (stoppedScenery === 'high' || stoppedScenery === 'mid')) {
+    scenery.value = lowerGraphicsTier(stoppedScenery)
+    recoverySafe = false
+  }
+  if (recoverySafe) scenery.value = 'low'
+  if (stoppedScenery || stoppedTextures || params.has('graphics-recovery')) {
+    const label = (select: HTMLSelectElement) => select.selectedOptions[0]?.textContent
+    recovery.hidden = false
+    recovery.textContent = 'Graphics stopped. Selected ' + (recoverySafe ? 'Lighter graphics.' :
+      (mobile ? label(scenery) + ' / ' : '') + label(textures) + ' textures.')
+  }
   if (mobile) {
-    ready.options[1].textContent = 'Phone scenery'
+    scenery.closest('label')!.hidden = false
+    ready.closest('label')!.hidden = true
     room.closest('label')!.hidden = true
+    field('radius').closest('label')!.hidden = true
     screen.querySelector('details')!.hidden = true
   } else if (report?.phase === 'finished' || report?.phase === 'interrupted') {
     screen.querySelector('details')!.open = true
@@ -122,6 +140,18 @@ export function showGraphicsSetup(status: HTMLElement) {
     if (renderer.value !== 'auto') return renderer.value
     return adapter && compatible(tier, streamed) ? 'webgpu' : 'webgl'
   }
+  function checkPack(tier: string) {
+    if (available.has(tier) || checking.has(tier)) return
+    checking.add(tier)
+    const controller = new AbortController()
+    const stop = setTimeout(() => controller.abort(), 5000)
+    void fetch('/ready/' + tier + '.json', { method: 'HEAD', signal: controller.signal }).catch(() => null).then(result => {
+      clearTimeout(stop)
+      checking.delete(tier)
+      available.set(tier, !!result?.ok && !!result.headers.get('content-type')?.includes('json'))
+      update()
+    })
+  }
   function update() {
     const tier = textures.value
     const desktopAssets = textures.value === 'mid' || textures.value === 'high'
@@ -134,9 +164,19 @@ export function showGraphicsSetup(status: HTMLElement) {
     message.textContent = ''
     enter.disabled = probing && renderer.value === 'auto'
     if (mobile) {
-      message.textContent = tier === 'high' ? 'Ultra sharpens nearby surfaces up to 2048 pixels. It uses more memory and may close the tab. Choose Auto to go back.' :
-        tier === 'mid' ? 'Mid sharpens nearby surfaces up to 1024 pixels while you walk.' :
-        'The city streams in small pieces. Use Settings to request Mid or High textures for the current view.'
+      const choice = phoneSceneryTier(scenery.value)
+      if (choice === 'low') {
+        message.textContent = 'Phone scenery uses less memory. Texture quality can be adjusted separately.'
+      } else if (!available.has(choice)) {
+        enter.disabled = true
+        message.textContent = 'Checking the selected scenery pack...'
+        checkPack(choice)
+      } else if (!available.get(choice)) {
+        enter.disabled = true
+        message.textContent = 'That scenery pack is unavailable. Choose Phone scenery or try another pack.'
+      } else {
+        message.textContent = 'This scenery uses more memory and may close the tab. Recovery selects the next lower setting.'
+      }
       return
     }
     const streamed = ready.value === 'on'
@@ -156,16 +196,7 @@ export function showGraphicsSetup(status: HTMLElement) {
         enter.disabled = true
         message.textContent = 'Checking prebuilt scenery...'
       }
-      if (checking.has(tier)) return
-      checking.add(tier)
-      const controller = new AbortController()
-      const stop = setTimeout(() => controller.abort(), 5000)
-      void fetch('/ready/' + tier + '.json', { method: 'HEAD', signal: controller.signal }).catch(() => null).then(result => {
-        clearTimeout(stop)
-        checking.delete(tier)
-        available.set(tier, !!result?.ok && !!result.headers.get('content-type')?.includes('json'))
-        if (tier === textures.value) update()
-      })
+      checkPack(tier)
       return
     }
     if (!available.get(tier)) {
@@ -174,6 +205,10 @@ export function showGraphicsSetup(status: HTMLElement) {
   }
   form.addEventListener('change', event => {
     if (event.target === ready && !ready.disabled) requestedReady = ready.value
+    if (event.target === textures || event.target === scenery) {
+      recoverySafe = false
+      recovery.hidden = true
+    }
     update()
   })
   update()
@@ -187,15 +222,18 @@ export function showGraphicsSetup(status: HTMLElement) {
     if (benchmark ? startTest.disabled : enter.disabled) return
     const next = new URL(location.href), selected = new URLSearchParams()
     const tier = benchmark && textures.value !== 'mid' && textures.value !== 'high' ? 'high' : textures.value
-    const streamed = benchmark || !ready.disabled && ready.value === 'on'
+    const phoneChoice = mobile ? phoneSceneryTier(scenery.value) : 'low'
+    const streamed = benchmark || phoneChoice !== 'low' || !ready.disabled && ready.value === 'on'
     const engine = resolvedEngine(tier, streamed)
     if (engine === 'webgpu' && !compatible(tier, streamed)) {
       message.textContent = 'For WebGPU, choose Low, Ultra or prebuilt Mid. To keep this setting, choose WebGL.'
       return
     }
-    for (const key of [...urlKeys, 'graphics', 'safe', 'graphics-retry', benchmarkParam]) next.searchParams.delete(key)
+    for (const key of [...urlKeys, 'graphics', 'safe', 'graphics-retry', 'graphics-recovery', benchmarkParam]) next.searchParams.delete(key)
     selected.set('engine', engine)
     if (tier !== 'auto') selected.set('textures', tier)
+    if (phoneChoice !== 'low') selected.set('phone-scenery', phoneChoice)
+    if (recoverySafe) next.searchParams.set('safe', '1')
     if (streamed) selected.set('ready', 'on')
     else if (engine === 'webgpu') next.searchParams.delete('loading')
     const entry = options.querySelector<HTMLInputElement>('input:checked')!.value
@@ -211,13 +249,11 @@ export function showGraphicsSetup(status: HTMLElement) {
       }
       next.searchParams.set(benchmarkParam, 'on')
     } else {
-      if (!mobile && tier !== 'auto') {
-        // A deliberate quality choice supersedes a previous interrupted load.
-        try {
-          sessionStorage.removeItem('texture-limit')
-          sessionStorage.removeItem('loading-textures')
-        } catch { /* Optional. */ }
-      }
+      // Confirming the setup consumes the crash markers before the next launch.
+      try {
+        for (const key of ['loading-textures', 'walking-graphics', 'loading-phone-scenery']) sessionStorage.removeItem(key)
+        if (tier !== 'auto') sessionStorage.removeItem('texture-limit')
+      } catch { /* Optional. */ }
       // The URL and crash report say what actually starts. Remember the choice
       // separately so Auto can adapt when the hardware or asset set changes.
       selected.set('engine', renderer.value)

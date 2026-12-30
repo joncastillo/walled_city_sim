@@ -11,6 +11,7 @@ class USkyAtmosphereComponent;
 class ULineBatchComponent;
 class UPointLightComponent;
 class UPostProcessComponent;
+class URectLightComponent;
 
 // The sun, the sky and the lamps. Lamps stay on in the covered lanes during the day.
 UCLASS()
@@ -95,6 +96,12 @@ private:
 
 	UPROPERTY()
 	TArray<TObjectPtr<UPointLightComponent>> NightLamps;
+
+	UPROPERTY()
+	TArray<TObjectPtr<URectLightComponent>> RoofSky;
+
+	UPROPERTY()
+	TArray<TObjectPtr<URectLightComponent>> RoadSky;
 
 	// Applies to the whole world, not to a box.
 	UPROPERTY()

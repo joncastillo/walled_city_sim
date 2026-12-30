@@ -90,7 +90,14 @@ Use the same ready option with WebGL to compare the two renderers. Check the
 character list and the export's omissions before treating the streamed world as
 a match for the original game.
 
-Open `/play?graphics=setup` for the pre-load settings and graphics benchmark.
+Graphics Setup opens before normal play. Open it again from the in-game
+settings or with `/play?graphics=setup`. Phones start with Phone scenery.
+Choose Mid or Ultra scenery separately from texture quality to try a
+desktop pack with a smaller streaming budget. After an interrupted launch,
+the setup shows the lower choice before you enter the city.
+
+On mobile, shader preparation runs in smaller batches while the loading
+game is visible. Long individual driver calls can still delay input.
 The benchmark generates independent meshes and textures in batches and saves
 checkpoints as allocation rises. Reopen the page if the browser crashes. The
 suggested streaming budget leaves a 20 percent reserve and can exceed the

@@ -1,0 +1,149 @@
+// Rebuild the actual Three buffers without texture uploads or a second renderer.
+import { createServer } from 'vite'
+import { owners } from './owners.mjs'
+import { fileURLToPath } from 'node:url'
+import { strict as assert } from 'node:assert'
+import * as T from 'three'
+import { readFileSync,writeFileSync } from 'node:fs'
+
+const root = fileURLToPath(new URL('../../',import.meta.url))
+const server = await createServer({root,configFile:false,appType:'custom',logLevel:'silent',
+  plugins:[{name:'omit-private-reservation',enforce:'pre',
+    resolveId:id => id.includes('/fable-zone/') ? '\0omit-reservation' : null,
+    load:id => id === '\0omit-reservation' ? 'export const blocked=[]' : null}],
+  server:{middlewareMode:true,hmr:false,watch:null},optimizeDeps:{noDiscovery:true}})
+const load = name => server.ssrLoadModule('/world/kowloon/ground/city/'+name+'.ts')
+const read = name => JSON.parse(readFileSync(root+'/world/kowloon/ground/city/data/'+name+'.json'))
+try {
+  const { Blocks } = await load('surfaces'), { shells } = await load('masonry')
+  const { ground } = await load('street'), { cityAt } = await load('plan')
+  const { gate,northAt,centerAt,firstTurn,lastTurn } = await load('../tung-tau-tsuen/approach/plan')
+  const { inAlley } = await load('../kwong-ming/plan')
+  const { outsideAt } = await load('../south/walk/plan')
+  const mat = new T.MeshBasicMaterial({ side:T.DoubleSide })
+  const walls = new Blocks(), floors = new Blocks()
+  shells(walls)
+  ground(floors)
+  const buildings = walls.finish('wall',() => mat)
+  const slabs = floors.finish('floor',() => mat)
+  const all = [...buildings.children,...slabs.children]
+  const ids = owners('lane-20261220'), known = new Set(ids.map(n => n.id))
+  const seen = new Set()
+  for (const mesh of buildings.children) {
+    let start = 0
+    for (const [end,id,center] of mesh.userData.docs) {
+      assert(end > start && known.has(id), 'Missing owner ' + id)
+      assert(center.toArray().every(Number.isFinite))
+      seen.add(id)
+      start = end
+    }
+    assert.equal(start*3,mesh.geometry.index.count,mesh.name)
+  }
+  for (const row of ids) if (row.draft && !row.module.endsWith('/street.ts'))
+    assert(seen.has(row.id),row.id+' has no faces')
+  const count = { batches: all.length, triangles:0,bytes:0,doors:0,probes:0,across:0 }
+  for (const m of all) {
+    const g=m.geometry, p=g.attributes.position
+    assert(p.count>0,m.name)
+    assert.equal(g.index.count%3,0,m.name)
+    count.triangles+=g.index.count/3
+    for (const attr of [g.index,...Object.values(g.attributes)]) {
+      count.bytes+=attr.array.byteLength
+      assert(attr.array.every(Number.isFinite),m.name)
+    }
+    for (const i of g.index.array) assert(i<p.count,m.name)
+    assert(Number.isFinite(g.boundingSphere.radius))
+  }
+  function ray(objects,x,y,z,dx,dy,dz,distance) {
+    const origin = new T.Vector3(x,y,z), direction = new T.Vector3(dx,dy,dz)
+    const hits = new T.Raycaster(origin,direction,0,distance).intersectObjects(objects,false)
+    return hits[0]
+  }
+  // Sample the shared end of the new estate against the exact profile
+  // of the existing party wall, deck trim and two stair detail levels.
+  for (const raised of [true,false]) {
+    const end = new Blocks()
+    shells(end,k=>k==='mei-tung-house',raised)
+    const pieces = end.finish('extension',()=>mat).children
+    const face = (y,d) => !!ray(pieces,gate.x-29+.012,y,gate.z-d,-1,0,0,.024)
+    assert(!face(1.1,23.4) && !face(4.3,23.1),'Embedded estate cap')
+    assert(face(1.1,24.315) && face(2.9,22.802),'Missing shop return')
+    assert(!face(6.215,30),'Retained deck trim')
+    assert.equal(face(6.231,30),raised)
+    assert.equal(face(6.215,34),raised)
+    assert(!face(6.233,34),'Retained stair body')
+    for (const piece of pieces) piece.geometry.dispose()
+  }
+  // The backing and visible plate should sit at the depth cut into the
+  // same surveyed wall. Closed leaves must never become through routes.
+  for (const {id,lot,at:[x,z,u,v,w,d,h]} of read('doors')) {
+    const dx = -v, dz = u
+    const hit = ray(buildings.children,x-dx*.05,1,z-dz*.05,dx,0,dz,d+.09)
+    assert(hit && Math.abs(hit.distance-.05-d)<.035,id)
+    const part = hit.object.userData.docs.find(([end]) => hit.faceIndex < end)
+    assert.equal(part[1],'lane-20261220/resident/building/'+lot+'/walls/'+id)
+    assert(!cityAt(x+dx*(d+.08),z+dz*(d+.08),0),id)
+    assert(cityAt(x-dx*.226,z-dz*.226,.21),id+' has no standing room')
+    assert(ray(slabs.children,x-dx*.226,1,z-dz*.226,0,-1,0,1.05),id+' needs a threshold')
+    count.doors++
+  }
+  // Sweep both active traffic lanes through the west curve. A stopped bus
+  // cannot be allowed to pin a walker on a pavement or at a street mouth.
+  const { trafficLine } = await load('traffic-line')
+  const road = read('paths').filter(r => r.id.startsWith('road-to-') ||
+    ['tung-tau-footway','tung-tau-tsuen-road','mei-tung-footway'].includes(r.id))
+  const ends = road.map(({id,at}) => [id,at.at(-2),at.at(-1)])
+  for (const lane of [0,1]) for (const half of [2.34,5.23]) {
+    for (let x=gate.x-42.5; x<gate.x-10; x+=.05) {
+      const curve = trafficLine(x,lane,half)
+      const a = curve?.angle ?? 0
+      const z = curve?.z ?? gate.z - (lane ? 7.9 : 10.9)
+      for (const [id,u,v] of ends) {
+        const du=(u-x)*Math.cos(a)+(v-z)*Math.sin(a)
+        const dv=(v-z)*Math.cos(a)-(u-x)*Math.sin(a)
+        assert(Math.abs(du)>half+.21 || Math.abs(dv)>(half>3?1.49:1.14),id+' pinned by traffic')
+      }
+    }
+  }
+  const holes = [],obstructions = []
+  const down = new T.Vector3(0,-1,0)
+  const cast = new T.Raycaster(new T.Vector3(),down,0,2)
+  for (const {id,at} of read('paths')) {
+    let failed=false
+    for (let k=2;k<at.length;k+=2) {
+      const x=at[k-2], z=at[k-1], dx=at[k]-x, dz=at[k+1]-z
+      const length=Math.hypot(dx,dz)
+      if (length<.001) continue
+      const n=Math.ceil(length/.125)
+      for (let j=0;j<=n;j++) {
+        const a=x+dx*j/n,b=z+dz*j/n
+        assert(!(a>=gate.x+17.20 && a<=gate.x+45.30 && b>=gate.z-24 && b<=gate.z+14),id)
+        // Include the full existing 12 m screed and the retained roadside pavement.
+        const retained = (b <= firstTurn && b >= lastTurn && Math.abs(a-centerAt(b))<=6)
+          || northAt(a,b,0) || inAlley(a,b,0) || outsideAt(a,b,0)
+          || (a>=gate.x-29 && a<=gate.x-17.19 && b < gate.z && b > gate.z-22.5)
+        cast.ray.origin.set(a,1.45,b)
+        const visual = cast.intersectObjects(buildings.children,false)[0]
+        if (visual && visual.point.y>.04 && !failed) {
+          obstructions.push({id,a,b,name:visual.object.name,y:visual.point.y})
+          failed=true
+        }
+        if (!retained && !cast.intersectObjects(slabs.children,false).length && !holes.some(v => v.id===id)) holes.push({id,a,b})
+        count.probes++
+      }
+      for (const w of [-.2,0,.2]) {
+        const hit = ray(buildings.children,x+dz*w/length,1.55,z-dx*w/length,dx/length,0,dz/length,length)
+        if (hit && !failed) {
+          obstructions.push({id,position:hit.point.toArray(),name:hit.object.name})
+          failed=true
+        }
+        count.across++
+      }
+    }
+  }
+  console.log(count,holes.length,'possible gaps,',obstructions.length,'obstructions')
+  if (holes.length || obstructions.length) { console.log(holes.slice(0,5),obstructions.slice(0,5)); process.exitCode=1 }
+  if (process.argv[2]) writeFileSync(process.argv[2],JSON.stringify({count,holes,obstructions},null,2))
+} finally {
+  await server.close()
+}

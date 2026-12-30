@@ -1,0 +1,10 @@
+{
+  "id": "back-water-tower",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e106"],
+  "at": [[535.5,328.5],[548,329],[551.5,360.5],[538.5,361],[538.5,368],[529,368.5],[528,359.5],[527,335],[527,328.68]]
+}

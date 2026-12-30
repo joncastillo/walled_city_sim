@@ -5,6 +5,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/LineBatchComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/RectLightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Misc/CommandLine.h"
@@ -49,8 +50,53 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 	// An afternoon sun from the south-west until the list names one.
 	const FVector Travel = List.bHasSun ? List.SunTravel : FVector(-.4, -.5, -.76).GetSafeNormal();
 	Sun->SetWorldRotation(Travel.Rotation());
-	// Roofs block the direct sun. The sky is visible outdoors and adds no ambient fill.
+	// Roofs and canopies block the direct sun.
 	Sun->SetCastShadows(true);
+	for (URectLightComponent* Old : RoofSky) if (Old) Old->DestroyComponent();
+	for (URectLightComponent* Old : RoadSky) if (Old) Old->DestroyComponent();
+	RoofSky.Reset();
+	RoadSky.Reset();
+	const auto SkySource = [this](const FVector& Place, const FRotator& Rotation, float Width, float Height, float Reach)
+	{
+		URectLightComponent* Fill = NewObject<URectLightComponent>(this);
+		Fill->SetMobility(EComponentMobility::Movable);
+		Fill->SetIntensityUnits(ELightUnits::Lumens);
+		Fill->SetLightColor(FLinearColor(.6f, .73f, 1.f));
+		Fill->SetSourceWidth(Width);
+		Fill->SetSourceHeight(Height);
+		Fill->SetAttenuationRadius(Reach);
+		Fill->SetCastShadows(true);
+		Fill->AttachToComponent(RootComponent, FAttachmentTransformRules::KeepRelativeTransform);
+		Fill->RegisterComponent();
+		Fill->SetWorldLocationAndRotation(Place, Rotation);
+		return Fill;
+	};
+
+	// Exposed surfaces use soft, shadowed light placed over their surveyed footprints.
+	for (const FChunkRain& Strip : List.Rain)
+	{
+		if (Strip.bSheltered) continue;
+		const float Width = Strip.East.Size();
+		const float Depth = Strip.South.Size();
+		if (Strip.At.Z >= 1200.f)
+		{
+			const FVector Middle = Strip.At + .5 * (Strip.East + Strip.South);
+			const float Reach = FMath::Clamp(120.f + .55f * (Strip.East + Strip.South).Size(), 350.f, 850.f);
+			RoofSky.Add(SkySource(Middle + FVector(0, 0, 260), FRotator(-90, 0, 0), Width * .8f, Depth * .8f, Reach));
+		}
+		else if (Width >= 2000.f && Depth >= 800.f)
+		{
+			// The carriageway has room for a broad view of the sky. Tilt its light towards the street fronts.
+			// Narrow passages and rain gaps never get a source.
+			const int32 Rows = FMath::CeilToInt(Width / 1300.f);
+			const FVector TowardFront = .7f * Strip.South.GetSafeNormal() - FVector::UpVector;
+			for (int32 Row = 0; Row < Rows; ++Row)
+			{
+				const FVector Place = Strip.At + ((Row + .5f) / Rows) * Strip.East + .3f * Strip.South + FVector(0, 0, 680);
+				RoadSky.Add(SkySource(Place, TowardFront.Rotation(), Width / Rows, Depth * .55f, 1550.f));
+			}
+		}
+	}
 	SetNight(bNight);
 	Sun->SetLightColor(FLinearColor(1.f, .96f, .88f));
 
@@ -104,6 +150,13 @@ void AKowloonSky::SetNight(bool bEnable)
 {
 	bNightTime = bEnable;
 	Sun->SetIntensity(bNightTime ? 0.f : SunStrength);
+	for (URectLightComponent* Fill : RoofSky) if (Fill) Fill->SetIntensity(bNightTime ? 140.f : 460.f);
+	for (URectLightComponent* Fill : RoadSky)
+	{
+		if (!Fill) continue;
+		Fill->SetIntensity(1450.f);
+		Fill->SetVisibility(!bNightTime);
+	}
 	for (UPointLightComponent* Lamp : NightLamps) if (Lamp) Lamp->SetVisibility(bNightTime);
 }
 
@@ -172,8 +225,10 @@ void AKowloonSky::SetRain(const FChunkList& List, float Amount)
 			const FVector Ground = Strip.At + East * Strip.East + South * Strip.South;
 			// Sample the light along the path once. Each draw only blends between these samples.
 			const FVector Up(0, 0, Strip.Height);
-			RainDrops.Add({ Ground, Drift, RainLightAt(Ground + Up),
-				RainLightAt(Ground + .5 * (Up + Drift)), RainLightAt(Ground + Drift),
+			const FLinearColor RoofLight = !Strip.bSheltered && Strip.At.Z >= 1200.f
+				? FLinearColor(.026f, .034f, .048f, 0.f) : FLinearColor::Black;
+			RainDrops.Add({ Ground, Drift, RainLightAt(Ground + Up) + RoofLight,
+				RainLightAt(Ground + .5 * (Up + Drift)) + RoofLight, RainLightAt(Ground + Drift) + RoofLight,
 				Strip.Height, Fall, Random.GetFraction(), Strip.bSheltered });
 		}
 	}
@@ -209,7 +264,7 @@ void AKowloonSky::Tick(float Seconds)
 			const double Height = Drop.Height * (1.0 - (Drop.bSheltered ? FMath::Square(Progress) : Progress));
 			return Drop.Ground + Progress * Drop.Drift + FVector(0, 0, Height);
 		};
-		const double Tail = FMath::Max(0.0, Age - (.011 + Drop.Offset * .009));
+		const double Tail = FMath::Max(0.0, Age - (.004 + Drop.Offset * .008));
 		const double Progress = Age / Drop.Fall;
 		const double Fell = Drop.bSheltered ? FMath::Square(Progress) : Progress;
 		const FLinearColor Colour = Fell < .5

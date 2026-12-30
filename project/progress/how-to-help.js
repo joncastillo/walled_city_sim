@@ -19,7 +19,7 @@ if (within) {
 }
 
 const GAP_MS = 700
-let endAt = 0, remaining = 0, ended = false
+let endAt = 0, remaining = 0, ended = false, fadeTimer
 const film = $('film'), voice = new Audio(), parts = Object.fromEntries([...film.children].map(part => [part.dataset.scene, part]))
 const requested = Number(new URLSearchParams(location.search).get('scene'))
 const opening = Number.isInteger(requested) && requested >= 1 && requested <= SCENES.length ? requested - 1 : 0
@@ -59,11 +59,21 @@ function show(index) {
   clearTimeout(waiting)
   voice.pause()
   ended = false
+  const previous = parts[SCENES[at].id]
+  const scene = SCENES[index]
+  const incoming = parts[scene.id]
+  const dissolve = previous !== incoming && previous.classList.contains('on')
+    && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  clearTimeout(fadeTimer)
+  for (const part of Object.values(parts)) {
+    part.classList.toggle('on', part === incoming || (dissolve && part === previous))
+    part.classList.toggle('leaving', dissolve && part === previous)
+    part.inert = part !== incoming
+  }
+  if (dissolve) fadeTimer = setTimeout(() => previous.classList.remove('on', 'leaving'), 230)
   at = index
   started = true
   failed = false
-  const scene = SCENES[index]
-  for (const [id, part] of Object.entries(parts)) part.classList.toggle('on', id === scene.id)
   for (const moving of parts[scene.id].getAnimations({ subtree: true })) moving.currentTime = 0
   $('caption').textContent = scene.say
   remaining = scene.seconds * 1000

@@ -22,11 +22,14 @@
       </aside>
       <main class="min-w-0 px-4 pt-6 pb-16 sm:px-8 lg:px-12 lg:pt-9">
         <div class="eyebrow">Project progress</div>
-        <nav id="tabs" class="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-b border-line text-sm sm:gap-8 sm:text-base" aria-label="Progress sections">
-          <a href="#usage">Usage</a>
-          <a href="#developer-notes">Developer Notes</a>
-          <a href="#timeline">Daily Tracker</a>
-          <a href="#scoring">Scoring</a>
+        <nav id="tabs" class="log-tabs" aria-label="Progress sections">
+          <a id="usage-tab" href="#usage">Usage</a>
+          <a id="developer-notes-tab" href="#developer-notes">Developer Notes</a>
+          <a id="timeline-tab" href="#timeline" hidden>Daily Tracker</a>
+          <a id="scoring-tab" href="#scoring">Scoring</a>
+          <button id="score-filters" type="button" aria-haspopup="dialog" aria-controls="score-filter-dialog" hidden>Filters</button>
+          <button id="usage-view" type="button" aria-haspopup="dialog" aria-controls="usage-details" hidden>Details</button>
+          <button id="developer-note-filters" type="button" aria-haspopup="dialog" aria-controls="developer-note-filter-dialog" hidden>Filters</button>
         </nav>
         <p id="loading" role="status">Loading the archive...</p>
         <section data-panel="timeline" class="site-card log-section" hidden>
@@ -105,62 +108,256 @@
           <div id="strip" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"></div>
           <p class="mt-6 border-t border-line pt-5 text-sm">Game captures from a historical study. Locations, room dimensions and Mei's story include inferred or fictional details.</p>
         </section>
-        <section data-panel="developer-notes" hidden>
-          <h1 class="mt-7">Developer Notes</h1>
-          <details class="my-4 rounded border border-line px-3 py-2">
-            <summary id="developer-note-search-label" class="cursor-pointer">Search notes</summary>
-            <div class="mt-3 flex flex-wrap gap-2">
-              <input id="developer-note-search" type="search" aria-label="Search note text" placeholder="Search note text"
-                class="min-h-11 min-w-0 flex-1 rounded border border-line bg-panel px-3">
-              <select id="developer-note-topic" aria-label="Filter by topic" class="min-h-11 rounded border border-line bg-panel px-3">
-                <option value="">All topics</option>
-              </select>
+        <section data-panel="developer-notes" aria-labelledby="developer-notes-tab" hidden>
+          <template id="developer-note-template">
+            <header class="developer-note-heading">
+              <time></time>
+              <span data-note-category></span>
+              <div data-note-title></div>
+            </header>
+          </template>
+          <div id="developer-note-scroll" class="site-card" tabindex="0" role="region" aria-label="Notes for the selected date">
+            <p id="developer-note-date" class="sr-only" aria-live="polite"></p>
+            <p id="developer-note-empty" class="p-4" hidden>No notes match these filters.</p>
+          <article data-note-date="2026-12-31" data-note-topic="Lighting" class="site-card developer-note-card" tabindex="0">
+            <h2 class="text-2xl">Five rainy-night views</h2>
+            <div data-paired-study="night">
+              <div class="study-controls">
+                <label>View
+                  <select data-angle>
+                    <option value="roof">Mei's rooftop</option>
+                    <option value="street">Tung Tau Tsuen Road</option>
+                    <option value="alley">Kwong Ming Street alley</option>
+                    <option value="keung">Keung's shop</option>
+                    <option value="mei-room">Mei's room</option>
+                  </select>
+                </label>
+              </div>
+              <figure class="note-comparison">
+                <div data-note-compare data-left="WebGPU Ultra" data-right="Unreal Windows">
+                  <img src="./reconstruction/2026-12-31/comparisons/night-webgpu-roof.webp" width="1920" height="1080" alt="Mei's rooftop in WebGPU Ultra" loading="lazy">
+                  <img src="./reconstruction/2026-12-31/comparisons/night-unreal-roof.webp" width="1920" height="1080" alt="Mei's rooftop in Unreal Windows" loading="lazy">
+                  <span class="note-divider" aria-hidden="true"></span>
+                  <input type="range" min="0" max="100" value="50" aria-label="Compare WebGPU Ultra and Unreal Windows">
+                </div>
+                <div class="note-compare-labels" aria-hidden="true"><span>WebGPU Ultra</span><span>Unreal Windows</span></div>
+                <figcaption>Matched camera position, angle and field of view. Both captures predate the rooftop lighting changes.</figcaption>
+              </figure>
             </div>
-          </details>
-          <div class="grid items-start gap-4 md:grid-cols-[11rem_minmax(0,1fr)]">
-            <div class="site-card md:sticky md:top-20">
-              <h2 class="eyebrow px-4 pt-4">Note dates</h2>
-              <nav id="developer-notes-nav" class="log-date-list"
-                aria-label="Developer Notes dates"></nav>
+            <p>The largest gap was on Mei's roof. The walkway, plants and laundry are visible in WebGPU.
+              In the captured Unreal build, the deck is close to black.</p>
+            <details>
+              <summary>Findings and next checks</summary>
+              <ul class="ml-5 list-disc space-y-2">
+                <li><strong>Tung Tau Tsuen Road.</strong> The wet road is darker in Unreal. WebGPU shows more light from the street lamps and passing cars.</li>
+                <li><strong>Kwong Ming Street alley.</strong> WebGPU shows cooler tube light and clearer puddle reflections. Both versions keep the passage dark.</li>
+                <li><strong>Keung's shop.</strong> Candlelight reaches less of the shelving in Unreal.</li>
+                <li><strong>Mei's room.</strong> Unreal gives the ceiling and fabrics a warmer glow.</li>
+                <li><strong>References.</strong> The alley photo shows cool-white tubes. The daylight road photo shows the fixtures, and period records suggest amber road lighting. The color of these specific lamps at night is unverified.
+                  <a href="/references/moma96.jpg">Alley photo</a> &middot;
+                  <a href="https://www.mplus.org.hk/en/collection/objects/kowloon-walled-citytung-tau-tsuen-road-facade-20184/">Road photo</a> &middot;
+                  <a href="https://search.grs.gov.hk/repository/img?id=kom6aA6IKqWgaq20ymw9iA%3D%3D&amp;ori=1#page=3">Hong Kong archive</a>.
+                </li>
+                <li><strong>Next checks.</strong> Recapture the rooftop light and rain, brighter street and shop fixtures, and daytime road facades. Add matching WebGL and interior views.</li>
+              </ul>
+            </details>
+          </article>
+          <article data-note-date="2026-12-31" data-note-topic="City survey" class="site-card developer-note-card" tabindex="0">
+            <h2 class="text-2xl">How high was each roof?</h2>
+            <p>At 152-150 Lung Chun Road, two aerial photos put the roof edge about 31 metres above the street.
+            Across the city, rows of windows often fooled our software into seeing a roof.</p>
+            <h3>Four survey films (57 seconds)</h3>
+            <div class="survey-films">
+              <figure>
+                <video data-seconds="11" poster="./reconstruction/full-city/kwc-register.webp" src="./reconstruction/full-city/kwc-register.mp4" controls muted playsinline preload="none"
+                      aria-label="Two Kwong Ming junctions on the resident plan rotate into alignment with the survey grid."></video>
+                <figcaption>1. Align the plan using two junctions on Kwong Ming Street.</figcaption>
+              </figure>
+              <figure>
+                <video data-seconds="14" poster="./reconstruction/full-city/kwc-trace.webp" src="./reconstruction/full-city/kwc-trace.mp4" controls muted playsinline preload="none"
+                      aria-label="The drawing resolves into 329 outlines. Red entrances, brown stair paths and green streets appear in turn."></video>
+                <figcaption>2. Trace the lanes, entrances and paths to the stairs.</figcaption>
+              </figure>
+              <figure>
+                <video data-seconds="15" poster="./reconstruction/full-city/kwc-sweep.webp" src="./reconstruction/full-city/kwc-sweep.mp4" controls muted playsinline preload="none"
+                      aria-label="A plane rises half a metre at a time. Bright regions show where projected photographs look alike."></video>
+                <figcaption>3. Test roof heights in half-metre steps. Bright patches show where photos agree.</figcaption>
+              </figure>
+              <figure>
+                <video data-seconds="17" poster="./reconstruction/full-city/kwc-match.webp" src="./reconstruction/full-city/kwc-match.mp4" controls muted playsinline preload="none"
+                      aria-label="In two 1989 views, the proposed line descends to a visible front edge. Two raised rooms emerge above the deck."></video>
+                <figcaption>4. Check the front edge against two 1989 photos. Two rooms rise above it.</figcaption>
+              </figure>
             </div>
-            <div class="min-w-0 space-y-3">
-          <p id="developer-note-date" class="eyebrow mb-2" aria-live="polite"></p>
-          <article data-note-date="2026-12-31" data-note-topic="Reconstruction" class="site-card developer-note-card" tabindex="0">
-            <h2 class="mt-2 font-display text-2xl">From the barber shop to the rooftops</h2>
-            <p>Why did a mosquito net look like wire, and where did the barber go?
-              We compared WebGL, WebGPU and Unreal. Across the city, we also tried measuring roofs from aerial photographs.</p>
-            <ul class="mt-4 grid gap-3 sm:grid-cols-2">
-              <li><a class="link" href="/progress/reconstruction/2026-12-31/#graphics">Browser graphics</a></li>
-              <li><a class="link" href="/progress/reconstruction/2026-12-31/#unreal">Unreal lighting and characters</a></li>
-              <li><a class="link" href="/progress/reconstruction/2026-12-31/#survey">City survey results</a></li>
-              <li><a class="link" href="/progress/reconstruction/2026-12-31/#fixes">Blockers and fixes</a></li>
-            </ul>
-            <p><a class="link" href="/progress/reconstruction/full-city/reading.html">Watch the four survey films (57 seconds)</a></p>
+            <details>
+              <summary>Survey results and sources</summary>
+              <p>The plan shows 329 outlines, 256 entrance marks and 130 paths to 89 stair symbols.
+              We tested 119 heights across 324 outlines and checked 36 by hand.</p>
+              <p>Matching patches came within three metres of the hand estimate 5 times. Following wall edges did so 8 times.
+              Both methods agreed on six roofs and missed all six. We kept the estimates for review.</p>
+              <p><a class="link" href="/progress/reconstruction/full-city/reading.html">See the measurements for each film</a></p>
+            <p>The <a href="https://www.chunghwabook.com.hk/blog/detail/id/404">resident plan</a> came from
+                  the Kowloon Walled City Welfare Association via Chung Hwa. Its draughtsperson is unnamed.
+                  Survey and 1982 aerial data from the Government of the Hong Kong SAR, Lands Department and
+                  <a href="https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1631602354652_89898">CSDI Portal</a>.</p>
+                <p>
+                  <a href="https://commons.wikimedia.org/wiki/File:Kowloon_Walled_City_-_1989_Aerial.jpg">Ian Lambot, 1989</a>
+                  (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) and
+                  <a href="https://commons.wikimedia.org/wiki/File:Aerial_view_of_Kowloon_Walled_City_in_Hong_Kong_on_1989-03-27.jpg">Jidanni</a>,
+                  27 March 1989 (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>).
+                  Walled City Sim cropped and annotated the two views for film 04.
+                  That film and its poster use <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+                </p>
+            </details>
+          </article>
+          <article data-note-date="2026-12-31" data-note-topic="Graphics" class="site-card developer-note-card" tabindex="0">
+            <h2 class="text-2xl">The mosquito net over the bunk bed</h2>
+            <p>The browser cut off the soft edges of each thread. Restoring those edges and the light passing through
+            the fabric made the mosquito net look like cloth again.</p>
+            <div data-paired-study="net">
+                  <div class="study-controls">
+                    <label>View <select data-angle><option value="2">Net close-up</option><option value="3">Fine threads</option><option value="0">Bunk bed</option><option value="1">Foot of bed</option><option value="4">Across the room</option></select></label>
+                    <label>Compare with <select data-reference><option value="net-before">Earlier WebGPU</option><option value="net-webgl">WebGL reference</option></select></label>
+                  </div>
+                  <figure class="note-comparison">
+              <div data-note-compare data-left="WebGPU before" data-right="WebGPU after">
+                <img src="./reconstruction/2026-12-31/comparisons/net-before-2.webp" alt="The mosquito net with hard wire-like threads before the WebGPU fix" loading="lazy">
+                <img src="./reconstruction/2026-12-31/comparisons/net-after-2.webp" alt="The same mosquito net after restoring soft thread edges" loading="lazy">
+                <span class="note-divider" aria-hidden="true"></span>
+                <input type="range" min="0" max="100" value="50" aria-label="Compare WebGPU before and WebGPU after">
+              </div>
+              <div class="note-compare-labels" aria-hidden="true"><span>WebGPU before</span><span>WebGPU after</span></div>
+              <figcaption>Drag the divider to compare the threads under the same light.</figcaption>
+            </figure>
+            </div>
+            <details>
+                <summary>Material measurements and test method</summary>
+                <h3>How closely does WebGPU match WebGL?</h3>
+                <p>We held the light and camera positions steady for each pair of samples. We checked them up close,
+                  at a distance and with the light behind them.</p>
+                <table class="scores">
+                  <caption>Largest difference in colour or local contrast across the three views. Lower is closer to WebGL.</caption>
+                  <thead><tr><th scope="col">Material</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Mosquito net</th><td>24.660%</td><td>0.008%</td></tr>
+                    <tr><th scope="row">Backlit cloth</th><td>13.125%</td><td>0.022%</td></tr>
+                    <tr><th scope="row">String mesh</th><td>11.869%</td><td>0.010%</td></tr>
+                    <tr><th scope="row">Lace curtain</th><td>9.058%</td><td>0.211%</td></tr>
+                    <tr><th scope="row">Open knit</th><td>4.866%</td><td>0.047%</td></tr>
+                    <tr><th scope="row">Mum's skin in the flat</th><td>2.714%</td><td>0.105%</td></tr>
+                  </tbody>
+                </table>
+                <p>Of 416 shader programs sampled in the original block, 406 came within 1% of WebGL.
+                  The other ten covered fans, shower fittings and a doorframe. Six programs need another check on their
+                  original geometry. These figures cover browser materials only.</p>
+
+                  <p>The checker compares average colour and contrast in four-by-four pixel squares. It reports the larger
+                    change as a share of the full colour range. We repeated five samples after the last two changes.
+                    Chrome reported no rendering errors during the checks.</p>
+                  <p>Run <code>node tools/compare-finishes.mjs</code> from <code>project/</code> to check the test materials.
+                    Add <code>--ready --match=mosquito</code> to inspect the net in a local scene pack. The comparison runs
+                    locally without an AI service.</p>
+                </details>
+          </article>
+          <article data-note-date="2026-12-31" data-note-topic="Characters" class="site-card developer-note-card" tabindex="0">
+            <h2 class="text-2xl">The barber and his customer</h2>
+            <p>The barber now turns beside the chair, and both people appear in the mirror.
+            This is a local Windows test. The cupboard still looks too dark from the side.</p>
+            <div data-paired-study="salon">
+                  <div class="study-controls">
+                    <label>View <select data-angle><option value="0">Barber mirror</option><option value="1">Side of the shop</option><option value="2">Fluorescent tube</option></select></label>
+
+                  </div>
+                  <figure class="note-comparison">
+              <div data-note-compare data-left="Original lighting" data-right="Revised lighting">
+                <img src="./reconstruction/2026-12-31/comparisons/salon-original-0.webp" alt="Original Unreal barber shop lighting test" loading="lazy">
+                <img src="./reconstruction/2026-12-31/comparisons/salon-light-0.webp" alt="Revised Unreal barber shop lighting test with two people by the mirror" loading="lazy">
+                <span class="note-divider" aria-hidden="true"></span>
+                <input type="range" min="0" max="100" value="50" aria-label="Compare Original lighting and Revised lighting">
+              </div>
+              <div class="note-compare-labels" aria-hidden="true"><span>Original lighting</span><span>Revised lighting</span></div>
+              <figcaption>Drag to compare the lighting. The characters move between takes.</figcaption>
+            </figure>
+            </div>
+            <h3>Keeping the hair in place</h3>
+            <p>When the barber turned, his hair stayed behind. Attaching it to the moving head fixed the problem.</p>
+            <figure class="note-comparison">
+              <div data-note-compare data-left="First cast import" data-right="Hair attached">
+                <img src="./reconstruction/2026-12-31/comparisons/cast-first-0.webp" alt="Barber at the mirror in the first local cast import" loading="lazy">
+                <img src="./reconstruction/2026-12-31/comparisons/cast-fixed-0.webp" alt="Barber in the local cast test after attaching the hair" loading="lazy">
+                <span class="note-divider" aria-hidden="true"></span>
+                <input type="range" min="0" max="100" value="50" aria-label="Compare First cast import and Hair attached">
+              </div>
+              <div class="note-compare-labels" aria-hidden="true"><span>First cast import</span><span>Hair attached</span></div>
+              <figcaption>Two local Unreal character tests.</figcaption>
+            </figure>
+            <details>
+              <summary>What moved in the Unreal test?</summary>
+              <p>Our first recording saved the same pose on all 25,800 tracks. We recorded ten seconds again at 30 frames
+              per second. Of 161 characters, 11 moved, 144 held one pose and six had no animation tracks.</p>
+              <p>We imported the 11 moving characters into Unreal. The standard download includes Mei.
+              The rest of the cast still needs a packaged test.</p>
+            </details>
+            <h3>Character portraits and motion</h3>
+                        <div class="note-cast" aria-label="Character portraits">
+              <figure><img src="./character-avatars/candyworker.jpg" alt="Portrait of a character from the candy shop" loading="lazy"><figcaption>Candy shop</figcaption></figure>
+              <figure><img src="./character-avatars/streetboy.jpg" alt="Portrait of a boy from the street cast" loading="lazy"><figcaption>Street cast</figcaption></figure>
+              <figure><img src="./character-avatars/streetfriend.jpg" alt="Portrait of a character from the street cast" loading="lazy"><figcaption>Street cast</figcaption></figure>
+            </div>
+            <figure>
+              <video class="block w-full rounded" muted controls playsinline preload="none"
+                aria-label="Barber shop animation and lighting study" poster="/salon-lighting/astra/interior.webp"
+                src="/salon-lighting/astra/motion.mp4"></video>
+              <figcaption>Barber shop lighting and movement in the recorded browser study.</figcaption>
+            </figure>
+          </article>
+          <article data-note-date="2026-12-31" data-note-topic="Blockers and fixes" class="site-card developer-note-card" tabindex="0">
+            <h2 class="text-2xl">What held up the work</h2>
+            <p><strong>Still open.</strong> A wet doorway froze the scene for 25.6 seconds. We left that reflection out
+            while we investigate. The revised stair routes still need a walk-through.</p>
+            <p><strong>Survey scale.</strong> The same junctions are 26 metres apart in the game and about 27 on the plan.
+            We kept the walk unchanged. A correction to Mei Tung House applies only to that roof.</p>
+            <p><strong>Browser fixes.</strong> Preparing both lamps before drawing shadows stopped freezes on the return
+            walk. We restored the mirror camera and kept shops visible while their effects load.</p>
+            <p><strong>Windows fixes.</strong> Converting height maps to normal maps restored surface detail.
+            Light through the net still differs from the browser.</p>
+            <details>
+              <summary>Checks and remaining limits</summary>
+              <p>Eight views of the alley passed the shadow check. The mirror worked in both browser renderers.
+              We also restored how skin scatters light in WebGPU.</p>
+              <p>Unreal retained all 65,536 opacity samples for the net. Setting each material's texture scale cleared
+              a warning. The recorder now stops if an update fails or the whole cast freezes.</p>
+            </details>
+          </article>
+          <article data-note-date="2026-12-31" data-note-topic="Website" class="site-card developer-note-card" tabindex="0">
+            <h2 class="text-2xl">Website and helper guide</h2>
+            <p>Visitors can explore in the browser without signing in. The revised helper guide shows the command-line setup and both review modes.</p>
+            <div class="note-links">
+              <a class="link" href="/play?guest=1">Explore the city</a>
+              <a class="link" href="/progress/how-to-help">Watch the animated guide</a>
+            </div>
           </article>
           <article data-note-date="2026-12-28" data-note-topic="Rendering" class="site-card developer-note-card" tabindex="0">
             <h2 class="mt-2 font-display text-2xl">How the city streams in</h2>
-            <p>On Kwong Ming Street, a shop can appear as a few large blocks. As Mei approaches, smaller shapes fill in the doorway and walls. The detailed models appear with low-resolution textures at first. The lettering on signs and the pattern of the paving sharpen as the full textures arrive.</p>
-            <p>We separated the city data from the renderer so the game can load nearby streets in sections. When the camera turns, the game gives priority to sections already in memory. If Mei doubles back, recently visited sections move up the queue. The device also saves downloaded files for later visits.</p>
-            <p>If the renderer cannot complete the GPU uploads and shader preparation in time, the blocks stay visible longer. Downloading and unpacking files can also add to the wait. On a busy street, the full transition can take 30 seconds or more.</p>
-            <div class="mt-5 grid gap-4 sm:grid-cols-2">
-              <figure>
-                <a href="/progress/renderer-comparison/streaming-blocks.webp" aria-label="Open the full-size screenshot of temporary alley blocks">
-                  <img class="w-full rounded border border-line" src="/progress/renderer-comparison/streaming-blocks.webp"
-                    width="1313" height="985" loading="lazy" alt="Mei stands beside the repair shop while block placeholders fill its walls and the alley overhead." />
-                </a>
-                <figcaption>Kwong Ming Street as the shopfronts begin to load.</figcaption>
-              </figure>
-              <figure>
-                <a href="/progress/renderer-comparison/streaming-rendered.webp" aria-label="Open the full-size screenshot of the rendered alley">
-                  <img class="w-full rounded border border-line" src="/progress/renderer-comparison/streaming-rendered.webp"
-                    width="1321" height="988" loading="lazy" alt="Mei stands by the same drain cover after the shopfronts, signs, wiring and wet paving have loaded." />
-                </a>
-                <figcaption>The same stretch about 30 seconds later, with the detailed shopfronts and paving in view.</figcaption>
-              </figure>
-            </div>
-            <h3 class="mt-6 font-display text-xl">WebGPU and Unreal</h3>
+            <figure class="note-comparison">
+  <div data-note-compare data-left="Blocks while loading" data-right="Detailed shopfronts" style="--compare-aspect:4/3">
+    <img src="/progress/renderer-comparison/streaming-blocks.webp" alt="Mei stands by the drain cover with block placeholders in the alley" loading="lazy">
+    <img src="/progress/renderer-comparison/streaming-rendered.webp" alt="The same stretch after shop signs, wiring and wet paving load" loading="lazy">
+    <span class="note-divider" aria-hidden="true"></span>
+    <input type="range" min="0" max="100" value="50" aria-label="Compare Blocks while loading and Detailed shopfronts">
+  </div>
+  <div class="note-compare-labels" aria-hidden="true"><span>Blocks while loading</span><span>Detailed shopfronts</span></div>
+  <figcaption>The same stretch of Kwong Ming Street about 30 seconds apart in that test.</figcaption>
+</figure>
+            <p>Nearby rooms load in stages. Mei may see blocks first, then doorway detail, signs and full textures.</p>
+            <details class="mt-3">
+              <summary>Why blocks can stay visible</summary>
+              <p>Street sections arrive as Mei walks. GPU uploads, shader preparation and file downloads can delay the change from blocks to detailed models.</p>
+            </details>
+            <details class="mt-4"><summary>WebGPU and Unreal technical notes</summary>
             <p>Both WebGL and WebGPU use the graphics processor to draw the city. We began moving the browser version to WebGPU to reduce the work the CPU does for each object. WebGPU also lets us run more calculations on the graphics processor. The effect on frame rate depends on the device and the scene. <a class="link" href="https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API">WebGPU overview</a>.</p>
             <p>A separate Unreal Engine build lets us explore hardware ray tracing on NVIDIA RTX cards for reflections, shadows and lighting. The video compares that build with the original WebGL version. <a class="link" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/hardware-ray-tracing-in-unreal-engine">Unreal hardware ray tracing</a>.</p>
+            </details>
             <details class="mt-5 rounded border border-line px-3 py-2">
               <summary class="cursor-pointer">Watch the original WebGL and Unreal comparison</summary>
               <figure class="mt-3">
@@ -306,12 +503,11 @@
             <a href="/progress/textures/asphalt-passes.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/asphalt-passes.webp" alt="Asphalt passes"></a>
             <a href="/progress/textures/road-game.webp"><img class="mt-3 w-full" loading="lazy" src="/progress/textures/road-game.webp" alt="The new road in the game"></a>
           </article>
-            </div>
           </div>
         </section>
-        <section data-panel="scoring" class="site-card log-section" hidden>
-          <h1 class="mt-7">Scoring</h1>
-          <div id="daily-scoring" class="my-6"></div>
+        <section data-panel="scoring" aria-labelledby="scoring-tab" hidden>
+          <div id="score-scroll" class="site-card log-content" tabindex="0" role="region" aria-label="Score results">
+          <div id="daily-scoring"></div>
           <p class="text-sm">Only the checker grades new cutouts. Independent acceptance is recorded separately.</p>
           <div class="totals grid-cols-3" id="score-totals"></div>
           <details id="study-disclosure" class="site-card my-4 p-4">
@@ -320,9 +516,9 @@
           </details>
           <details id="score-disclosure" class="site-card my-4 p-4">
             <summary class="cursor-pointer font-semibold">Component score archive</summary>
-          <div class="flex flex-wrap gap-3 text-sm">
-            <input id="score-search" type="search" aria-label="Search components" placeholder="Search by component, ID or scorer" class="min-w-0 flex-auto rounded border border-line bg-panel p-3">
-            <select id="score-filter" aria-label="Filter scores" class="rounded border border-line bg-panel px-3 py-2">
+          <template id="score-filter-fields">
+            <label>Component <input id="score-search" type="search" placeholder="Component, ID or scorer"></label>
+            <label>Component status <select id="score-filter">
               <option value="all">All components</option>
               <option value="images">With images</option>
               <option value="scored">Current scores</option>
@@ -330,25 +526,30 @@
               <option value="open">Not accepted</option>
               <option value="missing">No current score</option>
               <option value="legacy">Historical measurements</option>
-            </select>
-          </div>
+            </select></label>
+          </template>
           <p class="text-sm" id="score-count" role="status"></p>
           <div id="score-list" class="mt-3 divide-y divide-line border-y border-line"></div>
           </details>
-        </section>
-        <section data-panel="usage" class="site-card log-section" hidden>
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="m-0">Time and model usage</h1>
-            <button id="usage-view" type="button" class="ghost" aria-controls="usage-tables" aria-expanded="false">Show usage tables</button>
           </div>
-      <p id="stamp">Loading recorded usage...</p>
-      <div class="totals" id="families"></div>
-      <p class="text-sm text-muted">Est. active time: <span id="elapsed"></span>. All models together: <span id="sum"></span> AI tokens, <span id="price"></span>.</p>
-      <section id="usage-graph" class="mt-6" aria-labelledby="usage-day-title">
-        <h2 id="usage-day-title" class="font-display text-2xl">Usage by UTC day</h2>
-        <div id="usage-day-chart"></div>
-      </section>
-      <div id="usage-tables" hidden>
+        </section>
+        <section data-panel="usage" aria-labelledby="usage-tab" hidden>
+          <div id="usage-scroll" class="site-card log-content" tabindex="0" role="region" aria-label="Usage summary">
+            <div class="usage-metrics">
+              <div><span>AI tokens</span><strong id="sum"></strong></div>
+              <div><span>Est. active time</span><strong id="elapsed"></strong></div>
+              <div><span>API equivalent</span><strong id="price"></strong></div>
+            </div>
+            <section id="usage-graph" aria-labelledby="usage-day-title">
+              <h2 id="usage-day-title">AI tokens by day (UTC)</h2>
+              <div id="usage-day-chart"></div>
+            </section>
+            <p id="stamp" class="text-xs">Loading recorded usage...</p>
+          </div>
+        </section>
+        <dialog id="usage-details" class="m-auto w-[min(66rem,94vw)]" data-title="Usage details">
+        <div id="usage-tables">
+        <div class="totals" id="families"></div>
       <h2 class="mt-6 font-display text-2xl">Usage by model</h2>
       <div class="scroll">
         <table>
@@ -387,7 +588,6 @@
         </table>
         </div>
       </section>
-      </div>
       <details class="mt-5 text-sm text-muted">
         <summary class="cursor-pointer">About these figures</summary>
       <p>
@@ -399,13 +599,31 @@
         OpenAI logs do not report cache writes. Models with no known rate are not in the dollar figures.
       </p>
       </details>
-        </section>
+        </div>
+        </dialog>
         <footer class="mt-8 border-t border-line pt-4 text-sm text-muted">
           About the developer: <a class="link underline" href="https://joncastillo.dev/">joncastillo.dev</a>
         </footer>
       </main>
     </div>
-    <dialog class="m-auto max-h-[96dvh] w-[96vw] max-w-6xl overflow-auto bg-panel text-ivory backdrop:bg-black/90">
+    <dialog id="developer-note-filter-dialog" class="settings-pane m-auto w-[min(29rem,94vw)]" data-title="Filter Developer Notes">
+      <div class="note-filter-fields">
+        <label>Date <select id="developer-note-date-select"></select></label>
+        <label>Topic
+          <select id="developer-note-topic">
+            <option value="">All topics</option>
+          </select>
+        </label>
+        <label>Note text <input id="developer-note-search" type="search" placeholder="Search note text"></label>
+        <button id="developer-note-reset" type="button" class="ghost">Clear filters</button>
+      </div>
+    </dialog>
+    <dialog id="score-filter-dialog" class="m-auto w-[min(29rem,94vw)]" data-title="Filter scores">
+      <div id="score-filter-content" class="note-filter-fields">
+        <label>Date (UTC) <select id="score-date"></select></label>
+      </div>
+    </dialog>
+    <dialog id="log-media-dialog" class="m-auto max-h-[96dvh] w-[96vw] max-w-6xl overflow-auto bg-panel text-ivory backdrop:bg-black/90">
       <div class="sticky top-0 flex items-center justify-between gap-4 bg-panel p-3">
         <span id="viewer-title"></span>
         <button id="close" class="ghost">Close</button>

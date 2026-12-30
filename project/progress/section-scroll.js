@@ -87,6 +87,7 @@ export function sectionScroll(frame, destinations = {}) {
       video.pause()
     }
     active = index
+    document.body.dataset.pageBackground = next.id
     for (const [i, card] of cards.entries()) {
       card.inert = i !== active
       card.hidden = i !== active

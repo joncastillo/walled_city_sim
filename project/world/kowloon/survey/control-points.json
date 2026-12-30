@@ -1,0 +1,12 @@
+{
+  "residentPlan": "public/references/study-3.png",
+  "survey": "public/references/grs8.jpg",
+  "surveyScale": {"pixels":905,"metres":182.88},
+  "points": [
+    {"name":"Northwest at Tung Tau Tsuen Road","resident":[10,218],"survey":[680,684],"parkTrace":[57,53]},
+    {"name":"Northeast turn at Tung Tau Tsuen Road","resident":[654,20],"survey":[1512,240],"parkTrace":[793,7]},
+    {"name":"Southwest at Lung Chun Road","resident":[137,664],"survey":[996,1242],"parkTrace":[106,586]}
+  ],
+  "status": "estimated",
+  "notes": "Points mark corresponding perimeter turns by eye. The survey records the original boundary. The resident plan records later frontage, and the two lines need not coincide."
+}

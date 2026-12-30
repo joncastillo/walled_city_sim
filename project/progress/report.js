@@ -7,6 +7,9 @@ import earlierGenerations from './scoring.json'
 import { edition } from './editions'
 import { renderUsage } from './usage'
 import { developerNotes } from './developer-notes'
+import { preparePopup } from './popup.js'
+import { scrollPanel } from './scroll-panel.js'
+import './development-log.css'
 import { crossfade } from './view-transition.js'
 import { mountDaily } from './daily'
 import reading from './reading.json'
@@ -227,7 +230,7 @@ const names = {
 const dateLabel = date => new Date(date + 'T12:00:00').toLocaleDateString('en-GB', {
   day: 'numeric', month: 'short', year: 'numeric',
 })
-const dialog = document.querySelector('dialog')
+const dialog = get('log-media-dialog')
 get('close').onclick = () => dialog.close()
 function enlarge(title, images) {
   get('viewer-title').textContent = title
@@ -354,6 +357,17 @@ function byDay(builds) {
 }
 const shown = 8
 const showDeveloperNotes = developerNotes(dateLabel)
+const publicLog = /^\/development_log\/?$/.test(location.pathname)
+get('timeline-tab').hidden = publicLog
+for (const id of ['developer-note-scroll', 'score-scroll', 'usage-scroll']) scrollPanel(get(id))
+const scorePopup = preparePopup(get('score-filter-dialog'))
+const scoreControls = get('score-filter-fields')
+get('score-filter-content').append(scoreControls.content)
+scoreControls.remove()
+get('score-filters').onclick = () => scorePopup.showModal()
+get('score-filter-content').addEventListener('input', event => {
+  if (['score-filter', 'score-search'].includes(event.target.id)) get('score-disclosure').open = true
+})
 prepareStudyArchive(enlarge)
 const scoreArchive = get('score-disclosure')
 scoreArchive.ontoggle = () => {
@@ -378,9 +392,13 @@ function archive(builds, showBoard) {
   function render() {
     const [tab, id, key] = location.hash.slice(1).split('/')
     const oldNote = oldNoteTabs.get(tab)
-    const panel = oldNote ? 'developer-notes' : ['developer-notes', 'usage', 'scoring'].includes(tab) ? tab : 'timeline'
+    const panel = oldNote ? 'developer-notes' : ['developer-notes', 'usage', 'scoring'].includes(tab) ? tab : publicLog ? 'developer-notes' : 'timeline'
     const isNotes = panel === 'developer-notes'
-    const hasSidebar = !isNotes && !edition
+    document.documentElement.dataset.logSection = panel
+    get('developer-note-filters').hidden = !isNotes
+    get('score-filters').hidden = panel !== 'scoring'
+    get('usage-view').hidden = panel !== 'usage'
+    const hasSidebar = panel === 'timeline' && !edition
     const sidebar = get('log-sidebar')
     sidebar.hidden = !hasSidebar
     sidebar.parentElement.classList.toggle('lg:grid', hasSidebar)
@@ -449,7 +467,9 @@ function archive(builds, showBoard) {
     if (pair) frame('before', earlier)
   }
   window.addEventListener('hashchange', () => crossfade(() => {
-    dialog.close()
+    for (const popup of document.querySelectorAll('dialog[open]')) {
+      if (popup.id !== 'developer-note-filter-dialog' || !location.hash.startsWith('#developer-notes')) popup.close()
+    }
     render()
     window.scrollTo(0, 0)
   }))
@@ -464,12 +484,11 @@ async function load() {
   // The public references and citations also work without a usage snapshot.
   gallery(timeline)
   renderUsage(usage)
-  if (data) {
-    get('loading').hidden = true
-  } else get('loading').textContent = 'Archive unavailable. Milestones are still available.'
+  get('loading').hidden = true
   let board
   archive(edition ? [] : timeline, () => {
-    board ??= mountDaily(usage.days, enlarge).catch(() => {}).then(() => {
+    board ??= mountDaily(usage.days, enlarge, { publicLog }).catch(() => {}).then(() => {
+      if (publicLog) return
       const hasTracker = Boolean(get('tracker').childElementCount)
       get('daily').hidden = hasTracker
       if (!hasTracker) return mountLegacyBoard()
@@ -477,6 +496,6 @@ async function load() {
   })
 }
 load().catch(() => {
-  get('loading').textContent = 'Archive unavailable. Milestones are still available.'
+  get('loading').hidden = true
   archive([])
 })

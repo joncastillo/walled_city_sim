@@ -1,0 +1,10 @@
+{
+  "id": "yamen-north-wing",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[476,298],[492,298.5],[493,329],[476.5,329.5]]
+}

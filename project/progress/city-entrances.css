@@ -66,13 +66,13 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   text-decoration: none;
 }
 .city-entrances .city-entry { text-wrap: balance; overflow-wrap: anywhere; }
-#city-contribute:has(small:not([hidden])) {
+#city-contribute:has(small:not([hidden])), .city-entrances .city-explore {
   flex-direction: column;
   gap: .12rem;
   padding: .22rem .14rem;
   line-height: 1.12;
 }
-#tasks-waiting { font-size: .77em; font-weight: 500; font-variant-numeric: tabular-nums; }
+#tasks-waiting, .city-explore small { font-size: .8em; font-weight: 500; font-variant-numeric: tabular-nums; }
 .city-entry[hidden] { display: none; }
 .city-entry svg {
   width: 1.125rem;
@@ -86,10 +86,10 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
 .city-entry:is(:hover, :focus-visible) { border-color: var(--color-muted); background: #171717; }
 button.city-entry { grid-column: 1 / -1; }
 @media (prefers-reduced-motion: no-preference) {
-  .city-explore:not(:hover, :focus-visible) { animation: explore-pulse 4.5s ease-in-out infinite; }
+  .city-explore:not(:hover, :focus-visible) { animation: explore-pulse 4s ease-in-out infinite; }
   @keyframes explore-pulse {
-    0%, 100% { border-color: var(--color-line); box-shadow: none; }
-    50% { border-color: #de9b5f; box-shadow: inset 0 0 16px #dc813825, 0 0 8px #dc813819; }
+    0%, 100% { scale: 1; border-color: var(--color-line); box-shadow: none; }
+    50% { scale: 1.015; border-color: #de9b5f; box-shadow: inset 0 0 16px #dc813825, 0 0 8px #dc813819; }
   }
 }
 @container (max-width: 25rem) {
@@ -397,17 +397,3 @@ button.city-entry { grid-column: 1 / -1; }
   .help-intro h2, .chapter-opening h2 { font-size: clamp(1.625rem, 9.7cqi, 1.85rem); }
   .street-action b { font-size: .9rem; }
 }
-
-#entry { max-width: min(28rem, 94vw); padding: 1.25rem; color: #fff5e6; }
-.entry-path {
-  display: grid;
-  gap: .3rem;
-  margin-top: .8rem;
-  padding: .9rem 1rem;
-  background: var(--button-fill);
-  border: 1px solid rgb(255 248 235 / 22%);
-  border-radius: .5rem;
-}
-.entry-path:is(:focus-visible,:hover) { border-color: var(--site-accent); }
-.entry-path b { color: var(--button-ink); }
-.entry-path span { font-size: .88rem; color: #e4dcd2; }

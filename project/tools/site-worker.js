@@ -12,6 +12,19 @@ function news(method) {
   })
 }
 
+async function sceneProgress(request, env) {
+  if (!['GET', 'HEAD'].includes(request.method)) {
+    return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } })
+  }
+  const file = await env.FILES.get('work/scene-progress.json')
+  if (!file) return new Response(null, { status: 404 })
+  return new Response(request.method === 'HEAD' ? null : file.body, { headers: {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'public, max-age=60',
+    'x-content-type-options': 'nosniff',
+  } })
+}
+
 async function videoResponse(request, response, assets) {
   if (response.status !== 200 || !response.body) return response
   const headers = new Headers(response.headers)
@@ -92,6 +105,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url)
     if (url.pathname === '/progress/news.json') return news(request.method)
+    if (url.pathname === '/progress/scene-progress.json') return sceneProgress(request, env)
     // A missing website file normally falls back to the game, which may still have the retired page.
     if (/^\/progress\/gpus(?:\.html)?\/?$/.test(url.pathname)) return new Response(null, { status: 410 })
     if (url.pathname.startsWith(scenePrefix)) return unrealScene(request, env, url.pathname.slice(scenePrefix.length))
@@ -103,6 +117,9 @@ export default {
     const sitePath = log || moved || url.pathname === '/contribute.py' ||
       url.pathname.startsWith('/progress/') || url.pathname.startsWith('/help-film/') || url.pathname.startsWith('/site-assets/')
     if ((request.method !== 'GET' && request.method !== 'HEAD') || (!welcome && !sitePath)) return env.GAME.fetch(request)
+    if (/^\/progress\/reconstruction\/2026-12-31(?:\/index\.html|\/)?$/.test(url.pathname)) {
+      return Response.redirect(new URL('/development_log#developer-notes/2026-12-31', url), 308)
+    }
     if (moved) return Response.redirect(new URL('/development_log' + url.search, url), 308)
     const video = (url.pathname.startsWith('/progress/renderer-comparison/') || url.pathname.startsWith('/site-assets/')) &&
       url.pathname.endsWith('.mp4')

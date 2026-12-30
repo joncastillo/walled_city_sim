@@ -1,5 +1,4 @@
 import { bareBulb } from '../../../../components/electrical/bare-bulb'
-import { northEdge } from '../../buildings/kwong-wing/site'
 import { floorY, lot } from '../../buildings/kwong-wing/site'
 import { tag } from '../../../../../engine/tag'
 import { residentialFront } from './residential-front'
@@ -71,9 +70,14 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
           // The cycle shop opens through this wall.
           side(1.5, bikeShop.west)
           side(bikeShop.west, bikeShop.east, 2.5)
-          side(bikeShop.east, reach)
+          side(bikeShop.east, 7.4)
+          side(7.4, 8.54, 2.35)
+          side(8.54, reach)
           cycleShop(arrival, scene)
-        } else side(!south && s < 0 ? lot.east : s * 1.5, end)
+        } else if (south) {
+          side(-1.5, -4.28)
+          side(-4.28, end, 2.35)
+        } else side(s < 0 ? lot.east : s * 1.5, end)
         if (s > 0) residentialFront(parent, 2.07, reach, far, false, painted('grimycream', '#a8a08a', 2.3))
         // The south corner pipe stands hard in the angle, clear of the well-water warning.
       const corner = s * (south && s > 0 ? 1.93 : 1.65)
@@ -81,13 +85,20 @@ export function junctions(shell: T.Group, scene: T.Scene, wall: T.Material) {
       }
       // The west lanes need their outer wall too. The east ends have house fronts there.
       if (s < 0) {
-        const near = south ? -2.1 : -1.5
-        tag(box(shell, [(end + near) / 2, 1.6, at.z + sign * (halfWidth + wallDepth / 2)], [near - end, 3.2, wallDepth], skin), wallId)
+        if (south) {
+          const near = -2.1
+          tag(box(shell, [(end + near) / 2, 1.6, at.z + halfWidth + wallDepth / 2], [near - end, 3.2, wallDepth], skin), wallId)
+        } else {
+          // Recess the original stack behind the narrow northern return.
+          tag(box(shell, [-3.68,1.55,-20.47], [3.64,3.1,.2], skin), wallId)
+          tag(box(shell, [-1.68,1.55,-19.23], [.36,3.1,.2], skin), wallId)
+          tag(box(shell, [-3.68,-.04,-19.85], [3.64,.08,1.44], floor), 'lane-side-floor')
+        }
       }
-      if (!south || s < 0) {
-        const a = at.z - halfWidth, b = !south && s < 0 ? northEdge(end) : at.z + halfWidth
+      if (!south && s > 0) {
+        const a = at.z - halfWidth, b = at.z + halfWidth
         const cap = tag(box(shell, [end + s * 0.07, 1.6, (a + b) / 2], [0.14, 3.2, b - a], skin), wallId)
-        if (!south && s > 0) endWallWear(cap)
+        endWallWear(cap)
       }
     }
     if (south) {

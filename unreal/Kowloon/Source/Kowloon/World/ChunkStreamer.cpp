@@ -77,9 +77,57 @@ void AChunkStreamer::BeginPlay()
 		Self->States.Init(EState::Away, Self->Chunks.Chunks.Num());
 		Self->Standing.SetNum(Self->Chunks.Chunks.Num());
 		Self->bListRead = true;
+		Self->PlanStartupDownload();
 		UE_LOG(LogKowloon, Log, TEXT("%d chunks and %d lamps listed by %s"), Self->Chunks.Chunks.Num(), Self->Chunks.Lamps.Num(), *Self->Server);
 		Self->OnListRead.Broadcast(Self->Chunks);
-	}, 0.f, StartupDownload);
+	});
+}
+
+void AChunkStreamer::PlanStartupDownload()
+{
+	TMap<FString, int64> Files;
+	const bool bWebBakes = Surfaces::UsesWebBakes();
+	bool bComplete = true;
+	for (const FChunkEntry& Chunk : Chunks.Chunks)
+	{
+		if (Chunk.Box.ComputeSquaredDistanceToPoint(Chunks.Start) >= FMath::Square(StartWithin)) continue;
+		++StartupTotal;
+		bComplete &= Chunk.bHasPictureList && Chunk.Bytes > 0;
+		Files.Add(Chunk.File, Chunk.Bytes);
+		for (const FString& Picture : Chunk.Pictures) Files.Add(Picture, Chunks.PictureBytes.FindRef(Picture));
+		if (bWebBakes)
+		{
+			for (const FString& Picture : Chunk.Lightmaps) Files.Add(Picture, Chunks.PictureBytes.FindRef(Picture));
+		}
+	}
+	if (!bComplete || Files.IsEmpty())
+	{
+		bStartupPlanned = true;
+		return;
+	}
+
+	const TWeakObjectPtr<AChunkStreamer> Self(this);
+	AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask,
+		[Self, Server = Server, Revision = Chunks.AssetRevision, bImmutable = Chunks.bImmutableAssetNames, Files = MoveTemp(Files)]()
+	{
+		uint64 Network = 0;
+		bool bKnown = true;
+		for (const auto& File : Files)
+		{
+			if (File.Value <= 0)
+			{
+				bKnown = false;
+				break;
+			}
+			if (CachedAssetSize(Server + File.Key, Revision, bImmutable) != File.Value) Network += File.Value;
+		}
+		AsyncTask(ENamedThreads::GameThread, [Self, bKnown, Network]()
+		{
+			if (!Self.IsValid()) return;
+			if (bKnown) Self->StartupNetworkBytes = Network;
+			Self->bStartupPlanned = true;
+		});
+	});
 }
 
 FVector AChunkStreamer::Viewer() const
@@ -140,7 +188,8 @@ bool AChunkStreamer::CanShowCastAt(const FVector& Eye, const FVector& Feet) cons
 FText AChunkStreamer::StartupStatus() const
 {
 	if (!StartupError.IsEmpty()) return FText::FromString(StartupError);
-	if (!bListRead || StartupTotal == 0) return NSLOCTEXT("Kowloon", "ReadingMap", "Reading the map...");
+	if (!bListRead) return NSLOCTEXT("Kowloon", "ReadingMap", "Reading the map...");
+	if (!bStartupPlanned) return NSLOCTEXT("Kowloon", "CheckingStartupCache", "Checking which files are already on this device...");
 	const auto Meter = StartupDownload->Summary();
 	const int32 Pipelines = PipelineStateCache::GetNumActivePipelinePrecompileTasks();
 	if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling())
@@ -155,8 +204,10 @@ FText AChunkStreamer::StartupDetails() const
 	if (!StartupDownload) return FText::GetEmpty();
 	const auto Meter = StartupDownload->Summary();
 	constexpr double MB = 1000000.0;
-	FString Line = FString::Printf(TEXT("%.1f MB received / %.1f MB requested so far"), Meter.Received / MB, Meter.Expected / MB);
-	if (Meter.Unknown) Line += FString::Printf(TEXT(" (%d sizes pending)"), Meter.Unknown);
+	if (!bStartupPlanned) return FText::GetEmpty();
+	FString Line = StartupNetworkBytes.IsSet() && Meter.Received <= StartupNetworkBytes.GetValue()
+		? FString::Printf(TEXT("%.1f / %.1f MB downloaded for the starting area"), Meter.Received / MB, StartupNetworkBytes.GetValue() / MB)
+		: FString::Printf(TEXT("%.1f MB downloaded | total unavailable"), Meter.Received / MB);
 	Line += FString::Printf(TEXT("\n%.1f MB from disk cache | %d / %d nearby chunks settled"),
 		Meter.Cached / MB, StartupSettled, StartupTotal);
 	const int32 Pipelines = PipelineStateCache::GetNumActivePipelinePrecompileTasks();
@@ -168,19 +219,21 @@ FText AChunkStreamer::StartupDetails() const
 TOptional<float> AChunkStreamer::StartupFraction() const
 {
 	if (!StartupDownload || !StartupError.IsEmpty()) return {};
+	if (!bStartupPlanned || !StartupTotal) return {};
 	const auto Meter = StartupDownload->Summary();
-	if (Meter.Unknown || !Meter.Expected) return {};
-	return FMath::Clamp(float(double(Meter.Received) / double(Meter.Expected)), 0.f, 1.f);
+	if (StartupNetworkBytes.IsSet() && StartupNetworkBytes.GetValue() > Meter.Received)
+		return float(double(Meter.Received) / double(StartupNetworkBytes.GetValue()));
+	return float(StartupSettled) / StartupTotal;
 }
 
 void AChunkStreamer::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
-	if (!bListRead) return;
+	if (!bStartupPlanned) return;
 	Pictures->Work.Tick(!bStartReady);
 	const FVector From = Viewer();
 	int32 Nearest = INDEX_NONE;
-	double NearestAway = LoadWithin;
+	double NearestAway = bStartReady ? LoadWithin : StartWithin;
 	if (!bStartReady) StartupSettled = StartupTotal = 0;
 	for (int32 i = 0; i < States.Num(); i++)
 	{

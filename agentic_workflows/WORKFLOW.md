@@ -14,10 +14,14 @@ In Kowloon, an unqualified Architecture or Layout request uses the
 - [Motion](07_WORKFLOW_MOTION.md) / [Audio](08_WORKFLOW_AUDIO.md) / [Lighting](09_WORKFLOW_LIGHTING.md)
 - [Optimize](10_WORKFLOW_OPTIMIZE.md) / [Playtest](11_WORKFLOW_PLAYTEST.md) / [Feedback](12_WORKFLOW_FEEDBACK.md)
 
+For reusable object families, research [period variations](subtasks/period-variants.md) before making a new design.
+
 On every start or resume, share the [private progress page](../docs/PROGRESS_how_to_report.txt).
 Update it after each batch and include the link at handoff.
 Use the [scene database](../project/docs/scene-database.md) for tasks, assets and search.
 Continue until the goal or a stopping condition is reached.
+For architecture, fixtures and lighting, follow the host project's
+[electrical continuity checks](../project/docs/scene-workflow.md#electrical-continuity).
 
 ## Checker
 

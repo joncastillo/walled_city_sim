@@ -28,6 +28,7 @@ function navigationIcon(path) {
 }
 
 for (const [label, short, href, path] of links) {
+  if (href === '/' && header.hasAttribute('data-contributors')) continue
   const name = href === '/' ? 'Back to Main Page' : label === 'Shop' ? "Uncle Keung's Provision Shop" : label
   const link = Object.assign(make('a', 'plate plate-small header-sign'), { href, title: name, ariaLabel: name })
   link.append(make('b', 'site-header-long-label', label), navigationIcon(path), make('span', 'site-header-short-label', short))
@@ -141,8 +142,8 @@ export function showWaiting(total, available = true) {
   pending.ariaLabel = pending.title = title
   queueLabel.textContent = known ? count(total) : ''
   if (waiting) {
-    waiting.hidden = !known
-    waiting.textContent = known ? 'Tasks waiting (' + count(total) + ')' : ''
+    waiting.hidden = pending.hidden
+    waiting.textContent = !pending.hidden ? 'Tasks waiting (' + count(total) + ')' : ''
   }
   const tasks = document.getElementById('tasks-tab')
   if (tasks) {

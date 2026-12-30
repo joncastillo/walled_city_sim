@@ -1,0 +1,10 @@
+{
+  "id": "tt-service-15",
+  "source": "resident",
+  "previous": null,
+  "boundary": "cropped",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[830.5,362.5],[850,356],[850,364],[834,369]]
+}

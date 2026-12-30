@@ -1,0 +1,25 @@
+{
+  "units": "metres above provisional local street level. Ranges are ground to roof, excluding parapets. No survey datum is implied.",
+  "pitch": 2.74,
+  "classes": {
+    "tower": [32.88, 21.9, 39.0],
+    "edge": [27.40, 10.96, 38.36],
+    "small": [8.22, 2.74, 27.4],
+    "shed": [3.1, 2.4, 5.0],
+    "hall": [4.2, 3.0, 6.2],
+    "annex": [3.5, 2.7, 6.0],
+    "yi-hok": [13.7, 8.2, 19.2],
+    "youth": [5.6, 3.0, 9.0],
+    "tower-water": [9.0, 4.0, 14.0]
+  },
+  "assign": {
+    "back-water-tower":"tower-water", "back-latrine":"shed", "km-latrine":"shed", "back-28-kiosk":"shed",
+    "yamen-east":"annex", "yamen-west":"annex", "yamen-rear":"annex", "yamen-north-wing":"annex",
+    "yamen-hall":"hall", "old-peoples-centre":"hall", "yi-hok-annex":"annex", "yi-hok-return":"annex",
+    "yi-hok":"yi-hok", "youth-centre":"youth", "east-shrine":"annex", "east-shrine-rear":"annex"
+  },
+  "cover": {
+    "default": [2.6, 2.15, 4.8],
+    "ttt-26-passage": [2.45, 2.1, 4.2]
+  }
+}

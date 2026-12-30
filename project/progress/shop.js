@@ -95,8 +95,9 @@ function drawShelves() {
       more.hidden = goods.length <= to
       more.textContent = 'Show ' + Math.min(24, Math.max(0, goods.length - to)) + ' more portraits'
     }
-    append(0, freeCount)
-    if (goods.length > freeCount) {
+    const limit = tab === 'avatars' && goods[0]?.price === 0 ? freeCount : goods.length
+    append(0, limit)
+    if (goods.length > limit) {
       more.onclick = () => {
         const previous = freeCount
         freeCount += 24

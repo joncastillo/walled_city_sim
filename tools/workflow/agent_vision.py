@@ -53,7 +53,7 @@ def claim(db, scene, author, limit="4", asset=None):
             dict(
                 asset=row["asset"],
                 digest=row["image"],
-                path=str(storage.locate(row["path"])),
+                path=str(storage.locate(row["path"], row["image"])),
             )
         )
         if len(items) == int(limit):
@@ -85,7 +85,7 @@ def save(db, scene, token, answers):
             raise ValueError("Empty visual description")
         if (
             digest not in paths
-            or storage.digest(storage.locate(paths[digest])) != digest
+            or storage.digest(storage.locate(paths[digest], digest)) != digest
         ):
             raise ValueError("Image changed. Register the file and claim again")
         job = claims[digest]

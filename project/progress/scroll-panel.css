@@ -1,0 +1,44 @@
+.scroll-panel {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+.scroll-panel:has(> .scroll-position:not([hidden])) { padding-right: .85rem; }
+.scroll-position:not([hidden]) {
+  --rail: linear-gradient(#ffffff18, #ffffff18) center / 4px 100% no-repeat;
+  appearance: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: .85rem;
+  height: 100%;
+  writing-mode: vertical-lr;
+  direction: ltr;
+  background: var(--rail);
+  cursor: pointer;
+  touch-action: none;
+}
+.scroll-position::-webkit-slider-thumb {
+  appearance: none;
+  width: 5px;
+  height: var(--thumb);
+  background: #d6b47f;
+  border-radius: .4rem;
+}
+.scroll-position::-moz-range-thumb {
+  width: 5px;
+  height: var(--thumb);
+  border: 0;
+  background: #d6b47f;
+  border-radius: .4rem;
+}
+.scroll-panel > :first-child {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #cdab77 #ffffff0a;
+  scrollbar-width: auto;
+}
+.scroll-panel > :first-child::-webkit-scrollbar { width: .6rem; }
+.scroll-panel > :first-child::-webkit-scrollbar-track { background: #ffffff0a; }
+.scroll-panel > :first-child::-webkit-scrollbar-thumb { background: #cdab77; border-radius: .5rem; }

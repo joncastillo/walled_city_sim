@@ -1,0 +1,10 @@
+{
+  "id": "tt-5-part",
+  "source": "resident",
+  "previous": null,
+  "boundary": "cropped",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[844,417],[850,415],[850,424],[847,425]]
+}

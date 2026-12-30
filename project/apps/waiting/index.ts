@@ -58,4 +58,19 @@ export function waitingGame(root: HTMLElement) {
     stop()
     panel.remove()
   }, 500)
+  return (needsFrame = false) => new Promise<void>(resolve => {
+    // Leave a paint and a chance to process input before submitting the next batch.
+    if (document.hidden || !box.isConnected || !(played || needsFrame)) {
+      setTimeout(resolve, 0)
+      return
+    }
+    const fallback = setTimeout(() => {
+      cancelAnimationFrame(frame)
+      resolve()
+    }, 45)
+    const frame = requestAnimationFrame(() => {
+      clearTimeout(fallback)
+      setTimeout(resolve, 0)
+    })
+  })
 }

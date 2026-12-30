@@ -1,0 +1,10 @@
+{
+  "id": "nb-16",
+  "source": "resident",
+  "previous": "north-block/16",
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[462.8,218.1],[463.6,234.2],[494.9,230.6],[491.6,216.9]]
+}

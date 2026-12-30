@@ -482,9 +482,13 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
         if (chat.speaking === 'mei') now.tilt = T.MathUtils.damp(now.tilt, .11, 2.5, dt)
         if (!gesture) now.look = eyes
         if (chat.speaking) return false
-        if ((gap -= dt) > 0) return false
-        // She has walked off: let it drop.
-        if (Math.hypot(she.x - spot.x, she.z - spot.z) > 3.4 || line > 6) { extra.nod = 0; return true }
+        const left = Math.hypot(she.x - spot.x, she.z - spot.z) > 3.4
+        if (!left && (!chat.begin() || (gap -= dt) > 0)) return false
+        if (left || line > 6) {
+          chat.stop()
+          extra.nod = 0
+          return true
+        }
         if (!chat.say(line)) return false
         const keeper = line % 2 === 0
         const yaw = spot.yaw + now.twist
@@ -552,11 +556,24 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
   ]
   let queue: Step[] = [], step: Step | undefined, returning: Step | undefined
 
+  // A jump out of the shop can skip the next step of the conversation.
+  function leave() {
+    chat.stop()
+    if (step?.name === 'talk') {
+      step = undefined
+      extra.nod = 0
+    }
+    talked = false
+  }
+
   function update(dt: number) {
     const she = girl().model.position
     const near = Math.hypot(she.x - 2.6, she.z - 1.1)
     model.visible = near < 11
-    if (!model.visible) return
+    if (!model.visible) {
+      if (chat.active || talked) leave()
+      return
+    }
     dt = Math.min(dt, .05)
     time += dt
     if (!started) {
@@ -750,5 +767,5 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
   function conversation() {
     return { x: spot.x, z: spot.z, speaking: chat.speaking, complete: talked && step?.name !== 'talk' }
   }
-  return { update, clear, conversation }
+  return { update, clear, conversation, leave }
 }

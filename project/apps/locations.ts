@@ -1,8 +1,10 @@
-import { locations } from '../world/kowloon/locations'
+import { locations as allLocations } from '../world/kowloon/locations'
+import { surveyDestination } from './city-version'
 import './locations.css'
 
 // The list of places as a card over the game. Choosing one takes Mei there, with no reload.
-export function locationsCard(go: (key: string) => void) {
+export function locationsCard(go: (key: string) => void, experimental: boolean) {
+  const locations = experimental ? allLocations : allLocations.filter(place => !surveyDestination(place.key))
   const open = document.querySelector<HTMLButtonElement>('#locations-open')!
   const card = document.querySelector<HTMLElement>('#locations')!
   card.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Locations">
@@ -45,12 +47,13 @@ export function locationsCard(go: (key: string) => void) {
         copy.textContent = 'Copy link'
         copy.setAttribute('aria-label', 'Copy link for ' + v.level + ' ' + v.name)
         copy.onclick = async () => {
-          const link = new URL('/?area=lane&start=' + encodeURIComponent(v.key), location.href).href
+          const link = new URL('/?area=lane&start=' + encodeURIComponent(v.key), location.href)
+          if (experimental) link.searchParams.set('city', 'experimental')
           try {
-            await navigator.clipboard.writeText(link)
+            await navigator.clipboard.writeText(link.href)
             copy.textContent = 'Copied'
             setTimeout(() => { copy.textContent = 'Copy link' }, 1800)
-          } catch { window.prompt('Copy this address', link) }
+          } catch { window.prompt('Copy this address', link.href) }
         }
         item.append(place, copy)
         section.append(item)

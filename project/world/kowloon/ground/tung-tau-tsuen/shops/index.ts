@@ -227,6 +227,6 @@ function estate(g: T.Group) {
   const far = new T.Group()
   far.position.z = sharedShift
   g.add(far)
-  about(g, 'road-estate', () => { tag(farSide(far, { from: -66, to: 48, blockOnly: true }), 'road-estate') })
+  about(g, 'road-estate', () => { tag(farSide(far, { from: -29, to: 48, blockOnly: true }), 'road-estate') })
   return far
 }

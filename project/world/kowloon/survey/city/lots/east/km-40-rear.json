@@ -1,0 +1,10 @@
+{
+  "id": "km-40-rear",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e022"],
+  "at": [[661.5,137],[701,121],[708,137],[698,141],[698.6,142.5],[671,154.5],[666,149.3]]
+}

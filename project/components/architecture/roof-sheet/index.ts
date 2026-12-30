@@ -10,6 +10,10 @@ export function roofSheet(width: number, length: number, color: string, random: 
     metal.side = T.DoubleSide
     finishes.set(color, metal)
   }
+  return new T.Mesh(roofSheetGeometry(width, length, random), finishes.get(color)!)
+}
+
+export function roofSheetGeometry(width: number, length: number, random: () => number) {
   const across = Math.round(width / .076) * 6, along = 14
   const geometry = new T.PlaneGeometry(width, length, across, along).rotateX(-Math.PI / 2)
   const { position, uv } = geometry.attributes
@@ -23,5 +27,5 @@ export function roofSheet(width: number, length: number, color: string, random: 
     uv.setXY(i, x / .9, z / .9)
   }
   geometry.computeVertexNormals()
-  return new T.Mesh(geometry, finishes.get(color)!)
+  return geometry
 }

@@ -72,13 +72,13 @@ test('the Unreal feed shares the public notes and strips website markup', async 
   assert.equal(response.status, 200)
   assert.match(response.headers.get('content-type'), /application\/json/)
   const { notes } = await response.json()
-  assert.equal(notes.length, 3)
-  for (const id of ['news', 'status', 'priority']) {
-    const note = NOTES.find(one => one.id === id)
+  const expected = NOTES.filter(note => ['news', 'status', 'priority'].includes(note.id))
+  assert.equal(notes.length, expected.length)
+  for (const note of expected) {
     const item = notes.find(one => one.title === note.title)
     assert.ok(item.text.length > 0)
     assert.doesNotMatch(item.text, /<|href=|>/)
-    assert.equal(item.text, note.words.replace(/<\/?a[^>]*>/g, '').trim())
+    assert.equal(item.text, note.words.replace(/<[^>]+>/g, '').trim())
   }
 })
 
@@ -90,4 +90,19 @@ test('the news feed is read only and stays out of the game and accounts services
   const write = await news('POST')
   assert.equal(write.status, 405)
   assert.equal(write.headers.get('allow'), 'GET, HEAD')
+})
+
+test('scene progress exposes the published feed through a read-only route', async () => {
+  const url = 'https://example.test/progress/scene-progress.json'
+  const saved = { generated: '2026-12-31T00:00:00Z', days: {} }
+  const env = { FILES: { get(key) {
+    assert.equal(key, 'work/scene-progress.json')
+    return { body: JSON.stringify(saved) }
+  } } }
+  const response = await worker.fetch(new Request(url), env)
+  assert.deepEqual(await response.json(), saved)
+  assert.equal(response.headers.get('cache-control'), 'public, max-age=60')
+  assert.equal(await (await worker.fetch(new Request(url, { method: 'HEAD' }), env)).text(), '')
+  assert.equal((await worker.fetch(new Request(url, { method: 'PUT' }), {})).status, 405)
+  assert.equal((await worker.fetch(new Request(url), { FILES: { get: () => null } })).status, 404)
 })

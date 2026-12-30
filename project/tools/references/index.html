@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="same-origin">
+  <title>Reference images | Kowloon Walled City</title>
+  <link rel="stylesheet" href="./archive.css">
+</head>
+<body>
+  <header>
+    <a href="/progress/#timeline" class="brand"><span aria-hidden="true">&#8592;</span> Kowloon Walled City</a>
+    <span class="tag">Private archive</span>
+    <a class="push" href="/tools/object-review/">Object review &#8599;</a>
+  </header>
+  <main>
+    <div class="heading">
+      <h1>Reference images</h1>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+        <input type="search" id="search" placeholder="Search names, dates, IDs and text in images" aria-label="Search archive">
+      </label>
+    </div>
+    <nav aria-label="Collection" id="collections"></nav>
+    <div class="filters">
+      <span id="count" role="status">Reading the scene database...</span>
+      <select id="scene" class="push" aria-label="Scene">
+        <option value="">All scenes</option>
+        <option value="library">Shared library</option>
+      </select>
+      <select id="sort" aria-label="Order">
+        <option value="id">Source ID</option>
+        <option value="year">Earliest dated</option>
+        <option value="recent">Latest dated</option>
+        <option value="read">Text reviewed first</option>
+      </select>
+    </div>
+    <div id="notice" hidden role="alert"></div>
+    <section id="gallery" aria-label="Images"></section>
+    <footer>
+      <button id="prev">Previous</button><span id="page"></span><button id="next">Next</button>
+    </footer>
+    <p class="muted">Identical files share a tile. Open it to see every source ID. Text marked as OCR is a machine reading. Check it against the image.</p>
+  </main>
+  <dialog id="viewer" aria-labelledby="title">
+    <div class="viewer-head">
+      <button id="close" autofocus>Close</button>
+      <span id="index"></span>
+      <button class="push" id="earlier" aria-label="Previous image">&#8592;</button>
+      <button id="later" aria-label="Next image">&#8594;</button>
+    </div>
+    <div class="inspect">
+      <div class="picture">
+        <button type="button" id="zoom" aria-label="Inspect detail at original resolution">
+          <img id="view" alt="">
+        </button>
+        <output id="loading"></output>
+      </div>
+      <aside>
+        <div class="tools">
+          <button id="copy">Copy ID</button>
+          <a id="download" download>Original &#8595;</a>
+          <a id="compare">Compare &#8599;</a>
+        </div>
+        <small id="detail"></small>
+        <h2 id="title"></h2>
+        <p id="caption"></p>
+        <div id="reading"></div>
+        <h3>Source records</h3>
+        <div id="ids"></div>
+      </aside>
+    </div>
+  </dialog>
+  <script type="module" src="./archive.js"></script>
+</body>
+</html>

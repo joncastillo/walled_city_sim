@@ -1,0 +1,10 @@
+{
+  "id": "km-latrine",
+  "source": "resident",
+  "previous": "trace/latrine",
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[729.6,447.5],[742.5,446.1],[743.2,454.6],[730.7,456.1]]
+}

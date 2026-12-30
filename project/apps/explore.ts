@@ -18,7 +18,7 @@ import { areasAhead, planAreas, settleAreaPlan, weigh, type Spot } from '../../e
 import { growDesktopRoom, learnRoom, roomShare } from '../../engine/device-room'
 import { keepPlace, lastPlace } from '../../engine/last-place'
 import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
-import { bareUpstairs, lightGraphics, making, paintLimit, textureTiers, tier } from '../../engine/quality'
+import { bareUpstairs, lightGraphics, phoneScenery, making, paintLimit, textureTiers, tier } from '../../engine/quality'
 import { firstSteps } from '../../engine/ready-made/route-coverage'
 import { reachable } from '../../engine/ready-made/spots'
 import { neverMoves, readyWorld, type ReadyArea } from '../../engine/ready-made'
@@ -77,7 +77,7 @@ import * as T from 'three'
 import { sky, stage, northRoad, storey, street } from '../world/kowloon/ground/kwong-ming/street'
 import { fabricMotion } from '../../engine/cloth'
 import { laneRooms, studyArea } from '../world/kowloon/ground/south/walk/lane-rooms'
-import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt } from '../world/kowloon/navigation'
+import { atHome, ceilingAt, elevation, walkingHeight, isClimbing, openAt, placeAt, useCitySurvey } from '../world/kowloon/navigation'
 import { mei } from '../components/characters/mei'
 import { travel } from '../components/characters/mei/travel'
 import { passingPose } from '../components/characters/mei/passing'
@@ -89,6 +89,7 @@ import { objectMetadata } from './object-metadata'
 import { controls } from '../../apps/controls'
 import { cameraBoom } from '../../engine/boom'
 import { startAt, starts } from '../world/kowloon/starts'
+import { bindCityVersion, experimentalCity, surveyDestination, surveyStart } from './city-version'
 import { weather } from './weather'
 import { canvasMap } from '../materials/surfaces'
 
@@ -117,6 +118,9 @@ export async function explore(
 ) {
   document.querySelector('main')!.hidden = false
   const params = new URLSearchParams(location.search)
+  const survey = !making && !params.has('studyCapture') && experimentalCity(params)
+  useCitySurvey(survey)
+  if (!making) bindCityVersion(survey)
   announce()
   camera.layers.enable(1)
   // The traffic copies and merges its taxis at once, so their model comes first.
@@ -128,6 +132,9 @@ export async function explore(
   const useReady = !making && !params.has('studyCapture') && !params.has('areas') &&
     (desktopReady || lightGraphics && (!params.has('ready') || params.get('ready') === 'on'))
   const ready = useReady ? await readyWorld(tier, () => camera.far) : null
+  if (useReady && phoneScenery !== 'low' && !ready) {
+    throw Error('This scenery pack is unavailable. Choose Phone scenery in Graphics setup.')
+  }
   // Older bookmarks can still request an export missing from this release. Build the same tier in place.
   if (useReady && desktopReady && !ready && tier === 'mid' && params.get('engine') === 'webgpu') {
     throw Error('WebGPU needs prebuilt Mid scenery. Open Graphics setup and choose Ultra or WebGL.')
@@ -194,7 +201,11 @@ export async function explore(
   // After a closed page she stands where she was.
   const trip = !making && params.get('walk') === 'keungReturn'
     ? (await import('../world/kowloon/ground/kwong-ming/keung/visit')).visit() : null
-  const start = trip?.start ?? lastPlace() ?? startAt(params.get('start'))
+  const requestedStart = params.get('start')
+  const address = !survey && surveyDestination(requestedStart) ? null : requestedStart
+  const remembered = lastPlace()
+  const start = trip?.start ?? (remembered && openAt(remembered.x, remembered.z, .21, remembered.y) ? remembered : null)
+    ?? startAt(address ?? (survey ? surveyStart : null))
   // Where the feet of someone who starts there are.
   const feet = (at: typeof start) =>
     ({ x: at.x, z: at.z, y: elevation(at.x, at.z, 'y' in at && typeof at.y === 'number' ? at.y : undefined) })
@@ -202,10 +213,10 @@ export async function explore(
   const byArea = !!ready || lightGraphics && !making && !params.has('studyCapture') && params.get('areas') !== 'all'
   // ?room=300 tries that many megabytes. Only the finished pieces are small enough to go past the known room.
   // A strong phone gets the rest of its room during play (learnRoom).
-  const desktopRoom = tier === 'high' ? 2048 : 1536
+  const desktopRoom = phoneScenery !== 'low' ? 896 : tier === 'high' ? 2048 : 1536
   const requestedRoom = Number(params.get('memory-target'))
   const renderer = scene.userData.nativeWebGPU ? 'webgpu' : 'webgl'
-  const targetRoom = streamingTarget(requestedRoom, renderer, tier)
+  const targetRoom = phoneScenery !== 'low' ? desktopRoom : streamingTarget(requestedRoom, renderer, tier)
   const entry = desktopReady && ready ? params.get('arrival') : null
   const waitAtEntry = entry === 'wait' || entry === 'preload'
   const desktopStart = entry === 'preload' ? targetRoom || desktopRoom : Math.min(desktopRoom / 2, targetRoom || Infinity)
@@ -252,6 +263,12 @@ export async function explore(
   } else {
     conflicts = await street(scene, low, progress, fit, !byArea, mergeDesktop)
     clearSalonDoor(scene, building.shop)
+  }
+  // The survey is shared by live and prebuilt play. Keep it out of exported
+  // pieces so a tile is never loaded twice or evicted under Mei's feet.
+  if (survey) {
+    const { city } = await import('../world/kowloon/ground/city')
+    scene.add(city())
   }
   const fitLamps = making ? undefined : streetFixtures(scene, building.shop, bareBulb,
     // Use the lane's baked light strength for the same pendants on unbaked things.
@@ -391,6 +408,8 @@ export async function explore(
   const firstPerson = walkingView(matchSigns)
   const walkLens = camera.fov
   const input = controls(canvas, start.yaw, startPitch, firstPerson)
+  const map = survey && !params.has('sweep') && params.get('map')!=='off'
+    ? (await import('./walking-map')).walkingMap() : null
   const route = document.querySelector<HTMLElement>('#directions')!
   const label = document.querySelector('header h1')!
   if (import.meta.env.DEV) (window as unknown as {__scene:T.Scene}).__scene = scene
@@ -478,11 +497,12 @@ export async function explore(
     }
     objects.stop()
     talks.stop()
+    keeper.leave()
     pos.set(to.x, feet(to).y + .006, to.z)
     girl.model.rotation.y = to.yaw
     input.face(to.yaw, 'pitch' in to && typeof to.pitch === 'number' ? to.pitch : undefined)
     ground = floorBehind = pos.y
-  })
+  }, survey)
   const looks = new T.Vector3()
   let extendStreet = !!ready && desktopReady && !params.has('room')
   const profile = tier + '-' + renderer
@@ -570,7 +590,7 @@ export async function explore(
     const yaw = heading + (sample?.offset ?? 0)
     // She waits at the edge of an area that does not stand yet.
     let absent = ahead.missing({ x: pos.x + direction.x, z: pos.z + direction.z, y: pos.y })
-    if (objects.busy || card.open || arriving || absent) direction.set(0,0,0)
+    if (objects.busy || card.open || map?.open || arriving || absent) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
     const climbing = isClimbing(pos.x, pos.z)
     const step = move(direction, dt, running && !guide, climbing)
@@ -606,6 +626,7 @@ export async function explore(
     talks.update(dt)
     fabric(time)
     const place = placeAt(pos.x, pos.z, pos.y)
+    map?.update(pos.x, pos.z, pos.y, yaw, place, now)
     if (label.textContent !== place) label.textContent = place
     const hint = arriving || (absent ? 'Building ' + absent.name + '...' : roadHint(pos.x, pos.z, yaw))
     if (route.textContent !== hint) {

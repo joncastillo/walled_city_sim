@@ -1,0 +1,10 @@
+{
+  "id": "tt-43",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[739,166.5],[750,163],[755,171.5],[743,177]]
+}

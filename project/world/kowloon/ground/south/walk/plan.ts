@@ -9,7 +9,7 @@ export { street }
 // The invented alterations shop's number: every copy of its bill, in both passages, prints the same one.
 export const meiWaPhone = '3-82 4716'
 export const exitFront = { x: street.west, z: mid, yaw: Math.PI / 2 }
-export const skyline = { x: street.east + 6.5, z: (street.north + street.south) / 2, yaw: -Math.PI / 2 }
+export const skyline = { x: street.east + 26.5, z: (street.north + street.south) / 2, yaw: -Math.PI / 2 }
 export { seal }
 // Rubbish tipped along the arrival passage: side -1 is its north wall.
 export const passageTips = [

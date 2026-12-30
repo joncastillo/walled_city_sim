@@ -109,9 +109,11 @@ export function frontage(g: T.Group) {
         const toggle = wallSwitch(2.45)
         toggle.position.set(x + bayWidth / 2 - .26, 0, face - .01)
         g.add(tag(flies, 'road-shop-tube'), tag(toggle, 'road-shop-tube'))
-        if (i === 5) light(g, [x, 1.95, face + .51], '#e9fffa', 1.0, 2.1)
-        else if (i === 0 || i === 6)
-          light(g, [x, 1.95, face + 0.14], '#ffdb9e', 3.1, 3.1)
+        const tube = light(g, [x - .32, 2.30, face + .43], '#e4efff', 9, 4)
+        tube.userData.tube = { span: [0, 0, 1.22], radius: .019 }
+        tube.userData.power = 9
+        if (i === 0 || i === 6)
+          light(g, [x, 1.95, face + .14], '#ffdb9e', 3.1, 3.1)
       }
       // The cycle shop's board left with it for South Street.
       // The shop's own board hangs out past the balcony brackets and above the folding shade, as in the road photos.

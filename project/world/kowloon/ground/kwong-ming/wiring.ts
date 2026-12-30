@@ -3,7 +3,7 @@ import { cableEnds, northBox, southBox, trunkX, trunkY } from './end-runs'
 import * as T from 'three'
 import { random, rod, wire, type XYZ } from '../../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
-import { roofSheet } from '../../../../components/architecture/roof-sheet'
+import { roofSheet, roofSheetGeometry } from '../../../../components/architecture/roof-sheet'
 import { carry } from '../../../../components/architecture/roof-sheet/shelf'
 import { hanger } from '../../../../components/plumbing/pipe-fittings'
 import { openSpans } from './photo-pipes'
@@ -19,8 +19,28 @@ export function hangPipe(pipe: T.Group, radius: number, ceiling: number) {
 
 const span = 20 / 8
 
-// The west edge of the big sheet by the stair approach, in the world, where its water runs off. Filled by wiring().
-export const dripEdge: XYZ[] = []
+const shelf = { width: .72, length: 2.2, x: -.42, y: 2.62, mid: -1.7, seed: 733 }
+
+function positionShelf(sheet: T.Object3D) {
+  sheet.position.set(shelf.x, shelf.y, shelf.mid)
+  sheet.rotation.set(.02, .05, -.06)
+  sheet.updateMatrix()
+}
+
+// Prebuilt streets skip wiring(). Derive the outlets from the same bent sheet in both paths.
+export function runoffEdge(): XYZ[] {
+  const { width, length, seed } = shelf
+  const geometry = roofSheetGeometry(width, length, random(seed))
+  const pose = new T.Object3D()
+  positionShelf(pose)
+  const at = geometry.attributes.position
+  const edge: XYZ[] = []
+  for (let i = 0; i < at.count; i++) if (at.getX(i) < -width / 2 + 1e-4) {
+    edge.push(new T.Vector3().fromBufferAttribute(at, i).applyMatrix4(pose.matrix).toArray())
+  }
+  geometry.dispose()
+  return edge
+}
 
 export function feeds(g: T.Group, side: number, z: number, x: number) {
   const bracket = 8 - span * Math.round((8 - z) / span)
@@ -35,10 +55,9 @@ export function feeds(g: T.Group, side: number, z: number, x: number) {
 // The sheet by the stair approach, in the open stretch between two runs of hung pipes, where the water comes off
 // the roofs. It has its own random run and is lit live, so neither the other things here nor the baked light move.
 function runOffSheet(g: T.Group, jute: T.Material) {
-  const r = random(733), width = .72, length = 2.2, x = -.42, y = 2.62, mid = -1.7
-  const sheet = roofSheet(width, length, '#a3a8a5', r)
-  sheet.position.set(x, y, mid)
-  sheet.rotation.set(.02, .05, -.06)
+  const { width, length, x, y, mid, seed } = shelf
+  const sheet = roofSheet(width, length, '#a3a8a5', random(seed))
+  positionShelf(sheet)
   carry(sheet, width, length)
   const made: T.Object3D[] = [sheet]
   for (const side of [-1, 1]) for (const end of [-1, 1]) {
@@ -50,12 +69,6 @@ function runOffSheet(g: T.Group, jute: T.Material) {
     tag(part, 'lane-cable-shelf')
     part.traverse(o => { o.userData.excludeFromBake = true })
   }
-  sheet.updateMatrix()
-  const at = sheet.geometry.attributes.position, uv = sheet.geometry.attributes.uv
-  dripEdge.length = 0
-  // The first column of the plane is its west edge; take every row of it.
-  for (let i = 0; i < at.count; i++) if (uv.getX(i) < -width / 1.8 + 1e-3)
-    dripEdge.push(new T.Vector3().fromBufferAttribute(at, i).applyMatrix4(sheet.matrix).toArray())
 }
 
 export function wiring(g: T.Group, r: () => number) {

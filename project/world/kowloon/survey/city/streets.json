@@ -1,0 +1,55 @@
+{
+  "notes": "Name positions are readings on pp. 214 and 215 of City of Darkness (1993). Segment matches are interpretations. Unnamed lanes have a route ID only. Use the outline, not the spelling of a legacy ID, to identify a place.",
+  "sources": {
+    "r": "lane-20261220/photo/05f5195930dfe2c4d71b4c19",
+    "a": "library/city-1993/214-P0",
+    "b": "library/city-1993/215-P0",
+    "p": "astra-city-20261230/photo/park-plan",
+    "s": "astra-bulldoze/photo/1965-survey"
+  },
+  "streets": [
+    {"id":"tung-tau-tsuen","name":"Tung Tau Tsuen Road","source":"r","status":"label","segments":["tung-tau-tsuen-road","tung-tau-footway","mei-tung-footway"]},
+    {"id":"kwong-ming","name":"Kwong Ming Street","source":"b","status":"label","segments":["kwong-ming"]},
+    {"id":"tai-chang","name":"Tai Chang Street","source":"a","status":"label","segments":["west-49","west-31","tai-chang-north","tai-chang-central","tai-chang-five","tai-chang-tap-to-lung-chun","tai-chang-shop-spur"]},
+    {"id":"sai-shing","name":"Sai Shing Road","source":"a","status":"label","segments":["west-north-exit","west-3","west-south"]},
+    {"id":"sz-kung","name":"Sz Kung Street","source":"a","status":"label","segments":["sai-kung","tai-chang-east"]},
+    {"id":"lo-yan","name":"Lo Yan Street","source":"a","status":"label","segments":["ttt-b","lo-yan-water","lo-yan-north-gate","lo-yan-north","lo-yan"]},
+    {"id":"lung-shing","name":"Lung Shing Road","source":"b","status":"label","segments":["east-road","east-corner"]},
+    {"id":"tung-tsing","name":"Tung Tsing Road","source":"b","status":"outside","segments":["tung-tsing"]},
+    {"id":"lung-chun","name":"Lung Chun Road","source":"a","status":"label","segments":["lung-chun-road"]},
+    {"id":"lung-chun-back","name":"Lung Chun Back Road","source":"a","status":"label","segments":["back-road-west","back-road-mid","back-road-east"]},
+    {"id":"almshouse-back","name":"Almshouse Back Street","source":"a","status":"provisional","segments":["ttt-b-west","ttt-b-cross"]},
+    {"id":"tin-hau-temple","name":"Tin Hau Temple Street","source":"b","status":"provisional","segments":["ttt-b-north","lo-yan-west-cut"]},
+    {"id":"south","name":"South Street","source":"r","status":"scene name","segments":["south-spine"]},
+    {"id":"east-park","name":"Tung Tsing Road Sitting Out Area","source":"r","status":"label","segments":["east-park"]},
+    {"id":"yamen","name":"Yamen courtyard","source":"r","status":"location","segments":["yamen-yard","yamen-west-yard","yamen-north-yard","yamen-yard-east","yamen-yard-west","yamen-middle","yamen-inner","yamen-west-door","yamen-west-lane","yamen-yard-spur"]}
+  ],
+  "edges": {
+    "estate-front":[[0,143],[144,130],[254,118],[256,104],[310,91],[386,54],[451,19],[496,0]],
+    "tung-tau-city":[[0,213],[37,211],[80,207],[160,202],[230,194],[286,185],[324,176],[378,153],[427,130],[464,112],[495,94],[548,64],[594,39],[629,20],[643,18],[657,21],[679,43]],
+    "tung-tau-estate":[[0,149],[148,137],[256,123],[286,117],[310,107],[377,75],[459,32],[519,0]],
+    "tung-tsing-west":[[685,0],[707,32],[750,94],[804,210],[840,306],[850,336]],
+    "tung-tsing-east":[[798,0],[818,37],[834,95],[850,142]],
+    "lung-chun-city":[[137,664],[189,658],[227,649],[298,637],[368,626],[431,610],[492,592],[558,574],[621,554],[708,539],[784,522],[835,512]],
+    "kwong-ming-centre":[[592.4,42],[606.6,63],[612.5,81],[622.4,117],[632,138],[646.8,179.4],[666,226],[681.4,260],[692.2,282],[703.5,302],[725,361],[746,454]],
+    "tung-tsing-centre":[[757,0],[793,70],[809,111],[831,169],[850,218]]
+  },
+  "blue": [
+    ["north-east",[633,0],[645,12],null,"edge only"],
+    ["kwong-ming",[569,17],[590,40],"kwong-ming","retained"],
+    ["north-b",[426,106],[454,114],"ttt-b","offset"],
+    ["north-a",[382,117],[398,144],"ttt-a","registered"],
+    ["east-garden",[786,120],[755,137],"east-cut","near garden"],
+    ["no-26",[311,147],[320,180],"tung-tau-26","covered"],
+    ["west-north",[28,183],[37,216],"west-north-exit","registered"],
+    ["east-33",[805,197],[774,217],"east-33","edge only"],
+    ["south-110",[633,582],[616,549],"back-south-east","offset"],
+    ["south-118",[561,596],[558,560],"lung-chun-east-cut","registered"],
+    ["south-yan",[496,619],[491,583],"lo-yan","registered"],
+    ["south-134",[438,642],[432,606],"lung-chun-mid-cut","registered"],
+    ["south-138",[374,661],[369,624],"lung-chun-west-cut","registered"],
+    ["south-tai-chang",[305,667],[299,631],"tai-chang-tap-to-lung-chun","registered"],
+    ["south-152",[231,672],[228,651],"back-south-exit","cropped"],
+    ["south-156",[190,672],[187,661],"lung-chun-160-cut","cropped"]
+  ]
+}

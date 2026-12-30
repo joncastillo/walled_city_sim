@@ -7,6 +7,7 @@ import { dashboard, referenceCard, zoom } from './dashboard.js'
 import { showHeaderAccount } from './site-header.js'
 import { scrollPanel } from './scroll-panel.js'
 import { preparePopup } from './popup.js'
+import { helperSetup } from './helper-setup.js'
 import { workspaceTabs } from './workspace-tabs.js'
 import { crossfade } from './view-transition.js'
 import { wholeRating } from '../../tools/workflow/rating.js'
@@ -14,6 +15,26 @@ import { wholeRating } from '../../tools/workflow/rating.js'
 for (const dialog of document.querySelectorAll('dialog[data-title]')) preparePopup(dialog)
 for (const panel of document.querySelectorAll('[data-scroll-panel]')) scrollPanel(panel)
 
+const resetHelperSetup = helperSetup()
+const back = $('workspace-return')
+let backSwipe
+back.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'touch' || !event.isPrimary) return
+  backSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY }
+  back.setPointerCapture(event.pointerId)
+})
+back.addEventListener('pointerup', event => {
+  if (!backSwipe || backSwipe.id !== event.pointerId) return
+  const down = event.clientY - backSwipe.y
+  const across = Math.abs(event.clientX - backSwipe.x)
+  backSwipe = undefined
+  if (down >= 32 && down > across * 1.5) {
+    event.preventDefault()
+    location.assign(back.href)
+  }
+})
+back.addEventListener('pointercancel', () => { backSwipe = undefined })
+$('open-helper-evidence').onclick = () => $('helper-evidence').showModal()
 const say = text => { $('status').textContent = text }
 const dollars = usd => 'US$' + Number(usd).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const STATES = { pending: ['Waiting for review', 'text-amber'], accepted: ['Accepted', 'text-ivory'], rejected: ['Not used', 'text-muted'] }
@@ -407,6 +428,7 @@ async function load(newAccount = false) {
   let data = null
   try { data = await call('me') } catch (error) { if (error.status !== 401) say(error.message) }
   if (profile?.name !== data?.name) {
+    resetHelperSetup()
     workLoaded = statsReady = false
     workOffset = 0
     for (const id of ['work', 'charts', 'computer', 'work-hint']) $(id).replaceChildren()
@@ -449,54 +471,12 @@ async function load(newAccount = false) {
 
 document.addEventListener('profile-saved', event => { profile = event.detail })
 
-// The steps differ by computer. Windows has a starter to double-click: it fetches the newest helper and asks for the
-// key, so the page shows the key alone and nobody types a command. A Mac or Linux takes one line in Terminal that
-// fetches the newest helper into the folder kowloon-helper and starts it with the key.
-const platform = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent
-let system = /win/i.test(platform) ? 'win' : /linux/i.test(platform) ? 'linux' : 'mac', key = ''
-const selectSystem = workspaceTabs($('setup-tabs'), mode => { system = mode; steps() })
-function steps() {
-  selectSystem(system)
-  $('setup-steps').setAttribute('aria-labelledby', system + '-tab')
-  for (const part of document.querySelectorAll('[data-os]')) {
-    const inactive = !part.dataset.os.split(' ').includes(system)
-    if (part.closest('.setup-copy')) part.inert = inactive
-    else part.hidden = inactive
-  }
-  const line = 'mkdir -p ~/kowloon-helper && cd ~/kowloon-helper && curl -fsSL ' + location.origin + '/contribute.py -o contribute.py && python3 contribute.py start --key '
-  if (key) $('shown-key').value = system === 'win' ? key : line + key
-  $('copy-key').textContent = 'Copy'
-}
-steps()
 const guide = $('guide-dialog'), movie = guide.querySelector('iframe')
 $('open-guide').onclick = () => {
   movie.src = '/progress/how-to-help.html?inside=workspace'
   guide.showModal()
 }
 guide.onclose = () => movie.removeAttribute('src')
-$('show-steps').onclick = () => $('setup-dialog').showModal()
-$('make-key').onclick = async () => {
-  $('make-key').disabled = true
-  $('key-status').textContent = ''
-  try {
-    const made = await post('key', {})
-    key = made.key
-    steps()
-    $('key-reminder').hidden = $('shown-key').hidden = $('copy-key').hidden = false
-  } catch (error) { $('key-status').textContent = error.message }
-  finally { $('make-key').disabled = false }
-}
-$('copy-key').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText($('shown-key').value)
-    $('copy-key').textContent = 'Copied'
-    $('key-status').textContent = ''
-  } catch {
-    $('shown-key').select()
-    $('key-status').textContent = 'Copy the selected text using your device menu.'
-  }
-}
-
 // The address names the open tab so a link can open it and Back returns to the previous tab.
 const TABS = ['helper', 'tasks', 'contributions', 'shop']
 const statsWindow = $('stats-dialog')

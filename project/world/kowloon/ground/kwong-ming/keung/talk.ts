@@ -16,18 +16,33 @@ export function talk(keung: Person, mei: () => Person | undefined, parent: HTMLE
   let at = 0, seconds = 0, turn = 0, current: { who: string, speaker: Person | undefined } | undefined
   const voice = voiceTurn()
   let opening = false, audio: (() => number) | undefined
-  function stop() {
-    opening = false
-    if (!current) return
+  let inConversation = false
+
+  // The candle remark stands alone. Reserve the whole exchange with Mei,
+  // including the first pause before she speaks and every pause between replies.
+  function begin() {
+    if (opening || current) return false
+    if (inConversation) return true
+    if (!voice.take()) return false
+    inConversation = true
+    return true
+  }
+  function finishLine() {
     turn++
-    current.speaker?.hush()
+    current?.speaker?.hush()
     current = undefined
     box.hidden = true
     audio = undefined
-    voice.release()
+    if (!inConversation) voice.release()
+  }
+  function stop() {
+    opening = false
+    inConversation = false
+    finishLine()
   }
   function say(index: number) {
-    if (current || !voice.take()) {
+    const ready = index === 0 ? !current && voice.take() : begin()
+    if (!ready) {
       // The outage cue fires once. Later lines retry from the conversation.
       if (index === 0) opening = true
       return false
@@ -55,13 +70,14 @@ export function talk(keung: Person, mei: () => Person | undefined, parent: HTMLE
     return true
   }
   return {
-    say, stop,
+    begin, say, stop,
+    get active() { return opening || inConversation || !!current },
     get speaking() { return current?.who },
     update(dt: number) {
       if (!current && opening) say(0)
       if (!current) return
       at += dt
-      if ((audio ? audio() : at) >= seconds) stop()
+      if ((audio ? audio() : at) >= seconds) finishLine()
     },
   }
 }

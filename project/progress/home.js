@@ -97,14 +97,6 @@ supportsUnreal().then(supported => {
   document.querySelector('[data-opens="unreal-preview"]').hidden = !supported
 })
 
-// Existing /play links keep working. The welcome page offers both ways in.
-document.querySelector('.city-explore').onclick = event => {
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-  event.preventDefault()
-  $('entry').showModal()
-  void account()
-}
-
 function openDialog(id, options = {}) {
   if (id === 'idea') prepareIdea(options.idea || 'moment')
   const research = $('help').querySelector('[data-topic="researcher"]:not([inert])')
@@ -125,7 +117,7 @@ for (const box of document.querySelectorAll('dialog.pop')) {
 // Send a form to the service. The line under the form says how it went.
 async function send(form, deliver, thanks) {
   const status = form.querySelector('[role=status]')
-  if (!me) return void (status.textContent = 'Sign in first, on Your contributions.')
+  if (!me) return void (status.textContent = 'Please sign in before submitting.')
   if (form.hasAttribute('aria-busy')) return
   form.setAttribute('aria-busy', 'true')
   const button = form.querySelector('[type=submit]')
@@ -183,7 +175,7 @@ idea.onsubmit = async event => {
     drafts.delete(category)
     if (category === kind) {
       idea.reset()
-      status.textContent = 'Thank you. You can follow your idea in Your contributions.'
+      status.textContent = 'Thank you. You can track your idea in the contributor workspace.'
     }
   } catch (error) {
     if (category === kind) status.textContent = error.message
@@ -224,7 +216,7 @@ function prepareNote(basis, opening = true) {
   $('report-intro').textContent = research ? 'Describe the inaccurate detail and cite the source that supports your correction.' :
     bug ? 'Include your device, the version you used and what happened just before the problem.' :
     'Describe the detail and what you think should change.'
-  note.elements.text.placeholder = research ? 'What should the reference change?' : bug ? 'What happened?' : 'What should change?'
+  note.elements.text.placeholder = research ? 'What does your source show?' : bug ? 'What happened?' : 'What should change?'
   note.elements.text.setAttribute('aria-label', note.elements.text.placeholder)
   note.elements.source.required = research
   note.elements.source.placeholder = research ? 'Source, page or link' : bug ? 'Device and browser (optional)' : 'Years you were there (optional)'
@@ -286,12 +278,9 @@ function give(set = methods) {
 // ---- Who is here. A signed-in person sees their picture in the header. Signing in happens on Your contributions.
 async function account() {
   me = await whoami().catch(() => null)
-  const enter = $('contributor-entry')
-  enter.href = me ? '/play' : '/progress/contributions.html#enter-city'
-  $('inspect-entry').href = enter.href
+  document.querySelector('.city-explore').href = me ? '/play' : '/play?guest=1'
+  $('inspect-entry').href = me ? '/play' : '/progress/contributions.html#enter-city'
   $('inspect-entry').textContent = me ? 'Flag it in the city' : 'Sign in and enter the city'
-  enter.querySelector('span').textContent = me ? 'Continue as ' + (me.shown || me.name) + ' to report issues as you walk.' :
-    'Sign in to point out details and report issues as you walk.'
   for (const line of document.querySelectorAll('[data-signin]')) line.hidden = Boolean(me)
   shareMemory.disabled = !me || memory.hasAttribute('aria-busy')
   submitIdea.disabled = !me || sendingIdea

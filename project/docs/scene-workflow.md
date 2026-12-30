@@ -69,6 +69,27 @@ For a business known only from text, build a labelled study linked to the
 passage. Use period analogues for construction and materials. Leave the
 photo-match score and exact placement open until direct evidence appears.
 
+## Electrical continuity
+
+Treat wiring as a connected system in the reconstruction. When work adds or
+moves a fixture, switch, meter or cable, record its full route from the supply
+and exterior meter through the distribution board and circuit to the fixture.
+Use historical photos for visible conduit, junctions and wall penetrations.
+For concealed runs, document where they enter and exit and mark inferred
+sections as provisional.
+
+A switch controls its fixture or documented group on the supply side of that
+branch. The model keeps a continuous return to the same circuit. Never create
+a short path between supply and return or between separate circuits. Check
+that the intended fixtures turn off and back on, that other circuits stay
+unchanged, and that moving a fixture leaves no orphaned wire or hidden cable
+that cuts through a doorway. An object-level rework must preserve its circuit
+connections even when the rest of the circuit is outside the task.
+
+For informal building extensions, follow the evidence for loose, exposed or
+irregular cable runs. Keep the circuit connected and working even where the
+visible installation is untidy or improvised.
+
 ## Choose the surface
 
 | Surface | Make it with |
@@ -291,6 +312,8 @@ usable modules. Respect the existing Fable-only zone ownership.
   or [bake notes](../engine/lighting/README.md) for the asset you are changing.
 
 ## Find an object before building it
+
+Use the [period studies checklist](period-variants.md) to find and queue missing Hong Kong designs.
 
 Use the [scene index](../../tools/reference-search/README.md) after each
 batch. Check `index SCENE status` before relying on image or text matches.

@@ -12,6 +12,31 @@
   filter: blur(5px) brightness(0.72);
 }
 
+.banners[data-page-background]::before { content: none; }
+.page-backdrops, .page-backdrops > span {
+  position: fixed;
+  inset: -12px;
+  pointer-events: none;
+}
+.page-backdrops { z-index: -1; background: #181410; }
+.page-backdrops > span {
+  opacity: 0;
+  background-position: center;
+  background-size: cover;
+  filter: blur(6px) brightness(.68);
+  transition: opacity .38s ease;
+}
+.page-backdrops [data-backdrop=city] { background-image: url('./backgrounds/arrival.webp'); }
+.page-backdrops [data-backdrop=about] { background-image: url('./backgrounds/survey.webp'); }
+.page-backdrops [data-backdrop=help] { background-image: url('./backgrounds/recollections.webp'); }
+.page-backdrops [data-backdrop=credits] { background-image: url('./backgrounds/residents.webp'); }
+.workspace-background::before { background-image: url('./backgrounds/workspace.webp'); }
+[data-page-background=city] [data-backdrop=city],
+[data-page-background=about] [data-backdrop=about],
+[data-page-background=help] [data-backdrop=help],
+[data-page-background=credits] [data-backdrop=credits] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .page-backdrops > span { transition: none; } }
+
 .site-panel, .site-card {
   min-width: 0;
   border: 1px solid rgb(238 226 206 / 18%);

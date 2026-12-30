@@ -123,6 +123,9 @@ export function documentary(parent:HTMLElement) {
         // The audio clock pauses when the browser suspends sound.
         if (heard ? heard() >= remaining : (remaining -= dt) <= 0) stop()
       }
+      // Leave a beat after a conversation before another automatic thought.
+      // An explicit tap can still play as soon as the speakers finish.
+      else if (voice.blocked) quiet = Math.max(quiet - dt, 1.5)
       else quiet -= dt
     } }
 }

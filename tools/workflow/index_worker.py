@@ -9,6 +9,7 @@ import time
 import jobs
 import storage
 import vectors
+import picture_text
 
 WHERE = "kind=? and digest=? and model=? and version=?"
 
@@ -21,7 +22,7 @@ def check(db, token):
         jobs.guard(db, run, cfg)
 
 
-def claim(db, cfg, lease, unavailable, assets=None):
+def claim(db, cfg, lease, unavailable, assets=None, kinds=None):
     with db:
         db.execute("begin immediate")
         check(db, lease)
@@ -35,21 +36,23 @@ def claim(db, cfg, lease, unavailable, assets=None):
             >= capacity
         ):
             return None
-        _, pending = vectors.state(db, cfg)
+        _, pending = vectors.state(db, cfg, assets)
+        if kinds is not None:
+            pending = {k: r for k, r in pending.items() if k[0] in kinds}
         if assets is not None:
-            pending = {k: r for k, r in pending.items() if r["asset"] in assets and k[0] not in unavailable}
+            pending = {k: r for k, r in pending.items() if k[0] not in unavailable}
         pending = {
             k: r for k, r in pending.items() if k[0] != "vision" or k[2] != "agent"
         }
         if not pending:
             return None
         # Finish batches of a single model together. Vision changes the text input.
-        for kind in ("image", "vision", "text"):
+        for kind in ("image", "vision", "ocr", "text"):
             batch = [(key, row) for key, row in pending.items() if key[0] == kind]
             if batch:
                 break
         if kind not in unavailable:
-            if kind == "vision" or batch[0][1]["retry"]:
+            if kind in ("vision", "ocr") or batch[0][1]["retry"]:
                 batch = batch[:1]
             else:
                 batch = [item for item in batch[:8] if not item[1]["retry"]]
@@ -80,7 +83,7 @@ def complete(db, token, batch, results, error=None):
                     (error, *key),
                 )
                 continue
-            if key[0] == "vision":
+            if key[0] in ("vision", "ocr"):
                 db.execute(
                     "insert or replace into image_descriptions(digest,model,version,caption) values(?,?,?,?)",
                     (*key[1:], value),
@@ -93,6 +96,7 @@ def complete(db, token, batch, results, error=None):
 class Models:
     def __init__(self):
         self.image = None
+        self.ocr = None
         self.unavailable = {}
 
     def refresh(self, db, cfg):
@@ -141,7 +145,7 @@ class Models:
             captions.TEXT = model
             values = captions.embed([row["description"] for _, row in batch])
         else:
-            paths = [storage.locate(row["path"]) for _, row in batch]
+            paths = [storage.locate(row["path"], row["image"]) for _, row in batch]
 
             def validate():
                 for path, (key, _) in zip(paths, batch):
@@ -149,6 +153,12 @@ class Models:
                         raise ValueError("Register changed assets first")
 
             validate()
+            if kind == "ocr":
+                if self.ocr is None:
+                    self.ocr = picture_text.scanner()
+                result = picture_text.recognise(paths[0], self.ocr)
+                validate()
+                return [picture_text.pack(result)]
             if kind == "vision":
                 import vision
 
@@ -170,6 +180,21 @@ class Models:
 
 def message(exc):
     return (type(exc).__name__ + ": " + str(exc))[:180]
+
+
+def scan_before_build(db, cfg):
+    """Use the same claims for the one-shot builder as the long-running worker."""
+    lease = os.getenv("SCENE_LEASE")
+    models = Models()
+    while work := claim(db, cfg, lease, {}, kinds={"ocr"}):
+        token, batch = work
+        try:
+            values = models.encode(batch)
+        except Exception as exc:
+            complete(db, token, batch, [None], message(exc))
+        else:
+            complete(db, token, batch, values)
+    return vectors.state(db, cfg)[0].get("ocr", {})
 
 
 def run(db, scene, mode, assets=None):
@@ -201,7 +226,7 @@ def process(db, scene, mode, assets=None):
         work = claim(db, cfg, lease, models.unavailable, assets)
         if not work:
             if mode == "drain":
-                return vectors.state(db, cfg)[0]
+                return vectors.state(db, cfg, assets)[0]
             models.image = None
             time.sleep(5)
             continue

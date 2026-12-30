@@ -95,6 +95,7 @@ function helperCard(helper) {
   $('open-settings').disabled = false
   drawEvidence(online || lost ? doing : null)
   drawRenders(helper.renders || [], online && doing)
+  $('open-helper-evidence').hidden = $('helper-renders-box').hidden && $('helper-versions-box').hidden
   $('helper-live').hidden = !online || stopping
   $('show-steps').textContent = online ? 'View setup instructions' : 'Start the helper on a computer'
   if (stopping || !online) began = null

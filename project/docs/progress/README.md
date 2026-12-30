@@ -92,6 +92,19 @@ pattern. At 0.50 it invented sharper edges. A colour-matched scan kept
 its own cracks. Check the source crop before spending time on a run.
 The first crop showed branches. No trial images ship with the game.
 
+## Write a Developer Notes entry
+
+Use the shared template in `project/progress/index.html`. Give each article
+a date, a topic and an H2. The page adds the date and topic header and
+keeps older date links working. Follow the writing rules in
+[conventions](../../../docs/conventions.md).
+
+Lead with the image, short clip or comparison that shows the change.
+Name the change in one or two sentences. Put measurements, reproduction
+steps and extra context in a details element. Keep the original images
+and clips available. Use the same camera for a comparison when possible.
+Label different takes and link the evidence. Only publish approved media.
+
 ## Update the progress page
 
 Open the [Development Log](https://kowloon.joncastillo.dev/development_log) from the game

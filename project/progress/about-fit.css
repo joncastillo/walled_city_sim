@@ -317,7 +317,6 @@
   .city-help .join-heading { padding-block: .26rem .14rem; }
   .join-heading .join-intro h2 { font-size: .97rem; text-wrap: nowrap; }
   .join-heading .join-intro p, .city-help .account-invite p { letter-spacing: -.006em; }
-  #join-researcher p:first-of-type { display: none; }
   #join-memories p:not(.join-more) { margin-top: .1rem; }
   .join-heading .join-topics button:nth-child(-n+2) { min-height: 1.5rem; }
   .join-panels .account-invite:not([inert]) { padding-block: .12rem; }
@@ -570,14 +569,16 @@
     gap: clamp(.6rem, 2.2cqh, 1.5rem);
   }
   #about .intro-example {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     min-height: 0;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
     gap: clamp(.32rem, 1.15cqh, .78rem);
   }
   #about .intro-example canvas {
     width: 100%;
-    height: 100%;
+    flex: 1 1 0;
+    height: 0;
     min-height: 0;
     max-height: none;
     background: #1a1818;
@@ -645,28 +646,45 @@
   }
   #help #join-developer:not([inert]) { align-content: center; }
 }
-@container join (min-width: 40rem) and (min-height: 43rem) {
-  #help .join-panels #join-researcher:not([inert]) { display: flex; }
-  #help #join-researcher img {
-    float: none;
-    order: 1;
-    width: 100%;
-    min-height: 0;
-    flex: 1 1 0;
-    margin: .6rem 0 0;
-    max-height: 40cqh;
-    z-index: auto;
-  }
+#help .join-panels #join-researcher:not([inert]) {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(.25rem, 1.2cqh, .75rem);
 }
-@container join (min-width: 40rem) and (min-height: 51rem) {
-  #help #join-memories .memory-story { height: 100%; display: flex; flex-direction: column; }
+#help .research-copy { max-width: 31rem; text-align: center; margin-inline: auto; }
+#help #join-researcher img {
+  float: none;
+  order: 1;
+  width: min(46cqi, 17rem);
+  height: clamp(3rem, calc(100cqh - 27rem), 14rem);
+  margin: 0;
+  object-fit: contain;
+  z-index: auto;
+}
+@container join (max-height: 33rem) {
+  #help .join-panels #join-researcher:not([inert]) {
+    grid-template-columns: minmax(0, 1fr) minmax(3.25rem, 22%);
+    align-items: center;
+  }
+  #help #join-researcher img { width: 100%; height: auto; }
+}
+@container join (min-width: 40rem) and (min-height: 31rem) {
+  #help #join-memories .memory-story {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(.75rem, 2.8cqi, 2.5rem);
+    height: 100%;
+  }
   #help #join-memories img {
     float: none;
     order: 1;
     width: 100%;
-    min-height: 0;
-    flex: 1 1 0;
-    margin: .4rem 0 0;
+    max-height: 52cqh;
+    height: auto;
+    object-fit: contain;
+    margin: 0;
     z-index: auto;
   }
 }

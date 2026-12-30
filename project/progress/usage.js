@@ -1,4 +1,5 @@
 import { crossfade } from './view-transition.js'
+import { preparePopup } from './popup.js'
 
 const get = (id) => document.getElementById(id)
 export function tokenCount(tokens) {
@@ -59,7 +60,7 @@ function dayChart(days) {
   const peak = days.reduce((max, [, day]) => Math.max(max, day.tokens), 1)
   const unit = 10 ** Math.floor(Math.log10(Math.max(1, peak / 4)))
   const tick = Math.ceil(peak / (4 * unit)) * unit
-  const scale = chartNode('div', 'relative h-40 shrink-0 text-right text-xs tabular-nums text-muted')
+  const scale = chartNode('div', 'relative usage-plot-height shrink-0 text-right text-xs tabular-nums text-muted')
   for (let i = 4; i >= 0; i--) {
     const mark = chartNode('span', 'absolute right-0 -translate-y-1/2 whitespace-nowrap', tokenCount(i * tick))
     mark.style.top = (4 - i) * 25 + '%'
@@ -80,12 +81,12 @@ function dayChart(days) {
     current = bar
   }
   for (const [date, day] of days) {
-    const bar = chartNode('button', 'min-w-14 flex-1 rounded text-xs text-muted hover:bg-panel focus-visible:outline-amber aria-pressed:text-ivory')
+    const bar = chartNode('button', 'min-w-9 flex-1 rounded text-xs text-muted hover:bg-panel focus-visible:outline-amber aria-pressed:text-ivory')
     bar.type = 'button'
     bar.title = date + ' UTC | ' + tokenCount(day.tokens) + ' AI tokens'
     bar.setAttribute('aria-label', bar.title)
     bar.setAttribute('aria-pressed', 'false')
-    const meter = chartNode('span', 'usage-meter flex h-40 items-end justify-center border-b border-line')
+    const meter = chartNode('span', 'usage-meter usage-plot-height flex items-end justify-center border-b border-line')
     const column = chartNode('span', 'block w-3/4 rounded-t bg-amber/60')
     column.style.height = (day.tokens / (4 * tick)) * 100 + '%'
     meter.append(column)
@@ -93,7 +94,7 @@ function dayChart(days) {
     bar.onclick = () => crossfade(() => pick(bar))
     plot.append(bar)
   }
-  pick(plot.lastElementChild)
+  if (plot.lastElementChild) pick(plot.lastElementChild)
   plot.scrollLeft = plot.scrollWidth
 }
 
@@ -108,11 +109,11 @@ export function renderUsage(data) {
   }
   familyCards(models)
   get('sum').textContent = tokenCount(sum.tokens)
-  get('price').textContent = money(sum)
+  get('price').textContent = sum.tokens && sum.tokens === sum.unpriced ? 'Unavailable' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 }).format(sum.usd)
   get('elapsed').textContent = duration(Object.values(data.days).reduce((n, d) => n + (d.seconds || 0), 0))
   const running = { tokens: 0, usd: 0, unpriced: 0 }
   const days = Object.entries(data.days).sort()
-  dayChart(days)
+  dayChart(days.slice(-14))
   const totals = days.map(([date, d]) => {
     for (const key in running) running[key] += d[key]
     return [date, duration(d.seconds || 0), tokenCount(d.tokens), money(d.providers.openai),
@@ -121,11 +122,5 @@ export function renderUsage(data) {
   for (const day of totals.reverse()) row('days', day)
 }
 
-const view = get('usage-view')
-view.onclick = () => crossfade(() => {
-  const tables = get('usage-tables'), showTables = tables.hidden
-  tables.hidden = !showTables
-  get('usage-graph').hidden = showTables
-  view.textContent = showTables ? 'Show usage chart' : 'Show usage tables'
-  view.setAttribute('aria-expanded', String(showTables))
-})
+const details = preparePopup(get('usage-details'))
+get('usage-view').onclick = () => details.showModal()

@@ -1,4 +1,9 @@
 .film { --cycle: 6s; background: radial-gradient(ellipse at 50% 63%, #31271d, #141311 72%); }
+.film > section.on { background: radial-gradient(ellipse at 50% 63%, #31271d, #141311 72%); }
+.film > section.leaving { z-index: 1; pointer-events: none; animation: demo-dissolve .22s ease forwards; }
+.film > section.leaving *, .film.paused > section.leaving * { animation-play-state: paused !important; }
+.film.paused > section.leaving { animation-play-state: running !important; }
+@keyframes demo-dissolve { to { opacity: 0; } }
 .film .demo-shop {
   position: absolute;
   inset: 10% 5% 5%;
@@ -22,6 +27,11 @@
 .film .demo-shelf svg, .film .demo-credits svg { display: block; width: 100%; }
 .film .film-work .demo-shelf { flex: 0 0 36%; max-width: 9rem; }
 .film .film-shelves .demo-shelf { margin-bottom: .35rem; }
+.film-terminal-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; width: min(100%,25rem); }
+.film-terminal-pair > div { border: 1px solid #bb916355; border-radius: .45rem; background: #171a1a; text-align: left; }
+.film-terminal-pair b, .film-terminal-pair code { display: block; padding: .35rem .55rem; }
+.film-terminal-pair b { border-bottom: 1px solid #bb916340; color: #efc990; }
+.film-terminal-pair code { color: #a9d8c8; }
 .film .demo-credits { display: block; width: clamp(5rem, 24vw, 12rem); }
 @media (prefers-reduced-motion: no-preference) {
   .film .on .demo-stock {

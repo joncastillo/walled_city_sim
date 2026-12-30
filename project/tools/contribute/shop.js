@@ -36,7 +36,6 @@ export const characterAvatars = {
   streetfriend: { name: 'Street companion', price: ENTRY_AVATAR_PRICE },
   candyworker: { name: 'Candy maker', price: ENTRY_AVATAR_PRICE },
   streetb11: { name: 'Lane resident 1', price: 0 },
-  streetb13: { name: 'Lane resident 2', price: 0 },
   streetc4: { name: 'Lane resident 3', price: 0 },
   streetc7: { name: 'Lane resident 4', price: 0 },
   streetd5: { name: 'Lane resident 5', price: 0 },

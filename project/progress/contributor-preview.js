@@ -81,6 +81,7 @@ function sampleResponse(id, body) {
 }
 
 export function previewCall(path, options) {
+  if (path === 'key' && options.method === 'POST') return { key: 'DEMO-KEY', sample: true }
   if (options.method === 'POST' && path.startsWith('question/draft-')) {
     return sampleResponse(path.split('/')[1], JSON.parse(options.body))
   }

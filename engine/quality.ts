@@ -2,7 +2,7 @@
 // 'configureTextures' settles it for this visit, and 'textureURL' names the size of a picture file to fetch.
 // The lighter choices for phones (lightGraphics, bareUpstairs, paintLimit) are set here too.
 import { lessRoom } from './device-room.ts'
-import { appleMobile, detect, readGraphics, saveGraphics, smallTouchDevice, supportsWebGpuTier, textureLimit, type Tier } from './graphics-preferences.ts'
+import { appleMobile, detect, lowerGraphicsTier, phoneSceneryTier, readGraphics, saveGraphics, smallTouchDevice, supportsWebGpuTier, textureLimit, type Tier } from './graphics-preferences.ts'
 export { appleMobile, detect, type Tier } from './graphics-preferences.ts'
 
 declare const __TEXTURE_TIERS__: Record<string, Partial<Record<'mid'|'low'|'sharp', string>>>
@@ -10,6 +10,7 @@ export let tier:Tier = 'mid'
 // A phone can spend more on nearby surfaces while retaining the prebuilt phone geometry.
 export let textureTier: Tier = 'mid'
 export let phoneDetailCap: Tier = 'low'
+export let phoneScenery: Tier = 'low'
 export const phoneDetail = () => tier === 'low' && textureTier !== 'low'
 export let desktopHigh = false
 export let lightGraphics = false
@@ -23,7 +24,6 @@ export let paintLimit = 192
 // every picture.
 export const making = typeof location !== 'undefined' && new URLSearchParams(location.search).has('make')
 const order:Tier[] = ['low','mid','high']
-const lower = (level:Tier) => level === 'high' ? 'mid' : 'low'
 const valid = (value:string | null):value is Tier => order.includes(value as Tier)
 
 // The build writes the whole table wherever its name stands, so it stands here only.
@@ -81,7 +81,8 @@ export function configureTextures(gl: WebGL2RenderingContext, onLoss: (event: Ev
   phoneDetailCap = phone && !safe ? limit : 'low'
   const requested = valid(preference) ? preference : auto
   textureTier = safe ? 'low' : order[Math.min(order.indexOf(requested),order.indexOf(limit))]
-  tier = phone ? 'low' : textureTier
+  phoneScenery = phone && !safe ? phoneSceneryTier(url.searchParams.get('phone-scenery')) : 'low'
+  tier = phone ? phoneScenery : textureTier
   const ios = tier === 'low' && appleMobile(navigator)
   // Every phone, tablet and laptop on Low loads the street that was made ahead (engine/ready-made/): building it takes
   // about 3,000 MB and several minutes. ?low=built lets a laptop build it, to compare.
@@ -116,7 +117,7 @@ export function configureTextures(gl: WebGL2RenderingContext, onLoss: (event: Ev
     else settings.set('textures', select.value)
     saveGraphics(settings)
     url.searchParams.set('textures', select.value)
-    if (phone) {
+    if (phone && phoneScenery === 'low') {
       for (const key of ['ready', 'arrival', 'memory-target']) url.searchParams.delete(key)
     }
     const level = select.value === 'auto' ? auto : select.value
@@ -132,7 +133,11 @@ export function configureTextures(gl: WebGL2RenderingContext, onLoss: (event: Ev
     save('loading-textures')
     save('startup-stage')
   }
-  window.addEventListener('pagehide',ready)
+  save('loading-phone-scenery', phoneScenery === 'low' ? undefined : phoneScenery)
+  window.addEventListener('pagehide', () => {
+    ready()
+    save('loading-phone-scenery')
+  })
   gl.canvas.addEventListener('webglcontextlost', onLoss, { once: true })
   // A first frame can precede an operating system kill during texture upload.
   return () => {
@@ -146,7 +151,8 @@ export function graphicsLost(message = 'Graphics interrupted.') {
   save('startup-stage')
   // A phone that takes the graphics away from a page in view had too much on it.
   if (lightGraphics && !document.hidden) lessRoom()
-  const retry = lower(textureTier)
+  const retry = lowerGraphicsTier(textureTier)
+  save('loading-phone-scenery')
   save('texture-limit',retry)
   const status = document.querySelector<HTMLElement>('#startup')!
   status.hidden = false
@@ -166,13 +172,19 @@ export function graphicsLost(message = 'Graphics interrupted.') {
     retryGpu.style.color = '#ffcf93'
     status.append(retryGpu, document.createElement('br'))
   }
-  if (textureTier === 'low') restart.searchParams.set('safe', '1')
+  if (phoneScenery !== 'low') {
+    const scenery = lowerGraphicsTier(phoneScenery)
+    restart.searchParams.set('phone-scenery', scenery)
+    if (scenery === 'low') restart.searchParams.delete('ready')
+  } else if (textureTier === 'low') restart.searchParams.set('safe', '1')
+  restart.searchParams.set('graphics', 'setup')
+  restart.searchParams.set('graphics-recovery', '1')
   restart.searchParams.set('textures', retry)
   // Mid requires a prebuilt world on WebGPU. Recovery must work on a partial release too.
   if (retry === 'mid' && !phoneDetail() && restart.searchParams.get('ready') !== 'on') restart.searchParams.set('engine', 'webgl')
   restart.searchParams.set('graphics-retry', Date.now().toString(36))
   link.href = restart.href
-  link.textContent = textureTier === 'low' ? 'Restart with lighter graphics' : 'Restart with ' + retry + ' textures'
+  link.textContent = 'Open graphics setup to recover'
   link.style.color = '#ffcf93'
   status.append(link)
 }

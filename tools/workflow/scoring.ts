@@ -3,6 +3,7 @@ import { createReadStream, existsSync } from 'node:fs'
 import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
+import { objectServer } from './object-server'
 
 const types = { jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp', png:'image/png',
   mp3:'audio/mpeg', ogg:'audio/ogg', wav:'audio/wav', mp4:'video/mp4', webm:'video/webm', gif:'image/gif' }
@@ -15,6 +16,7 @@ export function scoring(): Plugin {
     name: 'scene-scoring',
     apply: 'serve',
     configureServer(server) {
+      objectServer(server, scene)
       server.middlewares.use('/__scene', async (req, res) => {
         res.setHeader('Cache-Control', 'no-store')
         const deny = () => { res.statusCode = 404; res.end() }

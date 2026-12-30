@@ -74,7 +74,7 @@ Walk with WASD, look with the mouse, run with Shift, jump with Space and press V
 
 | Action | Keyboard or mouse | Gamepad |
 | --- | --- | --- |
-| Inspect the object at the centre of the view | F or left click | Right trigger |
+| Inspect the object at the centre of the view | F | Right trigger |
 | Open Settings and release the pointer | Tab or Escape | Menu |
 | Open News | N | View |
 | Close the panel and walk again | Escape | B |

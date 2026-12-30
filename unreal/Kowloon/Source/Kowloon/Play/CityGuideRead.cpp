@@ -38,8 +38,10 @@ void SCityGuide::ReadNews()
 	}, ReadTimeout);
 }
 
-void SCityGuide::Inspect()
+void SCityGuide::Inspect(bool bUsePointer)
 {
+	++Request;
+	InspectedId.Reset();
 	if (!Controller.IsValid() || !Streamer.IsValid()) return;
 	FVector Eye;
 	FRotator Aim;
@@ -47,10 +49,12 @@ void SCityGuide::Inspect()
 	FHitResult Hit;
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(KowloonInspect), true, Walker.Get());
 	Query.bReturnFaceIndex = true;
-	const FVector End = Eye + Aim.Vector() * 800;
+	FVector Direction = Aim.Vector();
+	if (bUsePointer && !Controller->DeprojectMousePositionToWorld(Eye, Direction)) return;
+	const FVector End = Eye + Direction * 800;
 	if (!Controller->GetWorld()->LineTraceSingleByChannel(Hit, Eye, End, ECC_Visibility, Query))
 	{
-		Article(TEXT("Look closer"), TEXT("Aim at an object within eight metres of the camera and press F or the right trigger."));
+		Article(TEXT("Look closer"), TEXT("Click an object within eight metres to see its details. Press F to return to the city."));
 		return;
 	}
 	const FString Distance = FString::Printf(TEXT("%.1f m from the camera"), Hit.Distance / 100.f);
@@ -60,6 +64,8 @@ void SCityGuide::Inspect()
 		Article(TEXT("Close-up"), Distance + TEXT("\n\nThis part of the scene has no recorded details yet."));
 		return;
 	}
+	InspectedId = Found->Id;
+	InspectedPoint = Hit.ImpactPoint;
 	const auto Local = CityText::Details(*Found, {});
 	Article(Local.Heading, Distance + TEXT("\n\n") + (Found->Caption.IsEmpty() ? TEXT("Looking up details...") : Local.Text));
 	const TWeakPtr<SCityGuide> Weak = SharedThis(this);

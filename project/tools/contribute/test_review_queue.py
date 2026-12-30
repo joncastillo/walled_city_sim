@@ -68,6 +68,11 @@ class DraftQueueTests(unittest.TestCase):
             return 201, dict(id=self.questions[task]['id'], until='2026-12-31T03:00:00Z')
         if path == 'question/reviews':
             return 200, dict(reviews=list(self.questions.values()), paused=self.paused)
+        if path == 'question/resume':
+            row = next(row for row in self.questions.values() if row['id'] == body['id'])
+            self.assertTrue(row.get('timed_out'))
+            row['accuracy'] = 'Automatic continuation'
+            return 200, row
         if path == 'submit':
             task = body['task']
             self.assertNotIn(task, self.submitted)
@@ -158,7 +163,14 @@ class DraftQueueTests(unittest.TestCase):
         self.assertEqual(len(self.runs), 1)
         self.assertEqual(self.claims, 1)
 
-    def test_do_not_submit_or_reuse_an_expired_review(self):
+    def test_timeout_submits_saved_draft_without_another_agent_call(self):
+        self.assertEqual(self.step(), 'queued')
+        self.answers[0]['timed_out'] = True
+        self.assertEqual(self.step(), 'done')
+        self.assertEqual(len(self.runs), 1)
+        self.assertIn(self.answers[0]['task'], self.submitted)
+
+    def test_do_not_submit_or_reuse_a_cancelled_review(self):
         self.assertEqual(self.step(), 'queued')
         folder = helper.review_dir(self.account, self.answers[0]['task'])
         self.questions.clear()

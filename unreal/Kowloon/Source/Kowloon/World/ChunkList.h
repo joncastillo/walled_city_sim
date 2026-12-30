@@ -24,6 +24,9 @@ struct FChunkEntry
 	FString File;
 	FBox Box = FBox(ForceInit);
 	int32 Triangles = 0;
+	int64 Bytes = 0;
+	bool bHasPictureList = false;
+	TArray<FString> Pictures, Lightmaps;
 	TArray<FChunkFaces> Inspect;
 	int32 SubjectAt(int32 Face) const;
 	bool BlocksEntry(const FVector& From, const FVector& To, const FVector& Extent) const;
@@ -64,6 +67,7 @@ struct FChunkList
 	FString AssetRevision;
 	bool bImmutableAssetNames = false;
 	TArray<FChunkEntry> Chunks;
+	TMap<FString, int64> PictureBytes;
 	TArray<FChunkObject> Objects;
 	TArray<FChunkLamp> Lamps;
 	TArray<FChunkRain> Rain;

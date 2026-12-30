@@ -1,0 +1,10 @@
+{
+  "id": "north-17-inner",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[599,314],[606,314],[624,307],[625.5,312.5],[607,319.5],[610,338.5],[606,338.5]]
+}
