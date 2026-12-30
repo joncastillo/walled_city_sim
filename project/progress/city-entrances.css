@@ -54,8 +54,7 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
 }
 .city-entrances {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--card-pad);
   margin-top: var(--card-pad);
 }
@@ -68,7 +67,7 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   min-height: 3.375rem;
   border-radius: .42rem;
   border: 1px solid var(--color-line);
-  background: var(--color-ink);
+  background: #000;
   color: #f5e5cf;
   font: 600 .875rem/1.3 var(--font-sans);
   text-align: center;
@@ -85,11 +84,13 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   stroke-linejoin: round;
 }
 .city-entry:is(:hover, :focus-visible) { border-color: var(--color-muted); background: #171717; }
-.city-explore { background: #f4dfbd; color: #382314; border-color: transparent; }
-.city-explore:is(:hover, :focus-visible) { background: #fff1dc; }
-#city-contribute { margin-top: var(--card-pad); }
-@container (max-width: 26rem) {
-  .city-entrances { grid-auto-flow: row; }
+button.city-entry { grid-column: 1 / -1; }
+@container (max-width: 25rem) {
+  .city-entry { font-size: .8125rem; gap: .25rem; padding-inline: .25rem; }
+  .city-entry svg { width: 1rem; }
+}
+@container (max-width: 21rem) {
+  .city-entry svg { display: none; }
 }
 .street-action {
   display: flex; align-items: center; gap: .8rem;
