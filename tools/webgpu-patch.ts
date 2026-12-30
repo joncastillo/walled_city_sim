@@ -37,6 +37,19 @@ ${tabs(2)}if ( property.startsWith( '_' ) === true ) continue;
 
 ${tabs(2)}const object = node[ property ];`
 const edits = [{
+  why: 'Release build-only node graphs after the renderer has captured the shader and its live bindings.',
+  find: 'nodeBuilderCache.set( cacheKey, nodeBuilderState );',
+  put: `// Some update callbacks retain the builder. The renderer uses a new
+    // builder for every cache miss. Leave the state, bindings, update lists
+    // and context intact, but discard the completed graph traversal.
+    nodeBuilder.cache = nodeBuilder.globalCache = new NodeCache();
+    nodeBuilder.flowsData = new WeakMap();
+    nodeBuilder.nodes = [];
+    nodeBuilder.sequentialNodes = [];
+    nodeBuilder.hashNodes = {};
+    nodeBuilder.flowNodes = { vertex: [], fragment: [], compute: [] };
+    nodeBuilderCache.set( cacheKey, nodeBuilderState );`,
+}, {
   why: 'Only objects and functions can hold shader children.',
   find: childLoop,
   put: childLoop + `

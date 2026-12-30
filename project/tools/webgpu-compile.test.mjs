@@ -127,3 +127,44 @@ test('shader traversal keeps the same children and order without boxing scalar m
   Object.defineProperty(node, 'hidden', { value: child })
   for (const json of [false, true]) assert.deepEqual([...patched(node, json)], [...original(node, json)])
 })
+
+test('cached shaders keep live updates and bindings without retaining build traversal data', () => {
+  const signature = 'getForRender( renderObject ) {'
+  const at = code.lastIndexOf(signature, code.indexOf('nodeBuilderCache.set( cacheKey, nodeBuilderState )'))
+  assert.ok(at > 0)
+  const source = code.slice(at, code.indexOf('\n\t}\n', at) + 3)
+  const nodes = new Function('NodeCache', 'return {' + source + '}')(class NodeCache {})
+  const temporary = {}, updates = [{}], bindings = [{}]
+  let builds = 0
+  const builder = { context: {}, build() {
+    builds++
+    this.cache = this.globalCache = this.flowsData = temporary
+    this.nodes = this.sequentialNodes = [temporary]
+    this.hashNodes = { temporary }
+    this.flowNodes = { vertex: [temporary] }
+    this.updateNodes = updates
+    this.bindings = bindings
+  } }
+  Object.assign(nodes, {
+    get: () => ({}), nodeBuilderCache: new Map(), getForRenderCacheKey: () => 1,
+    renderer: { getOutputRenderTarget: () => null }, backend: { createNodeBuilder: () => builder },
+    getEnvironmentNode() {}, getFogNode() {},
+    _createNodeBuilderState(b) {
+      assert.equal(b.nodes[0], temporary)
+      return { usedTimes: 0, updates: b.updateNodes, bindings: b.bindings }
+    },
+  })
+  const state = nodes.getForRender({})
+  assert.equal(nodes.getForRender({}), state)
+  assert.equal(builds, 1)
+  assert.equal(state.usedTimes, 2)
+  assert.equal(state.updates, updates)
+  assert.equal(state.bindings, bindings)
+  assert.notEqual(builder.cache, temporary)
+  assert.equal(builder.cache, builder.globalCache)
+  assert.notEqual(builder.flowsData, temporary)
+  assert.deepEqual(builder.nodes, [])
+  assert.deepEqual(builder.sequentialNodes, [])
+  assert.deepEqual(builder.hashNodes, {})
+  assert.deepEqual(builder.flowNodes.vertex, [])
+})
