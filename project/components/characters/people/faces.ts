@@ -5,6 +5,7 @@ import * as T from 'three'
 import { lightGraphics, tier } from '../../../../engine/quality'
 import { shade } from './fitted-skin'
 import { fitSurface } from './fit-surface'
+import { neckline } from './neckline'
 import { closableLids } from './lids'
 import { upperLashes } from './lashes'
 import { childBuild, childMarks, childProfile } from './children'
@@ -95,6 +96,7 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
   const child = childProfile(id)
   if (!pictures[`../faces/face-${id}.webp`]) return
   if (child) childBuild(parts.Head, child)
+  const join = id.startsWith('street-') ? neckline(parts.Head) : undefined
   parts.Head.userData.face = id
   if (id === 'mei' && mei) {
     apply(mei)
@@ -155,6 +157,7 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
     if (look.emissiveMap) look.emissiveMap = shown
     shown.name = 'face-' + id
     look.map = shown
+    join?.()
     if (bumps) { look.normalMap = bumps; bumps.userData.tierSized = true }
     look.map.userData.tierSized = true
     if (child) {
