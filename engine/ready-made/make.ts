@@ -8,14 +8,14 @@ import { weigh } from '../areas'
 import { far, type Contents, type ReadyPicture } from './format'
 import { takeAlive } from './alive'
 import { pressed, previewPicture } from './pictures'
-import type { Listed, World } from './index'
+import type { Listed, WalkFootprint, World } from './index'
 import type { Tier } from '../quality'
 
 // Writes all that was built into files: lamps and still things. tools/make-ready.mjs opens the finished game
 // with ?make, calls this and saves the files beside the game. 'kept' stay whole and keep their names, as the game moves
 // them by itself.
 export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, spots: Stand[], kept: T.Object3D[],
-  said?: (text: string) => void, tier: Tier = 'low', writeFile?: (name: string, file: Blob, digest: string) => Promise<void>) {
+  said?: (text: string) => void, tier: Tier = 'low', writeFile?: (name: string, file: Blob, digest: string) => Promise<void>, walkSolids?: Record<string, WalkFootprint[][]>) {
   const alive = takeAlive(weigh), whole = new T.Group()
   for (const one of kept) whole.attach(one)
   const lamps = new T.Group(), left = new Map<string, number>(), lost = new Set<string>()
@@ -94,6 +94,7 @@ export async function make(roots: T.Object3D[], walls: Panel[], notes: unknown, 
     tier, notes, spots: spots.flatMap(({ x, y, z }) => [x, y, z].map(round)),
     lamps: (await write(lamps)).name, kept: (await write(whole)).name, alive, pieces: listed,
     blocks: await save(new Blob(rough as BlobPart[])),
+    walkSolids,
     walls: walls.map(({ axis, bounds, area }) => [axis, area, ...bounds.min.toArray(), ...bounds.max.toArray()]),
   }
   if (!phone) {

@@ -20,8 +20,9 @@ export type Listed = { file: string, mb: number, box: number[], meshes: number, 
 // 'boxes' is how many plain boxes stand for a piece until it arrives, and 'blocks' the file with all of them (blocks.ts).
 // 'notes' is for the game itself, such as what the signs say.
 // 'spots' are places to stand, three numbers each, and 'seen' says from which of them a piece is in sight.
+export type WalkFootprint = [number, number, number, number]
 export type World = { notes: unknown, spots: number[], lamps: string, kept: string, alive: Alive[], pieces: Listed[], blocks?: string,
-  walls: (string | number)[][], tier?: Tier, textures?: string[], previews?: Record<string, string> }
+  walls: (string | number)[][], walkSolids?: Record<string, WalkFootprint[][]>, tier?: Tier, textures?: string[], previews?: Record<string, string> }
 export type ReadyArea = Area & { name: string } & ({ file: string, box: number[] } | { alive: Alive })
 
 const folder = '/ready/'
@@ -201,7 +202,7 @@ export async function readyWorld(tier: Tier = 'low', drawDistance?: () => number
   const roughReach = tier !== 'low' && boxes !== 'on' ? 6 : near
   let boxReach = roughReach
   return {
-    areas, notes, files,
+    areas, notes, files, walkSolids: world.walkSolids,
     // Preserve the opening view when making room for the first background requests.
     firstViews(views: Facing[], steps: Spot[]) {
       if (!roughFile || !pictures.full) return

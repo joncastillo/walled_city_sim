@@ -84,6 +84,21 @@ try {
       }
     }
   }
+  // A loaded pack skips the builder that registers apartment blockers. The packed
+  // footprints must restore the partition and furniture before the walk starts.
+  const originalSolids = JSON.stringify(wing.wingSolids)
+  const packed = JSON.parse(originalSolids)
+  const layout = await load('buildings/kwong-wing/plan')
+  const wall = { x: layout.toiletEnd, z: wing.bays[0][0] + .8 }
+  const furniture = { x: -4, z: wing.bays[1][0] + 1.3 }
+  const floor = 2, height = wing.floorY(floor)
+  for (const { x, z } of [wall, furniture]) assert(wingRoute(x, z, .21, height), 'Probe starts on a free part of the flat')
+  packed[floor].push([wall.x - .03, wall.x + .03, wall.z - .5, wall.z + .5],
+    [furniture.x - .32, furniture.x + .32, furniture.z - .3, furniture.z + .3])
+  wing.loadWingSolids(JSON.parse(JSON.stringify(packed)))
+  for (const { x, z } of [wall, furniture]) assert(!wingRoute(x, z, .21, height), 'Packed footprint blocks walking')
+  assert(wingRoute(layout.corridor, wing.doorZ(0), .21, height), 'Packed footprints leave the doorway open')
+  wing.loadWingSolids(JSON.parse(originalSolids))
   const { businesses, letShops, roadsideAt } = await load('ground/tung-tau-tsuen/shops/plan')
   const { gate } = await load('ground/tung-tau-tsuen/approach/plan')
   for (const s of businesses) {

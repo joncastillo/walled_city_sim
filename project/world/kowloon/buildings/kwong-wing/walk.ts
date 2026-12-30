@@ -1,7 +1,22 @@
+import type { WalkFootprint } from '../../../../../engine/ready-made/index'
 import { entryGoing, bays, corridor, door, doorZ, flats, floors, floorY, landingHood, lot, openFlat, rearWall, stair, toiletEnd, toiletSide, top } from './plan'
 
 // Footprints of walls and furniture, filled in by the builder so that what is drawn is what blocks.
-export const solids: [number, number, number, number][][] = Array.from({ length: top + 1 }, () => [])
+export const solids: WalkFootprint[][] = Array.from({ length: top + 1 }, () => [])
+
+export function loadWingSolids(floors: WalkFootprint[][] | undefined) {
+  // Publishing adds these from the same builders that make the visible scene.
+  // An older pack may omit the table.
+  if (!Array.isArray(floors) || floors.length !== solids.length) return
+  for (const [index, room] of floors.entries()) {
+    if (!Array.isArray(room)) continue
+    solids[index].length = 0
+    for (const bounds of room) {
+      if (Array.isArray(bounds) && bounds.length === 4 && bounds.every(Number.isFinite) &&
+          bounds[0] < bounds[1] && bounds[2] < bounds[3]) solids[index].push(bounds)
+    }
+  }
+}
 
 const blocked = (n: number, x: number, z: number, r: number) =>
   solids[n].some(([a, b, c, d]) => {

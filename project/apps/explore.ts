@@ -4,6 +4,7 @@ import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
 import { boxDistance, detailRadius } from '../../engine/graphics-preferences'
 import { distanceSetting } from './distance-setting'
+import { loadWingSolids, wingSolids } from '../world/kowloon/buildings/kwong-wing/site'
 import { showGpuMemory } from './graphics-setup'
 import { streamingTarget } from './graphics-benchmark'
 import { updateFloors } from '../../engine/scene-floor-light'
@@ -253,6 +254,7 @@ export async function explore(
   let conflicts = 0
   if (ready) {
     scene.userData.readyMade = true
+    loadWingSolids(ready.walkSolids?.wing)
     sky(scene)
     // Running water stands in the scene itself, as the game reads where it is.
     for (const root of await ready.first()) for (const one of [...root.children]) scene.attach(one)
@@ -390,7 +392,7 @@ export async function explore(
     const spots = tier === 'low' ? reachable(Object.keys(starts).map(key => feet(startAt(key))), { open: openAt, height: walkingHeight }) : []
     const kept = keptWhole.flatMap(name => scene.getObjectByName(name) ?? [])
     Object.assign(window, { kowloonMake: (writeFile?: (name: string, file: Blob, digest: string) => Promise<void>) =>
-      make(roots, wallsOf(scene), writeNotices(scene), spots, kept, text => console.info('making: ' + text), tier, writeFile) })
+      make(roots, wallsOf(scene), writeNotices(scene), spots, kept, text => console.info('making: ' + text), tier, writeFile, { wing: wingSolids }) })
     return () => {}
   }
   loadStep('weather, people and the first view')
