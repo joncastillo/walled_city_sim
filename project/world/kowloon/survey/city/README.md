@@ -132,3 +132,32 @@ still restores the eight original tables from a version 2 archive.
 Run `node project/tools/city/check-map.mjs` and repeat with `wk` for
 the phone and desktop controls. Check real movement and overlays in game
 separately, including the existing workshop crossing at 24.64 m.
+
+## Roof geometry review
+
+Use Node 22.13 or later for the CPU study. Give each attempt a fresh folder.
+
+    node project/tools/city/study.mjs .local/study-01
+    node --test tools/visual-review/geometry.test.mjs
+
+Add view names after the folder to select just those cameras, for example
+`frames terrace shelters`. Each PNG uses the game's city triangles with
+plain diagnostic colours. The adjoining JSON records the camera pose and
+the number of visible pixels for each owner. This checks silhouettes and
+occlusion. It omits retained scenery, materials and the game lighting.
+Use the live scene for walking, lighting and review of existing buildings.
+
+The south panorama establishes a front, not its depth. In
+`south-elevation.json`, keep uncertain upper walls and the red-letter
+band at No. 86 separate from roof levels. The oblique reading affects
+the front height only when its identity is clear, the x residual is at
+most a third of the projected bay and the height difference is at most
+2 m. These are working rejection tests. They cannot confirm a corner.
+
+`south-details.json` records the observed spans and estimated returns.
+Each supported fitting belongs to a roof, enclosure or parapet. Window
+screens sit over a solid placeholder. Only a separate access check can
+open a room. Version 4 adds the stepped profiles to the plan. Version 5
+includes `fixtures.json` and a matching map record for each new fitting.
+Keep the earlier editions. The reader verifies the original SVG and
+restores the corresponding set of tables for each version.
