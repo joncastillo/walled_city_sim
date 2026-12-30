@@ -94,11 +94,22 @@ export function configureTextures(gl: WebGL2RenderingContext, onLoss: (event: Ev
   if (valid(interrupted)) save('texture-limit',limit)
   const chosen = valid(preference) && requested === textureTier ? preference : 'auto'
   select.value = safe ? 'auto' : chosen
-  select.options[0].textContent = safe ? 'Lighter graphics' : requested !== textureTier
-    ? 'Fallback textures (' + textureTier + ')'
-    : phone ? 'Auto textures (phone)' : 'Auto textures (' + auto + ')'
+  const phoneBase = phone && tier === 'low'
+  const textureName = { low: 'Low', mid: 'Mid', high: 'Ultra' }
+  let automaticLabel = 'Auto textures (' + textureName[auto] + ')'
+  if (requested !== textureTier) {
+    automaticLabel = phoneBase && textureTier !== 'low'
+      ? 'Low base + nearby ' + textureName[textureTier]
+      : textureName[textureTier] + ' textures (fallback)'
+  }
+  if (safe) automaticLabel = 'Low textures (recovery)'
+  select.options[0].textContent = automaticLabel
   select.dataset.active = textureTier
-  if (phone) select.options[1].textContent = 'Low textures (sharpen on request)'
+  if (phoneBase) {
+    select.options[1].textContent = 'Low textures (sharpen on request)'
+    select.options[2].textContent = 'Low base + nearby Mid'
+    select.options[3].textContent = 'Low base + nearby Ultra'
+  }
   select.hidden = false
   select.onchange = () => {
     const warning = phone && ['mid', 'high'].includes(select.value)

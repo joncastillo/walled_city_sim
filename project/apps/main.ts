@@ -383,7 +383,7 @@ export async function start() {
         status.value = count ? `Sharpened ${count} nearby textures.` : 'No additional textures loaded for this view.'
       })) return
       status.hidden = false
-      status.value = high ? 'Requesting High textures for this view...' : 'Requesting Mid textures for this view...'
+      status.value = high ? 'Requesting Ultra textures for this view...' : 'Requesting Mid textures for this view...'
     }
   }
   // ?ahead=off sends a picture only when it first comes into view, to compare.

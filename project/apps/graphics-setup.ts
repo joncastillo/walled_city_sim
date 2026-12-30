@@ -166,7 +166,7 @@ export function showGraphicsSetup(status: HTMLElement) {
     if (mobile) {
       const choice = phoneSceneryTier(scenery.value)
       if (choice === 'low') {
-        message.textContent = 'Phone scenery uses less memory. Texture quality can be adjusted separately.'
+        message.textContent = 'Phone scenery starts with Low textures. Mid and Ultra sharpen nearby surfaces as you play.'
       } else if (!available.has(choice)) {
         enter.disabled = true
         message.textContent = 'Checking the selected scenery pack...'
