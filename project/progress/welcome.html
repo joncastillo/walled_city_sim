@@ -18,41 +18,14 @@
     <script type="module" src="./site-header.js"></script>
     <main class="home-layout mx-auto w-full max-w-[60rem] px-4 sm:px-6 xl:px-8">
       <div class="site-panel home-frame">
-        <nav class="section-switch" aria-label="Explore Kowloon">
-          <a href="#city">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V7l7-2v16M10 21V3l8 2v16M18 10h3v11H2M6 10v1m0 4v1m8-8v1m0 3v1m0 3v1"/></svg>
-            <span>The City</span>
-          </a>
-          <a href="#help">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a7 5 0 0 1 14 0v2M16 5a3.5 3.5 0 0 1 0 6.5M18 14a6 5 0 0 1 4 4v2"/></svg>
-            <span>Rebuild together</span>
-          </a>
-          <a href="#memories">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg>
-            <span>Memories</span>
-          </a>
-          <a href="#create">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17-1 5 5-1L21 7l-4-4L3 17Zm11-11 4 4M12 21h9"/></svg>
-            <span>Create</span>
-          </a>
-          <a href="#other-ways">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13Z"/></svg>
-            <span>More ways</span>
-          </a>
-          <a href="#leaderboard">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20V10h6v10m0 0V4h8v16m0 0v-7h6v7H2"/></svg>
-            <span>Leaderboard</span>
-          </a>
-        </nav>
         <div class="city-page">
         <section id="city" class="city-intro" aria-labelledby="city-title">
           <div class="city-view">
             <img class="city-passage" src="./kowloon-passage.webp" alt="" width="1672" height="941" fetchpriority="high" />
             <span class="view-credit">AI reconstruction</span>
             <div class="city-story">
-              <p class="city-location">Kowloon Walled City <span>Hong Kong, 1989</span></p>
               <h1 id="city-title">The City of <span>Darkness</span></h1>
-              <p>We're recreating Kowloon Walled City as it stood in 1989, using historical photographs, maps and residents' accounts.</p>
+              <p>We're using photos, maps and residents' accounts to recreate Kowloon Walled City in 1989.</p>
               <details class="city-tasks" id="city-tasks" hidden>
                 <summary>
                   <span><b id="tasks-done"></b> <span id="tasks-label">tasks done today</span></span>
@@ -61,6 +34,8 @@
                 <p>Done includes work approved today (UTC) and completed CPU tasks. Pending includes queued, active and blocked tasks, plus work awaiting review.</p>
               </details>
             </div>
+          </div>
+          <div class="city-access">
             <div class="city-entrances">
               <a href="/play" class="street-action" aria-label="Enter The City via Web" aria-describedby="web-note">
                 <svg viewBox="0 0 24 24" aria-hidden="true">

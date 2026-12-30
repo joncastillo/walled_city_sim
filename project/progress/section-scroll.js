@@ -6,13 +6,11 @@ const editing = target => target.closest('select, input, textarea, [contentedita
 
 export function sectionScroll(frame, destinations = {}) {
   const cards = [...frame.querySelectorAll('.city-page > section')]
-  const links = [...frame.querySelectorAll('.section-switch a')]
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const video = frame.querySelector('video')
   let active = -1, hinted = 0, settling = 0, touch, finish, resume = false
 
   function reset() {
-    links[active + hinted]?.removeAttribute('data-next')
     hinted = 0
   }
 
@@ -32,8 +30,6 @@ export function sectionScroll(frame, destinations = {}) {
     for (const [i, card] of cards.entries()) {
       card.inert = i !== active
       card.hidden = i !== active
-      if (i === active) links[i].setAttribute('aria-current', 'location')
-      else links[i].removeAttribute('aria-current')
     }
     next.scrollTop = 0
     if (moveFocus) next.focus({ preventScroll: true })
@@ -64,23 +60,20 @@ export function sectionScroll(frame, destinations = {}) {
 
   function followLink() {
     const hash = destinations[location.hash] || location.hash
-    show(Math.max(0, links.findIndex(link => link.hash === hash)), active >= 0)
+    show(Math.max(0, cards.findIndex(card => '#' + card.id === hash)), active >= 0)
   }
 
   // Explicit links support Back. Wheel, keyboard and touch navigation do not add history entries.
   function turn(direction) {
     if (!cards[active + direction]) return
     show(active + direction)
-    history.replaceState(history.state, '', links[active].hash)
+    history.replaceState(history.state, '', '#' + cards[active].id)
     settling = performance.now() + (reduced.matches ? 100 : 470)
   }
 
   frame.dataset.cards = ''
   for (const card of cards) card.tabIndex = 0
   followLink()
-  for (const [i, link] of links.entries()) link.addEventListener('click', () => {
-    if (active === i) cards[i].scrollTop = 0
-  })
   window.addEventListener('hashchange', followLink)
   window.addEventListener('resize', () => { finish?.(); reset() })
   window.addEventListener('blur', reset)
@@ -111,7 +104,6 @@ export function sectionScroll(frame, destinations = {}) {
     else {
       reset()
       hinted = direction
-      links[active + direction].setAttribute('data-next', '')
     }
   }, { passive: false })
 
