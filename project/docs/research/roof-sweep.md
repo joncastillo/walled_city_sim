@@ -409,3 +409,20 @@ Lambot repeats a compatible main edge. The pale lower rim in Lambot
 cannot be tied to the same ledge. A second view along the lower wall
 must show both ends and the contact with the upper deck. Keep the
 current placeholder planes and access states.
+
+## Exterior stair lead at the southwest corner
+
+The [1987 Girard night photograph](https://bluelotus-gallery.com/new-events/2019/11/8/city-of-darkness-by-greg-girard-amp-ian-lambot)
+shows a stack of exposed switchback flights and intermediate landings
+beside the low corner block. An independent reviewer matched the
+paired window bays, glazed return and taller rear wall to the 1989
+Lambot and Cobb views. The upper flight disappears into a covered bay
+beside the low roof. Cobb shows the angled cover in the corresponding
+position. The three views leave the roof-level sill, landing and
+connection to the deck hidden.
+
+The resident plan has ground entrance candidates e253 at No. 160 and
+e256 at No. 158. Its nearest mapped stair endpoint, s89, sits east of
+the mapped lots. The photos cannot join the visible flights to either
+ground candidate or map a playable roof exit. Keep this as an exterior
+stair lead for a section or direct upper-landing view.
