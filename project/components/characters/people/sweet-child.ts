@@ -152,8 +152,9 @@ export function sweetChild(child: Person, jarHeight: number) {
       // Picking at the paper: both hands pinch an end and turn them against each other in short bursts.
       both = ease((t - (empty ? 0 : .36)) / .78) * ease((end - t) / .4)
       taken = empty ? 0 : ease((t - end + 1.1) / .5)
-      // Slide the right pinch out to the neck only once the left has caught its end.
-      ends = empty ? both : ease((t - .7) / .45) * (1 - taken)
+      // The left fingertips arrive after the .36 s delay and .78 s reach.
+      // Wait for their support before letting go with the right.
+      ends = empty ? both : ease((t - 1.14) / .57) * (1 - taken)
       const busy = ease(Math.sin((t - now.travel) * 2.2) * 2 + 1) * ease((t - now.travel) / .4) * ends
       mid.addVectors(left, right).multiplyScalar(.5).add(part.set(0, .035, -.035))
       for (const side of ['L', 'R'] as const) {
@@ -180,7 +181,9 @@ export function sweetChild(child: Person, jarHeight: number) {
       target.y += .142 * Math.sin(Math.PI * Math.min(1, t / now.travel))
       target.lerp(part.copy(right).add(offset.set(0, .04, -.04)), out)
       turnNow.copy(delving).slerp(working.R, out)
-      placeHand(child, 'R', round.at, target, turnNow, down * (1 - out), 1.18)
+      // Keep the pinch in control as the sweet clears the jar. Both
+      // transitions into and out of the twist share its elbow angle.
+      placeHand(child, 'R', round.at, target, turnNow, down, 1.18 - .38 * out)
       shapeR = mixShapes(mixShapes(shapeR, open, ease(t / (now.travel * .7))), round.shape, ease((t - now.travel * .85) / .25))
     }
     if (beat === 'show') {
@@ -190,7 +193,7 @@ export function sweetChild(child: Person, jarHeight: number) {
       const roll = .25 * Math.sin((t - now.travel) * 2.6) * up * ease((end - t) / .4)
       turnNow.copy(working.R).slerp(showing, up).premultiply(spinBy.setFromAxisAngle(upright, roll))
       target.lerpVectors(part.copy(right).add(offset.set(0, .04, -.04)), target, up)
-      placeHand(child, 'R', round.at, target, turnNow, ease(t / .56), .99)
+      placeHand(child, 'R', round.at, target, turnNow, 1, .8 + .19 * up)
       shapeR = round.shape
     }
     if (beat === 'eat') {
@@ -232,7 +235,7 @@ export function sweetChild(child: Person, jarHeight: number) {
     sweet.quaternion.multiply(tq.setFromAxisAngle(upright, Math.PI / 2))
     if (beat === 'unwrap' && !empty) {
       // The left supports the sweet alone until the right has closed on the other end.
-      const caught = ease((ends - .99) / .01)
+      const caught = ease((ends - .96) / .04)
       sweet.position.lerp(offset.copy(left).addScaledVector(alongX, .035), ease(ends * 4))
       sweet.position.lerp(mid.addVectors(left, right).multiplyScalar(.5), caught)
       span.subVectors(right, left).normalize().lerp(alongX, 1 - caught).normalize()
