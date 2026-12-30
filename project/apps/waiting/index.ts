@@ -30,9 +30,8 @@ export function waitingGame(root: HTMLElement) {
   let stop = () => {}, turn = 0, timer = 0
   const say = (text: string) => { words.textContent = text }
   // Keep the space above the controls so the game stays under the player's finger.
-  let played = false, recentInput = -Infinity
+  let played = false
   function onInput() {
-    recentInput = performance.now()
     if (played) return
     played = true
     note.classList.add('played')
@@ -59,9 +58,9 @@ export function waitingGame(root: HTMLElement) {
     stop()
     panel.remove()
   }, 500)
-  return () => new Promise<void>(resolve => {
+  return (needsFrame = false) => new Promise<void>(resolve => {
     // Leave a paint and a chance to process input before submitting the next batch.
-    if (document.hidden || performance.now() - recentInput > 700) {
+    if (document.hidden || !box.isConnected || !(played || needsFrame)) {
       setTimeout(resolve, 0)
       return
     }

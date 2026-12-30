@@ -79,7 +79,8 @@ export function limitUploads(scene: T.Scene, camera: T.Camera, budget = 96, play
 
 // Keep startup covered until the entire initial view has been submitted. Gives what limitUploads gives.
 export async function prepareView(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera,
-  progress: (percent: number, stage: string) => void, budget = 96, playBudget?: () => number, meshLimit = 0, waits?: ShaderWait) {
+  progress: (percent: number, stage: string) => void, budget = 96, playBudget?: () => number, meshLimit = 0, waits?: ShaderWait,
+  pause?: () => Promise<void>) {
   let ready = false
   const sent = limitUploads(scene, camera, budget, () => ready && playBudget ? playBudget() : budget, meshLimit, () => ready, waits)
   const scissor = renderer.getScissor(new T.Vector4())
@@ -90,7 +91,8 @@ export async function prepareView(renderer: T.WebGLRenderer, scene: T.Scene, cam
     renderer.setScissorTest(true)
     do {
       progress(Math.min(98, 90 + pass), 'Preparing view ' + (++pass))
-      await new Promise(requestAnimationFrame)
+      if (pause) await pause()
+      else await new Promise(requestAnimationFrame)
       renderer.render(scene, camera)
     } while (scene.userData.waitingMeshes && !renderer.getContext().isContextLost())
   } finally {

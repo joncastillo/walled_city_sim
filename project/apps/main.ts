@@ -611,7 +611,7 @@ export async function start() {
       if (most) stepCount('card', most - left, most)
     }, pauseMobile ? 16 : fallback ? 48 : 72,
       () => adaptive && (adaptive.ratio < 1 || adaptive.ratio > 1.25) ? 24 : 40, meshLimit,
-      waits ? shaderWait(scene, camera) : undefined)
+      waits ? shaderWait(scene, camera) : undefined, pauseMobile && (() => pauseMobile(true)))
     if (most) stepCount('card', most, most)
     // ?covered=draw draws what stands behind walls as well, to compare.
     if (scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw')
