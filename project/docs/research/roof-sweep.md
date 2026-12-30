@@ -234,3 +234,32 @@ copies of the same frame. The camera-to-plan error is separate.
   above the front. The rear is in shadow and merges with No. 152-150's
   deck. Match the lower wall and the two ends of the break before
   dividing this placeholder.
+
+## Western lots in the full-resolution 1989 Cobb aerial
+
+The review compares three aerial photographs from 1989. The 2600 x 1737 Cobb image
+matches the calibrated crop with a median transfer error of 1.15 native
+pixels on held-out image matches. That measures transfer between copies
+of the photograph. Plan alignment and absolute roof levels still carry
+the earlier calibration uncertainty.
+[Cobb](https://www.natgeomedia.com/book-news/content-photo-9405-15749.html),
+[Lambot](https://www.mplus.org.hk/en/collection/objects/kowloon-walled-cityaerial-view-from-the-southwest-2013143/),
+[Jidanni, 27 March 1989][B].
+
+The checker first compared the source crops without lot outlines.
+Then the working review compared the same crops with plan outlines at
+the current levels and 6 m above and below them. Those planes test
+which outlines can cross the visible features. They are probes, and
+the proposed lot boundaries still need visible corners.
+
+| Lot | Photo finding and next check |
+| --- | --- |
+| West 19-17 | The cluttered deck and its straight front lip recur in Lambot and Cobb. The height of the roof behind it and the owner of the bronze recess remain open. Find a wider west-side view with both party-wall returns before splitting the deck. |
+| West 3C | The compact foreground roof beside the deep gap gives a landmark in both photos. Several roof tiers project through the footprint. Trace a common supporting wall corner in an overhead or reverse view before assigning a roof level. |
+| West 6A South | A pale rim above the gap and a higher rectangular roof recur in both photos. Cobb exposes the turquoise window bays below the rim. The wall return and connection to the mapped lot still need an opposite view or the original survey aerial. |
+| West 27-26 | The photos resolve the terrace lip and a raised enclosure in the same cluster. Cobb separates a small pale-edged feature in front of the taller volume from a dark mark on its sunlit wall. Neither has a resolved threshold or landing. Keep the existing enclosure provisional and look for a dated view across the deck or a stair section. |
+
+Jidanni supports coarse masses and gaps. The park model helps locate
+possible recesses and roof boxes. Its limited west-side controls leave
+the ownership of the recess open. No verified rail mounts, roof exits
+or new roof dimensions came out of these comparisons.
