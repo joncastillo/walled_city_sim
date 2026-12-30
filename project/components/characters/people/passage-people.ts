@@ -2,6 +2,8 @@
 // blue print seated at the low table. The two at the wrapping bench are in wrappers-crew.ts.
 import * as T from 'three'
 import { living } from '../room-people/live'
+import { during, hands } from '../room-people/hands'
+import { pinchOf, poseHand } from './finger-play'
 import { packer, packs } from './packers'
 import { brightShirt, printed } from './street-clothes'
 import type { Clip } from './clip'
@@ -100,14 +102,48 @@ function walker() {
 export function backWorker() {
   const clip = held([0, .52, 0], .22, [.3, .1], [-.09, .6, -.27], [.09, .6, -.27], [-.12, .0935, -.34], [.12, .0935, -.3])
   const sits = living('mum', { top: '#d2a018', bottom: '#a87c9c', face: 'passage-back-worker', blouse: 'short' }, clip), { g, self, motion, run } = sits
+  // She checks the fold on a paper packet. Two pinches support its rim
+  // while she lifts it, tilts it toward the light and lowers it again.
+  const packet = new T.Group()
+  packet.name = 'passage-paper-packet'
+  const paper = new T.MeshStandardMaterial({ color: '#ba846e', roughness: .91 })
+  const fold = new T.MeshStandardMaterial({ color: '#c99f8e', roughness: .94 })
+  const wrapper = new T.BoxGeometry(.133, .084, .026, 6, 10, 2)
+  const points = wrapper.attributes.position
+  for (let i = 0; i < points.count; i++) {
+    const height = points.getY(i) / .084 + .5
+    const width = points.getX(i) / .067
+    const depth = .23 + .77 * Math.sin(Math.PI * height) ** .72
+    points.setZ(i, points.getZ(i) * depth * (1 - .22 * width ** 2))
+  }
+  wrapper.computeVertexNormals()
+  const body = new T.Mesh(wrapper, paper)
+  const lip = new T.Mesh(new T.BoxGeometry(.136, .01, .006), fold)
+  lip.position.y = .04
+  packet.add(body, lip)
+  g.add(packet)
+  const grip = hands(g, self)
+  const tips = { L: pinchOf(self, 'L'), R: pinchOf(self, 'R') }
+  const contact = new T.Vector3(), direction = new T.Vector3(), inward = new T.Vector3()
+  const sides = ['L', 'R'] as const
   run((time, dt) => {
-    motion.apply(time, (_, left, right) => {
-      right.y += .014 * Math.sin(time * 2.6) * Math.max(0, Math.sin(time * .5) + .4)
-      left.x += .006 * Math.sin(time * 1.9)
-    })
-    self.close('L', .6)
-    self.close('R', .6)
-    self.bones.torso.rotateX(.012 * Math.sin(time * 1.4))
+    motion.apply(time)
+    const cycle = time % 12.8
+    const lift = during(cycle, 1.05, 6.7, 1.38, 1.54)
+    const tilt = during(cycle, 2.37, 5.68, .9, 1.1)
+    packet.position.set(.006 * lift, .64 + .071 * lift + .0016 * Math.sin(time * 1.4), .253 + .022 * lift)
+    packet.rotation.set(-.11 - .27 * tilt, -.09 + .23 * tilt, .025 - .08 * tilt)
+    self.bones.torso.rotateX(.012 * Math.sin(time * 1.4) + .026 * lift)
+    self.bones.head.rotateX(.09 * lift)
+    g.updateMatrixWorld(true)
+    for (const side of sides) {
+      const sign = side === 'L' ? 1 : -1
+      contact.set(sign * .064, .047, .001).applyQuaternion(packet.quaternion).add(packet.position)
+      direction.set(-sign * .47, -.68, .38).applyQuaternion(packet.quaternion)
+      inward.set(-sign * .66, -.45, -.18).applyQuaternion(packet.quaternion)
+      grip.place(side, contact, direction.toArray(), inward.toArray(), 1, tips[side].at, .43)
+      poseHand(self, side, tips[side].shape)
+    }
     self.update(time, dt)
   })
   return g
