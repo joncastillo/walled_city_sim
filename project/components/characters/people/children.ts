@@ -2,12 +2,16 @@ import * as T from 'three'
 import type { PortraitFit } from './fit-surface'
 import { shortHair, type Cut } from './short-hair'
 import { smileTargets } from './smile'
+import { canvasShoes } from './canvas-shoes'
+import { crewNeck } from './crew-neck'
 import { jersey } from './jersey'
 
 // Dimensions in the standing cast, before the room's pose and scale.
 // The three boys share one rig. The girls use Mei's.
 type Child = {
   cut?: Cut
+  binding?: string
+  trainers?: boolean
   height: number
   headWidth: number
   waist: number
@@ -54,13 +58,12 @@ const profiles: Record<string, Child> = {
   'street-front-b5': {
     firstBlink: 3.91,
     portrait: {
-      grain: .195, warmth: .9, closure: 1.161, iris: [.968, .978, .9336],
-      krea: { filter: .14, brow: [155, 7, 4, .72] },
-      lid: { lower: [23.75, 1054.27, .47, 4.13], upper: [7.14, .41, 4.22, .55] },
+      grain: .158, warmth: .96, closure: 1.265, iris: [.914, .879, .93266, .00029],
+      lid: { lower: [23.8, 1054.45, .49, 3.84], upper: [7.8, .17, 3.98, .92] },
     },
-    height: 1.15, headWidth: 1.012, waist: 0,
-    cut: 'crop',
-    tone: [.868, 1.036, 1.103],
+    height: 1.15, headWidth: 1.041, waist: .042,
+    cut: 'crop', binding: '#344978', trainers: true,
+    tone: [1.131, 1.215, 1.26], fill: .104,
   },
   'wrapping-girl': {
     firstBlink: 2.97,
@@ -133,6 +136,12 @@ export function childBuild(head: T.Mesh, profile: Child) {
       pos.setZ(i, z * (1 + amount * 1.2))
     }
     mesh.geometry = geometry
+  }
+  if (profile.binding || profile.trainers) {
+    const shirt = head.parent!.getObjectByName('boyTop') as T.SkinnedMesh
+    if (!profile.waist) shirt.geometry = shirt.geometry.clone()
+    if (profile.binding) crewNeck(shirt, profile.binding)
+    if (profile.trainers) canvasShoes(shirt)
   }
 }
 

@@ -48,7 +48,7 @@ export const figures: Figure[] = [
   ['front-b2', west - .7, 'patient', { top: '#c98c84', bottom: dark }, 'walk'],
   ['front-b3', -.4, 'porter', { ...own, top: blue, bottom: grey, rolled: true }, 'walk-r'],
   ['front-b4', east + .5, 'barber', { ...own, top: white, bottom: dark, rolled: true }, 'walk'],
-  ['front-b5', 1.68, 'boy', { top: white, bottom: white }, 'stand', { shorts: true }],
+  ['front-b5', 1.68, 'boy', { top: white, bottom: '#425376' }, 'stand', { shorts: true }],
   ['front-b6', .35, 'mum', { top: white, bottom: '#574d45' }, 'stand'],
   ['front-b7', -1.1, 'elder', { ...own, top: '#d9cfae', bottom: '#b5ae9b', rolled: true }, 'walk'],
   ['front-b8', east + .25, 'clerk', { ...own, top: '#cfc9b8', bottom: dark, rolled: true }, 'walk'],

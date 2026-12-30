@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bareShin, stripedSocks } from './boy-shorts'
 import { rod } from '../../../../engine/objects'
 import type { Bones, Joint } from './skeleton'
 
@@ -22,11 +23,12 @@ type Clothing = {
   tone?: T.Color | null
   string?: boolean
   childHeight?: number
+  boyLegs?: 'bare' | 'socks'
   flatNeck?: boolean
 }
 
 export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMaterial, shorts: boolean,
-  { bare = false, boots = false, tone, string = false, childHeight, flatNeck = false }: Clothing) {
+  { bare = false, boots = false, tone, string = false, childHeight, boyLegs, flatNeck = false }: Clothing) {
   const geometry = source.clone()
   const points = geometry.getAttribute('position')
   // The cut, knee taper and ankle centre must follow the wearer's standing height.
@@ -41,6 +43,10 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
     if (y < .63 * scale) {
       // Children have separate shoes. Taper the ankle inside them and keep the
       // trousers' original length so there is no second heel above the foot.
+      if (boyLegs) {
+        bareShin(points, i, boyLegs === 'socks')
+        continue
+      }
       if (childHeight) {
         const t = y / height
         const shin = T.MathUtils.smoothstep(t, .06, .16) * (1 - T.MathUtils.smoothstep(t, .18, .255))
@@ -70,7 +76,7 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
   material.normalMap = null
   material.roughness = .83
   material.specularIntensity = .18
-  const cutKey = 'butcher-' + shorts + bare + boots + string + !!childHeight + flatNeck
+  const cutKey = 'butcher-' + shorts + bare + boots + string + !!childHeight + flatNeck + (boyLegs ?? '')
   material.customProgramCacheKey = () => cutKey + (tone?.getHexString() ?? '')
   material.onBeforeCompile = shader => {
     if (tone) shader.uniforms.fleshTone = { value: tone }
@@ -91,6 +97,7 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
         : 'vec3(.52,.275,.153) * (.94+.13*diffuseColor.g)'};
       ${childHeight ? 'flesh *= 1. - .29 * smoothstep(.328, .352, y);' : ''}
       ${childHeight && tone ? 'flesh = mix(fleshTone, flesh, .28);' : ''}
+      ${boyLegs === 'socks' ? stripedSocks : ''}
       ${flatNeck ? `
         float throat = smoothstep(1.25, 1.39, y * ${height.toFixed(2)}) * (1.0 - smoothstep(.041, .125, x));
         flesh *= 1.0 - .57 * throat;
