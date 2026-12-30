@@ -25,7 +25,7 @@ Supply the three local paths in order, followed by an empty output directory.
     python project/tools/city/test_sweep.py
 
 Each worker uses one CPU thread and scores a separate range of elevations.
-The original single-process mode is the default. Wall profiles and the
+Use up to 20 workers. Single-process mode is the default. Wall profiles and the
 final report run in the main process. All of this runs locally.
 
 1. Start with 329 resident outlines. Skip five touching the reserved
@@ -67,6 +67,23 @@ The files `scores.npz` and `line-scores.npy` preserve the curves.
 The signed byte array `agreement.npy` holds the three pairwise fields
 averaged onto half-metre cells, in hundredths. Wall profiles contain
 derived photo data. Keep all arrays private.
+
+## Quarter-metre follow-up
+
+The same three rasters and 324 eligible lots were scored at 237 levels
+with 20 worker processes. Scoring the planes took 4.50 seconds on the
+review workstation. Compared with the half-metre run, the strongest
+surface proposal moved more than 3 m on 23 lots. The strongest wall
+proposal moved more than 3 m on four lots.
+
+The two methods agreed within 3 m on 64 lots. Seven had hand readings.
+On all seven, at least one of the methods differed from the hand reading
+by more than 3 m. No candidate was used to set a height.
+
+At Nos. 152-150 Lung Chun Road, both rooftop enclosures are visible in
+the high 1989 view. In the lower view the projected outlines fall over
+light and dark patches with no reliable matching roof corners. Keep the
+earlier enclosures and their estimated height ranges pending another view.
 
 For the next check, pick the same mapped corner in dated views, solve
 the vertical elevation twice and examine the horizontal miss. Count

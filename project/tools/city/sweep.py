@@ -89,8 +89,8 @@ def main():
     parser.add_argument("--step",type=float,default=.5)
     parser.add_argument("--workers",type=int,default=1,help="Separate processes for the roof planes")
     args=parser.parse_args()
-    if not 1<=args.workers<=8:
-        parser.error("Choose between 1 and 8 workers")
+    if not 1<=args.workers<=20:
+        parser.error("Choose between 1 and 20 workers")
     if not .05<=args.step<=2:
         parser.error("Choose a step between 0.05 and 2 m")
     cv2.setNumThreads(1)
