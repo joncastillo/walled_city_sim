@@ -4,6 +4,8 @@ Start with a question from the [scene inventory](_workflow_shared_scene-inventor
 or a builder. "Where did this stair land?" is more useful than "Find
 more stairs." Take blocked routes and missing views before small details.
 
+Use the [photo request and import procedure](photo-research.md) for Hong Kong gaps.
+
 1. Check the project library and past searches. If a source already
    answers the question, send it to the owner and move on.
 2. If web research is allowed, search by place, period, subject and local

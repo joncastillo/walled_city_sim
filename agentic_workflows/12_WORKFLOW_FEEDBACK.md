@@ -31,3 +31,10 @@ Start or resume the feedback run with the [run procedure](subtasks/_workflow_sha
 Claim scene tasks, record evidence and check the shared time and spending
 limits. Finish when no report is open, or when all that remain wait for
 the owner or for another stage.
+
+## Checker
+
+| Check | Evidence to record |
+| --- | --- |
+| Report and reproduction | Verify the affected revision, scope and evidence. Check that duplicate reports share the correct issue. |
+| Resolution | Retest the fix against the original report, or verify the reason for closing it. Record the result. |

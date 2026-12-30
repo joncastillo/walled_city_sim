@@ -43,6 +43,23 @@ scene report for object status.
 
 Before remodelling furniture or fittings in Wing On, check the [reuse inventory](../world/kowloon/buildings/mei-building/reuse-inventory.md).
 
+## Full-city blockout and rebuild order
+
+1. Trace the building bases from the resident plan. Use simple volumes with
+   matching collision. Keep estimated heights, footprints and level changes
+   marked in the map data until better evidence is available.
+2. Connect the ground-level streets, alleys, courtyards and exits so Mei can
+   walk across the city. Place Mei Tung Estate across Tung Tau Tsuen Road
+   using the period plan and the [estate references](research/tung-tau-tsuen-road.md).
+   Test junctions and exits from both directions at walking height.
+3. Rebuild the areas with photographs of the actual location first. Start with
+   a view that can be matched to the plan and camera. Use the photo to place
+   doors, shop signs, services and materials. Draw the unknown areas as simple
+   blocks until their turn. Use period comparisons for details where needed
+   and mark those choices as inferred.
+4. Review each rebuilt area as a continuous walk. Check that the shop fronts,
+   street activity and everyday fittings match the place and period.
+
 ## Backlog
 
 Flag conflicting visitor reports before passing either to a worker. Keep both requests, their evidence, and the decision in

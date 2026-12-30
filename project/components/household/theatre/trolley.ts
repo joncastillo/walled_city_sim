@@ -2,7 +2,7 @@
 import * as T from 'three'
 import { age, flat, material, Parts, texture } from '../../props/parts'
 import { dull, enamel, label, rubber, rust, steel } from './finishes'
-import { bottle, forceps, gauze, kidneyDish, scalpel, speculum, swabJar } from './instruments'
+import { bottle, forceps, swabJar } from './instruments'
 
 // The green cloth under the instruments, creased where it was folded.
 const drape = () => material('or-drape', () => new T.MeshStandardMaterial({ color: '#5c8174', roughness: .95, map: texture(256, 256, 71, (c, r, w, h) => {
@@ -34,14 +34,10 @@ export function trolley() {
   p.cord(steel(), [[w * .47, top + .04, -d * .3], [w * .57, top + .05, -d * .3], [w * .57, top + .05, d * .3], [w * .47, top + .04, d * .3]], .009)
 
   const y = top + .006
-  p.box(drape(), [.27, .004, .25], [-.1, y + .002, 0], .001)
-  for (const [i, x] of [-.2, -.155].entries()) forceps(p, [x, y + .004, .01 * i], .17, .06 - i * .1)
-  forceps(p, [-.105, y + .004, -.02], .13, -.04)
-  scalpel(p, [-.062, y + .004, .02])
-  scalpel(p, [-.04, y + .004, .012])
-  speculum(p, [0, y + .004, .02])
-  kidneyDish(p, [.165, y, .09], .08)
-  gauze(p, [.165, y + .006, .09], 3, .045)
+  for (let i = 0; i < 3; i++) {
+    const linen = i === 1 ? flat('#ede8d6', .98) : drape()
+    p.box(linen, [.27 - .006 * i, .034, .24], [-.1 + .004 * i, y + .017 + .034 * i, .008 * i], .012)
+  }
   swabJar(p, [.1, y, -.11])
   bottle(p, [.19, y, -.1], '碘酒', .03, .15)
   bottle(p, [.24, y, -.02], '酒精', .027, .17, '#a9c4b8')
@@ -53,7 +49,9 @@ export function trolley() {
   p.add(flat('#e8e5d8', 1), new T.CylinderGeometry(.05, .05, .17, 24).rotateX(Math.PI / 2), [.13, low + .05, -.02])
   p.add(label('脫脂棉', '#1f3f6e'), new T.CylinderGeometry(.0505, .0505, .08, 24, 1, true).rotateX(Math.PI / 2), [.13, low + .05, -.02])
   for (let i = 0; i < 3; i++) p.box(flat(['#d9d6c8', '#a8b9b0', '#d9d6c8'][i], 1), [.17 - i * .008, .022, .13], [.17, low + .112 + i * .022, -.03], .01)
-  return p.group()
+  const cart = p.group()
+  cart.userData.doc = 'room-linen-cart'
+  return cart
 }
 
 // The tray of ovum forceps set on the trolley: long spoon-ended forceps beside an enamel dish.

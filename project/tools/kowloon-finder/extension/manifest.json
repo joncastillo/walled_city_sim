@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Kowloon Finder",
+  "version": "1.2.1",
+  "description": "Find Kowloon Walled City references in Greg Girard's Instagram captions and open numbered photos.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_title": "Find Walled City captions"
+  },
+  "background": {
+    "service_worker": "start.js"
+  }
+}

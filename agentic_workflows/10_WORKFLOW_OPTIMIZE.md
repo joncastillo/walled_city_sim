@@ -21,3 +21,10 @@ fixed quality settings. Run independently or before PLAYTEST.
 Respect the shared time, spend and stop limits before each trial.
 Resume from the latest passing build and remaining tasks. Reuse earlier
 samples only for unchanged builds, devices, routes and settings.
+
+## Checker
+
+| Check | Evidence to record |
+| --- | --- |
+| Before and after | Compare frame times and loading on the same route, device, settings and camera. |
+| Regressions | Verify controls, visual quality, required content and device budgets in the measured build. |

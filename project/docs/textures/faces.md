@@ -351,6 +351,21 @@ Keung's source has a specular image, which describes reflection strength. It has
 2. **Test relief and shine.** Use the same chosen painting within this comparison so you can see what each map changes. Try normals alone, roughness alone and both together. You can revise the painting and repeat the comparison.
 3. **Check in play.** Confirm the maps reach the game. Turn the head, blink and speak in daylight and at night on High, Mid and Low. Keep the version that looks better in motion and preserves the character's identity.
 
+## Faces fitted after the first draw
+
+Keep the head, eyes and mouth geometry marked `userData.live` before
+`releaseGeometry` runs. On Mid, static normals and UVs leave memory after
+upload. A later clone for the fitted portrait needs both. Check the first
+view and the next few seconds. From `project/` run
+`node tools/motion/waiting-check.mjs`. It warms up the cast, waits for
+all three portraits and checks the woman's seated pose by the bed.
+
+Mum and the barber use fitted heads with shared face and eye atlases.
+Mum's blouse follows her skeleton with separate folds at the waist and
+each sleeve. Run `node tools/motion/mum-check.mjs high mid low` for her
+reading gaze, greeting, trip to the fridge, hand contact and return.
+The test switches texture tiers in Chrome. Check a physical phone too.
+
 ## Check eyes and hair separately
 
 1. **Eyes first.** Keep the skin fixed. Check that the iris can be seen around the pupil. Test a smooth reflective cornea and a thin wet lower lid. Move the light. The reflection should move across the eye and disappear behind a closed lid.

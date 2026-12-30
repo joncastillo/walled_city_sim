@@ -1,4 +1,5 @@
 import '../materials/grain'
+import { exposureGain } from '../engine/lighting/look'
 import { prepareView, soonSeen, warmShaders } from '../../engine/phone-start'
 import { arrivals } from '../../engine/arrivals'
 import { hideCovered } from '../../engine/hide-covered'
@@ -277,9 +278,13 @@ export async function start() {
   // renderer lifts the dark parts. This curve lifts the dark most and lamps hardly.
   if (safe && query.get('bright') !== 'off') {
     renderer.toneMapping = T.ReinhardToneMapping
-    renderer.toneMappingExposure = Number(query.get('bright')) || 3.2
+    renderer.toneMappingExposure = Number(query.get('bright')) || 3.2 * exposureGain
     // Few lamps reach indoors there, so what they miss would be black.
     scene.add(new T.AmbientLight('#b9b2a4', Number(query.get('fill') ?? .18)))
+  } else if (played && !safe && !native && !cinematic && !matchedDraw) {
+    // The direct WebGL path has no lens to apply the camera gain.
+    renderer.toneMapping = T.LinearToneMapping
+    renderer.toneMappingExposure = exposureGain
   }
   const direct = matchedDraw ? (await import('./native-renderer')).directDraw(activeRenderer, camera) : null
   const makeLens = native && !matchedDraw ? await import('../../engine/webgpu-lens') : undefined
@@ -291,7 +296,15 @@ export async function start() {
     : { draw: direct ?? ((world: T.Scene) => renderer.render(world, camera)),
         warm: (world: T.Scene, told?: (ready: number, of: number, what: string) => void, wanted?: (object: T.Object3D) => boolean) =>
           shadersReady(renderer, world, camera, null, told, wanted), target: null }
-  const draw = gpuLens?.draw ?? webglDraw
+  const renderScene = gpuLens?.draw ?? webglDraw
+  // The lens and the comparison renderer already read scene.userData.exposure.
+  // Direct WebGL and the phone curve need the same outdoor change on the renderer.
+  const useRendererExposure = played && !matchedDraw && (safe ? !query.has('bright') : !native && !cinematic)
+  const baseGain = activeRenderer.toneMappingExposure
+  const draw = useRendererExposure ? (world: T.Scene) => {
+    activeRenderer.toneMappingExposure = baseGain * (world.userData.outdoorExposure ?? 1)
+    renderScene(world)
+  } : renderScene
   // A computer on High or Mid skips what walls hide. ?occlusion=off draws everything in view, to compare.
   // So does a phone on lighter graphics: looking up the lane from the barber's, everything in that direction was
   // 7,182 meshes and 775 MB on the card, and an iPhone closed the page (docs/architecture.md).
@@ -564,7 +577,8 @@ export async function start() {
       waits ? shaderWait(scene, camera) : undefined)
     if (most) stepCount('card', most, most)
     // ?covered=draw draws what stands behind walls as well, to compare.
-    if (scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw') hideCovered(scene, camera, laterAreas, sent)
+    if (scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw')
+      hideCovered(scene, camera, laterAreas, sent, tier === 'low')
     // Those that are near but behind her are used once too, as the card finishes its half of the work only then.
     if (waits) await firstDraws(renderer, scene, camera, soonSeen(camera, near)).some(15000, tryOut)
     if ((!query.get('start') || query.get('start') === 'arrival') && !renderer.getContext().isContextLost()) {

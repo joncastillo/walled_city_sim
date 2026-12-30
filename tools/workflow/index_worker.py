@@ -21,7 +21,7 @@ def check(db, token):
         jobs.guard(db, run, cfg)
 
 
-def claim(db, cfg, lease, unavailable):
+def claim(db, cfg, lease, unavailable, assets=None):
     with db:
         db.execute("begin immediate")
         check(db, lease)
@@ -36,6 +36,8 @@ def claim(db, cfg, lease, unavailable):
         ):
             return None
         _, pending = vectors.state(db, cfg)
+        if assets is not None:
+            pending = {k: r for k, r in pending.items() if r["asset"] in assets and k[0] not in unavailable}
         pending = {
             k: r for k, r in pending.items() if k[0] != "vision" or k[2] != "agent"
         }
@@ -170,7 +172,7 @@ def message(exc):
     return (type(exc).__name__ + ": " + str(exc))[:180]
 
 
-def run(db, scene, mode):
+def run(db, scene, mode, assets=None):
     if mode == "watch":
 
         def stop(*_):
@@ -178,12 +180,12 @@ def run(db, scene, mode):
 
         signal.signal(signal.SIGTERM, stop)
     try:
-        return process(db, scene, mode)
+        return process(db, scene, mode, assets)
     except KeyboardInterrupt:
         return None
 
 
-def process(db, scene, mode):
+def process(db, scene, mode, assets=None):
     lease = os.getenv("SCENE_LEASE")
     models = Models()
     refresh = float("-inf")
@@ -196,7 +198,7 @@ def process(db, scene, mode):
                 check(db, lease)
             models.refresh(db, cfg)
             refresh = time.monotonic() + 60
-        work = claim(db, cfg, lease, models.unavailable)
+        work = claim(db, cfg, lease, models.unavailable, assets)
         if not work:
             if mode == "drain":
                 return vectors.state(db, cfg)[0]

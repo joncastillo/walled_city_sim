@@ -4,6 +4,19 @@ import * as T from 'three'
 import { daySources } from '../../engine/lighting/day-sources.ts'
 import { lampSwitch } from '../../engine/lighting/lamps.ts'
 import { streetFixtures, buildingFixtures } from '../engine/fixture-lights.ts'
+import { exposureGain, look, viewExposure } from '../engine/lighting/look.ts'
+
+test('camera exposure stays 1.8 stops lower in covered and open areas, day and night', () => {
+  const original = { ...look }
+  assert.ok(Math.abs(Math.log2(exposureGain) + 1.8) < 1e-10)
+  for (const open of [0, .25, .5, .75, 1]) {
+    const day = T.MathUtils.lerp(2.1, .95 * original.dayExposure, open)
+    const night = T.MathUtils.lerp(2.9, 2.05, open) * original.nightExposure
+    assert.ok(Math.abs(viewExposure(false, open) - day * exposureGain) < 1e-10)
+    assert.ok(Math.abs(viewExposure(true, open) - night * exposureGain) < 1e-10)
+  }
+  assert.deepEqual(look, original)
+})
 
 const shop = { x: -5.35, z: -2.03, width: 3.75 }
 function lamp(parent, ...at) {

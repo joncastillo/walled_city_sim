@@ -6,6 +6,7 @@
 #include "ChunkStreamer.generated.h"
 
 struct FGlbFile;
+struct FStartupDownload;
 struct FMeshDescription;
 class UMaterialInterface;
 class UPictureStore;
@@ -40,7 +41,7 @@ public:
 
 	// Fallback for visible lamp meshes without a light in the list. Reach is in centimetres.
 	UPROPERTY(EditAnywhere, Category = "Chunks")
-	float LampLight = 10.f;
+	float LampLight = 16.f;
 
 	UPROPERTY(EditAnywhere, Category = "Chunks")
 	float LampReach = 400.f;
@@ -51,6 +52,8 @@ public:
 
 	bool IsStartReady() const { return bStartReady; }
 	FText StartupStatus() const;
+	FText StartupDetails() const;
+	TOptional<float> StartupFraction() const;
 	int32 StandingCount() const;
 	const FChunkList& SceneList() const { return Chunks; }
 	const FChunkObject* ObjectAt(const FHitResult& Hit) const;
@@ -78,6 +81,7 @@ private:
 	int32 StartupTotal = 0;
 	int32 StartupSettled = 0;
 	FString StartupError;
+	TSharedPtr<FStartupDownload> StartupDownload;
 	bool bListRead = false;
 	bool bStartReady = false;
 	bool bBusy = true;

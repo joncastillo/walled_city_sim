@@ -33,12 +33,13 @@ def claim(db, scene, author, limit="4", asset=None):
     _, pending = vectors.state(db, cfg)
     token = secrets.token_hex(16)
     items = []
+    selected = set(asset.split(",")) if asset else None
     items_in_scene = assets.copy()
     assets.update(r[0] for r in db.execute("select asset from library"))
     for row in sorted(
         vectors.catalog(db, cfg), key=lambda r: r["asset"] not in items_in_scene
     ):
-        if row["asset"] not in assets or (asset and row["asset"] != asset):
+        if row["asset"] not in assets or (selected and row["asset"] not in selected):
             continue
         key = ("vision", row["image"], "agent", "agent-caption-v1")
         if not pending.pop(key, None):

@@ -1,5 +1,6 @@
 #include "Play/KowloonGameMode.h"
 #include "Play/KowloonWalker.h"
+#include "Play/LoadingStreet.h"
 #include "Play/CityGuide.h"
 #include "Sky/KowloonSky.h"
 #include "World/ChunkList.h"
@@ -18,9 +19,30 @@
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "UnrealClient.h"
-#include "Widgets/Layout/SBorder.h"
-#include "Widgets/Text/STextBlock.h"
-#include "Styling/CoreStyle.h"
+#include "DynamicRHI.h"
+#include "HAL/IConsoleManager.h"
+#include "RHIStats.h"
+
+namespace
+{
+	void SizeRayTracingPool()
+	{
+		if (GIsEditor || !GDynamicRHI || !GRHISupportsRayTracing) return;
+		IConsoleManager& Cvars = IConsoleManager::Get();
+		FTextureMemoryStats Memory;
+		RHIGetTextureMemoryStats(Memory);
+		const int64 DeviceMB = Memory.GetTotalDeviceWorkingMemory() / (1024 * 1024);
+		IConsoleVariable* Pool = Cvars.FindConsoleVariable(TEXT("r.RayTracing.ResidentGeometryMemoryPoolSizeInMB"));
+		if (Pool && DeviceMB > 0)
+		{
+			const int32 Budget = int32(FMath::Clamp<int64>(DeviceMB / 4, 512, 8192));
+			Pool->Set(Budget, ECVF_SetByGameOverride);
+			UE_LOG(LogKowloon, Log, TEXT("Ray tracing geometry pool: %d MiB on a %lld MiB device."), Pool->GetInt(), DeviceMB);
+		}
+		if (IConsoleVariable* Warnings = Cvars.FindConsoleVariable(TEXT("r.RayTracing.ShowOnScreenWarnings")))
+			Warnings->Set(0, ECVF_SetByGameOverride);
+	}
+}
 
 AKowloonGameMode::AKowloonGameMode()
 {
@@ -31,6 +53,7 @@ AKowloonGameMode::AKowloonGameMode()
 void AKowloonGameMode::StartPlay()
 {
 	Super::StartPlay();
+	SizeRayTracingPool();
 	const bool bNight = FParse::Param(FCommandLine::Get(), TEXT("Night"));
 	Sky = GetWorld()->SpawnActor<AKowloonSky>();
 	Streamer = GetWorld()->SpawnActor<AChunkStreamer>();
@@ -72,22 +95,16 @@ void AKowloonGameMode::ShowLoadingScreen()
 {
 	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
 	if (!Viewport) return;
-	const TWeakObjectPtr<AChunkStreamer> Loading(Streamer);
-	LoadingScreen = SNew(SBorder)
-		.BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
-		.BorderBackgroundColor(FLinearColor(0.015f, 0.017f, 0.022f))
-		.HAlign(HAlign_Center)
-		.VAlign(VAlign_Center)
-		[
-			SNew(STextBlock)
-			.Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 22))
-			.ColorAndOpacity(FLinearColor::White)
-			.Text_Lambda([Loading]()
-			{
-				return Loading.IsValid() ? Loading->StartupStatus() : FText::GetEmpty();
-			})
-		];
+	LoadingScreen = SNew(SLoadingStreet, Streamer.Get());
 	Viewport->AddViewportWidgetContent(LoadingScreen.ToSharedRef(), 100);
+	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
+	{
+		Player->bShowMouseCursor = true;
+		FInputModeGameAndUI Mode;
+		Mode.SetHideCursorDuringCapture(false);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		Player->SetInputMode(Mode);
+	}
 }
 
 void AKowloonGameMode::HideLoadingScreen()
@@ -125,7 +142,11 @@ void AKowloonGameMode::Arrive()
 		Walker->UseCollisionFrom(Streamer);
 		Walker->Arrive(Start, StartYaw + Turn, StartPitch);
 	}
-	if (Player) Player->SetInputMode(FInputModeGameOnly());
+	if (Player)
+	{
+		Player->bShowMouseCursor = false;
+		Player->SetInputMode(FInputModeGameOnly());
+	}
 	const FString CastStage = TEXT("/Game/People/CastStage");
 	if (!FParse::Param(FCommandLine::Get(), TEXT("NoCast")) && FPackageName::DoesPackageExist(CastStage))
 	{

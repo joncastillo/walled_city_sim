@@ -21,17 +21,19 @@ export function rooms(add) {
   counter('washing-flat-cook', 1.31, -1, 'check-flame', 'straighten', 'Check the stove flame.', 'Look up from the burner.', .069)
   counter('bunk-flat-cook', 1.16, 1, 'lift-lid', 'steam', 'Bend for the pot lid.', 'Draw back from the steam.', .038)
 
-  // The surgeon keeps both hands on the operative field. For the patient only
-  // extract a very small chest rise, never an upright pose or a head turn.
-  business(add, 'operating-patient', 'breath', 1.52, [.025, 0, 0], [
-    ['inhale', 'Small chest rise while lying still.', [.008, 0, 0]],
-    ['exhale', 'Let the chest settle against the table.', [.025, 0, 0], null, 1.19]
+  // An ordinary wait beside an empty bed. Hands and feet stay supported.
+  business(add, 'operating-patient', 'seat', 1.43, [.065, .075, 0], [
+    ['rest-hands', 'Sit with both hands resting on the lap.', [.089, .21, .035]],
+    ['notice-door', 'Look towards the door, then settle.', [.065, .075, 0], [.04, -.025, -.32]]
   ])
-  business(add, 'operating-doctor', 'fixed', 1.2, [.19, .28, 0], [
-    ['focus', 'Inspect the near side of the field.', [.23, .32, -.105]],
-    ['signal', 'Ask for the next instrument without lifting the hands.', [.19, .28, 0], [.16, .14, .19]]
+  business(add, 'operating-doctor', 'stand', 1.22, [.04, .06, 0], [
+    ['listen', 'Listen to the nurse from across the bed.', [.045, .047, .34]],
+    ['nod', 'Acknowledge her and look up.', [.04, .06, 0], [.067, .19, .26]]
   ])
-  counter('operating-nurse', 1.07, -1, 'tray', 'pass', 'Check the tray.', 'Look at the surgeon before passing a tool.', .022)
+  business(add, 'operating-nurse', 'stand', 1.31, [.035, .09, 0], [
+    ['wait', 'Wait with hands together.', [.054, .14, -.065]],
+    ['look-over', 'Turn to the doctor, then look back.', [.035, .09, 0], [.021, .027, -.29]]
+  ])
   seat('clinic-child-patient', .9, -1, 'look-down', 'meet-gaze', 'Glance at the examination.', 'Look up at the doctor and settle.')
   seat('clinic-waiting-man', 1.34, 1, 'fan', 'called', 'Rest forward with the fan.', 'Look up at the doorway when called.')
   counter('clinic-doctor', 1.16, 1, 'examine', 'reassure', 'Lean closer to inspect.', 'Meet the child at eye level.', .042)

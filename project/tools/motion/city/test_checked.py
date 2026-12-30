@@ -83,6 +83,26 @@ class ResultTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'invalid source'):
                 pairs(folder, {'head': self.spec})
 
+    def test_offline_restarts_with_no_model_or_network(self):
+        from offline import finish
+        specs = {'head': self.spec, 'nod': self.spec}
+        take = dict(self.take, name='nod')
+        with tempfile.TemporaryDirectory() as folder, patch.object(bake, 'bake', return_value=self.table.tolist()), \
+                patch.object(sweep, 'evaluate', return_value=(take, take['clip'])) as evaluate:
+            source, local = Path(folder) / 'downloads', Path(folder) / 'local'
+            source.mkdir()
+            (source / ('b' * 64 + '.json')).write_text(json.dumps(self.take), encoding='utf8')
+            (source / ('a' * 64 + '.json')).write_text(json.dumps(self.check), encoding='utf8')
+            report = finish(specs, local, source, lambda: (None, None))
+            self.assertEqual(evaluate.call_count, 4)
+            self.assertEqual(report['head']['source'], 'fleet')
+            self.assertEqual(report['nod']['source'], 'pc')
+            self.assertEqual(len(list(local.glob('*.json'))), 2)
+            self.assertEqual(finish(specs, local, source, lambda: self.fail('opened model')), report)
+            self.assertEqual(evaluate.call_count, 4)
+            with self.assertRaisesRegex(ValueError, 'separate'):
+                finish(specs, source, source, lambda: self.fail('opened model'))
+
     def test_keeps_length_and_contact_separate(self):
         spec = {'from': [0, 0, 0], 'keys': [{'at': [0, 1, 0]}]}
         self.table[:, 1] = np.linspace(0, 1, len(self.table))

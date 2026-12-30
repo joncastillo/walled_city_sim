@@ -1,6 +1,7 @@
 import { rainLight } from '../components/weather/rain'
 import { surfaceWater } from '../components/weather/rain/surface-water'
-import { look } from '../engine/lighting/look'
+import { look, viewExposure } from '../engine/lighting/look'
+import { outdoorExposure, rainOf } from '../engine/lighting/outdoor'
 import { lampLevel, lampLights } from '../components/street/lamp-post'
 import { rainFilm } from '../materials/pools'
 import * as T from 'three'
@@ -32,7 +33,9 @@ export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
     return contains(street, local.x, local.z)
   }) : null
   const pavement = scene.getObjectByName('pavement-reflection')
+  const firstWeatherGroup = scene.children.length
   const exterior = daylight(scene, low, blackHorizon)
+  const streetGain = outdoorExposure(scene.children.slice(firstWeatherGroup).flatMap(rainOf))
   const lamps = lampSwitch(scene)
   const select = document.querySelector<HTMLSelectElement>('#weather')!
   const clock=document.querySelector<HTMLSelectElement>('#time')!
@@ -100,9 +103,11 @@ export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
     // Leaks and run-off stop when the city is baked dry.
     scene.userData.dry = hot
     fill.intensity = (hot && !night ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * ((night ? look.nightFill * (1 - lane) : 1.35) + lightning * 2)
-    const level = night ? T.MathUtils.lerp(2.9, 2.05, open) * look.nightExposure : T.MathUtils.lerp(2.1, .95 * look.dayExposure, open)
+    const level = viewExposure(night, open)
     exposure = exposure ? T.MathUtils.damp(exposure, level, 1.4, Math.max(0, time-previous)) : level
-    scene.userData.exposure = exposure
+    const outside = streetGain(pos)
+    scene.userData.outdoorExposure = outside
+    scene.userData.exposure = exposure * outside
     rainLight.value = night ? T.MathUtils.lerp(.045, .12, open) + lightning * .5 : T.MathUtils.lerp(.14, .8, open)
     water?.(previous < 0 ? 0 : T.MathUtils.clamp(time - previous, 0, .1), rain * k, pos)
     const target=T.MathUtils.smoothstep(rain*k,0,.33)

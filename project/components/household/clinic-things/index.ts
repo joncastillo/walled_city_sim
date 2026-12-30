@@ -103,12 +103,10 @@ function desk() {
   return g
 }
 
-// The examining table with leg rests is modelled in Blender (tools/blender/b1/theatre.py).
-function gynotable() {
-  const { g, box } = piece()
-  if (!b1Part(g, 'gyno-table')) box([0, .79, -.17], [.6, .08, 1.14], skin('#2c2b29', .6))
-  // The sheet is draped over the patient's pose, from the chest to below the knees.
-  b1Part(g, 'gyno-sheet')
+// The same size of bed as the clinic next door, with flat linen.
+function waitingBed() {
+  const g = couch()
+  g.userData.doc = 'room-empty-bed'
   return g
 }
 
@@ -206,7 +204,7 @@ function coat() {
   return roomProps.get('coat')?.clone() ?? g
 }
 export const clinicProps: Record<string, () => T.Object3D> = {
-  gynotable, trayforceps: modelled('tray-forceps'),
+  waitingBed, trayforceps: modelled('tray-forceps'),
   clinicBits: bits, meiFrames: familyFrames, clinicCoat: coat,
   clinicStool: modelled('stool', 'stool'), clinicChair: modelled('swivelchair', 'swivelchair'), clinicWashstand: modelled('washstand', 'washstand'),
   clinicClock: modelled('wallclock', 'wallclock'), clinicFan: modelled('ceilfan', 'ceilfan'),

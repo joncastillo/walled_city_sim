@@ -1,5 +1,7 @@
 # Map block for the 1:1 rebuild
 
+Check the [shop map](shop-map.html) and [address register](shop-addresses.md) before assigning tenants.
+
 The current lane follows the resident plan. The 26 m interval between junctions is an estimate. See [the map transform](../../world/kowloon/survey/map.ts).
 
 ## Chosen block
@@ -8,7 +10,7 @@ The north-central block on Tung Tau Tsuen Road, in the resident plan (public/ref
 
 Why this block:
 - It has street access: units 15 to 20 front Tung Tau Tsuen Road, and an orange alley mouth opens off the road between them.
-- The alley is narrow and runs between numbered units with pipe and wire runs (brown lines) and doorways (red triangles) on both sides, as the brief requires.
+- The alley is narrow and runs between numbered units with possible entrances marked by red triangles. Brown lines that end in black dots trace walkways to stairs.
 - It has perimeter units: their fronts face the road and their backs face the alley. That is the case the back-to-back rule covers.
 - It borders the big white compound (the old yamen, now the Youth Centre and Old People's Centre), a landmark that can be matched against the 1965 survey.
 - The existing north approach already lands on this edge (approach/README.md), so it needs the least rework in the scene.
@@ -22,7 +24,10 @@ Why this block:
 ## Method
 
 1. Crop the block from the resident plan at 4x with a pixel grid, and read the corners of each numbered unit and the alley edges.
-2. Write them as data (corner points in metres, door positions from the red triangles, pipe runs from the brown lines).
+2. Write the corner points in metres. Use the red triangles as entrance
+   candidates. Trace brown stair approaches and their black endpoints. Check the
+   [entrance and passage rules](../scene-workflow.md#entrance-and-passage-symbols)
+   before assigning a walkway level or stair connection.
 3. Generate walls, floors and openings from the data. Do not hand place boxes.
 4. Place shops and rooms into the real units, using the cross sections for what goes on each floor.
 5. Compare against the photographs for each view (blue1, blue2, study-0, study-1, study-4, city2, city3).

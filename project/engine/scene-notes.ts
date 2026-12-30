@@ -9,10 +9,13 @@ declare module '../../engine/scene-notes' {
   interface SceneNotes {
     // The app sets this for native WebGPU. Road traffic chooses how to fade its vehicles.
     nativeWebGPU?: boolean
+    // apps/weather.ts sets the outdoor gain. apps/main.ts applies it on paths without the lens.
+    outdoorExposure?: number
     // apps/weather.ts writes true in hot, dry weather. The lane's leaks read it and stop dripping.
     dry?: boolean
     // world/kowloon/ground/kwong-ming/keung writes this while developing. Capture tools ask what he is doing.
     keung?: () => string
+    shopVisit?: () => { state: string, x: number, z: number, speaking?: string, complete: boolean }
 
     // world/kowloon/ground/tung-tau-tsuen/fable-zone writes this. It builds one more of the zone's objects and
     // returns how many are left. apps/main.ts calls it on the loading screen.

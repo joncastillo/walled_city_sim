@@ -747,5 +747,8 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
   }
   // Capture scripts read what he is doing.
   if (import.meta.env.DEV) scene.userData.keung = () => step?.name ?? (step ? 'act' : 'none')
-  return { update, clear }
+  function conversation() {
+    return { x: spot.x, z: spot.z, speaking: chat.speaking, complete: talked && step?.name !== 'talk' }
+  }
+  return { update, clear, conversation }
 }

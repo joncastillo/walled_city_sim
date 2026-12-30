@@ -147,11 +147,12 @@ try {
     traverse(hallX,-8)
     for (let n=1;n<wing.top;n++) {
       for (const [bay,kind] of wing.floors[n].entries()) {
-        if (!wing.openFlat(n,bay)) continue // Its door is shut.
-        const door=wing.doorZ(bay), open=wing.bays[bay][1]-1.15
-        traverse(-8.4,-7.9); traverse(-8.4,door); traverse(-5.9,door); traverse(-5.9,open); traverse(-5,open)
+        if (!wing.openFlat(n,bay)) throw Error('Closed flat on '+n+'/F in bay '+'ABC'[bay])
+        // Turn after the open leaf and before the sewing table.
+        const door=wing.doorZ(bay), open=wing.bays[bay][1]-1.15, turn=-6.25
+        traverse(-8.4,-7.9); traverse(-8.4,door); traverse(turn,door); traverse(turn,open); traverse(-5,open)
         if (!placeAt(x,z,y).startsWith(wing.flats[kind].name)) throw Error('Not inside '+kind+' on floor '+n+': '+placeAt(x,z,y))
-        traverse(-5.9,open); traverse(-5.9,door); traverse(-8.4,door); traverse(-8.4,-7.9)
+        traverse(turn,open); traverse(turn,door); traverse(-8.4,door); traverse(-8.4,-7.9)
       }
       traverse(-7.8,-8); traverse(-4.6,-8); traverse(-4.6,-6.85); traverse(-7.8,-6.85); traverse(-7.8,-8)
       if (Math.abs(y-wing.floorY(n+1))>.02) throw Error('Stair misses floor '+(n+1)+': '+y)

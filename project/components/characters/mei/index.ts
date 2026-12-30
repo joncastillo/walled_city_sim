@@ -78,16 +78,23 @@ export function mei({ shirt = red, shorts = blue, schoolbag = true, lead = true 
     const sway = (Math.sin(time * .83) + .45 * Math.sin(time * 1.91 + 1.3)) * rest
     const breath = Math.sin(2.1 * time)
 
-    body.position.set(at('shift') + .011 * sway, height, -.008 * lean / .13)
+    // Let the pelvis and chest travel together as weight passes to the
+    // front leg. Spread the shift across early stance instead of dipping on contact.
+    const supportPhase = (phase % .5) * 2
+    const transfer = T.MathUtils.smootherstep(supportPhase, 0, .24)
+      * (1 - T.MathUtils.smootherstep(supportPhase, .32, .82)) * weight * (1 - run)
+    body.position.set(at('shift') + .011 * sway, height, -.008 * lean / .13 - .009 * transfer)
     body.rotation.set(0, at('yaw'), at('roll') - .02 * sway + bank * .4, 'YXZ')
-    const base = stand - .005 - (.029 + .027 * run) * weight - Math.abs(lean) * .055 + .002 * breath * rest
-      + (.018 + .015 * run) * at('rise')
+    // Keep a slight knee bend on a walk. Running needs a deeper drop
+    // to accept the load, while the reach limit still keeps either foot planted.
+    const base = stand - .005 - T.MathUtils.lerp(.012, .056, run) * weight - Math.abs(lean) * .055 + .002 * breath * rest
+      + (.012 + .021 * run) * at('rise')
     // Weight shifts smoothly onto the other leg as the trailing heel lifts.
-    const target = T.MathUtils.damp(height, base, 60, d)
+    const target = T.MathUtils.damp(height, base, 26 + 34 * run, d)
     height = Math.min(height + (.37 + .46 * run) * d, feet.ceiling(body, target))
     body.position.y = height
 
-    const pitch = -.043 - .078 * weight - .153 * run + at('lean') - lean * (.6 + .4 * weight)
+    const pitch = -.043 - .078 * weight - .153 * run + at('lean') - lean * (.6 + .4 * weight) - .028 * transfer
     torso.rotation.set(pitch, at('turn') - body.rotation.y, at('bank') + bank * .6 - body.rotation.z, 'YXZ')
     // Share the counter-rotation across the neck and head. A glance during dialogue
     // may override these rotations after the locomotion pass.

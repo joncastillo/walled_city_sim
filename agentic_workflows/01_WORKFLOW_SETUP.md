@@ -40,3 +40,10 @@ revisit the brief or a new scene needs its own decisions.
 In an unattended session, use the existing brief and delegated choices.
 Record missing decisions and continue unblocked work. Never invent
 approval to spend or publish.
+
+## Checker
+
+| Check | Evidence to record |
+| --- | --- |
+| Brief and scope | Confirm the agreed place, period, target devices, scope and exclusions from the brief. |
+| First test | Confirm the test route, expected result and where progress will be recorded. |

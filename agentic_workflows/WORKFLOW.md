@@ -6,6 +6,8 @@
 
 For a named room, [limit every stage to its contents](subtasks/_workflow_shared_run.md#named-scope).
 Start new scenes with Setup. Otherwise choose any stage with ready inputs.
+In Kowloon, an unqualified Architecture or Layout request uses the
+[full-city scope](../project/docs/scene-workflow.md#full-city-architecture).
 
 - [Setup](01_WORKFLOW_SETUP.md) / [Research](02_WORKFLOW_RESEARCH.md) / [Layout](03_WORKFLOW_LAYOUT.md) / [Cutouts](04_WORKFLOW_CUTOUTS.md)
 - [Refine](05_WORKFLOW_REFINE.md) / [Characters](06_WORKFLOW_CHARACTERS.md)
@@ -16,3 +18,10 @@ On every start or resume, share the [private progress page](../docs/PROGRESS_how
 Update it after each batch and include the link at handoff.
 Use the [scene database](../project/docs/scene-database.md) for tasks, assets and search.
 Continue until the goal or a stopping condition is reached.
+
+## Checker
+
+| Check | Evidence to record |
+| --- | --- |
+| Stage handoff | Confirm that every completed stage has the verdict and evidence listed in its Checker section. |
+| Scope and blockers | Check that the completed work matches the requested boundary. Confirm incomplete and blocked items remain visible in the scene database. |

@@ -212,7 +212,8 @@ export function readingMum(scene: T.Scene) {
       hy * (1 - head) + towards * .7 * head + across * quiet, hz * (1 - head) + .02 * sway)
     // The eyes follow the leaf across the spine ahead of the head.
     const scan = turning ? 2 * lift - 1 : (column + smooth(.86, 1, down) * Number(column < 19)) / 9.5 - 1
-    mum.aim.set(-scan * .00108 * quiet + towards * .0016 * (eyes - head), (focus - .5) * .0009 * quiet + .0006 * (eyes - head))
+    const page = (-.0085 + (.5 - focus) * .0025) * quiet * (1 - eyes)
+    mum.aim.set(-scan * .00108 * quiet + towards * .0016 * (eyes - head), page + .0006 * (eyes - head))
     model.updateMatrixWorld(true)
     for (const side of ['L', 'R'] as const) {
       const s = seatedFeet[side]

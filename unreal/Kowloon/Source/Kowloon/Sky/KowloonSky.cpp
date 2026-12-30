@@ -5,11 +5,13 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/LineBatchComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Misc/CommandLine.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/Pawn.h"
 
 AKowloonSky::AKowloonSky()
 {
@@ -34,6 +36,13 @@ AKowloonSky::AKowloonSky()
 
 void AKowloonSky::Light(const FChunkList& List, bool bNight)
 {
+	BaseExposure = ExposureBias;
+	// A fixed exposure is useful when comparing captures of the same view.
+	StreetExposure = FStreetExposure();
+	if (!FParse::Value(FCommandLine::Get(), TEXT("Exposure="), BaseExposure))
+		StreetExposure.SetAreas(List.Rain);
+	AlleyStops = -StreetExposure.StopsAt(List.Start) * AlleyExposureLift;
+	SetExposureOffset(0.f);
 	float Rain = FParse::Param(FCommandLine::Get(), TEXT("Rain")) ? .6f : 0.f;
 	FParse::Value(FCommandLine::Get(), TEXT("Rain="), Rain);
 	SetRain(List, Rain);
@@ -45,9 +54,6 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 	SetNight(bNight);
 	Sun->SetLightColor(FLinearColor(1.f, .96f, .88f));
 
-	BaseExposure = ExposureBias;
-	FParse::Value(FCommandLine::Get(), TEXT("Exposure="), BaseExposure);
-	SetExposureOffset(0.f);
 	Grade->Settings.bOverride_AutoExposureMinBrightness = true;
 	Grade->Settings.AutoExposureMinBrightness = MinEV100;
 
@@ -58,7 +64,14 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 	for (const FChunkLamp& From : List.Lamps)
 	{
 		if (From.bFill || From.Strength <= 0.f) continue;
-		UPointLightComponent* Lamp = NewObject<UPointLightComponent>(this);
+		USpotLightComponent* Beam = From.ConeDegrees > 0.f ? NewObject<USpotLightComponent>(this) : nullptr;
+		UPointLightComponent* Lamp = Beam ? Beam : NewObject<UPointLightComponent>(this);
+		if (Beam)
+		{
+			Beam->SetWorldRotation(From.Direction.Rotation());
+			Beam->SetOuterConeAngle(From.ConeDegrees);
+			Beam->SetInnerConeAngle(From.ConeDegrees * .65f);
+		}
 		Lamp->SetMobility(EComponentMobility::Movable);
 		Lamp->SetIntensityUnits(ELightUnits::Candelas);
 		Lamp->SetIntensity(From.Strength * (From.bRoom ? RoomGain : LampGain));
@@ -85,7 +98,7 @@ void AKowloonSky::SetExposureOffset(float Stops)
 {
 	ExposureOffset = FMath::Clamp(Stops, -2.f, 2.f);
 	Grade->Settings.bOverride_AutoExposureBias = true;
-	Grade->Settings.AutoExposureBias = BaseExposure + ExposureOffset;
+	Grade->Settings.AutoExposureBias = BaseExposure + AlleyStops + ExposureOffset;
 }
 
 void AKowloonSky::SetStreamingEdge(float Range)
@@ -151,7 +164,7 @@ void AKowloonSky::SetRain(const FChunkList& List, float Amount)
 				Strip.Height, Fall, Random.GetFraction(), Strip.bSheltered });
 		}
 	}
-	SetActorTickEnabled(!RainDrops.IsEmpty());
+	SetActorTickEnabled(!StreetExposure.IsEmpty() || !RainDrops.IsEmpty());
 }
 
 void AKowloonSky::Tick(float Seconds)
@@ -160,6 +173,16 @@ void AKowloonSky::Tick(float Seconds)
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	if (!Player || !Player->PlayerCameraManager) return;
 	const FVector Eye = Player->PlayerCameraManager->GetCameraLocation();
+	// Follow the walker in third person, so turning the camera cannot change a room's light.
+	const APawn* Pawn = Player->GetPawn();
+	const FVector MeterPosition = Pawn && Pawn == Player->GetViewTarget() ? Pawn->GetActorLocation() : Eye;
+	const float Stops = -StreetExposure.StopsAt(MeterPosition) * AlleyExposureLift;
+	if (Stops != AlleyStops)
+	{
+		AlleyStops = Stops;
+		SetExposureOffset(ExposureOffset);
+	}
+	if (RainDrops.IsEmpty()) return;
 	RainClock += Seconds;
 	TArray<FBatchedLine> Streaks;
 	for (const FRainDrop& Drop : RainDrops)

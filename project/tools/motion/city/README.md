@@ -58,3 +58,51 @@ rotations, rebuilds the foot locks and compares each score. Missing pairs fail
 the audit unless it runs with `--partial`. The report flags measurements to
 inspect, including foot separation, reach and slide. Its limits are review
 prompts for these walks. Use the actor's dimensions when deciding what fits.
+
+## Finish on this computer
+
+Use the same SOMA v6 FP32 model, skeleton and Python dependencies as
+[the walk generator](../../keung-motion/). This path needs no account or
+rental. From `project/` with a prepared route file, run the following.
+
+```
+python tools/motion/city/offline.py ../.local/routes.json soma.onnx skel.json ../.local/local-takes --threads 4
+```
+
+To finish a partly downloaded batch, append `--existing ../.local/takes`.
+Keep the two directories separate. Repeat the same command to resume. It
+checks existing results first and loads the model only for missing pairs.
+Each new take runs until three consecutive trials fail to improve its score.
+The local folder contains private takes, checks and a combined `review.json`
+with the source of each result. This does not claim or close remote jobs.
+Use a new local folder after changing the requests. Review contacts and
+acting on the game rig before selecting a take.
+
+## Fit motion guides locally
+
+Pass `--cues ../.local/cues.json` to both the preparation and offline
+commands above. Keep cues local. The offline run also saves `guides.json`.
+It preserves the original takes and fits targets at 30 frames per second.
+The marks give the frame at each requested pose.
+
+- `upper` contains torso pitch, twist, roll, neck pitch and yaw in radians.
+  Keep the actor's existing seat, hands, props and leg contacts.
+- `walk` contains the first 17 columns described in `keung-motion/bake.py`.
+  The two pavement companions share arrival times. Check the proposed
+  stride on each rig, and apply the root and gait only once.
+- `check` records the walking measurements after fitting. Raw measurements
+  remain in `review.json`. Neither report approves a clip for play.
+
+## Walk from the street to Uncle Keung's shop and back
+
+Open the game with `?walk=keungReturn`. Movement input or a location change
+ends the guided walk. The usual collision checks, foot placement and
+conversation still run. To rebuild the guide from the 15 checked Mei takes
+in one folder and run the staged test, use the following commands.
+
+```
+python tools/motion/city/visit.py ../.local/routes.json ../.local/takes world/kowloon/ground/kwong-ming/keung/visit.json
+node tools/motion/city/visit-check.mjs
+node tools/motion/mum-check.mjs high low
+node tools/motion/waiting-check.mjs
+```

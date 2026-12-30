@@ -11,7 +11,7 @@ export const wingStarts = {
   wingRoof: { x:-8.62, z:-9, y:floorY(top), yaw:-.3, pitch:.02 },
 }
 
-// Stable links follow the occupied bay. Closed flats stop at the door.
+// Stable links follow the occupied bay and lead into each room.
 export const wingRooms = floors.flatMap((units, n) => {
   if (!n) return []
   const y = floorY(n)

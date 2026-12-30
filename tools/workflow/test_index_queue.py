@@ -42,6 +42,19 @@ class IndexQueue(unittest.TestCase):
     def index(self, *args):
         return run("index", "demo", *args)
 
+    def test_selected_assets(self):
+        self.photo("b", "two")
+        self.photo("c", "three")
+        with storage.connect() as db:
+            ids = dict(db.execute("select id,asset from photos"))
+        claim = self.index("vision-claim", "codex", "4", ids["b"] + "," + ids["c"])
+        self.assertEqual({row["asset"] for row in claim["items"]}, {ids["b"], ids["c"]})
+        with storage.connect() as db:
+            cfg = index_worker.jobs.config(db, "demo")
+            self.assertIsNone(index_worker.claim(db, cfg, None, {}, {"absent"}))
+            _, batch = index_worker.claim(db, cfg, None, {}, {ids["b"]})
+            self.assertEqual({row["asset"] for _, row in batch}, {ids["b"]})
+
     def test_agent(self):
         self.photo("b", "one")
         claim = self.index("vision-claim", "codex")
