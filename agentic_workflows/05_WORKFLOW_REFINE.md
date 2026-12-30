@@ -55,3 +55,10 @@ and character work to [Characters](06_WORKFLOW_CHARACTERS.md).
 Merge retained changes. Follow the run guide to benchmark and independently
 regrade the combined build, including wide views. Check [physical fit](subtasks/_workflow_shared_checks.md#physical-fit)
 and reopen regressions. Pause after a scoped assignment if the wider scene remains unfinished.
+
+## Checker
+
+| Check | Evidence to record |
+| --- | --- |
+| Matched comparison | Check the same camera and target against the reference and the retained best version. Apply the project rating criteria. |
+| Score and stop rule | Save every attempt and its 0-100 score. Check the retained best, reset on improvement and consecutive tie or loss count. |

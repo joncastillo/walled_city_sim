@@ -157,7 +157,9 @@ Few objects suit Hunyuan. On Building 1's first floor only sacks did.
 
 ## Before cutouts
 
-Use [Layout](../../agentic_workflows/03_WORKFLOW_LAYOUT.md) within the assigned area.
+Run [Architecture / Layout](../../agentic_workflows/03_WORKFLOW_LAYOUT.md)
+without a named area for the full city. If the request names an area,
+building or room, run Layout within that scope.
 For the original lane, keep the north passage open to Tung Tau Tsuen Road.
 Check the resident plan against period views. The [map notes](research/map-block.md)
 describe a different block. Keep their calibration separate from the lane.
@@ -173,6 +175,106 @@ For Kwong Wing 1/F, include the full corridor (`?start=wingHall1`) before
 baking. Walk from the landing past 1C, 1B and 1A to the end wall and back.
 Check each doorway, pipes, lights and wall-mounted items from both directions.
 Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only.
+
+### Shop placement and dimensions
+
+- Use the [address register](research/shop-addresses.md) to place shops at
+  supported buildings, frontages and floors. Mark inferred occupancies and
+  keep illustrative placements recorded separately.
+- Fit the footprint, frontage, entrance and interior against plans and
+  matched photographs. Resize the shell where the evidence supports it.
+  Keep reusable fittings at their real scale and check their clearance.
+- Inventory what can be reused, refitted or rebuilt before a move. Retain
+  the working placement until the replacement passes its entrance,
+  collision and route checks. Queue detailed shop finishes for the
+  photo-led refinement pass.
+
+### Entrance and passage symbols
+
+- Trace each red arrow or triangle on the resident plan as an entrance
+  candidate. Save its plan coordinates, wall side, adjoining street or
+  passage and the linked building ID. Align supported entrances to these
+  points. Use photos, sections or address evidence to check opening width,
+  threshold level, access type and whether the opening continued inside.
+- Trace brown lines ending in black dots as walkways to stairs. Store the
+  walkway path and stair endpoint separately from utility traces.
+  [See Culture's account of Chan Cheung-chuen's map](https://www.seeculture.hk/en/articles/tracing-the-transformation-of-kowloon-walled-city-1-mapping-the-maze)
+  identifies black dots as vertical stairways and dotted lines as overhead
+  passages. The brown walkway interpretation comes from the project owner.
+  A solid brown trace alone leaves its floor and connection type open.
+- Where the brown walkway crosses a building footprint, keep access through
+  the building. Open the mapped entrance, leave the interior passage clear
+  in the shell and its collision, and connect the walkway to the stairs
+  where the connection and level are supported. Walk Mei from the entrance
+  to the stairs and back with normal collision.
+- For building-to-building links, record the floor and doorway at each end
+  and whether the connection crosses open space or runs through adjoining
+  interiors. [Chan describes both kinds of access](https://www.mplus.org.hk/tc/audio-guide/8038-mandarin/).
+  Use sections, photos or documented walks to resolve the connection before
+  opening it in-game.
+- Confirm the level and both ends of a connection with sections, photos
+  or documented walks before making it traversable. Keep unresolved
+  marks visible in the overlay. Use separate evidence for pipe routes and
+  for public access.
+
+### Building heights and roofs
+
+- Keep the source footprint fixed as the base. Use elevations and sections
+  to set the ground level, storey count, floor heights and roof height.
+  Compare them with dated facade and aerial photographs. Record a source or
+  labelled estimate for each height.
+- Use roof plans, dated aerials and rooftop photos to fit the roof outline,
+  setbacks, parapets and rooftop structures. Align sections and roof
+  evidence to the same footprint and check that floor and roof levels agree.
+  Record conflicting dates or unclear dimensions for review.
+- Trace the visible roof outlines and model each documented change of level.
+  Match parapets, stair heads, terraces and additions to the dated evidence.
+  For concealed parts, keep the blockout simple and mark the outline and
+  heights provisional.
+- Where a section or elevation is missing, fit dated oblique photos to
+  known plan corners and height references. Match the same roof edges
+  across views to estimate their elevation. Check visible storeys and
+  ground levels before converting an elevation to building height. Use
+  a top-down view to trace plan shape and use oblique views to constrain
+  height. Record the views, scale references and a height range when the
+  evidence supports only an estimate.
+- Build a simple roof shell in the blockout. Connect roof terraces and
+  bridges where the sources support the route. Walk each documented
+  connection with Mei and record the result. Keep uncertain access
+  provisional.
+
+### Full-city architecture
+
+Build the [full-city blockout](plan.md#full-city-blockout-and-rebuild-order)
+in the original scene. Preserve detailed rooms, existing IDs, links and
+usable modules. Respect the existing Fable-only zone ownership.
+
+1. Register the whole resident plan and adjoining ground in one metric
+   coordinate frame. Reuse verified survey data and check a second
+   measured span before extending it.
+2. Inventory every mapped building and public passage. Trace each
+   footprint from the base plan, including irregular edges. Record the
+   source, boundary certainty, base level, openings and height evidence.
+   Label estimates where measurements are missing.
+3. Fill every remaining mapped building footprint with a simple placeholder
+   block. Extrude the traced polygon, including irregular edges, to its
+   supported or provisional height. Keep existing detailed shells and
+   rooms. Use the same coordinates for rendering, floor support and
+   collision. Connect streets, alleys, courtyards and documented changes
+   of level. Distinguish stairs and overhead links from ground paths.
+4. Include the Tai Chang corridor by No. 8 through the southern exit onto
+   Lung Chun Road. Keep it separate from the A-D South Street area in the
+   source overlay. Include Tung Tau Tsuen Road and period Mei Tung Estate
+   across it. Reuse the Mei Tung House slab and podium and place Mei Po
+   House from period evidence.
+5. Walk Mei through every documented public route and exterior exit.
+   Check alignment, collisions, unintended shortcuts and missing joins.
+   Save a full-plan overlay, footprint coverage, route results and
+   unresolved IDs in the scene database. Resume unfinished modules before
+   claiming that the whole map is walkable.
+6. Queue detailed rebuilds in order of historical photo coverage. Start
+   where a photograph can be matched to the actual location. Keep other
+   areas at blockout detail until their evidence and rebuild pass are ready.
 
 ## References and tools
 

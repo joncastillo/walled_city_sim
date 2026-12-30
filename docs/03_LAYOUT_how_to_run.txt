@@ -2,13 +2,22 @@ Build the scene before cutouts
 
 Open agentic_workflows/03_WORKFLOW_LAYOUT.md after research and before CUTOUTS.
 
-/goal Build and verify a modular 1:1 ground plan, building shells and furnished room drafts before extracting new cutouts.
+For Kowloon, ask the agent to run Architecture or Layout for the full city.
+An unqualified run uses the full-city scope in project/docs/scene-workflow.md.
+Name a room, building or area to limit it.
+
+/goal Build and verify the full assigned architecture scope from its source plans.
 
 Run from the repository root. Resume an active run
 by ID or replace RUN and SCENE below to start a new one.
 
   python tools/workflow/scene.py report SCENE
   python tools/workflow/scene.py start RUN SCENE layout
+
+These commands open the scene report and register the run. The agent
+follows the workflow to trace, build and check the layout.
+For the full city, follow the host project's full-city procedure and the
+Checker section in the Layout workflow. For a named area:
 
 1. Find maps and elevation references. Choose the area within the brief.
    Calibrate metres and levels. Mark estimates and check the plan overlay.

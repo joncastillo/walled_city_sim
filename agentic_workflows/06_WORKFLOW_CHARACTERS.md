@@ -28,3 +28,10 @@ Keep the design choice, shared rig and acceptance on the owner's machine.
    after the configured streak of ties or losses (default three). Record remaining faults and the next step.
 
 Hand verified rigs to [MOTION](07_WORKFLOW_MOTION.md).
+
+## Checker
+
+| Check | Evidence to record |
+| --- | --- |
+| Likeness and profile | Check face, proportions, clothing and any motion-relevant traits supported by the agreed character brief. |
+| Rig and playback | Check deformation, eyes, hands and clothing in motion and record clipping or rig failures. |

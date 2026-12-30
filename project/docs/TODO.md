@@ -84,9 +84,11 @@ Keep uncertain dimensions and layouts provisional. Check the
   repair to South Street. The sampled route reaches the street at about 17 m,
   the pork shop frontage at 21 m and the clinic frontage at 24 m. These are
   approximate game paths, not surveyed distances. See the [passage plan](../world/kowloon/ground/south/walk/plan.ts).
-- [ ] Site Research - reconcile the water point with the resident plan before moving it.
-  The current placement is [fictional](../world/kowloon/ground/kwong-ming/README.md).
-  Confirm which public street is the endpoint before extending the footprint.
+- [x] Anchor the [Tai Chang route](research/shop-map.html) to the public tap
+  near No. 8 and the documented southern exit onto Lung Chun Road.
+- [ ] Match the tap and exit photos to the walls and door openings before
+  placing geometry. The current south junction tap is
+  [fictional](../world/kowloon/ground/kwong-ming/README.md).
 - [ ] Period Comparisons - find dated shop fittings, shutter tracks and wall finishes.
 - [ ] Visual studies - capture the junction, passage turn and street from walking height.
   Make a private H3 guide per view with the existing walls, bend and doors fixed.

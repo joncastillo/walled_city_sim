@@ -33,8 +33,18 @@ but may use the same underlying material.
   with the corner lot marked 12. Its displayed outline is approximate.
 - **10 Tai Chang Street.** Ho Chi Kam took over a barber shop in 1985.
   The scanned number appears to be 10. The plan puts this lot immediately
-  south of 12. Confirm the number and any intervening passage. The tour
-  places a public standpipe nearby. Neither source pins the taps to a door.
+  south of 12. Confirm the number and any intervening passage.
+- **8 Tai Chang Street.** [Lu Jin's history][tai-chang] places the old well
+  beside the building at No. 8 and the public tap next to the well.
+  [Ian Lambot's 1991 photograph][standpipe] confirms that the government
+  standpipe was on Tai Chang Street. The resident plan marks No. 8.
+  The address anchors the proposed tap area. The exact wall, orientation and
+  pipe position still need to be matched to the photograph.
+- **Tai Chang Street south exit.** [Lu Jin][tai-chang] describes the exit at
+  Lung Chun Road between two buildings. The resident plan shows a passage
+  reaching the southern perimeter here. The proposed playable footprint
+  follows this passage and allows a short spur to the No. 10 and No. 12
+  frontages. It is separate from the existing South Street game walk.
 - **10 Tung Tau Tsuen Road, second floor.** Tsin Mu Lam's clinic operated
   from 1973 to 1992 according to the profile. Keep the source floor wording.
   The resident plan does not clearly resolve No. 10 between 9 and 13.
@@ -93,6 +103,8 @@ name, exact address, edition and date. Leave missing entries unresolved.
 
 [book]: https://www.scribd.com/doc/186555093/City-of-Darkness-Life-in-Kowloon-Walled-City
 [tour]: https://www.hak-nam.city/
+[tai-chang]: https://s3.us-west-1.wasabisys.com/p-library/books/f5143cb1130b2b9f869e52d6b4347025.pdf#page=140
+[standpipe]: https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures
 [noodle]: https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures
 [memoir]: https://www.thenewslens.com/article/98485
 [facade]: https://www.mplus.org.hk/en/collection/objects/kowloon-walled-citytung-tau-tsuen-road-facade-20184/
