@@ -37,6 +37,18 @@ ${tabs(2)}if ( property.startsWith( '_' ) === true ) continue;
 
 ${tabs(2)}const object = node[ property ];`
 const edits = [{
+  why: 'Shadow cameras see the same world matrices as the view that triggered them.',
+  find: 'if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();',
+  put: `if ( scene.matrixWorldAutoUpdate === true &&
+      ! ( previousRenderContext && scene.overrideMaterial?.isShadowPassMaterial && this._currentRenderObjectFunction?.shadowType !== undefined ) ) scene.updateMatrixWorld();`,
+}, {
+  why: 'Apply the shadow draw filter before testing bounds and sorting. Still visit children and lights.',
+  find: '} else if ( object.isMesh || object.isLine || object.isPoints ) {\n\n' + tabs(4) + 'const frustum = camera.isArrayCamera ? _frustumArray : _frustum;',
+  put: `} else if ( ( object.isMesh || object.isLine || object.isPoints ) &&
+      ( ! clippingContext.shadowPass || this._currentRenderObjectFunction?.shadowType === undefined || object.castShadow === true ||
+        ( object.receiveShadow && this._currentRenderObjectFunction.shadowType === VSMShadowMap ) ) ) {
+        const frustum = camera.isArrayCamera ? _frustumArray : _frustum;`,
+}, {
   why: 'Release build-only node graphs after the renderer has captured the shader and its live bindings.',
   find: 'nodeBuilderCache.set( cacheKey, nodeBuilderState );',
   put: `// Some update callbacks retain the builder. The renderer uses a new

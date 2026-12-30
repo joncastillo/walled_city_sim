@@ -168,3 +168,38 @@ test('cached shaders keep live updates and bindings without retaining build trav
   assert.deepEqual(builder.hashNodes, {})
   assert.deepEqual(builder.flowNodes.vertex, [])
 })
+
+test('shadow projection still visits casting children of non-casters and VSM receivers', () => {
+  const project = new Function('_frustum', '_vector4', 'VSMShadowMap',
+    'return {' + method('_projectObject( object,') + '}')({}, { z: 0 }, 3)
+  const mesh = castShadow => ({ isMesh: true, material: { visible: true }, layers: { test: () => true },
+    children: [], frustumCulled: false, castShadow })
+  const parent = mesh(false), child = mesh(true)
+  parent.receiveShadow = true
+  parent.children.push(child)
+  function projected(shadowPass, shadowType) {
+    const found = []
+    project._currentRenderObjectFunction = { shadowType }
+    project._projectObject(parent, {}, 0, { push: object => found.push(object) }, { shadowPass })
+    return found
+  }
+  assert.deepEqual(projected(true, 1), [child])
+  assert.deepEqual(projected(true, 3), [parent, child])
+  assert.deepEqual(projected(false, 1), [parent, child])
+  assert.deepEqual(projected(true, undefined), [parent, child])
+})
+
+test('only a nested shadow pass reuses the parent view world matrices', () => {
+  const start = code.indexOf('if ( scene.matrixWorldAutoUpdate === true &&')
+  assert.ok(start > 0)
+  const update = new Function('scene', 'previousRenderContext', code.slice(start, code.indexOf('scene.updateMatrixWorld();', start) + 'scene.updateMatrixWorld();'.length))
+  let calls = 0
+  const scene = { matrixWorldAutoUpdate: true, overrideMaterial: { isShadowPassMaterial: true }, updateMatrixWorld() { calls++ } }
+  const renderer = { _currentRenderObjectFunction: { shadowType: 1 } }
+  update.call(renderer, scene, {})
+  assert.equal(calls, 0)
+  update.call(renderer, scene, null)
+  scene.overrideMaterial = null
+  update.call(renderer, scene, {})
+  assert.equal(calls, 2)
+})
