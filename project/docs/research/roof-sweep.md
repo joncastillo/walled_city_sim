@@ -560,3 +560,20 @@ resident pixels outside the lot. A mark on the return projects
 inside the lot but misses Cobb by about 26 native pixels. A third
 bearing showing both bearing walls or a dated section from entrance
 e225 is needed to place the cap or either roof.
+
+## Braced roof sign at Nos. 108 and 106-104 Lung Chun Road
+
+The 1989 south panorama and Cobb aerial show the same pale board
+with red lettering and diagonal braces above a short rail. Lambot's
+overhead view shows a softer counterpart. The sign is in front of
+the larger rust-capped enclosure and is distinct from the pitched
+shelter already modeled at Nos. 106-104.
+
+The panorama traces the board across the apparent No. 108 to
+Nos. 106-104 frontage seam. In a camera check at the plausible
+board planes of 36 to 38 mPD, the paired top marks miss by about
+21 to 31 native Cobb pixels. Fitting the image marks with no height
+constraint takes the board well below the sign's panorama height
+and places it on another mapped lot. The three views leave the
+individual brace feet and bearing ledge obscured. A view with both
+feet and the numbered front seam is needed for a fixture.
