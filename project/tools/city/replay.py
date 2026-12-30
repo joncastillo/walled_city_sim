@@ -35,7 +35,7 @@ def drawing(data):
             if r["layer"]!=kind:
                 continue
             uv=r.get("uv")
-            if kind=="roof" and not r["observed"]:
+            if kind=="roof" and not r["readings"]:
                 continue
             label = " / ".join(str(v) for v in [key,r.get("name"),r.get("status"),r.get("outline")] if v)
             rows.append(f'<g id="{escape(key)}"><title>{escape(label)}</title>')
@@ -52,7 +52,8 @@ def drawing(data):
                 line(uv+[uv[0]],"#754d28" if unclear else "#33403e",.65,
                      'fill="#e6cfa7" stroke-dasharray="2 1"' if unclear else 'fill="#d2d8cb"')
             elif kind=="roof":
-                line(r["readings"]["edgeUV"],"#057886",1.12)
+                line(r["readings"]["edgeUV"],"#057886",1.12,
+                     "" if r["observed"] else 'stroke-dasharray="2 1.5"')
             elif kind=="line":
                 line(uv,"#776d5c",.52)
             elif kind=="street":

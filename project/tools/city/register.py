@@ -11,6 +11,7 @@ from shapely.geometry import LineString, Polygon
 
 import datum
 import estate
+import elevation
 import geodesy
 import oblique
 from fit import BENDS, DETAILED, RESTRICTED
@@ -132,16 +133,16 @@ def roof(model,key,b):
     elif b.kind == "estate":
         src = ESTATE
         outline = "fitted estate slab"
-    elif b.kind == "two views":
-        evidence = oblique.reading(key)
+    elif b.kind in ("two views","street elevation"):
+        evidence = (elevation if b.kind=="street elevation" else oblique).reading(key)
         src = [r["source"] for r in evidence["records"]]
-        outline = "traced front, estimated returns"
+        outline = "traced front, estimated returns" if len(src)>1 else "single elevation, estimated returns"
         additions = evidence["additions"] or None
     elif b.kind == "trace":
         src = ["world/kowloon/survey/trace.json"]
     return dict(building=key,height=round(rise,4),limits=point([min(rise,b.lo),max(rise,b.hi)]),
                 basis="existing scene" if key in DETAILED else b.kind,
-                observed=evidence is not None,verified=False,outline=outline,
+                observed=evidence is not None and len(set(src))>=2,verified=False,outline=outline,
                 xz=shape,readings=evidence,additions=additions,access=access,source=src)
 
 
@@ -177,6 +178,7 @@ def inventory(scene):
                    height="Provisional roof deck above local grade, or retained scene level. Check limits.",
                    openings="Unknown widths and thresholds remain null. Panel sizes are estimates."),
         obliques={k:v for k,v in oblique.DATA.items() if k not in ("fronts","additions")},
+        elevation={k:v for k,v in elevation.D.items() if k not in ("fronts","features")},
         rings="Join last vertex to first. Polygon sets use exterior then inner rings.",
         lines="Open lines, in reading order. A contact in plan does not prove vertical access.",
         estate=estate.SOURCE)
@@ -277,8 +279,10 @@ def verify(data):
             lo,hi = row["limits"]
             assert 0<lo<=row["height"]<=hi,id
             if row["observed"]:
-                assert len(set(row["source"]))>=2
-                assert len(row["readings"]["edgeUV"])>=2
+                assert len(set(row["source"]))>=2 and row["readings"]
+            if row["readings"]:
+                assert row["source"] and len(row["readings"]["edgeUV"])>=2
+                assert row["observed"] or row["basis"]=="street elevation"
         if kind=="link":
             ends = row["ends"]
             assert len(ends)==2 and ends[0]["building"]!=ends[1]["building"]

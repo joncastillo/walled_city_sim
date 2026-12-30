@@ -5,6 +5,7 @@ import shapely as sh
 from shapely.geometry import LineString, Polygon, box
 
 import estate
+import elevation
 import oblique
 from fit import (APPROACH, DETAILED, ORIGINAL, RESTRICTED, UPPERS, groundOnly,
                  oldShells, traces, upper)
@@ -45,6 +46,9 @@ def height(k, plan):
     if k in oblique.DATA["fronts"]:
         observed = oblique.reading(k)
         return "two views",observed["height"],*observed["limits"]
+    if k in elevation.FRONTS:
+        observed = elevation.reading(k)
+        return "street elevation",observed["height"],*observed["limits"]
     name = LEVEL["assign"].get(k)
     if not name:
         if lots[k]["area"] == "perimeter":
@@ -155,8 +159,8 @@ class Model:
         if not b.plates and b.inherited.is_empty:
             self.existing.setdefault(k,"retained ground and upper")
         self.roofs[k] = high if b.h>RETAINED_UPPER else street
-        if b.kind=="two views":
-            evidence = oblique.reading(k)
+        if b.kind in ("two views","street elevation"):
+            evidence = (elevation if b.kind=="street elevation" else oblique).reading(k)
             self.upstand(b,high,b.h,evidence["parapet"])
             safe = high.buffer(-.20,join_style="mitre")
             for item in evidence["additions"]:

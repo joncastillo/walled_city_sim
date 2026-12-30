@@ -74,3 +74,26 @@ reserves, door verdicts and coverage for private review. Generated JSON is
 compact to keep it practical on phones. The plot files remain the editing
 source. The static check follows the game's axis order at 24 mm intervals.
 It does not replace the in-game checks with the traffic and shopkeeper.
+
+## South panorama
+
+Ian Lambot's 1989 South panorama (`library/blue0`, in the development
+log) resolves individual front edges. The [readings](south-elevation.json)
+are in original pixels. A long seam-to-seam span gives 12.79 px/m. The
+alley to the pale corner gives 12.52 px/m. The baseline uses the survey
+grid. Local registration errors of up to about 1.5 m remain at the seams.
+The panorama is unsuitable for measuring depth directly.
+
+1. Trace the visible edge of the street face. Exclude signs, lighter sheds
+   and the roof of the next building. Mark the slab rows below it.
+2. Infer a street reference behind the trees and sports fence. Allow 14 px
+   either way and 7 percent in scale. Check the result against storey counts,
+   band spacing and the local ground model. These bounds are estimates.
+3. Where a corner can also be picked out in view A, check the horizontal
+   residual and height independently. At No. 84 subtract the raised room
+   from the A pick before comparing the lower coping. The sign continues to
+   No. 82. It supplies a level tie only.
+4. Store both picks, the fit error, the level interval and the open issue.
+   Solid teal in the portable overlay means two photo readings. A dashed
+   teal line means a street elevation only. Neither settles the hidden roof
+   edges, feature depth, door ownership, or walkable access.

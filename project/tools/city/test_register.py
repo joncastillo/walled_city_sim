@@ -9,6 +9,7 @@ from xml.etree import ElementTree
 
 from build import OUT
 from oblique import DATA
+from elevation import FRONTS
 from register import inventory, verify
 from replay import FILES, drawing, save_bundle, unpack
 
@@ -33,7 +34,11 @@ class Register(unittest.TestCase):
             if r["layer"]=="walkway":
                 self.assertFalse(r["open"])
             if r["layer"]=="roof":
-                self.assertEqual(r["observed"],r["key"] in DATA["fronts"])
+                match=r["key"] in DATA["fronts"] or "a" in FRONTS.get(r["key"],{})
+                self.assertEqual(r["observed"],match)
+                if r["key"] in FRONTS:
+                    self.assertTrue(r["readings"])
+                    self.assertIn("library/blue0",r["source"])
                 self.assertFalse(r["verified"])
 
     def test_retained(self):
