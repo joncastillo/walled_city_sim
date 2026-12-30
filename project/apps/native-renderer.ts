@@ -58,10 +58,12 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
       return
     }
     alignVertices(geometry)
-    const draw = () => gpu.renderObject(object, scene, camera, geometry, material, group, lights, clip, pass)
     try {
       // Shadows are drawn with one plain finish for all.
-      if (scene.overrideMaterial || arrivals.may(object, material, draw, reflectionCamera(camera))) draw()
+      if (scene.overrideMaterial || arrivals.drawn(object, material) || arrivals.may(object, material,
+          () => gpu.renderObject(object, scene, camera, geometry, material, group, lights, clip, pass), reflectionCamera(camera))) {
+        gpu.renderObject(object, scene, camera, geometry, material, group, lights, clip, pass)
+      }
       // Use the player's actual lighting and render target. Never warm a shadow or mirror variant here.
       if (actors && camera === player && warmed !== gpu.info.frame && !scene.overrideMaterial && !pass && !group) {
         warmed = gpu.info.frame

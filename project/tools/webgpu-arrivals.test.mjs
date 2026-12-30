@@ -42,6 +42,8 @@ test('turning to reveal another mesh does not restore boxes over a settled stree
   const wall = new Mesh(), sign = new Mesh(), root = new Group().add(wall, sign)
   root.userData.keepDrawn = true
   assert.equal(queue.may(wall, wall.material, assert.fail), true)
+  assert.equal(queue.drawn(wall, wall.material), true)
+  assert.equal(queue.drawn(wall, sign.material), false)
   queue.play()
   assert.equal(queue.waits(root), false)
   queue.budget(0)

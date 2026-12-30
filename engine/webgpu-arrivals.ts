@@ -101,6 +101,8 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
   }
   return {
     may,
+    // Only a settled mesh with this exact finish can skip the arrival and reflection checks.
+    drawn: (object: Object3D, material: object) => settled.has(object) && has(ready, object, material),
     // From here on nobody waits for a shader. On the loading screen everything is drawn at once.
     play() { playing = true },
     budget,
