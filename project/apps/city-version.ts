@@ -15,17 +15,21 @@ export function experimentalCity(params: URLSearchParams) {
 }
 
 export function bindCityVersion(experimental: boolean) {
-  const select = document.querySelector<HTMLSelectElement>('#city-version')!
-  select.hidden = false
-  select.value = experimental ? 'experimental' : 'original'
-  select.onchange = () => {
+  const button = document.querySelector<HTMLButtonElement>('#city-version')!
+  button.hidden = false
+  button.textContent = experimental ? 'Return to Original City' : 'Enter Experimental City'
+  button.onclick = () => {
     const next = new URL(location.href)
-    next.searchParams.set('city', select.value)
+    next.searchParams.set('city', experimental ? 'original' : 'experimental')
     next.searchParams.set('area', 'lane')
     next.searchParams.delete('walk')
     next.searchParams.delete('preview')
-    if (select.value === 'experimental') next.searchParams.set('start', surveyStart)
-    else next.searchParams.delete('start')
+    if (experimental) {
+      next.searchParams.delete('start')
+      next.searchParams.delete('corridor')
+    } else {
+      next.searchParams.set('start', surveyStart)
+    }
     location.assign(next)
   }
 }
