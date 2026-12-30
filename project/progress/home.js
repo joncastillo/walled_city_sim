@@ -44,9 +44,10 @@ function projectTopics(section, initial) {
   window.addEventListener('hashchange', select)
 }
 
-function signExample(button) {
+function signExample(example) {
+  const button = example.querySelector('button')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const label = button.querySelector('.sign-label')
+  const label = example.querySelector('.sign-label')
   let timer
   function show(revised) {
     button.setAttribute('aria-pressed', String(revised))

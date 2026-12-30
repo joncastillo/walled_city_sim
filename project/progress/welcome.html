@@ -68,11 +68,15 @@
                 <p>Members can <a href="#memories">share what they know</a>, <a href="#photos">add photos</a> or
                   <a href="/play">flag inaccuracies in the simulation</a>. Each verified correction brings the model
                   closer to the city as it stood in 1989.</p>
-                <button class="sign-example" type="button" aria-label="Compare two versions of a shop sign" aria-pressed="false">
-                  <img class="sign-before" src="./sign-before.svg" alt="Temporary rectangular shop sign" />
+                <div class="sign-example">
+                  <img class="sign-before" src="./sign-before.svg" alt="Temporary sign made from two uneven boards" />
                   <img class="sign-after" src="./sign-after.svg" alt="Revised round shop sign" />
-                  <span><span class="sign-label">Temporary sign</span><span>Compare &#8644;</span></span>
-                </button>
+                  <span class="sign-label" id="sign-label">Temporary sign</span>
+                  <button type="button" aria-pressed="false" aria-describedby="sign-label">
+                    Compare
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>
+                  </button>
+                </div>
               </div>
               <div class="about-panel" data-topic="built">
                 <p>Inspired by Folding@home, this project divides the work into small tasks.

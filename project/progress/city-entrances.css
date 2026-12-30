@@ -169,24 +169,36 @@ button.city-entry { grid-column: 1 / -1; }
 .about-study { max-height: 40dvh; object-fit: cover; }
 .sign-example {
   position: relative;
-  min-height: 8.5rem;
-  isolation: isolate;
-  background: #171412;
-}
-.sign-example img { position: absolute; inset: 0; height: 100%; width: auto; }
-.sign-after { opacity: 0; }
-.sign-example[aria-pressed="true"] .sign-before { opacity: 0; }
-.sign-example[aria-pressed="true"] .sign-after { opacity: 1; }
-.sign-example > span {
-  position: absolute;
-  inset: 0 .5rem 0 7rem;
   display: grid;
   align-content: center;
-  gap: .45rem;
-  font-size: .8rem;
-  color: var(--accent);
+  justify-items: center;
+  gap: .55rem;
+  padding: .8rem .5rem .8rem 45%;
+  min-height: 9.5rem;
+  background: #171412;
 }
-.sign-label { color: var(--paper); }
+.sign-example img { position: absolute; inset: 0; height: 100%; width: 45%; object-fit: contain; object-position: left; }
+.sign-after { opacity: 0; }
+.sign-example:has([aria-pressed="true"]) .sign-before { opacity: 0; }
+.sign-example:has([aria-pressed="true"]) .sign-after { opacity: 1; }
+.sign-label { font-size: .85rem; color: var(--paper); }
+.sign-example button {
+  display: inline-flex;
+  gap: .5rem;
+  align-items: center;
+  justify-content: center;
+  padding: .5rem clamp(.6rem, 2cqi, 1.2rem);
+  min-height: 2.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: .5rem;
+  background: #000;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: .85rem;
+}
+.sign-example button::after { content: ''; position: absolute; inset: 0; }
+.sign-example button:is(:hover, :focus-visible) { border-color: var(--accent); }
+.sign-example svg { width: 1rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 @container (min-width: 40rem) {
   .about-panels .about-panel {
     display: grid;
