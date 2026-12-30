@@ -55,7 +55,7 @@ full release once to establish a new baseline.
    the release. It makes the same HEAD request as Graphics setup, reads each manifest and checks a sample
    piece and texture where present. Run `npm run check:ready` to test the live server without building or publishing.
 6. Verify that `origin/main` and the release marker match the released commit.
-   Try **Prebuilt scenery** at Mid and Ultra. Open the [game](https://kowloon.joncastillo.dev/play) and [development log](https://kowloon.joncastillo.dev/development_log).
+   Try **Stream scenery** at Mid and Ultra. Open the [game](https://kowloon.joncastillo.dev/play) and [development log](https://kowloon.joncastillo.dev/development_log).
 
 The build command already leaves seam checks to the release command. For a manual release,
 use `npm run release -- --skip-seams` to reuse a passing check from the same checkout.

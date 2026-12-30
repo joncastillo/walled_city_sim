@@ -185,22 +185,28 @@ export function showGraphicsSetup(status: HTMLElement) {
     if (detected) textures.options[0].textContent = 'Auto (' + ({ high: 'Ultra', mid: 'Mid', low: 'Low' })[detected] + ')'
     const hint = !webgpu && preference === 'webgpu' ? 'This browser does not offer WebGPU. Auto will use WebGL.' :
       !probing && renderer.value === 'auto' && !adapter ? 'No hardware WebGPU adapter was found. Auto will use WebGL.' :
-      adapter && renderer.value === 'auto' && !compatible(tier, streamed) ? 'Mid needs prebuilt scenery for WebGPU. Auto will keep Mid and use WebGL.' :
+      adapter && renderer.value === 'auto' && !compatible(tier, streamed) ? 'WebGPU at Mid needs Stream scenery. Auto will use WebGL with your current settings.' :
       adapter && renderer.value === 'webgl' && compatible(tier, streamed) ? 'This device supports WebGPU. Choose Auto to use it.' :
       !probing && renderer.value === 'webgpu' && !adapter ? 'The WebGPU check failed. You can still try it or select WebGL.' : ''
     rendererMessage.hidden = !hint
     rendererMessage.textContent = hint
-    if (!desktopAssets) return
+    if (!desktopAssets) {
+      message.textContent = 'Choose Mid or Ultra to select how scenery loads.'
+      return
+    }
     if (!available.has(tier)) {
       if (streamed) {
         enter.disabled = true
-        message.textContent = 'Checking prebuilt scenery...'
+        message.textContent = 'Checking whether the scenery pack is available...'
       }
       checkPack(tier)
       return
     }
+    message.textContent = streamed
+      ? 'Download ready-to-use sections of the city as you explore.'
+      : 'Assemble the city in your browser from its source assets. Startup may take longer.'
     if (!available.get(tier)) {
-      message.textContent = 'This device will build the scene at your selected quality. The first load may take longer.'
+      message.textContent = 'No scenery pack is available for this quality. Your browser will assemble the city on this device.'
     }
   }
   form.addEventListener('change', event => {
@@ -226,7 +232,7 @@ export function showGraphicsSetup(status: HTMLElement) {
     const streamed = benchmark || phoneChoice !== 'low' || !ready.disabled && ready.value === 'on'
     const engine = resolvedEngine(tier, streamed)
     if (engine === 'webgpu' && !compatible(tier, streamed)) {
-      message.textContent = 'For WebGPU, choose Low, Ultra or prebuilt Mid. To keep this setting, choose WebGL.'
+      message.textContent = 'For WebGPU, choose Low, Ultra, or Mid with Stream scenery. To keep this setting, choose WebGL.'
       return
     }
     for (const key of [...urlKeys, 'graphics', 'safe', 'graphics-retry', 'graphics-recovery', benchmarkParam]) next.searchParams.delete(key)

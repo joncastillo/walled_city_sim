@@ -216,7 +216,9 @@ They share one clock per frame. After 350 ms without walking or turning, protect
 structures can use up to 5 ms if the normal limit is lower. A single job can run over.
 Add `&pieceWorker=off` to keep decompression in the worker but parse geometry on the page.
 
-Desktop prebuilt scenery offers three choices in Graphics settings.
+On desktop, **Stream scenery** downloads prepared sections of the city as you explore.
+**Assemble on device** builds the scene in the browser from source assets and may take
+longer to start. **Stream scenery** offers three choices in Graphics settings.
 
 - Keep moving streams details over boxes. This is the default.
 - Wait at entry (`arrival=wait`) holds a step that needs a new structural piece while it loads.
