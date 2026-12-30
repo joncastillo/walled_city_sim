@@ -14,6 +14,7 @@ import { lampSwitch } from '../../engine/lighting/lamps'
 import { isClimbing } from '../world/kowloon/navigation'
 import { openGaps, underCover } from '../world/kowloon/ground/kwong-ming/tunnel-plan'
 import { roof } from '../world/kowloon/ground/kwong-ming/upper/ascent'
+import { inner as meiRoof, floorY, top } from '../world/kowloon/buildings/mei-building/plan'
 import { gate } from '../world/kowloon/ground/tung-tau-tsuen/approach/plan'
 import { road, roadLamps } from '../world/kowloon/ground/tung-tau-tsuen/shops/plan'
 import { street } from '../world/kowloon/ground/south/walk/plan'
@@ -28,7 +29,8 @@ export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
   const contains = (area: typeof gaps[number], x: number, z: number) =>
     x >= area.west && x <= area.east && z >= area.north && z <= area.south
   const water = !low && surface ? surfaceWater(scene, surface, (x, z, y) => {
-    if (y > roof.y - .4) return contains(roof, x, z)
+    if (y > roof.y - .4 && contains(roof, x, z)) return true
+    if (y > floorY(top) - .4 && contains(meiRoof, x, z)) return true
     if (y > 2.5) return false
     if (gaps.some(gap => contains(gap, x, z))) return true
     const local = streetLocal(x, z)

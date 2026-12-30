@@ -3,8 +3,8 @@ import { liveUniform } from '../../../engine/ready-made/live-uniforms.ts'
 // Tunable lighting levels. The light scorer in .local/lightrun.mjs sets these between frames.
 // Night values apply outdoors only: the weather scales them by how open the sky is.
 export const look = {
-  nightAmbient: .035, nightFill: .07, nightNorth: .78, nightSouth: .5, nightExposure: 1,
-  dayExposure: 1.7, sun: 1.9, lampLight: 190, lampReach: 19,
+  nightAmbient: .035, nightFill: .07, nightNorth: 1.1, nightSouth: .5, nightExposure: 1,
+  dayExposure: 1.7, sun: 1.9, lampLight: 275, lampReach: 21,
   lampTint: '#fff0dc', fluorescentTint: '#e4efff',
   fixturePower: 1.4, fixtureGlow: 1.5,
 }
