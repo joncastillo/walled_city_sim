@@ -40,6 +40,9 @@ Development packages under `.local/builds/unreal/`. Append `-- --dry-run` to pri
 | `npm run build:linux-x64` | Windows with Epic's matching Linux cross-toolchain | Linux x86-64 |
 | `npm run build:mac` or `npm run build:mac-arm` | Mac with UE 5.8 and Xcode | Apple Silicon arm64 |
 
+Add `-- --release` to `npm run build:windows` to also make versioned ZIP and tar.gz
+downloads. See [publishing the Unreal preview](../../project/docs/unreal/chunks.md#publish-the-native-scene).
+
 The packages contain the Unreal runtime, surface templates and the current Mei pawn assets. The city and
 its baked lightmaps come from the chunk server. Pass `-ChunkServer=ADDRESS` for a server reachable from the
 player's device. NPCs imported into the editor for local previews are excluded by requiring a clean checkout.
