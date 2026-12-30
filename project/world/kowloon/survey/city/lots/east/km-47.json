@@ -1,0 +1,10 @@
+{
+  "id": "km-47",
+  "source": "resident",
+  "previous": "trace/47",
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e014"],
+  "at": [[580,94.6],[608.3,86],[611.2,99],[587.1,109.6]]
+}

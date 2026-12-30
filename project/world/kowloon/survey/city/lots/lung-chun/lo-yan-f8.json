@@ -1,0 +1,10 @@
+{
+  "id": "lo-yan-f8",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e224"],
+  "at": [[464.5,502],[481,501],[482.5,544],[465,544.5]]
+}

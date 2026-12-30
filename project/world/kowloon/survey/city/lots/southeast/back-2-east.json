@@ -1,0 +1,10 @@
+{
+  "id": "back-2-east",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e182"],
+  "at": [[602.5,481],[607,480.5],[607,478],[629.5,475],[631.5,493.5],[604.5,496.5]]
+}

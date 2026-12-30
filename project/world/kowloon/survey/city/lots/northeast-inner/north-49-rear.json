@@ -1,0 +1,10 @@
+{
+  "id": "north-49-rear",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[567.5,110],[587.1,109.6],[588.8,109.3],[600.8,134.2],[581,154.5]]
+}

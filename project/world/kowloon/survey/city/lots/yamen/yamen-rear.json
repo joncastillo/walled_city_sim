@@ -1,0 +1,10 @@
+{
+  "id": "yamen-rear",
+  "source": "resident",
+  "previous": null,
+  "boundary": "obscured",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[510.5,279],[524.5,278.5],[526.5,312.5],[535,312.5],[535.5,328.5],[510.5,329]]
+}

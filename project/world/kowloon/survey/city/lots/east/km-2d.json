@@ -1,0 +1,10 @@
+{
+  "id": "km-2d",
+  "source": "resident",
+  "previous": "trace/2D-side",
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e158"],
+  "at": [[757.1,403.2],[766.4,402.35],[771.8,445.4],[761.8,448.4]]
+}

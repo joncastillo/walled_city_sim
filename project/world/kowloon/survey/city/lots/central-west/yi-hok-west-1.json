@@ -1,0 +1,10 @@
+{
+  "id": "yi-hok-west-1",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e079","e100"],
+  "at": [[315.5,299],[367,289],[367,296],[370,339.5],[331.5,339.5],[331,335.5],[321.5,335.5]]
+}

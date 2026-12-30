@@ -22,6 +22,13 @@ The west span is a second check on scale. These picks support retaining
 the estimated game scale for draft tracing. Confirm shared landmarks before
 using the old survey for any individual wall or threshold.
 
+## Ground survey
+
+The [city inventory](../../world/kowloon/survey/city/README.md) supersedes
+the three-lot draft below. It records the registration, survey readings,
+entrance positions, stair branches and public routes. Use the numbered
+full overlay for review. Retain the early draft for comparison.
+
 ## Tai Chang draft
 
 The [source trace](../../world/kowloon/survey/tai-chang.json) holds three
@@ -67,7 +74,7 @@ against the period kerb and the ends of Mei Tung House before using its
 dimensions. The existing slab and podium live in
 [`shops/index.ts`](../../world/kowloon/ground/tung-tau-tsuen/shops/index.ts).
 
-## Next layout batch
+## Preflight handoff (historical)
 
 Confirm the three Tai Chang outlines, trace the blocks opposite them and
 measure the narrowest parts of the continuous alley. Find a supported

@@ -1,0 +1,10 @@
+{
+  "id": "youth-centre",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[399,256.5],[523,252],[524.5,278.5],[510.5,279],[415,282],[415,287],[399.5,287]]
+}

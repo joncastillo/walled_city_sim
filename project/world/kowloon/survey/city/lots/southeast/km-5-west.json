@@ -1,0 +1,10 @@
+{
+  "id": "km-5-west",
+  "source": "resident",
+  "previous": null,
+  "boundary": "obscured",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[693.4,370],[697,382.7],[687,383],[686,371]]
+}

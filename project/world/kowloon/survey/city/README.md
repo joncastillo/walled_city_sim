@@ -1,0 +1,79 @@
+# Reading the ground plan
+
+Open [the 850 by 672 resident plan](../../../../public/references/study-3.png).
+All points here are pixels from its top left, positive down. The first corner
+of a lot is its fixed local origin. The last corner joins the first. Keep the
+order when editing an edge. Each address-like ID is a map key, and can
+identify a row, one bay or part of a block. A key by itself does not prove
+a tenancy.
+
+## Sources and accuracy
+
+- The plan is scene source `lane-20261220/photo/05f5195930dfe2c4d71b4c19`.
+  Trace the outside ink, preserving party walls and changes in direction.
+  The 326 rings include service plots, structures in the central yard,
+  partial outlines at the east crop and perimeter plots at the ownership
+  boundary. This count is a drawing inventory. It is not a historical
+  census of buildings. Do not infer a complete base beyond the sheet.
+- [The existing transform](../map.ts) sets the Kwong Ming junctions 26 m
+  apart. The distance is an estimate. On the [1965 survey](../control-points.json),
+  source `astra-bulldoze/photo/1965-survey`, 905 px spans 182.88 m. The two
+  long exterior spans disagree by -3.59% and -2.41%. Use this frame throughout.
+  Resolving a half pixel in the scan still leaves about 14 cm of local
+  uncertainty before drift between drawings. Base 0 means the assumed
+  walking plane at the junction. The drawing supplies no threshold heights.
+- A previous key points to [trace](../trace.json), [north-block](../../north-block/lots.ts)
+  or the [early Tai Chang draft](../tai-chang.json). Shared corners were
+  reconciled by eye. The return at Km 25 no longer cuts across the Lo Yan
+  passage. Points at north lots 8 and 17 shifted by 0.25 px each within
+  the ink to keep the narrow slot clear. Compare before replacing a fitted
+  wall on the detailed street. Keep the existing shells and all owner-only
+  work in place.
+- Compare the [park display photograph](https://commons.wikimedia.org/wiki/File:Streets_in_Kowloon_Walled_City.jpg)
+  by Lord Jaraxxus (CC BY-SA 4.0) and the street plan in *City of Darkness*
+  (1993, pp. 214-215). The park plan shows a turn to Tung Tau Tsuen Road
+  beside No. 26. A dotted line is evidence of overhead passage. The opening
+  below it and the overhead structure have separate records.
+- At Tai Chang the park plan shows a lane on the north side of No. 8.
+  The early draft closed this gap and stopped at the stair. The new base
+  runs east behind the stair and turns south. The wall between Nos. 10
+  and 12 remains obscured. See [the register](../../../../docs/research/shop-addresses.md)
+  for the frontage, barber, well and standpipe evidence.
+
+## What the files mean
+
+- `lots/<area>/<id>.json` holds one unclosed base ring. Traced means
+  read from the drawing. Obscured means part of the edge needs another
+  source. Cropped means the sheet ends. Keep a shared corner identical
+  in both records.
+- `entrances.json` preserves the red centre, a candidate ink tip and a
+  perpendicular wall projection, clamped at the end of a segment. Edge
+  numbers start at zero. Side is on the drawing, before rotation. The
+  nearest public route indicates where to check for access. An ambiguous
+  side, an interior mark without a wall, or a mark at a restricted boundary
+  is flagged separately. The arrow symbol has no measured door width.
+  Do not treat a candidate as an opening.
+- `approaches.json` records 124 brown paths to the 89 dark dots in
+  `stairs.json`. Multiple branches can use the same stair. Floor, far
+  doorway and connection type stay unknown without supporting views.
+  `uncertain.json` keeps the unresolved dashed and possible service paths,
+  including the gap by Km 42 and the white stair strip by Km 24.
+  [The map maker's account](https://www.seeculture.hk/en/articles/tracing-the-transformation-of-kowloon-walled-city-1-mapping-the-maze)
+  supports the distinction between dots and overhead links.
+- `routes.json` holds the new ground readings. It includes preliminary
+  exterior connectors at the sheet edge and the court paths. The older
+  Kwong Ming spine, South Street and Tung Tau Tsuen Road use their live
+  alignments. `covers.json` shows overhead extents with unknown headroom.
+  No roof or door height can be read off a plan arrow.
+
+## Recheck
+
+Run these from the repository root with Python 3.12, Shapely 2.1 and Pillow 11 or newer.
+
+    python project/tools/city/verify.py --report .local/full-city/readings.json
+    python project/tools/city/overlay.py .local/full-city/readings.png --scale 5 --numbers
+
+The report lists neighbors, areas, offsets in metres and pixels, intersected
+lots for each stair path, scale checks and minimum centre-line clearance.
+These checks do not exercise the player, account for fixtures or verify a
+floor connection. Keep the source overlay in private review.

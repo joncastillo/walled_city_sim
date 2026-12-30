@@ -1,0 +1,10 @@
+{
+  "id": "west-24-23",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e126"],
+  "at": [[43,397],[69,389.5],[73.5,408],[49,415]]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "west-iia",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e104"],
+  "at": [[214.5,350],[265,341],[267,357],[264.5,357.37],[216.5,365]]
+}
