@@ -27,6 +27,7 @@
               <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Open source</a>
               <a href="#help">Crowdsourced</a>
               <span>AI reconstruction</span>
+              <span class="construction-stamp">Page under construction</span>
             </div>
             <div class="city-story">
               <h1 id="city-title">The City of <span>Darkness</span></h1>
@@ -67,10 +68,9 @@
             </nav>
             <div class="about-panels">
               <div class="about-panel study-panel" data-topic="introduction">
-                <p>This project was inspired by <a href="https://foldingathome.org/about/" target="_blank" rel="noopener">Folding@home</a>,
-                  where volunteers worldwide share computing power to study how proteins fold and move.</p>
-                <p>Here, volunteers run small tasks on their computers. One AI agent traces a building on a map.
-                  Another checks its doorway against an old photo.</p>
+                <p><a href="https://foldingathome.org/about/" target="_blank" rel="noopener">Folding@home</a>
+                  inspired us. Volunteers share computing power to study how proteins fold.</p>
+                <p>Here, volunteers run AI agents on their computers. One traces a building. Another checks its door against a photo.</p>
                 <img class="about-study" src="./volunteer-study.webp" width="1168" height="658" loading="lazy"
                   alt="Illustration of a volunteer comparing a shopfront photo with the model on a laptop" />
               </div>
@@ -139,9 +139,9 @@
               <div class="join-intro">
                 <div>
                   <h2 id="contribute-title">Join the Project</h2>
-                  <p>Help turn residents' memories into streets future generations can walk.
-                    Cantonese is welcome. Earn Kowloon Credits for <a class="link" href="/progress/shop.html">Uncle Keung's shop</a>
-                    to unlock perks now and hidden activities like mahjong in future updates.</p>
+                  <p>Keep the city alive<span class="join-more"> for future generations</span>. Cantonese is welcome.
+                    Earn Kowloon Credits for <span class="join-more">perks at </span><a class="link" href="/progress/shop.html">Uncle Keung's shop</a>
+                    and future <span class="join-more">hidden </span>games like mahjong.</p>
                 </div>
                 <img src="./mahjong-table.webp" width="1200" height="800" loading="lazy"
                   alt="Mahjong tiles and dice on the green felt table in the reconstruction" />
@@ -149,6 +149,7 @@
               <div class="about-topics join-topics" role="group" aria-label="Ways to contribute">
                 <button type="button" data-choose="memories" aria-pressed="true" aria-controls="join-memories">I know the place</button>
                 <button type="button" data-choose="researcher" aria-pressed="false" aria-controls="join-researcher">I research the place</button>
+                <button type="button" data-choose="compute" aria-pressed="false" aria-controls="join-compute">Share CPU, GPU and AI tokens</button>
                 <button type="button" data-choose="developer" aria-pressed="false" aria-controls="join-developer">I write code or agent instructions</button>
                 <button type="button" data-choose="servers" aria-pressed="false" aria-controls="join-servers">I'd like to help keep servers running</button>
               </div>
@@ -157,29 +158,32 @@
               <div class="about-panel account-invite" id="join-memories" data-topic="memories">
                 <img src="./join-wrapper.webp" width="624" height="624" loading="lazy"
                   alt="Illustration of a crumpled White Rabbit candy wrapper" />
-                <h3>Residents' recollections matter most</h3>
-                <p>What colour was the door? Was the lane paved? Which shop was upstairs?
-                  Without you, we'd have to guess.</p>
-                <p>Even something as small as a candy wrapper can help. We use these clues
-                  with photos and maps to make the scene more accurate.</p>
+                <h3>Residents' memories matter most</h3>
+                <p><span class="join-more">Was the lane paved? </span>Which shop was upstairs? <span class="join-more">Your memories fill gaps in the record.</span></p>
+                <p>Even <span class="join-more">something as small as </span>a candy wrapper helps us check photos and maps.</p>
               </div>
               <div class="about-panel account-invite" id="join-researcher" data-topic="researcher" inert>
                 <img src="./join-research.webp" width="624" height="624" loading="lazy"
                   alt="Illustration of a dusty 1989 Kowloon business register" />
-                <h3>From a chance find to a published study</h3>
-                <p>A photo can identify a shop. An old phone directory can confirm the address.
-                  A floor plan can locate the door.</p>
-                <p>What did you find? Share a link or page number, or cite a study or archive record.</p>
+                <h3>What did you find?</h3>
+                <p>An old phone directory can locate a shop.<span class="join-more"> A floor plan can locate its door.</span></p>
+                <p>Send a link, page number or full citation.</p>
+              </div>
+              <div class="about-panel account-invite" id="join-compute" data-topic="compute" inert>
+                <img src="./helper-chip.svg" width="384" height="320" loading="lazy" alt="Illustration of a processor on a circuit board" />
+                <h3>Lend computing power</h3>
+                <p>The helper uses your ChatGPT or Claude tokens for tasks that fit your CPU and GPU.</p>
+                <p>Pick a task, set a weekly budget or pause at any time.</p>
               </div>
               <div class="about-panel account-invite" id="join-developer" data-topic="developer" inert>
                 <canvas class="laundry" role="img" aria-label="A striped towel billows on a clothesline"></canvas>
                 <h3>Write game code</h3>
                 <p>Fix <a class="link" href="https://github.com/joncastillo/walled_city_sim/issues" target="_blank" rel="noopener">issues</a>,
-                  speed up rendering, add physics and weather, or bring Unreal to macOS, iOS and Android.</p>
-                <h3>Write instructions for AI agents</h3>
-                <p>Edit the Markdown guides in
+                  speed up graphics, add physics<span class="join-more"> and weather</span> or port Unreal<span class="join-more"> to macOS, iOS and Android</span>.</p>
+                <h3>Write AI instructions</h3>
+                <p>Edit Markdown in
                   <a class="link" href="https://github.com/joncastillo/walled_city_sim/tree/main/agentic_workflows" target="_blank" rel="noopener"><code>agentic_workflows/</code></a>
-                  to improve 3D models, sound timing and voices.</p>
+                  for better models, sound and voices.</p>
               </div>
               <div class="about-panel account-invite" id="join-servers" data-topic="servers" inert>
                 <img src="./join-servers.webp" width="624" height="624" loading="lazy"
@@ -188,6 +192,11 @@
                 <p>The project isn't accepting donations at the moment.</p>
                 <button id="plate-give" type="button" data-opens="give" hidden disabled>Support the servers</button>
               </div>
+            </div>
+            <div class="compute-action">
+              <a class="city-entry" href="/progress/contributions.html#helper">
+                Set up the helper <span aria-hidden="true">&#8599;</span>
+              </a>
             </div>
             <div class="developer-action">
               <a class="city-entry" href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">

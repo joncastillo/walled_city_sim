@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 320" fill="none">
+  <defs>
+    <linearGradient id="board" x2="1" y2="1">
+      <stop stop-color="#204637"/><stop offset=".55" stop-color="#18443c"/><stop offset="1" stop-color="#0a2526"/>
+    </linearGradient>
+    <linearGradient id="metal" x2=".2" y2="1">
+      <stop stop-color="#90877c"/><stop offset=".31" stop-color="#e5e1ce"/><stop offset="1" stop-color="#726e65"/>
+    </linearGradient>
+    <linearGradient id="chip" x2=".9" y2="1">
+      <stop stop-color="#6f907a"/><stop offset=".4" stop-color="#304857"/><stop offset="1" stop-color="#ad8b64"/>
+    </linearGradient>
+    <pattern id="contacts" width="9" height="9" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="2.1" fill="#caab67"/>
+    </pattern>
+    <pattern id="lines" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 1h6" stroke="#edd793" stroke-opacity=".33"/>
+    </pattern>
+    <g id="edge" stroke="#cdad73" stroke-width="1">
+      <path d="M-58-94v-17l-22-22v-12M-54-94v-19l-21-21v-12M-44-95v-37l14-12M-40-95v-32l18-18M-17-97v-16l18-18v-13M-12-97v-15l18-18v-14M44-95v-18l12-12M49-95v-15l12-12"/>
+      <path d="M-95-98h190v11H-95z" fill="url(#contacts)" stroke="none"/>
+      <path fill="#171713" stroke-width="2" d="M-103-118h20v13h-20zM16-131h19v10H16zM72-126h23v13H72z"/>
+    </g>
+  </defs>
+  <g transform="translate(194 159) matrix(.83 -.29 .42 .65 0 0)">
+    <rect x="-149" y="-139" width="298" height="298" rx="14" fill="#0f1d19" stroke="#746147" stroke-width="2"/>
+    <rect x="-149" y="-149" width="298" height="298" rx="14" fill="url(#board)" stroke="#a38d60" stroke-width="2"/>
+    <rect x="-143" y="-143" width="286" height="286" rx="13" fill="url(#contacts)" opacity=".21"/>
+    <use href="#edge"/><use href="#edge" transform="rotate(90)"/><use href="#edge" transform="rotate(180)"/><use href="#edge" transform="rotate(270)"/>
+    <rect x="-100" y="-88" width="200" height="200" rx="8" fill="#060908" opacity=".7"/>
+    <rect x="-95" y="-95" width="190" height="190" rx="6" fill="url(#metal)" stroke="#cbc6aa" stroke-width="2"/>
+    <rect x="-77" y="-77" width="154" height="154" rx="3" stroke="#675e46" stroke-width="6" fill="#161e20"/>
+    <path fill="url(#chip)" d="M-62-62H6v63h-68zM10-62h52v124H10zM-62 5H6v57h-68z"/>
+    <path fill="url(#lines)" d="M-62-62H6v63h-68zM10-62h52v124H10zM-62 5H6v57h-68z"/>
+    <path stroke="#e4b574" stroke-opacity=".5" d="M-44-62V1m18 0v-63M36-62V62M-62 32H6"/>
+    <path d="M-138 136v-22l22 22z" fill="#edd793"/>
+  </g>
+</svg>

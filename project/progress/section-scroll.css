@@ -156,6 +156,12 @@
 }
 .city-stamps a + a { transform: rotate(2deg); color: #ffb591; }
 .city-stamps span { transform: rotate(-1deg); color: #e1e4d2; }
+.city-stamps .construction-stamp {
+  color: #ffdf84;
+  border-style: dashed;
+  background: #3b210ff5;
+  transform: rotate(2.5deg);
+}
 .city-stamps a:is(:hover, :focus-visible) { color: white; }
 @media screen {
   .home-frame[data-cards] .city-intro:not([hidden]) {

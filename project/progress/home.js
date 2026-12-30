@@ -21,7 +21,7 @@ const dialogTopics = {
 }
 const cards = {
   '#leaderboard': '#credits', '#introduction': '#about', '#sources': '#about', '#built': '#about', '#streaming': '#about',
-  '#memories': '#help', '#researcher': '#help', '#developer': '#help', '#servers': '#help',
+  '#memories': '#help', '#researcher': '#help', '#compute': '#help', '#developer': '#help', '#servers': '#help',
 }
 for (const [hash, topic] of Object.entries(dialogTopics)) cards[hash] = cards[topic]
 sectionScroll(document.querySelector('.home-frame'), cards)
