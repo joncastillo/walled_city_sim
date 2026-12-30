@@ -71,7 +71,7 @@
 .home-frame .city-page > section + section { margin-top: var(--frame-pad); }
 .home-frame[data-cards] .city-page > section {
   margin-top: 0;
-  max-block-size: calc(var(--room) - var(--frame-pad) - var(--hint-height) - 2px);
+  block-size: calc(var(--room) - var(--frame-pad) - var(--hint-height) - 2px);
   min-block-size: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
@@ -98,7 +98,7 @@
 @media print {
   .home-frame .scroll-more { display: none; }
   .home-layout > .home-frame, .home-layout .city-page { overflow: visible; }
-  .home-frame[data-cards] .city-page > section { display: block !important; max-block-size: none; overflow: visible; }
+  .home-frame[data-cards] .city-page > section { display: block !important; block-size: auto; overflow: visible; }
 }
 
 /* Keep the invitation beside its explanation. Each complete panel moves below
