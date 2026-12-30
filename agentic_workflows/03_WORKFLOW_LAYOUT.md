@@ -17,7 +17,8 @@ mapped building, extruded from its traced footprint. It hands detailed
 rooms and surfaces to later passes. Complete the run with the checker at
 the bottom of this file.
 
-For Kowloon, apply the [shop placement](../project/docs/scene-workflow.md#shop-placement-and-dimensions)
+For Kowloon, apply the [shop placement](../project/docs/scene-workflow.md#shop-placement-and-dimensions),
+[entrance and passage](../project/docs/scene-workflow.md#entrance-and-passage-symbols)
 and [height and roof](../project/docs/scene-workflow.md#building-heights-and-roofs)
 rules to every building in scope.
 
@@ -49,6 +50,7 @@ modules. Record the stop reason and next action.
 | --- | --- |
 | Scope and coverage | Compare the run boundary with the footprint and route inventory. Verify that each mapped building has an existing shell or a footprint-matched placeholder block. List missing or provisional entries by ID. |
 | Footprints and thresholds | Overlay the built footprints and openings on the source plan. Check shared walls, route clearances and levels. |
+| Entrance and stair markers | Overlay entrance positions and wall sides against the source arrows. Measure visible offsets. Check the approach and levels of line-to-dot links against sections or photos. List unresolved markers and connections. |
 | Shop moves and resizing | Verify the address, floor, entrance, shell dimensions and fitting scale against the cited evidence. Record reuse and refitting, and test the route before replacing the working placement. |
 | Heights and roofs | Cross-check storeys, roof silhouette, setbacks and access against dated references and cross-sections. Record provisional dimensions and test each documented roof connection. |
 | Walkability | Use the assembled build and normal player collision. Cross changed connections both ways and verify the endpoints. For the full city, check every documented public route and report unresolved links. |

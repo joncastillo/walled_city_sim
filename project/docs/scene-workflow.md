@@ -189,6 +189,23 @@ Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only
   collision and route checks. Queue detailed shop finishes for the
   photo-led refinement pass.
 
+### Entrance and passage symbols
+
+- Trace each red arrow or triangle on the resident plan as an entrance
+  candidate. Save its plan coordinates, wall side, adjoining street or
+  passage and the linked building ID. Align supported entrances to these
+  points. Use photos, sections or address evidence to check opening width,
+  threshold level, access type and whether the opening continued inside.
+- Trace brown lines and their black endpoints as a separate evidence layer.
+  [See Culture's account of Chan Cheung-chuen's map](https://www.seeculture.hk/en/articles/tracing-the-transformation-of-kowloon-walled-city-1-mapping-the-maze)
+  identifies black dots as vertical stairways. A brown line ending at a dot
+  is a possible approach to vertical access. The line meaning and floor
+  still need corroboration for our copy of the plan.
+- Confirm the level and both ends of a connection with sections, photos
+  or documented walks before making it traversable. Keep unresolved
+  marks visible in the overlay. Use separate evidence for pipe routes and
+  for public access.
+
 ### Building heights and roofs
 
 - Keep the source footprint fixed as the base. Use elevations and sections
