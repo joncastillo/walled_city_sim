@@ -53,6 +53,18 @@ export function helperArt(helper, size) {
   return art
 }
 
+const statuses = { tapping: 'Working', waiting: 'Waiting', resting: 'Paused', limit: 'At limit', lost: 'Offline' }
+
+export function meterName(helper, tool) {
+  if (tool === 'codex') return 'GPT Astra'
+  const names = { sonnet: 'Claude Sonnet', 'claude-fable-5-2': 'Claude Fable', fable: 'Claude Fable',
+    opus: 'Claude Opus', haiku: 'Claude Haiku' }
+  const active = names[helper.doing?.model]
+  if (active) return active
+  const selected = helper.selected_models?.filter(model => model !== 'codex') ?? [helper.model]
+  return selected.length === 1 && names[selected[0]] || 'Claude'
+}
+
 // The header sign also shows when a helper loses its connection or hits a usage limit.
 export function headerSign(holder, helper) {
   holder.hidden = helper.stopped || (!helper.online && !helper.lost && !helper.limit && !helper.stopping)
@@ -70,5 +82,6 @@ export function headerSign(holder, helper) {
   if (holder.dataset.words === words) return
   holder.dataset.words = words
   Object.assign(holder, { title: words, ariaLabel: words })
-  holder.replaceChildren(helperArt(helper, 30), make('span', 'site-header-short-label', 'Helper'))
+  const status = helper.stopping ? 'Stopping' : statuses[state]
+  holder.replaceChildren(helperArt(helper, 30), make('span', 'site-header-short-label', status))
 }

@@ -2,7 +2,7 @@ import './site-header.css'
 import './site-panels.css'
 import './site-transition.js'
 import { art, call, count, make, post, signOut, whoami } from './contributor.js'
-import { headerSign, usageTools } from './helper-sign.js'
+import { headerSign, meterName, usageTools } from './helper-sign.js'
 import { bindHelperControls } from './helper-controls.js'
 import { portrait } from './portrait.js'
 import { crossfade } from './view-transition.js'
@@ -135,7 +135,7 @@ export function showHeaderAccount(person) {
 function drawMeters(helper) {
   const readings = []
   for (const tool of usageTools(helper)) {
-    const name = tool === 'codex' ? 'Codex' : 'Claude'
+    const name = meterName(helper, tool)
     const left = (helper.limits?.[tool]?.windows || [])
       .map(window => window.resets && Date.parse(window.resets) < Date.now() ? 100 : 100 - window.used)
       .filter(value => Number.isFinite(value))
