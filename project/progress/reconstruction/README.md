@@ -15,6 +15,7 @@ supplied by the Kowloon Walled City Welfare Association and reproduced by
 
 | Chapter | What to look for |
 | --- | --- |
+| [31 December 2026](2026-12-31/) | Browser materials, the Unreal cast, roof measurements and what blocked the work |
 | [Kwong Wing](kwong-wing/) | The resident plan, two cutaways and the new door position |
 | [Street placement](placement.md) | The two bends, the shop row and limits of the drawing |
 | [Faces](faces.md) | Six head paintings, eight characters and a candlelight test |

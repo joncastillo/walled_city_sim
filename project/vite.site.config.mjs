@@ -12,7 +12,8 @@ export default defineConfig({
     assetsDir: 'site-assets',
     rollupOptions: {
       input: ['index', 'compare', 'material-study', 'contributions', 'shop', 'welcome', 'how-to-help']
-        .map(page => 'progress/' + page + '.html'),
+        .map(page => 'progress/' + page + '.html')
+        .concat('progress/reconstruction/2026-12-31/index.html'),
     },
   },
 })

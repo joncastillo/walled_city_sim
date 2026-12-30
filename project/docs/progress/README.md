@@ -2,6 +2,13 @@
 
 [Illustrated reconstruction](../../progress/reconstruction/) / [Run archive](../../progress/reconstruction/runs.md)
 
+## 31 December 2026
+
+The [combined update](../../progress/reconstruction/2026-12-31/) covers
+browser materials, the Unreal cast and the city survey. See
+[blockers and fixes](../../progress/reconstruction/2026-12-31/#fixes)
+for the checks after each change and what remains open.
+
 ## 19 December 2026
 
 ### Wah Sing store labels

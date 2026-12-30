@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./update.css">
+  <title>31 December 2026 | Kowloon Walled City</title>
+</head>
+<body>
+<main>
+  <header>
+    <div class="mast"><span>Kowloon Walled City</span><time datetime="2026-12-31">31 December 2026</time></div>
+    <h1>From the barber shop to the rooftops</h1>
+    <p>How we checked the lighting on Kwong Ming Street and tested a way to measure the city from old photographs.</p>
+  </header>
+  <nav aria-label="Update sections" role="tablist" hidden>
+    <button type="button" role="tab" id="tab-graphics" aria-controls="graphics" data-show="graphics">Graphics</button>
+    <button type="button" role="tab" id="tab-unreal" aria-controls="unreal" data-show="unreal">Unreal</button>
+    <button type="button" role="tab" id="tab-survey" aria-controls="survey" data-show="survey">City survey</button>
+    <button type="button" role="tab" id="tab-fixes" aria-controls="fixes" data-show="fixes">Blockers &amp; fixes</button>
+  </nav>
+  <section id="graphics" role="tabpanel" tabindex="0" aria-labelledby="tab-graphics">
+    <h2>Why the mosquito net looked like wire</h2>
+    <p>WebGPU was cutting away the soft edges of the threads. It also lost the glow of a lamp behind the cloth.
+      Both effects now use the original WebGL material. The weave and its spacing stayed the same.</p>
+    <div data-review="graphics"></div>
+    <h3>How closely does WebGPU match WebGL?</h3>
+    <p>We held the light and camera positions steady for each pair of samples. We checked them up close,
+      at a distance and with the light behind them.</p>
+    <table class="scores">
+      <caption>Largest difference in colour or local contrast across the three views. Lower is closer to WebGL.</caption>
+      <thead><tr><th scope="col">Material</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Mosquito net</th><td>24.660%</td><td>0.008%</td></tr>
+        <tr><th scope="row">Backlit cloth</th><td>13.125%</td><td>0.022%</td></tr>
+        <tr><th scope="row">String mesh</th><td>11.869%</td><td>0.010%</td></tr>
+        <tr><th scope="row">Lace curtain</th><td>9.058%</td><td>0.211%</td></tr>
+        <tr><th scope="row">Open knit</th><td>4.866%</td><td>0.047%</td></tr>
+        <tr><th scope="row">Mum's skin in the flat</th><td>2.714%</td><td>0.105%</td></tr>
+      </tbody>
+    </table>
+    <p>Of 416 shader programs sampled in the original block, 406 came within 1% of WebGL.
+      The other ten covered fans, shower fittings and a doorframe. Six programs need another check on their
+      original geometry. These figures cover browser materials only.</p>
+    <details>
+      <summary>How we checked the numbers</summary>
+      <p>The checker compares average colour and contrast in four-by-four pixel squares. It reports the larger
+        change as a share of the full colour range. We repeated five samples after the last two changes.
+        Chrome reported no rendering errors during the checks.</p>
+      <p>Run <code>node tools/compare-finishes.mjs</code> from <code>project/</code> to check the test materials.
+        Add <code>--ready --match=mosquito</code> to inspect the net in a local scene pack. The comparison runs
+        locally without an AI service.</p>
+    </details>
+  </section>
+  <section id="unreal" role="tabpanel" tabindex="0" aria-labelledby="tab-unreal">
+    <h2>The barber and his customer</h2>
+    <p>In our first Windows test, both were missing. In the new local preview, the barber turns beside
+      the chair. Both people appear in the mirror.</p>
+    <div data-review="unreal"></div>
+    <h3>Who appears in the room?</h3>
+    <p>The standard Unreal download includes Mei. The buildings stream in separately. Other residents need
+      their own animation files and a level that places them in the city. This test has not shipped.</p>
+    <p>We found the barber and his customer in the earlier export. Across 161 files, all 25,800 animation
+      tracks held a single pose. We recorded the pair again at 30 frames per second. This time the barber
+      turned his head and the customer moved in her chair.</p>
+    <p>The test records ten seconds of movement. Conversations and responses to visitors still need work in Unreal.</p>
+    <h3>Light and surface detail</h3>
+    <p>The new Windows build brought out more of the counter. From the side, the cupboard is still too dark
+      even though the wall behind the fluorescent tube is already bright.</p>
+    <p>Our exporter now converts bump maps into normal maps so Unreal can show the relief on a surface.
+      The mosquito net keeps the partly transparent edges of the threads. Backlighting still differs from the browser.</p>
+  </section>
+  <section id="survey" role="tabpanel" tabindex="0" aria-labelledby="tab-survey">
+    <h2>How high was each roof?</h2>
+    <p>A resident's plan gives us 329 outlines, including service plots and partial shapes at the edge
+      of the sheet. We keep two estate buildings on a separate survey.</p>
+    <p><a class="chapter" href="../full-city/reading.html">Watch the four survey films (57 seconds)</a></p>
+    <p>We tested 119 possible levels over 324 outlines. One method looked for matching patches in aerial
+      photographs. Another followed long edges where walls might meet a roof.</p>
+    <figure class="roof">
+      <figcaption>How often did each method come within three metres of a hand estimate?</figcaption>
+      <label>Matching image patches <strong>5 of 36</strong><meter min="0" max="36" value="5">5 of 36</meter></label>
+      <label>Following wall edges <strong>8 of 36</strong><meter min="0" max="36" value="8">8 of 36</meter></label>
+    </figure>
+    <p>Even when the two methods agreed, they could both pick a line of windows. All six cases where the
+      methods agreed and we had a hand estimate missed it by more than three metres.
+      We kept the competing readings for review. None of these guesses set a building's height.</p>
+    <h3>Following the stairs</h3>
+    <p>The survey recorded 256 entrance marks and 130 paths leading to 89 stair symbols.
+      Earlier walks covered both directions on each path. We still need to walk the revised layout
+      and check which floors the dotted lines connect.</p>
+    <p>Two views of <a href="../full-city/reading.html#match">one roof</a> put its front edge about 31 metres
+      above the street. Its two rooftop rooms sit higher. Those distinctions matter when counting floors.
+      The full city remains a study.</p>
+  </section>
+  <section id="fixes" role="tabpanel" tabindex="0" aria-labelledby="tab-fixes">
+    <h2>What held up the work</h2>
+    <p>Each entry describes the symptom, the cause we could verify and the check we used after the change.</p>
+    <article>
+      <small>Fixed in the browser</small>
+      <h3>Turning back into the alley froze the picture</h3>
+      <p>A second lamp could replace a shadow texture while the GPU was still reading it.
+        We now prepare each lamp's shadow target before sampling it. An eight-view walk out and back
+        produced no destroyed-texture errors with both shadows enabled.</p>
+    </article>
+    <article>
+      <small>Fixed in the browser</small>
+      <h3>The mirror went blank and finished shops became boxes again</h3>
+      <p>The prebuilt shop kept its worn glass but lost the camera behind it. We restored the reflection
+        when the mirror faces the visitor and checked the room and its occupants in both browser renderers.</p>
+      <p>Late shaders could also send a visible shop back to its placeholder. We now keep its visible surfaces
+        while the remaining effects load. Areas removed from memory can still need loading again.</p>
+    </article>
+    <article>
+      <small>Fixed in WebGPU</small>
+      <h3>Cloth looked coarse and faces looked flat</h3>
+      <p>We removed a second opacity cutoff, restored light through fabric and aligned the pixel rows used
+        to draw fine threads. Skin now uses the original spread of red, green and blue light.
+        The Graphics tab shows the measured differences.</p>
+    </article>
+    <article>
+      <small>Fixed in the Windows test</small>
+      <h3>Unreal lost relief and raised a material warning</h3>
+      <p>Our export skipped relief on surfaces that only had height maps. We generated normal maps for those
+        surfaces and kept all 65,536 opacity samples of the net. Initialising the texture scale on each new
+        material slot also cleared a separate warning in the Windows client.</p>
+    </article>
+    <article>
+      <small class="pending">Recording fixed / packaging pending</small>
+      <h3>The actors had animation files but stood still</h3>
+      <p>A shop update failed while a separate loop kept saving poses. The recorder now advances the scene
+        one frame at a time and stops on an error or an entirely frozen cast. Both salon recordings show motion.</p>
+      <p>Unreal also left the barber's hair in midair when he turned. Binding each accessory to its original
+        joint kept his hair in place in the next recording. The full cast still needs a packaged check.</p>
+    </article>
+    <article>
+      <small class="pending">Survey / provisional</small>
+      <h3>The plan and the walk use different scales</h3>
+      <p>Two junctions on Kwong Ming Street are 26 metres apart in the reconstruction and about 27 metres
+        apart on the survey. We kept both measurements and left the walk intact.</p>
+      <p>In an aerial view, Mei Tung House appeared to lean away from its position on the plan.
+        We used its west corner to align the tower with surveyed corners and kept the lower podium separate.
+        The correction only applies to this roof.</p>
+    </article>
+    <article>
+      <small class="pending">Held back</small>
+      <h3>A long pause at a wet doorway</h3>
+      <p>One wet-street trial paused for 25.6 seconds at a doorway. We left the new reflection out
+        until we can isolate the cause.</p>
+    </article>
+  </section>
+  <footer>Local checks and survey work as of 31 December 2026. Downloadable builds may differ.</footer>
+</main>
+<script type="module" src="./update.js"></script>
+</body>
+</html>
