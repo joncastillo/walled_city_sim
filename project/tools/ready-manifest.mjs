@@ -4,6 +4,15 @@ export function checkReadyManifest(world, tier, saved) {
   validate(world, tier, name => saved.has(name))
 }
 
+export function readyFiles(world, tier) {
+  const files = new Set()
+  validate(world, tier, name => {
+    files.add(name.endsWith('.png') ? name : name + '.bin')
+    return true
+  })
+  return files
+}
+
 function validate(world, tier, exists) {
   if (world?.tier !== tier) throw Error('Expected a ' + tier + ' export but the browser built ' + world?.tier + '.')
   if (!Array.isArray(world.pieces) || !world.pieces.length) throw Error('The game did not write any pieces. Rebuild the source before exporting.')

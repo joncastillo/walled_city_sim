@@ -1,14 +1,17 @@
 // Read-only. The full release also checks that the new exports reached the public host.
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { checkLivePack } from './ready-manifest.mjs'
 
 const args = process.argv.slice(2)
-const release = args.length === 1 && args[0] === '--match-dist'
-if (args.length && !release) throw Error('Usage: node tools/check-ready.mjs [--match-dist]')
+const target = args[0]
+const release = args.length === 1 && (target === '--match-dist' || /^--match-dist=.+$/.test(target))
+if (args.length && !release) throw Error('Usage: node tools/check-ready.mjs [--match-dist[=BUILD_DIRECTORY]]')
+const dist = target?.split('=')[1] ?? 'dist'
 
 async function check(tier, name) {
-  const expected = release ? readFileSync('dist/ready/' + name + '.json', 'utf8') : undefined
+  const expected = release ? readFileSync(join(dist, 'ready', name + '.json'), 'utf8') : undefined
   // Allow a new deployment to reach the public address. Retry only failed packs.
   const delays = release ? [2000, 5000, 12000] : []
   for (;;) {

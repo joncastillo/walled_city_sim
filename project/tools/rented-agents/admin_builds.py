@@ -12,6 +12,7 @@ import threading
 RECIPES = {
     'browser': ('Browser game', ('build',)),
     'browser-full': ('Browser game and scenery packs', ('build', 'ready:all')),
+    'client-check': ('Browser client release (dry run)', ('release:client:check',)),
     'website': ('Website package (dry run)', ('release:site:check',)),
 }
 if sys.platform == 'win32':

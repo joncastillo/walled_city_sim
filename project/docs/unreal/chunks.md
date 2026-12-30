@@ -121,6 +121,25 @@ The homepage links to GitHub release `unreal-preview`. Upload
 becomes available. Verify that a package fetches the public manifest before
 linking it from the homepage.
 
+### Publish lighting without re-exporting meshes
+
+Use the full running export scene and the exact current public
+`/unreal-scene/manifest.json` as the starting point. Save the public manifest
+locally as `current-manifest.json`. From `project/`, run:
+
+    node tools/chunks/export.mjs --lighting-from=current-manifest.json --out=.local/chunks/lighting
+    node tools/chunks/publish.mjs .local/chunks/lighting --lighting-only --dry-run
+
+The export reads the lights from the running scene and keeps the chunk list,
+objects, start position and other scene data from the public manifest.
+After reviewing the result, drop `--dry-run` to publish. The publish command
+checks the live manifest again and uses its storage ETag to prevent
+overwriting a newer scene revision. It uploads the manifest alone.
+
+Use the full scene export when geometry, textures, baked lightmaps or other
+scene data change. Its upload reuses unchanged content-named chunks and images.
+Rebuild the Unreal executable when native code or packaged content changes.
+
 ## Include the residents
 
 Mei ships with the loader. The other residents use a separate level.

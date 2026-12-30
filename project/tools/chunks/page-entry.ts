@@ -1,5 +1,14 @@
 import * as T from 'three'
 import { exportWorld } from './page.ts'
+import { lightsOf } from './lights.ts'
+
+export async function lighting() {
+  const address = '/engine/lighting/area-light.ts'
+  const { allAreaLight } = await import(/* @vite-ignore */ address)
+  await allAreaLight(true)
+  const root: T.Object3D = (window as Any).sceneEntities('scene').next().value.node
+  return lightsOf(root)
+}
 
 // Runs inside the game page that host.mjs keeps open. export.mjs sends this file there and calls 'run'.
 type Request = { cell: number, around?: { x: number, z: number, radius: number }, start: string, saveTo: string }

@@ -7,7 +7,8 @@ const approved = {
   'studies.json': '90d1c6f2ed842cece2a0ddc08d0a341c0693594456af35c61477778ba8652396',
   'studies-lane-20261220.json': 'b3c351be8d8d5310b8b5e49deef3dc7919438c12ac48dcb095f64bdad148f55b',
 }
-const progress = (process.argv.includes('--site') ? '.local/site-dist' : 'dist') + '/progress'
+const dir = process.argv.find(argument => argument.startsWith('--out-dir='))?.slice('--out-dir='.length)
+const progress = (dir ?? (process.argv.includes('--site') ? '.local/site-dist' : 'dist')) + '/progress'
 const out = progress + '/studies'
 function read(name) {
   const path = resolve('progress/data/studies', name)

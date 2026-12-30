@@ -29,6 +29,20 @@ from approved public studies when neither image is private.
 - This releases `kowloon.joncastillo.dev`. The project card on `joncastillo.dev`
   is deployed separately from the home website checkout.
 
+## Publish only the browser client
+
+Run `npm run release:client:check` to stage and validate a client update.
+Run `npm run release:client` on clean main to publish it. Keep the
+published Phone, Mid and Ultra packs under `project/dist/ready/`
+from the last full release. The client release checks that those manifests
+match the live copies and reuses the exact files in a separate staging
+directory. It skips Blender and the three scenery exports.
+
+The command compares changes against the last full scenery release. Model,
+texture, lightmap, pack format and other unclassified changes require the full
+release. If the old release commit is missing or has diverged from main, do a
+full release once to establish a new baseline.
+
 ## Publish the full game
 
 1. Merge origin/main, then run `npm run build` on your feature branch. It rebakes every stale room. Commit the changed lightmaps and their JSON as their own commit. The release stops on a dirty tree.

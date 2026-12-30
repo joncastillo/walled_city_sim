@@ -1,6 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { step } from './build-steps.mjs'
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { relative } from 'node:path'
+import { readyFiles } from './ready-manifest.mjs'
+import { assertClientOnly } from './release-scope.mjs'
 
 function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8' }).trim()
@@ -13,11 +16,17 @@ function run(command) {
 
 const releaseEvery = 2
 const state = '.local/last-release'
+const sceneryState = '.local/last-scenery-release'
+const clientOnly = process.argv.includes('--client-only')
+const dryRun = process.argv.includes('--dry-run')
 const head = git('rev-parse', 'HEAD')
 const baseline = [state, '../.local/last-release'].find(file => existsSync(file))
 const last = baseline ? readFileSync(baseline, 'utf8').trim() : null
 const manual = process.argv.includes('--now')
-if (git('branch', '--show-current') !== 'main') process.exit(0)
+if (git('branch', '--show-current') !== 'main' && !dryRun) {
+  if (clientOnly) throw Error('Run the client release from main, or use the dry run.')
+  process.exit(0)
+}
 if (!manual) {
   if (!last || !/^[a-f0-9]{40}$/.test(last))
     throw Error('Missing release baseline. Use npm run release.')
@@ -35,14 +44,43 @@ checkTree()
 const keepReport = manual && process.argv.includes('--keep-public-report')
 const reuseSeams = manual && process.argv.includes('--skip-seams')
 // Refresh the public board from the scene database on every release.
-total = 8
+total = clientOnly ? 9 : 8
+let dist = 'dist'
+let sceneryBase
+if (clientOnly) {
+  const sceneryBaseline = [sceneryState, '../' + sceneryState].find(file => existsSync(file))
+  sceneryBase = sceneryBaseline ? readFileSync(sceneryBaseline, 'utf8').trim() : last
+  if (!/^[a-f0-9]{40}$/.test(sceneryBase ?? '')) throw Error('The existing scenery needs a recorded full release.')
+  git('merge-base', '--is-ancestor', sceneryBase, head)
+  assertClientOnly(git('diff', '--name-only', '-z', sceneryBase, head).split('\0').filter(Boolean))
+  run('node tools/check-ready.mjs --match-dist')
+  mkdirSync('.local', { recursive: true })
+  dist = mkdtempSync('.local/client-dist-')
+  const ready = dist + '/ready'
+  mkdirSync(ready)
+  const files = new Set()
+  for (const [tier, name] of [['low', 'phone'], ['mid', 'mid'], ['high', 'high']]) {
+    const manifest = name + '.json'
+    for (const file of readyFiles(JSON.parse(readFileSync('dist/ready/' + manifest, 'utf8')), tier)) files.add(file)
+    files.add(manifest)
+  }
+  for (const file of files) {
+    const source = 'dist/ready/' + file
+    if (!lstatSync(source).isFile()) throw Error('Expected a regular scenery file: ' + source)
+    linkSync(source, ready + '/' + file)
+  }
+}
 run(reuseSeams ? 'npm --prefix .. run check:seams -- --reuse-passed' : 'npm --prefix .. run check:seams')
 if (!keepReport) run('npm --prefix .. run report')
 run('python tools/daily_board.py --release')
-run('npm --prefix .. run build')
-run('npm --prefix .. run ready:all')
+if (clientOnly) {
+  run('npm --prefix .. --ignore-scripts run build -- --outDir ' + dist + ' --emptyOutDir false')
+} else {
+  run('npm --prefix .. run build')
+  run('npm --prefix .. run ready:all')
+}
 if (keepReport) run('python tools/keep_public_report.py')
-run('node tools/public-board.mjs --release')
+run('node tools/public-board.mjs --release --out-dir=' + dist)
 
 const comparisons = new Set(git('ls-files', 'public/progress/compare/', 'public/progress/wood/').split('\n')
   .filter(name => /^public\/progress\/compare\/(?:[1-9]|10)\/[a-z0-9-]+\.webp$/.test(name) ||
@@ -115,9 +153,9 @@ const narration = new Set(git('ls-files', 'public/narration/').split('\n')
   .map(name => name.slice('public/'.length)))
 
 // Reject unexpected files, including local reports accidentally copied into public.
-for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })) {
+for (const path of readdirSync(dist, { recursive: true, withFileTypes: true })) {
   if (path.isDirectory()) continue
-  const file = (path.parentPath + '/' + path.name).replaceAll('\\', '/').replace(/^dist\//, '')
+  const file = relative(dist, path.parentPath + '/' + path.name).replaceAll('\\', '/')
   if (path.isFile() && file === 'home-icon.png') continue
   if (path.isFile() && /^assets\/(?:reconstruction-study|kowloon-night-alley|yamen-courtyard|keung-store|kai-tak-approach)-[a-zA-Z0-9_-]{8}\.webp$/.test(file)) continue
   if (path.isFile() && /^assets\/three\.(?:core|module|tsl|webgpu)-[a-zA-Z0-9_-]{8}\.js$/.test(file)) continue
@@ -142,7 +180,11 @@ for (const path of readdirSync('dist', { recursive: true, withFileTypes: true })
     throw Error('Unexpected deploy file: ' + file)
 }
 checkTree()
-run('npx --offline wrangler deploy --config wrangler.jsonc')
+run('npx --offline wrangler deploy --config wrangler.jsonc --assets ' + dist + (dryRun ? ' --dry-run' : ''))
+if (dryRun) {
+  console.log('Dry run complete at ' + dist)
+  process.exit(0)
+}
 mkdirSync('.local', { recursive: true })
 try {
   execFileSync('git', ['push', 'origin', head + ':refs/heads/main'], {
@@ -152,6 +194,7 @@ try {
   throw Error('Site deployed at ' + head + ' but GitHub push failed. Release baseline unchanged.')
 }
 // A successful upload can still leave the public launcher without a pack.
-run('node tools/check-ready.mjs --match-dist')
+run('node tools/check-ready.mjs --match-dist=' + dist)
+writeFileSync(sceneryState, (sceneryBase ?? head) + '\n')
 writeFileSync(state, head + '\n')
 console.log('Published ' + head.slice(0, 7) + ' to https://kowloon.joncastillo.dev/')

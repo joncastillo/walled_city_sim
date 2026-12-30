@@ -3,11 +3,17 @@ import { createHash } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { lstat, readFile, readdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { checkLightingOnly, checkSceneManifest } from './scene-manifest.mjs'
 
 const [folder, ...extra] = process.argv.slice(2)
+const lightingOnly = extra.includes('--lighting-only')
+const dryRun = extra.includes('--dry-run')
 const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env
-if (!folder || extra.length || !/^[a-f0-9]{32}$/.test(account || '') || !token) {
-  throw Error('Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN, then run node tools/chunks/publish.mjs EXPORT_FOLDER')
+if (!folder || extra.some(flag => flag !== '--lighting-only' && flag !== '--dry-run')) {
+  throw Error('Usage: node tools/chunks/publish.mjs EXPORT_FOLDER [--lighting-only] [--dry-run]')
+}
+if (!dryRun && (!/^[a-f0-9]{32}$/.test(account || '') || !token)) {
+  throw Error('Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to publish.')
 }
 
 const root = resolve(folder)
@@ -19,9 +25,7 @@ const pictureName = /^\.\.\/(pictures\/([a-f0-9]{20})\.png)$/
 const manifestName = 'manifest.json'
 const manifestBytes = await readFile(join(root, manifestName))
 const manifest = JSON.parse(manifestBytes)
-if (!manifest.immutableAssetNames || !/^[a-f0-9]{64}$/.test(manifest.assetRevision) || !manifest.chunks?.length) {
-  throw Error('Export the full city with tools/chunks/export.mjs first.')
-}
+checkSceneManifest(manifest)
 
 async function plainFile(name) {
   const file = join(root, name)
@@ -46,13 +50,33 @@ async function s3Credentials() {
   return env
 }
 
-function upload(env, args) {
+function aws(env, args) {
   return new Promise((done, fail) => {
-    const child = spawn('aws', ['s3', ...args, '--only-show-errors', '--endpoint-url', endpoint],
+    const child = spawn('aws', [...args, '--endpoint-url', endpoint],
       { env, stdio: ['ignore', 'inherit', 'inherit'] })
     child.once('error', fail)
     child.once('close', code => code === 0 ? done() : fail(Error('R2 upload failed (' + code + ').')))
   })
+}
+
+if (lightingOnly) {
+  const response = await fetch('https://kowloon.joncastillo.dev/unreal-scene/manifest.json', {
+    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000),
+    headers: { 'accept-encoding': 'identity' },
+  })
+  if (!response.ok) throw Error('Could not check the published Unreal manifest: ' + response.status)
+  const etag = response.headers.get('etag')
+  if (!/^"[a-f0-9]+(?:-\d+)?"$/.test(etag ?? '')) throw Error('The published manifest did not return a usable ETag.')
+  const current = await response.json()
+  checkLightingOnly(current, manifest)
+  const base = (await readFile(join(root, 'lighting-base.txt'), 'utf8')).trim()
+  if (base !== current.assetRevision) throw Error('Unreal scene changed after the lighting export. Export again from the current manifest.')
+  if (!dryRun) {
+    const env = await s3Credentials()
+    await publishManifest(env, etag)
+  }
+  console.log((dryRun ? 'Verified' : 'Published') + ' lighting for ' + manifest.chunks.length + ' existing Unreal chunks.')
+  process.exit(0)
 }
 
 const pictures = new Map()
@@ -87,10 +111,25 @@ for (const dir of ['chunks', 'pictures']) {
     if (!files.has(dir + '/' + name)) throw Error('Unexpected file in scene export: ' + dir + '/' + name)
   }
 }
-const env = await s3Credentials()
-// Names include content hashes. Sync can reuse immutable objects from an interrupted upload.
-console.log('Syncing ' + files.size + ' verified scene files.')
-await upload(env, ['sync', root, remote, '--no-follow-symlinks', '--exclude', '*', '--include', 'chunks/*', '--include', 'pictures/*'])
-if (!(await readFile(join(root, manifestName))).equals(manifestBytes)) throw Error('Manifest changed during upload.')
-await upload(env, ['cp', join(root, manifestName), remote + manifestName, '--content-type', 'application/json'])
-console.log('Published ' + files.size + ' files and manifest ' + manifest.assetRevision + '.')
+async function publishManifest(env, etag) {
+  const file = join(root, manifestName)
+  if (!(await readFile(file)).equals(manifestBytes)) throw Error('Manifest changed during upload.')
+  if (etag) {
+    await aws(env, ['s3api', 'put-object', '--bucket', bucket, '--key', 'unreal/' + manifestName,
+      '--body', file, '--content-type', 'application/json', '--if-match', etag])
+  } else {
+    await aws(env, ['s3', 'cp', file, remote + manifestName, '--content-type', 'application/json', '--only-show-errors'])
+  }
+}
+
+if (dryRun) {
+  console.log('Verified ' + files.size + ' scene files.')
+} else {
+  const env = await s3Credentials()
+  // Immutable names encode content. Identical sizes need no upload even if the local files were just regenerated.
+  console.log('Syncing ' + files.size + ' verified scene files.')
+  await aws(env, ['s3', 'sync', root, remote, '--size-only', '--no-follow-symlinks', '--exclude', '*',
+    '--include', 'chunks/*', '--include', 'pictures/*', '--only-show-errors'])
+  await publishManifest(env)
+  console.log('Published ' + files.size + ' files and manifest ' + manifest.assetRevision + '.')
+}
