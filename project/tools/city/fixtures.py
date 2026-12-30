@@ -125,6 +125,16 @@ class Fixture:
         for y in (lo+.025,hi):
             self.beam("steel",p(a,y),p(b,y),.048,.138)
 
+    def eave(self):
+        top, bottom = self.height(self.top), self.height(self.bottom)
+        if self.item["support"] in {"deck","parapet"} or self.near >= self.far or top > self.base:
+            raise ValueError("Check eave support "+self.id)
+        mid = (self.near+self.far)/2
+        for x in (self.left,self.right):
+            self.contact(x,top,self.far)
+        self.beam("trim",self.metres(self.left,(top+bottom)/2,mid),
+                  self.metres(self.right,(top+bottom)/2,mid),top-bottom,self.far-self.near)
+
     def canopy(self):
         a,b=self.left,self.right
         ridge=self.item["ridge"]
@@ -157,6 +167,8 @@ class Fixture:
             self.sign()
         elif kind=="canopy":
             self.canopy()
+        elif kind=="eave":
+            self.eave()
         else:
             raise ValueError("Unknown feature "+kind)
         return dict(id=self.id,lot=self.item["lot"],type=kind,name=self.item["name"],
