@@ -121,12 +121,13 @@ const least = .15, inSight = 1
 const easy = 36
 const recentlySeen = 12000
 export function areasAhead<A extends Area>({ now, later, left, room, build, drop, failed, soon, pause = 3000, arrivalRest = rest,
-  pollInterval = 0, retainWithin = 0 }: {
+  pollInterval = 0, retainWithin = 0, turnAhead = false }: {
   now: readonly A[], later: readonly A[], left: number, room: number,
   build: (area: A) => Promise<void>, drop: (area: A) => void, failed: (area: A, error: unknown) => void,
   soon?: (areas: A[]) => void, pause?: number, arrivalRest?: number, pollInterval?: number,
   // Require a closer arrival before evicting a nearby resident chunk.
   retainWithin?: number,
+  turnAhead?: boolean,
 }) {
   const waiting = [...later], standing = [...now], tried = new Map<A, number>(), seenAt = new WeakMap<A, number>()
   const memory = areaMemory(standing)
@@ -287,11 +288,29 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
       if (time < nextPoll && left >= 0) return
       nextPoll = time + pollInterval
       if (at.sees) for (const area of standing) if (area.bounds && at.sees(area.bounds)) seenAt.set(area, time)
+      let ranked: A[] | undefined
       if (!recovering && soon && time - told > 250) {
         told = time
-        soon(nearest(waiting.filter(area => awayFrom(area, at) < area.near + sooner), at, true).slice(0, likely))
+        ranked = nearest(waiting.filter(area => awayFrom(area, at) < area.near + sooner), at, true)
+        const files = ranked.slice(0, likely)
+        // Keep the first ten requests in view order. The last two can cover
+        // nearby scenery in any direction without growing the download queue.
+        if (turnAhead && ranked.length > likely) {
+          const nearby = ranked.slice(likely - 2).filter(area => area.bounds && awayFrom(area, at) <= 4)
+          nearby.sort((a, b) => awayFrom(a, at) - awayFrom(b, at))
+          const closest = nearby.slice(0, 2)
+          for (const area of closest) {
+            if (files.includes(area)) continue
+            for (let i = likely - 1; i >= likely - 2; i--) {
+              if (closest.includes(files[i]) || files[i].essential?.(at)) continue
+              files[i] = area
+              break
+            }
+          }
+        }
+        soon(files)
       }
-      if (left < 0 && !busy) release(at)
+      if (left < 0 && !busy) { release(at); ranked = undefined }
       if (busy || !waiting.length) return
       if (rested < 0) rested = time
       // Keep collision and supporting structures available even while speculative work pauses.
@@ -305,7 +324,8 @@ export function areasAhead<A extends Area>({ now, later, left, room, build, drop
         }
         return
       }
-      const candidates = nearest(waiting.filter(area => awayFrom(area, at) < area.near), at, true)
+      const candidates = ranked ? ranked.filter(area => awayFrom(area, at) < area.near) :
+        nearest(waiting.filter(area => awayFrom(area, at) < area.near), at, true)
       const next = candidates[0]
       if (next && time - rested < restMs && awayFrom(next, at) > 4) {
         // A distant facade can rank ahead of a visible furnishing. Use spare room while the facade waits.

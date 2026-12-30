@@ -323,6 +323,7 @@ export async function explore(
   const ahead = areasAhead({ ...plan, room, build: buildArea, failed,
     arrivalRest: ready && desktopReady ? 400 : undefined,
     pollInterval: ready && desktopReady ? 80 : undefined,
+    turnAhead: !!ready && desktopReady && !!scene.userData.nativeWebGPU,
     soon: ready ? areas => ready.comeSoon(areas as ReadyArea[]) : undefined, drop(area) {
     const root = roots.get(area.id)
     roots.delete(area.id)

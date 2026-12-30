@@ -408,3 +408,16 @@ test('a budget cut keeps a nearby procedural character until no scenery can make
   ahead.update({ x: 0, z: 0 }, 1000)
   assert.deepEqual(drops, ['sign', 'person'])
 })
+
+test('turning can prefetch two nearby pieces without pushing aside the next build', () => {
+  const street = Array.from({ length: 12 }, (_, i) => ({ ...strip('front' + i, 6, 8, 1, 40), bounds: new Box3(), priority: () => i }))
+  const corners = [1, 2, 3].map(x => ({ ...strip('side' + x, x, x + 1, 1, 40), bounds: new Box3(), priority: () => 20 }))
+  let files, first
+  const ahead = areasAhead({ now: [], later: [...street, ...corners], left: 100, room: 100, turnAhead: true,
+    build: async area => { first = area }, drop() {}, failed() {}, soon: list => { files = list } })
+  ahead.update({ x: 0, z: 0 }, 0, 0)
+  assert.equal(first, street[0])
+  assert.equal(files.length, 12)
+  assert.deepEqual(files.slice(0, 10), street.slice(0, 10))
+  assert.deepEqual(new Set(files.slice(10)), new Set(corners.slice(0, 2)))
+})
