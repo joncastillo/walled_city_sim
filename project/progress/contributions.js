@@ -231,6 +231,25 @@ function openAvatarLink() {
   return true
 }
 
+// Return only to a fixed local route requested in this tab, including Google's name step.
+function enterCity() {
+  const explicit = location.hash === '#enter-city'
+  try {
+    const start = Number(sessionStorage.getItem('city-google'))
+    sessionStorage.removeItem('city-google')
+    return explicit || (Date.now() - start < 15 * 60 * 1000 &&
+      ['', '#choose-name', '#google=failed', '#google=off'].includes(location.hash))
+  } catch { return explicit }
+}
+const visiting = enterCity()
+$('signin').addEventListener('click', event => {
+  if (!visiting || !event.target.closest('a[href="/api/contribute/account/google"]')) return
+  try {
+    sessionStorage.removeItem('shop-google')
+    sessionStorage.setItem('city-google', String(Date.now()))
+  } catch { /* The signed-in contributor can still open the game from the header. */ }
+})
+
 // Google returns to this page. Only a sign-in begun in the shop returns there.
 function returningToShop() {
   try {
@@ -251,7 +270,13 @@ async function load(newAccount = false) {
     $('work-filter').value = ''
     $('computer-details').open = false
   }
-  $('signin').hidden = $('intro').hidden = Boolean(data)
+  if (visiting && data) {
+    location.replace('/play')
+    return
+  }
+  $('enter-city').hidden = !visiting
+  $('intro').hidden = visiting || Boolean(data)
+  $('signin').hidden = Boolean(data)
   $('mine').hidden = !data
   if (data && returningToShop()) {
     location.replace('/progress/shop.html' + (newAccount === true ? '#welcome' : ''))

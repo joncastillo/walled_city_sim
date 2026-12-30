@@ -40,7 +40,7 @@
             <a href="#help" class="city-entry">
               <span>Join the Project</span>
             </a>
-            <a href="/play" class="city-entry city-explore">
+            <a href="/play" class="city-entry city-explore" aria-haspopup="dialog" aria-controls="entry">
               <span>Explore in Browser</span>
             </a>
             <button type="button" class="city-entry" hidden data-opens="unreal-preview"
@@ -259,12 +259,8 @@
               </details>
             </div>
             <div class="about-panel account-invite" id="join-servers" data-topic="servers" inert>
-              <h3>Keeping the city online</h3>
-              <p>The servers host the walk, store reference material and coordinate work across the fleet.
-                We aren't accepting payments here at the moment.</p>
-              <p>You can still <a class="link" href="/progress/how-to-help.html">run a small task</a>
-                on your computer or share the project with someone who knows the city.</p>
-              <button id="plate-give" type="button" data-opens="give" disabled>Server support is unavailable</button>
+              <p>The project isn't accepting donations at the moment.</p>
+              <button id="plate-give" type="button" data-opens="give" hidden disabled>Support the servers</button>
             </div>
           </div>
           <div class="shared-evidence">
@@ -401,6 +397,20 @@
       </div>
     </main>
     <!-- Download and contribution dialogs. See home.js. -->
+    <dialog id="entry" class="pop" aria-labelledby="entry-title">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="entry-title" class="font-display text-2xl">Enter the city</h2>
+        <button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button>
+      </div>
+      <a class="entry-path" href="/play?guest=1">
+        <b>Enter anonymously</b>
+        <span>Explore without signing in. Reports are off for this visit.</span>
+      </a>
+      <a class="entry-path" id="contributor-entry" href="/progress/contributions.html#enter-city">
+        <b>Enter as a contributor</b>
+        <span>Sign in to point out details and report issues as you walk.</span>
+      </a>
+    </dialog>
     <dialog id="unreal-preview" class="pop" aria-labelledby="unreal-title" aria-describedby="unreal-description">
       <div class="download-card">
         <div class="flex items-center justify-between gap-3">

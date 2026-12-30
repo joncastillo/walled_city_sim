@@ -124,6 +124,14 @@ supportsUnreal().then(supported => {
   document.querySelector('[data-opens="unreal-preview"]').hidden = !supported
 })
 
+// Existing /play links keep working. The welcome page offers both ways in.
+document.querySelector('.city-explore').onclick = event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  $('entry').showModal()
+  void account()
+}
+
 function openDialog(id, options = {}) {
   if (id === 'idea') prepareIdea(options.idea || 'moment')
   const research = $('help').querySelector('[data-topic="researcher"]:not([inert])')
@@ -303,6 +311,10 @@ function give(set = methods) {
 // ---- Who is here. A signed-in person sees their picture in the header. Signing in happens on Your contributions.
 async function account() {
   me = await whoami().catch(() => null)
+  const enter = $('contributor-entry')
+  enter.href = me ? '/play' : '/progress/contributions.html#enter-city'
+  enter.querySelector('span').textContent = me ? 'Continue as ' + (me.shown || me.name) + ' to report issues as you walk.' :
+    'Sign in to point out details and report issues as you walk.'
   for (const line of document.querySelectorAll('[data-signin]')) line.hidden = Boolean(me)
   shareMemory.disabled = !me || memory.hasAttribute('aria-busy')
   submitIdea.disabled = !me || sendingIdea

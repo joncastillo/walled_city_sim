@@ -1,6 +1,7 @@
 // A player reports a bug, a wrong scene or a wrong line at the spot where Mei stands, and can click the exact thing
 // they mean. The owner reviews each report before it is used. See docs/contributors.md.
 import * as T from 'three'
+import { anonymous } from './visit'
 import { docOf, subjectAt } from '../../engine/tag'
 import './feedback.css'
 import './bug-kinds.css'
@@ -35,6 +36,11 @@ const asks = {
 export type ReportObject = (name: string, id: string | undefined, position: T.Vector3, category: 'scene' | 'bug') => void
 
 export function feedback(where: () => Spot, view: View): ReportObject {
+  if (anonymous) {
+    document.querySelector('#feedback-open')?.remove()
+    document.querySelector('#feedback')?.remove()
+    return () => {}
+  }
   const dialog = document.querySelector<HTMLDialogElement>('#feedback')!, form = dialog.querySelector('form')!
   const status = dialog.querySelector<HTMLElement>('[role=status]')!, spot = dialog.querySelector('small')!
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement
