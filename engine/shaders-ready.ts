@@ -67,20 +67,30 @@ function oneOfEach(scene: T.Object3D, wanted: (object: T.Object3D) => boolean = 
 // 'wanted' says which objects count, where not all have to be ready (a phone builds four or five shaders a second).
 export async function shadersReady(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera,
   target: T.WebGLRenderTarget | null = null, told?: (ready: number, of: number, what: string) => void,
-  wanted?: (object: T.Object3D) => boolean) {
+  wanted?: (object: T.Object3D) => boolean, pause?: () => Promise<void>) {
   // A list for Three to walk. The objects stay where they are in the scene.
   checkWebGL(renderer)
   const kinds = new T.Group()
-  kinds.children = oneOfEach(scene, wanted)
-  const before = renderer.getRenderTarget()
-  renderer.setRenderTarget(target)
-  try { renderer.compile(kinds, camera, scene) } finally { renderer.setRenderTarget(before) }
+  const chosen = oneOfEach(scene, wanted)
+  function compile(group: T.Object3D[]) {
+    kinds.children = group
+    const before = renderer.getRenderTarget()
+    renderer.setRenderTarget(target)
+    try { renderer.compile(kinds, camera, scene) } finally { renderer.setRenderTarget(before) }
+  }
+  if (pause) {
+    for (let offset = 0; offset < chosen.length; offset += 6) {
+      await pause()
+      checkWebGL(renderer)
+      compile(chosen.slice(offset, offset + 6))
+    }
+  } else compile(chosen)
   checkWebGL(renderer)
   // The card builds them side by side, roughly in the order they were made.
   // Those of objects that arrive meanwhile (engine/arrivals.ts) come after these and are not waited for.
   const shaders = [...allShaders(renderer)]
   const words = new Map<unknown, string>()
-  if (told) for (const object of kinds.children) for (const material of [(object as T.Mesh).material].flat()) {
+  if (told) for (const object of chosen) for (const material of [(object as T.Mesh).material].flat()) {
     for (const shader of shadersOf(renderer, material)) if (!words.has(shader)) words.set(shader, shaderWords(object, material))
   }
   let ready = 0

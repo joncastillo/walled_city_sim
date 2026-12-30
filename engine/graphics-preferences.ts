@@ -25,6 +25,14 @@ export function saveGraphics(settings: URLSearchParams) {
 }
 
 export type Tier = 'low' | 'mid' | 'high'
+
+export function phoneSceneryTier(value: string | null): Tier {
+  return value === 'high' || value === 'mid' ? value : 'low'
+}
+
+export function lowerGraphicsTier(value: Tier): Tier {
+  return value === 'high' ? 'mid' : 'low'
+}
 export function drawDistance(value: string | null) {
   const metres = Number(value)
   return [30, 50, 70, 100].includes(metres) ? metres : 70

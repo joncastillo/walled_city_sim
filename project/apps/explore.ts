@@ -18,7 +18,7 @@ import { areasAhead, planAreas, settleAreaPlan, weigh, type Spot } from '../../e
 import { growDesktopRoom, learnRoom, roomShare } from '../../engine/device-room'
 import { keepPlace, lastPlace } from '../../engine/last-place'
 import { areaLimit, builtWhole, keptWhole, phoneRoom, readyRoom, worldAreas, type WorldArea } from '../world/kowloon/areas'
-import { bareUpstairs, lightGraphics, making, paintLimit, textureTiers, tier } from '../../engine/quality'
+import { bareUpstairs, lightGraphics, phoneScenery, making, paintLimit, textureTiers, tier } from '../../engine/quality'
 import { firstSteps } from '../../engine/ready-made/route-coverage'
 import { reachable } from '../../engine/ready-made/spots'
 import { neverMoves, readyWorld, type ReadyArea } from '../../engine/ready-made'
@@ -128,6 +128,9 @@ export async function explore(
   const useReady = !making && !params.has('studyCapture') && !params.has('areas') &&
     (desktopReady || lightGraphics && (!params.has('ready') || params.get('ready') === 'on'))
   const ready = useReady ? await readyWorld(tier, () => camera.far) : null
+  if (useReady && phoneScenery !== 'low' && !ready) {
+    throw Error('This scenery pack is unavailable. Choose Phone scenery in Graphics setup.')
+  }
   // Older bookmarks can still request an export missing from this release. Build the same tier in place.
   if (useReady && desktopReady && !ready && tier === 'mid' && params.get('engine') === 'webgpu') {
     throw Error('WebGPU needs prebuilt Mid scenery. Open Graphics setup and choose Ultra or WebGL.')
@@ -202,10 +205,10 @@ export async function explore(
   const byArea = !!ready || lightGraphics && !making && !params.has('studyCapture') && params.get('areas') !== 'all'
   // ?room=300 tries that many megabytes. Only the finished pieces are small enough to go past the known room.
   // A strong phone gets the rest of its room during play (learnRoom).
-  const desktopRoom = tier === 'high' ? 2048 : 1536
+  const desktopRoom = phoneScenery !== 'low' ? 896 : tier === 'high' ? 2048 : 1536
   const requestedRoom = Number(params.get('memory-target'))
   const renderer = scene.userData.nativeWebGPU ? 'webgpu' : 'webgl'
-  const targetRoom = streamingTarget(requestedRoom, renderer, tier)
+  const targetRoom = phoneScenery !== 'low' ? desktopRoom : streamingTarget(requestedRoom, renderer, tier)
   const entry = desktopReady && ready ? params.get('arrival') : null
   const waitAtEntry = entry === 'wait' || entry === 'preload'
   const desktopStart = entry === 'preload' ? targetRoom || desktopRoom : Math.min(desktopRoom / 2, targetRoom || Infinity)
