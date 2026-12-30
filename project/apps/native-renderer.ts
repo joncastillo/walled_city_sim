@@ -103,7 +103,9 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
         check()
         await preloadDraws(scene, camera, async () => {
           check()
-          await gpu.compileAsync(scene, camera)
+          // Even a small group of new finishes can take seconds to compile.
+          // Yield within it while keeping the outer progress count in meshes.
+          await compileInTurns(gpu, () => gpu.compileAsync(scene, camera), () => {}, check)
           check()
           gpu.render(scene, camera)
         }, (done, total) => progress(done, total, 0))
