@@ -34,6 +34,13 @@ namespace
 	};
 }
 
+bool Surfaces::UsesWebBakes()
+{
+	return !FParse::Param(FCommandLine::Get(), TEXT("LampsOff"))
+		&& FParse::Param(FCommandLine::Get(), TEXT("WebBakes"))
+		&& !FParse::Param(FCommandLine::Get(), TEXT("NoWebBakes"));
+}
+
 void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPictureStore& Pictures,
 	FMade MaterialsCreated, TFunction<void()> PicturesReady)
 {
@@ -41,8 +48,7 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 	// The export is made at night, with every bulb and sign lit. They stay lit by day, as in the covered lanes.
 	const bool bLampsOn = !FParse::Param(FCommandLine::Get(), TEXT("LampsOff"));
 	// Some web lightmaps contain sky fill. Use local fixtures for normal play and keep the maps for comparison.
-	const bool bUseWebBakes = bLampsOn && FParse::Param(FCommandLine::Get(), TEXT("WebBakes"))
-		&& !FParse::Param(FCommandLine::Get(), TEXT("NoWebBakes"));
+	const bool bUseWebBakes = UsesWebBakes();
 	// Point lights supply the spill, so the fixture glass only needs enough emission to look lit.
 	float LampGlow = 3.f;
 	FParse::Value(FCommandLine::Get(), TEXT("LampGlow="), LampGlow);

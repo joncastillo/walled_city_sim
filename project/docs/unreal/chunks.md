@@ -31,6 +31,10 @@ Run the tests with `node --experimental-strip-types --test tools/chunks/chunks.t
 Units are metres with y up, as in the web game and in glTF. The world is cut into cubes of 8 m. A thing belongs
 to the cube that holds the middle of its box, so a chunk's `box` in the list can reach past its cube.
 
+Each chunk lists the byte size of its geometry and the pictures it uses. The manifest lists picture sizes once.
+On launch, Unreal counts each required file once and checks the disk cache before it starts downloading
+the opening area. Older manifests show the bytes received and the chunk progress with no download total.
+
 A chunk is a binary glTF 2.0 file with one mesh. Each part of the mesh is one look (material). Points are already in
 world metres: no node moves them. Numbers are 32-bit. Pictures are named by address (`../pictures/HASH.png`).
 A look can use `KHR_materials_emissive_strength` and `KHR_materials_unlit`, and `extras.lamp` marks a bulb or sign.

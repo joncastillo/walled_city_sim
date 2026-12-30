@@ -96,6 +96,15 @@ bool ReadChunkList(const FString& Json, FChunkList& Out)
 	ReadObjects(Root, Out);
 	Root->TryGetStringField(TEXT("assetRevision"), Out.AssetRevision);
 	Root->TryGetBoolField(TEXT("immutableAssetNames"), Out.bImmutableAssetNames);
+	const TSharedPtr<FJsonObject>* Pictures = nullptr;
+	if (Root->TryGetObjectField(TEXT("pictureBytes"), Pictures))
+	{
+		for (const auto& Picture : (*Pictures)->Values)
+		{
+			int64 Bytes = 0;
+			if (Picture.Value->TryGetNumber(Bytes) && Bytes > 0) Out.PictureBytes.Add(FString(*Picture.Key), Bytes);
+		}
+	}
 	for (const TSharedPtr<FJsonValue>& One : *Chunks)
 	{
 		const TSharedPtr<FJsonObject> From = One->AsObject();
@@ -105,6 +114,21 @@ bool ReadChunkList(const FString& Json, FChunkList& Out)
 		Chunk.Id = From->GetStringField(TEXT("id"));
 		Chunk.File = From->GetStringField(TEXT("file"));
 		Chunk.Triangles = (int32)From->GetNumberField(TEXT("triangles"));
+		From->TryGetNumberField(TEXT("bytes"), Chunk.Bytes);
+		const auto ReadPictures = [&From](const TCHAR* Field, TArray<FString>& OutNames)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Names = nullptr;
+			if (!From->TryGetArrayField(Field, Names)) return false;
+			for (const auto& Name : *Names)
+			{
+				FString Address;
+				if (!Name->TryGetString(Address)) return false;
+				OutNames.Add(MoveTemp(Address));
+			}
+			return true;
+		};
+		Chunk.bHasPictureList = ReadPictures(TEXT("pictures"), Chunk.Pictures)
+			&& ReadPictures(TEXT("lightmaps"), Chunk.Lightmaps);
 		ReadFaces(From, Chunk, Out.Objects.Num());
 		Chunk.Box += Place(Corners[0]->AsArray());
 		Chunk.Box += Place(Corners[1]->AsArray());

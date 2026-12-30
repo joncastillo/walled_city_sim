@@ -28,6 +28,7 @@ async function publish(path, contents) {
 
 // The page sends each finished file here. Only plain names under the output folder are taken.
 const plain = /^(chunks|pictures)\/[\w.-]+$/
+const pictureBytes = new Map()
 const inbox = createServer(async (request, answer) => {
   answer.setHeader('Access-Control-Allow-Origin', '*')
   const name = new URL(request.url, 'http://x').searchParams.get('name') ?? ''
@@ -35,7 +36,9 @@ const inbox = createServer(async (request, answer) => {
   const parts = []
   for await (const part of request) parts.push(part)
   try {
-    await publish(join(folder, name), Buffer.concat(parts))
+    const bytes = Buffer.concat(parts)
+    await publish(join(folder, name), bytes)
+    if (name.startsWith('pictures/')) pictureBytes.set(name, bytes.length)
     answer.writeHead(200).end()
   } catch (error) {
     console.error('Could not publish ' + name, error)
@@ -71,7 +74,9 @@ try {
     }, 5000)
     const world = await page.evaluate(request => window.__chunks.run(request), { cell: Number(cell), around, start, saveTo })
       .finally(() => clearInterval(told))
-    await publish(join(folder, 'manifest.json'), JSON.stringify(sceneManifest(world)))
+    const pictures = new Set(world.chunks.flatMap(chunk => [...chunk.pictures, ...chunk.lightmaps]))
+    for (const name of pictures) if (!pictureBytes.has(name)) throw Error('Missing exported picture size for ' + name)
+    await publish(join(folder, 'manifest.json'), JSON.stringify(sceneManifest({ ...world, pictureBytes: Object.fromEntries(pictureBytes) })))
     const megabytes = Math.round(world.chunks.reduce((sum, chunk) => sum + chunk.bytes, 0) / 2 ** 20)
     console.log(world.chunks.length + ' chunks, ' + megabytes + ' MB of shapes, ' + world.lamps.length + ' lamps, in ' +
       Math.round((Date.now() - began) / 1000) + ' s, written to ' + folder)

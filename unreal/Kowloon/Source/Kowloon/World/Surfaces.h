@@ -10,6 +10,7 @@ class UPictureStore;
 // and live in Content/Surfaces: one for each way of blending, one-sided and two-sided.
 namespace Surfaces
 {
+	bool UsesWebBakes();
 	using FMade = TFunction<void(const TArray<UMaterialInterface*>&)>;
 
 	// MaterialsCreated runs synchronously with the materials in look order.
