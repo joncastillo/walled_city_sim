@@ -37,6 +37,10 @@ ${tabs(2)}if ( property.startsWith( '_' ) === true ) continue;
 
 ${tabs(2)}const object = node[ property ];`
 const edits = [{
+  why: 'Use one list of potential casters for all six views of a fixture.',
+  find: 'const children = object.children;',
+  put: 'const children = object.isScene && camera.userData.fixtureChildren ? camera.userData.fixtureChildren() : object.children;',
+}, {
   why: 'Shadow cameras see the same world matrices as the view that triggered them.',
   find: 'if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();',
   put: `if ( scene.matrixWorldAutoUpdate === true &&

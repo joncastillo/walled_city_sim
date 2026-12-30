@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { WebGPURenderer } from 'three/webgpu'
+import { fixtureCandidates } from './fixture-shadows.ts'
 
 // Every place where the engine uses a part of Three.js that its documentation does not promise. Three.js may
 // change any of them in an upgrade without saying so, and the game would then go wrong without an error.
@@ -14,6 +15,7 @@ import type { WebGPURenderer } from 'three/webgpu'
 export const checkedWith = '180'
 
 type PointShadowTarget = {
+  renderShadow(frame: { scene: T.Scene }): void
   setupRenderTarget(shadow: T.PointLight['shadow'], builder: {
     renderer: { _textures: { updateRenderTarget(target: T.RenderTarget): void } }
   }): {
@@ -26,6 +28,14 @@ type PointShadowTarget = {
 // the first shadow draw. WebGPU can already have a bind group referring to the texture that resize destroys.
 export function usePointShadowAtlas(light: T.PointLight, node: object) {
   const target = node as PointShadowTarget
+  const render = target.renderShadow.bind(target)
+  target.renderShadow = frame => {
+    const camera = light.shadow.camera
+    if (!camera.userData.fixtureView) return render(frame)
+    let list: T.Object3D[] | undefined
+    camera.userData.fixtureChildren = () => list ??= fixtureCandidates(frame.scene, camera)
+    try { render(frame) } finally { delete camera.userData.fixtureChildren }
+  }
   const allocate = target.setupRenderTarget.bind(target)
   target.setupRenderTarget = (shadow, builder) => {
     const result = allocate(shadow, builder)

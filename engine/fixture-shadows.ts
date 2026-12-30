@@ -5,6 +5,34 @@ import * as T from 'three'
 type Source = { light: T.PointLight, score: number }
 const layer = 30
 const strength = .68
+
+// The six faces of a fixture share a centre and far plane. Walk the scene
+// once, after the normal view has restored its layer masks. Three still
+// tests each candidate against each face. A cube includes the far corners.
+export function fixtureCandidates(scene: T.Scene, camera: T.PerspectiveCamera) {
+  const list: T.Object3D[] = []
+  const sphere = new T.Sphere(), centre = camera.position
+  function visit(one: T.Object3D) {
+    if (!one.visible) return
+    if (one.layers.test(camera.layers)) {
+      // Preserve hierarchy, clipping and draw order in special groups.
+      if (!(one instanceof T.Mesh) || one.children.length || !one.frustumCulled) {
+        list.push(one)
+        return
+      }
+      const shape = one instanceof T.InstancedMesh ? one : one.geometry
+      if (!shape.boundingSphere) shape.computeBoundingSphere()
+      sphere.copy(shape.boundingSphere!).applyMatrix4(one.matrixWorld)
+      const reach = camera.far + sphere.radius
+      if (Math.abs(sphere.center.x - centre.x) <= reach && Math.abs(sphere.center.y - centre.y) <= reach &&
+          Math.abs(sphere.center.z - centre.z) <= reach) list.push(one)
+      return
+    }
+    for (const child of one.children) visit(child)
+  }
+  for (const child of scene.children) visit(child)
+  return list
+}
 const updates = new WeakMap<T.Scene, (bounds: number[], added?: T.Object3D) => void>()
 
 // Called for streamed geometry only. A camera turn never invalidates a map.
