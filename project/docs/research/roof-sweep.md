@@ -465,3 +465,24 @@ outside the lot. Shadows and adjacent roofs hide the tower foot.
 Find a lower view that traces the wall from the cap to the assigned
 footprint and separates the adjacent pale upstand. Keep the three
 retained approach buildings in place.
+
+## Kwong Ming 34-32, 37 and 38-36 roof contacts
+
+Kwong Ming 34-32 and 38-36 repeat one stepped roof group. In Cobb,
+the short pale return and the lower wall rim can be picked within
+one native pixel across the two crops of that photograph. Lambot
+shows the stepped group, but the individual endpoints remain
+ambiguous. The 35.75 mPD trial puts the lower rim endpoints on or
+within one resident pixel of 34-32 and within three pixels of 38-36.
+At the two working roof heights the rim is farther from both lots.
+The short return misses both lots at all six tested planes. Seek a
+view of both ends of the lower rim and the supporting wall at the
+parcel seam before assigning a roof edge or adopting a height.
+
+Kwong Ming 37 has a separate raised roof with a wall return clearer
+in Cobb. One corner projects within about two resident pixels of
+the lot at its working plane of 49.27 mPD. The corresponding corner
+is in shadow in Lambot. Cobb also shows a dark mark under an adjacent
+roof edge. Neither the dark mark nor the nearby angled pieces have
+a matched sill, landing or stair. A dated reverse view showing the
+wall return, its foot and any landing would resolve the lead.
