@@ -79,7 +79,8 @@ export function player(person: Person, clip: Clip, plan?: Plan) {
   // Pose the body. change may alter the hand targets (in model space) before the arms reach for them.
   // after may turn the wrists and set a grip once the arms are there; poles are the ways the elbows point.
   function apply(time: number, change?: (now: ReturnType<typeof at>, left: T.Vector3, right: T.Vector3) => void,
-    after?: (now: ReturnType<typeof at>, poles: Record<Side, T.Vector3 | undefined>) => void) {
+    after?: (now: ReturnType<typeof at>, poles: Record<Side, T.Vector3 | undefined>) => void,
+    beforeFeet?: (now: ReturnType<typeof at>) => void) {
     const now = at(time), { bones, model } = person
     bones.hips.position.set(row[0], row[1], row[2])
     chest.set(row[3], row[4], row[5], row[6]).normalize()
@@ -93,6 +94,7 @@ export function player(person: Person, clip: Clip, plan?: Plan) {
     bones.neck.quaternion.copy(still).slerp(head, .4)
     bones.head.quaternion.copy(still).slerp(head, .6)
     model.updateMatrixWorld(true)
+    beforeFeet?.(now)
     plant(person, 'L', foot.set(row[17], row[18], row[19]), turns ? row[24] : 0)
     plant(person, 'R', foot.set(row[20], row[21], row[22]), turns ? row[25] : 0)
     model.updateMatrixWorld(true)

@@ -430,8 +430,25 @@ const CLIMB: Record<string, [number, number]> = {
   reach: [1.45, 1.4], feel: [1.45, 1.4], hail: [1.45, 1.4], leave: [1.42, 1.36], down1: [1.42, 1.3], down2: [1.35, 1.2], down3: [1.2, 1.12], release: [1.2, 1.12],
 }
 
+// The three baked clips used approximate ankle heights. Put the lower
+// shoe on the floor and preserve the other shoe's lift. Leave rungs alone
+// as soon as the climber is on the ladder.
+function supportedClip(clip: Clip, left: number, right: number, hipDrop: number, climb = false): Clip {
+  const frames = clip.frames.map(frame => {
+    const row = frame.slice()
+    const low = Math.min(row[18], row[21])
+    const blend = climb ? 1 - T.MathUtils.smoothstep(low, .133, .23) : 1
+    row[18] += (left - low) * blend
+    row[21] += (right - low) * blend
+    row[1] -= (hipDrop + Math.max(0, low - .099) * .65) * blend
+    return row
+  })
+  return { ...clip, frames }
+}
+
 function talker(who: PersonName, top: string, clip: Clip, side: 'L' | 'R', face: string) {
-  const person = living(who, { top, bottom: '#23211e', face }, clip), { g, self, motion, run } = person
+  const supported = who === 'elder' ? supportedClip(clip, .094, .094, .048) : supportedClip(clip, .097, .096, .028, true)
+  const person = living(who, { top, bottom: '#23211e', face }, supported), { g, self, motion, run } = person
   // Hands on the ladder: the clip brings the body, these put each grip on a rail or the bundle.
   const keys: Record<Side, Grip[]> = { L: [], R: [] }
   const duration = clip.frames.length / clip.fps
@@ -562,7 +579,7 @@ function talkers() {
 
 
 function stooped() {
-  const person = living('keeper', { top: '#dcdcd4', bottom: '#8a8676', face: 'packing-sack-man' }, stoop as Clip, 0, stoopPlan), { g, self, motion, run } = person
+  const person = living('keeper', { top: '#dcdcd4', bottom: '#8a8676', face: 'packing-sack-man' }, supportedClip(stoop as Clip, .097, .097, .033), 0, stoopPlan), { g, self, motion, run } = person
   const clip = stoop as Clip, duration = clip.frames.length / clip.fps
   // A low crate under the pile brings the top sack up to their hands.
   const crate = new T.Mesh(new T.BoxGeometry(.58, .19, .3), seatWood)
@@ -764,7 +781,7 @@ function stooped() {
     const low = Math.min(L.w, R.w) * ease((.89 - (L.at.y + R.at.y) / 2) / .65)
     const floorReach = low * ease((-.1 - (L.at.x + R.at.x) / 2) / .22)
     const nearFoot = floorReach * ease((.09 - (L.at.z + R.at.z) / 2) / .18)
-    const now = motion.apply(time, () => {
+    const now = motion.apply(time, undefined, undefined, () => {
       self.bones.hips.position.y -= .12 * floorReach + .065 * nearFoot
       self.bones.hips.position.x += .08 * floorReach
     })

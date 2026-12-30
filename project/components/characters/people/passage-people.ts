@@ -50,9 +50,9 @@ function waistBelt(model: T.Object3D, y: number) {
   return belt
 }
 
-// Mid-step, the left heel up behind, hands clasped at the small of the back, looking off to the right.
+// Paused at the passage, with staggered feet and hands at the small of his back.
 function walker() {
-  const clip = held([0, .845, 0], .05, [.04, -.55], [-.055, .93, .175], [.04, .9, .18], [-.11, .2, .27], [.1, .09, -.14])
+  const clip = held([0, .813, 0], .05, [.04, -.55], [-.055, .93, .175], [.04, .9, .18], [-.11, .0603, .16], [.10, .0603, -.14])
   const { g, self, motion, run } = living('porter', { top: '#e4e4de', bottom: '#4a78ac', shoes: '#e2e0d8', face: 'passage-walker' }, clip)
   brightShirt(self)
   printed(self, 'stripe')
@@ -92,6 +92,8 @@ function walker() {
     motion.apply(time, (_, left, right) => { right.x += .004 * Math.sin(time * 1.1); left.x += .004 * Math.sin(time * 1.1) })
     self.close('L', .45)
     self.close('R', .7)
+    const glance = during(time % 11.3, 2.1, 7.9, 1.22, 1.62)
+    self.bones.head.rotateY(.21 * glance)
     self.bones.torso.rotateX(.012 * Math.sin(time * 1.5))
     self.update(time, dt)
   })
