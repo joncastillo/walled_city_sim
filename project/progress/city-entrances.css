@@ -33,7 +33,7 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   color: #e2dcd3; text-wrap: pretty; text-shadow: 0 1px 4px #0b0a08;
 }
 .city-story h1, .help-intro h2, .chapter-opening h2, #leaders-title {
-  font-family: var(--font-sans); font-weight: 600; letter-spacing: -.04em; color: var(--paper);
+  font-family: Georgia, 'Times New Roman', serif; font-weight: 400; letter-spacing: -.04em; color: var(--paper);
 }
 .city-story h1 { font-size: clamp(3.25rem, 8cqi, 4.65rem); line-height: .98; }
 .city-story h1 span { display: block; }
