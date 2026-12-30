@@ -46,10 +46,19 @@ function groupFixedMeshes(items: FixedMesh[]): Visit {
   }
   const size = all.getSize(new T.Vector3())
   const axis = size.x > size.y && size.x > size.z ? 'x' : size.y > size.z ? 'y' : 'z'
-  const middle = (box: T.Box3) => box.min[axis] + box.max[axis]
-  items.sort((a, b) => middle(a.bounds) - middle(b.bounds))
+  // Split once per level instead of sorting the whole street at every branch.
+  const middle = all.min[axis] + all.max[axis]
+  const left: FixedMesh[] = [], right: FixedMesh[] = []
+  for (const item of items) {
+    const box = item.bounds
+    if (box.min[axis] + box.max[axis] < middle) left.push(item)
+    else right.push(item)
+  }
+  // Overlapping walls and piles of identical objects must still make balanced progress.
+  const skewed = Math.min(left.length, right.length) < items.length / 8
   const half = items.length >> 1
-  const lower = groupFixedMeshes(items.slice(0, half)), upper = groupFixedMeshes(items.slice(half))
+  const lower = groupFixedMeshes(skewed ? items.slice(0, half) : left)
+  const upper = groupFixedMeshes(skewed ? items.slice(half) : right)
   return (ray, far, found) => {
     if (!boxWithinReach(ray, all, far)) return
     lower(ray, far, found)

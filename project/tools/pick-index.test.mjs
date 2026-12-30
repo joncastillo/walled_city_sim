@@ -74,3 +74,21 @@ test('streaming can clear a mesh between steps of either picking job', () => {
     assert.equal(next.buildAhead(null, 10), false)
   }
 })
+
+test('fixed street partitions match Three through uneven and overlapping groups', () => {
+  const shape = new T.BoxGeometry(), finish = new T.MeshBasicMaterial()
+  const meshes = Array.from({ length: 300 }, (_, i) => {
+    const mesh = new T.Mesh(shape, finish)
+    mesh.position.set(i < 80 ? 0 : i % 13, 0, i === 299 ? -5000 : -i)
+    mesh.updateMatrixWorld()
+    mesh.matrixWorldAutoUpdate = false
+    mesh.userData.partsOwner = mesh.uuid
+    return mesh
+  })
+  const cast = pickIndex(meshes)
+  for (let x = 0; x < 13; x++) {
+    const ray = new T.Raycaster(new T.Vector3(x + .1, .2, 5), new T.Vector3(0, 0, -1), 0, 250)
+    const hits = list => list.map(hit => [hit.object.id, hit.distance])
+    assert.deepEqual(hits(cast(ray)), hits(ray.intersectObjects(meshes)))
+  }
+})
