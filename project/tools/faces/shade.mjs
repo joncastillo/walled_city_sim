@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { stage } from '../motion/open.mjs'
 import { occlusion } from '../../../tools/occlusion.mjs'
 
-const ids = ['mei', 'family-home-reader', 'clinic-child-patient', 'street-front-b5', 'wrapping-girl']
+const ids = ['mei', 'family-home-reader', 'clinic-child-patient', 'street-front-b5', 'wrapping-girl', 'tobacco-child']
 const args = process.argv.slice(2)
 const check = args.includes('--check')
 const select = args.filter(arg => arg !== '--check')
@@ -18,7 +18,7 @@ try {
     const { receiver, neighbours, centre, views } = await page.evaluate(async ({ id, check }) => {
       const { girl, T } = window.stage
       const { person, loadClinicCast } = await import('/components/characters/people/index.ts')
-      const rig = id === 'mei' || id === 'wrapping-girl' ? 'mei' : 'boy'
+      const rig = ['mei', 'wrapping-girl', 'tobacco-child'].includes(id) ? 'mei' : 'boy'
       if (rig === 'boy') await loadClinicCast()
       const actor = id === 'mei' ? girl.person : person(rig, { face: id })
       const { model } = actor

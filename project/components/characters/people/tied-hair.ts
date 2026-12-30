@@ -87,7 +87,7 @@ function lengths(batch: Locks, rand: () => number) {
   return outer
 }
 
-export function tiedHair(head: T.SkinnedMesh, bones: Bones) {
+export function tiedRoots(head: T.SkinnedMesh, bones: Bones) {
   const model = head.parent!
   for (const part of ['meiFringe', 'meiLocks', 'meiStrands']) model.getObjectByName(part)?.removeFromParent()
   head.geometry = head.geometry.clone()
@@ -95,6 +95,11 @@ export function tiedHair(head: T.SkinnedMesh, bones: Bones) {
   const root = new T.Group()
   root.position.setFromMatrixPosition(head.skeleton.boneInverses[head.skeleton.bones.indexOf(bones.head)])
   bones.head.add(root)
+  return root
+}
+
+export function tiedHair(head: T.SkinnedMesh, bones: Bones) {
+  const root = tiedRoots(head, bones)
   const cap = locks(), ends = locks(), rand = random(4630)
   crown(cap)
   const top = cap.count()

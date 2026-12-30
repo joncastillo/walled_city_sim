@@ -21,6 +21,7 @@ import { eyes, glance } from './eyes'
 import { closableLids } from './lids'
 import { childProfile } from './children'
 import { tiedHair } from './tied-hair'
+import { bunHair } from './bun-hair'
 import { prepareMei, wearFace } from './faces'
 import { performanceFor } from './expression'
 import { mouthAt, type Cue } from './mouth'
@@ -104,7 +105,7 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '', ow
   const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
   if (slot === 'Eyes') {
-    const fitted = ownPortrait || (!!clothes.face && !!childProfile(clothes.face)?.portrait)
+    const fitted = ownPortrait || (!!clothes.face && !!childProfile(clothes.face))
     return eyes(map, name === 'mei' || fitted ? 1 : name === 'boy' ? .65 : 0, fitted)
   }
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
@@ -144,8 +145,6 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   model.updateMatrixWorld(true)
   let gaze: T.Vector2 | undefined
   const child = clothes.face ? childProfile(clothes.face) : undefined
-  // The sweet wrapper's new atlas uses Mei's UV islands and eye line.
-  const oldPortrait = clothes.face === 'tobacco-child'
   const portrait = own && adultPortrait(clothes.face)
   let wrinkle: ReturnType<typeof addWrinkles> | undefined
   // The hand colour is wanted before the shirt is made.
@@ -167,7 +166,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
       look.map.userData.tierSized = true
     if (part.material.name.startsWith('Head') &&
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
-      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', oldPortrait ? 'boy' : name, portrait ?? child?.portrait)
+      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', name, portrait ?? child?.portrait)
     if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
       // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')
@@ -243,6 +242,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   else if (clothes.face) {
     const worn = (slot: string) => model.getObjectByName(name + slot) as T.Mesh
     wearFace(clothes.face, { Head: worn('Head'), Eyes: worn('Eyes'), Mouth: worn('Mouth') })
+    if (clothes.face === 'tobacco-child') bunHair(worn('Head') as T.SkinnedMesh, bones)
     if (clothes.face === 'wrapping-girl') moveHair = tiedHair(worn('Head') as T.SkinnedMesh, bones)
   }
   // Scale the head as a unit so the hair, ears and moving lids stay aligned.

@@ -15,17 +15,9 @@ type Child = {
   fill?: number
   mole?: [number, number]
   freckles?: boolean
-} & ({ portrait: PortraitFit, firstBlink: number } | {
-  portrait?: undefined
-  firstBlink?: undefined
-  lidLift: number
-  eye: number
-  restWeight: number
-  cheeks: number
-  jaw?: number
-  nose: number
-  chin: number
-})
+  portrait: PortraitFit
+  firstBlink: number
+}
 
 const profiles: Record<string, Child> = {
   'mei': {
@@ -80,9 +72,13 @@ const profiles: Record<string, Child> = {
     tone: [1.128, 1.101, 1.138], fill: .118,
   },
   'tobacco-child': {
-    lidLift: .04, eye: 1.206, restWeight: .68, height: 1.31, headWidth: 1, waist: .065,
-    cheeks: .0007, nose: .001, chin: .003,
-    tone: [.94, 1, 1.1], mole: [.435, .395],
+    firstBlink: 2.61,
+    portrait: {
+      grain: .177, warmth: .96, closure: .948, tuck: .00038, iris: [.915, .847, .93235, .0003],
+      lid: { lower: [23.25, 1200.22, .51, 3.07], upper: [8.43, .31, 4.6, 1.46] },
+    },
+    height: 1.31, headWidth: 1, waist: .065,
+    tone: [.931, 1.051, 1.221], fill: .054, mole: [.435, .395], freckles: true,
   },
 }
 
@@ -107,15 +103,15 @@ export function childBuild(head: T.Mesh, profile: Child) {
   for (const mesh of head.parent!.children) {
     if (!(mesh instanceof T.SkinnedMesh)) continue
     if (mesh === head) {
-      if (profile.portrait?.krea) mesh.material.emissive.multiplyScalar(.42)
+      if (profile.portrait.krea) mesh.material.emissive.multiplyScalar(.42)
       mesh.material.color.multiply(tone)
       // The seated child shares the player's rig but stays under the shop's overhead light.
       if (profile.fill) {
         mesh.material.emissiveMap = mesh.material.map
         mesh.material.emissive.copy(mesh.material.color).multiplyScalar(profile.fill)
       }
-      mesh.material.normalScale.setScalar(profile.portrait ? .14 : .4)
-      if (profile.portrait) mesh.material.specularIntensity = .48
+      mesh.material.normalScale.setScalar(.14)
+      mesh.material.specularIntensity = .48
     }
     if (mesh.name === 'boyTop' && mesh.material.map) {
       mesh.material.map = jersey(mesh.material.map)
@@ -140,44 +136,6 @@ export function childBuild(head: T.Mesh, profile: Child) {
   }
 }
 
-// Apply the same field to skin, eyes and teeth. The animation's relative
-// shape keys still act on each child's own rest pose.
-export function childFace(points: Float32Array, rest: T.BufferAttribute | T.InterleavedBufferAttribute, profile: Child) {
-  // A fitted head already includes the neutral mouth, eyelids and matching eye positions.
-  if (profile.portrait) return
-  const { eye, restWeight: keep } = profile
-  for (let i = 0; i < points.length; i += 3) {
-    const index = i / 3
-    points[i] = T.MathUtils.lerp(points[i], rest.getX(index), keep)
-    points[i + 1] = T.MathUtils.lerp(points[i + 1], rest.getY(index), keep)
-    points[i + 2] = T.MathUtils.lerp(points[i + 2], rest.getZ(index), keep)
-    const x = points[i], y = points[i + 1] - eye, z = points[i + 2]
-    const r = Math.abs(x), front = 1 - smooth(z, -.008, .035)
-    const cheek = front * smooth(r, .009, .029) * (1 - smooth(r, .041, .056)) * (1 - smooth(Math.abs(y + .03), .01, .033))
-    const nose = (1 - smooth(r, .004, .018)) * (1 - smooth(Math.abs(y + .025), .004, .02))
-    // Fill the lower face separately so wider cheeks do not leave a pointed chin.
-    const jaw = front * smooth(r, .008, .028) * (1 - smooth(r, .04, .054))
-      * (1 - smooth(Math.abs(y + .049), .005, .024))
-    points[i] += Math.sign(x) * (profile.cheeks * cheek + (profile.jaw ?? 0) * jaw)
-    points[i + 1] += profile.chin * front * smooth(y, -.125, -.078) * (1 - smooth(y, -.044, -.008))
-    points[i + 2] += profile.nose * nose * front - profile.cheeks * .55 * cheek
-  }
-}
-
-// Open the resting lids slightly on the portrait mesh. Expand the
-// relative blink by the same distance so the closed pose stays put.
-export function liftLids(geometry: T.BufferGeometry, blink: number, profile: Child) {
-  if (profile.portrait) return
-  const delta = geometry.morphAttributes.position?.[blink]
-  if (!delta || !geometry.morphTargetsRelative) return
-  const rest = geometry.attributes.position
-  for (let i = 0; i < rest.count; i++) {
-    const lift = delta.getY(i) * profile.lidLift
-    rest.setY(i, rest.getY(i) - lift)
-    delta.setY(i, delta.getY(i) + lift)
-  }
-}
-
 // Paint once on the child's own atlas. UV coordinates follow the moving skin.
 export function childMarks(map: T.Texture, profile: Child) {
   const canvas = map.image instanceof HTMLCanvasElement ? map.image : document.createElement('canvas')
@@ -194,7 +152,7 @@ export function childMarks(map: T.Texture, profile: Child) {
     ctx.fillStyle = ink
     ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius)
   }
-  if (profile.mole) spot(...profile.mole, profile.portrait ? .0036 : .005, .88)
+  if (profile.mole) spot(...profile.mole, .0036, .88)
   if (profile.freckles) {
     let seed = 328
     const next = () => (seed = seed * 16807 % 2147483647) / 2147483647
