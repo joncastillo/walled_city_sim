@@ -177,6 +177,7 @@ void AChunkStreamer::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
 	if (!bListRead) return;
+	Pictures->Work.Tick(!bStartReady);
 	const FVector From = Viewer();
 	int32 Nearest = INDEX_NONE;
 	double NearestAway = LoadWithin;
@@ -227,7 +228,11 @@ void AChunkStreamer::Bring(int32 Index)
 			if (Shape.IsValid() && bLamps) Lamps = ChunkMesh::LampSpots(*File);
 			AsyncTask(ENamedThreads::GameThread, [Self, Index, File, Shape, Lamps, Why]()
 			{
-				if (Self.IsValid()) Self->Described(Index, File, Shape, Lamps, Why);
+				if (!Self.IsValid()) return;
+				Self->Pictures->Work.Enqueue([Self, Index, File, Shape, Lamps, Why]()
+				{
+					if (Self.IsValid()) Self->Described(Index, File, Shape, Lamps, Why);
+				});
 			});
 		});
 	}, bStartReady ? nullptr : StartupDownload);

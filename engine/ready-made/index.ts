@@ -133,7 +133,7 @@ export function neverMoves(root: T.Object3D) {
   root.traverse(one => { if (!one.matrixAutoUpdate) one.matrixWorldAutoUpdate = false })
 }
 
-export async function readyWorld(tier: Tier = 'low') {
+export async function readyWorld(tier: Tier = 'low', drawDistance?: () => number) {
   // A release without these files builds the street as before.
   const answer = await fetch(folder + (tier === 'low' ? 'phone' : tier) + '.json').catch(() => null)
   if (!answer?.ok || !answer.headers.get('content-type')?.includes('json')) return null
@@ -167,7 +167,9 @@ export async function readyWorld(tier: Tier = 'low') {
     let was = [NaN, 0, 0], away = 0
     const own = simple?.has(i)
     inView[i] = ({ x, z, y = 0 }) => distance(x, z, y)
-    return { id: 'piece-' + i, name: 'the street', file, box, mb, near, spare: true,
+    return { id: 'piece-' + i, name: 'the street', file, box, mb,
+      get near() { return tier !== 'low' && (drawDistance?.() ?? 0) > 70 ? 100 : near },
+      spare: true,
       behind: at => behind(box, at), small: at => looksSmall(box, at),
       ...(tier !== 'low' && {
         estimated: true,

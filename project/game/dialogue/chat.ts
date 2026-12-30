@@ -2,7 +2,7 @@
 // ready again once she has walked away and come back. Lines are in chats.json, keyed by "place|cast name".
 import * as T from 'three'
 import chats from './chats.json'
-import { language, subtitles, choice } from './language'
+import { language, subtitles, choice, type Tongue } from './language'
 import { people } from '../../../engine/entities'
 import { fetchVoice, speak, voiceTurn } from '../../../engine/voice'
 import { mouthAt, spoken, type Cue } from '../../components/characters/people/mouth'
@@ -180,6 +180,22 @@ export function chat(scene: T.Scene, mei: T.Object3D, intersections: (ray: T.Ray
 
   return {
     stop,
+    nearbyDialogue(tongue: Tongue) {
+      const found = new Map<string, { id: string, speaker: string, text: string }>()
+      for (const node of people) {
+        if (node === mei || !shown(node)) continue
+        node.getWorldPosition(other)
+        if (Math.abs(other.y - mei.position.y) > .9 || Math.hypot(other.x - mei.position.x, other.z - mei.position.z) > 4) continue
+        const place = placeOf(node), list = talks[place + '|' + node.userData.entity.name] ?? []
+        for (const talk of list) for (const [i, line] of talk.lines.entries()) {
+          const text = (line as Partial<Record<Tongue, string>>)[tongue]
+          if (!text?.trim()) continue
+          const id = talk.id + '-' + i
+          found.set(id, { id, speaker: line.who === 'mei' ? 'Mei' : names[place] ?? 'Neighbour', text })
+        }
+      }
+      return [...found.values()]
+    },
     update(dt: number) {
       eye.copy(mei.position).y += 1.15
       // Uncle Keung's own talk in the power cut has the floor.

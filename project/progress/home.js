@@ -256,8 +256,9 @@ function prepareNote(basis, opening = true) {
     'Describe the detail and what you think should change.'
   note.elements.text.placeholder = research ? 'What should the reference change?' : bug ? 'What happened?' : 'What should change?'
   note.elements.text.setAttribute('aria-label', note.elements.text.placeholder)
-  note.elements.source.required = !bug
-  note.elements.source.placeholder = research ? 'Source, page or link' : bug ? 'Device and browser (optional)' : 'Approximate year or period'
+  note.elements.source.required = research
+  note.elements.source.placeholder = research ? 'Source, page or link' : bug ? 'Device and browser (optional)' : 'Years you were there (optional)'
+  note.elements.source.setAttribute('aria-label', note.elements.source.placeholder)
   note.querySelector('[role=status]').textContent = ''
   note.querySelector('button[type=submit]').textContent = research ? 'Send finding' : 'Send report'
 }

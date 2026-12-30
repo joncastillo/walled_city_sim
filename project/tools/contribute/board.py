@@ -157,12 +157,14 @@ def add_references(board, gallery, records):
         key = item['key'] or ''
         known = links.get(key, links.get(re.sub(r'^worker/', '', key), []))
         grouped = {}
+        hidden = set()
         for ref in by_key.get(key, []) + known:
             digest = name_of(ref.get('src'))
-            if not digest or digest in blocked:
+            if not digest:
                 continue
             parent, box, source = crops.get(digest, (digest, None, None))
-            if parent in blocked:
+            if digest in blocked or parent in blocked:
+                hidden.add(parent)
                 continue
             name, credit = photos.get(parent, (None, None))
             label = ' '.join(str(ref.get('stage') or name or 'Reference photo').split())[:160]
@@ -177,6 +179,8 @@ def add_references(board, gallery, records):
             # The database stores the full source photo. A gallery-only reference has a thumbnail.
             files[parent] = None if parent in photos or parent != digest else ref.get('thumb') or ref.get('src')
         item['refs'] = list(grouped.values())
+        if hidden:
+            item['private_ref_count'] = len(hidden - grouped.keys())
     return files
 
 

@@ -32,9 +32,14 @@ test('desktop tiers select their own finished street and reject a phone manifest
     return Response.json({ tier, notes: {}, spots: [], lamps: 'lamps', kept: 'kept', alive: [], pieces, walls: [] })
   })
   assert.ok(await readyWorld('low'))
-  const mid = await readyWorld('mid')
+  let distance = 70
+  const mid = await readyWorld('mid', () => distance)
   assert.equal(mid.areas[0].away(1, 1, 0), 0)
   assert.ok(mid.areas[0].away(50, 1, 0) < mid.areas[0].near)
+  assert.ok(mid.areas[0].away(80, 1, 0) > mid.areas[0].near)
+  distance = 100
+  assert.ok(mid.areas[0].away(80, 1, 0) < mid.areas[0].near)
+  distance = 50
   assert.ok(mid.areas[0].away(80, 1, 0) > mid.areas[0].near)
   assert.equal(await readyWorld('high'), null)
   assert.deepEqual(urls, ['/ready/phone.json', '/ready/mid.json', '/ready/high.json'])

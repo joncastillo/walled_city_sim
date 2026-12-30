@@ -52,6 +52,46 @@ const png = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4, 5, 6, 
 const fields = values => { const form = new FormData(); for (const [k, v] of Object.entries(values)) form.append(k, v); return form }
 const pr = 'https://github.com/someone/walled_city_sim/pull/7'
 
+test('community contributions rank and filter objects, keep generations together and protect private previews', async () => {
+  const { call, join, env, files } = site()
+  const token = await join('Reader')
+  await env.DB.prepare("insert into contributors(id,name,nick,token_hash,created) values('builder','Builder_01','Keep this private','builder-hash','2026-12-22')").run()
+  const parent = 'a'.repeat(64), before = 'b'.repeat(64), after = 'c'.repeat(32) + '.jpg', privatePhoto = 'd'.repeat(32) + '.jpg'
+  files.set('work/shot/' + before, 'before')
+  files.set(after, 'after')
+  files.set(privatePhoto, 'private')
+  files.set('work/board.json', JSON.stringify({ items: [{
+    key: 'door', title: 'Glazed door', group: 'Barber shop', note: 'Timber frame', private_ref_count: 1,
+    refs: [{ id: parent, boxes: [[.2, .2, .3, .3]] }],
+  }] }))
+  for (let i = 0; i < 11; i++) {
+    await env.DB.prepare("insert into tasks(id,title,kind,source,created,brief) values(?,?,'rendering',?,'2026-12-22','')").bind('task-' + i, 'Task ' + i, 'board:' + (i === 0 ? 'door' : 'object-' + i)).run()
+    await env.DB.prepare("insert into contributions(id,contributor,kind,state,at,task,previous,current,result_score,text) values(?,'builder','token','accepted','2026-12-22',?,?,?,?,?)")
+      .bind('result-' + i, 'task-' + i, before, after, 90 - i, 'Helper response').run()
+  }
+  await env.DB.prepare("insert into contributions(id,contributor,kind,state,at,task,previous,current,result_score,outcome) values('another','builder','token','accepted','2026-12-23','task-0',?,?,87,'no-update')").bind(privatePhoto, after).run()
+  await env.DB.prepare("insert into contributions(id,contributor,kind,state,at,image,private) values('photo','builder','photo','accepted','2026-12-22',?,1)").bind(privatePhoto).run()
+  assert.equal((await call('GET', 'community')).status, 401)
+  const first = (await call('GET', 'community', { token })).data
+  assert.equal(first.rows.length, 10)
+  assert.equal(first.more, true)
+  assert.equal((await call('GET', 'community?from=10', { token })).data.rows.length, 1)
+  const match = (await call('GET', 'community?username=Builder_01&metadata=timber%20rendering&limit=999', { token })).data
+  assert.equal(match.limit, 100)
+  assert.equal(match.rows.length, 1)
+  const [object] = match.rows
+  assert.deepEqual([object.title, object.place, object.private_references], ['Glazed door', 'Barber shop', 1])
+  assert.equal(object.references[0].id, parent)
+  assert.equal(object.generations.length, 2)
+  assert.deepEqual(object.generations.map(row => [row.username, row.score, row.not_kept]), [['Builder_01', 87, true], ['Builder_01', 90, false]])
+  assert.equal(JSON.stringify(match).includes('Keep this private'), false)
+  assert.equal(object.generations[0].after, null)
+  assert.equal((await call('GET', 'community/preview?id=another&side=before', { token })).status, 404)
+  assert.equal((await call('GET', 'community/preview?id=result-0&side=before', { token })).status, 200)
+  assert.equal((await call('GET', 'community/preview?id=result-0&side=after', { token })).status, 200)
+  assert.equal((await call('GET', 'community/history?object=door&from=1', { token })).data.generations[0].id, 'result-0')
+})
+
 test('the leaderboard ranks people separately from project helpers before taking the top 50', async () => {
   const { call, env } = site()
   for (let i = 0; i < 53; i++) {
@@ -249,10 +289,11 @@ test('a note states how the writer knows the place', async () => {
   const note = { place: 'Mei building 2F', text: 'The stair landing had a shared tap on the left wall.', source: 'Lived on 3F from 1979 to 1986' }
   assert.equal((await call('POST', 'notes', { token, body: note })).status, 400)
   assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'lived' } })).status, 201)
-  assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'visited', source: '' } })).status, 400)
+  assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'visited', source: '' } })).status, 201)
+  assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'researched', source: '' } })).status, 400)
   assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'bug', source: '' } })).status, 201)
   const rows = (await call('GET', 'pending', { token: 'owner-key' })).data
-  assert.deepEqual(rows.map(row => [row.category, row.basis]), [['scene', 'lived'], ['bug', null]])
+  assert.deepEqual(rows.map(row => [row.category, row.basis]), [['scene', 'lived'], ['scene', 'visited'], ['bug', null]])
 })
 
 test('game feedback keeps its category, place and position', async () => {
@@ -262,9 +303,11 @@ test('game feedback keeps its category, place and position', async () => {
   assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'scene' } })).status, 400)
   // A report can point at the thing the person clicked in the game.
   assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'bug', tx: 2.5, ty: 1.1, tz: -4, target: 'Fruit stall (lane-fruit)' } })).status, 201)
-  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'dialog', x: 'east' } })).status, 201)
+  const source = '[en | noodle-visit-1] Noodle maker: Mind the steam.'
+  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'dialog', x: 'east', source } })).status, 201)
   assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'scene', basis: 'visited', source: 'Visited in 1988' } })).status, 201)
   const rows = (await call('GET', 'pending', { token: 'owner-key' })).data
+  assert.equal(rows[1].source, source)
   assert.deepEqual([rows[0].tx, rows[0].ty, rows[0].tz, rows[0].target, rows[1].tx, rows[1].target], [2.5, 1.1, -4, 'Fruit stall (lane-fruit)', null, null])
   assert.deepEqual(rows.map(row => [row.category, row.place, row.x, row.y, row.z, row.facing]),
     [['bug', 'Kwong Ming Street', 1.25, 0, -4.5, 90], ['dialog', 'Kwong Ming Street', null, 0, -4.5, 90], ['scene', 'Kwong Ming Street', 1.25, 0, -4.5, 90]])
