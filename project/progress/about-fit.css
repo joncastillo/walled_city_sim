@@ -194,17 +194,27 @@
     object-position: center;
     pointer-events: none;
   }
-  .join-panels #join-memories { --art-column: 51%; }
-  #join-memories img { width: 49%; }
+  .join-panels #join-memories { --art-column: 51%; --art-limit: min(23rem, 50cqh); }
+  /* The text wraps around a square, including below it when needed. */
+  .join-panels :is(#join-memories, #join-researcher):not([inert]) {
+    display: flow-root;
+    align-content: center;
+    padding-inline-end: .5rem;
+  }
+  #join-memories .memory-story { display: flow-root; }
+  :is(#join-memories, #join-researcher) img {
+    position: static;
+    float: right;
+    width: min(calc(var(--art-column) - .5rem), var(--art-limit, min(18rem, 44cqh)));
+    height: auto;
+    aspect-ratio: 1;
+    margin-inline-start: .5rem;
+  }
   #join-developer h3 + p { margin-top: .18em; }
   #join-developer p + h3 { margin-top: clamp(.38rem, 1.6cqh, .88rem); }
   .account-invite code { font-size: min(.92em, 3.44cqi); white-space: nowrap; }
   .source-actions { margin-block: .2rem 0; }
   .city-help .source-actions button { min-height: 2.75rem; }
-}
-@container join (max-width: 38rem) or (max-height: 43rem) {
-  .join-panels #join-memories:not([inert]) { padding-right: .34rem; }
-  #join-memories .memory-story { position: relative; padding-right: var(--art-column); min-height: clamp(5.5rem, 21cqi, 9rem); }
 }
 @container join (max-width: 38rem) {
   .join-heading .join-intro h2 { font-size: clamp(1.35rem, 4cqh, 1.8rem); }
@@ -243,7 +253,6 @@
   .join-panels .account-invite { --art-column: 38%; }
   .account-invite :is(img, canvas) { width: 36%; }
   .join-panels #join-memories { --art-column: 44%; }
-  #join-memories img { width: 42%; }
   :is(.compute-action, .developer-action) a.city-entry { min-height: 2.3rem; font-size: .8rem; }
 }
 
@@ -269,8 +278,6 @@
   .join-panels .account-invite { --art-column: 33%; }
   .account-invite :is(img, canvas) { width: 31%; }
   .join-panels #join-memories { --art-column: 38%; }
-  #join-memories img { width: 36%; }
-  #join-memories .memory-story { min-height: 4.2rem; }
   .join-footer .about-nav .city-entry, .city-help .source-actions .city-entry, :is(.compute-action, .developer-action) a.city-entry { font-size: .725rem; min-height: 2rem; }
 }
 @container join (max-height: 27rem) and (min-width: 30rem) {
