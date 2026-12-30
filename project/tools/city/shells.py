@@ -5,6 +5,7 @@ import shapely as sh
 from shapely.geometry import LineString, Polygon, box
 
 import estate
+import oblique
 from fit import (APPROACH, DETAILED, ORIGINAL, RESTRICTED, UPPERS, groundOnly,
                  oldShells, traces, upper)
 from openings import HEIGHT, interior, recesses
@@ -41,6 +42,9 @@ def height(k, plan):
     if original(k) in ORIGINAL:
         h = ORIGINAL[original(k)]["floors"]*LEVEL["pitch"]
         return "trace",h,max(2.4,h-5.48),h+5.48
+    if k in oblique.DATA["fronts"]:
+        observed = oblique.reading(k)
+        return "two views",observed["height"],*observed["limits"]
     name = LEVEL["assign"].get(k)
     if not name:
         if lots[k]["area"] == "perimeter":
@@ -151,6 +155,20 @@ class Model:
         if not b.plates and b.inherited.is_empty:
             self.existing.setdefault(k,"retained ground and upper")
         self.roofs[k] = high if b.h>RETAINED_UPPER else street
+        if b.kind=="two views":
+            evidence = oblique.reading(k)
+            self.upstand(b,high,b.h,evidence["parapet"])
+            safe = high.buffer(-.20,join_style="mitre")
+            for item in evidence["additions"]:
+                head = safe.intersection(ring(item["uv"]))
+                b.add("enclosure",b.h,b.h+item["rise"],head)
+
+    @staticmethod
+    def upstand(b,roof,deck,rise):
+        if rise:
+            # Width is an estimate. Inset both returns at re-entrant corners.
+            rim = roof.difference(roof.buffer(-.15,join_style="mitre"))
+            b.add("parapet",deck,round(deck+rise,4),rim)
 
     def background(self):
         b = self.buildings["mei-tung-house"] = Building(

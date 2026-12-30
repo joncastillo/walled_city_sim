@@ -1,0 +1,62 @@
+{
+  "units": "Upper-left image pixels. Angles in radians. Focal length in pixels. Camera target in grid-aligned metres at 12 mPD.",
+  "fit": "Robust pinhole resection using public toilets, outer wall corners, estate slab, vertical lines and estimated storeys. Shared plan errors and weak depth constraints remain. The two results are correlated. They do not provide survey precision.",
+  "A": {
+    "id": "library/1da03187b8c73ee706ab4af3",
+    "date": "about 1989",
+    "size": [1942,1466],
+    "pose": [0.915995671,0.572473114,-0.018306277,5287.061473,-56.9041273,-58.2005283,843.876195]
+  },
+  "B": {
+    "id": "astra-city-20261230/photo/jidanni-19890327",
+    "date": "1989-03-27",
+    "size": [711,514],
+    "pose": [0.912813260,0.143916388,0.005867716,1161.547605,135.8333609,-241.9207522,781.076741]
+  },
+  "controls": [
+    [10,218,128,948,108,362], [23,314.5,264,1045,158,383],
+    [43,397,390,1117,207,395], [92,545.5,670,1238,315,418],
+    [114,576,709,1277,336,427], [150,629.5,850,1302,398,436],
+    [151,654,886,1314,408,437], [844,498.5,1706,757,671,345]
+  ],
+  "weakHeightPriors": [
+    [10,218,22], [8.5,317.5,32], [43,397,26], [92,545.5,35],
+    [114,576,22], [151,654,19.18], [844,498.5,37.2]
+  ],
+  "reading": "Resident corner, A crown, B crown, possible storey count, estimated rim height, visible edge(s) in A. The trace follows exposed edges only. Hidden returns follow the footprint provisionally. Counts are a check on scale, not a floor schedule.",
+  "fronts": {
+    "ttt-40": [[10,218],[118,819],[109,300],8,0,[[118,819],[136,830]]],
+    "west-38-1": [[7,278],[185,854],[125,297],10,0,[[144,816],[185,854]]],
+    "west-38-36": [[8.5,317.5],[225,852],[140,296],11,0.72,[[190,832],[225,852],[262,839]]],
+    "west-34-33": [[31.5,345],[303,895],[168,300],10,0.72,[[273,883],[303,895],[319,890]]],
+    "west-31-30": [[36,365],[329,928],[181,313],9,0,[[302,915],[329,928]]],
+    "west-27-26": [[43,397],[386,956],[204,317],9,0.65,[[335,936],[386,956],[409,945]]],
+    "west-24-23": [[49,415],[414,995],[211,332],8,0,[[390,986],[414,995]]],
+    "west-22-20": [[68,460.5],[494,1026],[245,337],8,0.60,[[416,996],[494,1026]]],
+    "west-19-17": [[86,518],[597,1030],[288,329],10,0.65,[[505,1016],[535,1027],[563,1017],[597,1030]]],
+    "west-13-14": [[92,545.5],[642,1028],[307,317],12,0.68,[[601,1015],[642,1028],[672,1007]]],
+    "west-12-11": [[103.5,555],[667,1024],[317,316],13,0.68,[[644,1017],[667,1024]]],
+    "west-10-south": [[114,576],[710,1134],[335,356],7,0.56,[[669,1128],[710,1134]]],
+    "sai-9-5": [[150,629.5],[842,1091],[389,324],12,0.62,[[720,1050],[842,1091]]],
+    "lung-chun-160": [[151,654],[883,1202],[405,381],6,0.72,[[844,1194],[861,1199],[867,1196],[883,1202],[911,1184]]],
+    "lung-chun-158": [[170,650],[907,1095],[418,328],12,0.60,[[865,1078],[907,1095],[926,1088]]],
+    "lung-chun-156-154": [[187.5,649.5],[936,1092],[430,334],11,0.60,[[936,1092],[986,1061]]],
+    "lung-chun-152-150": [[228,644],[996,1064],[451,331],11,0.64,[[996,1064],[1093,1007]]]
+  },
+  "returns": "Enclosures have an estimated rise. Locations come from the visible roof plane in A and are clipped inside the independently drawn lot. A shadow alone is not evidence of a stair door.",
+  "additions": {
+    "west-27-26": [
+      {"from":"A","at":[[353,907],[361,901],[385,910],[375,916]],"rise":2.4,"range":[1.5,3.1],"use":"unknown roof enclosure"}
+    ],
+    "lung-chun-152-150": [
+      {"from":"A","at":[[967,1012],[992,994],[1033,1016],[1007,1031]],"rise":2.7,"range":[2.1,3.5],"use":"light roof over rectangular room"}
+    ]
+  },
+  "open": [
+    "The east end at 844,498.5 gives heights more than ten metres apart. Verify the matching corners before changing it.",
+    "Possible white object on the low terrace of No. 160. Its use is unresolved.",
+    "Check the boundary under the enclosure near A 545,991. Do not fit it to West 19 by proximity.",
+    "Check the edge behind the corner of Nos. 154-156 and the party wall at No. 158.",
+    "The front edge of West 19-17 may step at a rear terrace. A second corner is needed."
+  ]
+}

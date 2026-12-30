@@ -15,10 +15,12 @@ function seed(key: string) {
   return s
 }
 
-function masonry(out: Blocks) {
+function masonry(out: Blocks, include?: (key: string) => boolean) {
   for (const lot of walls) {
+    if (include && !include(lot.id)) continue
     const ring = lot.at, n = seed(lot.id)
     const estate = lot.kind === 'estate' || lot.kind === 'podium'
+    const parapet = lot.kind === 'parapet' || lot.kind === 'enclosure'
     const top = out.at('roof',ring)
     for (const shape of lot.base) top.cap(shape,lot.y,3.6,band,true)
     for (const shape of lot.top) top.cap(shape,lot.h,3.6,roof)
@@ -30,6 +32,10 @@ function masonry(out: Blocks) {
     for (const [ax,az,bx,bz,y,h] of lot.side) {
       const width = Math.hypot(bx-ax,bz-az)
       if (width < .0001) continue
+      if (parapet) {
+        foot.side(ax,az,bx,bz,y,h,cement[n%cement.length],3.25,0,(h-y)/3.25,.78,1)
+        continue
+      }
       // The bottom at street level carries the mapped doors, not the
       // painted shops on the first storey of the distant facade texture.
       const floor = h < 5 || width < 1.75 ? h : 3.25
@@ -62,8 +68,9 @@ function masonry(out: Blocks) {
   }
 }
 
-function doorsAtStreet(out: Blocks) {
+function doorsAtStreet(out: Blocks, include?: (key: string) => boolean) {
   for (const door of doors) {
+    if (include && !include(door.lot)) continue
     const [x,z,u,v,w,depth,head] = door.at
     const surface = out.at('metal',door.at), color = shutters[seed(door.id)%shutters.length]
     // Local u runs along the traced edge, with the room on the left.
@@ -84,7 +91,7 @@ function doorsAtStreet(out: Blocks) {
   }
 }
 
-export function shells(out: Blocks) {
-  masonry(out)
-  doorsAtStreet(out)
+export function shells(out: Blocks, include?: (key: string) => boolean) {
+  masonry(out,include)
+  doorsAtStreet(out,include)
 }
