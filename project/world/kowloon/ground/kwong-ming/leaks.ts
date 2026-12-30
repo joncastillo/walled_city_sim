@@ -7,7 +7,8 @@ import { canvasMap } from '../../../../materials/surfaces'
 import { waterRuns } from './end-runs'
 import { seep } from './seep'
 import { couplingAt } from '../../../../components/plumbing/pipe'
-import { dripEdge } from './wiring'
+import { runoffEdge } from './wiring'
+import { lightGraphics } from '../../../../../engine/quality'
 
 export function leaks(scene: T.Scene) {
   const r = random(730)
@@ -151,6 +152,7 @@ export function leaks(scene: T.Scene) {
   source(mouth.x, mouth.y, mouth.z, 2.4, true)
   // Heavy run-off along one side of the cable sheet: many quick drops, one long wet patch under them.
   const runoff = waterFilm(glass.clone())
+  const dripEdge = runoffEdge()
   runoff.opacity = .5
   if (dripEdge.length > 1) {
     const lip = movingWater(wetLip(dripEdge, bead, runoff, random(731)))
@@ -162,10 +164,11 @@ export function leaks(scene: T.Scene) {
   for (const [x, y, z] of threads) {
     outlet(x, y - .012, z, 6)
     const fall = Math.sqrt(2 * y / 9.81)
-    const beads = Array.from({ length: 16 }, (_, i) => {
+    const count = lightGraphics ? 6 : 16
+    const beads = Array.from({ length: count }, (_, i) => {
       const one = new T.Mesh(bead, runoff)
       scene.add(movingWater(one))
-      return { one, phase: (i + r() * .7) / 16, size: .26 + r() * .3 }
+      return { one, phase: (i + r() * .7) / count, size: .26 + r() * .3 }
     })
     let time = 0
     updates.push((dt, _rain, dry) => {
@@ -179,7 +182,10 @@ export function leaks(scene: T.Scene) {
       }
     })
   }
-  dripEdge.forEach(([x, y, z]) => { for (const along of [-.04, .05]) source(x, y - .015, z + along, .1 + r() * .25, false, runoff) })
+  dripEdge.forEach(([x, y, z], i) => {
+    if (lightGraphics && i % 3) return
+    for (const along of lightGraphics ? [0] : [-.04, .05]) source(x, y - .015, z + along, .1 + r() * .25, false, runoff)
+  })
   if (dripEdge.length) {
     const [first, last] = [dripEdge[0], dripEdge[dripEdge.length - 1]]
     const wet = new T.Mesh(new T.PlaneGeometry(.5, Math.abs(last[2] - first[2]) + .4, 8, 24), damp)
