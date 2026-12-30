@@ -79,22 +79,21 @@
                   <canvas width="640" height="220" id="volunteer-animation" role="img"
                     aria-label="Remote computers build a shop, sign, crates and street lamp. A bulldozer clears the scene before the loop repeats."></canvas>
                 </div>
-                <button type="button" class="ghost intro-motion" hidden>Pause animations</button>
               </div>
               <div class="about-panel" data-topic="sources" inert>
                 <p>Where records are missing, AI estimates what stood here in 1989. Some details will be wrong.</p>
                 <p>A <a href="#memories">memory</a> or <a href="#photos">photo</a> can change a whole street.
                   <a href="#feedback">Flag an error</a> so we can check it.</p>
-                <div class="sign-example" data-step="0">
+                <div class="sign-example">
                   <div class="sign-post" aria-hidden="true">
-                    <img src="./sign-before.svg" alt="" />
-                    <span class="sign-blank"></span>
-                    <span class="sign-cord sign-cord-left"></span>
-                    <span class="sign-cord sign-cord-right"></span>
+                    <img class="sign-before" src="./sign-before.svg" alt="" />
                     <img class="sign-after" src="./sign-after.svg" alt="" />
                   </div>
-                  <span class="sign-label" id="sign-label">Black square sign</span>
-                  <button type="button" aria-describedby="sign-label">Play sign animation</button>
+                  <span class="sign-label sr-only" id="sign-label">Temporary sign</span>
+                  <button type="button" aria-pressed="false" aria-label="Compare shop signs" aria-describedby="sign-label">
+                    Compare
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>
+                  </button>
                 </div>
               </div>
               <div class="about-panel study-panel" data-topic="built" inert>

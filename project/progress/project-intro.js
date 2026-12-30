@@ -199,14 +199,12 @@ export function projectIntro(panel) {
   const proteinContext = panel.querySelector('#protein-animation').getContext('2d')
   const volunteerContext = panel.querySelector('#volunteer-animation').getContext('2d')
   if (!proteinContext || !volunteerContext) return
-  const toggle = panel.querySelector('.intro-motion')
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const duration = 12
   let frame = null
   let elapsed = 0
   let previous = null
   let visible = false
-  let paused = false
 
   function draw(time) {
     protein(proteinContext, time)
@@ -221,9 +219,7 @@ export function projectIntro(panel) {
   }
 
   function sync() {
-    const running = visible && !panel.inert && !paused && !motion.matches
-    toggle.hidden = motion.matches
-    toggle.textContent = paused ? 'Resume animations' : 'Pause animations'
+    const running = visible && !panel.inert && !motion.matches
     if (running && frame === null) {
       frame = requestAnimationFrame(animate)
     } else if (!running) {
@@ -238,10 +234,6 @@ export function projectIntro(panel) {
   }
 
   draw(0)
-  toggle.addEventListener('click', () => {
-    paused = !paused
-    sync()
-  })
   motion.addEventListener('change', sync)
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting

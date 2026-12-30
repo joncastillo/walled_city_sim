@@ -6,6 +6,7 @@ import { stored } from './portrait.js'
 import { profilePortrait } from './avatar-shop.js'
 import { dashboard, referenceCard, zoom } from './dashboard.js'
 import { showHeaderAccount } from './site-header.js'
+import { workspaceTabs } from './workspace-tabs.js'
 import { crossfade } from './view-transition.js'
 import { wholeRating } from '../../tools/workflow/rating.js'
 
@@ -405,9 +406,7 @@ async function load(newAccount = false) {
   if (data && !started) {
     started = true
     // The card and the sticky header reach their full height after the first reading.
-    dashboard(say).then(() => {
-      if (location.hash === '#helper') $('helper').scrollIntoView()
-    })
+    dashboard(say)
   }
   // A link that ends in #settings opens the card once.
   if (data && location.hash === '#settings') {
@@ -456,6 +455,7 @@ $('copy-key').onclick = () => navigator.clipboard.writeText($('shown-key').value
 // The address names the open tab so a link can open it and Back returns to the previous tab.
 const TABS = ['helper', 'stats', 'contributions', 'community', 'tasks']
 const tasks = document.querySelector('[data-tab="tasks"]')
+const selectTab = workspaceTabs($('tabs'), mode => { location.hash = mode })
 function showTasks(showing) {
   tasks.hidden = showing !== 'tasks' && (showing !== 'helper' || $('helper').dataset.mode !== 'manual')
 }
@@ -463,17 +463,17 @@ function showTasks(showing) {
 function tabs() {
   const requested = location.hash.slice(1)
   const showing = TABS.includes(requested) ? requested : TABS[0]
-  const revealHelper = requested === 'helper' && $('helper').hidden
+  const changed = $('tabs').querySelector('[aria-selected="true"]')?.dataset.show !== showing
+  if (changed) {
+    const helper = $('helper')
+    if (showing === 'tasks') tasks.after(helper)
+    else $('stats-panel').before(helper)
+  }
   $('helper').hidden = showing !== 'helper' && showing !== 'tasks'
   for (const panel of document.querySelectorAll('[data-tab]')) panel.hidden = panel.dataset.tab !== showing
   showTasks(showing)
-  for (const button of $('tabs').children) {
-    const on = button.dataset.show === showing
-    button.className = 'ghost' + (on ? ' border-amber bg-panel text-amber' : '')
-    button.setAttribute('aria-selected', String(on))
-    button.onclick = () => { location.hash = button.dataset.show }
-  }
-  if (revealHelper) $('helper').scrollIntoView()
+  selectTab(showing)
+  if (changed) $('workspace-content').scrollTop = 0
   if (showing === 'contributions' && !workLoaded) loadWork(true)
   if (showing === 'community' && !communityLoaded && !communityRequest) loadCommunity(true)
   if (showing === 'stats') loadStats()

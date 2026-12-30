@@ -239,42 +239,9 @@ button.city-entry { grid-column: 1 / -1; }
   box-shadow: 0 -1px 0 #b39872;
 }
 .sign-example img { position: absolute; inset: 0; height: 100%; width: 100%; }
-.sign-blank {
-  position: absolute;
-  top: 19%;
-  left: 16%;
-  width: 68%;
-  aspect-ratio: 1;
-  border: 1px solid #55504a;
-  background: #101010;
-  box-shadow: -.22rem .22rem .25rem #100c0a;
-}
-.sign-cord {
-  position: absolute;
-  top: 14.8%;
-  width: 2.2%;
-  height: 15%;
-  border-radius: 1rem;
-  background: #080808;
-  box-shadow: 0 0 0 1px #52493c;
-}
-.sign-cord-left { left: 29%; }
-.sign-cord-right { right: 29%; }
 .sign-after { opacity: 0; }
-.sign-example:not([data-step="0"]) .sign-blank { border-radius: 50%; }
-.sign-example:is([data-step="2"], [data-step="3"], [data-step="4"]) .sign-cord {
-  height: 11%;
-  background: repeating-linear-gradient(150deg, #b59768 0 3px, #715334 3px 5px);
-  box-shadow: 0 0 0 1px #32271e;
-}
-.sign-example:is([data-step="2"], [data-step="3"], [data-step="4"]) .sign-cord-left { left: 33.5%; }
-.sign-example:is([data-step="2"], [data-step="3"], [data-step="4"]) .sign-cord-right { right: 33.5%; }
-.sign-example:is([data-step="3"], [data-step="4"]) .sign-blank {
-  border-color: #b88b54;
-  background: radial-gradient(circle at 60% 34%, #d4542a, #8e2718 65%, #511c14);
-}
-.sign-example[data-step="4"] :is(.sign-blank, .sign-cord) { opacity: 0; }
-.sign-example[data-step="4"] .sign-after { opacity: 1; }
+.sign-example:has([aria-pressed="true"]) .sign-before { opacity: 0; }
+.sign-example:has([aria-pressed="true"]) .sign-after { opacity: 1; }
 .sign-label { font-size: .85rem; color: var(--paper); }
 .sign-example button {
   display: inline-flex;
@@ -310,9 +277,7 @@ button.city-entry { grid-column: 1 / -1; }
   .about-story .about-panel > p { margin: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sign-blank { transition: border-radius .44s, background .35s, border-color .35s, opacity .22s; }
-  .sign-cord { transition: height .42s, left .42s, right .42s, opacity .22s; }
-  .sign-after { transition: opacity .35s; }
+  .sign-before, .sign-after { transition: opacity .7s ease-in-out; }
 }
 .stream-example { margin: 1rem 0; color: #cec5b9; font-size: .8rem; }
 .stream-lane { margin-block: .6rem; }
