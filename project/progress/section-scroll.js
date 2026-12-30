@@ -88,6 +88,7 @@ export function sectionScroll(frame, destinations = {}) {
     if (!cards[active + direction]) return
     show(active + direction)
     history.replaceState(history.state, '', '#' + cards[active].id)
+    cards[active].dispatchEvent(new Event('cardchange'))
     settling = performance.now() + (reduced.matches ? 100 : 470)
   }
 

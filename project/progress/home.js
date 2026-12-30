@@ -3,21 +3,23 @@
 import { $, call, make, post, whoami } from './contributor.js'
 import { residentRecollections } from './recollections.js'
 import { sectionScroll } from './section-scroll.js'
+import { evidenceForm } from './evidence-form.js'
 import { laneWalk } from './lane-walk.js'
 
 let me = null, methods = null
 
 const dialogs = {
-  '#memory': 'memory', '#photos': 'album', '#research': 'report', '#feedback': 'report',
+  '#memory': 'memory', '#photos': 'memory', '#research': 'memory', '#feedback': 'report',
   '#moment': 'idea', '#narration': 'idea', '#bug': 'report', '#give': 'give',
 }
 const dialogTopics = {
-  '#memory': '#memories', '#photos': '#memories', '#research': '#memories', '#feedback': '#memories',
-  '#moment': '#create', '#narration': '#create', '#bug': '#other-ways', '#give': '#other-ways',
+  '#memory': '#memories', '#photos': '#memories', '#research': '#researcher', '#feedback': '#memories',
+  '#moment': '#developer', '#narration': '#developer', '#bug': '#developer', '#give': '#servers',
+  '#create': '#developer', '#other-ways': '#developer',
 }
 const cards = {
   '#sources': '#about', '#built': '#about', '#streaming': '#about',
-  '#memories': '#help', '#create': '#help', '#other-ways': '#help',
+  '#memories': '#help', '#researcher': '#help', '#developer': '#help', '#servers': '#help',
 }
 for (const [hash, topic] of Object.entries(dialogTopics)) cards[hash] = cards[topic]
 sectionScroll(document.querySelector('.home-frame'), cards)
@@ -30,6 +32,8 @@ $('illustration-guide').hidden = !$('illustrate-memory')
 function projectTopics(section, initial) {
   const links = section.querySelectorAll('.about-topics a')
   const panels = section.querySelectorAll('.about-panel')
+  const buttons = section.querySelectorAll('.join-topics [data-choose]')
+  for (const button of buttons) button.onclick = () => { location.hash = button.dataset.choose }
   function select() {
     const hash = dialogTopics[location.hash] || location.hash
     const topic = hash === '#' + section.id ? initial : hash
@@ -38,10 +42,12 @@ function projectTopics(section, initial) {
       if (link.hash === topic) link.setAttribute('aria-current', 'true')
       else link.removeAttribute('aria-current')
     }
+    for (const button of buttons) button.setAttribute('aria-pressed', String('#' + button.dataset.choose === topic))
     for (const panel of panels) panel.inert = '#' + panel.dataset.topic !== topic
   }
   select()
   window.addEventListener('hashchange', select)
+  section.addEventListener('cardchange', select)
 }
 
 function signExample(example) {
@@ -92,10 +98,10 @@ function streetExample(lane) {
     if (side === 'north') lane.prepend(row)
     else lane.append(row)
   }
-  laneWalk(lane.parentElement.querySelector('canvas'), slider, position => {
+  laneWalk(lane.parentElement.querySelector('canvas'), slider, (here, states) => {
     for (const { block, index } of blocks) {
-      const distance = index - Math.round(position)
-      block.className = Math.abs(distance) <= 1 ? 'nearby' : distance === 2 ? 'ahead' : ''
+      block.className = states[index]
+      block.toggleAttribute('data-here', index === here)
     }
   })
 }
@@ -120,7 +126,9 @@ supportsUnreal().then(supported => {
 
 function openDialog(id, options = {}) {
   if (id === 'idea') prepareIdea(options.idea || 'moment')
-  if (id === 'report') prepareNote(options.basis || 'lived')
+  const research = $('help').querySelector('[data-topic="researcher"]:not([inert])')
+  if (id === 'memory') evidence.open(options.basis || (research ? 'researched' : 'lived'))
+  if (id === 'report') prepareNote(options.basis || (research ? 'researched' : 'lived'))
   $(id).showModal()
 }
 for (const plate of document.querySelectorAll('[data-opens]'))
@@ -157,20 +165,7 @@ async function send(form, deliver, thanks) {
 }
 const memory = $('memory-form')
 const shareMemory = memory.querySelector('[type=submit]')
-memory.onsubmit = async event => {
-  event.preventDefault()
-  if (shareMemory.disabled) return
-  const fields = Object.fromEntries([...new FormData(memory)].map(([key, value]) => [key, value.trim()]))
-  if (!fields.place || !fields.source || fields.text.length < 20) {
-    memory.querySelector('[role=status]').textContent = 'Include a place, a rough date and at least 20 characters about the place.'
-    return
-  }
-  shareMemory.disabled = true
-  await send(memory, () => post('notes', { ...fields, category: 'scene', basis: 'lived' }),
-    'Thank you for sharing what you know. You can follow its review in Your contributions.')
-  shareMemory.disabled = !me
-}
-memory.oninput = () => { memory.querySelector('[role=status]').textContent = '' }
+const evidence = evidenceForm(memory, send)
 // Signing in from a separate tab keeps the draft here.
 window.addEventListener('focus', () => {
   if (!me && ($('memory').open || $('recollection').open)) void account().then(refreshRecollection)
@@ -218,7 +213,7 @@ idea.onsubmit = async event => {
   }
 }
 window.addEventListener('focus', () => {
-  if (!me && document.querySelector(':is(#idea, #report, #album, #give)[open]')) void account()
+  if (!me && document.querySelector(':is(#idea, #report, #give)[open]')) void account()
 })
 
 $('copy-city').onclick = async () => {
@@ -243,11 +238,11 @@ function prepareNote(basis, opening = true) {
   }
   note.elements.basis.value = basis
   const research = basis === 'researched', bug = basis === 'bug'
-  $('report-title').textContent = research ? 'Share a research finding' : bug ? 'Report a bug' : 'Flag an inaccurate detail'
-  $('report-intro').textContent = research ? 'Name the place, describe what your source shows and include a reference.' :
+  $('report-title').textContent = bug ? 'Report a bug' : 'Flag an inaccurate detail'
+  $('report-intro').textContent = research ? 'Describe the inaccurate detail and cite the source that supports your correction.' :
     bug ? 'Include your device, the version you used and what happened just before the problem.' :
     'Describe the detail and what you think should change.'
-  note.elements.text.placeholder = research ? 'What did you find?' : bug ? 'What happened?' : 'What should change?'
+  note.elements.text.placeholder = research ? 'What should the reference change?' : bug ? 'What happened?' : 'What should change?'
   note.elements.text.setAttribute('aria-label', note.elements.text.placeholder)
   note.elements.source.required = !bug
   note.elements.source.placeholder = research ? 'Source, page or link' : bug ? 'Device and browser (optional)' : 'Approximate year or period'
@@ -267,15 +262,6 @@ note.onsubmit = async event => {
     note.elements.basis.value = fields.basis
   }
 }
-$('photo').onsubmit = event => {
-  event.preventDefault()
-  const form = event.target, body = new FormData(form)
-  body.set('private', form.elements.namedItem('private').checked ? '1' : '0')
-  body.set('use_faces', form.elements.namedItem('disallow_faces').checked ? '0' : '1')
-  body.delete('disallow_faces')
-  send(form, () => call('photos', { method: 'POST', body }), 'Photo sent. Thank you. It counts after review.')
-}
-
 // ---- Giving. Amounts to choose, then each way to pay. A link carries the amount. An address is copied.
 function give(set = methods) {
   methods = set
@@ -318,9 +304,9 @@ function give(set = methods) {
 async function account() {
   me = await whoami().catch(() => null)
   for (const line of document.querySelectorAll('[data-signin]')) line.hidden = Boolean(me)
-  shareMemory.disabled = !me
+  shareMemory.disabled = !me || memory.hasAttribute('aria-busy')
   submitIdea.disabled = !me || sendingIdea
-  for (const form of [note, $('photo')]) form.querySelector('[type=submit]').disabled = !me || form.hasAttribute('aria-busy')
+  note.querySelector('[type=submit]').disabled = !me || note.hasAttribute('aria-busy')
   give()
 }
 

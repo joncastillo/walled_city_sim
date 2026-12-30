@@ -262,16 +262,21 @@
   .resident-actions { grid-template-columns: minmax(0, 1fr); }
   .help-ideas { grid-template-columns: minmax(0, 1fr); row-gap: 1rem; }
 }
-:is(#memory, #idea, #report, #album) { padding: clamp(1rem, 4vw, 1.65rem); max-height: 92dvh; border-radius: .8rem; overscroll-behavior: contain; }
+:is(#memory, #idea, #report) { padding: clamp(1rem, 4vw, 1.65rem); max-height: 92dvh; border-radius: .8rem; overscroll-behavior: contain; }
 :is(#memory-form, #idea-form) { color: #e0dbd2; }
 :is(#memory-title, #idea-title) { font-size: clamp(1.18rem, 5vw, 1.5rem); line-height: 1.2; }
 :is(#memory-form, #idea-form) label { display: grid; gap: .32rem; font-size: .93rem; font-weight: 600; }
-:is(#memory-form, #idea-form) :is(input, textarea) {
+:is(#memory-form, #idea-form) :is(input:not([type=checkbox]), textarea, select) {
   display: block; min-width: 0; width: 100%; min-height: 2.75rem; border-radius: .35rem;
   font-size: 1rem; font-weight: 400; border: 1px solid var(--color-line);
   padding: .58rem .75rem; background: var(--color-panel);
 }
-:is(#memory-form, #idea-form) :is(input, textarea):focus-visible { outline: 2px solid #dfbd8b; outline-offset: 1px; }
+#memory-form #privacy-options label:has(input[type=checkbox]) { display: flex; gap: .7rem; margin-top: 1rem; }
+#memory-form #privacy-options input[type=checkbox] { accent-color: var(--site-accent); }
+#photo-image::file-selector-button { margin-right: .7rem; padding: .3rem .45rem; border-radius: .25rem; background: #353535; }
+.attached-photo:not([hidden]) { display: flex; align-items: center; gap: 1rem; }
+.attached-photo img { width: 7rem; height: 5rem; object-fit: contain; background: #0b0b0b; }
+:is(#memory-form, #idea-form) :is(input, textarea, select):focus-visible { outline: 2px solid #dfbd8b; outline-offset: 1px; }
 :is(#memory-form, #idea-form) [type="submit"]:disabled { opacity: .52; cursor: not-allowed; }
 :is(#memory-form, #idea-form) [role="status"] { flex: 1 1 14rem; }
 
