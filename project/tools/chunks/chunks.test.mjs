@@ -3,12 +3,66 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { collect } from './collect.ts'
 import { lightPlacing, lookKey, lookOf, placing } from './look.ts'
-import { greyShade, opacityPicture, surfaceChannels } from './pictures.ts'
+import { gauzePicture, greyShade, opacityPicture, surfaceChannels } from './pictures.ts'
 import { lightsOf, rainOf } from './lights.ts'
 import { merge } from './merge.ts'
 import { writeGlb } from './glb.ts'
+import { heightNormals } from './height.ts'
 
 const whole = (geometry, matrix = new T.Matrix4()) => ({ geometry, matrix, start: 0, count: geometry.index.count })
+
+test('height maps supply normals without replacing a supplied normal or a different UV layout', () => {
+  const height = new T.Texture(), map = new T.Texture()
+  const material = new T.MeshStandardMaterial({ bumpMap: height, bumpScale: .65, map })
+  const look = lookOf(material)
+  assert.equal(look.maps.bump, height)
+  assert.deepEqual(look.normalScale, [.65, .65])
+  material.bumpScale = -.5
+  assert.notEqual(lookKey(look, () => 1), lookKey(lookOf(material), () => 1))
+  material.normalMap = new T.Texture()
+  assert.equal(lookOf(material).maps.bump, undefined)
+  assert.equal(lookOf(material).maps.normal, material.normalMap)
+  material.normalMap = null
+  height.repeat.set(4, 8)
+  assert.equal(lookOf(material).maps.bump, undefined)
+  material.map = null
+  assert.equal(placing(lookOf(material)).matrix[0], 4)
+  material.bumpScale = 0
+  assert.equal(lookOf(material).maps.bump, undefined)
+})
+
+test('red height differences follow glTF axes, texture edges and linear or sRGB sampling', () => {
+  const from = (levels, texture = {}, flip = false) => {
+    const pixels = Uint8ClampedArray.from(levels.flatMap(red => [red, 89, 7, 5]))
+    heightNormals(pixels, 2, levels.length / 2, texture, flip)
+    return [...pixels]
+  }
+  assert.deepEqual(from([255, 255]), [128, 128, 255, 255, 128, 128, 255, 255])
+  assert.deepEqual(from([0, 255]).slice(0, 4), [37, 128, 218, 255])
+  assert.equal(from([0, 255], { wrapS: T.RepeatWrapping })[4], 218)
+  assert.equal(from([0, 255], { wrapS: T.MirroredRepeatWrapping })[4], 128)
+  assert.equal(from([0, 0, 255, 255])[9], 218)
+  assert.equal(from([0, 0, 255, 255], { wrapT: T.RepeatWrapping })[1], 37)
+  assert.deepEqual(from([0, 0, 255, 255], {}, true), from([255, 255, 0, 0]))
+  assert.ok(from([0, 128], { colorSpace: T.SRGBColorSpace })[0] > from([0, 128])[0])
+})
+
+test('gauze carries soft coverage and thread shading without changing ordinary masks', () => {
+  const alphaMap = new T.Texture()
+  const material = new T.MeshStandardMaterial({ alphaMap, bumpMap: alphaMap, alphaTest: .5, alphaToCoverage: true })
+  assert.equal(lookOf(material).alpha, 'MASK')
+  material.userData.chunkGauze = true
+  material.color.setRGB(1, .5, .75)
+  const net = lookOf(material)
+  assert.equal(net.alpha, 'BLEND')
+  assert.deepEqual(net.color, [1, .56, .84, 1])
+  assert.equal(net.maps.bump, alphaMap)
+  const pixels = Uint8ClampedArray.of(0, 90, 9, 255, 255, 150, 0, 255)
+  gauzePicture(pixels)
+  assert.deepEqual([...pixels], [188, 188, 188, 90, 255, 255, 255, 150])
+  material.map = new T.Texture()
+  assert.equal(lookOf(material).alpha, 'MASK')
+})
 
 test('materials sharing a normal map keep different strengths in separate groups', () => {
   const normalMap = new T.Texture()

@@ -3,7 +3,7 @@ import { collect, type Cell } from './collect.ts'
 import { writeGlb, type Part } from './glb.ts'
 import { leadMap, lightPlacing, placing, type Look } from './look.ts'
 import { merge } from './merge.ts'
-import { hex, pictureFile, surfaceFile, type PictureKind, type Save } from './pictures.ts'
+import { hex, normalFile, pictureFile, surfaceFile, type PictureKind, type Save } from './pictures.ts'
 import { catalogue, faceIndex, type Narration } from './subjects.ts'
 import { lightsOf, rainOf } from './lights.ts'
 
@@ -39,9 +39,10 @@ async function describe(looks: Look[], save: Save) {
   const materials = []
   for (const look of looks) {
     const glow = Math.max(...look.emissive, 1)
-    const kind = look.waterTiles ? 'basin' : look.shade ? 'shade' : look.cement ? 'cement' : look.alphaOnly ? 'alpha' : 'plain'
+    const kind = look.waterTiles ? 'basin' : look.shade ? 'shade' : look.cement ? 'cement'
+      : look.gauze ? 'gauze' : look.alphaOnly ? 'alpha' : 'plain'
     const [baseColorTexture, normalMap, metallicRoughnessTexture, emissiveTexture] =
-      [await texture(look.maps.color, kind), await texture(look.maps.normal),
+      [await texture(look.maps.color, kind), placeTexture(look.maps.normal ?? look.maps.bump, await normalFile(look, save)),
         placeTexture(look.maps.rough ?? look.maps.metal, await surfaceFile(look, save)), await texture(look.maps.emissive)]
     const [normalX, normalY] = look.normalScale ?? [1, 1]
     const normalTexture = normalMap && {

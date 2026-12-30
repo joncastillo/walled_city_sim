@@ -38,6 +38,11 @@ The metallic-roughness picture keeps roughness in green and metalness in blue. W
 the material's scalar value still applies. The export uses a single UV placement for these maps.
 Normal maps preserve the source strength in `normalTexture.scale`. If the horizontal and vertical strengths differ,
 `normalTexture.extras.scaleXY` holds both values for Unreal. Older chunks default to full strength until re-exported.
+If a surface only has a bump map, the exporter turns changes in its red channel into a tangent-space normal map.
+The conversion uses a texel step. The web shader takes a screen-pixel step, so the result can vary with distance.
+It skips compressed height pictures, a different UV layout and cement panels with generated coordinates.
+An authored normal map always takes priority. Gauze uses its green thread coverage as opacity and its red thread
+shading as colour. Its filtered translucent material does not reproduce WebGL's per-sample depth or backlighting.
 A surface with an authored lightmap has `extras.light` with the texture index and gain. Its coordinates are in
 `TEXCOORD_1`. Unreal uses the scene fixtures by default. `-WebBakes` displays the exported diffuse lightmaps for comparison.
 The main alley reflector exports its original basin mask as the opacity of a thin, reflective water surface.
@@ -63,7 +68,7 @@ Colours are linear. `fill` marks a lamp that stands in for sky light in the web 
 ## Left out for now
 
 - People, animals and objects that are moved while drawing, such as the flyover. Sprites, lines and points.
-- Wear and dirt that a patched shader paints, bump maps, the web reflection camera and its live ripple effects.
+- Wear and dirt that a patched shader paints, the web reflection camera and its live ripple effects.
 - Pictures are plain PNG, and shapes are not packed. A full export is many GB.
 
 ## Unreal game
