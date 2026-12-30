@@ -1,6 +1,7 @@
-// Prints Mei's building as an ownership tree, read from the same layout code the game draws.
-// node tools/hierarchy.mjs SCENE | python tools/workflow/scene.py hierarchy load SCENE -
+// Planned owners for Mei's building and the city. Include them in a complete harvest.
+// For just the survey use tools/city/owners.mjs and hierarchy extend.
 import { createServer } from 'vite'
+import { owners } from './city/owners.mjs'
 
 const scene = process.argv[2]
 if (!scene) throw Error('hierarchy.mjs SCENE')
@@ -92,4 +93,5 @@ function floor(level) {
 
 for (let n = 0; n < plan.top; n++) floor(n)
 await server.close()
+if (scene === 'lane-20261220') for (const row of owners(scene)) nodes.set(row.id, row)
 console.log(JSON.stringify([...nodes.values()], null, 1))

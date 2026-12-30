@@ -18,17 +18,26 @@ function seed(key: string) {
 }
 
 function masonry(out: Blocks, include?: (key: string) => boolean) {
+  const decksAt = new Map<string,number>()
+  for (const lot of walls) {
+    if (lot.kind === 'wall' || lot.kind === 'estate')
+      decksAt.set(lot.id,Math.max(lot.h,decksAt.get(lot.id) ?? 0))
+  }
   for (const lot of walls) {
     if (include && !include(lot.id)) continue
     const ring = lot.at, n = seed(lot.id)
     const estate = lot.kind === 'estate' || lot.kind === 'podium'
     const parapet = lot.kind === 'parapet' || lot.kind === 'enclosure'
     const sheet = lot.kind === 'cover'
+    const building = 'building/'+lot.id
+    const feature = lot.feature ?? 'parapet'
+    const part = sheet ? 'overhead/'+lot.id : parapet ? building+'/roof/'+feature : building+'/walls'
     const top = out.at(sheet ? 'sheet' : 'roof',ring)
     const deck = sheet ? white : decks[n%decks.length]
     for (const shape of lot.base) top.cap(shape,lot.y,3.6,band,true)
+    top.mark(part,ring,lot.y)
     for (const shape of lot.top) top.cap(shape,lot.h,sheet ? 3.6 : 2.6,deck)
-    top.mark(lot.id,ring)
+    top.mark(!sheet && lot.h === decksAt.get(lot.id) ? building+'/roof' : part,ring,lot.h)
     const foot = out.at('wall',ring)
     const color = estate ? white : cement[n%cement.length]
     const face = estate ? 'estate' : 'facade'+n%4
@@ -67,8 +76,8 @@ function masonry(out: Blocks, include?: (key: string) => boolean) {
         }
       }
     }
-    foot.mark(lot.id,ring)
-    high?.mark(lot.id,ring)
+    foot.mark(part,ring,(lot.y+lot.h)/2)
+    high?.mark(part,ring,(lot.y+lot.h)/2)
   }
 }
 
@@ -91,7 +100,7 @@ function doorsAtStreet(out: Blocks, include?: (key: string) => boolean) {
     face(l,r,head-.06,head,depth-.022,rim)
     face(-.115,.115,.77,.80,depth-.026,latch)
     face(l,r,0,.054,depth-.026,band)
-    surface.mark(door.id+' / '+door.lot,[x,z])
+    surface.mark('building/'+door.lot+'/walls/'+door.id,[x,z],head/2,door.lot+' entrance '+door.id)
   }
 }
 

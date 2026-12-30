@@ -4,6 +4,7 @@ import { docParts } from '../../../../../engine/tag'
 // Batch neighbouring surfaces by finish. Keep a face range per source lot so
 // a hit on a merged mesh can still be traced back to the original drawing.
 type Marks = NonNullable<ReturnType<typeof docParts>>
+export const surveyId = 'lane-20261220/resident/'
 const white = new T.Color()
 
 export class Surface {
@@ -52,12 +53,13 @@ export class Surface {
     }
   }
 
-  mark(id: string, ring: number[]) {
+  mark(id: string, ring: number[], height: number, name?: string) {
     const end = this.indices.length/3
     if (end === (this.parts.at(-1)?.[0] ?? 0)) return
     let x = 0, z = 0
     for (let i=0; i<ring.length; i+=2) { x+=ring[i]; z+=ring[i+1] }
-    this.parts.push([end,undefined,new T.Vector3(2*x/ring.length,0,2*z/ring.length),undefined,id])
+    const center = new T.Vector3(2*x/ring.length,height,2*z/ring.length)
+    this.parts.push([end,surveyId+id,center,undefined,name ?? id.replaceAll('/',' ')])
   }
 
   get empty() { return this.indices.length === 0 }

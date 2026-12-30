@@ -3,7 +3,7 @@ import { rod } from '../../../../../engine/objects'
 import { bibCock, crossHead } from '../../../../components/plumbing/bib-tap'
 import paving from './data/paving.json'
 import settings from './data/settings.json'
-import { Blocks } from './surfaces'
+import { Blocks, surveyId } from './surfaces'
 
 const tint = (color: string) => new T.Color(color)
 const stone = tint('#8f8777'), line = tint('#d6c5a1'), ochre = tint('#c19742')
@@ -45,6 +45,7 @@ export function ground(out: Blocks) {
 export function taiChangPost() {
   const post = new T.Group()
   post.name = 'Tai Chang / beside No. 8 / provisional mounting'
+  post.userData.doc = surveyId + 'street/tai-chang/standpipe'
   const [x,z] = settings.tap
   post.position.set(x,0,z)
   post.rotation.y = 1.4

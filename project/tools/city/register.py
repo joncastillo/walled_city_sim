@@ -101,8 +101,9 @@ def footprint(key,b,scene):
                 outline=row["boundary"] if row else "survey with estimated registration",
                 fitted=polygons(actual),doors=row["entrances"] if row else [],
                 stairReserve=polygons(b.reserve),roof="roof/"+key,
-                volumes=[dict(kind=kind,base=lo,top=hi,xz=polygons(p))
-                         for kind,lo,hi,p in b.plates])
+                volumes=[dict(kind=kind,base=lo,top=hi,xz=polygons(p),
+                              **(dict(feature=b.identities[i]) if i in b.identities else {}))
+                         for i,(kind,lo,hi,p) in enumerate(b.plates)])
     if not row:
         info["registration"] = "Period comparison frame fitted to the game gate. Grid estimate via this fit."
     if key in DETAILED:

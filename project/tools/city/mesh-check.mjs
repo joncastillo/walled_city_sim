@@ -1,5 +1,6 @@
 // Rebuild the actual Three buffers without texture uploads or a second renderer.
 import { createServer } from 'vite'
+import { owners } from './owners.mjs'
 import { fileURLToPath } from 'node:url'
 import { strict as assert } from 'node:assert'
 import * as T from 'three'
@@ -26,6 +27,20 @@ try {
   const buildings = walls.finish('wall',() => mat)
   const slabs = floors.finish('floor',() => mat)
   const all = [...buildings.children,...slabs.children]
+  const ids = owners('lane-20261220'), known = new Set(ids.map(n => n.id))
+  const seen = new Set()
+  for (const mesh of buildings.children) {
+    let start = 0
+    for (const [end,id,center] of mesh.userData.docs) {
+      assert(end > start && known.has(id), 'Missing owner ' + id)
+      assert(center.toArray().every(Number.isFinite))
+      seen.add(id)
+      start = end
+    }
+    assert.equal(start*3,mesh.geometry.index.count,mesh.name)
+  }
+  for (const row of ids) if (row.draft && row.module.endsWith('/masonry.ts'))
+    assert(seen.has(row.id),row.id+' has no faces')
   const count = { batches: all.length, triangles:0,bytes:0,doors:0,probes:0,across:0 }
   for (const m of all) {
     const g=m.geometry, p=g.attributes.position
@@ -46,10 +61,12 @@ try {
   }
   // The backing and visible plate should sit at the depth cut into the
   // same surveyed wall. Closed leaves must never become through routes.
-  for (const {id,at:[x,z,u,v,w,d,h]} of read('doors')) {
+  for (const {id,lot,at:[x,z,u,v,w,d,h]} of read('doors')) {
     const dx = -v, dz = u
     const hit = ray(buildings.children,x-dx*.05,1,z-dz*.05,dx,0,dz,d+.09)
     assert(hit && Math.abs(hit.distance-.05-d)<.035,id)
+    const part = hit.object.userData.docs.find(([end]) => hit.faceIndex < end)
+    assert.equal(part[1],'lane-20261220/resident/building/'+lot+'/walls/'+id)
     assert(!cityAt(x+dx*(d+.08),z+dz*(d+.08),0),id)
     assert(cityAt(x-dx*.226,z-dz*.226,.21),id+' has no standing room')
     assert(ray(slabs.children,x-dx*.226,1,z-dz*.226,0,-1,0,1.05),id+' needs a threshold')

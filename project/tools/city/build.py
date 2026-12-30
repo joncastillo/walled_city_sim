@@ -59,19 +59,23 @@ def encode(m, walk):
     output = {}
     cut = walk.difference(Point(TAP).buffer(.16,quad_segs=4))
     plates, blocks, lintels, gates = [],[],[],[]
+    owners = {}
     for b in m.buildings.values():
-        for kind,base,h,p in b.plates:
+        for index,(kind,base,h,p) in enumerate(b.plates):
             plates.append((b.key,kind,base,h,p))
+            if kind=="enclosure":
+                owners[len(plates)-1]=b.identities[index]
         for item in b.panels:
             gates.append(dict(id=item[0],lot=b.key,at=rounded(item[1:])))
     for key,(head,_,_,shape) in m.covers.items():
         for p in pieces(shape):
             plates.append((key,"cover",head,head+.22,p))
             lintels.append(dict(id=key,y=head,h=rounded(head+.22),shape=rings(p)))
-    for (key,kind,y,h,p),(side,top,base) in zip(plates,exterior(plates),strict=True):
+    for index,((key,kind,y,h,p),(side,top,base)) in enumerate(zip(plates,exterior(plates),strict=True)):
         if not side and not top and not base:
             continue
-        blocks.append(dict(id=key,kind=kind,y=rounded(y),h=rounded(h),
+        identity = dict(feature=owners[index]) if index in owners else {}
+        blocks.append(dict(id=key,kind=kind,**identity,y=rounded(y),h=rounded(h),
                            at=flatten([p.centroid.coords[0]]),side=rounded(side),
                            top=[rings(poly) for poly in top],base=[rings(poly) for poly in base]))
     output["walls"] = compact(blocks)

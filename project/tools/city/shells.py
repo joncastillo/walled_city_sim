@@ -84,10 +84,14 @@ class Building:
     panels: list = field(default_factory=list)
     reserve: Polygon = field(default_factory=Polygon)
 
-    def add(self, name, base, top, shape):
+    identities: dict = field(default_factory=dict)
+
+    def add(self, name, base, top, shape, owner=None):
         if top <= base or shape.is_empty:
             return
         for part in pieces(clean(shape)):
+            if owner:
+                self.identities[len(self.plates)] = owner
             self.plates.append((name,base,top,part))
 
     def footprint(self):
@@ -168,14 +172,14 @@ class Model:
                 for item in evidence["additions"]:
                     head = clean(high.intersection(ring(item["uv"])))
                     rim = rim.difference(head)
-                    b.add("enclosure",b.h,round(b.h+item["rise"],4),head)
+                    b.add("enclosure",b.h,round(b.h+item["rise"],4),head,item["id"])
                 b.add("parapet",b.h,evidence["crown"],rim)
             else:
                 self.upstand(b,high,b.h,evidence["parapet"])
                 safe = high.buffer(-.20,join_style="mitre")
                 for item in evidence["additions"]:
                     head = safe.intersection(ring(item["uv"]))
-                    b.add("enclosure",b.h,b.h+item["rise"],head)
+                    b.add("enclosure",b.h,b.h+item["rise"],head,item["id"])
 
     @staticmethod
     def upstand(b,roof,deck,rise):
