@@ -191,11 +191,8 @@
     height: 100%;
     object-fit: contain;
     object-position: right center;
-    opacity: .93;
     pointer-events: none;
-    mask-image: linear-gradient(90deg, transparent, #0003 20%, black 38%);
   }
-  .privacy-more { display: none; font-weight: inherit; text-align: left; }
   #join-developer h3 + p { margin-top: .18em; }
   #join-developer p + h3 { margin-top: clamp(.38rem, 1.6cqh, .88rem); }
   .account-invite code { font-size: min(.92em, 3.44cqi); white-space: nowrap; }
@@ -203,8 +200,8 @@
   .city-help .source-actions button { min-height: 2.75rem; }
 }
 @container join (max-width: 38rem) or (max-height: 43rem) {
-  .privacy-full { display: none; }
-  .privacy-more { display: inline; }
+  .join-panels #join-memories:not([inert]) { padding-right: .34rem; }
+  #join-memories .memory-story { position: relative; padding-right: 50%; }
 }
 @container join (max-width: 38rem) {
   .join-heading .join-intro h2 { font-size: clamp(1.35rem, 4cqh, 1.8rem); }
@@ -226,7 +223,6 @@
   .account-invite :is(img, canvas) {
     width: 43%;
     right: 0;
-    mask-image: linear-gradient(90deg, transparent, #0003 47%, #000 64%);
   }
 }
 @container join (max-height: 40rem) {
@@ -241,7 +237,7 @@
   .join-panels .account-invite:not([inert]) { padding: .5rem 50% .25rem .35rem; min-height: 7rem; }
   .join-panels .account-invite p { margin-top: .28rem; line-height: 1.3; }
   .join-panels .account-invite h3 { font-size: .965rem; }
-  .account-invite :is(img, canvas) { width: 34%; mask-image: linear-gradient(90deg, transparent, #0003 50%, #000 69%); }
+  .account-invite :is(img, canvas) { width: 34%; }
   :is(.compute-action, .developer-action) a.city-entry { min-height: 2.3rem; font-size: .8rem; }
 }
 
@@ -264,7 +260,7 @@
   .join-heading .join-topics button { padding: .12rem .22rem; font-size: .7rem; min-height: 1.95rem; }
   .join-panels .account-invite:not([inert]) { padding: .22rem 50% .12rem .24rem; }
   .join-panels .account-invite h3 { font-size: .865rem; }
-  .account-invite :is(img, canvas) { width: 29%; mask-image: linear-gradient(90deg, transparent, #0003 60%, #000 82%); }
+  .account-invite :is(img, canvas) { width: 29%; }
   .join-footer .about-nav .city-entry, .city-help .source-actions .city-entry, :is(.compute-action, .developer-action) a.city-entry { font-size: .725rem; min-height: 2rem; }
 }
 @container join (max-height: 27rem) and (min-width: 30rem) {
@@ -281,8 +277,6 @@
   .join-heading .join-topics button { min-height: 1.82rem; padding: .1rem; font-size: .665rem; }
   .join-panels .account-invite:not([inert]) { min-height: 0; padding-block: .15rem; }
   .join-body .join-heading { overflow: visible; align-self: start; padding: .3rem; }
-  .join-heading .join-intro img, .join-heading::before { border-radius: inherit; }
-  .join-heading::before { background: rgb(6 9 8 / 82%); }
   .city-help .source-actions .city-entry, .city-help .join-footer .city-entry, :is(.compute-action, .developer-action) a.city-entry {
     min-height: 1.96rem;
     padding: .15rem .25rem;
@@ -319,6 +313,20 @@
 @container join (max-height: 27rem) {
   .join-more { display: none; }
   .join-panels .account-invite h3 { font-size: .87rem; }
+}
+
+/* The memory text shares the wrapper's row. Photo choices are below it on phones. */
+@container join (min-height: 42rem) and (max-width: 28rem) {
+  #join-memories .memory-story .join-more { display: block; }
+}
+@media screen and (max-height: 36rem) {
+  html[data-welcome-cards] { --site-header-height: 3rem; --news-card-gap: .32rem; }
+  .home-layout > .home-frame[data-cards] { --hint-height: 1.32rem; }
+}
+@media screen and (max-height: 21rem) {
+  .home-layout { --frame-gap: .2rem; }
+  .home-layout > .home-frame[data-cards] { --hint-height: 1rem; }
+  #join-memories .memory-story { padding-right: 35%; }
 }
 
 /* Left-aligned copy remains above the faded edge of the right-hand artwork. */

@@ -1,16 +1,15 @@
-.welcome-glass dialog:is(#memory,#report,#photo-choices) {
+.welcome-glass dialog:is(#memory,#report) {
   background-color: rgb(13 13 14 / 93%);
   -webkit-backdrop-filter: blur(22px);
   backdrop-filter: blur(22px);
 }
 
 /* Keep the full screenshot visible above the two ways to flag a detail. */
-#report, #memory, #photo-choices {
+#report, #memory {
   max-height: 96dvh;
   padding: clamp(.62rem, 2.5dvh, 1.35rem);
   color: var(--button-ink);
 }
-#photo-choices { width: min(29rem, 94vw); }
 #report-title { font-size: clamp(1.02rem, 4.6vw, 1.45rem); line-height: 1.2; }
 .report-example {
   position: relative;

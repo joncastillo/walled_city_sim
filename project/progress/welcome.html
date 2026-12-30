@@ -164,17 +164,17 @@
             </div>
             <div class="join-panels">
               <div class="about-panel account-invite" id="join-memories" data-topic="memories">
-                <img src="./join-wrapper.webp" width="624" height="624" loading="lazy"
-                  alt="Illustration of a crumpled White Rabbit candy wrapper" />
-                <h3>Residents' memories matter most</h3>
-                <p class="join-more">Was the lane paved? Which shop was upstairs? Your memories fill gaps in the record.</p>
-                <p>Even <span class="join-more">something as small as </span>a candy wrapper helps us check photos and maps.</p>
-                <p>Photos are private by default.
-                  <span class="privacy-full">You can share a reviewed copy with contributors or in the
-                    <a class="link" href="/development_log#developer-notes/2026-12-17">public archive</a>. We hide faces and credit the owner by default.
-                    Letting us recreate people is a separate choice. We can't promise an exact likeness.</span>
-                  <button type="button" class="link privacy-more" data-opens="photo-choices" aria-haspopup="dialog">Sharing and likeness options</button>
-                </p>
+                <div class="memory-story">
+                  <img src="./join-wrapper.webp" width="624" height="624" loading="lazy"
+                    alt="Illustration of a crumpled White Rabbit candy wrapper" />
+                  <h3>Residents' memories matter most</h3>
+                  <p class="join-more">Was the lane paved? Which shop was upstairs?</p>
+                  <p>Even the colour of a candy wrapper can help us recreate a shop counter.</p>
+                </div>
+                <p>Photos are private by default. You can let us recreate people as characters. We can't promise an exact likeness.</p>
+                <p>You can also share a <span class="join-more">reviewed, credited </span>copy in our
+                  <a class="link" href="/development_log#developer-notes/2026-12-17">public gallery</a>
+                  so neighbours can help identify shops and streets.</p>
               </div>
               <div class="about-panel account-invite" id="join-researcher" data-topic="researcher" inert>
                 <img src="./join-research.webp" width="624" height="624" loading="lazy"
@@ -316,15 +316,6 @@
           </button>
         </div>
       </div>
-    </dialog>
-    <dialog id="photo-choices" class="pop" aria-labelledby="photo-title">
-      <h2 class="font-display text-2xl" id="photo-title">Photo sharing and likeness</h2>
-      <p>Photos are private by default. You can share a reviewed copy with contributors or let us publish it in the
-        <a class="link" href="/development_log#developer-notes/2026-12-17">public reference archive</a>. We hide faces and credit the owner by default. Shared descriptions and places become public after review.</p>
-      <p>Anyone can browse public photos and read comments. Sign in to submit a comment for review.</p>
-      <p>Separately, you can let us use the photo to recreate people in the scene. We can't guarantee an exact likeness.</p>
-      <p>You choose for each photo before sending it.</p>
-      <button class="ghost mt-4" type="button" data-close>Back</button>
     </dialog>
     <dialog id="memory" class="pop" aria-labelledby="memory-title" aria-describedby="memory-intro">
       <form id="memory-form" class="flex flex-col gap-3">
