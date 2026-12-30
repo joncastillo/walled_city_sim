@@ -38,7 +38,7 @@ public:
 
 	// Candela in Unreal for one candela in the web game.
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float LampGain = 1.f;
+	float LampGain = 1.75f;
 
 	// The same for the lamps of rooms and stairs, whose light in the web game is mostly painted on the walls.
 	UPROPERTY(EditAnywhere, Category = "Sky")
@@ -46,7 +46,11 @@ public:
 
 	// Stops of brightness added to the camera exposure. -Exposure=STOPS overrides the default.
 	UPROPERTY(EditAnywhere, Category = "Sky")
-	float ExposureBias = -1.65f;
+	float ExposureBias = -.85f;
+
+	// A modest camera lift in the street and covered alley. Rooms retain the base exposure.
+	UPROPERTY(EditAnywhere, Category = "Sky")
+	float AlleyExposureLift = .35f;
 
 	// Limit how far the camera can brighten a covered alley, in EV100.
 	UPROPERTY(EditAnywhere, Category = "Sky")
@@ -57,7 +61,7 @@ private:
 	float RainAmount = 0.f;
 	float BaseExposure = 0.f;
 	float ExposureOffset = 0.f;
-	float OutdoorStops = 0.f;
+	float AlleyStops = 0.f;
 	FStreetExposure StreetExposure;
 	struct FRainDrop
 	{

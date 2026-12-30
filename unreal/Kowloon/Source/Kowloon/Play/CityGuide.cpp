@@ -92,8 +92,24 @@ void SCityGuide::Construct(const FArguments&, APlayerController* Player, AKowloo
 	Foot = SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().Padding(0, 0, 3, 0) [ Button(EControl::Refresh, TEXT("Refresh")) ]
 		+ SHorizontalBox::Slot().Padding(3, 0, 0, 0) [ Button(EControl::Website, TEXT("Project website")) ];
-	Marker = SNew(SBox).WidthOverride(5).HeightOverride(5)
-		[ SNew(SBorder).BorderImage(White).BorderBackgroundColor(Gold) ];
+	Marker = SNew(SOverlay)
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			SNew(SBox).WidthOverride(24).HeightOverride(4)
+			[ SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor::Black).Padding(1)
+				[ SNew(SBorder).BorderImage(White).BorderBackgroundColor(Gold) ] ]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			SNew(SBox).WidthOverride(4).HeightOverride(24)
+			[ SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor::Black).Padding(1)
+				[ SNew(SBorder).BorderImage(White).BorderBackgroundColor(Gold) ] ]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			SNew(SBox).WidthOverride(4).HeightOverride(2)
+			[ SNew(SBorder).BorderImage(White).BorderBackgroundColor(Gold) ]
+		];
 	Panel = SNew(SBorder).BorderImage(White).BorderBackgroundColor(Ink).Padding(16)
 	[
 		SNew(SVerticalBox)

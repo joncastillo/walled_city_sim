@@ -5,6 +5,7 @@
 #include "PictureStore.generated.h"
 
 class UTexture2D;
+struct FStartupDownload;
 
 // Fetches the pictures chunks point at and keeps one texture for each, however many chunks use it.
 UCLASS()
@@ -17,6 +18,7 @@ public:
 	FString Server;
 	FString AssetRevision;
 	bool bImmutableAssetNames = false;
+	TSharedPtr<FStartupDownload> StartupDownload;
 
 	// Calls 'Then' on the game thread with the texture, or with null when the picture could not be had.
 	// 'bColour' says the picture holds colours for the eye; shapes and roughness are kept as plain numbers.
