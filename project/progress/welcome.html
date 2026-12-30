@@ -57,60 +57,52 @@
         <section id="about" aria-labelledby="about-title">
           <div class="chapter-block chapter-opening about-story">
             <h2 id="about-title">About the Project</h2>
-            <p>Inspired by Folding@home, this project divides the work into small tasks.
-              Volunteers run them on their own computers.</p>
-            <p>Every day, AI agents study historical photos, maps and written accounts.
-              They refine balcony railings, shop signs and other details to match the city in 1989.</p>
-            <img class="about-study" src="./reconstruction-study.webp" alt="A model of a Kowloon tenement on a map and architectural drawings."
-              width="960" height="540" loading="lazy" />
-          </div>
-          <nav class="about-nav" aria-label="About the Project">
-            <a class="city-entry" href="#city">Back</a>
-            <a class="city-entry" href="#help">Join the Project</a>
-            <a class="city-entry" href="#sources">Next</a>
-          </nav>
-        </section>
-        <section id="sources" aria-labelledby="sources-title">
-          <div class="chapter-block chapter-opening about-story">
-            <h2 id="sources-title">About the Project</h2>
-            <p>The reconstruction is only as accurate as its sources. One resident's memory or a photo from another angle
-              can change how a street takes shape.</p>
-            <p>Where evidence is missing, AI fills in details temporarily. Members can
-              <a href="#memory">share a memory</a>, <a href="#photos">add photos</a> or select an object in the
-              <a href="/play">simulation</a> and choose <strong>Flag for inaccuracy</strong>.</p>
-            <p>Each report is checked against other sources. Verified corrections go into the work queue for a scene update.</p>
-            <button class="sign-example" type="button" aria-label="Compare two versions of a shop sign" aria-pressed="false">
-              <img src="./kowloon-passage.webp" alt="" width="1672" height="941" loading="lazy" />
-              <img class="sign-before" src="./sign-before.svg" alt="Temporary rectangular shop sign" />
-              <img class="sign-after" src="./sign-after.svg" alt="Revised round shop sign" />
-              <span><span class="sign-label">Temporary sign</span><span>Compare &#8644;</span></span>
-            </button>
-          </div>
-          <nav class="about-nav" aria-label="About the Project">
-            <a class="city-entry" href="#about">Back</a>
-            <a class="city-entry" href="#help">Join the Project</a>
-            <a class="city-entry" href="#streaming">Next</a>
-          </nav>
-        </section>
-        <section id="streaming" aria-labelledby="stream-title">
-          <div class="chapter-block chapter-opening about-story">
-            <h2 id="stream-title">How the city fits on your phone</h2>
-            <p>The map is split into small pieces. Your browser draws the street around you,
-              loads the next stretch as you walk and frees up memory by dropping distant details.</p>
-            <figure class="stream-example">
-              <figcaption id="stream-label">Move along the lane to see what stays in memory.</figcaption>
-              <div class="stream-lane">
-                <input type="range" min="0" max="10" value="4" aria-labelledby="stream-label" />
+            <nav class="about-topics" aria-label="Project topics">
+              <a href="#sources">How much of it is accurate?</a>
+              <a href="#built" aria-current="true">How it is built</a>
+              <a href="#streaming">How the city fits on a phone</a>
+            </nav>
+            <div class="about-panels">
+              <div class="about-panel" data-topic="sources" inert>
+                <p>The city is only as accurate as its sources. A resident's memory or a new photo can change a street.</p>
+                <p>AI fills gaps temporarily. Members can <a href="#memory">share memories</a>,
+                  <a href="#photos">add photos</a> or select an object in the <a href="/play">simulation</a>
+                  and choose <strong>Flag for inaccuracy</strong>.</p>
+                <p>Agents check reports against other sources and queue verified corrections.</p>
+                <button class="sign-example" type="button" aria-label="Compare two versions of a shop sign" aria-pressed="false">
+                  <img src="./kowloon-passage.webp" alt="" width="1672" height="941" loading="lazy" />
+                  <img class="sign-before" src="./sign-before.svg" alt="Temporary rectangular shop sign" />
+                  <img class="sign-after" src="./sign-after.svg" alt="Revised round shop sign" />
+                  <span><span class="sign-label">Temporary sign</span><span>Compare &#8644;</span></span>
+                </button>
               </div>
-              <div class="stream-key"><span>Nearby</span><span>Loading ahead</span><span>Unloaded</span></div>
-            </figure>
-            <div class="city-credits">
-              <a href="/development_log#developer-notes/2026-12-27">How it is built <span aria-hidden="true">&#8599;</span></a>
-              <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Open source <span aria-hidden="true">&#8599;</span></a>
+              <div class="about-panel" data-topic="built">
+                <p>Inspired by Folding@home, this project divides the work into small tasks.
+                  Volunteers run them on their own computers.</p>
+                <p>Every day, AI agents study historical photos, maps and written accounts.
+                  They refine balcony railings, shop signs and other details to match the city in 1989.</p>
+                <img class="about-study" src="./reconstruction-study.webp" alt="A model of a Kowloon tenement on a map and architectural drawings."
+                  width="960" height="540" loading="lazy" />
+              </div>
+              <div class="about-panel" data-topic="streaming" inert>
+                <p>The map is split into small pieces. Your browser draws the street around you,
+                  loads the next stretch as you walk and frees up memory by dropping distant details.</p>
+                <figure class="stream-example">
+                  <figcaption id="stream-label">Move along the lane to see what stays in memory.</figcaption>
+                  <div class="stream-lane">
+                    <input type="range" min="0" max="10" value="4" aria-labelledby="stream-label" />
+                  </div>
+                  <div class="stream-key"><span>Nearby</span><span>Loading ahead</span><span>Unloaded</span></div>
+                </figure>
+                <div class="city-credits">
+                  <a href="/development_log#developer-notes/2026-12-27">Development log <span aria-hidden="true">&#8599;</span></a>
+                  <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Open source <span aria-hidden="true">&#8599;</span></a>
+                </div>
+              </div>
             </div>
           </div>
           <nav class="about-nav" aria-label="Project navigation">
-            <a class="city-entry" href="#sources">Back</a>
+            <a class="city-entry" href="#city">Back</a>
             <a class="city-entry" href="#help">Join the Project</a>
           </nav>
         </section>

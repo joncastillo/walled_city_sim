@@ -117,12 +117,36 @@ button.city-entry { grid-column: 1 / -1; }
 .city-credits a:hover, .shop-visit:hover { text-decoration: underline; text-underline-offset: .2em; }
 .about-nav {
   display: grid;
-  grid-template-columns: 1fr 2fr 1fr;
+  grid-template-columns: 1fr 2fr;
   gap: var(--card-pad);
   margin-top: var(--card-pad);
 }
 .about-nav .city-entry:nth-child(2) { color: var(--accent); }
-.about-nav a:last-child:nth-child(2) { grid-column: 2 / -1; }
+.about-topics {
+  display: grid;
+  grid-template-columns: 1.2fr .85fr 1.2fr;
+  margin-top: 1rem;
+  border-block: var(--rule);
+}
+.about-topics a {
+  display: grid;
+  align-items: center;
+  min-height: 3rem;
+  padding: .55rem .25rem;
+  border-bottom: 2px solid transparent;
+  color: #cdc5ba;
+  font-size: clamp(.78rem, 2cqi, .9rem);
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+.about-topics a:hover, .about-topics a[aria-current] { color: var(--accent); border-color: currentColor; }
+.about-panels { display: grid; }
+.about-panel { grid-area: 1 / 1; min-width: 0; }
+.about-panel[inert] { visibility: hidden; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .about-panel { transition: opacity .24s ease, visibility .24s; }
+}
 .about-story p a { color: var(--accent); text-decoration: underline; text-underline-offset: .18em; }
 .about-study, .sign-example {
   display: block;
@@ -154,6 +178,22 @@ button.city-entry { grid-column: 1 / -1; }
   color: var(--accent);
 }
 .sign-label { color: var(--paper); }
+@container (min-width: 40rem) {
+  .about-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem 1.5rem;
+    align-content: center;
+    padding-block: 1.5rem .5rem;
+  }
+  .about-panel > :is(.about-study, .sign-example, .stream-example) {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: center;
+    margin: 0;
+  }
+  .about-story .about-panel > p, .about-panel .city-credits { margin: 0; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .sign-before, .sign-after { transition: opacity .7s ease-in-out; }
 }

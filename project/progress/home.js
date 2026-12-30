@@ -11,13 +11,31 @@ const dialogs = {
   '#moment': 'idea', '#narration': 'idea', '#bug': 'report', '#give': 'give',
 }
 const cards = {
+  '#sources': '#about', '#built': '#about', '#streaming': '#about',
   '#memory': '#memories', '#photos': '#memories', '#research': '#memories', '#feedback': '#memories',
   '#moment': '#create', '#narration': '#create', '#bug': '#other-ways', '#give': '#other-ways',
 }
 sectionScroll(document.querySelector('.home-frame'), cards)
 streetExample(document.querySelector('.stream-lane'))
 signExample(document.querySelector('.sign-example'))
+aboutTopics(document.getElementById('about'))
 $('illustration-guide').hidden = !$('illustrate-memory')
+
+function aboutTopics(section) {
+  const links = section.querySelectorAll('.about-topics a')
+  const panels = section.querySelectorAll('.about-panel')
+  function select() {
+    const topic = location.hash === '#about' ? '#built' : location.hash
+    if (cards[topic] !== '#about') return
+    for (const link of links) {
+      if (link.hash === topic) link.setAttribute('aria-current', 'true')
+      else link.removeAttribute('aria-current')
+    }
+    for (const panel of panels) panel.inert = '#' + panel.dataset.topic !== topic
+  }
+  select()
+  window.addEventListener('hashchange', select)
+}
 
 function signExample(button) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -34,8 +52,17 @@ function signExample(button) {
       timer = setTimeout(() => show(true), 1800)
     }
   }, { threshold: .5 })
-  observer.observe(button)
+  const panel = button.closest('.about-panel')
+  function watch() {
+    clearTimeout(timer)
+    observer.disconnect()
+    if (!panel.inert) observer.observe(button)
+  }
+  const changes = new MutationObserver(watch)
+  changes.observe(panel, { attributes: true, attributeFilter: ['inert'] })
+  watch()
   button.onclick = () => {
+    changes.disconnect()
     observer.disconnect()
     clearTimeout(timer)
     show(button.getAttribute('aria-pressed') === 'false')
