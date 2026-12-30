@@ -1,5 +1,6 @@
 """Start and find the local Kowloon tools without exposing them to the network."""
 import argparse
+from html import escape
 import http.client
 import json
 import os
@@ -21,6 +22,20 @@ DEFAULT = 8791
 HOST = '127.0.0.1'
 started = {}
 lock = threading.Lock()
+
+
+def admin_page():
+    try:
+        branch = subprocess.check_output(
+            ['git', 'branch', '--show-current'], cwd=ROOT, stderr=subprocess.DEVNULL,
+            encoding='utf-8', timeout=2,
+        ).strip() or 'Detached HEAD'
+    except (OSError, subprocess.SubprocessError):
+        branch = 'Unavailable'
+    page = (TOOLS / 'admin.html').read_text(encoding='ascii')
+    return (page.replace('__TOKEN__', TOKEN)
+            .replace('__GIT_BRANCH__', escape(branch))
+            .replace('__CHECKOUT_FOLDER__', escape(str(ROOT))))
 
 
 def port_of(value):
@@ -102,7 +117,7 @@ class Panel(BaseHTTPRequestHandler):
             return self.reply({'error': 'Open the local Admin address.'}, 403)
         url = urlsplit(self.path)
         if url.path == '/':
-            return self.reply((TOOLS / 'admin.html').read_text(encoding='ascii').replace('__TOKEN__', TOKEN))
+            return self.reply(admin_page())
         if url.path != '/api/controller':
             return self.reply({'error': 'Unknown tool.'}, 404)
         try:
