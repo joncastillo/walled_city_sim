@@ -18,6 +18,8 @@ On every start or resume, share the [private progress page](../docs/PROGRESS_how
 Update it after each batch and include the link at handoff.
 Use the [scene database](../project/docs/scene-database.md) for tasks, assets and search.
 Continue until the goal or a stopping condition is reached.
+For architecture, fixtures and lighting, follow the host project's
+[electrical continuity checks](../project/docs/scene-workflow.md#electrical-continuity).
 
 ## Checker
 

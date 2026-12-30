@@ -69,6 +69,23 @@ For a business known only from text, build a labelled study linked to the
 passage. Use period analogues for construction and materials. Leave the
 photo-match score and exact placement open until direct evidence appears.
 
+## Electrical continuity
+
+Treat wiring as a connected system in the reconstruction. When work adds or
+moves a fixture, switch, meter or cable, record its full route from the supply
+and exterior meter through the distribution board and circuit to the fixture.
+Use historical photos for visible conduit, junctions and wall penetrations.
+For concealed runs, document where they enter and exit and mark inferred
+sections as provisional.
+
+A switch controls its fixture or documented group on the supply side of that
+branch. The model keeps a continuous return to the same circuit. Never create
+a short path between supply and return or between separate circuits. Check
+that the intended fixtures turn off and back on, that other circuits stay
+unchanged, and that moving a fixture leaves no orphaned wire or hidden cable
+that cuts through a doorway. An object-level rework must preserve its circuit
+connections even when the rest of the circuit is outside the task.
+
 ## Choose the surface
 
 | Surface | Make it with |
