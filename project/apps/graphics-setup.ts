@@ -202,9 +202,6 @@ export function showGraphicsSetup(status: HTMLElement) {
       checkPack(tier)
       return
     }
-    message.textContent = streamed
-      ? 'Download ready-to-use sections of the city as you explore.'
-      : 'Assemble the city in your browser from its source assets. Startup may take longer.'
     if (!available.get(tier)) {
       message.textContent = 'No scenery pack is available for this quality. Your browser will assemble the city on this device.'
     }
