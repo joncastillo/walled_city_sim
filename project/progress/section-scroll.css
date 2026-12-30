@@ -98,11 +98,12 @@
 /* Leave room for the sketch and keep the walk in the first viewport. */
 .city-stamps {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: clamp(.45rem, 1.4cqi, 1rem);
   margin-bottom: .65rem;
 }
-.city-stamps a {
+.city-stamps > * {
   padding: .42em .68em;
   color: #ffdb9f;
   background: #1c120ded;
@@ -118,6 +119,7 @@
   transform: rotate(-3deg);
 }
 .city-stamps a + a { transform: rotate(2deg); color: #ffb591; }
+.city-stamps span { transform: rotate(-1deg); color: #e1e4d2; }
 .city-stamps a:is(:hover, :focus-visible) { color: white; }
 @media screen {
   .home-frame[data-cards] .city-intro:not([hidden]) {
@@ -142,12 +144,8 @@
   .city-intro .city-preview figcaption { margin-top: .45rem; }
   @container intro (max-width: 37rem) {
     .city-intro .city-story { align-content: end; }
-    .city-intro .view-credit {
-      inset: 0 0 auto auto;
-      border-radius: 0 0 0 .22rem;
-      font-size: .6rem;
-    }
-    .city-intro .city-stamps { margin-top: .65rem; }
+    .city-intro .city-stamps { margin-top: .25rem; gap: .4rem; }
+    .city-intro .city-stamps > * { font-size: clamp(.55rem, 2.83cqi, .67rem); letter-spacing: .035em; padding-inline: .5em; }
     .city-intro .city-story p { line-height: 1.4; margin-top: .6rem; }
     .city-intro .city-story h1 { font-size: clamp(2rem, min(12.5cqi, 7.4cqh), 3.6rem); }
     .city-intro .city-preview video { max-height: 33cqh; }
@@ -180,7 +178,8 @@
     .city-intro .city-preview video { max-height: 29cqh; }
   }
   @container intro (max-width: 22rem) {
-    .city-intro .city-stamps { margin-top: .97rem; }
+    .city-intro .city-stamps { gap: .3rem; margin-inline: -.35rem; }
+    .city-intro .city-stamps > * { font-size: clamp(.53rem, 2.98cqi, .61rem); padding-inline: .4em; letter-spacing: 0; }
     .city-intro .city-story h1 { font-size: clamp(1.5rem, 8.7cqi, 2.25rem); }
     .city-intro .city-story h1 span { display: inline; }
   }
@@ -213,9 +212,8 @@
   .city-intro .city-preview figcaption { display: block; font-size: .8rem; margin-top: .25rem; line-height: 1.25; }
   .city-intro .city-preview small { font-size: .7rem; }
   .city-intro .city-view { padding: .45rem .65rem .55rem; }
-  .city-intro .city-view .view-credit { inset: 0 0 auto auto; font-size: .57rem; }
-  .city-intro .city-stamps { margin-block: .95rem .5rem; gap: .45rem; }
-  .city-intro .city-stamps a { font-size: .6rem; }
+  .city-intro .city-stamps { margin-block: .2rem .5rem; gap: .25rem; }
+  .city-intro .city-stamps > * { font-size: clamp(.5rem, 1.48cqi, .63rem); padding-inline: .45em; letter-spacing: .02em; }
   .city-intro .city-story { align-content: end; }
   .city-intro .city-story h1 { font-size: clamp(1.35rem, 4.3cqi, 2.5rem); }
   .city-intro .city-story h1 span { display: inline; }
@@ -229,7 +227,6 @@
   .city-intro .city-story p { font-size: .78rem; }
   .city-intro .city-entrances:has(button:not([hidden])) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .city-entrances button.city-entry { grid-column: auto; }
-  .city-intro .city-stamps a { font-size: .56rem; }
 }
 @media print {
   .home-frame .scroll-more { display: none; }

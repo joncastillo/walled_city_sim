@@ -27,12 +27,6 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   position: absolute; right: 1.2rem; top: 1.1rem; color: #efece4; font-size: .7rem;
   font-weight: 500; letter-spacing: .03em; text-shadow: 0 1px 4px #000, 0 1px 6px #000;
 }
-.city-view .view-credit {
-  padding: .15rem .4rem;
-  border-radius: .2rem;
-  background: #100d0ac4;
-  text-shadow: none;
-}
 .city-story { display: grid; align-content: center; min-height: 35cqi; }
 .city-story p {
   margin-top: 1rem; max-width: min(24rem, 51%); font-size: .97rem;
@@ -174,7 +168,6 @@ button.city-entry { grid-column: 1 / -1; }
   justify-items: center;
   gap: .45rem;
   padding: .35rem .5rem 1rem;
-  background: radial-gradient(ellipse at 50% 40%, #35291e, #171412 76%);
 }
 .sign-post {
   position: relative;
