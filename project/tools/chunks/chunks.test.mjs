@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { collect } from './collect.ts'
 import { lightPlacing, lookKey, lookOf, placing } from './look.ts'
-import { gauzePicture, greyShade, opacityPicture, surfaceChannels } from './pictures.ts'
+import { gauzePicture, greyShade, multiplyPicture, opacityPicture, surfaceChannels } from './pictures.ts'
 import { lightsOf, rainOf } from './lights.ts'
 import { merge } from './merge.ts'
 import { writeGlb } from './glb.ts'
@@ -11,6 +11,17 @@ import { heightNormals } from './height.ts'
 import { streetFixtures, buildingFixtures } from '../../engine/fixture-lights.ts'
 
 const whole = (geometry, matrix = new T.Matrix4()) => ({ geometry, matrix, start: 0, count: geometry.index.count })
+
+test('Unreal multiply decals make the white border transparent while retaining the stain', () => {
+  const pixels = new Uint8ClampedArray([255, 255, 255, 255, 127, 127, 127, 255, 0, 0, 0, 128])
+  multiplyPicture(pixels, false)
+  assert.deepEqual([...pixels], [0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 128])
+  const material = new T.MeshBasicMaterial({ map: new T.Texture(), blending: T.MultiplyBlending, transparent: true })
+  const look = lookOf(material)
+  assert.equal(look.multiply, true)
+  assert.equal(look.alpha, 'BLEND')
+  assert.equal(look.noCollision, true)
+})
 
 test('height maps supply normals without replacing a supplied normal or a different UV layout', () => {
   const height = new T.Texture(), map = new T.Texture()

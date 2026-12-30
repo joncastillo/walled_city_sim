@@ -79,7 +79,17 @@ export function gauzePicture(pixels: Uint8ClampedArray) {
   }
 }
 
-export type PictureKind = 'plain' | 'shade' | 'alpha' | 'basin' | 'cement' | 'gauze'
+// A multiply decal leaves the receiver unchanged wherever its texture is white.
+export function multiplyPicture(pixels: Uint8ClampedArray, srgb: boolean) {
+  const linear = (value: number) => !srgb ? value : value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4
+  for (let i = 0; i < pixels.length; i += 4) {
+    const transmission = .2126 * linear(pixels[i] / 255) + .7152 * linear(pixels[i + 1] / 255) + .0722 * linear(pixels[i + 2] / 255)
+    pixels[i + 3] = Math.round(pixels[i + 3] * (1 - transmission))
+    pixels[i] = pixels[i + 1] = pixels[i + 2] = 0
+  }
+}
+
+export type PictureKind = 'plain' | 'shade' | 'alpha' | 'basin' | 'cement' | 'gauze' | 'multiply'
 
 // Save the same encoded pixels once even when several materials share a pair of maps.
 function savePicture(id: string, save: Save, make: () => OffscreenCanvas | undefined) {
@@ -123,6 +133,7 @@ export function pictureFile(map: T.Texture, save: Save, kind: PictureKind = 'pla
       if (kind === 'shade') greyShade(all.data)
       else if (kind === 'cement') greyCement(all.data)
       else if (kind === 'gauze') gauzePicture(all.data)
+      else if (kind === 'multiply') multiplyPicture(all.data, map.colorSpace === 'srgb')
       else opacityPicture(all.data, kind === 'basin')
       pen.putImageData(all, 0, 0)
     }

@@ -42,7 +42,7 @@ async function describe(looks: Look[], save: Save) {
   const materials = []
   for (const look of looks) {
     const glow = Math.max(...look.emissive, 1)
-    const kind = look.waterTiles ? 'basin' : look.shade ? 'shade' : look.cement ? 'cement'
+    const kind = look.waterTiles ? 'basin' : look.multiply ? 'multiply' : look.shade ? 'shade' : look.cement ? 'cement'
       : look.gauze ? 'gauze' : look.alphaOnly ? 'alpha' : 'plain'
     const [baseColorTexture, normalMap, metallicRoughnessTexture, emissiveTexture] =
       [await texture(look.maps.color, kind), placeTexture(look.maps.normal ?? look.maps.bump, await normalFile(look, save)),

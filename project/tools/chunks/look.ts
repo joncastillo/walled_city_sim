@@ -1,4 +1,4 @@
-import type * as T from 'three'
+import { MultiplyBlending, type Material, type Texture } from 'three'
 import { alignedHeight } from './height.ts'
 
 // What a surface looks like, in the words of a glTF material. Surfaces with the same look share one material in a
@@ -22,13 +22,14 @@ export type Look = {
   lamp: boolean
   // The colour picture is no colour: its red holds the shade, with one stored as mid grey (b1-parts/materials.ts).
   shade: boolean
+  multiply?: boolean
   // For a puddle, the red basin map supplies the opacity of a native reflective surface.
   waterTiles?: number
   alphaOnly?: boolean
   gauze?: boolean
   noCollision?: boolean
   cement?: { width: number, phase: number, gain: number }
-  maps: { color?: T.Texture, normal?: T.Texture, bump?: T.Texture, rough?: T.Texture, metal?: T.Texture, emissive?: T.Texture, light?: T.Texture }
+  maps: { color?: Texture, normal?: Texture, bump?: Texture, rough?: Texture, metal?: Texture, emissive?: Texture, light?: Texture }
   // How strongly the baked light map is drawn.
   lightGain: number
 }
@@ -42,7 +43,7 @@ export const brightest = 1.7
 // Three's shininess as a roughness. A default Phong surface (30) comes out at a quarter.
 const fromShine = (shine: number) => Math.min(1, Math.max(.2, Math.sqrt(2 / (shine + 2))))
 
-export function lookOf(material: T.Material): Look | undefined {
+export function lookOf(material: Material): Look | undefined {
   const m = material as Any
   if (m.isShaderMaterial && m.userData.chunkMirror) {
     return {
@@ -64,6 +65,7 @@ export function lookOf(material: T.Material): Look | undefined {
   const shade = !!m.userData.shadeInRed && !!m.map
   const cement = m.map ? m.userData.chunkCement : undefined
   const color = m.map || m.alphaMap || undefined
+  const multiply = m.blending === MultiplyBlending && !!m.map && m.isMeshBasicMaterial
   const gauze = !!m.userData.chunkGauze && !!m.alphaMap && !m.map
   const tint = (v: number) => gauze ? Math.min(1, 1.12 * v) : v * (shade ? brightest : cement?.gain ?? 1)
   const lead = color || m.roughnessMap || m.metalnessMap || m.emissiveMap
@@ -73,15 +75,15 @@ export function lookOf(material: T.Material): Look | undefined {
   return {
     // A picture holds nothing above one, so a shade is stored darker and the colour makes up for it.
     color: [...m.color.toArray().map(tint), m.transparent ? m.opacity : 1].map(round),
-    shade, cement, gauze,
-    noCollision: !!m.userData.chunkNoCollision,
+    shade, cement, gauze, ...(multiply ? { multiply: true } : {}),
+    noCollision: multiply || !!m.userData.chunkNoCollision,
     alphaOnly: !m.map && !!m.alphaMap,
     emissive: m.emissive ? m.emissive.toArray().map((v: number) => round(v * strength)) : [0, 0, 0],
     roughness: round(m.isMeshStandardMaterial ? m.roughness : m.isMeshPhongMaterial ? fromShine(m.shininess) : 1),
     metalness: round(m.isMeshStandardMaterial ? m.metalness : 0),
     normalScale: m.normalMap && m.normalScale ? [m.normalScale.x, m.normalScale.y] : bump ? [bumpScale, bumpScale] : undefined,
     // Non-shadowing gauze needs fractional coverage and filtered mip levels. Other cutouts keep traced shadows.
-    alpha: gauze ? 'BLEND' : m.alphaTest > 0 ? 'MASK' : m.transparent ? 'BLEND' : 'OPAQUE',
+    alpha: gauze || multiply ? 'BLEND' : m.alphaTest > 0 ? 'MASK' : m.transparent ? 'BLEND' : 'OPAQUE',
     cutoff: round(m.alphaTest || .5),
     doubleSided: m.side !== 0,
     unlit: !!m.isMeshBasicMaterial,
@@ -111,7 +113,7 @@ export function lightPlacing({ maps: { light } }: Look) {
 }
 
 // The same text for the same look. 'pictureId' names the picture behind a map.
-export function lookKey(look: Look, pictureId: (map: T.Texture) => number) {
+export function lookKey(look: Look, pictureId: (map: Texture) => number) {
   const maps = Object.entries(look.maps).map(([slot, map]) => map ? [slot, pictureId(map), map.wrapS, map.wrapT, map.flipY, map.colorSpace] : null)
   return JSON.stringify([{ ...look, maps }, placing(look)])
 }
