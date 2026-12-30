@@ -15,7 +15,33 @@ const cards = {
   '#moment': '#create', '#narration': '#create', '#bug': '#other-ways', '#give': '#other-ways',
 }
 sectionScroll(document.querySelector('.home-frame'), cards)
+streetExample(document.querySelector('.stream-lane'))
 $('illustration-guide').hidden = !$('illustrate-memory')
+
+// A schematic, facing right. The actual number of pieces depends on the device.
+function streetExample(lane) {
+  const slider = lane.querySelector('input')
+  const blocks = []
+  for (const side of ['north', 'south']) {
+    const row = make('div', 'stream-row')
+    row.ariaHidden = 'true'
+    for (let i = 0; i <= Number(slider.max); i++) {
+      const block = make('span')
+      blocks.push({ block, index: i })
+      row.append(block)
+    }
+    if (side === 'north') lane.prepend(row)
+    else lane.append(row)
+  }
+  function draw() {
+    for (const { block, index } of blocks) {
+      const distance = index - slider.valueAsNumber
+      block.className = Math.abs(distance) <= 1 ? 'nearby' : distance === 2 ? 'ahead' : ''
+    }
+  }
+  slider.addEventListener('input', draw)
+  draw()
+}
 
 // Refresh only while The City is in view. Missing data must never read as zero work.
 const progress = $('city-tasks')

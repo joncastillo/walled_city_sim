@@ -64,13 +64,25 @@
             <p class="help-summary">Inspired by Folding@home, we split the work into small tasks volunteers can run on their computers.</p>
           </div>
           <div class="chapter-block about-story">
-            <p>Every day, AI agents use photos and maps to refine the city as it stood in 1989,
-              from balcony railings to hand-painted shop signs.</p>
+            <p>Every day, AI agents compare the model with historical photos and maps.
+              They refine balcony railings, shop signs and other details to match the city in 1989.</p>
             <p>We're only as accurate as our sources. One resident's memory or a photo from another angle can change how we rebuild a street.</p>
             <a class="city-entry" href="#help">
               <span>Join the Project</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </a>
+          </div>
+          <div class="chapter-block about-story">
+            <h3>How the city fits on your phone</h3>
+            <p>We split the map into small pieces. Your browser draws the street around you,
+              loads the next stretch as you walk and frees up memory by dropping distant details.</p>
+            <figure class="stream-example">
+              <figcaption id="stream-label">Move along the lane to see what stays in memory.</figcaption>
+              <div class="stream-lane">
+                <input type="range" min="0" max="10" value="4" aria-labelledby="stream-label" />
+              </div>
+              <div class="stream-key"><span>Nearby</span><span>Loading ahead</span><span>Unloaded</span></div>
+            </figure>
             <div class="city-credits">
               <a href="/development_log#developer-notes/2026-12-27">How it is built <span aria-hidden="true">&#8599;</span></a>
               <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Open source <span aria-hidden="true">&#8599;</span></a>

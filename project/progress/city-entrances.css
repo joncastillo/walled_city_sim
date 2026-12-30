@@ -117,6 +117,30 @@ button.city-entry { grid-column: 1 / -1; }
 .city-credits a:hover, .shop-visit:hover { text-decoration: underline; text-underline-offset: .2em; }
 .about-story p:first-child { margin-top: 0; }
 .about-story .city-entry { margin-top: 1rem; text-transform: uppercase; letter-spacing: .06em; }
+.about-story h3 { font-size: 1.1rem; color: var(--paper); }
+.about-story h3 + p { margin-top: .5rem; }
+.stream-example { margin: 1rem 0; color: #cec5b9; font-size: .8rem; }
+.stream-lane { margin-block: .8rem; }
+.stream-row { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; align-items: end; }
+.stream-row:last-child { transform: scaleY(-1); }
+.stream-row span, .stream-key span::before {
+  background: #292825;
+  border: 1px solid #5b5650;
+  border-radius: 2px;
+}
+.stream-row span { height: 1.75rem; }
+.stream-row span:nth-child(3n) { height: 1.25rem; }
+.stream-row span:nth-child(3n + 1) { height: 2.1rem; }
+.stream-row:last-child span:nth-child(even) { height: 1.05rem; }
+.stream-row .nearby, .stream-key span:first-child::before { background: var(--accent); border-color: var(--accent); }
+.stream-row .ahead, .stream-key span:nth-child(2)::before {
+  border-color: var(--accent);
+  background: repeating-linear-gradient(135deg, #32291f 0 3px, #bd8b56 3px 5px);
+}
+.stream-lane input { display: block; margin: 0 auto; width: calc(100% * 10 / 11 + 1rem); height: 2rem; accent-color: var(--accent); }
+.stream-key { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .75rem; }
+.stream-key span { display: inline-flex; align-items: center; gap: .3rem; }
+.stream-key span::before { content: ''; width: .7rem; height: .7rem; }
 .city-credits { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.6rem; margin-top: 1rem; color: var(--accent); letter-spacing: .12em; font-size: .68rem; font-weight: 620; text-transform: uppercase; }
 .about-story p, .help-summary { margin-top: 1.1rem; color: #c4bfb8; max-width: none; font-size: .925rem; text-wrap: pretty; }
 
