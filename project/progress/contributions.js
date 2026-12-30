@@ -479,10 +479,8 @@ function tabs() {
   if (showing === 'stats') loadStats()
 }
 $('helper').addEventListener('helper-mode', () => showTasks($('tabs').querySelector('[aria-selected="true"]')?.dataset.show))
-if (!document.body.hasAttribute('data-static-preview')) {
-  addEventListener('hashchange', () => { if (!openAvatarLink()) crossfade(tabs) })
-  if (!openAvatarLink()) {
-    tabs()
-    load()
-  }
+addEventListener('hashchange', () => { if (!openAvatarLink()) crossfade(tabs) })
+if (!openAvatarLink()) {
+  tabs()
+  load()
 }

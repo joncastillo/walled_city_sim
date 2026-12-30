@@ -1,3 +1,5 @@
+import { drawProteinRibbon } from './protein-ribbon.js'
+
 const amber = '#edae69'
 const mint = '#82c9ad'
 const clamp = value => Math.max(0, Math.min(1, value))
@@ -20,93 +22,9 @@ function backdrop(ctx) {
   }
 }
 
-// A schematic backbone: alpha helices, three beta strands and the loops between them.
-const backbone = [
-  { kind: 'helix', start: [122, 158], end: [264, 87], turns: 3.5, color: '#75b8df', shade: '#274c77' },
-  { kind: 'loop', points: [[264, 87], [280, 61], [298, 28], [312, 39]] },
-  { kind: 'sheet', start: [312, 39], end: [376, 124], color: '#e3c970' },
-  { kind: 'loop', points: [[376, 124], [396, 154], [417, 145], [401, 112]] },
-  { kind: 'sheet', start: [401, 112], end: [342, 34], color: '#d4ba67' },
-  { kind: 'loop', points: [[342, 34], [323, 11], [359, 12], [371, 29]] },
-  { kind: 'sheet', start: [371, 29], end: [436, 113], color: '#f0d486' },
-  { kind: 'loop', points: [[436, 113], [460, 144], [494, 122], [502, 151]] },
-  { kind: 'helix', start: [502, 151], end: [342, 176], turns: 3.5, color: '#82d6af', shade: '#315e55' },
-]
-
-function blendPoint(a, b, t) {
-  return [mix(a[0], b[0], t), mix(a[1], b[1], t)]
-}
-
-function curvePoint([a, b, c, d], t) {
-  const ab = blendPoint(a, b, t)
-  const bc = blendPoint(b, c, t)
-  const cd = blendPoint(c, d, t)
-  return blendPoint(blendPoint(ab, bc, t), blendPoint(bc, cd, t), t)
-}
-
-function stroke(ctx, points, color, width) {
-  ctx.beginPath()
-  ctx.moveTo(...points[0])
-  for (const point of points.slice(1)) ctx.lineTo(...point)
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.strokeStyle = color
-  ctx.lineWidth = width
-  ctx.stroke()
-}
-
 function protein(ctx, time) {
   backdrop(ctx)
-  const spread = ease((time - 1) / 5) * (1 - ease((time - 8) / 3.5))
-  for (const [index, segment] of backbone.entries()) {
-    const { kind, start, end, turns, color, shade } = segment
-    const morph = (point, u) => {
-      const t = (index + u) / backbone.length
-      return blendPoint(point, [46 + 548 * t, 113 + 29 * Math.sin(t * Math.PI * 4)], spread)
-    }
-    if (kind === 'sheet') {
-      const [ax, ay] = morph(start, 0)
-      const [bx, by] = morph(end, 1)
-      const dx = bx - ax, dy = by - ay
-      const length = Math.hypot(dx, dy) || 1
-      const point = (t, offset) => [ax + dx * t - dy * offset / length, ay + dy * t + dx * offset / length]
-      const half = mix(9, 2.8, spread)
-      const shoulder = mix(14, 2.8, spread)
-      const arrow = [point(0, -half), point(.73, -half), point(.73, -shoulder), point(1, 0),
-        point(.73, shoulder), point(.73, half), point(0, half)]
-      ctx.beginPath()
-      ctx.moveTo(...arrow[0])
-      for (const corner of arrow.slice(1)) ctx.lineTo(...corner)
-      ctx.closePath()
-      ctx.fillStyle = color
-      ctx.fill()
-      stroke(ctx, [point(.05, -half * .66), point(.68, -half * .66)], '#fff0b9', mix(1.7, .7, spread))
-      continue
-    }
-    const steps = kind === 'helix' ? 84 : 24
-    const samples = Array.from({ length: steps + 1 }, (_, step) => {
-      const u = step / steps
-      if (kind === 'loop') return morph(curvePoint(segment.points, u), u)
-      const center = blendPoint(start, end, u)
-      const angle = u * turns * Math.PI * 2
-      const envelope = Math.sin(Math.PI * u) ** .45
-      const wave = Math.sin(angle) * 27 * envelope
-      const depth = Math.cos(angle) * 8 * envelope
-      const direction = Math.atan2(end[1] - start[1], end[0] - start[0])
-      return morph([center[0] - Math.sin(direction) * wave + Math.cos(direction) * depth,
-        center[1] + Math.cos(direction) * wave + Math.sin(direction) * depth], u)
-    })
-    if (kind === 'loop') {
-      stroke(ctx, samples, '#b5ab8d', 5)
-      continue
-    }
-    stroke(ctx, samples, '#14191c', mix(18, 8, spread))
-    for (let step = 1; step <= steps; step++) {
-      const face = Math.cos(step / steps * turns * Math.PI * 2)
-      stroke(ctx, [samples[step - 1], samples[step]], face < -.3 ? shade : color,
-        mix(10 + 4 * Math.abs(face), 5.5, spread))
-    }
-  }
+  drawProteinRibbon(ctx, time)
 }
 
 const updates = [
@@ -179,7 +97,65 @@ function sceneObject(ctx, { tx: x, ty: y, shape }, alpha) {
   ctx.restore()
 }
 
+function bulldozer(ctx, x, alpha) {
+  ctx.save()
+  ctx.translate(x, 168)
+  ctx.globalAlpha = alpha
+  ctx.fillStyle = '#181a1a'
+  ctx.beginPath()
+  ctx.roundRect(-16, 0, 57, 15, 7)
+  ctx.fill()
+  ctx.fillStyle = '#7c7561'
+  for (const wheel of [-8, 1, 10, 19, 28, 35]) {
+    ctx.beginPath()
+    ctx.arc(wheel, 7, 3, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.fillStyle = '#c98332'
+  ctx.fillRect(-16, -12, 57, 14)
+  ctx.fillRect(8, -26, 26, 15)
+  ctx.fillStyle = '#fac16e'
+  ctx.fillRect(6, -28, 31, 4)
+  ctx.fillStyle = '#526466'
+  ctx.fillRect(10, -23, 8, 10)
+  ctx.fillRect(21, -23, 10, 10)
+  ctx.fillStyle = '#463e31'
+  ctx.fillRect(-5, -21, 4, 9)
+  ctx.strokeStyle = '#edac58'
+  ctx.lineWidth = 4
+  ctx.beginPath()
+  ctx.moveTo(-8, -5)
+  ctx.lineTo(-29, 7)
+  ctx.stroke()
+  ctx.fillStyle = '#b9916c'
+  ctx.beginPath()
+  ctx.moveTo(-35, -4)
+  ctx.lineTo(-27, -2)
+  ctx.lineTo(-25, 12)
+  ctx.lineTo(-36, 13)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+}
+
+function debris(ctx, { tx: x, ty: y, color, shape }, displacement) {
+  const t = clamp(displacement / 57)
+  if (t <= 0 || t >= 1) return
+  ctx.save()
+  ctx.fillStyle = color
+  ctx.globalAlpha = 1 - t
+  for (let i = 0; i < 7; i++) {
+    const startX = x + (i % 3 - 1) * 10
+    const startY = y - (shape === 'shop' ? 14 : 3) - (i % 4) * 5
+    ctx.fillRect(startX - t * (20 + i * 5), startY - 34 * Math.sin(Math.PI * t) + 15 * t, 3 + i % 3, 3)
+  }
+  ctx.restore()
+}
+
 function volunteers(ctx, time) {
+  const build = time * .50
+  const clearing = ease((time - 7.7) / 3.9)
+  const dozerX = mix(670, 325, clearing)
   backdrop(ctx)
   ctx.fillStyle = '#594637'
   ctx.beginPath()
@@ -191,7 +167,7 @@ function volunteers(ctx, time) {
   ctx.fill()
   for (const [i, update] of updates.entries()) {
     const { x, y, tx, ty, color } = update
-    const arrival = clamp((time - .3 - i * .58) / 1.32)
+    const arrival = clamp((build - .3 - i * .58) / 1.32)
     const pathY = t => mix(y, ty, t) - 45 * Math.sin(Math.PI * t)
     ctx.beginPath()
     ctx.moveTo(x, y)
@@ -210,8 +186,13 @@ function volunteers(ctx, time) {
     computer(ctx, update)
   }
   for (const [i, update] of updates.entries()) {
-    sceneObject(ctx, update, ease((time - 1.62 - i * .58) / .35))
+    const edge = update.tx + (update.shape === 'shop' ? 56 : 20)
+    const displacement = edge - (dozerX - 34)
+    const assembled = ease((build - 1.62 - i * .58) / .35)
+    sceneObject(ctx, update, assembled * (1 - ease(displacement / 30)))
+    debris(ctx, update, displacement)
   }
+  if (clearing > 0 && clearing < 1) bulldozer(ctx, dozerX, 1 - ease((clearing - .85) / .15))
 }
 
 export function projectIntro(panel) {
@@ -229,7 +210,7 @@ export function projectIntro(panel) {
 
   function draw(time) {
     protein(proteinContext, time)
-    volunteers(volunteerContext, time * .46)
+    volunteers(volunteerContext, time)
   }
 
   function animate(now) {
@@ -252,7 +233,7 @@ export function projectIntro(panel) {
     }
     if (motion.matches) {
       protein(proteinContext, 0)
-      volunteers(volunteerContext, 4.2)
+      volunteers(volunteerContext, 7.4)
     }
   }
 

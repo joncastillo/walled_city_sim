@@ -5,6 +5,7 @@ import { residentRecollections } from './recollections.js'
 import { sectionScroll } from './section-scroll.js'
 import { evidenceForm } from './evidence-form.js'
 import { buildGuide } from './build-guide.js'
+import { signExample } from './sign-example.js'
 import { projectIntro } from './project-intro.js'
 import { laundry } from './laundry.js'
 import { laneWalk } from './lane-walk.js'
@@ -53,39 +54,6 @@ function projectTopics(section, initial) {
   select()
   window.addEventListener('hashchange', select)
   section.addEventListener('cardchange', select)
-}
-
-function signExample(example) {
-  const button = example.querySelector('button')
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const label = example.querySelector('.sign-label')
-  let timer
-  function show(revised) {
-    button.setAttribute('aria-pressed', String(revised))
-    label.textContent = revised ? 'Revised sign' : 'Temporary sign'
-  }
-  const observer = new IntersectionObserver(([entry]) => {
-    clearTimeout(timer)
-    if (!entry.isIntersecting || entry.intersectionRatio < .5) return
-    if (!reduced.matches && button.getAttribute('aria-pressed') === 'false') {
-      timer = setTimeout(() => show(true), 1800)
-    }
-  }, { threshold: .5 })
-  const panel = button.closest('.about-panel')
-  function watch() {
-    clearTimeout(timer)
-    observer.disconnect()
-    if (!panel.inert) observer.observe(button)
-  }
-  const changes = new MutationObserver(watch)
-  changes.observe(panel, { attributes: true, attributeFilter: ['inert'] })
-  watch()
-  button.onclick = () => {
-    changes.disconnect()
-    observer.disconnect()
-    clearTimeout(timer)
-    show(button.getAttribute('aria-pressed') === 'false')
-  }
 }
 
 // A schematic, facing right. The actual number of pieces depends on the device.
