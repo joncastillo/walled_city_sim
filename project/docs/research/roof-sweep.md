@@ -598,3 +598,27 @@ pixels outside the lot. Raising the point near the edge of the
 assigned lot increases the Cobb miss. Seek a side view showing
 the upper and lower returns with both bearing walls. No opening,
 fitting base or roof landing could be paired.
+
+## Lung Chun Road 146-140, 3 and 72
+
+The Nos. 146-140 and No. 3 crops repeat a pale stepped block and
+a separate lower cap. One upper turn transfers within one pixel
+between crops of each source. In the No. 3 comparison that turn's
+best trial is 43.19 mPD, within one resident pixel of No. 3.
+The possible far end has a lower best trial and projects about
+18 resident pixels outside No. 3. The lower caps obscure the
+support. Find a view that shows the upper return and both bearing
+walls beside the internal lane.
+
+A long solid foreground rim at Nos. 146-140 is clearer in Cobb.
+The earlier yellow-edged cover trace in Lambot projects across
+visible parts of more than one roof or wall in Cobb. Several
+trial planes put some corners off the lot. Keep the earlier cover
+interpretation provisional until a dated side view ties the cap
+and its base to the rim and frontage.
+
+At No. 72 the gridded estate facade and lower roof group repeat.
+The earlier southeast SCMP and Reuters bearings show a different
+old corner tower and roadside roof row. Neither gives a useful
+No. 72 roof corner. A view down the angled frontage separating
+the near coping, its return and the roof behind is still needed.
