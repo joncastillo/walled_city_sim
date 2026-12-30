@@ -68,6 +68,7 @@ function marks() {
     if (visible(one) && one.latest) kept.set('seen.' + one.name, one.latest)
     one.mark.hidden = one.name === 'news' ? !unreadNews : !fresh(one)
   }
+  tab.toggleAttribute('data-unread-news', unreadNews)
   tabMark.hidden = !parts.some(fresh) && !unreadNews
 }
 
@@ -433,7 +434,7 @@ Object.assign(tab, {
 tab.setAttribute('aria-controls', panel.id)
 tab.append(tabIcon, make('span', 'site-header-short-label', 'News'), tabMark)
 const headerNews = document.querySelector('[data-header-news]')
-headerNews?.append(tab)
+headerNews?.insertBefore(tab, headerNews.querySelector('[aria-label="Log out"]'))
 document.body.append(backdrop, panel)
 const news = part('news', 'News and Messages')
 news.body.append(noteFilters, restoreNotes, noNotes, notes)

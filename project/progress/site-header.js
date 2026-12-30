@@ -15,14 +15,7 @@ const nav = make('nav', 'site-header-nav')
 const actions = make('div', 'site-header-actions')
 const landing = header.hasAttribute('data-site-home')
 nav.setAttribute('aria-label', 'Site navigation')
-const links = landing
-  ? [
-    ['Shop', 'Shop', '/progress/shop.html', 'M4 10v10h16V10M3 7l2-3h14l2 3v3a3 3 0 0 1-4.5 2.6 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0A3 3 0 0 1 3 10V7h18M10 20v-5h4v5'],
-    ['Progress', 'Dev log', '/development_log', 'M5 4h14v16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 0v16m3-11h5m-5 4h5'],
-    ['Leaderboard', 'Ranks', '/#leaderboard', 'M8 3h8v6a4 4 0 0 1-8 0ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v7m-4 0h8'],
-    ['Your Contributions', 'Work', '/progress/contributions.html#contributions', 'M4 4h16v16H4zM8 9h8m-8 4h3m2 2 2 2 3-4'],
-  ]
-  : [
+const links = landing ? [] : [
     ['Back', 'Back', '/', 'm10 6-6 6 6 6M4 12h16'],
     ['Enter the City', 'Enter', '/play', 'M13 4h7v16h-7m-8-8h10m-4-4 4 4-4 4'],
   ]
@@ -62,7 +55,8 @@ helperStatus.append(sign, meters)
 readings.append(helperStatus, controls)
 centre.append(readings)
 const account = make('div', 'site-header-account')
-const profile = Object.assign(make('a', 'site-header-profile link', 'Sign in'), { href: '/progress/contributions.html' })
+const signIn = 'Sign up / Log in'
+const profile = Object.assign(make('a', 'site-header-profile link', signIn), { href: '/progress/contributions.html' })
 const balance = Object.assign(make('a', 'site-header-balance'), {
   href: '/progress/shop.html',
   hidden: true,
@@ -71,8 +65,7 @@ const tokenIcon = art('<svg width="18" height="18" viewBox="0 0 24 24" aria-hidd
 const tokenCount = make('span', 'site-header-token-count')
 const compactTokenCount = make('span', 'site-header-token-compact')
 const formatCompactBalance = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 })
-const creditUnit = make('span')
-balance.append(tokenIcon, tokenCount, compactTokenCount, creditUnit)
+balance.append(tokenIcon, tokenCount, compactTokenCount)
 const logout = Object.assign(make('button', 'plate plate-small header-sign'), {
   type: 'button', ariaLabel: 'Log out', title: 'Log out', hidden: true,
 })
@@ -92,14 +85,15 @@ logout.onclick = async () => {
   }
 }
 account.append(profile, balance)
-actions.append(nav, logout, logoutStatus)
+if (!landing) actions.append(nav)
+actions.append(logout, logoutStatus)
 left.append(home, account)
 bar.append(left, centre, actions)
 header.classList.add('site-header', 'site-glass')
 header.replaceChildren(bar)
 
 function fitButtons() {
-  if (bar.clientWidth <= 576) {
+  if (landing || bar.clientWidth <= 576) {
     bar.toggleAttribute('data-compact', true)
     return
   }
@@ -119,8 +113,8 @@ export function showHeaderAccount(person) {
   balance.hidden = !person
   logout.hidden = !person
   if (!person) {
-    profile.textContent = 'Sign in'
-    profile.setAttribute('aria-label', 'Sign in to contribute')
+    profile.textContent = signIn
+    profile.removeAttribute('aria-label')
     helperStatus.hidden = sign.hidden = meters.hidden = controls.hidden = true
     return
   }
@@ -132,7 +126,6 @@ export function showHeaderAccount(person) {
   const compact = hasBalance && Math.abs(tokens) >= 1e6
   tokenCount.textContent = hasBalance ? count(tokens) : '-'
   compactTokenCount.textContent = compact ? formatCompactBalance.format(tokens) : ''
-  creditUnit.textContent = tokens === 1 ? 'credit' : 'credits'
   balance.toggleAttribute('data-condensed', compact)
   const description = hasBalance ? tokenCount.textContent + (tokens === 1 ? ' Kowloon Credit' : ' Kowloon Credits') : 'Kowloon Credit balance unavailable'
   balance.title = description + ". Visit Uncle Keung's Provision Shop."
@@ -182,6 +175,7 @@ async function changeFromHeader(path, body) {
 }
 
 export function showHeaderHelper(helper, change = changeFromHeader) {
+  if (balance.hidden) return
   headerSign(sign, helper)
   drawMeters(helper)
   helperStatus.hidden = sign.hidden && meters.hidden
