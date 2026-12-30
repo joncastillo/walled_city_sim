@@ -14,7 +14,8 @@ FINISH = {
   'white': ('#e8e5da', .35, .0), 'green': ('#4f7d62', .5, .2), 'wood': ('#6a4a30', .7, .0), 'cream': ('#c9bf98', .6, .0),
   'teal': ('#4c665c', .55, .15), 'glass': ('#8da09a', .12, .1), 'coat': ('#2b2a30', .95, .0), 'coat2': ('#4a2f2a', .95, .0),
   'coat3': ('#4a5260', .95, .0),
-  'door-paint': ('#4c665c', .55, .15), 'door-panel': ('#c9bf98', .6, .0), 'door-glass': ('#6e211c', .15, .1), 'bottle': ('#4c6f94', .3, .1), 'hose': ('#c2b48a', .55, .0),
+ 'door-paint': ('#4c665c', .55, .15), 'door-panel': ('#c9bf98', .6, .0), 'door-glass': ('#6e211c', .15, .1),
+ 'salon-glass': ('#766e56', .38, .0), 'bottle': ('#4c6f94', .3, .1), 'hose': ('#c2b48a', .55, .0),
 }
 mats = {}
 def mat(name):
@@ -171,17 +172,26 @@ def fielded(x0, x1, y0, y1, field='door-panel'):
   if field == 'glass':
     box(cx, cy, 0, w - .044, high - .044, .01, 'door-glass', 0)
     box(cx, cy, 0, .014, high - .044, .024, 'door-paint', .003)
+  elif field == 'salon-glass':
+    box(cx, cy, 0, w - .044, high - .044, .008, field, 0)
   else:
     box(cx, cy, 0, w - .044, high - .044, .012, 'door-panel', 0)
     box(cx, cy, 0, w - .12, high - .12, .034, 'door-panel', .011)
 
-def door(name, W, glazed):
+def door(name, W, glazed, centre_light=False):
   H = 2.04
   for x in (.05, W - .05): box(x, H / 2, 0, .1, H, .046, 'door-paint', .005)
-  for y0, y1 in ((0, .22), (.91, 1.07), (1.39 if glazed else 1.56, 1.49 if glazed else 1.66), (H - .11, H)):
+  rails = ((0, .22), (.81, .91), (1.57, 1.68), (H - .11, H)) if centre_light else (
+      (0, .22), (.91, 1.07), (1.39 if glazed else 1.56, 1.49 if glazed else 1.66), (H - .11, H))
+  for y0, y1 in rails:
     box(W / 2, (y0 + y1) / 2, 0, W - .2, y1 - y0, .046, 'door-paint', .005)
-  fielded(.1, W - .1, .22, .91)
-  if glazed:
+  fielded(.1, W - .1, .22, rails[1][0])
+  if centre_light:
+    box(.17, 1.24, 0, .14, .66, .044, 'door-panel', .004)
+    box(W - .17, 1.24, 0, .14, .66, .044, 'door-panel', .004)
+    fielded(.24, W - .24, .91, 1.57, 'salon-glass')
+    fielded(.1, W - .1, 1.68, H - .11)
+  elif glazed:
     fielded(.1, W - .1, 1.07, 1.39)
     fielded(.1, W - .1, 1.49, H - .11, 'glass')
   else:
@@ -200,6 +210,7 @@ def door(name, W, glazed):
 
 door('doorleaf', .86, True)
 door('storedoor', .82, False)
+door('salon-entrance', .86, True, centre_light=True)
 
 # Folding gate stacked against its post, .34 wide and 2.15 high, pickets and crossed links.
 for i in range(8):

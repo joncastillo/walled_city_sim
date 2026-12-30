@@ -15,9 +15,21 @@ export async function loadBarberProps() {
     'barber-door-paint': () => painted('teal', '#cfe0d4'),
     'barber-door-panel': () => painted('grimycream', '#e6dcb8'),
   }
+  const salonTimber: Record<string, T.Material> = {
+    'barber-door-paint': painted('grimycream', '#c4ae80'),
+    'barber-door-panel': painted('grimycream', '#d4c39c'),
+    'barber-salon-glass': new T.MeshStandardMaterial({
+      color: '#a4946f', roughness: .38, opacity: .55, transparent: true, depthWrite: false,
+    }),
+  }
   for (const made of props.values()) made.traverse(o => {
     if (!(o instanceof T.Mesh)) return
-    const paint = chipped[(o.material as T.Material).name]
+    const name = (o.material as T.Material).name
+    if (made.name === 'salon-entrance' && salonTimber[name]) {
+      o.material = salonTimber[name]
+      return
+    }
+    const paint = chipped[name]
     if (paint) o.material = paint()
   })
   // The pole's glass tube is lit from inside, so its stripes read in the dark lane.

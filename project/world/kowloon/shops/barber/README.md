@@ -33,8 +33,12 @@ across it and 2.68 m high. The mirror is about 3.3 m long after fitting it
 into that room. The photo crops off the far end and does not establish the
 depth behind the partition. Treat these as working dimensions.
 
-The two green trigger bottles, two blue cans and towel on the doorway pier
-follow the photo. The radio moves to storage to clear the visible counter end.
+The two green trigger bottles and two blue cans follow the photo. The entrance
+towel has multicoloured vertical bands under the air conditioner. The services
+run along the top of the wall with the drain outside. Use the pale, worn
+timber entrance leaf in study-9 as the guide. Its dark central inset is only
+partly visible, so the glazing size and finish are provisional. The radio moves to
+storage to clear the visible counter end.
 The owner identified the basin behind the barber in the mirror. It stands
 against the wall opposite the counter, inside the salon, where the nearer
 waiting chair used to be. Its 0.62 m size and exact offset are provisional.
