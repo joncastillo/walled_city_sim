@@ -22,6 +22,51 @@ The west span is a second check on scale. These picks support retaining
 the estimated game scale for draft tracing. Confirm shared landmarks before
 using the old survey for any individual wall or threshold.
 
+## May 1987 registration
+
+The [sheet register](../../world/kowloon/survey/city/grid.json) keeps four
+world files, their dates, selected spot levels and small printed details.
+Credit the Government of the Hong Kong SAR, Lands Department and CSDI Portal,
+[historical survey sheets](https://portal.csdi.gov.hk/) layer
+`landsd_rcd_1640047456225_68329`. The private scene database holds the source
+images. Keep the survey grid, resident pixels and fitted game coordinates.
+
+[geodesy.py](../../tools/city/geodesy.py) maps the resident drawing to
+sheet 11-NE-11A edition 11. The affine fit allows unequal scale and skew.
+The world file then gives HK1980 grid eastings and northings in metres.
+A separate rigid rotation aligns the measured frame with Kwong Ming.
+
+| Resident-plan span | On HK1980 grid | At original game scale |
+| --- | ---: | ---: |
+| Kwong Ming junctions | 27.036 m | 26.000 m |
+| North chord | 194.779 m | 183.734 m |
+| Western frontage | 131.647 m | 126.461 m |
+| Southern chord | 205.638 m | 193.683 m |
+
+These are calculated lengths between points picked on the drawing.
+Allow for paper distortion, generalisation and changes between dates.
+Keep the functional junctions and occupied rooms in place. The original
+26 m scale understates the north span by about 11 m.
+
+With Pillow, NumPy, OpenCV, SciPy and Shapely installed, run the check on
+the original TIFF alongside its TFW file.
+
+    python project/tools/city/control.py .local/full-city/maps/11-NE-11A-11.tif .local/check
+    python project/tools/city/test_geodesy.py
+
+The check samples every traced wall at intervals of about 2.3 drawing
+pixels. It refits a six-parameter transform after withholding spatial
+cells. Of 2,810 withheld samples, half were within 0.83 sheet pixels and
+90 percent within 7.69 sheet pixels (about 0.49 m) of black ink. Numbers,
+symbols and grid lines count as ink too. Inspect the overlay for every
+wall decision. The overall result cannot establish a threshold position.
+
+The October 1989 revision omits internal detail. Use it for the outer
+roads. Keep the 1987 readings when testing the separate frontages of
+Nos. 10 and 12 and the well and shrine at No. 8 Tai Chang Street.
+The labels School and Clinic are dated evidence. The name of the school,
+its operator in 1989 and the exact tap mounting are open questions.
+
 ## Ground survey
 
 The [city inventory](../../world/kowloon/survey/city/README.md) supersedes
