@@ -1,8 +1,7 @@
 import * as T from 'three'
 import walls from './data/walls.json'
-import covers from './data/covers.json'
 import doors from './data/doors.json'
-import { Blocks, edges } from './surfaces'
+import { Blocks } from './surfaces'
 
 const tint = (value: string) => new T.Color(value)
 const cement = ['#d4c8af','#b9b3a2','#a8ada6','#bdba9c','#b4aaa0','#c6b9a8'].map(tint)
@@ -18,20 +17,19 @@ function seed(key: string) {
 
 function masonry(out: Blocks) {
   for (const lot of walls) {
-    const ring = lot.shape[0], y = lot.y, h = lot.h, n = seed(lot.id)
+    const ring = lot.at, n = seed(lot.id)
     const estate = lot.kind === 'estate' || lot.kind === 'podium'
     const top = out.at('roof',ring)
-    if (y > 0) top.cap(lot.shape,y,3.6,band,true)
-    // Internal joints have an identical closing plate on the storey above.
-    if (h !== 2.12 && h !== 2.45 && h !== 3.25 && h !== 3.47) top.cap(lot.shape,h,3.6,roof)
+    for (const shape of lot.base) top.cap(shape,lot.y,3.6,band,true)
+    for (const shape of lot.top) top.cap(shape,lot.h,3.6,roof)
     top.mark(lot.id,ring)
     const foot = out.at('wall',ring)
     const color = estate ? white : cement[n%cement.length]
     const face = estate ? 'estate' : 'facade'+n%4
-    const high = h > 3.25 ? out.at(face,ring) : undefined
-    edges(lot.shape,(ax,az,bx,bz) => {
+    const high = lot.h > 3.25 ? out.at(face,ring) : undefined
+    for (const [ax,az,bx,bz,y,h] of lot.side) {
       const width = Math.hypot(bx-ax,bz-az)
-      if (width < .0001) return
+      if (width < .0001) continue
       // The bottom at street level carries the mapped doors, not the
       // painted shops on the first storey of the distant facade texture.
       const floor = h < 5 || width < 1.75 ? h : 3.25
@@ -40,7 +38,7 @@ function masonry(out: Blocks) {
         const lift = (v: number) => .54 + .36*Math.min(1,v/2.4)
         foot.side(ax,az,bx,bz,y,end,color,3.25,y/3.25,end/3.25,lift(y),lift(end))
       }
-      if (!high || h <= floor) return
+      if (!high || h <= floor) continue
       const columns = Math.max(1, Math.round(width/(estate ? 11.5 : 10)))
       // Sample the upper six storeys repeatedly without wrapping a ground
       // shop up the facade. Align each run to the estimated floor pitch.
@@ -58,7 +56,7 @@ function masonry(out: Blocks) {
             width/columns,start,start+part*(estate ? .25 : .123),.64+.36*lo/h,.64+.36*hi/h)
         }
       }
-    })
+    }
     foot.mark(lot.id,ring)
     high?.mark(lot.id,ring)
   }
@@ -89,11 +87,4 @@ function doorsAtStreet(out: Blocks) {
 export function shells(out: Blocks) {
   masonry(out)
   doorsAtStreet(out)
-  for (const cover of covers) {
-    const ring = cover.shape[0], surface = out.at('roof',ring)
-    surface.cap(cover.shape,cover.y,2.8,roof,true)
-    surface.cap(cover.shape,cover.h,2.8,roof)
-    edges(cover.shape,(a,b,c,d) => surface.side(a,b,c,d,cover.y,cover.h,band))
-    surface.mark(cover.id,ring)
-  }
 }

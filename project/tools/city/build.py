@@ -9,6 +9,7 @@ import shapely as sh
 from shapely.geometry import LineString, Point, box
 
 import estate
+from faces import exterior
 from fit import RESTRICTED
 from paths import JOINS, paving, public_ground
 from plan import WORLD, entrances, lots, local
@@ -56,15 +57,22 @@ def compact(rows):
 def encode(m, walk):
     output = {}
     cut = walk.difference(Point(TAP).buffer(.16,quad_segs=4))
-    blocks, lintels, gates = [],[],[]
+    plates, blocks, lintels, gates = [],[],[],[]
     for b in m.buildings.values():
         for kind,base,h,p in b.plates:
-            blocks.append(dict(id=b.key,kind=kind,y=rounded(base),h=rounded(h),shape=rings(p)))
+            plates.append((b.key,kind,base,h,p))
         for item in b.panels:
             gates.append(dict(id=item[0],lot=b.key,at=rounded(item[1:])))
     for key,(head,_,_,shape) in m.covers.items():
         for p in pieces(shape):
+            plates.append((key,"cover",head,head+.22,p))
             lintels.append(dict(id=key,y=head,h=rounded(head+.22),shape=rings(p)))
+    for (key,kind,y,h,p),(side,top,base) in zip(plates,exterior(plates),strict=True):
+        if not side and not top and not base:
+            continue
+        blocks.append(dict(id=key,kind=kind,y=rounded(y),h=rounded(h),
+                           at=flatten([p.centroid.coords[0]]),side=rounded(side),
+                           top=[rings(poly) for poly in top],base=[rings(poly) for poly in base]))
     output["walls"] = compact(blocks)
     output["covers"] = compact(lintels)
     output["doors"] = compact(gates)
