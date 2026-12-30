@@ -2,6 +2,7 @@ import * as T from 'three'
 import { person, type Clothes, type PersonName } from '../../../../../components/characters/people'
 import { brightShirt, printed, shorts, skirt, type Print } from '../../../../../components/characters/people/street-clothes'
 import { accessorise, buildFor, idle, lookFor, weather } from '../../../../../components/characters/street-people'
+import type { IdleCue } from '../../../../../components/characters/street-people/idle'
 import { contactShadow } from '../../../../../components/vehicles/contact-shadow'
 import { holdOf } from '../../../../../components/characters/people/pose'
 import { handCarrier } from '../../../../../components/household/carrier-bag'
@@ -24,7 +25,7 @@ const prints: Partial<Record<PersonName, (Print | undefined)[]>> = {
   patient: [undefined, 'floral', 'stripe', 'floral'],
 }
 
-export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand: Stand, n: number) {
+export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand: Stand, n: number, cue?: IdleCue) {
   let body
   // Each figure its own tone of skin and hair; the shared heads are few.
   const seed = n + 1
@@ -110,5 +111,8 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
     carried.rotateY(Math.PI / 2)
   }
   if (pose !== 'sit') holder.add(contactShadow(.62, .55))
-  idle(body, pose === 'sit' ? 'sit' : extra.hands || pose === 'push' || pose === 'serve' ? 'busy' : pose === 'stand' && !carried ? 'stand' : 'walk', seed)
+  const stance = pose === 'sit' ? 'sit' : extra.hands || pose === 'push' || pose === 'serve' ? 'busy'
+    : pose === 'stand' && !carried ? 'stand' : 'walk'
+  idle(body, stance, seed, cue)
+  return body
 }

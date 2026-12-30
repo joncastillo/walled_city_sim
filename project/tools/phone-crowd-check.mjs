@@ -76,6 +76,50 @@ try {
   await page.screenshot({ path: '../.local/phone-crowd-east.jpg', quality: 90, type: 'jpeg' })
   await page.evaluate(async () => {
     const { gate } = await import('/world/kowloon/ground/tung-tau-tsuen/approach/plan.ts')
+    window.__scene.userData.walker.position.set(gate.x + 8.4, .006, gate.z - 3.1)
+    window.__shot = camera => {
+      camera.position.set(gate.x + 7.96, 1.25, gate.z - 1.06)
+      camera.lookAt(gate.x + 7.4, .93, gate.z - 1.9)
+    }
+  })
+  await page.waitForFunction(() => window.__scene.userData.waitingMeshes <= 12, null, { timeout: 30000, polling: 300 })
+  await page.waitForTimeout(1100)
+  const companions = await page.evaluate(async () => {
+    const pair = ['road-front-b5', 'road-front-b6'].map(name => {
+      const resident = window.__scene.getObjectByName(name)
+      const joints = {}
+      resident.traverse(part => {
+        if (part.isBone) joints[part.name] = part
+        if (part.name.endsWith('Head')) joints.face = part.userData.face
+      })
+      return joints
+    })
+    const { head } = pair[0]
+    const points = pair.map(() => head.position.clone())
+    const forward = head.position.clone(), at = head.position.clone()
+    const soles = pair.flatMap(bones => [bones.ankleL, bones.ankleR])
+    const start = soles.map(sole => sole.getWorldPosition(at).clone())
+    let best = -1, drift = 0
+    const end = performance.now() + 14500
+    while (performance.now() < end) {
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      pair.forEach((bones, i) => bones.head.localToWorld(points[i].set(0, .074, -.032)))
+      const together = pair.map((bones, i) => bones.head.getWorldDirection(forward).negate()
+        .dot(at.copy(points[1 - i]).sub(points[i]).normalize()))
+      best = Math.max(best, Math.min(...together))
+      drift = Math.max(drift, ...soles.map((sole, i) => sole.getWorldPosition(at).distanceTo(start[i])))
+      if (best > .93) return { together, drift, heights: points.map(p => p.y), childFace: pair[0].face }
+    }
+    return { best, drift }
+  })
+  console.log(JSON.stringify({ companions }))
+  await page.screenshot({ path: '../.local/phone-crowd-companions.jpg', quality: 90, type: 'jpeg' })
+  assert.ok(companions.together?.every(dot => dot > .93) && companions.heights[1] - companions.heights[0] > .18,
+    JSON.stringify(companions))
+  assert.equal(companions.childFace, 'street-front-b5')
+  assert.ok(companions.drift < .04, JSON.stringify(companions))
+  await page.evaluate(async () => {
+    const { gate } = await import('/world/kowloon/ground/tung-tau-tsuen/approach/plan.ts')
     window.__scene.userData.walker.position.set(gate.x - 14.5, .006, gate.z - 2.8)
     window.__shot = camera => {
       camera.position.set(gate.x - 16.55, 1.5, gate.z - 2.75)

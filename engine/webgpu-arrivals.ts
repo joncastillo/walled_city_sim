@@ -26,6 +26,8 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
   }
   // A thing can wear several finishes, each drawn by itself.
   const ready = new WeakMap<Object3D, WeakSet<object>>(), building = new WeakMap<Object3D, WeakSet<object>>()
+  const retry = new WeakMap<Object3D, WeakMap<object, number>>()
+  const reported = new WeakSet<object>()
   const has = (list: typeof ready, object: Object3D, material: object) => !!list.get(object)?.has(material)
   const add = (list: typeof ready, object: Object3D, material: object) =>
     list.has(object) ? list.get(object)!.add(material) : list.set(object, new WeakSet([material]))
@@ -46,7 +48,7 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
       if (missed.get(one) === now) break
       missed.set(one, now)
     }
-    if (has(building, object, material)) return false
+    if (has(building, object, material) || (retry.get(object)?.get(material) ?? 0) > now) return false
     if (gpu.info.frame !== frame) {
       frame = gpu.info.frame
       spent = 0
@@ -54,11 +56,23 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
     const limit = group === 'structure' ? structureShare : share
     if (spent >= limit) return false
     const from = performance.now()
+    // A synchronous draw failure must leave the pair eligible for another frame.
+    const pending = handOver(gpu, draw)
     add(building, object, material)
-    void handOver(gpu, draw).then(() => {
+    void pending.then(() => {
       building.get(object)?.delete(material)
+      retry.get(object)?.delete(material)
       add(ready, object, material)
       if ('isMesh' in object && group === 'ordinary') fadeIn(object as never)
+    }, error => {
+      building.get(object)?.delete(material)
+      let delays = retry.get(object)
+      if (!delays) retry.set(object, delays = new WeakMap())
+      delays.set(material, performance.now() + 1000)
+      if (!reported.has(material)) {
+        reported.add(material)
+        console.warn('WebGPU pipeline preparation failed. The mesh will retry.', object.name || object.type, error)
+      }
     })
     spent += performance.now() - from
     return false

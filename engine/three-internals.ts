@@ -13,6 +13,30 @@ import type { WebGPURenderer } from 'three/webgpu'
 // - engine/mobile-lights.ts replaces dispatchEvent of point lamps, to hear when one is put into a group.
 export const checkedWith = '180'
 
+type PointShadowTarget = {
+  setupRenderTarget(shadow: T.PointLight['shadow'], builder: unknown): {
+    shadowMap: T.RenderTarget
+    depthTexture: T.DepthTexture
+  }
+}
+
+// Stock PointShadowNode allocates one face during shader setup, then resizes it to the full atlas on
+// the first shadow draw. WebGPU can already have a bind group referring to the texture that resize destroys.
+export function usePointShadowAtlas(light: T.PointLight, node: object) {
+  const target = node as PointShadowTarget
+  const allocate = target.setupRenderTarget.bind(target)
+  target.setupRenderTarget = (shadow, builder) => {
+    const result = allocate(shadow, builder)
+    const frames = shadow.getFrameExtents()
+    const width = shadow.mapSize.x * frames.x, height = shadow.mapSize.y * frames.y
+    result.shadowMap.setSize(width, height)
+    result.depthTexture.image.width = width
+    result.depthTexture.image.height = height
+    return result
+  }
+  Object.assign(light.shadow, { shadowNode: node })
+}
+
 // A shader as the renderer keeps it. Three's type list leaves out isReady, which is false while the graphics
 // card is still building that shader.
 export type Shader = T.WebGLProgram & { isReady(): boolean }
