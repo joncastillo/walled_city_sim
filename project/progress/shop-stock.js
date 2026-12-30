@@ -11,29 +11,29 @@ export function stock(faces) {
     return { ...item, id, kind, key }
   })
   const accessories = Object.entries(items).map(([id, item]) => ({ ...item, id, key: id, kind: item.slot }))
-  const shelf = (title, goods) => ({ title, goods })
+  const shelf = (title, goods) => ({ title, goods: goods.sort((a, b) => a.price - b.price) })
   return {
     avatars: [
-      shelf('Featured avatars', premium.filter(item => item.kind === 'face')),
       shelf('Free avatars', [
         ...Object.entries(characterAvatars).filter(([, item]) => !item.price)
           .map(([key, item]) => free('face', key, item.name)),
         ...faces.map(key => free('face', key, portraitName(key))),
       ]),
+      shelf('Featured avatars', premium.filter(item => item.kind === 'face' && Object.hasOwn(characterAvatars, item.key))),
+      shelf('Illustrated avatars', premium.filter(item => item.kind === 'face' && !Object.hasOwn(characterAvatars, item.key))),
     ],
     backgrounds: [
-      shelf('Still backgrounds', premium.filter(item => item.kind === 'background' && !item.video)),
-      shelf('Animated backgrounds', premium.filter(item => item.video)),
       shelf('Free backgrounds', Object.entries(backgrounds).filter(([, item]) => !item.price)
         .map(([key, item]) => free('background', key, item.name))),
+      shelf('Still backgrounds', premium.filter(item => item.kind === 'background' && !item.video)),
+      shelf('Animated backgrounds', premium.filter(item => item.video)),
     ],
     colours: [
-      shelf('Speech bubble colours', premium.filter(item => item.kind === 'colour')),
       shelf('Free colours', COLOURS.map(key => free('colour', key, key.toUpperCase()))),
+      shelf('Speech bubble colours', premium.filter(item => item.kind === 'colour')),
     ],
     accessories: [
-      shelf('Name emblems', accessories.filter(item => item.slot === 'emblem')),
-      shelf('Outfits and accessories', accessories.filter(item => item.slot !== 'emblem')),
+      shelf('Emblems, outfits and accessories', accessories),
     ],
   }
 }

@@ -37,7 +37,7 @@
             </div>
             <div class="city-story">
               <h1 id="city-title">The City of <span>Darkness</span></h1>
-              <p>Photos, maps and residents' accounts bring Kowloon Walled City in 1989 back to life.</p>
+              <p>Explore Kowloon Walled City as it was in 1989, lane by lane.</p>
             </div>
           </div>
           <div class="city-entrances">
@@ -68,28 +68,31 @@
             <h2 id="about-title">About the Project</h2>
             <nav class="about-topics" aria-label="Project topics">
               <a href="#introduction" aria-current="true">Introduction</a>
-              <a href="#sources">Reconstruction accuracy</a>
-              <a href="#built">How it is built</a>
+              <a href="#sources">How accurate is it?</a>
+              <a href="#built">How we build the city</a>
               <a href="#streaming">How the city fits on a phone</a>
             </nav>
             <div class="about-panels">
               <div class="about-panel project-intro" data-topic="introduction">
                 <div class="intro-example">
-                  <p><a href="https://foldingathome.org/about/" target="_blank" rel="noopener">Folding@home</a>
-                    is a research project that uses volunteers' computers to help scientists learn how proteins take shape. It inspired how we share the work.</p>
+                  <p>We took inspiration from
+                    <a href="https://foldingathome.org/about/" target="_blank" rel="noopener">Folding@home</a>,
+                    a research project that uses spare computing power from volunteers to study how proteins fold.</p>
                   <canvas width="640" height="220" id="protein-animation" role="img"
                     aria-label="Schematic protein ribbon showing coiled alpha helices and arrow-shaped beta strands that unfold."></canvas>
                 </div>
                 <div class="intro-example">
-                  <p>In this project, volunteers run AI agents on their computers. One agent traces a building. Another checks its door against an old photo.</p>
+                  <p>We split the reconstruction into small tasks for AI agents running on volunteers' computers.
+                    One agent might trace a shop on a map while another checks its doorway against a photo.</p>
                   <canvas width="640" height="220" id="volunteer-animation" role="img"
                     aria-label="Remote computers build a shop, sign, crates and street lamp. A bulldozer clears the scene before the loop repeats."></canvas>
                 </div>
               </div>
               <div class="about-panel" data-topic="sources" inert>
-                <p>Where records are missing, AI estimates what stood here in 1989. Some details will be wrong.</p>
-                <p>A <a href="#memories">memory</a> or <a href="#photos">photo</a> can change a whole street.
-                  <a href="#feedback">Flag an error</a> so we can check it.</p>
+                <p>We use maps, photos and residents' accounts to reconstruct the city in 1989.
+                  Where the record is incomplete, AI fills in details that may be wrong.</p>
+                <p>Remember a different shop sign? Share a <a href="#memories">memory</a> or
+                  <a href="#photos">photo</a>, or <a href="#feedback">tell us what to correct</a>.</p>
                 <div class="sign-example">
                   <div class="sign-post" aria-hidden="true">
                     <img class="sign-before" src="./sign-before.svg" alt="" />
@@ -112,8 +115,8 @@
                 <div class="build-view">
                   <div class="build-copy">
                     <h3>Map Mei's walk</h3>
-                    <p>We trace a route from the lane to a doorway on a reference map. Then we walk it as Mei in the reconstruction.</p>
-                    <p>We save the route and eye-level camera angle to repeat the same test after changes.</p>
+                    <p>Can Mei walk from the lane to this doorway? We trace her route on a map, then try it in the model.</p>
+                    <p>We save the route and the view at eye level so we can repeat the walk after each change.</p>
                   </div>
                   <button type="button" class="build-detail" aria-label="Enlarge illustration" aria-pressed="false">
                     <canvas width="784" height="784" role="img"
@@ -130,15 +133,14 @@
                 </div>
               </div>
               <div class="about-panel" data-topic="streaming" inert>
-                <p>Loading the whole city at once would fill your phone's memory with rooms you may never enter.
-                  We stream nearby shops as you walk<span class="stream-more"> and free up memory as you leave</span>.
-                  <span class="stream-more">Move quickly and a shop may look like a block while its sign and windows load.</span></p>
+                <p>Your phone loads the shops around you as you walk<span class="stream-more"> and frees up memory as you leave them behind</span>.
+                  <span class="stream-more">If you turn a corner quickly, you may see a simple block before the shop windows and sign appear.</span></p>
                 <figure class="stream-example">
-                  <figcaption id="stream-label">Drag slowly, then try a quick jump.</figcaption>
+                  <figcaption id="stream-label">Drag the slider slowly, then quickly.</figcaption>
                   <div class="stream-lane">
                     <input type="range" min="0" max="10" value="4" step="0.1" aria-labelledby="stream-label" />
                   </div>
-                  <div class="stream-key"><span>Detailed</span><span>Loading / next</span><span>Unloaded</span></div>
+                  <div class="stream-key"><span>Detailed</span><span>Loading next</span><span>Unloaded</span></div>
                   <canvas class="stream-view" width="720" height="360" role="img"
                     aria-label="A walker passes detailed shops. Distant buildings appear as simple boxes."></canvas>
                 </figure>
@@ -162,19 +164,19 @@
               <div class="join-intro">
                 <div>
                   <h2 id="contribute-title">Join the Project</h2>
-                  <p>Keep the city alive<span class="join-more"> for future generations</span>.
-                    Earn Kowloon Credits for <span class="join-more">perks at </span><a class="link" href="/progress/shop.html">Uncle Keung's shop</a>
-                    and future <span class="join-more">hidden </span>games like mahjong.</p>
+                  <p>Help us recreate daily life in the Walled City.
+                    Earn Kowloon Credits to spend at <a class="link" href="/progress/shop.html">Uncle Keung's shop</a><span
+                      class="join-more"> and in future games like mahjong</span>.</p>
                 </div>
                 <img src="./mahjong-table.webp" width="1200" height="800" loading="lazy"
                   alt="Mahjong tiles and dice on the green felt table in the reconstruction" />
               </div>
               <div class="about-topics join-topics" role="group" aria-label="Ways to contribute">
-                <button type="button" data-choose="memories" aria-pressed="true" aria-controls="join-memories">I know the place</button>
-                <button type="button" data-choose="researcher" aria-pressed="false" aria-controls="join-researcher">I research the place</button>
-                <button type="button" data-choose="compute" aria-pressed="false" aria-controls="join-compute">Share CPU, GPU and AI tokens</button>
-                <button type="button" data-choose="developer" aria-pressed="false" aria-controls="join-developer">I write code or agent instructions</button>
-                <button type="button" data-choose="servers" aria-pressed="false" aria-controls="join-servers">I'd like to help keep servers running</button>
+                <button type="button" data-choose="memories" aria-pressed="true" aria-controls="join-memories">Share a memory</button>
+                <button type="button" data-choose="researcher" aria-pressed="false" aria-controls="join-researcher">Share research</button>
+                <button type="button" data-choose="compute" aria-pressed="false" aria-controls="join-compute">Lend computing power</button>
+                <button type="button" data-choose="developer" aria-pressed="false" aria-controls="join-developer">Write code or AI instructions</button>
+                <button type="button" data-choose="servers" aria-pressed="false" aria-controls="join-servers">Support the servers</button>
               </div>
             </div>
             <div class="join-panels">
@@ -183,10 +185,11 @@
                   <img src="./join-wrapper.webp" width="624" height="624" loading="lazy"
                     alt="Illustration of a crumpled White Rabbit candy wrapper" />
                   <div class="memory-copy">
-                    <h3>Residents' memories matter most</h3>
+                    <h3>What do you remember?</h3>
                     <p class="join-more">Was the lane paved? Which shop was upstairs?</p>
                     <p>Even the colour of a candy wrapper can help us recreate a shop counter.</p>
-                    <p>Photos are private by default. You can let us recreate people as characters. We can't promise an exact likeness.</p>
+                    <p>Photos stay private by default. You decide whether we can recreate the people in them.
+                      We can't guarantee an exact likeness.</p>
                     <p>You can also share a <span class="join-more">reviewed, credited </span>copy in our
                       <a class="link" href="/development_log#developer-notes/2026-12-17">public gallery</a>
                       so neighbours can help identify shops and streets.</p>
@@ -198,31 +201,30 @@
                   alt="Illustration of a dusty 1989 Kowloon business register" />
                 <div class="research-copy">
                   <h3>What did you find?</h3>
-                  <p>An old phone directory can locate a shop. A floor plan can locate its door.</p>
-                  <p>Send a link, page number or full citation.</p>
+                  <p>A phone book can tell us a shop's address. A floor plan can show us where its door opened.</p>
+                  <p>Include a link, page number or citation so we can check the source.</p>
                   <p>After review, we cite every research contribution in our
                     <a class="link" href="/development_log#developer-notes/2026-12-17">public reference archive</a>.</p>
                 </div>
               </div>
               <div class="about-panel account-invite" id="join-compute" data-topic="compute" inert>
                 <img src="./helper-chip.svg" width="384" height="320" loading="lazy" alt="Illustration of a processor on a circuit board" />
-                <h3>Lend computing power and spare tokens</h3>
-                <p>Your helper uses ChatGPT or Claude tokens for tasks that fit your CPU and GPU.</p>
-                <p>Choose tasks, set a budget or pause.</p>
+                <h3>Run the helper on your computer</h3>
+                <p>The helper uses your ChatGPT or Claude tokens to run tasks suited to your CPU and GPU.</p>
+                <p>You choose the tasks, set a budget and pause whenever you like.</p>
               </div>
               <div class="about-panel account-invite" id="join-developer" data-topic="developer" inert>
                 <canvas class="laundry" role="img" aria-label="A striped towel billows on a clothesline"></canvas>
                 <h3>Write game code</h3>
                 <p>Fix <a class="link" href="https://github.com/joncastillo/walled_city_sim/issues" target="_blank" rel="noopener">issues</a>,
-                  speed up graphics, add physics<span class="join-more"> and weather</span> or port Unreal<span class="join-more"> to macOS, iOS and Android</span>.</p>
+                  improve performance<span class="join-more">, simulate weather</span> or bring the Unreal version to more devices.</p>
                 <h3>Write AI instructions</h3>
                 <p>Edit Markdown in
                   <a class="link" href="https://github.com/joncastillo/walled_city_sim/tree/main/agentic_workflows" target="_blank" rel="noopener"><code>agentic_workflows/</code></a>
-                  for better models, sound and voices.</p>
-                <p>Pick a task that interests you. We're still figuring out how some of these will work,
-                  so grab one, tell us what you try, and we'll learn together.</p>
-                <p>Using a coding assistant is welcome and encouraged. We recommend Claude Opus, ChatGPT Sol,
-                  or a more capable model. Before it starts making changes, make sure it follows <code>AGENTS.md</code>.</p>
+                  to guide how AI agents create 3D models, sound effects and voices.</p>
+                <p>Choose a task that interests you and tell us what you tried, even if it didn't work.</p>
+                <p>If you use a coding assistant, we recommend Claude Opus, ChatGPT Sol or a more capable model.
+                  Ask it to read and follow <code>AGENTS.md</code>.</p>
               </div>
               <div class="about-panel account-invite" id="join-servers" data-topic="servers" inert>
                 <img src="./join-servers.webp" width="624" height="624" loading="lazy"
@@ -317,11 +319,11 @@
           </a>
           <button type="button" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M2 14h20M12 17v3m-4 0h8"/></svg>
-            <span><b>Mac</b><small>(unsupported until project expands)</small></span>
+            <span><b>Mac</b><small>Currently unavailable</small></span>
           </button>
           <button type="button" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 5h4m-3 14h2"/></svg>
-            <span><b>iPhone</b><small>(unsupported until project expands)</small></span>
+            <span><b>iPhone</b><small>Currently unavailable</small></span>
           </button>
         </div>
       </div>
@@ -337,7 +339,7 @@
           in a new tab, then return to this draft.
         </p>
         <div id="memory-details">
-          <p id="memory-intro">Cantonese or English, any language is welcome. Only share photos you have permission to use.</p>
+          <p id="memory-intro">Write in Cantonese, English or any other language. Only upload photos you have permission to share.</p>
           <label>Connection
             <select name="basis" aria-label="How do you know the place?">
               <option value="lived">I lived there</option>
@@ -378,7 +380,7 @@
           <label class="flex cursor-pointer items-start gap-3">
             <input type="checkbox" name="private" value="1" class="mt-1 size-4 shrink-0" checked />
             <span class="min-w-0"><span class="block text-base leading-snug font-semibold">Keep this photo private</span>
-              <span class="mt-1 block text-sm text-muted">Uncheck to share a face-blurred copy with contributors. The description and place become public after review.</span></span>
+              <span class="mt-1 block text-sm text-muted">Uncheck to share a copy with contributors. We blur faces. The description and place become public after review.</span></span>
           </label>
           <label id="public-permission" hidden class="flex cursor-pointer items-start gap-3">
             <input type="checkbox" name="public_copy" value="1" class="mt-1 size-4 shrink-0" disabled />
@@ -388,7 +390,7 @@
           <label class="mt-3 flex cursor-pointer items-start gap-3">
             <input type="checkbox" name="disallow_faces" value="1" class="mt-1 size-4 shrink-0" checked />
             <span class="min-w-0"><span class="block text-base leading-snug font-semibold">Do not recreate people</span>
-              <span class="mt-1 block text-sm text-muted">Uncheck to let us model characters on them. We can't promise an exact likeness.</span></span>
+              <span class="mt-1 block text-sm text-muted">Uncheck to let us base characters on people in this photo. We can't promise an exact likeness.</span></span>
           </label>
         </fieldset>
         <div class="memory-actions">
@@ -406,7 +408,7 @@
           <h2 id="idea-title" class="flex-1 font-display text-2xl">Describe a moment</h2>
           <button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button>
         </div>
-        <p class="m-0 max-w-none text-sm">Write an original idea for the simulation. For a memory or a historical correction, use the Memories section.</p>
+        <p class="m-0 max-w-none text-sm">Suggest a scene for the simulation. To share a memory or correct a detail, go to Join the Project.</p>
         <p class="m-0 max-w-none text-sm text-amber" data-signin hidden>
           <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in to send your idea</a>.
           This draft stays here while you sign in.
@@ -435,7 +437,7 @@
             <img src="./inspect-door.webp" width="850" height="478" loading="lazy"
               alt="On Kwong Ming Street, the crosshair beside the settings button is active and identifies Door on the lane." />
           </div>
-          <p>For the most precise report, flag the object while you walk.</p>
+          <p>You can report a detail here or point it out as you walk.</p>
           <p>Choose <strong>Inspect objects</strong> (the crosshair at the top right), select the object, then choose
             <strong>Flag for inaccuracy</strong>. This attaches the exact object to your report.</p>
           <div class="report-actions">
@@ -445,7 +447,7 @@
         </div>
         <div id="report-fields" hidden>
           <p class="mt-0 max-w-none text-sm" id="report-intro"></p>
-          <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in on Your contributions</a></p>
+          <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden><a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in to send your report</a></p>
           <input name="place" required maxlength="120" aria-label="Place" placeholder="Street, building, floor or shop" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
           <textarea name="text" required maxlength="2000" minlength="20" rows="3" aria-label="What should change" placeholder="What is wrong and how it really was" class="rounded border border-line bg-ink p-2 text-base"></textarea>
           <select name="basis" required aria-label="How you know" class="min-h-11 rounded border border-line bg-ink p-2 text-base">
@@ -465,11 +467,12 @@
     </dialog>
     <dialog id="recollection" class="pop" aria-labelledby="recollection-title">
       <div class="flex items-start gap-3">
-        <h2 id="recollection-title" class="flex-1 font-display text-2xl">Did you live in Kowloon?</h2>
+        <h2 id="recollection-title" class="flex-1 font-display text-2xl">Did you live in Kowloon Walled City?</h2>
         <button type="button" class="ghost shrink-0" data-close>Close</button>
       </div>
-      <p class="max-w-none text-sm">Describe a place and review the illustration. You can change it as often as needed before sharing it. Historical photos carry more weight in the reconstruction.</p>
-      <p class="max-w-none text-sm text-amber" data-signin hidden><a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in on Your contributions</a> to save your drafts.</p>
+      <p class="max-w-none text-sm">Describe a place you remember. You can revise the AI illustration before sharing it.
+        We give historical photos more weight when reconstructing the city.</p>
+      <p class="max-w-none text-sm text-amber" data-signin hidden><a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in</a> to save your drafts.</p>
       <label id="recollection-history" class="grid gap-1 text-sm" hidden>Saved drafts
         <select id="recollection-drafts" class="min-h-11 min-w-0 w-full rounded border border-line bg-ink p-2"></select>
       </label>
@@ -513,7 +516,7 @@
     <dialog id="give" class="pop" aria-labelledby="give-title">
       <div class="flex items-start gap-3"><h2 id="give-title" class="flex-1 font-display text-2xl">Keep the servers running</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>
       <p class="max-w-none text-sm">Every visit relies on servers that stream the city's streets, buildings and objects. Your donation helps cover those costs and keeps Kowloon free to explore. Include your username in the payment note to receive credit.</p>
-      <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in so the gift is recorded under your name. <a class="link underline" href="/progress/contributions.html">Sign in on Your contributions</a></p>
+      <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden><a class="link underline" href="/progress/contributions.html">Sign in to record your donation under your name</a></p>
       <div id="give-ways" class="mt-3 text-muted"></div>
     </dialog>
     <script type="module" src="./home.js"></script>
