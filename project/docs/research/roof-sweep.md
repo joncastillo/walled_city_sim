@@ -102,3 +102,25 @@ the vertical elevation twice and examine the horizontal miss. Count
 visible floor bands. Subtract the local grade, then an estimated parapet.
 Check the earlier photograph separately. Keep uncertain edges, setbacks
 and roof connections open. The sweep never writes playable geometry.
+
+## Railings, terraces and stair exits
+
+The experimental export has walls for 306 lots, parapet geometry on
+32 lot IDs, six raised enclosures across four lots and one metal
+terrace railing at Nos. 76-74 Lung Chun Road. This count excludes the
+original detailed buildings. Most placeholder roofs are a single deck.
+
+The [park model scan](https://sketchfab.com/3d-models/kowloon-walled-city-3d-map-3d-v02-9836e4da24574a1f8b976c228a5acf9b)
+gives more views of lower terraces and raised roof structures. Use its
+map and the labelled model frontage to find the candidate lot. Match
+corners and visible rises to dated photographs before changing geometry.
+
+- West 27-26 has a raised enclosure in the blockout. The door face and
+  stair landing still need evidence before it can be marked as a stair exit.
+- West 19-17 may have a rear terrace. Match its second corner in another
+  view before splitting the deck.
+- Compare metal rail runs with the 1989 south panorama. Record endpoints,
+  posts and height separately from solid parapets and clothesline frames.
+
+Scene database progress record 802 holds the inventory and open
+checks. The generated tables passed their reproducibility check.
