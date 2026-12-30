@@ -23,6 +23,10 @@ a{color:#005f61}path{stroke:#086a61;stroke-width:2;fill:#00af8555}
 .game-view .resident-plan{filter:grayscale(1);opacity:.27}
 .game-view g[data-key]:not([data-key=route]){display:none}
 .game-view .game-area{fill:#b6a7f2;stroke:#4230a9;stroke-width:2}
+.tai-chang-view .resident-plan{filter:grayscale(1);opacity:.32}
+.tai-chang-view g[data-key]:not([data-key=tai-chang-route],[data-key=water],[data-key=store],[data-key=barber]){display:none}
+.tai-chang-area{fill:#b6a7f2bb;stroke:#4230a9;stroke-width:1.6;stroke-linejoin:round}
+.tap-area{fill:#ffcf75;stroke:#8b4100;stroke-width:1.6;stroke-dasharray:3 2}
 .route-point{fill:#2a1b7e;stroke:white;stroke-width:1.4}
 .route-label{fill:#2a1b7e;stroke:white;stroke-width:2;paint-order:stroke;font-size:8px}
 .route-key{margin:.8rem 0 0;padding-left:1.25rem;font-size:14px}
@@ -36,16 +40,25 @@ i{display:inline-block;border-radius:2px;width:11px;height:11px;margin-right:4px
 <header><div><small>HISTORICAL RESEARCH / 1987-1990</small><h1>Kowloon Walled City shops</h1></div>
 <nav aria-label="Map views">
 <button data-view="0 0 850 672" aria-pressed="false">Full plan</button>
-<button data-view="145 390 340 269">Tai Chang</button>
-<button data-view="706 400 144 114" aria-pressed="true">Proposed game area</button>
+<button data-view="226 465 135 184" aria-pressed="true">Standpipe to street</button>
+<button data-view="706 400 144 114" aria-pressed="false">Existing A-D area</button>
 <button id="hide" aria-pressed="false">Hide notes</button>
 </nav></header>
 <p><i style="background:#086a61"></i>Likely lot &nbsp; <i style="background:#a35700"></i>Street or area only &nbsp;
-<i style="background:#6551d7"></i>Proposed game area</p>
+<i style="background:#6551d7"></i>Playable area &nbsp;
+<i style="background:#ffcf75"></i>Likely standpipe position</p>
 <section>
 <figure>
-<svg class="game-view" viewBox="706 400 144 114" role="img" aria-label="Resident plan with provisional shop locations and the proposed game area">
+<svg class="tai-chang-view" viewBox="226 465 135 184" role="img" aria-label="Resident plan showing the proposed Tai Chang standpipe-to-street area and the separate existing A-D area">
 <image class="resident-plan" href="../../public/references/study-3.png" width="850" height="672"/>
+<g data-key="tai-chang-route">
+<path class="tai-chang-area" d="M276 485 L298 485 298 513 304 514 304 534 290 537
+  293 570 297 599 301 605 306 625 317 630 319 638 287 645
+  284 634 289 627 285 605 283 598 279 574 277 539 276 516 Z"/>
+<path class="game" d="M282 491 L284 531 287 552 288 579 291 600 296 609 300 631 302 637"/>
+<rect class="route-point" x="299" y="634" width="6" height="6" rx="1"/>
+<text class="route-label" x="327" y="639">Street exit</text>
+</g>
 <g data-key="route">
 <path class="game-area" d="M742 449 L758 449 758 441 773 440 773 447 789 446 800 450
   806 454 809 450 827 464 824 468 830 473 823 482 813 475 808 479 798 471
@@ -64,8 +77,8 @@ i{display:inline-block;border-radius:2px;width:11px;height:11px;margin-right:4px
 <circle cx="309" cy="499" r="8"/><text x="309" y="503">1</text></g>
 <g data-key="barber"><path d="M287 516 L309 515 310 532 287 534Z"/>
 <circle cx="299" cy="524" r="8"/><text x="299" y="528">2</text></g>
-<g data-key="water"><path class="street" d="M277 470 L281 488 284 537 292 604"/>
-<circle cx="272" cy="518" r="8"/><text x="272" y="522">3</text></g>
+<g data-key="water"><ellipse class="tap-area" cx="287" cy="549" rx="8" ry="10"/>
+<circle cx="270" cy="549" r="8"/><text x="270" y="553">3</text></g>
 <g data-key="noodles"><path class="street" d="M591 42 L605 65 634 155 660 228 687 286 713 340 725 361 746 454"/>
 <circle cx="697" cy="308" r="8"/><text x="697" y="312">4</text></g>
 <g data-key="stair"><path class="area" d="M517 535H597V588H517Z"/>
@@ -73,10 +86,13 @@ i{display:inline-block;border-radius:2px;width:11px;height:11px;margin-right:4px
 <g data-key="north"><path class="street" d="M18 210L197 194 360 164 425 130 520 67 615 9"/>
 <circle cx="451" cy="114" r="8"/><text x="451" y="118">6</text></g>
 </svg>
-<figcaption id="plan-caption" hidden>Purple shading marks the proposed playable area. The brown passages and red arrows belong to the resident plan.
-The numbered notes identify possible historical locations.
+<figcaption id="plan-caption" hidden>Purple shading marks playable coverage. The red triangles on the resident plan
+appear to mark doors and building entrances. The numbered circles are our research notes.
 <a href="https://www.chunghwabook.com.hk/blog/detail/id/404">Plan source</a></figcaption>
-<figcaption id="game-caption"><b>Proposed coverage.</b> The purple fill shows the whole area in scope,
+<figcaption id="tai-chang-caption"><b>Proposed Tai Chang coverage.</b> The orange oval marks the likely tap by No. 8.
+Purple includes the short spur to the shops at 1 and 2 and the southern passage out onto Lung Chun Road.
+<a href="https://www.chunghwabook.com.hk/blog/detail/id/404">Plan source</a></figcaption>
+<figcaption id="game-caption" hidden><b>Existing A-D coverage.</b> The purple fill shows the area in scope,
 including the passage, bicycle repair bay and first shop frontages on South Street.
 The dashed line is the walking route. Use Full plan to see where this area sits in Kowloon.
 <a href="https://www.chunghwabook.com.hk/blog/detail/id/404">Plan source</a></figcaption>
@@ -94,14 +110,15 @@ The dashed line is the walking route. Use Full plan to see where this area sits 
 </main>
 <script>
 const book='https://www.scribd.com/doc/186555093/City-of-Darkness-Life-in-Kowloon-Walled-City'
+const taiChangHistory='https://s3.us-west-1.wasabisys.com/p-library/books/f5143cb1130b2b9f869e52d6b4347025.pdf#page=140'
 const records={
  store:['12 Tai Chang / General store','Likely corner lot',
  'Lee Pui Yuen ran the store from 1979 until 1991. It opened to both Tai Chang and Lung Chun Back Road. Verify the openings.',book],
  barber:['10 Tai Chang / Barber','Likely lot',
  'Ho Chi Kam took over in 1985. The scan is hard to read. Check the printed number before moving the salon.',book],
- water:['Tai Chang / Standpipe','Street only',
- 'Reported near the barber. No verified tap coordinate. The dashed stretch shows where to investigate. Other water points existed.',
- 'https://www.hak-nam.city/'],
+ water:['No. 8 Tai Chang / Standpipe','Address anchored, exact spot approximate',
+ 'Lu Jin places the public tap by the old well beside No. 8 Tai Chang Street. Ian Lambot photographed the Tai Chang standpipe in 1991. The oval shows the likely position by the building. The exact wall and tap position still need a photo match.',
+ taiChangHistory],
  noodles:['Kwong Ming / Noodles','Street only',
  'Hui Tung Choy operated a noodle workshop opening onto Kwong Ming Street. The building number remains unknown.',
  'https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures'],
@@ -110,9 +127,12 @@ const records={
  'https://www.thenewslens.com/article/98485'],
  north:['Tung Tau Tsuen / Clinic','Address reported, lot unresolved',
  'Tsin Mu Lam worked on the second floor of No. 10 from 1973 to 1992. The plan label is unclear. Keep the street as a search area.',book],
- route:['South passage / Proposed game area','Approximate gameplay footprint',
- 'Keep the existing passage walls and bend. Include the nearby shop fronts and enough of South Street to reach them. The historical water point is still a search area on Tai Chang (note 3). The clinic-side tap in the game is illustrative.',
- '../../world/kowloon/ground/south/walk/plan.ts']
+ route:['South passage / Existing A-D area','Approximate gameplay footprint',
+ 'This is the separate South Street walk. The clinic-side tap here is illustrative. See Standpipe to street for the proposed route beside the historical tap.',
+ '../../world/kowloon/ground/south/walk/plan.ts'],
+ 'tai-chang-route':['Tai Chang / Standpipe to Lung Chun Road','Proposed playable footprint',
+ 'Start by the tap near No. 8. Take the short north spur to the likely barber and general store, then head south on Tai Chang Street. The historical account names the exit onto Lung Chun Road. The drawn widths are approximate.',
+ taiChangHistory]
 }
 const svg=document.querySelector('svg')
 const views=[...document.querySelectorAll('nav [data-view]')]
@@ -125,17 +145,20 @@ toggle.onclick=()=>{
 }
 function view(button){
  const game=button===views[2]
+ const taiChang=button===views[1]
  svg.setAttribute('viewBox',button.dataset.view)
  svg.classList.toggle('game-view',game)
- document.querySelector('#plan-caption').hidden=game
+ svg.classList.toggle('tai-chang-view',taiChang)
+ document.querySelector('#plan-caption').hidden=game||taiChang
+ document.querySelector('#tai-chang-caption').hidden=!taiChang
  document.querySelector('#game-caption').hidden=!game
  for(const b of views)b.setAttribute('aria-pressed',String(b===button))
 }
 for(const b of views)b.onclick=()=>{
  view(b)
- if(b===views[2]){
+ if(b!==views[0]){
   if(toggle.getAttribute('aria-pressed')==='true')toggle.click()
-  select('route')
+  select(b===views[1]?'tai-chang-route':'route')
  }
 }
 function select(key){
@@ -152,12 +175,15 @@ for(const [i,key] of Object.keys(records).entries()){
  const g=svg.querySelector(`[data-key="${key}"]`)
  const b=document.createElement('button')
  b.dataset.key=key
- b.textContent=(i+1)+'  /  '+records[key][0]
- b.onclick=()=>{if(toggle.getAttribute("aria-pressed")==="true")toggle.click();view(views[i<3?1:i===6?2:0]);select(key)}
- g.onclick=()=>key==='route'?viewAndSelectRoute():select(key)
+ b.textContent=(i<6?(i+1)+'  /  ':'')+records[key][0]
+ b.onclick=()=>{
+  if(toggle.getAttribute('aria-pressed')==='true')toggle.click()
+  view(views[i<3||key==='tai-chang-route'?1:key==='route'?2:0])
+  select(key)
+ }
+ g.onclick=()=>b.click()
  document.querySelector('#choices').append(b)
 }
-function viewAndSelectRoute(){ view(views[2]);select('route') }
-viewAndSelectRoute()
+views[location.hash==='#game-area'?2:1].click()
 </script>
 </html>
