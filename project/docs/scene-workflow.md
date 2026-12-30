@@ -86,6 +86,10 @@ unchanged, and that moving a fixture leaves no orphaned wire or hidden cable
 that cuts through a doorway. An object-level rework must preserve its circuit
 connections even when the rest of the circuit is outside the task.
 
+For informal building extensions, follow the evidence for loose, exposed or
+irregular cable runs. Keep the circuit connected and working even where the
+visible installation is untidy or improvised.
+
 ## Choose the surface
 
 | Surface | Make it with |
