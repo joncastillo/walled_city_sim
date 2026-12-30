@@ -156,7 +156,7 @@ export default defineConfig({
       },
       input: [
         'index.html', 'arcade.html', 'progress/index.html', 'progress/compare.html', 'progress/material-study.html',
-        'progress/contributions.html', 'progress/welcome.html', 'progress/how-to-help.html',
+        'progress/reconstruction/full-city/reading.html', 'progress/contributions.html', 'progress/welcome.html', 'progress/how-to-help.html',
       ],
     },
   },

@@ -1,5 +1,8 @@
 # Reconstructing Kowloon Walled City
 
+[From ink to skyline](full-city/reading.html) follows the resident plan through
+a scale check, a street trace and a roof height test in four short films.
+
 How do we turn a street plan and a handful of drawings into a building
 you can walk through? Start with [Kwong Wing, Building 2](kwong-wing/).
 The plan shows a tapered lot. Our first model was a rectangle. Correcting

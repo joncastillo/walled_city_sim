@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0d2427">
+  <link rel="icon" href="data:,">
+  <title>From ink to skyline | Kowloon Walled City</title>
+  <meta name="description" content="Four short films follow a resident's street plan to two small rooms on a roof in Kowloon Walled City.">
+  <link rel="stylesheet" href="./reading.css">
+  <script type="module" src="./reading.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <a class="back" href="/development_log#developer-notes/2026-12-31">&larr; Development log</a>
+    <span>Kowloon Walled City &nbsp;/&nbsp; 1989</span>
+  </header>
+  <div class="mast">
+    <h1>From ink to skyline<span>.</span></h1>
+    <button id="all" hidden><span aria-hidden="true">&#9654;</span> Play all &nbsp; 0:57</button>
+  </div>
+  <nav aria-label="Four short films">
+    <a href="#register"><b>01</b> Align</a>
+    <a href="#trace"><b>02</b> Trace</a>
+    <a href="#sweep"><b>03</b> Sweep</a>
+    <a href="#match"><b>04</b> Check</a>
+  </nav>
+  <div class="screen">
+    <article id="register">
+      <div class="question">
+        <small>Goal &nbsp; / &nbsp; 01</small>
+        <h2>Find the scale of the drawing.</h2>
+      </div>
+      <figure>
+        <video data-seconds="11" poster="./kwc-register.webp" src="./kwc-register.mp4" controls muted playsinline preload="none"
+          aria-label="Two Kwong Ming junctions on the resident plan rotate into alignment with the survey grid."></video>
+      </figure>
+      <div class="answer">
+        <p>The same two junctions are 26 m apart in the game and about 27 m on the survey.
+          We kept the walk intact and saved both measurements.</p>
+        <button data-cut="8.9">See the second span &nearr;</button>
+      </div>
+    </article>
+    <article id="trace">
+      <div class="question">
+        <small>Goal &nbsp; / &nbsp; 02</small>
+        <h2>Keep the lanes open.</h2>
+      </div>
+      <figure>
+        <video data-seconds="14" poster="./kwc-trace.webp" src="./kwc-trace.mp4" controls muted playsinline preload="none"
+          aria-label="The drawing resolves into 329 outlines. Red entrances, brown stair paths and green streets appear in turn."></video>
+      </figure>
+      <div class="answer">
+        <p>A red arrow points to a possible door. Brown lines lead to stairs.
+          Tracing them separately shows where a passage may run through a building.</p>
+        <button data-cut="10.8">Follow Tai Chang Street &nearr;</button>
+      </div>
+    </article>
+    <article id="sweep">
+      <div class="question">
+        <small>Goal &nbsp; / &nbsp; 03</small>
+        <h2>Find possible roof heights.</h2>
+      </div>
+      <figure>
+        <video data-seconds="15" poster="./kwc-sweep.webp" src="./kwc-sweep.mp4" controls muted playsinline preload="none"
+          aria-label="A plane rises half a metre at a time. Bright regions show where projected photographs look alike."></video>
+      </figure>
+      <div class="answer">
+        <p>At each half-metre step, bright patches show where photos agree.
+          The best match came close on only 5 of 36 checks. We kept the guesses out of the game.</p>
+        <button data-cut="12.5">See all 324 proposals &nearr;</button>
+      </div>
+    </article>
+    <article id="match">
+      <div class="question">
+        <small>Goal &nbsp; / &nbsp; 04</small>
+        <h2>Check one corner in two photos.</h2>
+      </div>
+      <figure>
+        <video data-seconds="17" poster="./kwc-match.webp" src="./kwc-match.mp4" controls muted playsinline preload="none"
+          aria-label="In two 1989 views, the proposed line descends to a visible front edge. Two raised rooms emerge above the deck."></video>
+      </figure>
+      <div class="answer">
+        <p>At Nos. 152-150 Lung Chun Road, the sweep aimed too high.
+          Both views put the front edge about 31 m above the street. Two smaller rooms sit on top.</p>
+        <button data-cut="11.3">Isolate the roof rooms &nearr;</button>
+      </div>
+    </article>
+  </div>
+  <div class="controls" hidden>
+    <button id="play" aria-label="Play" title="Play">
+      <svg class="triangle" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2 18 10 5 18Z"/></svg>
+      <svg class="pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>
+    </button>
+    <input type="range" min="0" max="11" value="0" step="0.01" aria-label="Film position in seconds">
+    <output aria-live="off">0:00 / 0:11</output>
+    <button id="large" aria-label="Full screen" title="Full screen">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M2 8V2H8M12 2h6v6M2 12v6H8M12 18h6v-6" fill="none" stroke="currentColor" stroke-width="2"/>
+      </svg>
+    </button>
+  </div>
+  <span class="notice" role="status"></span>
+  <details>
+    <summary>Measurements and photo credits</summary>
+    <div class="notes">
+      <section>
+        <h3>01 &nbsp; Two scales</h3>
+        <p>We also checked the west side. It spans 131.6 m on the 1987 survey and 126.5 m in the game.
+          Both sets of coordinates stay in the scene database.</p>
+      </section>
+      <section>
+        <h3>02 &nbsp; Three layers</h3>
+        <p>The plan has 329 outlines, 256 entrance marks and 130 brown paths reaching 89 stair dots.
+          We still need evidence for each doorway and floor. The tap beside No. 8 is provisional.</p>
+      </section>
+      <section>
+        <h3>03 &nbsp; Two tests</h3>
+        <p>We tested 119 elevations from 9 to 68 m above Hong Kong Principal Datum (mPD).
+          Five plots at a reserved boundary and two estate blocks were outside the sweep.</p>
+        <p>Our check used 36 hand estimates. Within 3 m, surface matching scored 5 and a second test
+          for long edges scored 8. Even the six times both tests agreed in this group, both missed.</p>
+      </section>
+      <section>
+        <h3>04 &nbsp; One roof</h3>
+        <p>The sweep suggested 52 mPD. The front edge measured about 30.7 m and 31.8 m above local ground.
+          Giving the sharper view twice the weight puts it near 43.8 mPD. The deck, rim and raised rooms remain estimates.</p>
+      </section>
+    </div>
+    <h3>Sources</h3>
+    <p>The <a href="https://www.chunghwabook.com.hk/blog/detail/id/404">resident plan</a> came from
+      the Kowloon Walled City Welfare Association via Chung Hwa. Its draughtsperson is unnamed.
+      Survey and 1982 aerial data from the Government of the Hong Kong SAR, Lands Department and
+      <a href="https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1631602354652_89898">CSDI Portal</a>.</p>
+    <p>
+      <a href="https://commons.wikimedia.org/wiki/File:Kowloon_Walled_City_-_1989_Aerial.jpg">Ian Lambot, 1989</a>
+      (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) and
+      <a href="https://commons.wikimedia.org/wiki/File:Aerial_view_of_Kowloon_Walled_City_in_Hong_Kong_on_1989-03-27.jpg">Jidanni</a>,
+      27 March 1989 (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>).
+      Walled City Sim cropped and annotated the two views for film 04.
+      That film and its poster use <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+    </p>
+  </details>
+</main>
+</body>
+</html>
