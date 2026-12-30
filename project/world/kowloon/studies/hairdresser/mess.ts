@@ -29,10 +29,12 @@ export function mess(g: T.Group, advance: number, fitted = false) {
   const x = -layout.depth + layout.shelfDepth / 2, top = .891
   const plastic = (color: string, rough = .5) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: 0 })
 
-  const set = radio('portable', '#3b3a35')
-  set.position.set(x + .02, top, -1.22)
-  set.rotation.y = .32
-  room.add(set)
+  if (!fitted) {
+    const set = radio('portable', '#3b3a35')
+    set.position.set(x + .02, top, -1.22)
+    set.rotation.y = .32
+    room.add(set)
+  }
 
   said('shop-salon-radio')
   // A tin tray of rollers, tipped out, with a few on the floor of it.

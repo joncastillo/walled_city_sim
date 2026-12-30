@@ -16,6 +16,7 @@ import { broom } from '../../../../components/household/broom'
 import { bareBulb, campBed, enamelMug, flask, hungSmock, slippers, wallSheet } from '../../../../components/household/rest-corner'
 import { stool } from '../../../../components/props/stool'
 import { carton } from '../../../../components/household/storeroom'
+import { radio } from '../../../../components/household/radio'
 import calendar from './prints/calendar.webp'
 
 const solid = (color: string, roughness = .7) => new T.MeshStandardMaterial({ color, roughness })
@@ -133,6 +134,13 @@ export function salonBack(g: T.Group, x: number, z: number) {
 
   // Storage, behind its shut door: shelves of stock along the street side.
   const sx = x + 3.52
+  // Keep the portable radio off the counter in the view shown in study-9.
+  about(g, 'shop-salon-radio', () => {
+    const set = radio('portable', '#3b3a35')
+    set.position.set(sx, 2.065, z + 4.6)
+    set.rotation.y = -Math.PI / 2
+    g.add(set)
+  })
   about(g, 'shop-shelf-odds', () => {
     const timber = shopFinish('rosewood', .6, 0, '#88908c', .6), post = shopFinish('rosewood', .6, 0, '#687270', .6)
     for (const high of [.45, 1.0, 1.55, 2.05]) box(g, [sx, high, z + 3.85], [.4, .03, 2.3], timber)
