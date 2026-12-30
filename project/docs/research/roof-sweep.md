@@ -517,3 +517,22 @@ show several roof overlaps and shadows that hide the ground
 divisions across the strip. Use a paired ground bay, address or
 clearance plan to resolve the roof-to-plot join. The 1989 survey
 edition omits the individual plots.
+
+## Kwong Ming 47, 49 and 4 East roof edges
+
+The crops for Kwong Ming 47 and 49 share a gray roof with a dark
+front and an adjacent group of pale angled pieces. Two Cobb marks
+repeat within one native pixel across the overlapping crops. Lambot
+shows the stepped group, with shadow hiding the end of the low eave
+and the foot of the angled pieces. Find the gray roof's two bearing
+walls and the lot seam in another dated view before assigning its
+edge. The angled pieces have no paired base or stair landing.
+
+Kwong Ming 4 East crops show a pale wall topped by a solid raised
+rim beside taller gridded blocks. The Lambot near turn projects
+inside the lot at trial planes from 49 to 51 mPD. It still misses
+the possible Cobb endpoint by about 9 to 11 native pixels. Neither
+of the other Lambot rim marks stays in the lot at those planes.
+Find a third bearing that shows the two roof returns clear of the
+tall wall and ties them to the supporting frontage. Keep the height
+provisional and the roof access closed.
