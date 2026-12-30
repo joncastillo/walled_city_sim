@@ -15,7 +15,7 @@ test('normal tiers retain their existing recovery order', () => {
 test('interrupted Low tries lighter graphics once, then waits for a tap', () => {
   let marker = 'low'
   const status = { replaceChildren(message, link) { this.link = link }, hidden: true }
-  const select = { dataset: {}, options: [{}] }
+  const select = { dataset: {}, options: [{}, {}] }
   const listeners = {}
   Object.assign(globalThis, {
     sessionStorage: {
