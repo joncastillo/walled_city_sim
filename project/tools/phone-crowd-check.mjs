@@ -105,6 +105,32 @@ try {
   await page.waitForFunction(() => window.__scene.userData.waitingMeshes <= 12, null, { timeout: 30000, polling: 300 })
   await checkFace('front-b5', 'boy')
   await checkFace('front-b6', 'mum')
+  // Sample the actual draw. A moving lid on a hidden mesh is not a blink.
+  const blinks = await page.evaluate(async () => {
+    const pair = ['front-b5', 'front-b6'].map(id => {
+      const root = window.__scene.getObjectByName('road-' + id)
+      let head
+      root.traverse(o => { if (o.userData.face === 'street-' + id) head = o })
+      const before = head.onAfterRender, slot = head.morphTargetDictionary.blink
+      const row = { id, closed: 0, open: 0, frames: 0, reopened: false }
+      head.onAfterRender = function (...args) {
+        before.apply(this, args)
+        const weight = this.morphTargetInfluences[slot]
+        row.frames++
+        if (weight > .5) row.closed++
+        if (weight < .05) { row.open++; if (row.closed) row.reopened = true }
+      }
+      return { head, row, before }
+    })
+    const end = performance.now() + 12500
+    while (performance.now() < end && pair.some(p => !p.row.reopened || p.row.open < 3)) {
+      await new Promise(requestAnimationFrame)
+    }
+    for (const p of pair) p.head.onAfterRender = p.before
+    return pair.map(p => p.row)
+  })
+  console.log({ blinks })
+  for (const sample of blinks) assert.ok(sample.reopened && sample.open >= 3, JSON.stringify(sample))
   const companions = await page.evaluate(async () => {
     const pair = ['road-front-b5', 'road-front-b6'].map(name => {
       const resident = window.__scene.getObjectByName(name)

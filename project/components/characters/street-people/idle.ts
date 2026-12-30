@@ -4,8 +4,7 @@ import type { Person } from '../people'
 // The small movements of someone who stays where they are: breathing, the weight going from one leg to the other,
 // a look to the side, and for free hands now and then the time on the wrist. Every turn is laid on the pose the figure
 // was given, worked out from the clock, so it never drifts. It runs only while the figure is drawn and near, and it
-// moves nothing that holds, pushes or sits on something. Faces are left alone: person.update(), called from inside a
-// draw, now and then left a head undrawn for that frame (seen 2026-12-25), so these figures do not blink.
+// moves nothing that holds, pushes or sits on something.
 export type Stance = 'stand' | 'walk' | 'busy' | 'sit'
 
 const reach = 20
@@ -41,6 +40,9 @@ export function idle(body: Person, stance: Stance, seed: number, cue?: IdleCue) 
     if ((eye[12] - here[12]) ** 2 + (eye[14] - here[14]) ** 2 > reach * reach) return
     const t = now + phase
     last = now
+    // Changing the morph weights during a draw could drop the head for
+    // one frame. Set them for the next frame once this draw has finished.
+    if (!body.talking) queueMicrotask(() => body.updateFace(t))
     const breath = Math.sin(t * 1.55)
     const step = Math.floor(t / gaze), into = smooth((t / gaze - step) * gaze / .9)
     const yaw = look(step - 1) + (look(step) - look(step - 1)) * into

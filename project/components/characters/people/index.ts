@@ -266,7 +266,19 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   let perform: ReturnType<typeof performanceFor>
   let cues: Cue[] | null = null, clock = () => 0
   const aim = new T.Vector2()
+  // Pavement poses own the neck and torso. They only need the moving
+  // eyes and expressions, without applying the speech gesture as well.
+  function updateFace(time: number) {
+    now.blink = glance(name, time, gaze, child?.firstBlink)
+    // The upper lids follow the irises down the page, including between blinks.
+    if (portrait && name === 'mum') now.blink += (1 - now.blink) * .2 * T.MathUtils.smoothstep(-aim.y, .002, .009)
+    gaze?.add(aim)
+    wrinkle?.(now)
+    for (const face of faces) for (const key in face.morphTargetDictionary)
+      face.morphTargetInfluences![face.morphTargetDictionary[key]] = now[key]
+  }
   return {
+    updateFace,
     // Where the eyes are turned, in iris texture units on top of their own small darts.
     aim,
     model, bones, curl, head: bones.chin as T.Object3D,
@@ -330,13 +342,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
         const speed = /^(smile|frown|knit|worry|brows|cheeks)$/.test(key) ? 9 : 32
         now[key] = T.MathUtils.damp(now[key], goal[key], speed, dt)
       }
-      now.blink = glance(name, time, gaze, child?.firstBlink)
-      // The upper lids follow the irises down the page, including between blinks.
-      if (portrait && name === 'mum') now.blink += (1 - now.blink) * .2 * T.MathUtils.smoothstep(-aim.y, .002, .009)
-      gaze?.add(aim)
-      wrinkle?.(now)
-      for (const face of faces) for (const key in face.morphTargetDictionary)
-        face.morphTargetInfluences![face.morphTargetDictionary[key]] = now[key]
+      updateFace(time)
     },
   }
 }
