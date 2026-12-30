@@ -14,10 +14,11 @@ import { doorUnit } from '../../../../components/household/window-aircon'
 import { galvanised } from '../../../../components/plumbing/wet-kit'
 
 const doorHead = 2.05 // The building's door head (its rooms/module.ts).
+export const salonAirconAlong = 1.55
 
 function leaf(g: T.Group, name: string, x: number, z: number, yaw: number) {
   const made = prop(g, name, x, .012, z, yaw, 'shop-salon-front')
-  made.scale.set(.77 / (name === 'doorleaf' ? .86 : .82), (doorHead - .02) / 2.04, 1)
+  made.scale.set(.77 / (name === 'salon-entrance' ? .86 : .82), (doorHead - .02) / 2.04, 1)
 }
 
 export function salonDoors(g: T.Group, x: number, z: number, width: number) {
@@ -69,22 +70,24 @@ export function salonDoors(g: T.Group, x: number, z: number, width: number) {
     wire(g, [[face + .02, 1.92, at], [face + .014, 2.05, at + .03], [face + .02, 2.14, mid - .4]], .004, '#26201c')
   })
   // The street door stands open, back towards the counter, clear of the way in.
-  leaf(g, 'doorleaf', inside - .01, z + .505, Math.PI)
+  leaf(g, 'salon-entrance', inside - .01, z + .505, Math.PI)
   // The storage door, shut, with its frame.
   about(g, 'shop-salon-front', () => {
     for (const at of [x + 2.385, x + 3.215]) box(g, [at, (doorHead + .06) / 2, z + 2.55], [.05, doorHead + .06, .13], timber)
     box(g, [x + 2.8, doorHead + .03, z + 2.55], [.88, .06, .13], timber)
   })
   leaf(g, 'storedoor', x + 2.415, z + 2.52, 0)
-  // The outer case of the window unit over the street door: rusty steel and louvres.
+  // The outer case of the same unit seen inside, above the tiled doorway pier.
   about(g, 'shop-aircon', () => {
     const unit = doorUnit(9)
-    unit.position.set(face, 2.47, mid)
+    const aircon = z + salonAirconAlong
+    unit.position.set(face, 2.47, aircon)
     unit.rotation.y = Math.PI / 2
     g.add(unit)
     const pipe = galvanised()
-    rod(g, [face + .08, 2.26, z + .58], [face + .02, 2.22, z + .42], .011, pipe)
-    rod(g, [face + .02, 2.22, z + .42], [face + .02, .05, z + .42], .011, pipe)
+    const drain = aircon + .46
+    rod(g, [face + .08, 2.26, aircon + .3], [face + .02, 2.22, drain], .011, pipe)
+    rod(g, [face + .02, 2.22, drain], [face + .02, .05, drain], .011, pipe)
   })
   // The tube over the street door, on the head of the frame, and its light on the step.
   about(g, 'shop-tube-light', () => {

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, light, random, rod } from '../../../../../engine/objects'
+import { box, light, random, rod, wire } from '../../../../../engine/objects'
 import { about } from '../../../../../engine/tag'
 import { wallFinish } from '../../../../materials/wall-finish'
 import { hairdresser } from '../../studies/hairdresser'
@@ -13,7 +13,7 @@ import { stripes, towel } from '../../studies/hairdresser/hangers'
 import { plasticChair } from '../../../../components/household/plastic-chair'
 import { washBasin } from '../../../../components/household/wash-basin'
 import { salonBack } from './salon-back'
-import { salonDoors } from './salon-doors'
+import { salonAirconAlong, salonDoors } from './salon-doors'
 import { salonPlaces } from './salon-places'
 import { flask } from '../../../../components/household/rest-corner'
 import { saucer } from '../../../../components/props/toiletries'
@@ -109,14 +109,22 @@ export function salonShop(scene: T.Scene, low: boolean, shop: { x: number, z: nu
   salonDoors(g, x, z, width)
   // The towel on the doorway pier is visible directly in study-9, separate from the reflected row.
   about(g, 'shop-drying-towels', () => {
-    const wall = x + width - .004, track = z + 1.48
+    const wall = x + width - .004, track = z + salonAirconAlong + .19
     rod(g, [wall, 2.27, track], [wall - .055, 2.27, track], .006, '#8d8d85', 8)
-    towel(g, stripes(), [wall - .055, 2.24, track], -Math.PI / 2, .46, 11)
+    towel(g, stripes('door'), [wall - .055, 2.24, track], -Math.PI / 2, .46, 11)
   })
   const air = new T.Group()
-  doorAircon(air, 0)
-  air.position.set(x + width, 0, z + .88 - (layout.entryStart + layout.entryEnd) / 2)
+  doorAircon(air, 0, true)
+  air.position.set(x + width, 0, z + salonAirconAlong - (layout.entryStart + layout.entryEnd) / 2)
   about(g, 'shop-aircon', () => g.add(air))
+  about(g, 'shop-power-cables', () => {
+    const wall = x + width - .055
+    for (const [height, colour] of [[2.54, '#393834'], [2.6, '#62615a']] as const) {
+      wire(g, [[wall, layout.ceiling, z + .29], [wall, height + .025, z + .29],
+        [wall, height, z + .36], [wall, height, z + salonAirconAlong - .18]], .009, colour)
+      for (const along of [.45, .72, .99]) box(g, [wall + .006, height, z + along], [.019, .028, .022], '#77736a')
+    }
+  })
   light(g, [x + width / 2, 2.3, z + 1.1], '#ffe6bd', 3.2, 3.6)
   for (const along of [1, 2.9]) light(g, [x + along, 2.3, z + 3.7], '#dfe8ee', 1.1, 2.4)
   return g

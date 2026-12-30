@@ -4,12 +4,16 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { layout } from './layout'
 
 // Blue and white striped towels drying on wire hangers, as in study-9.
-export function stripes() {
+export function stripes(style: 'blue' | 'door' = 'blue') {
   const r = random(612)
   const map = canvasMap(128, 256, c => {
-    c.fillStyle = '#d6d0bd'
+    c.fillStyle = style === 'door' ? '#cfc2a2' : '#d6d0bd'
     c.fillRect(0, 0, 128, 256)
-    for (const [x, w, tone] of [[6, 26, '#4a6b9d'], [40, 5, '#7f98ba'], [58, 30, '#56779f'], [98, 5, '#7f98ba'], [110, 14, '#4a6b9d']] as const) {
+    const bands = style === 'door'
+      ? [[5, 18, '#415d71'], [29, 5, '#a0814f'], [38, 23, '#784c43'], [69, 12, '#78816b'],
+        [88, 5, '#99764b'], [101, 20, '#3c5569']] as const
+      : [[6, 26, '#4a6b9d'], [40, 5, '#7f98ba'], [58, 30, '#56779f'], [98, 5, '#7f98ba'], [110, 14, '#4a6b9d']] as const
+    for (const [x, w, tone] of bands) {
       c.fillStyle = tone
       c.fillRect(x, 0, w, 256)
     }
