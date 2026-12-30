@@ -2,6 +2,9 @@ import * as T from 'three'
 import { finishes } from '../../../engine/ready-made/finishes.ts'
 import { readValue, setValues } from '../../../engine/ready-made/values.ts'
 import { uniformNamed } from '../../../engine/ready-made/live-uniforms.ts'
+// Register the same starting daylight and rain values that the packed pavement reads.
+import '../../materials/pools.ts'
+import '../../world/kowloon/ground/kwong-ming/lane-water.ts'
 import { sheer } from '../../components/household/cloth/sheer.ts'
 import { lookOf } from '../chunks/look.ts'
 
@@ -33,7 +36,10 @@ export async function packed({ maps, material, shader }) {
     if (image) {
       const array = await (await fetch(file)).arrayBuffer()
       const pixels = image.numbers[0] === 'Uint16Array' ? new Uint16Array(array) : new Uint8Array(array)
-      texture = new T.DataTexture(pixels, image.width, image.height)
+      // Match ready-made/unpack. DataTexture's constructor would replace the saved linear filtering
+      // with nearest sampling and remove the sampler that textureSampleBias needs.
+      texture = Object.assign(new T.Texture(), { isDataTexture: true, unpackAlignment: 1 })
+      texture.source = new T.Source({ data: pixels, width: image.width, height: image.height })
       texture.needsUpdate = true
     } else texture = await new T.TextureLoader().loadAsync(file)
     setValues(texture, values, reader)

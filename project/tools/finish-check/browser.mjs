@@ -12,7 +12,7 @@ const views = [
   { name: 'backlit', scale: .45, light: [.2, .15, -1] },
 ]
 
-function card(material) {
+function card(material, shader) {
   const scene = new T.Scene(), camera = new T.OrthographicCamera(-.5, .5, .5, -.5, .1, 4)
   const lamp = new T.DirectionalLight(0xffffff, 2.3)
   const geometry = new T.PlaneGeometry(1, 1, 4, 4)
@@ -22,9 +22,26 @@ function card(material) {
   const plane = new T.Mesh(geometry, material)
   if (material.side === T.BackSide) plane.rotation.y = Math.PI
   camera.position.z = 2
+  // Water projects the eye into the horizontal surface of a bowl using a derivative of world XZ.
+  // On a vertical card that transform is singular, giving a false mismatch.
+  const bowl = shader?.uniforms.waterRadius && shader.vertexShader.includes('attribute vec2 waterAt')
+  if (bowl) {
+    const radius = shader.uniforms.waterRadius.value, aspect = shader.uniforms.waterAspect.value
+    const positions = geometry.attributes.position, offsets = uv.clone()
+    geometry.rotateX(-Math.PI / 2).scale(2 * radius, 1, 2 * radius * aspect)
+    for (let i = 0; i < positions.count; i++) offsets.setXY(i, positions.getX(i) / radius, positions.getZ(i) / radius)
+    geometry.setAttribute('waterAt', offsets)
+    camera.up.set(0, 0, -1)
+    camera.position.set(.1, 1.2, .43)
+    camera.lookAt(0, 0, 0)
+  }
   scene.add(plane, lamp, new T.AmbientLight(0xffffff, .28))
   function set({ light, scale }) {
-    lamp.position.set(...light)
+    if (bowl) {
+      lamp.position.set(light[0], light[2], -light[1])
+      camera.zoom = (scale < .1 ? 1 : .5) / shader.uniforms.waterRadius.value
+      camera.updateProjectionMatrix()
+    } else lamp.position.set(...light)
     const coords = geometry.attributes.uv
     for (let i = 0; i < uv.count; i++) coords.setXY(i, uv.getX(i) * scale, uv.getY(i) * scale)
     coords.needsUpdate = true
@@ -95,7 +112,12 @@ window.compareFinishes = async examples => {
         material = entry.make ? entry.make() : await packed(entry)
         const shader = isPatched(material) ? patchedShader(material) : undefined
         row.export = exportNotes(material, shader && { fragment: shader.fragmentShader })
-        sample = card(material)
+        sample = card(material, shader)
+        if (shader) {
+          const attributes = [...shader.vertexShader.matchAll(/attribute\s+\w+\s+(\w+)\s*;/g)]
+          const missing = attributes.map(m => m[1]).filter(name => !sample.scene.children[0].geometry.hasAttribute(name))
+          if (missing.length) row.context = 'Needs scene attributes ' + missing.join(', ')
+        }
         untranslated.clear()
         let control
         for (const view of views) {

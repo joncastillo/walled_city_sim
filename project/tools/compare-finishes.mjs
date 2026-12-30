@@ -61,7 +61,7 @@ const html = rows.filter(row => row.images || row.error).map(row => {
   const [a, b] = row.images ?? []
   const pair = a ? '<td><img src="' + a + '" alt="WebGL"></td><td><img src="' + b + '" alt="WebGPU"></td>' : '<td></td><td></td>'
   return '<tr><td><b>' + escape(row.name) + '</b><br>' + escape(row.error || (row.worst + ' / ' + row.score + '%')) +
-    '<br><small>' + escape(row.key ?? 'Source') + '</small></td>' + pair + '<td>' +
+    '<br><small>' + escape(row.key ?? 'Source') + '<br>' + escape(row.context ?? '') + '</small></td>' + pair + '<td>' +
     escape(row.export?.join('. ') || '') + '</td></tr>'
 }).join('')
 await writeFile(join(output, 'index.html'), `<!doctype html><meta charset="utf-8"><title>Material comparisons</title>
