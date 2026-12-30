@@ -128,3 +128,51 @@ The two promising spreads in the existing reference archive, `010-P0`
 and `011-P0` from *City of Darkness*, align closely to the high aerial.
 They are useful for detail in that view. Count them as one photograph
 with A when deciding which corners have independent coverage.
+
+## Later photographs and surveyed upper corridors
+
+The 1985-1992 research window is for comparisons against the 1989
+layout. Establish continuity for each feature before borrowing a
+measurement. A demolition frame can show surviving slabs and landings
+in section. Assign them to the resident plan before comparing levels.
+
+- [Cobb aerial](https://www.nationalgeographic.com/history/article/kowloon-walled-city-history).
+  The Instagram carousel's fifth slide matches the National Geographic
+  original. The February 1991 issue is a lead. Confirm the particular
+  photograph in that issue before treating publication as a date bound.
+  The rough third camera fit had a 14.1 px median held-out error in a
+  1050 px preview. Four roof crops can be compared at a better pixel
+  scale, especially the stepped rear roofs at `ttt-29-rear` and
+  `west-6a-south`. Those fits have not cleared the height check.
+- [Demolition aerial](https://www.reddit.com/r/HongKong/comments/5lg1q2/demolition_of_the_kowloon_walled_city_199394/).
+  Multiple standing rows show exposed slabs, window stacks and wall
+  returns. The photo's exact capture date and the lot assignments are
+  open. Treat absent roofs as missing coverage.
+- [Earlier aerial](https://www.archdaily.com/493900/the-architecture-of-kowloon-walled-city-an-excerpt-from-city-of-darkness-revisited/53419514c07a809fab0000de-the-architecture-of-kowloon-walled-city-an-excerpt-from-city-of-darkness-revisited-image).
+  The publisher's filename identifies 1976. The edges of the site and
+  surrounding roads can help orient the demolition photo. Track changes
+  before borrowing dimensions or placing any low structures.
+- [1987 street view](https://gwulo.com/media/22836).
+  This records awnings and street frontage. The spot is attributed in a
+  comment. Match the precise bay before using it for the low roadside
+  row in the [Reuters view](https://www.businessinsider.jp/post-1652)
+  and [Wan Kam-yan's view](https://www.scmp.com/news/hong-kong/community/article/2138468/how-dark-legacy-kowloon-walled-city-lives-modern-day-hong).
+
+Watanabe and Ibayashi's [survey](https://www.jstage.jst.go.jp/article/journalcpij/28/0/28_439/_pdf#page=4)
+records 19 buildings and 676 units in figure 4. Figure 3 maps about
+174 m of connected corridors across 14 buildings. The paper describes
+the network as a second ground level, around the fourth storey in its
+study area. The corridors straddle streets, cross property lines and
+give access to some spaces without stairs of their own.
+
+The Yi Hok Building label and outline match the resident parcel
+`yi-hok`. The paper records 14 storeys there. A first fit puts the
+study's Building X on `ttt-29-rear`. Verify the adjoining outlines
+and route before treating that as an exact identity. Keep the
+1997 illustrated panorama separate until a surveyed cut line or an
+independent set of building-level landmarks identifies the same place.
+
+The Experimental city setting shows a traced part of the corridor in
+3D. Its 9 m deck height, 1.3 m width and 2.2 m clear height are preview
+values. Both ends and vertical transitions remain open for checking
+before introducing player collision or connecting the passage.

@@ -1,0 +1,21 @@
+{
+  "source": "https://www.jstage.jst.go.jp/article/journalcpij/28/0/28_439/_pdf#page=4",
+  "figure": "Watanabe and Ibayashi, 1993, figure 3, page 442",
+  "coordinateFrame": "Paper pixels at 150 dpi. Transform with the four Yi Hok Building corners to resident-plan pixels.",
+  "anchors": {
+    "paper": [[408, 429], [499, 454], [429, 732], [333, 702]],
+    "resident": [[374, 304], [426, 302.5], [430.5, 443], [378, 444.5]]
+  },
+  "levelEvidence": "The survey describes the main road level as approximately the fourth floor here. Individual floor and doorway levels remain open.",
+  "preview": {
+    "floorM": 9,
+    "clearWidthM": 1.3,
+    "clearHeightM": 2.2
+  },
+  "paths": [
+    { "id": "road-to-central-corridor", "line": [[447, 181], [413, 315], [406, 338], [394, 379], [363, 379], [325, 372]] },
+    { "id": "northwest-branch", "line": [[325, 372], [333, 347], [303, 338], [284, 333]] },
+    { "id": "west-branch", "line": [[325, 372], [298, 373], [290, 405], [278, 406]] },
+    { "id": "south-branch", "line": [[363, 379], [351, 421], [338, 468], [326, 504]] }
+  ]
+}

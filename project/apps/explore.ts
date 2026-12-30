@@ -269,6 +269,22 @@ export async function explore(
   if (survey) {
     const { city } = await import('../world/kowloon/ground/city')
     scene.add(city())
+    const corridorSetting = document.querySelector<HTMLSelectElement>('#city-corridor')!
+    corridorSetting.hidden = false
+    corridorSetting.value = params.get('corridor') === 'survey' ? 'survey' : 'off'
+    let corridor: Promise<T.Group> | undefined
+    async function showCorridor() {
+      if (!corridor && corridorSetting.value === 'off') return
+      corridor ??= import('../world/kowloon/ground/city/corridor').then(({ surveyedCorridor }) => {
+        const group = surveyedCorridor()
+        scene.add(group)
+        return group
+      })
+      const group = await corridor
+      group.visible = corridorSetting.value === 'survey'
+    }
+    corridorSetting.onchange = showCorridor
+    await showCorridor()
   }
   const fitLamps = making ? undefined : streetFixtures(scene, building.shop, bareBulb,
     // Use the lane's baked light strength for the same pendants on unbaked things.
