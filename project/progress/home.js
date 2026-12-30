@@ -27,7 +27,6 @@ streetExample(document.querySelector('.stream-lane'))
 signExample(document.querySelector('.sign-example'))
 projectTopics($('about'), '#built')
 projectTopics($('help'), '#memories')
-$('illustration-guide').hidden = !$('illustrate-memory')
 
 function projectTopics(section, initial) {
   const links = section.querySelectorAll('.about-topics a')
@@ -224,17 +223,6 @@ window.addEventListener('focus', () => {
   if (!me && document.querySelector(':is(#idea, #report, #give)[open]')) void account()
 })
 
-$('copy-city').onclick = async () => {
-  const message = $('copy-message'), address = new URL('/', location.href).href
-  try {
-    await navigator.clipboard.writeText(address)
-    message.textContent = 'Link copied.'
-  } catch {
-    message.textContent = 'Copy this address ' + address
-  }
-  message.hidden = false
-}
-
 const note = $('note'), reports = new Map()
 let reportType
 function prepareNote(basis, opening = true) {
@@ -326,7 +314,7 @@ async function account() {
 function oldLink() {
   const popup = dialogs[location.hash]
   if (['#tokens', '#account'].includes(location.hash)) location.replace('/progress/contributions.html')
-  else if (popup && !document.querySelector('[data-opens=' + popup + ']').disabled) {
+  else if (popup && !document.querySelector('[data-opens=' + popup + ']')?.disabled) {
     const basis = { '#research': 'researched', '#bug': 'bug' }[location.hash]
     openDialog(popup, { basis, idea: location.hash.slice(1) })
   }

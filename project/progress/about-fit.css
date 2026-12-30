@@ -143,13 +143,7 @@
   .city-help .about-nav { margin-top: .6rem; }
   .join-panels .account-invite { padding-inline: .8rem; }
   .join-panels .account-invite:not([inert]) { padding-block: .7rem .25rem; }
-  .city-help .join-more summary, .city-help #illustration-guide summary {
-    padding-block: .62rem;
-    line-height: 1.45;
-    font-size: .875rem;
-  }
   .city-help .source-actions button { min-height: 2.75rem; }
-  .city-help .join-share { padding-block: .35rem; }
 }
 @container join (max-width: 38rem) {
   .join-heading .join-intro h2 { font-size: clamp(1.35rem, 4cqh, 1.8rem); }
@@ -167,7 +161,6 @@
     text-wrap: balance;
   }
   .join-panels .account-invite h3 { line-height: 1.25; font-size: 1.025rem; }
-  .city-help .join-more summary, .city-help #illustration-guide summary { font-size: .81rem; }
 }
 @container join (max-height: 40rem) {
   .city-help .join-heading { padding: .55rem; }
@@ -176,5 +169,4 @@
   .join-heading .join-topics button { padding-block: .18rem; font-size: .765rem; min-height: 2.35rem; }
   .join-panels .account-invite:not([inert]) { padding: .58rem .48rem 0; }
   .join-panels .account-invite p { margin-top: .28rem; line-height: 1.31; }
-  .city-help .join-more summary, .city-help #illustration-guide summary { padding-block: .43rem; }
 }

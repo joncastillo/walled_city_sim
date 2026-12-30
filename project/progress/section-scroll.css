@@ -107,10 +107,10 @@
     box-shadow: var(--glass-rim), 0 .55rem 2rem rgb(0 0 0 / 24%);
   }
   .welcome-glass .site-header.site-glass { background-color: rgb(12 12 14 / 25%); }
-  .welcome-glass .city-page :is(section, .city-preview, .chapter-block, .leader-board, .leader-credits, .join-more) {
+  .welcome-glass .city-page :is(section, .city-preview, .chapter-block, .leader-board, .leader-credits) {
     box-shadow: var(--glass-rim);
   }
-  .welcome-glass .join-more, .welcome-glass #news-and-chat-panel :is(.bg-panel, .bg-ink) {
+  .welcome-glass #news-and-chat-panel :is(.bg-panel, .bg-ink) {
     background-color: var(--glass-card);
     border-color: rgb(255 248 235 / 16%);
   }
@@ -274,30 +274,6 @@
   .home-frame[data-cards] .city-page > section { display: block !important; block-size: auto; overflow: visible; }
 }
 
-/* Keep the invitation beside its explanation. Each complete panel moves below
-   the previous one once there is no longer enough room for two columns. */
-.resident-actions {
-  margin-top: var(--card-pad);
-  display: grid;
-  grid-template-columns: 1.07fr 1fr;
-  gap: var(--card-pad);
-}
-.resident-actions > div {
-  min-width: 0;
-  background: var(--glass-card, var(--color-ink));
-  border-radius: .42rem;
-  border: 1px solid var(--color-line);
-  padding: calc(var(--inset) * .65) var(--inset) var(--inset);
-}
-.resident-actions .street-action { width: 100%; color: var(--site-accent); }
-.resident-actions .street-action b { font-size: clamp(1rem, 2.32cqi, 1.2rem); }
-.resident-actions .street-action svg { width: 1.18rem; }
-.resident-actions > div > p { color: #e0dbd2; margin: .5rem 0 0; font-size: .93rem; line-height: 1.57; }
-.resident-actions > div > .memory-hint { color: #c0bdb7; font-size: .86rem; margin-top: .9rem; }
-@container (max-width: 44rem) {
-  .resident-actions { grid-template-columns: minmax(0, 1fr); }
-  .help-ideas { grid-template-columns: minmax(0, 1fr); row-gap: 1rem; }
-}
 :is(#memory, #idea, #report) { padding: clamp(1rem, 4vw, 1.65rem); max-height: 92dvh; border-radius: .8rem; overscroll-behavior: contain; }
 :is(#memory-form, #idea-form) { color: #e0dbd2; }
 :is(#memory-title, #idea-title) { font-size: clamp(1.18rem, 5vw, 1.5rem); line-height: 1.2; }
@@ -327,16 +303,12 @@
 .chapter-opening p, .chapter-note { margin-top: .9rem; font-size: .96rem; line-height: 1.58; color: #ded8cf; max-width: 65ch; }
 .chapter-link { color: var(--accent); display: inline-flex; align-items: center; gap: .45rem; padding-block: .65rem; margin: .45rem 0 -.55rem; font-weight: 600; font-size: .94rem; }
 .chapter-block .help-ideas { margin-top: 1.25rem; }
-#illustration-guide { margin-bottom: 0; overflow: visible; padding-block: 0; }
-#illustration-guide[open] { padding-bottom: var(--inset); }
-#illustration-guide summary { padding-block: 1rem; color: var(--site-accent); font-weight: 600; }
 .scene-steps { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1.5rem; list-style: none; margin-top: .25rem; }
 .scene-steps li { color: #cdc8c0; font-size: .9rem; line-height: 1.55; counter-increment: step; }
 .scene-steps b { display: block; margin-bottom: .4rem; color: var(--paper); font-weight: 600; }
 .scene-steps b::before { content: counter(step, decimal-leading-zero); color: var(--accent); font-size: .78rem; margin-right: .55rem; font-variant-numeric: tabular-nums; }
 .chapter-note { font-size: .86rem; color: #bcb8b1; border-top: var(--rule); padding-top: .8rem; margin-top: 1.2rem; }
 .memories-intro .chapter-view img { object-position: 72% 50%; }
-.resident-actions .link { color: var(--site-accent); text-decoration: underline; text-underline-offset: .16em; }
 /* The dashboard uses strong for large totals. Keep control names inline here. */
 .city-page :is(p, li) strong {
   display: inline;
@@ -345,8 +317,6 @@
   font-weight: 600;
   color: #f3ece1;
 }
-.resident-actions .support-tip > [role="tooltip"] { left: auto; right: 0; translate: 0; max-width: min(16rem, 74cqi); margin-bottom: -.6rem; }
-.resident-actions > .support-tip > .memory-hint, #copy-message { overflow-wrap: anywhere; }
 @container (max-width: 44rem) {
   .scene-steps { grid-template-columns: 1fr; gap: 1rem; }
   .scene-steps b { margin-bottom: .12rem; }

@@ -15,6 +15,7 @@ const nav = make('nav', 'site-header-nav')
 const actions = make('div', 'site-header-actions')
 const landing = header.hasAttribute('data-site-home')
 const contribute = document.getElementById('city-contribute')
+const workspace = document.getElementById('join-workspace')
 nav.setAttribute('aria-label', 'Site navigation')
 const links = landing ? [] : [
     ['Back', 'Back', '/', 'm10 6-6 6 6 6M4 12h16'],
@@ -110,6 +111,7 @@ new MutationObserver(fitButtons).observe(bar, { childList: true, subtree: true, 
 let accountRevision = 0
 export function showHeaderAccount(person) {
   accountRevision++
+  if (workspace) workspace.hidden = !person
   if (contribute) {
     contribute.href = person ? '/progress/contributions.html' : '#about'
     contribute.querySelector('span').textContent = person ? 'Contributors Workspace' : 'About the Project'
