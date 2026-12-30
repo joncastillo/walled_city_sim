@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { contribute } from './api.js'
+import { publicReferences } from '../../progress/references.js'
 import siteWorker from '../site-worker.js'
 import { periods, weekStart } from './periods.js'
 
@@ -141,6 +142,59 @@ test('a memory with a photo keeps its basis and counts as one private submission
   const pending = (await call('GET', 'pending', { token: 'owner-key' })).data
   assert.deepEqual(pending.map(p => [p.kind, p.basis, p.text, p.source, p.place, p.private, p.anonymize]),
     [['photo', 'visited', photo.description, photo.source, photo.place, 1, 1]])
+})
+
+test('a public photo needs separate permission and never exposes the upload', async () => {
+  const { call, join, env } = site(), token = await join('Archive_Helper')
+  const send = data => siteWorker.fetch(new Request('https://x/api/contribute/photos', {
+    method: 'POST', headers: { authorization: 'Bearer ' + token },
+    body: fields({ description: 'The shop sold rice and corn in sacks.', source: 'Album owner', image: png, ...data }),
+  }), env)
+  assert.equal((await send({ public_copy: '1' })).status, 400)
+  for (const [form, category, hidden] of [[{},'private-photo',1], [{ private:'0' },'contributor-photo',0],
+    [{ private:'0', public_copy:'1' },'public-photo',0]]) {
+    const res = await send(form)
+    assert.equal(res.status, 201)
+    const { id } = await res.json()
+    const row = (await call('GET', 'pending', { token:'owner-key' })).data.find(item => item.id === id)
+    assert.deepEqual([row.category,row.private,row.anonymize,row.source], [category,hidden,1,'Album owner'])
+    await call('POST', 'review', { token:'owner-key', body:{ id, accept:true } })
+    assert.equal((await call('GET','file/' + row.image)).status,401)
+  }
+})
+
+test('every published image and reading has a unique discussion key', () => {
+  const keys = publicReferences.map(item => item.key)
+  assert.ok(keys.length > 0)
+  for (const key of keys) assert.match(key, /^[a-z0-9_.-]+$/i)
+  assert.equal(new Set(keys).size, keys.length)
+})
+
+test('only reviewed comments on a public source are readable and other drafts remain private', async () => {
+  const { call, join, env } = site(), token = await join('Archive_Reader')
+  const path = 'reference-comments', key = 'arranz.jpg'
+  const send = (reference, text, auth = token) => call('POST', path, { token:auth, body:{ reference, text } })
+  const read = ref => siteWorker.fetch(new Request('https://x/api/contribute/' + path + '?reference=' + ref), env)
+  assert.equal((await send(key,'Question','')).status,401)
+  assert.equal((await send('unpublished','Question')).status,404)
+  assert.equal((await read('private')).status,404)
+  assert.equal((await send(key,' '.repeat(5))).status,400)
+  assert.equal((await send(key,'x'.repeat(801))).status,400)
+  const text = 'Does the doorway lead to a stair?'
+  const first = await send(key,text)
+  const second = await send(key,'Another question about this plan')
+  assert.equal(first.status,201)
+  assert.deepEqual(await (await read(key)).json(),{ comments:[] })
+  for (const [result,accept] of [[first,true],[second,false]]) {
+    const response = await call('POST','review',{ token:'owner-key',body:{ id: result.data.id,accept } })
+    assert.equal(response.status,200)
+  }
+  assert.deepEqual(await (await read(key)).json(),{ comments:[{text,day:'2026-12-23'}] })
+  assert.deepEqual(await (await read('panorama.jpg')).json(),{ comments:[] })
+  const profile = (await call('GET', 'people/Archive_Reader')).data
+  assert.ok(!JSON.stringify(profile).includes(text))
+  await env.DB.prepare("update contributors set blocked=1 where name='Archive_Reader'").run()
+  assert.deepEqual(await (await read(key)).json(),{ comments:[] })
 })
 
 test('a private photo counts but is never shown', async () => {

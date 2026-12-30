@@ -1,4 +1,5 @@
-import catalogue from './archive.json'
+import catalogue from './archive.json' with { type: 'json' }
+import reading from './reading.json' with { type: 'json' }
 const archive = catalogue.map(p=>({...p,src:'/references/'+(p.file || p.id+'.jpg')}))
 const gallery = 'https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures'
 
@@ -156,3 +157,10 @@ export const photos = [
   },
   ...archive.filter(p=>p.id.startsWith("grs")),
 ]
+
+// Only the public archive is addressable. Upload paths, original files
+// and internal scene IDs are never accepted as discussion targets.
+export const publicReferences = [...photos, ...reading].map(item => ({
+  ...item,
+  key: item.id || item.src?.split('/').pop(),
+}))

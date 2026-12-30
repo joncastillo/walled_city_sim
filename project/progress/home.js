@@ -229,9 +229,21 @@ window.addEventListener('focus', () => {
 
 const note = $('note'), reports = new Map()
 let reportType
+function writingReport(writing) {
+  $('report-options').hidden = writing
+  $('report-fields').hidden = !writing
+  $('report-back').hidden = reportType === 'bug'
+  if ($('report').open) {
+    const focus = writing ? note.elements.place : $('write-report')
+    focus.focus()
+  }
+}
+$('write-report').onclick = () => writingReport(true)
+$('report-back').onclick = () => writingReport(false)
 function prepareNote(basis, opening = true) {
   if (opening) {
     reportType = basis
+    writingReport(reportType === 'bug')
     const draft = reports.get(reportType)
     for (const field of ['place', 'text', 'source']) note.elements[field].value = draft?.[field] || ''
     basis = draft?.basis || basis
@@ -305,6 +317,8 @@ async function account() {
   me = await whoami().catch(() => null)
   const enter = $('contributor-entry')
   enter.href = me ? '/play' : '/progress/contributions.html#enter-city'
+  $('inspect-entry').href = enter.href
+  $('inspect-entry').textContent = me ? 'Flag it in the city' : 'Sign in and enter the city'
   enter.querySelector('span').textContent = me ? 'Continue as ' + (me.shown || me.name) + ' to report issues as you walk.' :
     'Sign in to point out details and report issues as you walk.'
   for (const line of document.querySelectorAll('[data-signin]')) line.hidden = Boolean(me)

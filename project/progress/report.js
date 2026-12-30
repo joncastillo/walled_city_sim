@@ -10,7 +10,8 @@ import { developerNotes } from './developer-notes'
 import { crossfade } from './view-transition.js'
 import { mountDaily } from './daily'
 import reading from './reading.json'
-import { photos } from './references'
+import { photos, publicReferences } from './references'
+import { referenceComments } from './reference-comments.js'
 import { logs as earlierLogs } from './objects'
 import { prepareStudyArchive, renderScoring } from './scoring'
 import reviews from './reviews.json'
@@ -245,23 +246,34 @@ function enlarge(title, images) {
 }
 
 function gallery(entries) {
-  const records = [...photos, ...reading]
+  const records = publicReferences
   const cards = []
   for (const p of records) {
     const card = document.createElement('article')
-    card.innerHTML = `<button class="zoom"><img loading="lazy" referrerpolicy="no-referrer"
-      src="${p.src}" alt="${p.title}"></button>
-      <div class="mt-4 text-xs font-medium text-amber">${p.credit} &middot; ${p.year}</div>
-      <h2 class="mt-1 font-display text-2xl">${p.title}</h2>
-      <p class="mt-1 text-sm">${p.note}</p>
+    // References are reviewed before publication. Treat titles, credit
+    // lines and notes as plain text, including citations without a URL.
+    card.innerHTML = `<button class="zoom"><img loading="lazy" referrerpolicy="no-referrer"></button>
+      <div class="mt-4 text-xs font-medium text-amber"></div>
+      <h2 class="mt-1 font-display text-2xl"></h2>
+      <p class="mt-1 text-sm"></p>
       <div class="mt-2 flex flex-wrap items-center gap-4 text-sm">
-        <a class="link py-3" target="_blank" rel="noopener noreferrer" href="${p.source}">View source &#8599;</a>
+        <a class="link py-3" target="_blank" rel="noopener noreferrer">View source &#8599;</a>
       </div>`
+    card.querySelector('div').textContent = [p.credit,p.year].filter(Boolean).join(' / ')
+    card.querySelector('h2').textContent = p.title
+    card.querySelector('p').textContent = p.note
+    const source = card.querySelector('a')
+    if (/^https?:\/\//i.test(p.source)) source.href = p.source
+    else source.hidden = true
+    if (p.src) {
+      card.querySelector('img').src = p.src
+      card.querySelector('img').alt = p.title
+    }
     cards.push(card)
     get('photos').append(card)
+    referenceComments(card, p)
     if (!p.src) {
       card.querySelector('button').remove()
-      card.querySelector('div').textContent = p.credit
       continue
     }
     if (p.topics?.length) {
@@ -303,7 +315,7 @@ function gallery(entries) {
     const type = get('ref-type').value
     let count = 0
     records.forEach((p,i)=>{
-      const language = p.source.includes('/tc/') || p.source.includes('/sc/') || p.credit.includes('Chinese')
+      const language = p.source?.includes('/tc/') || p.source?.includes('/sc/') || p.credit.includes('Chinese')
       const match = !type || (type==='agent' ? p.topics?.length : type==='Chinese' ? language :
         type==='Reddit' ? p.credit.includes('Reddit') : type===(p.src?'image':'text'))
       cards[i].hidden = !match || ![p.title,p.credit,p.note,p.year,p.source,p.view,p.topics].join(' ').toLowerCase().includes(q)
@@ -449,9 +461,10 @@ async function load() {
   const data = await fetch('/progress/summary.json').then(found => found.ok ? found.json() : null).catch(() => null)
   const usage = data || (await import('./data/usage.json')).default
   const timeline = data?.timeline || []
+  // The public references and citations also work without a usage snapshot.
+  gallery(timeline)
   renderUsage(usage)
   if (data) {
-    gallery(timeline)
     get('loading').hidden = true
   } else get('loading').textContent = 'Archive unavailable. Milestones are still available.'
   let board

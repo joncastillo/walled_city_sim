@@ -437,13 +437,45 @@ before copying it into References. Read a patch, put it on a branch with
 `owner.py apply`, and run the usual checks before merging. A private photo is never
 served to the public, even after it is accepted.
 
-**Faces.** Faces are hidden in every photo that is shown. An upload is never served to the public. To show it in
-References, save a copy with every face blurred or covered first.
+**Research citations.** Credit each reviewed research contribution in the
+[public reference archive](https://kowloon.joncastillo.dev/development_log#developer-notes/2026-12-17).
+Use the owner's or photographer's supplied credit by default for shared work.
+Respect a requested alias or anonymous credit. Keep the submitter's login,
+private upload links and personal contact details out of public records.
+For private material use an anonymous acknowledgment with no identifying
+details. A citation does not grant permission to share a photo or model a face.
+
+Add a unique permanent `id`, reviewed title, credit and note to `project/progress/reading.json`.
+Include a public `source` link only when available. Record the citation and
+contribution ID together privately. Check the citation in the reference
+archive and search for it by title before closing the review.
+
+**Shared photos.** The owner reviews each photo. Check rights, the supplied
+credit, the place and the description before accepting. Acceptance makes a
+shared description and place public on the profile. It never publishes
+the original. Never include contact details in credits or descriptions.
+
+- A photo marked `private=0` can have a reviewed copy for contributors.
+  This includes old submissions without a sharing category.
+- Only a photo marked `private=0` and `category=public-photo` permits an
+  archive copy. The form sends `public_copy=1` only for an explicit request.
+  Confirm permission and remove metadata. Cover or blur every face, inspect
+  the copy, and publish it separately with the supplied credit in the archive.
+  Keep the upload path and the review record private.
+- `anonymize=0` never grants permission to publish a photo or show a face.
+
+**Archive comments.** Anyone can read the latest 50 approved comments on
+each published reference. A signed-in reader can send up to 800 characters.
+Review `kind=comment` in `owner.py pending` and check the reference named by
+`target`. Reject names, contact details and material unsuitable for publication.
+Acceptance makes only the text and date public in the archive. Comments stay
+out of the automatic correction queue. Keep each public reference ID stable
+when changing the caption or source so its comments stay with it.
 
 **Keep private.** This is checked by default. Use such a photo only to build scenes. Do not show it or a copy of it, and do not name or describe it
 in a report or an update.
 
-**Keep people's likenesses out of the game.** The photo form checks this box by default. Clearing it allows the team to try
+**Do not recreate people.** The photo form checks this box by default. Clearing it allows the team to try
 to recreate someone as a character. `owner.py pending` shows `"anonymize": 0` when permission was given.
 When it shows `"anonymize": 1`:
 

@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="./city-entrances.css" />
     <link rel="stylesheet" href="./section-scroll.css" />
     <link rel="stylesheet" href="./about-fit.css" />
+    <link rel="stylesheet" href="./contribution-dialogs.css" />
   </head>
   <!-- The site Worker serves this page at the bare address. Keep navigation links absolute.
        See site-notes.js for the project status and current priority in the news panel. -->
@@ -167,8 +168,14 @@
                 <img src="./join-wrapper.webp" width="624" height="624" loading="lazy"
                   alt="Illustration of a crumpled White Rabbit candy wrapper" />
                 <h3>Residents' memories matter most</h3>
-                <p><span class="join-more">Was the lane paved? </span>Which shop was upstairs? <span class="join-more">Your memories fill gaps in the record.</span></p>
+                <p class="join-more">Was the lane paved? Which shop was upstairs? Your memories fill gaps in the record.</p>
                 <p>Even <span class="join-more">something as small as </span>a candy wrapper helps us check photos and maps.</p>
+                <p>Photos are private by default.
+                  <span class="privacy-full">You can share a reviewed copy with contributors or in the
+                    <a class="link" href="/development_log#developer-notes/2026-12-17">public archive</a>. We hide faces and credit the owner by default.
+                    Letting us recreate people is a separate choice. We can't promise an exact likeness.</span>
+                  <button type="button" class="link privacy-more" data-opens="photo-choices" aria-haspopup="dialog">Sharing and likeness options</button>
+                </p>
               </div>
               <div class="about-panel account-invite" id="join-researcher" data-topic="researcher" inert>
                 <img src="./join-research.webp" width="624" height="624" loading="lazy"
@@ -176,6 +183,8 @@
                 <h3>What did you find?</h3>
                 <p>An old phone directory can locate a shop.<span class="join-more"> A floor plan can locate its door.</span></p>
                 <p>Send a link, page number or full citation.</p>
+                <p>After review, we cite every research contribution in our
+                  <a class="link" href="/development_log#developer-notes/2026-12-17">public reference archive</a>.</p>
               </div>
               <div class="about-panel account-invite" id="join-compute" data-topic="compute" inert>
                 <img src="./helper-chip.svg" width="384" height="320" loading="lazy" alt="Illustration of a processor on a circuit board" />
@@ -309,68 +318,87 @@
         </div>
       </div>
     </dialog>
+    <dialog id="photo-choices" class="pop" aria-labelledby="photo-title">
+      <h2 class="font-display text-2xl" id="photo-title">Photo sharing and likeness</h2>
+      <p>Photos are private by default. You can share a reviewed copy with contributors or let us publish it in the
+        <a class="link" href="/development_log#developer-notes/2026-12-17">public reference archive</a>. We hide faces and credit the owner by default. Shared descriptions and places become public after review.</p>
+      <p>Anyone can browse public photos and read comments. Sign in to submit a comment for review.</p>
+      <p>Separately, you can let us use the photo to recreate people in the scene. We can't guarantee an exact likeness.</p>
+      <p>You choose for each photo before sending it.</p>
+      <button class="ghost mt-4" type="button" data-close>Back</button>
+    </dialog>
     <dialog id="memory" class="pop" aria-labelledby="memory-title" aria-describedby="memory-intro">
       <form id="memory-form" class="flex flex-col gap-3">
         <div class="flex items-start gap-3">
           <h2 id="memory-title" class="flex-1 font-display text-2xl">Share what you know</h2>
           <button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button>
         </div>
-        <p id="memory-intro" class="m-0 max-w-none text-sm">
-          Send a written account or add an original photograph you have permission to share. A short caption is enough for a photo. You can write in Cantonese.
+        <p class="memory-signin" data-signin hidden>
+          <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in</a>
+          in a new tab, then return to this draft.
         </p>
-        <p class="m-0 max-w-none text-sm text-amber" data-signin hidden>
-          <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in to contribute</a>.
-          Sign-in opens in a new tab so you can return to this draft.
-        </p>
-        <label>How do you know the place?
-          <select name="basis">
-            <option value="lived">I lived there</option>
-            <option value="visited">I visited</option>
-            <option value="researched">I researched it</option>
-          </select>
-        </label>
-        <label>Place or landmark <span id="optional-place" hidden>(optional for photos)</span>
-          <input name="place" required maxlength="120" placeholder="A shop, street or building" />
-        </label>
-        <label><span id="finding-label">What do you remember or see in the photo?</span>
-          <textarea name="text" required minlength="20" maxlength="2000" rows="3"
-            placeholder="Describe a detail or finding in at least 20 characters. Estimates are welcome."></textarea>
-        </label>
-        <label>Historical photo (optional)
-          <input id="photo-image" type="file" name="image" accept="image/jpeg,image/png,image/webp" aria-describedby="upload-tip" />
-        </label>
-        <p id="upload-tip" class="text-sm text-muted">One JPEG, PNG or WebP up to 8 MB. Keep AI illustrations separate.</p>
-        <div class="attached-photo" hidden>
-          <img alt="Selected photo" />
-          <button type="button" class="ghost" id="remove-photo">Remove photo</button>
-        </div>
-        <label><span id="source-label">When were you there?</span>
-          <textarea name="source" required maxlength="500" rows="1" placeholder="For example, the late 1980s"></textarea>
-          <span id="citation-guide" class="text-sm font-normal text-muted" hidden>A link or page number is welcome.
-            For a full citation, include the author, title, year and page, archive ID or DOI.</span>
-        </label>
-        <fieldset id="privacy-options" hidden disabled class="min-w-0 rounded border border-line p-3">
-          <legend class="px-1 text-sm font-medium">Source and privacy</legend>
-          <label>Photo credit
-            <input name="credit" required maxlength="500" placeholder="Photographer or collection" />
+        <div id="memory-details">
+          <p id="memory-intro">Write in English or Cantonese. Only share photos you have permission to use.</p>
+          <label>Connection
+            <select name="basis" aria-label="How do you know the place?">
+              <option value="lived">I lived there</option>
+              <option value="visited">I visited</option>
+              <option value="researched">I researched it</option>
+            </select>
           </label>
+          <label><span>Place <span id="optional-place" hidden>(optional)</span></span>
+            <input name="place" required maxlength="120" placeholder="Shop or street" />
+          </label>
+          <label class="finding"><span id="finding-label">What do you remember?</span>
+            <textarea name="text" required minlength="20" maxlength="2000" rows="3"
+              placeholder="At least 20 characters"></textarea>
+          </label>
+          <label class="citation"><span id="source-label">When were you there?</span>
+            <textarea name="source" required maxlength="500" rows="1" placeholder="For example, the late 1980s"></textarea>
+            <span id="citation-guide" class="font-normal text-muted" hidden>For a full citation, include the author, title, year and page, archive ID or DOI. We cite research publicly after review.</span>
+          </label>
+          <div class="attach">
+            <label>Historical photo (optional)
+              <input id="photo-image" type="file" name="image" accept="image/jpeg,image/png,image/webp" aria-describedby="upload-tip" />
+            </label>
+            <p id="upload-tip">JPEG, PNG or WebP, up to 8 MB. No AI images.</p>
+            <div class="attached-photo" hidden>
+              <img alt="Selected photo" />
+              <button type="button" class="ghost" id="replace-photo">Replace photo</button>
+              <button type="button" class="ghost" id="remove-photo">Remove photo</button>
+            </div>
+          </div>
+          <p class="account-note">AI agents may review this. Leave out personal names and contact details.</p>
+        </div>
+        <fieldset id="privacy-options" hidden disabled class="min-w-0 rounded border border-line p-3">
+          <legend class="px-1 text-sm font-medium">Photo credit and privacy</legend>
+          <label>Photo owner or photographer
+            <input name="credit" required maxlength="500" placeholder="Name or collection for credit" />
+          </label>
+          <p class="credit-note">We credit the owner by default on shared copies.</p>
           <label class="flex cursor-pointer items-start gap-3">
             <input type="checkbox" name="private" value="1" class="mt-1 size-4 shrink-0" checked />
             <span class="min-w-0"><span class="block text-base leading-snug font-semibold">Keep this photo private</span>
-              <span class="mt-1 block text-sm text-muted">Untick to let contributors see a reviewed copy with faces hidden.</span></span>
+              <span class="mt-1 block text-sm text-muted">Uncheck to share a face-blurred copy with contributors. The description and place become public after review.</span></span>
+          </label>
+          <label id="public-permission" hidden class="flex cursor-pointer items-start gap-3">
+            <input type="checkbox" name="public_copy" value="1" class="mt-1 size-4 shrink-0" disabled />
+            <span class="min-w-0"><span class="block text-base leading-snug font-semibold">Allow a public copy</span>
+              <span class="mt-1 block text-sm text-muted">Anyone can view it in the archive and sign in to comment.</span></span>
           </label>
           <label class="mt-3 flex cursor-pointer items-start gap-3">
             <input type="checkbox" name="disallow_faces" value="1" class="mt-1 size-4 shrink-0" checked />
-            <span class="min-w-0"><span class="block text-base leading-snug font-semibold">Keep people's likenesses out of the reconstruction</span>
-              <span class="mt-1 block text-sm text-muted">Untick if the team may use the photo as a character reference. The likeness may be approximate.</span></span>
+            <span class="min-w-0"><span class="block text-base leading-snug font-semibold">Do not recreate people</span>
+              <span class="mt-1 block text-sm text-muted">Uncheck to let us model characters on them. We can't promise an exact likeness.</span></span>
           </label>
         </fieldset>
-        <p class="m-0 max-w-none text-sm text-muted">AI helpers may read your account during review. Leave out private individuals' names and contact details.</p>
-        <div class="flex flex-wrap items-center gap-3">
-          <button type="submit" class="action" disabled>Submit for review</button>
-          <button type="button" class="ghost" id="illustrate-memory">Create an illustration</button>
-          <span role="status" class="text-sm text-amber"></span>
+        <div class="memory-actions">
+          <button type="button" class="city-entry" id="edit-details" hidden>Back to details</button>
+          <button type="button" class="city-entry" id="photo-next" hidden>Photo credit and privacy</button>
+          <button type="submit" class="city-entry" disabled>Submit for review</button>
+          <button type="button" class="city-entry" id="illustrate-memory">Create an illustration</button>
         </div>
+        <p role="status" class="text-amber"></p>
       </form>
     </dialog>
     <dialog id="idea" class="pop story-form" aria-labelledby="idea-title">
@@ -403,19 +431,37 @@
     <dialog id="report" class="pop" aria-labelledby="report-title">
       <form id="note" class="flex flex-col gap-2">
         <div class="flex items-start gap-3"><h2 id="report-title" class="flex-1 font-display text-2xl">Report an inaccuracy</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>
-        <p class="mt-0 max-w-none text-sm" id="report-intro"></p>
-        <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in on Your contributions</a></p>
-        <input name="place" required maxlength="120" aria-label="Place" placeholder="Street, building, floor or shop" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
-        <textarea name="text" required maxlength="2000" minlength="20" rows="3" aria-label="What should change" placeholder="What is wrong and how it really was" class="rounded border border-line bg-ink p-2 text-base"></textarea>
-        <select name="basis" required aria-label="How you know" class="min-h-11 rounded border border-line bg-ink p-2 text-base">
-          <option value="lived">I lived there</option>
-          <option value="visited">I visited</option>
-          <option value="researched">I researched it</option>
-          <option value="bug">I found a bug</option>
-        </select>
-        <input name="source" maxlength="500" aria-label="Details" placeholder="Years you were there, or your sources" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
-        <p role="status" class="mt-0 max-w-none text-sm text-amber"></p>
-        <button type="submit" class="action">Send report</button>
+        <div id="report-options">
+          <div class="report-example">
+            <img src="./inspect-door.webp" width="850" height="478" loading="lazy"
+              alt="On Kwong Ming Street, the crosshair beside the settings button is active and identifies Door on the lane." />
+          </div>
+          <p>For the most precise report, flag the object while you walk.</p>
+          <p>Choose <strong>Inspect objects</strong> (the crosshair at the top right), select the object, then choose
+            <strong>Flag for inaccuracy</strong>. This attaches the exact object to your report.</p>
+          <div class="report-actions">
+            <a id="inspect-entry" class="city-entry" href="/progress/contributions.html#enter-city">Sign in and enter the city</a>
+            <button class="city-entry" type="button" id="write-report">Write a report here</button>
+          </div>
+        </div>
+        <div id="report-fields" hidden>
+          <p class="mt-0 max-w-none text-sm" id="report-intro"></p>
+          <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in on Your contributions</a></p>
+          <input name="place" required maxlength="120" aria-label="Place" placeholder="Street, building, floor or shop" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
+          <textarea name="text" required maxlength="2000" minlength="20" rows="3" aria-label="What should change" placeholder="What is wrong and how it really was" class="rounded border border-line bg-ink p-2 text-base"></textarea>
+          <select name="basis" required aria-label="How you know" class="min-h-11 rounded border border-line bg-ink p-2 text-base">
+            <option value="lived">I lived there</option>
+            <option value="visited">I visited</option>
+            <option value="researched">I researched it</option>
+            <option value="bug">I found a bug</option>
+          </select>
+          <input name="source" maxlength="500" aria-label="Details" placeholder="Years you were there, or your sources" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
+          <p role="status" class="mt-0 max-w-none text-sm text-amber"></p>
+          <div class="report-actions">
+            <button type="button" class="city-entry" id="report-back">Report options</button>
+            <button type="submit" class="city-entry">Send report</button>
+          </div>
+        </div>
       </form>
     </dialog>
     <dialog id="recollection" class="pop" aria-labelledby="recollection-title">

@@ -6,32 +6,49 @@ export function evidenceForm(form, send) {
   const { basis, place, source, text, credit } = form.elements
   const file = $('photo-image'), privacy = $('privacy-options')
   const privatePhoto = form.elements.namedItem('private')
+  const publicCopy = form.elements.namedItem('public_copy')
   const noFaces = form.elements.namedItem('disallow_faces')
   const thumb = form.querySelector('.attached-photo img')
   const status = form.querySelector('[role=status]')
   const submit = form.querySelector('[type=submit]')
-  let context, image, preview
+  let context, image, preview, creditPage = false
+  const details = $('memory-details'), next = $('photo-next'), back = $('edit-details')
+
+  // Allow a reviewed public copy only with explicit permission for this file.
+  function sharing() {
+    if (privatePhoto.checked) publicCopy.checked = false
+    $('public-permission').hidden = privatePhoto.checked
+    publicCopy.disabled = privatePhoto.checked || !creditPage
+  }
+  privatePhoto.onchange = sharing
 
   function refresh() {
     const research = basis.value === 'researched'
     const active = Boolean(image)
-    privacy.hidden = privacy.disabled = !active
+    creditPage = active && creditPage
+    details.hidden = creditPage
+    next.hidden = !active || creditPage
+    back.hidden = !creditPage
+    privacy.hidden = privacy.disabled = !creditPage
+    sharing()
+    submit.hidden = active && !creditPage
+    for (const input of [basis,place,text,source]) input.disabled = creditPage
     thumb.parentElement.hidden = !active
     place.required = source.required = !active
     $('optional-place').hidden = !active
     $('illustrate-memory').hidden = active || research
-    $('memory-title').textContent = research ? 'Share a finding or photo' : 'Share a memory or photo'
+    $('memory-title').textContent = creditPage ? 'Photo permissions' : research ? 'Share a finding or photo' : 'Share a memory or photo'
     $('source-label').textContent = (research ? 'Where did you find it?' : 'When were you there?') +
       (active ? ' (optional)' : '')
-    $('finding-label').textContent = research ? 'What does the evidence suggest?' : 'What do you remember or see in the photo?'
-    text.placeholder = research ? 'Describe the finding, how you reached it and what remains uncertain.' :
-      'Describe a detail in at least 20 characters. Estimates are welcome.'
-    source.rows = research ? 3 : 1
+    $('finding-label').textContent = research ? 'What did you find?' : 'What do you remember or see?'
+    text.placeholder = 'Describe a detail in at least 20 characters.'
+    source.rows = research ? 2 : 1
     $('citation-guide').hidden = !research
-    source.placeholder = research ? 'Link, page, archive reference or full citation' : 'For example, the late 1980s'
+    source.placeholder = research ? 'Link, page or citation' : 'For example, the late 1980s'
   }
 
   function showPhoto(value) {
+    creditPage = false
     image = value
     if (preview) URL.revokeObjectURL(preview)
     thumb.removeAttribute('src')
@@ -43,7 +60,7 @@ export function evidenceForm(form, send) {
     if (form.hasAttribute('aria-busy') || context === key) return
     if (context) drafts.set(context, {
       basis:basis.value, place:place.value, source:source.value, text:text.value, credit:credit.value,
-      image, private:privatePhoto.checked, noFaces:noFaces.checked,
+      image, private:privatePhoto.checked, publicCopy:publicCopy.checked, noFaces:noFaces.checked,
     })
     context = key
     form.reset()
@@ -51,11 +68,29 @@ export function evidenceForm(form, send) {
     basis.value = draft?.basis || key
     for (const field of [place,source,text,credit]) field.value = draft?.[field.name] || ''
     privatePhoto.checked = draft?.private ?? true
+    publicCopy.checked = draft?.publicCopy ?? false
     noFaces.checked = draft?.noFaces ?? true
     status.textContent = ''
     showPhoto(draft?.image)
   }
 
+  function changePage(toCredit) {
+    creditPage = toCredit
+    status.textContent = ''
+    refresh()
+    if (creditPage) credit.focus()
+    else next.focus()
+  }
+  next.onclick = () => {
+    if (!form.reportValidity()) return
+    if (text.value.trim().length < 20) {
+      status.textContent = 'Describe the detail in at least 20 characters.'
+      text.focus()
+      return
+    }
+    changePage(true)
+  }
+  back.onclick = () => changePage(false)
   form.oninput = () => { status.textContent = '' }
   basis.onchange = refresh
   file.onchange = () => {
@@ -70,6 +105,7 @@ export function evidenceForm(form, send) {
     privatePhoto.checked = noFaces.checked = true
     showPhoto(selected)
   }
+  $('replace-photo').onclick = () => file.click()
   $('remove-photo').onclick = () => {
     showPhoto(null)
     status.textContent = ''
@@ -77,6 +113,7 @@ export function evidenceForm(form, send) {
   }
   form.onsubmit = async event => {
     event.preventDefault()
+    if (image && !creditPage) { next.click(); return }
     if (submit.disabled) return
     const note = { text:text.value.trim(), place:place.value.trim(), source:source.value.trim(),
       category:'scene', basis:basis.value }
@@ -103,6 +140,7 @@ export function evidenceForm(form, send) {
       body.set('source',sources)
       body.set('place',note.place)
       body.set('private',privatePhoto.checked ? '1' : '0')
+      body.set('public_copy',!privatePhoto.checked && publicCopy.checked ? '1' : '0')
       body.set('use_faces',noFaces.checked ? '0' : '1')
       body.set('basis',note.basis)
       deliver = () => call('photos', { method:'POST', body })

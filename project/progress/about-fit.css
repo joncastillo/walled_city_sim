@@ -195,11 +195,16 @@
     pointer-events: none;
     mask-image: linear-gradient(90deg, transparent, #0003 20%, black 38%);
   }
+  .privacy-more { display: none; font-weight: inherit; text-align: left; }
   #join-developer h3 + p { margin-top: .18em; }
   #join-developer p + h3 { margin-top: clamp(.38rem, 1.6cqh, .88rem); }
   .account-invite code { font-size: min(.92em, 3.44cqi); white-space: nowrap; }
   .source-actions { margin-block: .2rem 0; }
   .city-help .source-actions button { min-height: 2.75rem; }
+}
+@container join (max-width: 38rem) or (max-height: 43rem) {
+  .privacy-full { display: none; }
+  .privacy-more { display: inline; }
 }
 @container join (max-width: 38rem) {
   .join-heading .join-intro h2 { font-size: clamp(1.35rem, 4cqh, 1.8rem); }
@@ -286,7 +291,7 @@
   .join-footer { padding-block: .12rem; }
 }
 
-@container join (max-width: 28rem) and (max-height: 45rem) {
+@container join (max-width: 28rem) and (max-height: 48rem) {
   .join-more { display: none; }
   .join-panels .account-invite h3 { font-size: .92rem; }
   .join-heading .join-topics button { padding: .18rem .1rem; font-size: .72rem; min-height: 2rem; }
@@ -294,12 +299,22 @@
   .join-heading .join-intro p, .join-panels .account-invite p { font-size: .8rem; line-height: 1.25; }
 }
 @container join (max-width: 26rem) and (max-height: 33rem) {
+  .city-help .join-heading { padding-block: .26rem .14rem; }
   .join-heading .join-intro h2 { font-size: .97rem; text-wrap: nowrap; }
+  .join-heading .join-intro p, .city-help .account-invite p { letter-spacing: -.006em; }
+  #join-researcher p:first-of-type { display: none; }
+  #join-memories p:not(.join-more) { margin-top: .1rem; }
+  .join-heading .join-topics button:nth-child(-n+2) { min-height: 1.5rem; }
+  .join-panels .account-invite:not([inert]) { padding-block: .12rem; }
   .join-heading .join-topics button { font-size: .66rem; line-height: 1.06; min-height: 1.65rem; }
   .join-panels .account-invite h3 { font-size: .82rem; line-height: 1.14; }
   .join-heading .join-intro p, .city-help .account-invite p { font-size: .73rem; line-height: 1.17; }
   #join-developer p + h3 { margin-top: .21rem; }
   .city-help :is(.compute-action, .developer-action) a.city-entry { min-height: 1.72rem; padding-block: .14rem; }
+}
+@container join (max-width: 28rem) and (min-height: 48rem) {
+  .join-panels .account-invite:not([inert]) { padding-block: .36rem; }
+  #join-memories p { margin-top: .22rem; line-height: 1.3; }
 }
 @container join (max-height: 27rem) {
   .join-more { display: none; }

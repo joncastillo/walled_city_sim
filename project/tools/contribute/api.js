@@ -1,3 +1,4 @@
+import { publicReferences } from '../../progress/references.js'
 import { progress, reading, reviewGuide } from './refinement.js'
 // Public contributor service: sign in, send photos and notes, claim agent tasks, and read the boards.
 // Reviewed work and completed attempts count towards contributor totals. See docs/contributors.md.
@@ -228,8 +229,38 @@ async function photo(request, env, who, now) {
   const privatePhoto = form.get('private') !== '0', useFaces = form.get('use_faces') === '1'
   const basis = form.get('basis')
   if (basis !== null && !BASES.includes(basis)) fail(400, 'Set basis to lived, visited or researched')
-  return pending(env, who, now, 'photo', { text, source, basis, place: clean(form.get('place'), 120),
+  // Old "private=0" submissions only allow a reviewed contributor copy.
+  // The public archive requires separate, explicit permission per photo.
+  const archive = form.get('public_copy') === '1'
+  if (archive && privatePhoto) fail(400, 'A private photo cannot be shared publicly')
+  const category = privatePhoto ? 'private-photo' : archive ? 'public-photo' : 'contributor-photo'
+  return pending(env, who, now, 'photo', { text, source, basis, category, place: clean(form.get('place'), 120),
     image: await keep(env, form.get('image')), private: +privatePhoto, anonymize: +!useFaces })
+}
+
+const publicItems = new Map(publicReferences.map(item => [item.key, item]))
+
+async function referenceComment(request, env, who, now) {
+  const body = await request.json().catch(() => null)
+  const item = publicItems.get(body?.reference)
+  if (!item) fail(404, 'Unknown public reference')
+  if (typeof body.text !== 'string' || !body.text.trim() || body.text.trim().length > 800) {
+    fail(400, 'Write a comment of up to 800 characters')
+  }
+  // A comment is neither a scene correction nor an AI task. It enters the
+  // existing owner review queue. Only an accepted text can be displayed.
+  return pending(env, who, now, 'comment', {
+    category: 'reference', target: item.key, place: item.title, text: body.text.trim(), private: 1,
+  })
+}
+
+async function publicComments(env, key) {
+  if (!publicItems.has(key)) fail(404, 'Unknown public reference')
+  const { results } = await env.DB.prepare(`select x.text, substr(x.at,1,10) as day
+    from contributions x join contributors c on c.id=x.contributor
+    where x.kind='comment' and x.category='reference' and x.target=? and x.state='accepted'
+      and x.reviewed is not null and c.blocked=0 order by x.at desc limit 50`).bind(key).all()
+  return json({ comments: results })
 }
 
 // Original writing goes to the project for review. It has no historical
@@ -1785,6 +1816,8 @@ const websiteRoutes = new Map([
   ['GET /api/contribute/mine', (request, env, who, now) => mine(env, who, now, new URL(request.url).searchParams.get('summary') === '1')],
   ['GET /api/contribute/mine/work', async (request, env, who) => json(await sentBy(env, who, start(new URL(request.url))))],
   ['POST /api/contribute/ideas', idea],
+  ['POST /api/contribute/photos', photo],
+  ['POST /api/contribute/reference-comments', referenceComment],
   ['POST /api/contribute/buy', buy],
   ['POST /api/contribute/profile', profile],
   ['POST /api/contribute/cancel', cancelTask],
@@ -1821,12 +1854,14 @@ export async function websiteContributor(request, env, now = new Date().toISOStr
   const route = request.method + ' ' + path
   const respond = websiteRoutes.get(route), admin = ownerRoutes.get(route)
   const recollection = path === '/api/contribute/recollections' || path.startsWith('/api/contribute/recollections/')
+  const comments = route === 'GET /api/contribute/reference-comments'
   const counts = route === 'GET /api/contribute/task-counts'
   const board = route === 'PUT /api/contribute/work/board'
   const inspect = route.startsWith('GET /api/contribute/object/')
-  if (!respond && !admin && !recollection && !board && !counts && !inspect) return null
+  if (!respond && !admin && !recollection && !board && !counts && !inspect && !comments) return null
   try {
     if (!env.DB) fail(503, 'Contributions are unavailable')
+    if (comments) return await publicComments(env, url.searchParams.get('reference'))
     if (inspect) return await publicObject(env, path.slice('/api/contribute/object/'.length), url)
     if (counts) return await publicTaskCounts(request, env, now)
     if (board) {
@@ -1921,7 +1956,6 @@ export async function contribute(request, env, now = new Date().toISOString()) {
     if (route === 'GET mine') return await mine(env, who, now, url.searchParams.get('summary') === '1')
     if (route === 'GET mine/work') return json(await sentBy(env, who, start(url)))
     if (route === 'POST wear') return await wear(request, env, who)
-    if (route === 'POST photos') return await photo(request, env, who, now)
     if (route === 'POST notes') return await note(request, env, who, now)
     if (route === 'POST pick') return await pick(request, env, who, now)
     if (route === 'POST flag') return await flag(request, env, who, now)
