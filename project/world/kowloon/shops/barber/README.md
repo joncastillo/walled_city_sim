@@ -12,8 +12,11 @@ the storage room's stays shut, so the room behind it is not walkable.
   counter with three red chairs on one side, a reclining wash chair, gas heater, tile dado and towels on the other, and a
   far wall with clock, red paper, small mirror, coats, board dado and a green trolley.
 - Girard, Hairdresser, 1989 (public/references/study-9.jpg): a view toward the door, with hood dryers on wall
-  brackets, style photos and a curler tray. The location is unconfirmed. Keep this composition separate
-  from the Tai Chang Street shop until there is evidence linking the two photographs.
+  brackets, style photos and a curler tray.
+- [Opposite view](https://au.pinterest.com/pin/lost-found-archives--449515606571550214/): the same hairdresser,
+  customer, counter supplies and curler tray appear from the other direction. A reclining wash chair sits
+  by a low tiled wall with a water heater above it. The pin points to the publisher's Ho Chi Kam profile.
+  The game still uses a fictional placement.
 
 - The street door and the storage door are leaves of nearly the same size with the game's chipped paint
   (materials/painted.ts); the red-glazed light follows the small window in study-9.
@@ -39,10 +42,10 @@ run along the top of the wall with the drain outside. Use the pale, worn
 timber entrance leaf in study-9 as the guide. Its dark central inset is only
 partly visible, so the glazing size and finish are provisional. The radio moves to
 storage to clear the visible counter end.
-The owner identified the basin behind the barber in the mirror. It stands
-against the wall opposite the counter, inside the salon, where the nearer
-waiting chair used to be. Its 0.62 m size and exact offset are provisional.
-The existing toilet and storage layouts are still inferred.
+The opposite view confirms a shampoo station behind the barber. The wash
+chair, basin and heater sit on the salon floor and wall opposite the counter.
+Their dimensions and offsets are provisional. The existing toilet and storage
+layouts are still inferred.
 
 ## Inferred
 
