@@ -6,11 +6,18 @@ import { uniformNamed } from '../../../engine/ready-made/live-uniforms.ts'
 import '../../materials/pools.ts'
 import '../../world/kowloon/ground/kwong-ming/lane-water.ts'
 import { sheer } from '../../components/household/cloth/sheer.ts'
+import { skinLight } from '../../components/characters/people/fitted-skin.ts'
 import { lookOf } from '../chunks/look.ts'
 
 export function references() {
+  function skin() {
+    const material = new T.MeshPhysicalMaterial({ color: 0xb68467, roughness: .6, specularIntensity: .36 })
+    material.onBeforeCompile = shader => { shader.fragmentShader = skinLight(shader.fragmentShader) }
+    return material
+  }
   return [
     { name: 'Plain cotton control', make: () => new T.MeshStandardMaterial({ color: 0xc4b694 }) },
+    { name: 'Skin under angled light', make: skin },
     { name: 'Mosquito net', make: () => sheer('gauze', '#d5dccb') },
     { name: 'Cloth against a lamp', make: () => sheer('thin', '#a2957e') },
     { name: 'Lace curtain', make: () => sheer('lace', '#c1ac9a') },
@@ -74,6 +81,7 @@ export function exportNotes(material, shader) {
   if (material.lightMap) notes.push('Light map needs -WebBakes')
   if (shader?.fragment.includes('probeAtlas')) notes.push('Browser light probes replaced')
   if (shader?.fragment.includes('through * saturate')) notes.push('Thread or leaf backlight omitted')
+  if (shader?.fragment.includes('wrap * directLight.color')) notes.push('Skin light wrap omitted')
   if (shader && !look.gauze) notes.push('Check custom shader code')
   return notes
 }

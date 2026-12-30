@@ -6,6 +6,7 @@ import { definesOf, takeApart } from '../../engine/gpu-shaders/source.ts'
 import { preprocess } from '../../engine/gpu-shaders/tokens.ts'
 import { translate } from '../../engine/gpu-shaders/translate.ts'
 import { backLight } from '../materials/back-light.ts'
+import { skinLight } from '../components/characters/people/fitted-skin.ts'
 
 const wgsl = (main, head = '') => translate(head, [main], {}, {}, 'fragment').code
 const text = (code, defines = {}) => preprocess(code, defines).map(one => one.text).join(' ')
@@ -94,6 +95,17 @@ test('cloth and leaves keep their back-light uniform for direct lamps', () => {
     assert.equal(finish.fragment.globals.find(one => one.name === 'through')?.type, type)
   }
   assert.ok(!takeApart(vertex, fragmentShader, { vertex, fragment: fragmentShader }, defines).backlit)
+})
+
+test('the skin shader supplies its own per-channel spread for diffuse light', () => {
+  const { vertexShader: vertex, fragmentShader } = T.ShaderLib.physical
+  const defines = definesOf(new T.MeshPhysicalMaterial(), new T.Mesh(), new T.BufferGeometry())
+  const read = fragment => takeApart(vertex, fragment, { vertex, fragment: fragmentShader }, defines).wrapWidth
+  assert.equal(read(fragmentShader), undefined)
+  const skin = skinLight(fragmentShader)
+  assert.deepEqual(read(skin), [.55, .47, .41])
+  assert.deepEqual(read(skin.replace('.55, .47, .41', '.4, .3, .2')), [.4, .3, .2])
+  assert.equal(read(skin.replace('wrap * directLight.color', 'directLight.color')), undefined)
 })
 
 test('a thing is sent again only when a value that its finish reads has changed', () => {
