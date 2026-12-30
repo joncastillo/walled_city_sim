@@ -121,10 +121,14 @@ export function approach(shell: T.Group) {
       // Bills go on the bare strip at the far end of every other bay.
       const stair = surfaceSpots.threshold
       const centre = stair.z - a.z
-      const cut = i === 1 && side === stair.side
-        ? { left: centre - stairOpening.half, right: centre + stairOpening.half } : undefined
+      // East 16 is a separate ground passage. Keep the studied stair bay
+      // beside it and leave a solid pier between them.
+      const cuts = i === 1 && side === stair.side ? [
+        { left: -8.26, right: -7.20, head: 2.35, stair: false },
+        { left: centre - stairOpening.half, right: centre + stairOpening.half, head: stairOpening.height, stair: true },
+      ] : []
       const bills = Array.from({ length: count }, (_, j) => side * (length / 2 - (j + .93) * span))
-      wallWear(face, length, bills.filter((_, j) => j % 2 === 0), i * 3 + side, cut)
+      wallWear(face, length, bills.filter((_, j) => j % 2 === 0), i * 3 + side, cuts)
       g.add(tag(face, 'road-passage-walls'))
       about(g, 'road-passage-walls', () => lowerExtras(g, length, side))
       for (let j = 0; j < count; j++) {
@@ -132,27 +136,33 @@ export function approach(shell: T.Group) {
         const x = side * half
         const finish = r() > .24 ? plaster : tiles
         const lo = z - span / 2, hi = z + span / 2
-        if (cut && lo < cut.right && hi > cut.left) {
-          // Only the two wall skins. The stair owns the reveals and soffit across the wall thickness.
-          const panel = (from: number, to: number, bottom: number) => {
+        const openings = cuts.filter(cut => lo < cut.right && hi > cut.left)
+        if (openings.length) {
+          const panel = (from: number, to: number, bottom: number, skins: boolean) => {
             if (from >= to) return
             const part = box(g, [x + .08, (bottom + 2.6) / 2, (from + to) / 2], [.16, 2.6 - bottom, to - from], finish)
-            const geometry = part.geometry
-            // BoxGeometry starts with the +X and -X faces.
-            geometry.setIndex(Array.from(geometry.index!.array.slice(0, 12)))
-            geometry.clearGroups()
+            if (skins) {
+              // The stair owns its reveals. Keep the reveal at the adjacent passage.
+              const geometry = part.geometry
+              geometry.setIndex(Array.from(geometry.index!.array.slice(0, 12)))
+              geometry.clearGroups()
+            }
             tag(part, 'road-passage-walls')
           }
-          panel(lo, cut.left, 0)
-          panel(Math.max(lo, cut.left), Math.min(hi, cut.right), stairOpening.height)
-          panel(cut.right, hi, 0)
+          let from = lo
+          for (const cut of openings) {
+            panel(from, cut.left, 0, cut.stair && openings.length === 1)
+            panel(Math.max(lo, cut.left), Math.min(hi, cut.right), cut.head, cut.stair)
+            from = cut.right
+          }
+          panel(from, hi, 0, openings.at(-1)!.stair)
         } else {
           tag(box(g, [x + side * .08, 1.3, z], [.16, 2.6, span], finish), 'road-passage-walls')
         }
         const door = 0.72 + 0.42 * r()
         // A studied door or window takes this bay: the plain one is still drawn, but left out.
         const covered = Object.values(surfaceSpots).some(s => s.wall.yaw && s.side === side && Math.abs(a.z + z - s.z) < door / 2 + .6)
-        const into = covered ? new T.Group() : g
+        const into = covered || cuts.some(cut => z+door/2+.08 > cut.left && z-door/2-.08 < cut.right) ? new T.Group() : g
         // Three in four draws once chose between a roller shutter and a plate door; the rest were plain plates.
         const framed = r() < 0.76, rolled = framed && r() > 0.55
         const from = into.children.length
@@ -162,7 +172,7 @@ export function approach(shell: T.Group) {
         const p = z + span * 0.4
         if (side>0 && j%3!==2) continue
         const clear = Object.values(surfaceSpots).some(s => s.wall.yaw && s.side === side && Math.abs(a.z + p - s.z) < .55)
-        const post = clear ? new T.Group() : g
+        const post = clear || cuts.some(cut => p+.08 > cut.left && p-.08 < cut.right) ? new T.Group() : g
         about(post, 'road-passage-post', () => passagePost(post, x, p, 2.255 + r() * .16, rust))
       }
     }

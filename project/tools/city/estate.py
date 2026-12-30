@@ -1,0 +1,95 @@
+"""Two period estate outlines and the curved Tung Tau Tsuen Road.
+
+Work west from the end of the existing paved street. The final 34 m of the
+curve are a fit to that straight stage, not a second surveyed road edge.
+"""
+import math
+
+from shapely.geometry import LineString, Polygon, box
+
+from fit import GX, GZ, read
+
+SOURCE = read("estate")
+JOIN = GX - 29
+WEST = -320
+SIDE = box(WEST, -250, JOIN, 0)
+EXITS = {"west-north-exit", "tung-tau-26", "ttt-a", "ttt-b"}
+# Shared pavement, including the west car parking bays in shops/plan.ts.
+EXISTING = box(JOIN, GZ-22.5, GX-17.2, GZ)
+
+
+def register(p):
+    c, s = math.cos(SOURCE["radians"]), math.sin(SOURCE["radians"])
+    dx, dz = (v-a for v,a in zip(p, SOURCE["atGate"]))
+    return GX + c*dx - s*dz, GZ - 3.4 + s*dx + c*dz
+
+
+def profile(pts, x):
+    for (ax,az),(bx,bz) in zip(pts,pts[1:]):
+        if ax <= x <= bx:
+            return az+(bz-az)*(x-ax)/(bx-ax)
+    return pts[-1][1] if x > pts[-1][0] else pts[0][1]
+
+
+def curve(key, end):
+    raw = [register(p) for p in SOURCE[key]]
+    change = GZ+end-profile(raw, JOIN)
+    return [(x, z+change*max(0,1+(x-JOIN)/34)) for x,z in raw if x < JOIN] + [(JOIN,GZ+end)]
+
+
+near = curve("near", -3.4)
+far = curve("far", -15.4)
+walk = curve("walk", -22.8)
+
+
+def along(x, weight):
+    a, b = profile(near, x), profile(far, x)
+    return x, a+(b-a)*weight
+
+
+# These are the original front and rear edges of the slab. Blend only the
+# eastern joint to the retained stair and shop modules. The podium broadens
+# into a deck on the city side of the flats.
+def close_slab():
+    raw = Polygon([register(p) for p in SOURCE["mei-tung"]["at"]]).intersection(SIDE)
+    guide = LineString([(JOIN,-220), (JOIN,0)]).intersection(raw)
+    end = guide.bounds
+    vertices = []
+    for x,z in raw.exterior.coords:
+        t = max(0, 1+(x-JOIN)/34)
+        change = (GZ-27.8-end[3]) * t
+        vertices.append((x,z+change))
+    return Polygon(vertices)
+
+
+slab = close_slab()
+po = Polygon([register(p) for p in SOURCE["mei-po"]["at"]])
+# Continue the deck 9 m back from the shopfront. Further west the frontage
+# ends outside the resident frame. Keep the outside end as the surveyed slab.
+podium = Polygon([*walk, *((x,z-9) for x,z in reversed(walk))])
+tung = podium.union(slab)
+carriage = Polygon([*near,*reversed(far)])
+far_walk = Polygon([*far,*reversed(walk)]).difference(tung)
+front = [(x,z+4.4) for x,z in near[:-1]] + [(JOIN,GZ)]
+near_walk = Polygon([*near,*reversed(front)])
+paved = carriage.union(far_walk).union(near_walk)
+
+
+def street_paths(paths):
+    """Join all four west mouths to the existing straight road and the estate."""
+    first = max(near[0][0],far[0][0])+1
+    stations = {x for x,z in near+far+walk if first < x < JOIN}
+    stations.update(paths[k][0][0] for k in EXITS)
+    stations.update([first,JOIN])
+    paths["tung-tau-tsuen-road"] = [along(x,.5) for x in sorted(stations)] + [(GX-16,GZ-9.4)]
+    for name in sorted(EXITS):
+        x,z = paths[name][0]
+        paths["road-to-"+name] = [(x,z),along(x,.5)]
+    # The estate side footway and two crossings. Traffic remains live on the old stage.
+    feet = []
+    for x in sorted(stations):
+        z = profile(far,x)*.7+profile(walk,x)*.3
+        feet.append((x,z))
+        if x in (paths["tung-tau-26"][0][0],paths["west-north-exit"][0][0]):
+            paths["estate-cross-"+str(round(-x))] = [along(x,.5),(x,z)]
+    paths["mei-tung-footway"] = feet+[(GX-16,GZ-18.5)]

@@ -1,3 +1,4 @@
+import { visits } from './ground/city/visits'
 import { link } from './crossing'
 import { wingRooms } from './buildings/kwong-wing/site'
 import { meiRooms } from './buildings/mei-building/site'
@@ -57,3 +58,8 @@ for (const shop of businesses) {
 }
 addresses.set('northPassage', { x: 0, z: -21, y: 0, yaw: .12, pitch: 0 })
 add(north, 'northPassage', 'North passage')
+
+for (const { key, name, ...point } of visits) {
+  addresses.set(key,point)
+  add('City survey',key,name,'G/F')
+}

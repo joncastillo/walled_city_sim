@@ -78,7 +78,10 @@ export function outdoor(g: T.Group, scene: T.Scene) {
         for (const hole of holes) spans = spans.flatMap(([a, b]) =>
           [[a, Math.min(b, hole.west)], [Math.max(a, hole.east), b]].filter(([from, to]) => to - from > .01))
         for (const [a, b] of spans) {
-          if (b - a > 1.8) groundBay(g, (a + b) / 2, b - a, z, facing, facing === -1 && a >= shop.east ? i + 1 : i, plain, shutter)
+          // Keep the filler above the return around the painted sign.
+          if (facing === -1 && b >= east-.01 && a >= studyBays.south[1].east-.01)
+            box(g, [(a+b)/2, 2.72, z+.115], [b-a,.76,.23], tile)
+          else if (b - a > 1.8) groundBay(g, (a + b) / 2, b - a, z, facing, facing === -1 && a >= shop.east ? i + 1 : i, plain, shutter)
           else box(g, [(a + b) / 2, 1.55, z - facing * 0.115], [b - a, 3.1, 0.23], tile)
           said('shop-south-walls')
         }
@@ -144,7 +147,7 @@ export function outdoor(g: T.Group, scene: T.Scene) {
   //<end-shutter
   // The steel shutter rolled up over the end opening, with its guides down both jambs.
   const gate = rollShutter(studyBays.east.south - studyBays.east.north, 3.03)
-  gate.position.set(east - .27, 0, (studyBays.east.north + studyBays.east.south) / 2)
+  gate.position.set(east + .11, 0, (studyBays.east.north + studyBays.east.south) / 2)
   gate.rotation.y = Math.PI / 2
   gate.userData.excludeFromBake = true
   // It hangs in the shade under the balconies and is left out of the baked light: without this it reads black.

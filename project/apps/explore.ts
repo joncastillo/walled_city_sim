@@ -2,6 +2,7 @@ import { objectWear } from '../world/kowloon/ground/kwong-ming/object-wear'
 import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
 import { showGpuMemory } from './graphics-setup'
+import { takeStep } from '../world/kowloon/step'
 import { streamingTarget } from './graphics-benchmark'
 import { updateFloors } from '../../engine/scene-floor-light'
 import { viewSweep } from '../../engine/view-sweep'
@@ -244,6 +245,12 @@ export async function explore(
   } else {
     conflicts = await street(scene, low, progress, fit, !byArea, mergeDesktop)
     clearSalonDoor(scene, building.shop)
+  }
+  // The survey is shared by live and prebuilt play. Keep it out of exported
+  // pieces so a tile is never loaded twice or evicted under Mei's feet.
+  if (!making && !params.has('studyCapture')) {
+    const { city } = await import('../world/kowloon/ground/city')
+    scene.add(city())
   }
   const fitLamps = making ? undefined : streetFixtures(scene, building.shop, bareBulb,
     // Use the lane's baked light strength for the same pendants on unbaked things.
@@ -558,8 +565,7 @@ export async function explore(
     const climbing = isClimbing(pos.x, pos.z)
     const step = move(direction, dt, running && !guide, climbing)
     const last = pos.clone()
-    if (openAt(pos.x + step.x, pos.z, .21, pos.y) && drive.clear(pos.x+step.x,pos.z) && keeper.clear(pos.x+step.x,pos.z)) pos.x += step.x
-    if (openAt(pos.x, pos.z + step.z, .21, pos.y) && drive.clear(pos.x,pos.z+step.z) && keeper.clear(pos.x,pos.z+step.z)) pos.z += step.z
+    takeStep(pos, step, openAt, drive, keeper)
     if (waitAtEntry) ahead.clearEntry()
     const nextY = walkingHeight(pos.x, pos.z, pos.y)
     if (waitAtEntry && ready && !pos.equals(last) && placeAt(pos.x, pos.z, nextY) !== placeAt(last.x, last.z, last.y)) {

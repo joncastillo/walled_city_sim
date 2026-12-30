@@ -1,0 +1,172 @@
+"""Partition surveyed walls between retained scenery and new ground volumes."""
+from dataclasses import dataclass, field
+
+import shapely as sh
+from shapely.geometry import LineString, Polygon, box
+
+import estate
+from fit import (APPROACH, DETAILED, ORIGINAL, RESTRICTED, UPPERS, groundOnly,
+                 oldShells, traces, upper)
+from openings import HEIGHT, interior, recesses
+from plan import covers, entrances, lots, read, ring
+
+LEVEL = read("levels")
+# Never let a noise sliver in a polygon boolean produce walls or a zero-length edge.
+GRID = .0001
+SPACE = 2.45
+WALL = 3.25
+RETAINED_UPPER = 3.47
+
+
+def pieces(shape):
+    if shape.geom_type == "Polygon":
+        if shape.area > 1e-6:
+            yield shape
+    elif hasattr(shape,"geoms"):
+        for part in shape.geoms:
+            yield from pieces(part)
+
+
+def clean(shape):
+    return sh.set_precision(shape, GRID)
+
+
+def original(k):
+    prev = lots[k]["previous"]
+    return prev[6:] if prev and prev.startswith("trace/") else None
+
+
+def height(k, plan):
+    # The fitted roof levels stay in sync with the detailed versions.
+    if original(k) in ORIGINAL:
+        h = ORIGINAL[original(k)]["floors"]*LEVEL["pitch"]
+        return "trace",h,max(2.4,h-5.48),h+5.48
+    name = LEVEL["assign"].get(k)
+    if not name:
+        if lots[k]["area"] == "perimeter":
+            name = "shed"
+        elif plan.area < 15:
+            name = "small"
+        elif lots[k]["area"] in {"west","northwest","southwest","lung-chun"}:
+            name = "edge"
+        else:
+            name = "tower"
+    return name,*LEVEL["classes"][name]
+
+
+def passage_cuts(paths):
+    # Only where the two local fits disagree. All other public routes follow
+    # the unmodified wall edges. Retain the storeys above a fitted passage.
+    return sh.union_all([
+        LineString(paths[k]).buffer(w,join_style="mitre",quad_segs=2)
+        for k,w in [("km-west",.45),("back-road-east",.43),("south-spine",.44)]
+    ])
+
+
+@dataclass
+class Building:
+    key: str
+    plan: Polygon
+    kind: str
+    h: float
+    lo: float
+    hi: float
+    inherited: Polygon = field(default_factory=Polygon)
+    plates: list = field(default_factory=list)
+    panels: list = field(default_factory=list)
+    reserve: Polygon = field(default_factory=Polygon)
+
+    def add(self, name, base, top, shape):
+        if top <= base or shape.is_empty:
+            return
+        for part in pieces(clean(shape)):
+            self.plates.append((name,base,top,part))
+
+    def footprint(self):
+        return sh.union_all([self.inherited] + [p for _,a,_,p in self.plates if a == 0])
+
+
+class Model:
+    def __init__(self):
+        self.paths = traces()
+        estate.street_paths(self.paths)
+        self.buildings = {}
+        self.sides = {k:v["access"] for k,v in entrances.items()}
+        self.overrides = {}
+        self.roofs = {}
+        self.covers = {}
+        self.existing = {}
+        self.cuts = passage_cuts(self.paths).union(box(-5.5,-20.57,-1.86,-19.02))
+        self.plan = {k:ring(r["at"]) for k,r in lots.items()}
+        # The two unconfirmed gaps already have low closures on the approach.
+        self.stops = sh.union_all([ring(ORIGINAL[k]["at"]).intersection(APPROACH)
+                                   for k in ["gap 16-24","gap 42-46"]])
+        self.solid = sh.union_all([*self.plan.values(),self.stops,oldShells,groundOnly])
+        for k,p in self.plan.items():
+            self.fit(k,p)
+        self.background()
+        self.ground = sh.union_all([self.stops, *[b.footprint() for b in self.buildings.values()]])
+        self.overhangs()
+
+    def fit(self,k,plan):
+        b = self.buildings[k] = Building(k, plan, *height(k,plan))
+        prev = original(k)
+        if k in DETAILED:
+            self.existing[k] = "occupied shell"
+            for e in lots[k]["entrances"]:
+                self.sides[e] = "occupied shell"
+            return
+        frame = plan.difference(oldShells)
+        if prev and ring(ORIGINAL[prev]["at"]).intersection(APPROACH).area:
+            # The middle of Kwong Ming already generates geometry and collision.
+            # Feed the corrected corner list to both and remove only this band.
+            b.inherited = plan.intersection(APPROACH)
+            frame = frame.difference(APPROACH)
+            self.existing[k] = "approach"
+            if ORIGINAL[prev]["at"] != lots[k]["at"]:
+                self.overrides[prev] = lots[k]["at"]
+        elif prev in UPPERS:
+            self.existing[k] = "fitted upper floors"
+        frame = frame.difference(self.stops)
+        street = frame.difference(groundOnly).difference(self.cuts)
+        # The plate behind a door returns to the survey edge above its lintel.
+        footing, b.panels = recesses(k, plan, street, self.solid, self.sides)
+        b.reserve = clean(interior(footing))
+        lower = footing.difference(b.reserve)
+        high = frame.difference(upper)
+        # Join equal sections into a single extrusion where possible.
+        layers = [(0,HEIGHT,lower),(HEIGHT,SPACE,street.difference(b.reserve)),(SPACE,WALL,street),
+                  (WALL,RETAINED_UPPER,frame),(RETAINED_UPPER,b.h,high)]
+        grouped = []
+        for y,end,section in layers:
+            if y >= b.h:
+                break
+            section = clean(section)
+            if grouped and grouped[-1][2].equals(section):
+                grouped[-1][1] = min(b.h,end)
+            else:
+                grouped.append([y,min(b.h,end),section])
+        for y,end,section in grouped:
+            b.add("wall",y,end,section)
+        if not b.plates and b.inherited.is_empty:
+            self.existing.setdefault(k,"retained ground and upper")
+        self.roofs[k] = high if b.h>RETAINED_UPPER else street
+
+    def background(self):
+        b = self.buildings["mei-tung-house"] = Building(
+            "mei-tung-house", estate.tung, "estate",22.7,21.6,28.2)
+        b.add("podium",0,6.2,estate.tung)
+        b.add("estate",6.2,22.7,estate.slab)
+        self.roofs[b.key] = estate.slab
+        b = self.buildings["mei-po-house"] = Building(
+            "mei-po-house", estate.po,"estate",estate.SOURCE["mei-po"]["height"],21.6,25.6)
+        b.add("estate",0,b.h,estate.po)
+        self.roofs[b.key] = estate.po
+
+    def overhangs(self):
+        occupied = sh.union_all([oldShells,groundOnly,self.ground,upper,RESTRICTED])
+        for key,row in covers.items():
+            head,lo,hi = LEVEL["cover"].get(key,LEVEL["cover"]["default"])
+            raw = ring(row["at"])
+            shape = clean(raw.difference(occupied))
+            self.covers[key] = (head,lo,hi,shape)

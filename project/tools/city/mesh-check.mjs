@@ -1,0 +1,93 @@
+// Rebuild the actual Three buffers without texture uploads or a second renderer.
+import { createServer } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { strict as assert } from 'node:assert'
+import * as T from 'three'
+import { readFileSync,writeFileSync } from 'node:fs'
+
+const root = fileURLToPath(new URL('../../',import.meta.url))
+const server = await createServer({root,configFile:false,appType:'custom',logLevel:'silent',
+  server:{middlewareMode:true,hmr:false,watch:null},optimizeDeps:{noDiscovery:true}})
+const load = name => server.ssrLoadModule('/world/kowloon/ground/city/'+name+'.ts')
+const read = name => JSON.parse(readFileSync(root+'/world/kowloon/ground/city/data/'+name+'.json'))
+try {
+  const { Blocks } = await load('surfaces'), { shells } = await load('masonry')
+  const { ground } = await load('street'), { cityAt } = await load('plan')
+  const { gate,northAt,centerAt,firstTurn,lastTurn } = await load('../tung-tau-tsuen/approach/plan')
+  const { inAlley } = await load('../kwong-ming/plan')
+  const { outsideAt } = await load('../south/walk/plan')
+  const mat = new T.MeshBasicMaterial({ side:T.DoubleSide })
+  const walls = new Blocks(), floors = new Blocks()
+  shells(walls)
+  ground(floors)
+  const buildings = walls.finish('wall',() => mat)
+  const slabs = floors.finish('floor',() => mat)
+  const all = [...buildings.children,...slabs.children]
+  const count = { batches: all.length, triangles:0,bytes:0,doors:0,probes:0,across:0 }
+  for (const m of all) {
+    const g=m.geometry, p=g.attributes.position
+    assert(p.count>0,m.name)
+    assert.equal(g.index.count%3,0,m.name)
+    count.triangles+=g.index.count/3
+    for (const attr of [g.index,...Object.values(g.attributes)]) {
+      count.bytes+=attr.array.byteLength
+      assert(attr.array.every(Number.isFinite),m.name)
+    }
+    for (const i of g.index.array) assert(i<p.count,m.name)
+    assert(Number.isFinite(g.boundingSphere.radius))
+  }
+  function ray(objects,x,y,z,dx,dy,dz,distance) {
+    const origin = new T.Vector3(x,y,z), direction = new T.Vector3(dx,dy,dz)
+    const hits = new T.Raycaster(origin,direction,0,distance).intersectObjects(objects,false)
+    return hits[0]
+  }
+  // The backing and visible plate should sit at the depth cut into the
+  // same surveyed wall. Closed leaves must never become through routes.
+  for (const {id,at:[x,z,u,v,w,d,h]} of read('doors')) {
+    const dx = -v, dz = u
+    const hit = ray(buildings.children,x-dx*.05,1,z-dz*.05,dx,0,dz,d+.09)
+    assert(hit && Math.abs(hit.distance-.05-d)<.035,id)
+    assert(!cityAt(x+dx*(d+.08),z+dz*(d+.08),0),id)
+    count.doors++
+  }
+  const holes = [],obstructions = []
+  const down = new T.Vector3(0,-1,0)
+  const cast = new T.Raycaster(new T.Vector3(),down,0,2)
+  for (const {id,at} of read('paths')) {
+    let failed=false
+    for (let k=2;k<at.length;k+=2) {
+      const x=at[k-2], z=at[k-1], dx=at[k]-x, dz=at[k+1]-z
+      const length=Math.hypot(dx,dz)
+      if (length<.001) continue
+      const n=Math.ceil(length/.125)
+      for (let j=0;j<=n;j++) {
+        const a=x+dx*j/n,b=z+dz*j/n
+        // Include the full existing 12 m screed and the retained roadside pavement.
+        const retained = (b <= firstTurn && b >= lastTurn && Math.abs(a-centerAt(b))<=6)
+          || northAt(a,b,0) || inAlley(a,b,0) || outsideAt(a,b,0)
+          || (a>=gate.x-29 && a<=gate.x-17.19 && b < gate.z && b > gate.z-22.5)
+        cast.ray.origin.set(a,1.45,b)
+        const visual = cast.intersectObjects(buildings.children,false)[0]
+        if (visual && visual.point.y>.04 && !failed) {
+          obstructions.push({id,a,b,name:visual.object.name,y:visual.point.y})
+          failed=true
+        }
+        if (!retained && !cast.intersectObjects(slabs.children,false).length && !holes.some(v => v.id===id)) holes.push({id,a,b})
+        count.probes++
+      }
+      for (const w of [-.2,0,.2]) {
+        const hit = ray(buildings.children,x+dz*w/length,1.55,z-dx*w/length,dx/length,0,dz/length,length)
+        if (hit && !failed) {
+          obstructions.push({id,position:hit.point.toArray(),name:hit.object.name})
+          failed=true
+        }
+        count.across++
+      }
+    }
+  }
+  console.log(count,holes.length,'possible gaps,',obstructions.length,'obstructions')
+  if (holes.length || obstructions.length) { console.log(holes.slice(0,5),obstructions.slice(0,5)); process.exitCode=1 }
+  if (process.argv[2]) writeFileSync(process.argv[2],JSON.stringify({count,holes,obstructions},null,2))
+} finally {
+  await server.close()
+}

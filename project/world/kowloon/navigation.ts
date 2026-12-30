@@ -1,4 +1,5 @@
 import { inWellEntry, wellEntry } from './buildings/kwong-wing/site'
+import { cityAt, cityCeiling, cityPlace } from './ground/city/plan'
 import { link, onLink } from './crossing'
 import { sites } from './ground/sites'
 import { businesses } from './ground/tung-tau-tsuen/shops/plan'
@@ -14,7 +15,7 @@ export function ceilingAt(x: number, z: number, y = 0) {
   if (onLink(x, z, y)) return link.y + link.head
   const site = sites.find(s => s.contains(x,z))?.ceiling(x,z,y) ?? Infinity
   // The rooms built across the lane hang over it, at street level only.
-  return y < 1.5 ? Math.min(site, coverAt(x, z)) : site
+  return y < 1.5 ? Math.min(site, coverAt(x, z), cityCeiling(x, z)) : site
 }
 
 export function isClimbing(x: number, z: number) {
@@ -38,7 +39,7 @@ export function atHome(_x: number, _z: number, _y?: number) {
   return false
 }
 
-const routes = [inAlley, outsideAt, northAt]
+const routes = [inAlley, outsideAt, northAt, cityAt]
 
 export function openAt(x: number, z: number, radius = 0.21, y = 0) {
   if (onLink(x, z, y, radius)) return true
@@ -54,6 +55,8 @@ export function placeAt(x: number, z: number, y = elevation(x,z)) {
     const room = site.place(x,z,y)
     if (room) return room
   }
+  const city = y < .5 && cityPlace(x,z)
+  if (city) return city
   if (z <= gate.z) return 'Tung Tau Tsuen Road'
   if (northAt(x, z, 0)) {
     const shop = businesses.find(b => Math.abs(x - gate.x - b.x) < 1.4)

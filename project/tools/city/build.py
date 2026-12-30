@@ -1,0 +1,150 @@
+"""Build reusable, compact metre rings for Three and Mei. Run from any directory."""
+import argparse
+import json
+import math
+from collections import Counter
+from pathlib import Path
+
+import shapely as sh
+from shapely.geometry import LineString, Point, box
+
+import estate
+from fit import RESTRICTED
+from paths import JOINS, paving, public_ground
+from plan import WORLD, entrances, lots, local
+from shells import Model, clean, pieces
+
+OUT = WORLD/"ground/city/data"
+TILE = 12
+SKIRT = .82
+TAP = local(287,549)
+
+
+def rounded(value):
+    if isinstance(value,float):
+        a = round(value,4)
+        return int(a) if a.is_integer() else a
+    if isinstance(value,(list,tuple)):
+        return [rounded(r) for r in value]
+    return value
+
+
+def flatten(coords):
+    return rounded([v for pair in coords for v in pair])
+
+
+def rings(polygon):
+    # All exterior edges run counterclockwise in x,z. The left normal faces
+    # into masonry. The same convention puts the void on the right of a hole.
+    polygon = sh.orient_polygons(polygon)
+    return [flatten(r.coords[:-1]) for r in [polygon.exterior,*polygon.interiors]]
+
+
+def tiles(shape, skirt=0):
+    a,b,c,d = shape.bounds
+    for x in range(math.floor(a/TILE),math.ceil(c/TILE)):
+        for z in range(math.floor(b/TILE),math.ceil(d/TILE)):
+            clip = box(x*TILE-skirt,z*TILE-skirt,(x+1)*TILE+skirt,(z+1)*TILE+skirt)
+            if shape.intersects(clip):
+                yield x,z,shape.intersection(clip)
+
+
+def compact(rows):
+    return "[\n" + ",\n".join(json.dumps(row,separators=(",",":")) for row in rows) + "\n]\n"
+
+
+def encode(m, walk):
+    output = {}
+    cut = walk.difference(Point(TAP).buffer(.16,quad_segs=4))
+    blocks, lintels, gates = [],[],[]
+    for b in m.buildings.values():
+        for kind,base,h,p in b.plates:
+            blocks.append(dict(id=b.key,kind=kind,y=rounded(base),h=rounded(h),shape=rings(p)))
+        for item in b.panels:
+            gates.append(dict(id=item[0],lot=b.key,at=rounded(item[1:])))
+    for key,(head,_,_,shape) in m.covers.items():
+        for p in pieces(shape):
+            lintels.append(dict(id=key,y=head,h=rounded(head+.22),shape=rings(p)))
+    output["walls"] = compact(blocks)
+    output["covers"] = compact(lintels)
+    output["doors"] = compact(gates)
+    output["joints"] = json.dumps(m.overrides,sort_keys=True,separators=(",",":"))+"\n"
+    output["paths"] = compact([dict(id=k,at=flatten(pts)) for k,pts in m.paths.items()])
+    output["ground"] = compact([dict(x=x,z=z,shapes=[rings(p) for p in pieces(pads)])
+                               for x,z,pads in tiles(cut,SKIRT) if pads.area])
+    pavement = []
+    for key,shape in paving(m,walk).items():
+        # A cap can have several holes. Split wide polygons into small draw regions.
+        for x,z,pads in tiles(clean(shape)):
+            for p in pieces(pads):
+                pavement.append(dict(kind=key,shape=rings(p)))
+    output["paving"] = compact(pavement)
+    lines = sorted({x for x,z in estate.near+estate.far})
+    settings = dict(size=TILE,overlap=SKIRT,tap=rounded(TAP),kerbs=rounded([
+        [x,estate.profile(estate.near,x),estate.profile(estate.far,x)] for x in lines]))
+    output["settings"] = json.dumps(settings,separators=(",",":"))+"\n"
+    return output
+
+
+def report(m, walk):
+    plan = {}
+    for k,b in m.buildings.items():
+        floor = b.footprint()
+        plan[k] = dict(boundary=lots.get(k,{}).get("boundary","survey"),
+                       drawingArea=round(b.plan.area,3),fittedArea=round(floor.area,3),
+                       stairReserve=round(b.reserve.area,3),height=round(b.h,2),
+                       heightRange=rounded([b.lo,b.hi]),levels=b.kind,
+                       existing=m.existing.get(k),plates=len(b.plates))
+    return dict(lots=plan,entrances=m.sides,area=round(walk.area,2),
+                covers={k:dict(height=h,range=[a,b],area=round(p.area,2))
+                        for k,(h,a,b,p) in m.covers.items()},
+                routes={k:round(LineString(v).length,2) for k,v in m.paths.items()})
+
+
+def check(m, walk):
+    assert walk.is_valid
+    assert not walk.intersects(RESTRICTED.buffer(-.001))
+    assert set(entrances) == set(m.sides)
+    for k,b in m.buildings.items():
+        assert b.plates or b.inherited.area or m.existing[k], k
+        assert b.lo <= b.h <= b.hi
+        for _,base,top,p in b.plates:
+            assert p.is_valid and base < top and p.area > 0, k
+            assert not p.intersects(RESTRICTED.buffer(-.001)), k
+    navigable = walk.buffer(-.212)
+    for k,pts in m.paths.items():
+        route = LineString(pts)
+        if k not in {*JOINS,"tung-tau-tsuen-road","mei-tung-footway"}:
+            assert navigable.covers(route), (k,route.difference(navigable))
+        assert route.distance(m.ground) > .212, k
+        assert route.distance(Point(TAP)) > .42, k
+    assert m.sides["e234"] == m.sides["e198"] == "closed recess"
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--report",type=Path)
+    args = parser.parse_args()
+    m = Model()
+    walk = public_ground(m)
+    check(m, walk)
+    data = encode(m, walk)
+    if args.report:
+        args.report.write_text(json.dumps(report(m,walk),indent=2)+"\n",encoding="ascii")
+    if not args.check:
+        OUT.mkdir(parents=True,exist_ok=True)
+    for name,text in data.items():
+        file = OUT/(name+".json")
+        if args.check:
+            if not file.exists() or file.read_text(encoding="ascii") != text:
+                raise SystemExit("Rebuild "+str(file))
+        else:
+            file.write_text(text,encoding="ascii",newline="\n")
+    print(len(lots),"mapped bases,",len(m.paths),"fitted routes,",len(m.covers),"covers")
+    print(dict(Counter(m.sides.values())))
+    print(sum(len(s) for s in data.values()),"bytes in",len(data),"tables")
+
+
+if __name__ == "__main__":
+    main()

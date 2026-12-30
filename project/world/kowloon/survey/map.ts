@@ -15,8 +15,8 @@ export function local([x, y]: Pixel) {
 }
 
 export const crossings = [
-  // Both junctions have a west lane on the plan. How far each is walkable here is inferred.
-  // Past `stop` a gate or a junk stack shuts the west lane. It is seen, not walked.
+  // West and east are the ends of the original fitted slabs. The old stop
+  // datum is retained for the reusable fittings now parked along the walls.
   { at: local(south), west: -6, stop: -1.72, east: 1.9 },
   { at: local(north), west: -5.5, stop: -1.55, east: 1.5 },
 ]

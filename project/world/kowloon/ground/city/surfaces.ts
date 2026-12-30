@@ -1,0 +1,107 @@
+import * as T from 'three'
+import { docParts } from '../../../../../engine/tag'
+
+// Batch neighbouring surfaces by finish. Keep a face range per source lot so
+// a hit on a merged mesh can still be traced back to the original drawing.
+type Marks = NonNullable<ReturnType<typeof docParts>>
+const white = new T.Color()
+
+export class Surface {
+  private positions: number[] = []
+  private normals: number[] = []
+  private uv: number[] = []
+  private colors: number[] = []
+  private indices: number[] = []
+  private parts: Marks = []
+
+  private point(x: number, y: number, z: number, nx: number, ny: number, nz: number,
+    u: number, v: number, color: T.Color, shade: number) {
+    this.positions.push(x,y,z)
+    this.normals.push(nx,ny,nz)
+    this.uv.push(u,v)
+    this.colors.push(color.r*shade,color.g*shade,color.b*shade)
+  }
+
+  // The wall is on the left of the directed edge. The exposed face looks right.
+  side(ax: number, az: number, bx: number, bz: number, y: number, h: number,
+    color = white, width = 3, low = y/3, high = h/3, bottom = 1, top = 1) {
+    const length = Math.hypot(bx-ax,bz-az)
+    if (length < .0001 || h <= y) return
+    const n = this.positions.length/3, nx = (bz-az)/length, nz = (ax-bx)/length
+    this.point(ax,y,az,nx,0,nz,0,low,color,bottom)
+    this.point(ax,h,az,nx,0,nz,0,high,color,top)
+    this.point(bx,h,bz,nx,0,nz,length/width,high,color,top)
+    this.point(bx,y,bz,nx,0,nz,length/width,low,color,bottom)
+    this.indices.push(n,n+1,n+2, n,n+2,n+3)
+  }
+
+  cap(shape: number[][], y: number, size: number, color = white, underside = false) {
+    const start = this.positions.length/3
+    const rings = shape.map(ring => {
+      const points = []
+      for (let i=0; i<ring.length; i+=2) {
+        const x=ring[i], z=ring[i+1]
+        points.push(new T.Vector2(x,z))
+        this.point(x,y,z,0,underside ? -1 : 1,0,x/size,-z/size,color,underside ? .5 : 1)
+      }
+      return points
+    })
+    for (const [a,b,c] of T.ShapeUtils.triangulateShape(rings[0],rings.slice(1))) {
+      if (underside) this.indices.push(start+a,start+b,start+c)
+      else this.indices.push(start+c,start+b,start+a)
+    }
+  }
+
+  mark(id: string, ring: number[]) {
+    const end = this.indices.length/3
+    if (end === (this.parts.at(-1)?.[0] ?? 0)) return
+    let x = 0, z = 0
+    for (let i=0; i<ring.length; i+=2) { x+=ring[i]; z+=ring[i+1] }
+    this.parts.push([end,undefined,new T.Vector3(2*x/ring.length,0,2*z/ring.length),undefined,id])
+  }
+
+  get empty() { return this.indices.length === 0 }
+
+  mesh(material: T.Material, name: string) {
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(this.positions,3))
+    geo.setAttribute('normal', new T.Float32BufferAttribute(this.normals,3))
+    geo.setAttribute('uv', new T.Float32BufferAttribute(this.uv,2))
+    geo.setAttribute('color', new T.Float32BufferAttribute(this.colors,3))
+    geo.setIndex(this.indices)
+    geo.computeBoundingBox()
+    geo.computeBoundingSphere()
+    const object = new T.Mesh(geo,material)
+    object.name = name
+    if (this.parts.length) object.userData.docs = this.parts
+    return object
+  }
+}
+
+export function edges(shape: number[][], visit: (ax: number,az: number,bx: number,bz: number) => void) {
+  for (const ring of shape) {
+    for (let j=ring.length-2,i=0; i<ring.length; j=i,i+=2) visit(ring[j],ring[j+1],ring[i],ring[i+1])
+  }
+}
+
+export class Blocks {
+  private groups = new Map<string,Surface>()
+  // Keep the caps, wall and metal batches small enough to cull across the lane.
+  at(key: string, ring: number[]) {
+    const id = key + '/' + Math.floor(ring[0]/24) + '/' + Math.floor(ring[1]/24)
+    if (!this.groups.has(id)) this.groups.set(id,new Surface())
+    return this.groups.get(id)!
+  }
+  finish(name: string, load: (key: string) => T.Material) {
+    const root = new T.Group(), paint = new Map<string,T.Material>()
+    root.name = name
+    for (const [id,batch] of this.groups) {
+      if (batch.empty) continue
+      const key = id.split('/')[0]
+      if (!paint.has(key)) paint.set(key,load(key))
+      root.add(batch.mesh(paint.get(key)!,name+' '+id))
+    }
+    this.groups.clear()
+    return root
+  }
+}

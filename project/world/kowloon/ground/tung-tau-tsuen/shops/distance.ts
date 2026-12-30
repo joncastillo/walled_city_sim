@@ -46,7 +46,7 @@ function dress(block: T.Mesh, kind: number, yaw: number, floors: number) {
 const roofed = new Set([0, 1, 2, 3])
 
 // Each painting shows eight storeys. Shorter blocks keep its lower floors and ground shops.
-function tenement(seed: number, floors: number) {
+export function tenement(seed: number, floors: number) {
   const kind = Math.abs(seed) % 4
   if (!paintings.has(kind)) {
     const map = new T.Texture()
@@ -75,30 +75,22 @@ const eastMore = 28
 export function distantStreet(g: T.Group) {
   serviceCourt(g)
   const asphalt = paintedAsphalt(), slabs = paintedPaving(), yard = wallFinish('cement', 74, '#77756a')
-  for (const side of [-1, 1]) {
-    for (const [i, floors] of [8, 6, 9, 5].entries()) {
-      if (side<0 && i===0) continue
-      const h = floors * 2.78
-      const block = new T.Mesh(new T.BoxGeometry(12.4, h, 11), tenement(40 + side * 5 + i, floors))
-      block.position.set(side * (23.46 + 12.4 * i) + (side > 0 ? eastMore : 0), h / 2, 5.8 + i * 0.63)
-      dress(block, (40 + side * 5 + i) % 4, Math.PI, floors)
-      g.add(tag(block, 'road-tenement-' + (40 + side * 5 + i) % 4))
-    }
-    // No tenement stands on the far side: Mei Tung House runs the whole length there (index.ts).
-    const end = new T.Mesh(new T.BoxGeometry(13, 20.8, 26), tenement(68 + side, 7))
-    end.position.set(side * 52 + (side > 0 ? eastMore : 0), 10.4, -11)
-    end.rotation.y = side * 0.31
-    // The street recedes around a bend in the dusk view on p. 172.
-    // Turn the scenic end block towards the camera beyond moving traffic.
-    if (side < 0) {
-      end.position.set(-52, 15.6, -7)
-      end.scale.set(.87,1.5,.76)
-      end.rotation.y = -.12
-    }
-    dress(end, (68 + side) % 4, -side * Math.PI / 2, 7)
-    g.add(tag(end, 'road-tenement-' + (68 + side) % 4))
-    about(g, 'road-far-road', () => { farRoad(g, side, asphalt, slabs, yard) })
+  // West of the service court the real road now turns past the surveyed lots.
+  const side = 1
+  for (const [i, floors] of [8, 6, 9, 5].entries()) {
+    const h = floors * 2.78
+    const block = new T.Mesh(new T.BoxGeometry(12.4, h, 11), tenement(40 + side * 5 + i, floors))
+    block.position.set(side * (23.46 + 12.4 * i) + (side > 0 ? eastMore : 0), h / 2, 5.8 + i * 0.63)
+    dress(block, (40 + side * 5 + i) % 4, Math.PI, floors)
+    g.add(tag(block, 'road-tenement-' + (40 + side * 5 + i) % 4))
   }
+  // No tenement stands on the far side: Mei Tung House runs the whole length there (index.ts).
+  const end = new T.Mesh(new T.BoxGeometry(13, 20.8, 26), tenement(68 + side, 7))
+  end.position.set(side * 52 + (side > 0 ? eastMore : 0), 10.4, -11)
+  end.rotation.y = side * 0.31
+  dress(end, (68 + side) % 4, -side * Math.PI / 2, 7)
+  g.add(tag(end, 'road-tenement-' + (68 + side) % 4))
+  about(g, 'road-far-road', () => { farRoad(g, side, asphalt, slabs, yard) })
 }
 
 let worn: T.Material[] | undefined

@@ -128,22 +128,31 @@ function gateRails(gate: T.Group, z: number, width: number) {
   box(gate, [x + .03, .93, end - .18], [.03, .07, .085], aged('#a8863c'))
 }
 
-// What shuts the west lanes: a locked folding gate to the south and a stack of junk to the north.
-export function barriers(g: T.Group) {
+// Both west lanes continue on the resident drawing. Keep the original
+// gate and all fittings in the two returns, clear of the route.
+export function barriers(parent: T.Group) {
   const [south, north] = crossings
   const gate = new T.Group()
-  // foldGate draws on the wall plane x = -1.43, so shift it out to the barrier line.
-  gate.position.x = south.stop + 1.43 - .04
+  // foldGate draws on the wall plane x = -1.43.
+  gate.rotation.y = Math.PI/2
+  gate.position.set(-3.9 - south.at.z, 0, 9.02 - 1.43)
   // No post: nobody delivers to the barrier, and the straps cross where it would sit.
   foldGate(gate, -1, south.at.z, 2.35, 2 * halfWidth, 0, undefined, false)
   gateRails(gate, south.at.z, 2 * halfWidth)
-  g.add(tag(gate, 'lane-west-gate'))
+  parent.add(tag(gate, 'lane-west-gate'))
 
+  const g = new T.Group()
+  g.rotation.y = -Math.PI/2
+  g.position.set(-4.18 + north.at.z, 0, -17.63)
+  parent.add(g)
   const z = north.at.z, x = north.stop - .42
   const heap = rubbishPile(2 * halfWidth - .1, .75, random(77), 'household')
   heap.position.set(north.stop - .78, 0, z)
   g.add(tag(heap, 'lane-junk-heap'))
-  spill(g)
+  const bags = new T.Group()
+  bags.position.set(-.96,0,-.92)
+  spill(bags)
+  parent.add(bags)
   const crates = g.children.length
   // Crates, cartons, drums and planks stacked above head height across the back of the heap.
   for (const [dz, base, w, h, turn, kind] of [
