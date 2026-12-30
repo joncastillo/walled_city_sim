@@ -120,3 +120,43 @@ export function packBatchPositions(mesh: T.Mesh) {
   mesh.updateMatrixWorld(true)
 }
 const identity = new T.Matrix4()
+
+// Finished batches often repeat a whole list of texture coordinates or
+// triangle indices. Share just the immutable numbers. Each attribute keeps
+// its own version, GPU buffer and disposal lifetime.
+export async function shareBatchArrays(root: T.Object3D) {
+  const shapes = new Set<T.BufferGeometry>()
+  root.traverse(mesh => {
+    if (mesh instanceof T.Mesh && isBatch(mesh) && !mesh.matrixWorldAutoUpdate && !mesh.geometry.userData.live)
+      shapes.add(mesh.geometry)
+  })
+  const known = new Map<number, Uint32Array>()
+  let start = performance.now()
+  for (const geometry of shapes) {
+    for (const attribute of [geometry.index, ...Object.values(geometry.attributes)]) {
+      if (!(attribute instanceof T.BufferAttribute) || attribute === geometry.attributes.position ||
+          attribute.usage !== T.StaticDrawUsage) continue
+      const array = attribute.array
+      if (array.byteLength < 4096 || array.byteOffset % 4 || array.byteLength % 4) continue
+      const words = new Uint32Array(array.buffer, array.byteOffset, array.byteLength / 4)
+      // Sample for a candidate, then check every bit, including signed zeros.
+      let key = words.length
+      for (let i = 0; i < 32; i++) key = Math.imul(key ^ words[Math.floor(i * words.length / 32)], 16777619)
+      const other = known.get(key)
+      if (other?.length === words.length) {
+        let i = 0
+        while (i < words.length && words[i] === other[i]) i++
+        if (i === words.length) {
+          const Kind = array.constructor as Float32ArrayConstructor
+          attribute.array = new Kind(other.buffer, other.byteOffset, array.length)
+          continue
+        }
+      }
+      known.set(key, words)
+    }
+    if (performance.now() - start >= 10) {
+      await new Promise(resolve => setTimeout(resolve, 0))
+      start = performance.now()
+    }
+  }
+}
