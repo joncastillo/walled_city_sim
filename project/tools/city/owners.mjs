@@ -49,6 +49,11 @@ export function owners(scene) {
     add(buildings + '/' + lot + '/walls', id, 'fixture',
       words(lot) + ' entrance ' + id + ', provisional shutter', 'masonry.ts', 'prop')
   }
+  for (const { id, lot, name, support } of data('survey/city/south-details').items) {
+    const roof = buildings + '/' + lot + '/roof'
+    add(support === 'deck' ? roof : roof + '/' + support, id, 'fixture',
+      words(lot) + ' ' + name, 'fittings.ts', 'prop')
+  }
   const listed = new Set([scene])
   for (const { id, parent } of map.values()) {
     if (!listed.has(parent)) throw Error('Missing parent for ' + id)

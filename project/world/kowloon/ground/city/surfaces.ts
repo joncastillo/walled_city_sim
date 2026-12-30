@@ -53,6 +53,32 @@ export class Surface {
     }
   }
 
+  // An oriented section for a frame, rail or pitched sheet. Use the same
+  // material batches as the rest of the block, including per-face IDs.
+  member(a: T.Vector3, b: T.Vector3, inward: T.Vector3, gauge: number, depth: number,
+    color: T.Color, scale: number) {
+    const middle = a.clone().lerp(b,.5)
+    const length = b.clone().sub(a)
+    const side = inward.clone().cross(length).normalize().multiplyScalar(gauge)
+    const back = length.clone().cross(side).normalize().multiplyScalar(depth)
+    if (!side.lengthSq() || !back.lengthSq()) throw Error('Degenerate frame')
+    const face = (u: T.Vector3, v: T.Vector3, w: T.Vector3, sign: number) => {
+      const center = middle.clone().addScaledVector(w,.5*sign)
+      const normal = w.clone().normalize().multiplyScalar(sign)
+      const base = this.positions.length/3, width = u.length()/scale, height = v.length()/scale
+      for (const [i,j] of [[0,0],[1,0],[1,1],[0,1]]) {
+        const p = center.clone().addScaledVector(u,(i-.5)*sign).addScaledVector(v,j-.5)
+        this.point(p.x,p.y,p.z,normal.x,normal.y,normal.z,i*width,j*height,color,1)
+      }
+      this.indices.push(base,base+1,base+2,base,base+2,base+3)
+    }
+    for (const sign of [-1,1]) {
+      face(length,side,back,sign)
+      face(side,back,length,sign)
+      face(back,length,side,sign)
+    }
+  }
+
   mark(id: string, ring: number[], height: number, name?: string) {
     const end = this.indices.length/3
     if (end === (this.parts.at(-1)?.[0] ?? 0)) return

@@ -59,6 +59,17 @@ class Register(unittest.TestCase):
         self.assertIsNone(self.data["entrance/e198"]["width"])
         self.assertIn("provisional",self.data["place/standpipe"]["status"])
 
+    def test_addressable_fixtures(self):
+        refs = [r for r in self.data.values() if r["layer"]=="fixture"]
+        with (OUT/"fixtures.json").open() as fp:
+            geometry=json.load(fp)
+        self.assertEqual([r["geometry"] for r in refs],geometry)
+        self.assertEqual(len({r["object"] for r in refs}),len(geometry))
+        self.assertGreaterEqual(len(refs),11)
+        for row in refs:
+            self.assertEqual(row["object"],"lane-20261220/resident/"+row["geometry"]["id"])
+            self.assertEqual(row["source"],["library/blue0"])
+
     def test_old_overlay(self):
         old = {"sheet/resident":self.data["sheet/resident"]}
         for k,v in self.data.items():

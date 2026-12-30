@@ -13,6 +13,7 @@ import datum
 import estate
 import elevation
 import geodesy
+import fixtures
 import oblique
 from fit import BENDS, DETAILED, RESTRICTED
 from plan import (SCALE, approaches, covers, entrances, local, lots, pixel, read,
@@ -196,6 +197,17 @@ def inventory(scene):
             panels[e]=dict(xz=point([x,z]),direction=point([u,v]),width=w,depth=d,head=h,
                            threshold=0,status="closed study, dimensions estimated")
         add("roof",k,**roof(model,k,b))
+    for row,part in fixtures.fixtures(model):
+        lot = row["lot"]
+        item = elevation.FRONTS[lot]
+        x1,_,x2,_ = row["at"]
+        uv = [elevation.position(item,x,d) for x in (x1,x2) for d in row["depth"]]
+        uv = [uv[0],uv[1],uv[3],uv[2],uv[0]] if uv[0]!=uv[1] else [uv[0],uv[2]]
+        node = scene+"/resident/"+part["id"]
+        add("fixture",lot+"/"+row["id"],object=node,owner=node.rpartition("/")[0],
+            name=part["name"],building=lot,type=row["type"],uv=uv,xz=xyz(uv),
+            grid=points(geodesy.hk(p) for p in uv),source=[fixtures.SOURCE["source"]],
+            status=fixtures.SOURCE["status"],reading=row,geometry=part)
     add("link","workshop",**occupied()["crossing"])
     for key,r in entrances.items():
         anchor = r["at"]
@@ -290,6 +302,11 @@ def verify(data):
             if row["readings"]:
                 assert row["source"] and len(row["readings"]["edgeUV"])>=2
                 assert row["observed"] or row["basis"]=="street elevation"
+        if kind=="fixture":
+            assert row["object"].startswith(row["owner"]+"/")
+            assert row["geometry"]["lot"]==row["building"]
+            assert "roof/"+row["building"] in data
+            assert row["geometry"]["beams"] and row["reading"]["at"]
         if kind=="link":
             ends = row["ends"]
             assert len(ends)==2 and ends[0]["building"]!=ends[1]["building"]

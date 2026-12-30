@@ -7,7 +7,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ORIGINAL = ("covers","doors","ground","joints","paths","paving","settings","walls")
-FILES = ORIGINAL+("chart",)
+PLAN = ORIGINAL+("chart",)
+FILES = PLAN+("fixtures",)
 LAYERS = {
     "building": "Building footprints", "roof": "Observed roof edges", "street": "Named streets",
     "line": "Road edges and axes", "route": "Public paths", "overhead": "Covered passages",
@@ -28,7 +29,10 @@ def drawing(data):
             '<rect width="100%" height="100%" fill="#f5f0e1"/>',
             '<defs><marker id="arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="4" '
             'markerHeight="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#b12525"/></marker></defs>']
-    for kind,title in LAYERS.items():
+    layers=dict(LAYERS)
+    if any(r["layer"]=="fixture" for r in data.values()):
+        layers["fixture"]="Individual fittings, estimated depths"
+    for kind,title in layers.items():
         rows.append(f'<g id="{kind}" stroke-linejoin="round" stroke-linecap="round" fill="none">')
         rows.append("<title>"+title+"</title>")
         for key,r in sorted(data.items()):
@@ -91,6 +95,9 @@ def drawing(data):
             elif kind=="exit":
                 line(uv,"#3360b8",1.16)
                 dot(uv[-1],"#3360b8",1.6)
+            elif kind=="fixture":
+                line(uv,"#5e3c73",.53)
+                dot(uv[0],"#5e3c73",.45)
             elif kind=="place":
                 dot(uv,"#f8f4e9",3.4)
                 dot(uv,"#1975a7",2.7)
@@ -106,7 +113,7 @@ def save_bundle(path,scene,data,live):
         # Match the live compiler's LF output, including the last newline.
         key=name+".json"
         content["city/data/"+key]=(live/key).read_text(encoding="ascii").encode("ascii")
-    content["manifest.json"]=encode(dict(scene=scene,version=4,count=len(data),
+    content["manifest.json"]=encode(dict(scene=scene,version=5,count=len(data),
         files={k:sha256(v).hexdigest() for k,v in content.items()}))
     with ZipFile(path,"x") as target:
         for k,v in sorted(content.items()):
@@ -117,7 +124,7 @@ def unpack(path):
     """Never execute bundle contents or use their paths as output filenames."""
     with ZipFile(path) as source:
         manifest=json.loads(source.read("manifest.json"))
-        if manifest["version"] not in (2,3,4):
+        if manifest["version"] not in (2,3,4,5):
             raise ValueError("Unsupported map version")
         def read(key):
             value=source.read(key)
@@ -127,7 +134,7 @@ def unpack(path):
         data=json.loads(read("register.json"))
         if len(data)!=manifest["count"] or any(k!=v["id"] for k,v in data.items()):
             raise ValueError("Map records are incomplete")
-        names=ORIGINAL if manifest["version"]==2 else FILES
+        names=ORIGINAL if manifest["version"]==2 else PLAN if manifest["version"]<5 else FILES
         live={name+".json":read("city/data/"+name+".json") for name in names}
         if drawing(data)!=read("resident.svg"):
             raise ValueError("The saved drawing does not match the records")

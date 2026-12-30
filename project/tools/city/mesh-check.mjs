@@ -39,7 +39,7 @@ try {
     }
     assert.equal(start*3,mesh.geometry.index.count,mesh.name)
   }
-  for (const row of ids) if (row.draft && row.module.endsWith('/masonry.ts'))
+  for (const row of ids) if (row.draft && !row.module.endsWith('/street.ts'))
     assert(seen.has(row.id),row.id+' has no faces')
   const count = { batches: all.length, triangles:0,bytes:0,doors:0,probes:0,across:0 }
   for (const m of all) {

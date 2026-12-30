@@ -12,6 +12,7 @@ import estate
 from cartography import chart
 from faces import exterior
 from fit import RESTRICTED
+from fixtures import fixtures
 from paths import JOINS, paving, public_ground
 from plan import WORLD, entrances, lots, local
 from shells import Model, clean, pieces
@@ -79,6 +80,7 @@ def encode(m, walk):
                            at=flatten([p.centroid.coords[0]]),side=rounded(side),
                            top=[rings(poly) for poly in top],base=[rings(poly) for poly in base]))
     output["walls"] = compact(blocks)
+    output["fixtures"] = compact([part for _,part in fixtures(m)])
     output["covers"] = compact(lintels)
     output["doors"] = compact(gates)
     output["joints"] = json.dumps(m.overrides,sort_keys=True,separators=(",",":"))+"\n"

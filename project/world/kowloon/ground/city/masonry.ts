@@ -2,6 +2,7 @@ import * as T from 'three'
 import walls from './data/walls.json'
 import doors from './data/doors.json'
 import { Blocks } from './surfaces'
+import { fittings } from './fittings'
 
 const tint = (value: string) => new T.Color(value)
 const cement = ['#d4c8af','#b9b3a2','#a8ada6','#bdba9c','#b4aaa0','#c6b9a8'].map(tint)
@@ -107,4 +108,5 @@ function doorsAtStreet(out: Blocks, include?: (key: string) => boolean) {
 export function shells(out: Blocks, include?: (key: string) => boolean) {
   masonry(out,include)
   doorsAtStreet(out,include)
+  fittings(out,include)
 }
