@@ -95,6 +95,142 @@
   .home-layout { --frame-pad: .45rem; padding-inline: .55rem; }
   .home-frame .city-page > section { --card-pad: .45rem; }
 }
+/* Leave room for the sketch and keep the walk in the first viewport. */
+.city-stamps {
+  display: flex;
+  align-items: center;
+  gap: clamp(.45rem, 1.4cqi, 1rem);
+  margin-bottom: .65rem;
+}
+.city-stamps a {
+  padding: .42em .68em;
+  color: #ffdb9f;
+  background: #1c120ded;
+  border: 1px solid;
+  border-radius: .2em;
+  outline-offset: .25rem;
+  box-shadow: inset 0 0 0 2px #1c120d, inset 0 0 0 3px #f7d9a653;
+  font-size: clamp(.625rem, 1.5cqi, .79rem);
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: .085em;
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+}
+.city-stamps a + a { transform: rotate(2deg); color: #ffb591; }
+.city-stamps a:is(:hover, :focus-visible) { color: white; }
+@media screen {
+  .home-frame[data-cards] .city-intro:not([hidden]) {
+    container: intro / size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(min-content, 1fr) auto auto;
+  }
+  .city-intro .city-view {
+    display: flex;
+    flex-direction: column;
+    padding-block: clamp(.75rem, 3cqh, 1.65rem);
+  }
+  .city-intro .city-story { min-height: 0; flex: 1; }
+  .city-intro .city-preview { padding: clamp(.5rem, 1.6cqh, 1rem); }
+  .city-intro .city-preview video {
+    display: block;
+    max-height: 40cqh;
+    object-fit: contain;
+    background: #080808;
+  }
+  .city-intro .city-preview figcaption { margin-top: .45rem; }
+  @container intro (max-width: 37rem) {
+    .city-intro .city-story { align-content: end; }
+    .city-intro .view-credit {
+      inset: 0 0 auto auto;
+      border-radius: 0 0 0 .22rem;
+      font-size: .6rem;
+    }
+    .city-intro .city-stamps { margin-top: .65rem; }
+    .city-intro .city-story p { line-height: 1.4; margin-top: .6rem; }
+    .city-intro .city-story h1 { font-size: clamp(2rem, min(12.5cqi, 7.4cqh), 3.6rem); }
+    .city-intro .city-preview video { max-height: 33cqh; }
+    .city-intro .city-preview figcaption { font-size: .83rem; line-height: 1.3; }
+    .city-intro .city-preview small { font-size: .75rem; }
+  }
+  @container intro (max-height: 35rem) {
+    .city-intro .city-preview { padding: .375rem; }
+    .city-intro .city-preview figcaption { margin-top: .35rem; }
+    .city-intro .city-view { padding: .5rem .75rem .65rem; }
+    .city-intro .city-story p { font-size: .855rem; line-height: 1.35; margin-top: .4rem; }
+    .city-intro .city-stamps { margin-bottom: .45rem; }
+    .city-intro .city-entry { min-height: 2.75rem; padding-block: .28rem; }
+  }
+  @container intro (max-height: 29rem) {
+    .city-intro .city-story h1 { font-size: clamp(1.55rem, 8.9cqi, 2.25rem); }
+    .city-intro .city-story h1 span { display: inline; }
+    .city-intro .city-preview video { max-height: 30cqh; }
+  }
+  @container intro (min-width: 37rem) {
+    .city-intro .city-story h1 { font-size: clamp(2rem, min(8cqi, 8.1cqh), 4.65rem); }
+    .city-intro .city-story p { max-width: min(27rem, 65%); margin-top: .5rem; }
+    .city-intro .city-preview video { max-height: 35cqh; }
+    .city-intro .city-preview figcaption {
+      display: flex; align-items: baseline; justify-content: space-between; gap: .5rem;
+    }
+  }
+  @container intro (min-width: 37rem) and (max-height: 43rem) {
+    .city-intro .city-entry { min-height: 2.75rem; padding-block: .28rem; }
+    .city-intro .city-preview video { max-height: 29cqh; }
+  }
+  @container intro (max-width: 22rem) {
+    .city-intro .city-stamps { margin-top: .97rem; }
+    .city-intro .city-story h1 { font-size: clamp(1.5rem, 8.7cqi, 2.25rem); }
+    .city-intro .city-story h1 span { display: inline; }
+  }
+  @container intro (max-height: 26.5rem) and (max-width: 30rem) {
+    .city-intro .city-preview video { max-height: 24cqh; }
+    .city-intro .city-preview figcaption { font-size: .75rem; }
+    .city-intro .city-preview small { font-size: .7rem; }
+    .city-intro .city-story p { font-size: .8125rem; }
+    .city-intro .city-stamps { margin-bottom: .3rem; }
+  }
+}
+/* In landscape the sketch and film share one row. */
+@media screen and (min-width: 32rem) and (max-height: 41rem) and (orientation: landscape) {
+  .home-frame[data-cards] .city-intro:not([hidden]) {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    grid-template-rows: minmax(min-content, 1fr) auto;
+    column-gap: var(--card-pad);
+  }
+  .city-intro .city-entrances { grid-area: 2 / 1 / 3 / 3; }
+  .city-page .city-intro .city-preview {
+    grid-area: 1 / 2;
+    contain: size;
+    margin: 0;
+    min-width: 0;
+    display: grid;
+    grid-template-rows: minmax(3rem, 1fr) auto;
+    padding: .4rem;
+  }
+  .city-intro .city-preview video { aspect-ratio: auto; min-height: 0; height: 100%; max-height: none; }
+  .city-intro .city-preview figcaption { display: block; font-size: .8rem; margin-top: .25rem; line-height: 1.25; }
+  .city-intro .city-preview small { font-size: .7rem; }
+  .city-intro .city-view { padding: .45rem .65rem .55rem; }
+  .city-intro .city-view .view-credit { inset: 0 0 auto auto; font-size: .57rem; }
+  .city-intro .city-stamps { margin-block: .95rem .5rem; gap: .45rem; }
+  .city-intro .city-stamps a { font-size: .6rem; }
+  .city-intro .city-story { align-content: end; }
+  .city-intro .city-story h1 { font-size: clamp(1.35rem, 4.3cqi, 2.5rem); }
+  .city-intro .city-story h1 span { display: inline; }
+  .city-intro .city-story p { max-width: none; font-size: .83rem; line-height: 1.3; margin-top: .35rem; }
+}
+@media screen and (max-height: 24rem) {
+  .home-layout { --frame-gap: .35rem; --frame-pad: .35rem; padding-inline: .5rem; }
+  .home-layout > .home-frame[data-cards] { --hint-height: 1.55rem; }
+  .home-frame .city-page > section { --card-pad: .35rem; }
+  .city-intro .city-entry { font-size: .8rem; }
+  .city-intro .city-story p { font-size: .78rem; }
+  .city-intro .city-entrances:has(button:not([hidden])) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .city-entrances button.city-entry { grid-column: auto; }
+  .city-intro .city-stamps a { font-size: .56rem; }
+}
 @media print {
   .home-frame .scroll-more { display: none; }
   .home-layout > .home-frame, .home-layout .city-page { overflow: visible; }
