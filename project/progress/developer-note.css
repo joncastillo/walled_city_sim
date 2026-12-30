@@ -38,3 +38,21 @@
 .note-cast img { width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid #ddbc8a40; border-radius: .55rem; }
 .note-links { display: flex; flex-wrap: wrap; gap: .45rem .85rem; margin: .75rem 0; }
 .note-links a { min-height: 2.5rem; display: inline-flex; align-items: center; }
+
+.survey-films {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 1rem;
+  margin-block: .8rem;
+}
+.survey-films video { display: block; width: 100%; border-radius: .55rem; background: #101010; }
+.survey-films figcaption { margin-top: .35rem; }
+.developer-note-card h3 { margin-top: 1rem; font-size: 1.1rem; font-weight: 600; }
+.developer-note-card details { margin-block: .75rem; overflow-x: auto; }
+.developer-note-card details p { margin-block: .55rem; }
+.developer-note-card details a { text-decoration: underline; }
+.developer-note-card .scores { width: 100%; text-align: start; font-size: .85rem; }
+.developer-note-card .scores :is(th,td) { text-align: start; padding: .25rem; }
+.study-controls { display: flex; flex-wrap: wrap; gap: .65rem; margin: .8rem 0; }
+.study-controls label { display: grid; gap: .2rem; color: #dabfa4; font-size: .85rem; }
+.study-controls select { padding: .55rem; color: #fff0dc; background: #211b15; border: 1px solid #ddbc8a55; border-radius: .4rem; }

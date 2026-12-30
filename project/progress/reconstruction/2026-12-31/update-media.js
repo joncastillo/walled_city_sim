@@ -22,8 +22,10 @@ export function updateMedia() {
       right.alt = name + ' in ' + view.dataset.right
       leftLabel.textContent = view.dataset.left
       rightLabel.textContent = view.dataset.right
+      view.querySelector('input').setAttribute('aria-label', name + ', ' + view.dataset.left + ' versus ' + view.dataset.right)
       view.querySelector('input').dispatchEvent(new Event('input'))
     }
+    compare()
     angle.addEventListener('change', compare)
     reference?.addEventListener('change', compare)
   }

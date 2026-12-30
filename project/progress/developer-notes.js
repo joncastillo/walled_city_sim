@@ -1,6 +1,6 @@
 import { $ } from './contributor.js'
 import { preparePopup } from './popup.js'
-import { noteComparisons } from './note-comparison.js'
+import { updateMedia } from './reconstruction/2026-12-31/update-media.js'
 import './developer-note.css'
 
 export function developerNotes(dateLabel) {
@@ -9,7 +9,7 @@ export function developerNotes(dateLabel) {
   const button = $('developer-note-filters')
   const dialog = preparePopup($('developer-note-filter-dialog'))
   button.onclick = () => dialog.showModal()
-  noteComparisons()
+  updateMedia()
   const template = $('developer-note-template')
   const notes = [...document.querySelectorAll('[data-note-date]')].map(article => {
     const { noteDate: date, noteTopic: subject } = article.dataset
