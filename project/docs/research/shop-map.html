@@ -35,16 +35,16 @@ i{display:inline-block;border-radius:2px;width:11px;height:11px;margin-right:4px
 <main>
 <header><div><small>HISTORICAL RESEARCH / 1987-1990</small><h1>Kowloon Walled City shops</h1></div>
 <nav aria-label="Map views">
-<button data-view="0 0 850 672" aria-pressed="true">Full plan</button>
+<button data-view="0 0 850 672" aria-pressed="false">Full plan</button>
 <button data-view="145 390 340 269">Tai Chang</button>
-<button data-view="706 400 144 114">Proposed game area</button>
+<button data-view="706 400 144 114" aria-pressed="true">Proposed game area</button>
 <button id="hide" aria-pressed="false">Hide notes</button>
 </nav></header>
 <p><i style="background:#086a61"></i>Likely lot &nbsp; <i style="background:#a35700"></i>Street or area only &nbsp;
 <i style="background:#6551d7"></i>Proposed game area</p>
 <section>
 <figure>
-<svg viewBox="0 0 850 672" role="img" aria-label="Resident plan with provisional shop locations and the proposed game area">
+<svg class="game-view" viewBox="706 400 144 114" role="img" aria-label="Resident plan with provisional shop locations and the proposed game area">
 <image class="resident-plan" href="../../public/references/study-3.png" width="850" height="672"/>
 <g data-key="route">
 <path class="game-area" d="M742 449 L758 449 758 441 773 440 773 447 789 446 800 450
@@ -73,11 +73,12 @@ i{display:inline-block;border-radius:2px;width:11px;height:11px;margin-right:4px
 <g data-key="north"><path class="street" d="M18 210L197 194 360 164 425 130 520 67 615 9"/>
 <circle cx="451" cy="114" r="8"/><text x="451" y="118">6</text></g>
 </svg>
-<figcaption id="plan-caption">Purple shading marks the proposed playable area. The brown passages and red arrows belong to the resident plan.
+<figcaption id="plan-caption" hidden>Purple shading marks the proposed playable area. The brown passages and red arrows belong to the resident plan.
 The numbered notes identify possible historical locations.
 <a href="https://www.chunghwabook.com.hk/blog/detail/id/404">Plan source</a></figcaption>
-<figcaption id="game-caption" hidden>The purple area shows the proposed bounds. Follow A to D along the dashed line.
-The faded plan gives street context. Use Full plan to see the historical notes and standpipe search area.
+<figcaption id="game-caption"><b>Proposed coverage.</b> The purple fill shows the whole area in scope,
+including the passage, bicycle repair bay and first shop frontages on South Street.
+The dashed line is the walking route. Use Full plan to see where this area sits in Kowloon.
 <a href="https://www.chunghwabook.com.hk/blog/detail/id/404">Plan source</a></figcaption>
 </figure>
 <aside><small>SELECT A LOCATION</small><div id="choices"></div>
@@ -157,7 +158,6 @@ for(const [i,key] of Object.keys(records).entries()){
  document.querySelector('#choices').append(b)
 }
 function viewAndSelectRoute(){ view(views[2]);select('route') }
-if(location.hash==='#game-area')viewAndSelectRoute()
-else select('store')
+viewAndSelectRoute()
 </script>
 </html>
