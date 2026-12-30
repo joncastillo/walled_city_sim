@@ -107,17 +107,21 @@ function putOn(node: MeshStandardNodeMaterial, source: T.Material, finish: Finis
   const gathered = Object.fromEntries(['directDiffuse', 'indirectDiffuse', 'directSpecular', 'indirectSpecular']
     // Three.js gathers the light in variables of these names.
     .map(name => ['reflected_' + name, lit ? expression(name, 'vec3') : vec3(0)]))
-  if (finish.bends || finish.dyes || finish.backlit) {
+  if (finish.bends || finish.dyes || finish.backlit || finish.wrapWidth) {
     const model = node.setupLightingModel.bind(node)
     node.setupLightingModel = () => {
       const lamps = model()
-      if (finish.backlit) {
+      if (finish.backlit || finish.wrapWidth) {
         const direct = lamps.direct.bind(lamps)
+        const width = finish.wrapWidth && vec3(...finish.wrapWidth)
         lamps.direct = (light, own) => {
           direct(light, own)
-          const behind = normalView.dot(light.lightDirection).negate().saturate()
+          // Add only the difference to Three's diffuse term. Keep its shadows and specular response.
+          const cosine = normalView.dot(light.lightDirection)
+          const extra = width ? width.add(cosine).div(width.add(1)).saturate().sub(cosine.saturate())
+            : cosine.negate().saturate().mul(from.fragment.inputs.through)
           const reflected = nodeObject(light.reflectedLight.directDiffuse)
-          reflected.addAssign(diffuseColor.rgb.mul(light.lightColor).mul(behind).mul(from.fragment.inputs.through).mul(1 / Math.PI))
+          reflected.addAssign(diffuseColor.rgb.mul(light.lightColor).mul(extra).mul(1 / Math.PI))
         }
       }
       if (!finish.bends && !finish.dyes) return lamps

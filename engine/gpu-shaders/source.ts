@@ -8,7 +8,7 @@ import type { Defines } from './tokens.ts'
 //   fragment 0: colour, relief and gloss         fragment 1: what is done to the lit colour
 //   fragment 2: what is done to the light that arrives, before it is thrown back    fragment 3: and after that
 export type Finish = { vertex: Translated, fragment: Translated, moves: boolean, places: boolean, tints: boolean, fogged: boolean,
-  bends: boolean, dyes: boolean, backlit: boolean }
+  bends: boolean, dyes: boolean, backlit: boolean, wrapWidth?: [number, number, number] }
 
 const heads = ['common', 'color_pars_vertex', 'uv_pars_vertex', 'normal_pars_vertex', 'color_pars_fragment', 'uv_pars_fragment',
   'map_pars_fragment',
@@ -36,6 +36,18 @@ function cut(text: string, mark: RegExp, what: string) {
 }
 
 const bare = (text: string) => text.replace(/\/\/[^\n]*/g, '').replace(/\s+/g, '')
+
+// A fitted skin changes the cosine in the diffuse term, inside Three's direct light function.
+// Read its RGB widths from the patch, including older exported shaders with their own values.
+function wrapOf(head: string): Finish['wrapWidth'] {
+  if (!head.includes('BRDF_Lambert')) return
+  const fragment = bare(head)
+  const at = fragment.indexOf('vec3wrap=clamp((dot(geometryNormal,directLight.direction)+width)/(1.+width),0.,1.);' +
+    'reflectedLight.directDiffuse+=wrap*directLight.color*BRDF_Lambert(material.diffuseColor);')
+  if (at < 0) return
+  const values = /vec3width=vec3\(([^()]+)\);$/.exec(fragment.slice(0, at))?.[1].split(',').map(Number)
+  if (values?.length === 3 && values.every(n => Number.isFinite(n) && n >= 0)) return [values[0], values[1], values[2]]
+}
 
 export function takeApart(vertex: string, fragment: string, stock: { vertex: string, fragment: string }, defines: Defines): Finish {
   const v = halves(vertex), f = halves(fragment)
@@ -84,7 +96,7 @@ export function takeApart(vertex: string, fragment: string, stock: { vertex: str
       'USE_INSTANCING_COLOR' in defines ? { ...defines, USE_COLOR: '' } : defines, fragmentKnown, 'fragment', backlit ? ['through'] : []),
     moves: bare(before) !== bare(cut(halves(stock.vertex).main, mark, 'place for the point')[0]),
     places: /gl_Position/.test(after), tints, fogged: /#include <fog_fragment>/.test(light),
-    bends, dyes, backlit,
+    bends, dyes, backlit, wrapWidth: lit ? wrapOf(f.head) : undefined,
   }
 }
 
