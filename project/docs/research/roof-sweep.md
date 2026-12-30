@@ -288,3 +288,24 @@ in the images. They give no ownership or access reading on their own.
 The blind reviewer could identify the first corner and the two
 separate roof groups. Jidanni adds coarse roof bands. Keep all three
 lot shells at their provisional levels with access unresolved.
+
+## Northern roof contacts
+
+- NB-10. A short terrace lip next to the narrow pale wall repeats in
+  Lambot and Cobb. At the current level both picked ends project into
+  the adjacent youth centre. The better common fit, around 45.1 mPD,
+  crosses NB-10 and NB-16. Find the shared end wall in a reverse view
+  before changing the deck.
+- North 10A. The tan cap beside the pale tower has a distinct eave and
+  short return in both aerials. The related lower pale roof has two
+  dark openings. The cap fits cannot keep all three corners within
+  the resident lot, and nearby roofs hide the base. Find the lower
+  wall and both party-wall seams before assigning the enclosure.
+- North 21. Cobb shows a near pale wall turn with a dark recess behind
+  it. Lambot shows part of that return. The tested point misses the
+  lot at both the working height and the trial fit. A clearer view
+  must show the second end of the return and the deck behind it.
+
+The blind check used the source crops before the plan projections.
+Jidanni gives broad roof bands. These three roof heights and access
+states remain provisional.
