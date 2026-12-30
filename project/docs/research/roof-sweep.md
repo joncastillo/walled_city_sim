@@ -446,3 +446,22 @@ a wide low roof. At the current roof plane the cap picks fall about
 side return, while the near roof hides the foot. A lower common trial
 moves the cap farther off-lot. Trace the bearing wall before fitting
 the raised body. The retained building geometry remains in place.
+
+## Kwong Ming 25, 27 and 28 roof contacts
+
+The 1989 crops for Kwong Ming 25 and 27 overlap. The blind check
+identified stepped gray slabs and a short pale return in the No. 25
+crop, and a large slab against a pale wall in the No. 27 crop. Both
+views hide the lower bearing walls. Find the No. 25 and No. 27
+boundary in a dated view that shows the step and both wall returns
+before assigning the overlapping forms to either lot.
+
+The No. 28 crop shows a recurring pale cap on a narrow tower. The
+working plane at 45.65 mPD projects the picked cap corners about
+26 to 36 resident plan pixels outside the lot, with about 29 to 37
+native Cobb pixels of image error. The best common trial plane near
+42 mPD still projects those corners 10 to 14 resident plan pixels
+outside the lot. Shadows and adjacent roofs hide the tower foot.
+Find a lower view that traces the wall from the cap to the assigned
+footprint and separates the adjacent pale upstand. Keep the three
+retained approach buildings in place.
