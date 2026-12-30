@@ -486,3 +486,26 @@ is in shadow in Lambot. Cobb also shows a dark mark under an adjacent
 roof edge. Neither the dark mark nor the nearby angled pieces have
 a matched sill, landing or stair. A dated reverse view showing the
 wall return, its foot and any landing would resolve the lead.
+
+## Southeast roadside roofs
+
+The SCMP archive photograph and the Bobby Yip photograph show the
+same pale corner tower, its wrapped window bands and the raised
+rooms behind it. The 1989 Lambot context places Carpenter Road Park
+along the face receding to the left and Tung Tsing Road along the
+face receding to the right. Independent source review also matched
+three parts of the east roadside row in order. From the corner
+these are a low gray roof with adjoining lean-tos, a raised pale
+building with a shallow cap and apron, and a darker roof with a
+pale projection. On the park face, several pale awnings repeat as
+a group, with the individual bay boundaries hidden.
+
+The [Government Records Service album](https://www.grs.gov.hk/ws/erp/kowloon_walled_city/kowloon_walled_city_en.html)
+gives explicit southeast, east-boundary and north-junction bearings
+for 1966 to 1973. The 1965 survey already used for the city scale
+shows numbered roadside plots and a proposed road alignment. The
+early photos and plan help trace the street bearing. The later
+roof row still needs a contemporary frontage or clearance plan plus
+a recognizable ground bay or address before it can be assigned to
+individual lots. The wider SCMP copy adds image detail from the
+same exposure. Its capture date remains open.
