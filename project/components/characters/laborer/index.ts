@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { person, mixShapes, HAND_SHAPES, type Clothes, type PersonName } from '../people'
+import { fingerPlay } from '../people/finger-play'
 import { loose } from '../people/holds'
 import { routine, type Action } from '../routine'
 
@@ -13,7 +14,7 @@ export const trades = {
       const stroke = Math.max(0, Math.sin(t * 4.2))
       p.right.set(.16, .78 + .3 * stroke, -.5 - .03 * stroke)
       p.left.set(-.14, .7, -.46)
-      p.lean = -.32 - .06 * stroke; p.nod = -.4; p.look = .05; p.gripRight = .8; p.gripLeft = .6
+      p.lean = -.32 - .06 * stroke; p.nod = -.4; p.look = .05; p.gripRight = .9 - .09 * stroke; p.gripLeft = .6
     } },
     { name: 'trim', seconds: [4, 8], often: 2, pose(t, p) {
       p.right.set(.12 + wave(t, 3, .07), .74, -.46)
@@ -34,16 +35,17 @@ export const trades = {
     { name: 'wrench', seconds: [5, 9], often: 3, pose(t, p) {
       const pull = (t * .9) % 1
       p.right.set(.12 + .08 * pull, .5, -.5); p.left.set(-.1, .46, -.46)
-      p.lean = -.55; p.nod = -.3; p.look = .05; p.gripRight = .8; p.gripLeft = .65
+      p.lean = -.55; p.nod = -.3; p.look = .05; p.gripRight = .73 + .2 * Math.sin(Math.PI * pull); p.gripLeft = .65
     } },
     { name: 'pump', seconds: [4, 7], often: 2, pose(t, p) {
       const push = .5 + .5 * Math.sin(t * 3)
       p.right.set(.08, .95 - .25 * push, -.4); p.left.set(-.04, .45, -.38)
-      p.lean = -.45; p.nod = -.35; p.gripRight = .8; p.gripLeft = .7
+      p.lean = -.45; p.nod = -.35; p.gripRight = .72 + .17 * push; p.gripLeft = .7
     } },
     { name: 'spin the wheel', seconds: [3, 5], pose(t, p) {
       p.left.set(-.2, .62, -.44); p.right.set(.12 + wave(t, 5, .05), .36, -.5)
-      p.lean = -.5; p.nod = -.2; p.look = wave(t, 1, .1); p.gripLeft = p.gripRight = .5
+      p.lean = -.5; p.nod = -.2; p.look = wave(t, 1, .1); p.gripLeft = .5
+      p.gripRight = .5 + .32 * Math.cos(t * 5)
     } },
     { name: 'wipe hands', seconds: [3, 5], often: 1.2, pose(t, p) {
       p.right.set(.05 + wave(t, 6, .04), 1.05, -.3); p.left.set(-.06 - wave(t, 6, .03), 1.03, -.3)
@@ -66,7 +68,7 @@ export function laborer(name: PersonName, trade: keyof typeof trades, clothes: C
   }
   const eye = new T.Vector3(), left = new T.Vector3(), right = new T.Vector3()
   let greeting = 0, near = false, listening = false
-  const held = { L: 0, R: 0 }
+  const fingers = fingerPlay(self)
   function update(t: number, dt: number, target: T.Vector3) {
     model.worldToLocal(eye.copy(target))
     const close = eye.lengthSq() < 2.2 ** 2
@@ -85,10 +87,24 @@ export function laborer(name: PersonName, trade: keyof typeof trades, clothes: C
     model.updateMatrixWorld(true)
     self.reach('L', model.localToWorld(left.copy(pose.left)))
     self.reach('R', model.localToWorld(right.copy(pose.right)))
-    // From a loose hand towards a fist round a handle as the action grips harder, eased so none snaps shut.
-    for (const [side, amount, seed] of [['L', pose.gripLeft, 3], ['R', pose.gripRight, 9]] as const) {
-      held[side] = T.MathUtils.damp(held[side], amount, 7, Math.min(dt, .5))
-      self.shape(side, mixShapes(loose(seed, t), HAND_SHAPES.wrapThin, held[side]))
+    const action = day.doing
+    const { flatCarry, bowl, wrapThin, wrapThick, pinch } = HAND_SHAPES
+    // Keep the supporting fingertips tucked at the block. Cup the palm to turn the cut.
+    const support = action === 'chop' || action === 'trim' ? mixShapes(wrapThick, pinch, .55)
+      : action === 'turn the meat' ? bowl
+      : action === 'wipe hands' ? flatCarry
+      : action === 'wipe brow' ? HAND_SHAPES.rest : wrapThick
+    const working = action === 'pump' ? wrapThick
+      : action === 'turn the meat' ? bowl
+      : action === 'wipe brow' || action === 'wipe hands' ? flatCarry : wrapThin
+    fingers('L', mixShapes(loose(3, t), support, pose.gripLeft), dt, 8)
+    // Hook the first two fingers on the forward sweep, letting go on the return.
+    if (action === 'spin the wheel') {
+      const sweep = mixShapes(flatCarry, wrapThick, pose.gripRight)
+      const free = loose(9, t)
+      fingers('R', { ...sweep, ring: free.ring, little: free.little }, dt, 12)
+    } else {
+      fingers('R', mixShapes(loose(9, t), working, pose.gripRight), dt, 10)
     }
     self.update(t, dt)
   }

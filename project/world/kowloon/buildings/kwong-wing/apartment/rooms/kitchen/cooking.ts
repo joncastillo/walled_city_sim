@@ -1,4 +1,5 @@
 import { drainedBasin } from './sink-drain'
+import { ironWok } from './iron-wok'
 import { cylinderPaint, gasMark, stoveTrim } from './stove-trim'
 import { coldFeed, handwheel, nozzle, rolledBasin } from '../../../../../../../components/plumbing/wash-fittings/index'
 import { plateRack } from './crockery'
@@ -8,27 +9,21 @@ import { box, rod, random } from '../../../../../../../../engine/objects'
 import { aged } from '../../../../../../../materials/oxidation'
 import { bend, metal, soft, turned } from '../../../../../../../components/household/fittings'
 
-export function hob(g: T.Group, x: number, y: number, z: number, kettle?: T.Group, detailedRight = false) {
-  stoveTrim(g, x, y, z, detailedRight)
+export function hob(g: T.Group, x: number, y: number, z: number, kettle?: T.Group, detailed1C = false) {
+  stoveTrim(g, x, y, z, detailed1C)
   const iron = metal('#393831'), steel = metal('#737773'), grip = '#282723'
   soft(g, 'Twin gas stove', [x + .4, y + .03, z + .25], [.64, .06, .34], .012, aged('#475353'))
   for (const dx of [.24, .56]) {
     const cx = x + dx
-    if (!detailedRight || dx === .24) turned(g, 'Burner', [cx, y + .06, z + .25], [
+    if (!detailed1C || dx === .24) turned(g, 'Burner', [cx, y + .06, z + .25], [
       [.05, 0], [.1, 0], [.1, .009], [.077, .012], [.077, .025], [.065, .025], [.05, 0],
     ], iron, 16)
     rod(g, [cx, y + .03, z + .42], [cx, y + .03, z + .447], .023, grip, 14)
     box(g, [cx, y + .034, z + .45], [.005, .028, .006], '#f0dbab')
   }
   const wok = x + .24, at = y + .085, mid = z + .25
-  turned(g, 'Seasoned wok', [wok, at, mid], [
-    [0, 0], [.077, 0], [.11, .027], [.135, .058], [.146, .083], [.145, .087],
-    [.14, .085], [.132, .061], [.107, .031], [.074, .005], [0, .005],
-  ], metal('#262622'), 28)
-  for (const side of [-1, 1]) bend(g, 'Wok grip', [
-    [wok + side * .134, at + .074, mid - .045], [wok + side * .176, at + .093, mid - .032],
-    [wok + side * .176, at + .093, mid + .032], [wok + side * .134, at + .074, mid + .045],
-  ], .009, iron)
+  if (detailed1C) ironWok(g, wok, at, mid)
+  else simpleWok(g, wok, at, mid, iron)
   const k = x + .56
   if (kettle) {
     // Study 7 analogue. Seat the foot ring on the right burner.
@@ -61,6 +56,17 @@ export function hob(g: T.Group, x: number, y: number, z: number, kettle?: T.Grou
   const outlet = turned(g, 'Spout opening', [k + .081, at + .057, mid + .03],
     [[.014, .089], [0, .089]], '#262522', 12)
   outlet.rotation.z = spout.rotation.z
+}
+
+function simpleWok(g: T.Group, wok: number, at: number, mid: number, iron: T.Material) {
+  turned(g, 'Seasoned wok', [wok, at, mid], [
+    [0, 0], [.077, 0], [.11, .027], [.135, .058], [.146, .083], [.145, .087],
+    [.14, .085], [.132, .061], [.107, .031], [.074, .005], [0, .005],
+  ], metal('#262622'), 28)
+  for (const side of [-1, 1]) bend(g, 'Wok grip', [
+    [wok + side * .134, at + .074, mid - .045], [wok + side * .176, at + .093, mid - .032],
+    [wok + side * .176, at + .093, mid + .032], [wok + side * .134, at + .074, mid + .045],
+  ], .009, iron)
 }
 
 export function sinkUnit(g: T.Group, x: number, y: number, z: number, bay: number) {

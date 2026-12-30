@@ -1,3 +1,4 @@
+import { coverSites } from './pavement-things'
 import * as T from 'three'
 import { about } from '../../../../../../engine/tag'
 import { carriageway, pavement, slabsOf } from '../../../../../components/street/road-wear'
@@ -24,8 +25,7 @@ export function streetWear(g: T.Group, west: number, city: T.Mesh, far: T.Mesh) 
       .map(s => ({ x: s.x, z: s.z, reach: .9 })),
     ...marketRow,
   ]
-  // The five covers of pavement-things.ts.
-  const iron = [[-22.4, .45], [-16.1, .7], [-7.8, .4], [1.6, .65], [13.2, .5]].map(([x, z]) => ({ x, z: curb * z, size: .34 }))
+  const iron = coverSites(curb)
   about(g, 'road-pavement', () => {
     g.add(pavement({ west, east: wornEast, near: curb, far: 0, shop: 0, slabAt: slabsOf(city), busy, iron, seed: 1 }))
     g.add(pavement({ west, east: wornEast, near: farWalk, far: farCurb, shop: farWalk, slabAt: slabsOf(far), busy, iron: [], seed: 2 }))

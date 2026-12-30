@@ -4,6 +4,7 @@ import * as T from 'three'
 import { box, random, rod } from '../../../../../engine/objects'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
+import { windowGlass1A } from './window-glass-1a'
 import { windowBars1A } from './window-bars-1a'
 
 let pane: T.MeshStandardMaterial | undefined
@@ -81,7 +82,9 @@ export function windowFrame(width: number, height: number, seed: number, flat?: 
   const bottom = transom + .019, top = height - .044, step = inside * 2 / 3
   for (let i = 0; i < 3; i++) {
     const a = -inside + i * step, b = a + step - (i < 2 ? .022 : 0)
-    const pane = new T.Mesh(new T.PlaneGeometry(b - a, top - bottom), pressedGlass())
+    const pane = flat === '1A'
+      ? windowGlass1A(b - a, top - bottom, i)
+      : new T.Mesh(new T.PlaneGeometry(b - a, top - bottom), pressedGlass())
     pane.position.set(.033, (bottom + top) / 2, (a + b) / 2)
     pane.rotation.y = Math.PI / 2
     group.add(pane)
@@ -89,7 +92,7 @@ export function windowFrame(width: number, height: number, seed: number, flat?: 
   }
   if (flat === '1A') windowBars1A(group, width, height, transom)
   else standardBars(group, width, height, transom, trim)
-  group.add(cap(half, seed))
+  if (flat !== '1A') group.add(cap(half, seed))
   return group
 }
 

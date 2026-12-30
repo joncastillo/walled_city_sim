@@ -3,6 +3,7 @@
 // MotionBricks take (tools/motion/mechanic-takes.py). Positions are in the shop's own metres.
 import * as T from 'three'
 import { person } from '../../../../components/characters/people'
+import { cradle } from '../../../../components/characters/people/holds'
 import type { Side } from '../../../../components/characters/people/skeleton'
 import { spanner } from '../../../../components/props/cycle-shop'
 import { rag } from '../../../../components/props/cycle-shop/goods'
@@ -73,6 +74,9 @@ export function cycleDay(room: T.Group) {
   })
 
   const COUNTER_TOP = .856
+  // The forging is 8 mm thick including the bevel, before the mechanic's heavier steel is scaled.
+  const halfThickness = .004 * 1.6
+  const seat = { L: cradle(self, 'L', halfThickness), R: cradle(self, 'R', halfThickness) }
   const tool = spanner(.31), cloth = rag('#c2b394')
   // The one he works with is a heavy one in bright steel, so its jaws read from the street.
   const steel = new T.MeshStandardMaterial({ color: '#d5d8d6', roughness: .38, metalness: .45 })
@@ -225,7 +229,8 @@ export function cycleDay(room: T.Group) {
   const NUT = CRANK.clone().add(v(0, 0, .12))
   const nutGrip = () => CRANK.clone().add(v(.19 * Math.cos(swung(now)), .19 * Math.sin(swung(now)), .16))
   // Fingers over into the bike, the thumb down the handle towards the jaws.
-  const onNut = fistOn('R', nutGrip, () => v(-.15, -.2, -1), () => NUT.clone().sub(nutGrip()))
+  const toJaw = () => NUT.clone().sub(nutGrip()).normalize()
+  const onNut = fistOn('R', nutGrip, () => v(-.15, -.2, -1).projectOnPlane(toJaw()), toJaw)
   // Three pulls, a cramp, two more.
   // The free hand pushes off his thigh.
   const leaning = g(thighAt('L', .45, .092), [.15, -1, -.25], [0, -.25, 1], .8)
@@ -318,7 +323,8 @@ export function cycleDay(room: T.Group) {
     return p => (q.copy(p).sub(c).applyQuaternion(back).divide(v(.045, .026, .037)).length() - 1) * .026
   }
   const things: Things = {
-    spanner: () => { tool.updateMatrix(); const back = tool.matrix.clone().invert(), solid = block(v(), v(.155, .0064, .0095)), q = v(); return p => solid(q.copy(p).applyMatrix4(back)) },
+    // At the waist the half width includes the forging's bevel and the mesh scale.
+    spanner: () => block(tool.position, v(.155, halfThickness, (.0055 + .0012) * 1.9), tool.quaternion),
     rag: ragSolid, pedal: pedalSolid, rearTyre: tyreSolid(REAR, .321, .02),
     rim: { thumb: onRim.clone().add(v(0, 0, .015)), fingers: onRim.clone().add(v(0, 0, -.015)) },
   }
@@ -414,28 +420,28 @@ export function cycleDay(room: T.Group) {
     // The spanner and the rag: in his hand or on the counter.
     // Where it lies in a hand: across the palm, its jaws on the thumb side or the other, held this far along it.
     const inHand = (side: Side, grip: number, jaws: number) => {
-      const bone = self.bones[`hand${side}`], point = hold(side)
+      const bone = self.bones[`hand${side}`], gripSeat = seat[side]
+      const point = crew.worldToLocal(bone.localToWorld(gripSeat.at.clone()))
       const turn = bone.getWorldQuaternion(new T.Quaternion()).premultiply(crew.getWorldQuaternion(new T.Quaternion()).invert())
-      const thumb = self.curl[side].clone()
+      const thumb = gripSeat.along.clone()
       if (thumb.dot(self.bones[`thumb${side}`].position) < 0) thumb.negate()
-      const along = thumb.applyQuaternion(turn).multiplyScalar(jaws).normalize()
-      const flat = holdOf(side).setY(0).applyQuaternion(turn).negate()
-      // On the nut the jaws stay on it, and the shank lies a little aslant in the fist to reach.
+      const along = thumb.applyQuaternion(turn).multiplyScalar(jaws)
+      const flat = gripSeat.along.clone().cross(v(0, 1, 0)).applyQuaternion(turn)
+      // Aim from the seated shank so the centre of the jaw opening stays on the nut.
       const on = side === 'R' ? during(t, 26.25, 35.55, .35) : 0
       if (on) {
         const to = NUT.clone().sub(point), far = to.length()
         along.lerp(to.normalize(), on).normalize()
-        grip += (.145 - far - grip) * on
+        grip += (.153 - far - grip) * on
       }
       const up = flat.projectOnPlane(along).normalize()
-      // Bedded back against the palm and the roots of the fingers, not out in the air where the grip point is.
       return {
-        at: point.addScaledVector(along, -grip).addScaledVector(up, .011),
+        at: point.addScaledVector(along, -grip),
         turn: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(along, up, along.clone().cross(up))),
       }
     }
     const resting = {
-      at: TOOL_HOME.clone().setY(COUNTER_TOP + .006),
+      at: TOOL_HOME.clone().setY(COUNTER_TOP + halfThickness + .0005),
       turn: new T.Quaternion().setFromAxisAngle(UP, Math.atan2(-LIES.z, LIES.x)),
     }
     const mix = (a: typeof resting, b: typeof resting, s: number) => ({ at: a.at.lerp(b.at, s), turn: a.turn.slerp(b.turn, s) })

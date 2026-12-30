@@ -4,6 +4,7 @@ import { random } from '../../../../engine/objects'
 import { tier } from '../../../../engine/quality'
 import { tag } from '../../../../engine/tag'
 import { wearPaint, wearSheet } from './paper-wear'
+import { noticeMaterial, noticeShape } from './no-bills'
 import { claimed } from './wall-claims'
 import { contactShadow } from '../../../components/vehicles/contact-shadow'
 
@@ -43,13 +44,6 @@ function drawn(x: CanvasRenderingContext2D, kind: number, s: typeof sheets[numbe
     x.fillStyle = '#4a4740'; x.beginPath(); x.arc(35, 158, 10, 0, 7); x.fill(); x.beginPath(); x.moveTo(18, 182); x.quadraticCurveTo(35, 156, 52, 182); x.fill()
     x.fillStyle = '#cfc9b8'; x.beginPath(); x.ellipse(35, 161, 6.5, 8, 0, 0, 7); x.fill()
     x.fillStyle = s.ink; for (let k = 0; k < 5; k++) x.fillRect(64, 144 + k * 8, 50 - (k % 2) * 12, 3)
-  }
-  if (kind === 6) {
-    x.lineWidth = 4; x.beginPath(); x.arc(24, 30, 13, 0, 7); x.moveTo(15, 21); x.lineTo(33, 39); x.stroke()
-    x.save(); x.translate(96, 146); x.rotate(-.3)
-    x.fillStyle = '#d9c34a'; x.fillRect(-28, -20, 56, 40)
-    x.fillStyle = '#2a2a2a'; x.font = '900 18px ' + FONT; x.fillText('\u{642c}\u{5c4b}', 0, -4); x.fillRect(-20, 10, 40, 3)
-    x.restore()
   }
   if (kind === 5) {
     x.fillStyle = '#6a3a18'; x.fillRect(94, 74, 20, 62); x.fillRect(100, 58, 8, 16)
@@ -93,7 +87,9 @@ function drawn(x: CanvasRenderingContext2D, kind: number, s: typeof sheets[numbe
 }
 
 function poster(i: number, seed: number) {
-  const s = sheets[i % sheets.length], r = random(seed), c = document.createElement('canvas')
+  const s = sheets[i % sheets.length]
+  if (sheetIds[i] === 'paper-no-bills') return noticeMaterial(s, FONT, seed)
+  const r = random(seed), c = document.createElement('canvas')
   c.width = 128; c.height = 192
   const x = c.getContext('2d')!
   x.fillStyle = s.paper
@@ -273,6 +269,7 @@ function sheetShape(w: number, h: number, seed: number) {
 }
 
 let stain: T.MeshLambertMaterial | null = null
+let noticePaste: T.MeshLambertMaterial | null = null
 let posters: T.MeshLambertMaterial[] | null = null, scrawls2: T.MeshLambertMaterial[] | null = null
 function stock() {
   posters ??= Array.from({ length: low ? 4 : 8 }, (_, i) => poster(i, 300 + i * 17))
@@ -285,19 +282,38 @@ export function wallPapers(decals: T.Mesh[], face: { at: (u: number, out: number
   stock()
   const r = random(8800 + face.seed * 13), { L } = face
   const clear = (u: number) => face.opening !== undefined && Math.abs(u) < face.opening / 2 + .3
+  const notices: T.Box3[] = []
   const put = (list: T.MeshLambertMaterial[], ids: string[], i: number, u: number, y: number, w: number, h: number, out: number, tilt = 0) => {
     const sheet = list === posters
-    const d = tag(new T.Mesh(sheet ? sheetShape(w, h, Math.round(u * 997 + y * 131) + face.seed) : new T.PlaneGeometry(w, h), list[i]), ids[i])
+    const notice = ids[i] === 'paper-no-bills'
+    const seed = Math.round(u * 997 + y * 131) + face.seed
+    const shape = notice ? noticeShape(w, seed) : sheet ? sheetShape(w, h, seed) : new T.PlaneGeometry(w, h)
+    const d = tag(new T.Mesh(shape, list[i]), ids[i])
     // Not across a door or window already built there.
     const ends = [-w / 2, w / 2].map((v, k) => { const [ex, ez] = face.at(u + v, out); return new T.Vector3(ex, y + (k ? h : -h) / 2, ez) })
     if (claimed(new T.Box3().setFromPoints(ends).expandByScalar(-.1))) return
+    // Keep both layers behind the other posters, whose paste starts at 5 mm.
+    if (notice) out = .0014
     const [x, z] = face.at(u, out)
     d.position.set(x, y, z)
     d.rotation.set(0, face.yaw, tilt)
+    if (notice) {
+      const bounds = new T.Box3().setFromObject(d).expandByScalar(.06)
+      if (notices.some(other => other.intersectsBox(bounds))) return
+      notices.push(bounds)
+    }
     d.userData.paper = true
     decals.push(d)
     if (!sheet) return
-    const [bx, bz] = face.at(u, out - .007), under = new T.Mesh(new T.PlaneGeometry(w * 1.2, h * 1.16), stain ??= pasteStain())
+    const [bx, bz] = face.at(u, notice ? .0007 : out - .007)
+    const patch = notice ? new T.PlaneGeometry(w * 1.13, h * 1.1) : new T.PlaneGeometry(w * 1.2, h * 1.16)
+    stain ??= pasteStain()
+    // The shared decal bias can pull the stain through depth-writing paper at an angle.
+    if (notice && !noticePaste) {
+      noticePaste = stain.clone()
+      noticePaste.polygonOffset = false
+    }
+    const under = new T.Mesh(patch, notice ? noticePaste! : stain)
     under.position.set(bx, y - h * .01, bz)
     under.rotation.copy(d.rotation)
     decals.push(under)

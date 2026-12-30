@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { stethoscope } from './stethoscope'
 import { living } from './live'
 import { breathe, during, hands, soft } from './hands'
 import { lookAt } from '../people/clip'
@@ -24,32 +25,11 @@ const bump = (t: number, from: number, to: number) => ease((t - from) / .5) * ea
 // Who is on the table, so the doctor's hands can find them.
 const patients: { g: T.Object3D, bones: ReturnType<typeof living>['self']['bones'] }[] = []
 
-// A limp tube through some points, as short rods that are only ever moved.
-function hose(to: T.Object3D, parts: number, radius: number) {
-  const rods = Array.from({ length: parts }, () => {
-    const rod = new T.Mesh(new T.CylinderGeometry(radius, radius, 1, 6), rubber)
-    to.add(rod)
-    return rod
-  })
-  const curve = new T.CatmullRomCurve3(), a = new T.Vector3(), b = new T.Vector3()
-  return (...points: T.Vector3[]) => {
-    curve.points = points
-    rods.forEach((rod, i) => {
-      curve.getPoint(i / parts, a)
-      curve.getPoint((i + 1) / parts, b)
-      b.sub(a)
-      rod.position.copy(a).addScaledVector(b, .5)
-      rod.scale.y = b.length() * 1.08
-      rod.quaternion.setFromUnitVectors(up, b.normalize())
-    })
-  }
-}
-
 function doctor() {
   const { g, self, motion, face, run } = living('clerk', { top: '#e4e2da' }, doctorMotion as Clip)
   const { bones } = self
   const h = hands(g, self)
-  const mesh = (geometry: T.BufferGeometry, material: T.Material) => {
+  const mesh = <G extends T.BufferGeometry>(geometry: G, material: T.Material) => {
     const o = new T.Mesh(geometry, material)
     g.add(o)
     return o
@@ -57,9 +37,9 @@ function doctor() {
   const piece = mesh(new T.CylinderGeometry(.035, .03, .02, 20), chrome)
   const stick = mesh(new T.BoxGeometry(.018, .004, .15), wood)
   const pad = mesh(new T.BoxGeometry(.1, .008, .14), paper), pencil = mesh(new T.CylinderGeometry(.0042, .0042, .13, 8), rubber)
-  const ears = [hose(g, 8, .006), hose(g, 8, .006)], line = hose(g, 22, .007)
+  const tubes = stethoscope(g, rubber)
   const v = () => new T.Vector3()
-  const neck = v(), join = v(), end = v(), sag = v(), q = v(), held = v(), tip = v(), pinched = v()
+  const rightEar = v(), leftEar = v(), q = v(), held = v(), tip = v(), pinched = v()
   const across = v(), along = v(), normal = v(), basis = new T.Matrix4(), turn = new T.Quaternion(), flat = new T.Quaternion()
   // A point given from a bone, in the group's own space.
   const at = (bone: T.Object3D, x: number, y: number, z: number, out: T.Vector3) => g.worldToLocal(bone.localToWorld(out.set(x, y, z)))
@@ -87,7 +67,7 @@ function doctor() {
   const discAt = self.jointsIn('R', 'index', disc)[2].clone().add(self.jointsIn('R', 'middle', disc)[2]).multiplyScalar(.5)
     .addScaledVector(h.palm('R'), .019)
   const discShape = self.fingerTo('R', 'thumb', discAt.clone().add(new T.Vector3(0, -.004, -.04)), disc)
-  const hang = v(), taken = v(), chest = v(), shoulder = v(), brow = v(), cheek = v(), mouth = v(), crown = v(), pocket = v(), hip = v(), page = v(), point = v()
+  const hang = v(), chest = v(), shoulder = v(), brow = v(), cheek = v(), mouth = v(), crown = v(), pocket = v(), hip = v(), page = v(), point = v()
   const gaze = v(), gazeTo = v()
   let gazing = 0
 
@@ -239,21 +219,15 @@ function doctor() {
     g.updateMatrixWorld(true)
 
     // The stethoscope: the piece is in their fingers while they listen and hangs on their chest otherwise.
-    // Where the two ear tubes meet, clear of the shirt front.
-    at(bones.torso, 0, .34, -.128, join)
     h.inHand('R', discAt, held)
     h.dirInHand('R', h.palm('R'), normal)
-    end.copy(taken.copy(hang)).lerp(held, carried)
-    piece.position.copy(end)
+    piece.position.copy(hang).lerp(held, carried)
     flat.setFromEuler(new T.Euler(Math.PI / 2, 0, 0))
     turn.setFromUnitVectors(up, normal)
     piece.quaternion.copy(flat).slerp(turn, carried)
-    sag.copy(join).lerp(end, .5).y -= .11
-    // The slack hangs in front of the body, not through it.
-    bones.torso.worldToLocal(g.localToWorld(sag)).z = Math.min(sag.z, -.17)
-    g.worldToLocal(bones.torso.localToWorld(sag))
-    line(join, sag, end)
-    for (const [i, side] of [-1, 1].entries()) ears[i](at(bones.neck, side * .07, .02, .02, neck).lerp(at(bones.head, side * .072, .075, -.015, v()), pieceHeld), at(bones.torso, side * .068, .45, -.085, v()), join)
+    at(bones.neck, .07, .02, .02, rightEar).lerp(at(bones.head, .072, .075, -.015, q), pieceHeld)
+    at(bones.neck, -.07, .02, .02, leftEar).lerp(at(bones.head, -.072, .075, -.015, q), pieceHeld)
+    tubes(bones.torso, rightEar, leftEar, piece)
 
     // The stick runs from the fingers to the child's mouth.
     stick.visible = hasStick

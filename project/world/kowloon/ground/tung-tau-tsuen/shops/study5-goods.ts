@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { box } from '../../../../../../engine/objects'
+import { reclaimed } from '../../../../../materials/reclaimed'
 import { bagHeap } from '../../../../../components/props/rubbish/bag-heap'
 import { foodCover } from '../../../../../components/props/food-cover'
 import { slatCrate } from '../../../../../components/props/slat-crate'
@@ -11,7 +13,10 @@ import { contactShadow } from '../../../../../components/vehicles/contact-shadow
 export function study5Goods(stand: (model: T.Object3D, id: string, yaw?: number) => T.Object3D) {
   const covered = new T.Group(), crate = slatCrate(.42, .17, .36, 6)
   const dome = foodCover(.2, .17)
-  dome.position.y = .185
+  // Inferred loose lid. The tallest slat on crate 6 reaches .1726 m.
+  const underside = .173, thickness = .011
+  box(covered, [0, underside + thickness / 2, 0], [.42, thickness, .36], reclaimed(6))
+  dome.position.y = underside + thickness + .0004
   covered.add(crate, dome, contactShadow(.58, .52))
   const things: [string, T.Object3D, number][] = [
     ['front-trolley', boxTrolley(), .08],

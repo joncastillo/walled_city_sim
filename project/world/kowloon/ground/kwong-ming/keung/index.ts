@@ -26,10 +26,11 @@ const numbers = ['lean', 'twist', 'crouch', 'tilt', 'shift', 'smile', 'live'] as
 // The counter, his dead candle and the things he handles (the shop model's own measures). The matches lie on the
 // paper stack and the stub goes on bare board, both clear of the jars and the lollipops along his side of the counter.
 const wick = v(3.33, 1.019, 1.41)
-const matchHome = v(2.96, .95, 1.47), stubHome = v(3.16, .893, 1.48)
+const matchHome = v(2.91, .95, 1.50), stubHome = v(3.16, .893, 1.48)
 const turned3 = (x: number, y: number, z: number) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, 'YXZ'))
 const basisTurn = (x: T.Vector3, y: T.Vector3) => new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x.clone().normalize(), y.clone().normalize(), x.clone().cross(y).normalize()))
-const matchTurn = turned3(0, 1.57, 0)
+// Across the left corner of the slips, between the diagonal pen and the brass bar.
+const matchTurn = turned3(0, .9, 0)
 
 // Finger shapes (grips.ts). Those fitted to a thing are worked out once, from his own hand.
 const posed = (shape: HandShape) => ({ s: row(shape) })
@@ -282,13 +283,17 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
   // Lighting the candle: take the box, a match, strike, carry the flame to the wick, shake it out, put the box back.
   function light(): Step {
     // The box held up in front of him, its length running to the right hand, tipped a little towards his eyes.
-    const box = v(2.9, 1.15, 1.54)
+    const box = v(2.87, 1.21, 1.48)
     const boxTurn = turned3(.3, 0, 0).multiply(basisTurn(v(0, 0, -1), v(0, -1, 0)))
     const holdBox = holding(boxHeld, box, boxTurn, boxed)
-    // He comes down on it from above with the fingers angled at it, so the forearm clears the lollipops.
-    const flatOn = matchTurn.clone().multiply(boxHeld.q.clone().invert())
-    const point = v(0, -1, 0).applyQuaternion(flatOn)
-    const onStack = palmFor(boxHeld, matchHome, new T.Quaternion().setFromAxisAngle(point.clone().cross(v(0, -1, 0)).normalize(), .75).multiply(flatOn), boxed)
+    // Keep the sleeve flat until it is clear of the paper. Turn the palm over on the way up.
+    const onStack = holding(boxHeld, matchHome, matchTurn, boxed)
+    const halfTurn = matchTurn.clone().slerp(boxTurn, .5)
+    const turning = holding(boxHeld, v(2.865, 1.115, 1.505), halfTurn, boxed)
+    // Lead with the fingertips round the left end of the counter, outside the sweets.
+    const pastEdge = (x: number, y: number, z: number): Hand => ({
+      ...onStack, at: v(x, y, z), f: v(.2, -.32, -.93).normalize(), ...loose,
+    })
     const over = (h: Hand, up: number, back: number, shape: { s: number[] } = open): Hand => ({ ...h, at: h.at.clone().add(v(-back * .5, up, back)), s: [...shape.s] })
     // Points by the box: along its length to the right, up, and towards him.
     const by = (x: number, y: number, z: number) => box.clone().add(v(x, y, z))
@@ -306,15 +311,14 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     return act([
       // He sees it first, then reaches.
       [.7, { look: wick, lean: .09, shift: -.02 }],
-      [1.3, { look: matchHome, lean: .2, twist: .08, L: { ...over(onStack, 0, 0), at: v(2.73, 1.0, 1.76) } }],
-      // The hand comes over the lollipops, opens and drops onto the box.
-      // Up past the counter's edge first, then across and down.
-      [1.75, { L: { at: v(2.82, 1.2, 1.69) }, lean: .23 }],
-      [2.05, { L: over(onStack, .17, .05, boxOpen), lean: .26 }],
+      [1.3, { look: matchHome, lean: .2, twist: .08, L: pastEdge(2.715, .99, 1.735) }],
+      [1.75, { L: pastEdge(2.78, 1.105, 1.615), lean: .23 }],
+      [2.05, { L: over(onStack, .125, .025, boxOpen), lean: .26 }],
       [2.25, { L: over(onStack, .06, .012, boxOpen), lean: .29 }],
       [2.42, { L: over(onStack, 0, 0, boxOpen) }],
       [2.68, { L: onStack }],
-      [2.9, { L: over(onStack, .16, .03, boxed), lean: .2 }],
+      [2.88, { L: over(onStack, .075, 0, boxed), lean: .24 }],
+      [3.1, { L: turning, lean: .18 }],
       [3.4, { L: holdBox, look: box, lean: .08, twist: 0, R: drawn(.11, .03) }],
       // Pinch a match at the end of the box and draw it out: thumb and finger part to take it, then close.
       [3.62, { R: { ...drawn(.062), s: row(mix(match.shape, SHAPES.open, .4)) } }],
@@ -326,7 +330,7 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
       // The strike: quick, then on past the end of the box.
       [5.43, { R: tipOn(by(-.026, .004, .019)) }],
       [5.75, { R: tipOn(by(-.02, .075, .05)), look: by(-.01, .08, .04) }],
-      [6.3, { L: { at: holdBox.at.clone().add(v(.02, -.025, .05)) } }],
+      [6.3, { L: { at: holdBox.at.clone().add(v(-.035, .01, .025)) } }],
       // Carry it gently to the wick, leaning in.
       [6.9, { R: lifted, look: wick, lean: .2, twist: .1 }],
       [7.6, { R: toWick, lean: .3, crouch: .03 }],
@@ -345,14 +349,15 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
       [11.0, { R: drop }],
       [11.25, { R: { ...drop, s: row(mix(match.shape, SHAPES.open, .55)) } }],
       [11.5, { R: over(drop, .1, .02, loose) }],
-      [11.9, { R: { w: 0, ...loose }, look: matchHome, L: over(onStack, .17, .04, boxed) }],
-      [12.35, { L: over(onStack, .05, .012, boxed), lean: .26 }],
+      [11.9, { R: { w: 0, ...loose }, look: matchHome, L: turning }],
+      [12.16, { L: over(onStack, .105, 0, boxed), lean: .24 }],
+      [12.35, { L: over(onStack, .05, 0, boxed), lean: .26 }],
       [12.55, { L: onStack }],
       [12.82, { L: over(onStack, 0, 0, boxOpen) }],
-      [13.05, { L: over(onStack, .13, .04, loose) }],
+      [13.05, { L: over(onStack, .115, .025, boxOpen) }],
       // Back the way it came: up, out past the edge and down to his side.
-      [13.6, { L: { at: v(2.82, 1.19, 1.69), ...loose }, lean: .12, twist: .03 }],
-      [14.3, { L: { at: v(2.72, .99, 1.77) }, lean: .06, twist: 0, look: wick.clone().add(v(0, .05, 0)), shift: .02 }],
+      [13.6, { L: pastEdge(2.78, 1.105, 1.615), lean: .12, twist: .03 }],
+      [14.3, { L: pastEdge(2.715, .99, 1.735), lean: .06, twist: 0, look: wick.clone().add(v(0, .05, 0)), shift: .02 }],
       [14.9, { L: { w: 0 } }],
       [15.2, { smile: .5, tilt: .06 }],
       [16.0, { smile: .1, tilt: 0 }],
@@ -372,8 +377,6 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
   function inspect(thing: T.Object3D, home: T.Vector3, view: T.Vector3, low: number, lean: number, half: number, bottle: boolean, stood: T.Vector3): Step {
     const inHand = bottle ? sauceHeld : tinHeld, fitted = bottle ? sauceShape : tinShape
     const wrap = posed(fitted), wide = posed(mix(fitted, SHAPES.open, .7))
-    // How far the thing reaches above and below its middle.
-    const tall = 2 * half - .004, radius = bottle ? .031 : .0325
     // While he reads it he turns from the shelf toward the light from the lane.
     const TURN = .42
     const round = (p: T.Vector3) => p.clone().sub(stood).applyAxisAngle(T.Object3D.DEFAULT_UP, TURN).add(stood)
@@ -393,10 +396,10 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     // The left palm up under its foot.
     const under = (p: { at: T.Vector3, f: T.Vector3, n: T.Vector3 }, drop = 0) => {
       const { at, up } = held(p), down = up.y < 0 ? up : up.clone().negate()
-      return { at: at.addScaledVector(down, half + SEAT + drop), f: spin(v(.75, .1, -.65)), n: down.negate(), ...posed(SHAPES.cup), w: 1 }
+      // facing() preserves finger direction first. Keep it in the base plane as he tilts the tin.
+      const f = spin(v(.75, .1, -.65)).projectOnPlane(down).normalize()
+      return { at: at.addScaledVector(down, half + .0005 + drop), f, n: down.negate(), ...posed(SHAPES.cup), w: 1 }
     }
-    // How far the left palm lies under the foot: a little up into it, as flesh gives.
-    const SEAT = -.003
     // A tin is rolled to its end; a bottle is tipped up to the light and given two small shakes.
     const turned = bottle
       ? { ...read, at: view.clone().add(v(.02, .09, .05)), f: spin(v(-.8, .1, -.55)), n: spin(v(-.45, .5, .74)) }
@@ -651,6 +654,7 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     bones.head.rotation.copy(euler.set(nod * .6, head.yaw * .6, head.tilt * .6))
     model.updateMatrixWorld(true)
     const facing = spot.yaw
+    let leftPose: HandShape = SHAPES.loose
     for (const side of sides) {
       const s = side === 'L' ? -1 : 1, h = now[side]
       bones[`arm${side}`].getWorldPosition(shoulder)
@@ -677,15 +681,19 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
       // With the hands low, as when he leans on the counter, the elbows point back and not out to the sides.
       const low = ease((1.1 - palm.y) / .2) * amount
       elbow.set(s * (.42 + .4 * amount * now.live - .3 * low), -.7 + .2 * low, .65 - .25 * amount * now.live + .2 * low).applyAxisAngle(T.Object3D.DEFAULT_UP, facing + now.twist)
+      // Draw the elbow back as the hand rises beside the display, without spreading the upper arm.
+      if (side === 'L' && step?.name === 'light') {
+        joint.set(-.22, -.45, .9).applyAxisAngle(T.Object3D.DEFAULT_UP, facing + now.twist)
+        elbow.lerp(joint, amount)
+      }
       grip.place(side, palm, turnTo, amount, elbow)
       // Fingers are never quite still, least of all when the hand has nothing to do.
       const busy = held.some(item => item.hold.side === side)
       still[side] = T.MathUtils.damp(still[side], busy ? 0 : 1 - .6 * amount, 4, dt)
       const wanted = stirred(unrow(h.s), side, time, still[side])
       if (side === 'R') self.shape(side, wanted)
-      else self.shape(side, unrow(leftFingers(wanted, amount, dt)))
+      else leftPose = wanted
     }
-    self.update(time, dt, now.smile)
     for (const item of held) {
       const bone = bones[`hand${item.hold.side}`]
       bone.updateWorldMatrix(true, false)
@@ -695,6 +703,9 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
       bone.localToWorld(item.thing.position)
       bone.getWorldQuaternion(item.thing.quaternion).multiply(turnTo.copy(item.turn).slerp(item.hold.q, s))
     }
+    // Fit to this frame's prop after both wrists have moved, especially during the two shakes.
+    self.shape('L', unrow(leftFingers(leftPose, ease(now.L.w), dt)))
+    self.update(time, dt, now.smile)
     // What he has put down settles exactly into its place.
     for (let i = resting.length - 1; i >= 0; i--) {
       const item = resting[i]
@@ -716,7 +727,8 @@ export function keung(scene: T.Scene, shade: T.Texture, girl: () => { model: T.O
     else if ((since -= dt) <= 0) {
       since = .09
       const size = item.thing === things.tin ? [-.045, .045, .0325] : [-.09, .104, .031]
-      const under = supporting(self, item.thing, size[0], size[1], size[2])
+      const previous = near && fit ? unrow(fit).thumb : undefined
+      const under = supporting(self, item.thing, size[0], size[1], size[2], previous)
       near = under.near
       if (under.shape) fit = row(under.shape)
     }

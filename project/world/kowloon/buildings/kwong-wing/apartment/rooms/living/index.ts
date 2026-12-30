@@ -1,3 +1,4 @@
+import { wallClock as flatClock } from './flat-clock'
 import { westShelf } from './west-shelf'
 import { topLoader } from '../../../../../../../components/household/top-loader'
 import { washer1B } from './washer'
@@ -32,7 +33,8 @@ export function living({ kit, n, kind, bay, y, ceiling, seed }: Room) {
   // Keep the rotating disc away from the laundry, the light and the bed hangers.
   const fan = n === 1 && bay === 0 ? bathFan(seed) : ceilingFan(.22, seed, 1.9)
   put(n, fan, 'thing-ceiling-fan', x0 + 2.4, ceiling, north + 1.33)
-  put(n, wallClock(), 'home-wall-clock', x0 + .55, y + 2.27, toiletSide(bay) + .03)
+  const clock = n === 1 && bay === 0 ? flatClock() : wallClock()
+  put(n, clock, 'home-wall-clock', x0 + .55, y + 2.27, toiletSide(bay) + .03)
 
   // The high shelves fit above the beds. The full panels would run through both mattresses.
   const west = n === 1 && bay === 0 ? westShelf() : crowdedWall(2.2, 53, 'upper')

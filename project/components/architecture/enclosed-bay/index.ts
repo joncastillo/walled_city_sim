@@ -68,7 +68,7 @@ export function renderPanel(x: number, width: number, y0: number, y1: number, se
 }
 
 /** A tall steel casement: dark glass behind a pale frame and bars, a sill, and one leaf sometimes open. */
-export function casement(w: number, h: number, seed: number, { bars = true, open = false } = {}) {
+export function casement(w: number, h: number, seed: number, { bars = true, open = false, sill = true } = {}) {
   const g = new T.Group(), m = f(), r = random(seed)
   box(g, [0, h / 2, .008], [w, h, .012], m.glass)
   for (const s of [-1, 1]) box(g, [s * (w / 2 + .015), h / 2, .03], [.04, h + .07, .056], m.frame)
@@ -81,7 +81,7 @@ export function casement(w: number, h: number, seed: number, { bars = true, open
     const pw = w / lights - .03, ph = h * (.25 + r() * .35)
     box(g, [-w / 2 + (i + .5) * w / lights, ph / 2 + .04 + r() * (h * .65 - ph), .0175], [pw, ph, .003], aged(['#c8c0aa', '#8b9a92', '#a8605a', '#d8d2c0'][Math.floor(r() * 4)]))
   }
-  box(g, [0, -.065, .06], [w + .14, .05, .118], m.ledge)
+  if (sill) box(g, [0, -.065, .06], [w + .14, .05, .118], m.ledge)
   if (bars) {
     for (let x = -w / 2 + .05; x < w / 2; x += .1) rod(g, [x, .0, .09], [x, h * .62, .09], .007, m.iron, 5)
     for (const y of [.04, h * .32, h * .6]) rod(g, [-w / 2 - .02, y, .09], [w / 2 + .02, y, .09], .008, m.iron, 5)

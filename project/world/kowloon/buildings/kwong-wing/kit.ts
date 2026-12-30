@@ -10,6 +10,7 @@ import { solids } from './walk'
 import { entryFinish, landingGuard } from './common/stairs/entry-stair'
 import { streetCoat, wornHead } from './street-wall'
 import { windowFrame } from './window'
+import { windowSill1A } from './window-sill-1a'
 import { washPlaster } from './apartment/rooms/toilet/wash-plaster'
 import { passageFinish } from './common/corridor/passage-finish'
 
@@ -50,12 +51,17 @@ export function createKit(parent: T.Group) {
 
   // A wall running along z, broken by doorways [middle, half width].
   function wallZ(x: number, from: number, to: number, y: number, h: number, t: number,
-    finish: T.Material, doors: [number, number][] = [], head = 2.05) {
+    finish: T.Material, doors: [number, number, '1A'?][] = [], head = 2.05) {
     let at = from
-    for (const [mid, half] of [...doors].sort((a, b) => a[0] - b[0])) {
+    for (const [mid, half, frame] of [...doors].sort((a, b) => a[0] - b[0])) {
       span(x - t / 2, x + t / 2, at, mid - half - .05, y, y + h, finish)
-      span(x - t / 2, x + t / 2, mid - half - .05, mid + half + .05, y + head, y + h, finish)
-      for (const s of [-1, 1]) span(x - t / 2 - .02, x + t / 2 + .02, mid + s * (half + .025) - .025, mid + s * (half + .025) + .025, y, y + head, wood)
+      // The 1A corridor trim supplies both jambs and a full-depth timber head.
+      const lintel = y + head + (frame ? .05 : 0)
+      span(x - t / 2, x + t / 2, mid - half - .05, mid + half + .05, lintel, y + h, finish)
+      if (!frame) for (const side of [-1, 1]) {
+        const z = mid + side * (half + .025)
+        span(x - t / 2 - .02, x + t / 2 + .02, z - .025, z + .025, y, y + head, wood)
+      }
       at = mid + half + .05
     }
     span(x - t / 2, x + t / 2, at, to, y, y + h, finish)
@@ -83,7 +89,11 @@ export function createKit(parent: T.Group) {
         frame.position.set(a, sill, mid)
         g.add(frame)
       } else for (let z = mid - half + .1; z < mid + half - .02; z += .17) rod(g, [x, sill, z], [x, head, z], .011, iron, 6)
-      span(b, x + shell / 2 + .07, mid - half - .06, mid + half + .06, sill - .06, sill, concrete)
+      if (n === 1 && bay === 0) {
+        const ledge = windowSill1A(width, x + shell / 2 + .07 - b)
+        ledge.position.set(b, sill, mid)
+        g.add(ledge)
+      } else span(b, x + shell / 2 + .07, mid - half - .06, mid + half + .06, sill - .06, sill, concrete)
       const r = random(n * 31 + Math.round(mid * 7))
       if (r() < .7) {
         const out = lot.east + shell + .22

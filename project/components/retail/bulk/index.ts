@@ -199,7 +199,8 @@ export function beerCrate(color: string, name: string, filled = true, pockets = 
   long.dispose()
   short.dispose()
   // The name is printed on the moulded panel, rubbed pale in places.
-  const sign = new T.Mesh(new T.PlaneGeometry(.19, .07), new T.MeshLambertMaterial({ transparent: true, depthWrite: false, map: canvasMap(256, 96, c => {
+  const soda = name === '\u{6c7d}\u{6c34}'
+  const print = soda ? sodaPrint(name, nth) : canvasMap(256, 96, c => {
     c.textAlign = 'center'
     c.font = 'bold 66px "KaiTi",serif'
     // The letters stand a little proud: a shadow under each, a lit edge above, then the tired ink.
@@ -215,11 +216,47 @@ export function beerCrate(color: string, name: string, filled = true, pockets = 
       c.fillStyle = 'rgba(0,0,0,.35)'
       c.beginPath(); c.ellipse(50 + r() * 156, 20 + r() * 56, 4 + r() * 16, 3 + r() * 9, r() * 3, 0, 7); c.fill()
     }
-  }) }))
+  })
+  const sign = new T.Mesh(new T.PlaneGeometry(.19, .07),
+    new T.MeshLambertMaterial({ transparent: true, depthWrite: false, map: print }))
   sign.position.set(0, .063, d / 2 + .0006)
   g.add(sign)
-  if (filled) name === '\u{6c7d}\u{6c34}' ? popBottles(g, pockets) : bottles(g, isBeer, isBeer ? nth : 0)
+  if (filled) soda ? popBottles(g, pockets) : bottles(g, isBeer, isBeer ? nth : 0)
   return g
+}
+
+// Thin ink on the flat panel. Rubs expose the same plastic as the rest of the wall.
+function sodaPrint(name: string, nth: number) {
+  return canvasMap(768, 288, c => {
+    const r = random(name.charCodeAt(0) + nth)
+    c.textAlign = 'center'
+    c.font = 'bold 198px "KaiTi",serif'
+    c.fillStyle = '#dfd2ac'
+    c.fillText(name, 384, 210)
+    c.globalCompositeOperation = 'destination-out'
+    // Feather the edges of rubbed patches so the strokes stay continuous at walking distance.
+    for (let i = 0; i < 24; i++) {
+      const x = 182 + r() * 404, y = 54 + r() * 190, radius = 16 + r() * 48
+      const fade = c.createRadialGradient(x, y, 0, x, y, radius)
+      fade.addColorStop(0, 'rgba(0,0,0,.26)')
+      fade.addColorStop(1, 'rgba(0,0,0,0)')
+      c.fillStyle = fade
+      c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+    }
+    // A scrape leaves a few parallel tracks with tapered ends.
+    for (let i = 0; i < 22; i++) {
+      const x = 160 + r() * 412, y = 45 + r() * 200, slope = (r() - .5) * .32
+      for (let j = 0; j < 3; j++) {
+        const start = x + r() * 18, row = y + r() * 10, length = 8 + r() * 55
+        c.fillStyle = 'rgba(0,0,0,.65)'
+        c.beginPath()
+        c.moveTo(start, row)
+        c.lineTo(start + length, row + length * slope)
+        c.lineTo(start + length * .35, row + length * .35 * slope + 1 + r() * 2)
+        c.fill()
+      }
+    }
+  })
 }
 
 // A flat moulded wall with rounded openings [x, foot, width, height], from x = -width/2 and y = 0.

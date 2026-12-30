@@ -2,6 +2,8 @@
 // and rinse under the tap, and looks up at whoever stops. The body comes from washer-motion.json
 // (tools/motion/gestures.py); the strokes, the cloth and the greeting are laid over it here.
 import * as T from 'three'
+import { random } from '../../../../engine/objects'
+import { FINGERS } from './hand'
 import { canvasMap } from '../../../materials/canvas-map'
 import { HAND_SHAPES, mixShapes, person, rod, type HandShape } from '.'
 import { lookAt, player, turnIn, turnWrist, type Clip } from './clip'
@@ -20,20 +22,59 @@ const squeezed = (held: number) => ease((held - 1) / .9) * ease((3.5 - held) / .
 const stroke = (t: number) => t * 6.4 + .9 * Math.sin(t * 1.7)
 const twisting = (t: number) => Math.sin(t * 3.2 + .7 * Math.sin(t * 1.3))
 
+// Ease the outside fingers first. Keep the thumb and index seated while the others take a fresh grip.
+function knead(bunch: HandShape, open: HandShape, phase: number, weight: number) {
+  const release = (i: number) => weight * (.09 + .08 * i) * (.5 + .5 * Math.sin(phase + i * .38))
+  const shape = mixShapes(bunch, open, release(0))
+  FINGERS.forEach((finger, i) => {
+    const bend = shape[finger]
+    const amount = release(i)
+    for (let j = 0; j < bend.length; j++) bend[j] = T.MathUtils.lerp(bunch[finger][j], open[finger][j], amount)
+  })
+  return shape
+}
+
 // A wet garment hanging between two points, twisted as it is wrung.
 function garment() {
-  const along = 18, round = 10
+  const along = 36, round = 20
   const geometry = new T.PlaneGeometry(1, 1, along, round)
-  // A wash towel with red bands near its ends, so its folds and twists can be followed.
-  const towel = canvasMap(128, 64, c => {
-    c.fillStyle = '#d2ccbc'
-    c.fillRect(0, 0, 128, 64)
-    c.fillStyle = '#a8382c'
-    for (const x of [12, 108]) c.fillRect(x, 0, 8, 64), c.fillRect(x + (x < 64 ? 11 : -6), 0, 3, 64)
-    c.fillStyle = '#b4ad9b'
-    for (let y = 3; y < 64; y += 9) c.fillRect(0, y, 128, 2)
+  // Worn red bands, finer cross threads and a tightly woven border.
+  const towel = canvasMap(512, 512, c => {
+    const grain = random(78)
+    c.fillStyle = '#c8c2af'
+    c.fillRect(0, 0, 512, 512)
+    c.fillStyle = '#973c32'
+    for (const x of [48, 432]) {
+      c.fillRect(x, 0, 32, 512)
+      c.fillRect(x < 256 ? 92 : 408, 0, 12, 512)
+    }
+    for (let y = 24; y < 512; y += 72) {
+      c.fillStyle = '#725c4438'
+      c.fillRect(0, y, 512, 4)
+      c.fillRect(0, y + 7, 512, 2)
+    }
+    for (let i = 0; i < 512; i += 3) {
+      c.fillStyle = '#49312418'
+      c.fillRect(0, i, 512, 1)
+      c.fillStyle = '#fff9dc24'
+      c.fillRect(i, 0, 1, 512)
+    }
+    for (let i = 0; i < 46000; i++) {
+      c.fillStyle = grain() < .5 ? '#4c38232c' : '#fffce644'
+      c.fillRect(grain() * 512, grain() * 512, 1.5, 2.5)
+    }
+    for (let edge = 0; edge < 4; edge++) {
+      c.fillStyle = '#47332440'
+      c.fillRect(0, 9, 512, 2)
+      c.fillStyle = '#fffbe380'
+      for (let x = 0; x < 512; x += 6) c.fillRect(x, 7, 4, 1.5)
+      c.translate(512, 0)
+      c.rotate(Math.PI / 2)
+    }
   })
-  const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({ map: towel, emissive: '#2a2721', roughness: .8, side: T.DoubleSide }))
+  const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({
+    map: towel, bumpMap: towel, bumpScale: .00012, roughness: .64, side: T.DoubleSide,
+  }))
   mesh.frustumCulled = false
   // Rewritten every frame, so the batcher must leave it alone.
   geometry.userData.live = true
@@ -54,20 +95,24 @@ function garment() {
     trail.subVectors(late, p).clampLength(0, .09)
     span.copy(b).sub(a)
     side.crossVectors(span, up).normalize()
+    const length = span.length()
     for (let i = 0; i <= along; i++) {
       const u = i / along, hang = Math.sin(Math.PI * u)
       const bunched = gather * (1 - ease(Math.min(u, 1 - u) / .22)), open = 1 - .96 * bunched
       const line = a.y + span.y * u
+      const loose = ease((Math.min(u, 1 - u) * length - .068) / .05)
       for (let j = 0; j <= round; j++) {
         const v = j / round - .5, around = 2 * Math.PI * (j / round + twist * u)
         p.copy(a).addScaledVector(span, u)
-        p.y -= sag * hang
+        p.y -= sag * hang * (1 - roll * (1 - .25 * loose))
         // A sheet: folds across it, its lower part hanging from the two pinched corners.
-        const fold = Math.sin(19 * u + 4 * v + ripple) * .014
-        p.addScaledVector(side, open * ((1 - roll) * (v * wide * (1 - drop * 2) + fold * (1 + 2 * drop))))
+        const fold = Math.sin(19 * u + 4 * v + ripple) * .014 + .004 * Math.sin(43 * u - 5 * v + ripple)
+        const free = 1 - bunched * (1 - ease((v + .5) * 5))
+        const width = T.MathUtils.lerp(open, free, drop * 1.6) * free
+        p.addScaledVector(side, width * (1 - roll) * (v * wide * (1 - drop * 2) + fold * (1 + 2 * drop)))
         p.y -= (1 - roll) * (v + .5) * drop * (.75 + .25 * hang + .06 * Math.sin(13 * u + ripple))
         // A roll: thick in the middle, ridged by the twist.
-        const radius = roll * (.026 + .016 * hang) * (1 + .22 * Math.sin(3 * around))
+        const radius = roll * (.024 + .012 * loose) * (1 + (.06 + .12 * loose) * Math.sin(3 * around))
         p.addScaledVector(side, radius * Math.cos(around))
         p.y += radius * Math.sin(around)
         // The hanging part falls in pleats and swings behind.
@@ -77,7 +122,7 @@ function garment() {
         p.addScaledVector(side, low * low * drop * .11 * Math.sin(7 * v - ripple + 2.5 * u))
         p.addScaledVector(span, low * drop * .22 * (.5 - u))
         p.y -= low * drop * .07 * Math.sin(8 * u + .6) * Math.sin(3.1 * u)
-        p.addScaledVector(trail, low * (.6 + 1.4 * drop) + .5 * hang * (1 - roll))
+        p.addScaledVector(trail, free * (low * (.6 + 1.4 * drop) + .5 * hang * (1 - roll)))
         // What would go below the water bunches on it.
         const under = T.MathUtils.lerp(floor, Math.min(floor, line), bunched)
         if (p.y < under) p.y = under + .004 * Math.sin(29 * u + 11 * v) * (1 - bunched)
@@ -92,17 +137,25 @@ function garment() {
     const a = i * (round + 1) + j, b = a + round + 1
     return [a, b, a + 1, a + 1, b, b + 1][k % 6]
   }))
-  return { mesh, shape }
+  // Find the underside of the roll or the hanging hem at this point along the towel.
+  function underside(u: number, out: T.Vector3) {
+    const start = Math.round(u * along) * (round + 1)
+    let lowest = start
+    for (let j = 1; j <= round; j++) if (at.getY(start + j) < at.getY(lowest)) lowest = start + j
+    out.fromBufferAttribute(at, lowest)
+  }
+  return { mesh, shape, underside }
 }
 
 // Foam worked up round the hands and water running off the washing, so each job can be told from across the street.
-function water() {
+function water(cloth: ReturnType<typeof garment>) {
   const foam = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: '#f4f3ee', emissive: '#66645e', roughness: .9, transparent: true, opacity: .8, depthWrite: false }), 220)
   const drops = new T.InstancedMesh(new T.SphereGeometry(1, 6, 4), new T.MeshStandardMaterial({ color: '#cfe0e6', emissive: '#4a5a60', roughness: .15, transparent: true, opacity: .85 }), 40)
   foam.frustumCulled = drops.frustumCulled = false
   // Rewritten every frame, so the batcher must leave them alone.
   foam.userData.live = drops.userData.live = true
   const at = new T.Matrix4(), place = new T.Vector3(), size = new T.Vector3(), none = new T.Quaternion()
+  const falling = Array.from({ length: drops.count }, () => ({ start: new T.Vector3(), born: -Infinity, cycle: -1 }))
   // suds and drip: how much of each, 0 to 1. a and b: the hands.
   function run(time: number, a: T.Vector3, b: T.Vector3, suds: number, drip: number, surface: number) {
     for (let i = 0; i < foam.count; i++) {
@@ -111,20 +164,29 @@ function water() {
       place.copy(a).lerp(b, (i * .754) % 1)
       place.x += spread * Math.cos(i * 2.4)
       place.z += spread * Math.sin(i * 2.4)
-      place.y = Math.max(surface, place.y - .045 + .03 * ((i * .29) % 1))
+      place.y = surface + .005 * ((i * .29) % 1)
       // Mostly fine froth, with a few larger bubbles riding on it.
       const r = (.0065 + .012 * ((i * .53) % 1) ** 3) * suds * Math.sin(Math.PI * life)
       foam.setMatrixAt(i, at.compose(place, none, size.set(r, r * .65, r)))
     }
-    for (let i = 0; i < drops.count; i++) {
-      const life = (time * 2.1 + i * .618) % 1
-      place.copy(a).lerp(b, .1 + .8 * ((i * .754) % 1))
-      place.x += .025 * Math.cos(i * 2.4) * (1 + life)
-      place.z += .025 * Math.sin(i * 2.4) * (1 + life)
-      place.y -= .03 + .55 * life * life
-      const on = i < drops.count * drip && place.y > surface - .03
-      drops.setMatrixAt(i, at.compose(place, none, size.set(.0045, .013, .0045).multiplyScalar(on ? 1 : 0)))
+    let count = 0
+    for (let i = 0; i < falling.length; i++) {
+      // Once detached, a drop falls from its release point even as the hands flick upwards.
+      const drop = falling[i], cycle = Math.floor(time * 2.1 + i * .618)
+      if (cycle !== drop.cycle) {
+        drop.cycle = cycle
+        drop.born = i < falling.length * drip ? time : -Infinity
+        cloth.underside(.1 + .8 * ((i * .754) % 1), drop.start)
+      }
+      const age = time - drop.born
+      if (age < 0 || age > .45) continue
+      place.copy(drop.start)
+      place.y -= 4.9 * age * age
+      if (place.y <= surface) continue
+      const r = .0014 + .0012 * ((i * .37) % 1)
+      drops.setMatrixAt(count++, at.compose(place, none, size.set(r, r * (1 + 7 * age), r)))
     }
+    drops.count = count
     foam.instanceMatrix.needsUpdate = drops.instanceMatrix.needsUpdate = true
   }
   return { foam, drops, run }
@@ -158,7 +220,7 @@ export function washerWoman() {
   group.add(self.model)
   // The stool and cloth share her space.
   const cloth = garment()
-  const splash = water()
+  const splash = water(cloth)
   const cup = tea()
   self.model.add(cloth.mesh, stool(), splash.foam, splash.drops, cup.crate, cup.mug)
   // The fingers: round a bunch of wet cloth, round the wrung roll, pinching its corners, round the mug.
@@ -387,7 +449,7 @@ export function washerWoman() {
       if (holding || had && held > 0) {
         // Kneading and swilling: the fingers clutch and ease in turn with the stroke.
         const busy = now.pose === 'scrub' ? 1 : now.pose === 'dunk' || now.pose === 'rinse' ? .6 : 0
-        const clutch = mixShapes(hold.bunch.shape, open, busy * .3 * (.5 + .5 * Math.sin((now.pose === 'scrub' ? stroke(t) : t * 7) + phase)))
+        const clutch = knead(hold.bunch.shape, open, (now.pose === 'scrub' ? stroke(t) : t * 7) + phase, busy)
         shape = mixShapes(mixShapes(clutch, hold.pinch.shape, pinching), hold.roll.shape, wringing)
         shape = mixShapes(open, shape, held)
       } else if (now.pose === 'stretch') {
@@ -417,15 +479,15 @@ export function washerWoman() {
     a.lerp(part.set(basin.x - .1, basin.y, basin.z + .03), 1 - held)
     b.lerp(part.set(basin.x + .1, basin.y, basin.z - .03), 1 - held)
     // The wrung roll's ends stick out past the fists.
-    if (rolled > 0) {
-      part.subVectors(b, a).setLength(.035 * rolled * held)
+    if (wringing > 0) {
+      part.subVectors(b, a).setLength(.035 * wringing * held)
       a.sub(part)
       b.add(part)
     }
     const carried = now.pose === 'push' && holding ? held : 0
     const hanging = now.pose === 'shake' ? .55 * up : now.pose === 'rinse' || now.pose === 'tap' ? .2 * held : .2 * carried
     cloth.shape(a, b, held === 1 ? now.pose === 'shake' ? .03 + .03 * Math.sin(t * 13) : .05 : .02, .24, hanging,
-      rolled, 1.3 + .7 * twisting(t), now.pose === 'shake' ? t * 13 : now.pose === 'rinse' ? t * 4 : 0,
+      wringing, 1.3 + .7 * twisting(t), now.pose === 'shake' ? t * 13 : now.pose === 'rinse' ? t * 4 : 0,
       held < .9 || now.pose === 'scrub' || now.pose === 'dunk' ? basin.y - .012 : .05, held, dt)
     // Foam builds as they scrub and lasts a little; water streams off whatever is lifted out or squeezed.
     const working = ease((t - now.travel * .7) / .5) * ease((now.travel + now.hold - t) / .4)

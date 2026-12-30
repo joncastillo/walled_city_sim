@@ -1,3 +1,4 @@
+import { bathFloor } from '../../apartment/bath-floor'
 import { washerFloor } from '../../apartment/washer-floor'
 import * as T from 'three'
 import { wallFinish } from '../../../../../../materials/wall-finish'
@@ -22,9 +23,55 @@ const northWear = `
       diffuseColor.rgb *= 1. + .52 * salts - .64 * foot;
     }`
 
+// Only the passage side of 1/F. Measure from the nearest casing even
+// where its worn edge extends into the next bay (kit.wallZ and doorTrim).
+const partitionWear = `
+    if (level == 0. && abs(hallWorld.x - hallLimits.y) < .0001) {
+      float pitch = ${(doorZ(1) - doorZ(0)).toFixed(6)};
+      float offsetZ = hallWorld.z - (${doorZ(0).toFixed(6)});
+      float opening = abs(offsetZ - pitch * clamp(floor(offsetZ / pitch + .5), 0., 2.));
+      float frame = min(max(opening - .47, h - 2.05), max(opening - .49, abs(h - 2.086) - .036));
+      float recess = 1. - smoothstep(.001, .024, frame);
+      float foot = 1. - smoothstep(.002, .052, h);
+      float grain = grit - .5;
+      float rubbed = (1. - smoothstep(.012, .19, frame + .043 * grain + .09 * (wash - .5))) *
+        (1. - smoothstep(.035, .32, abs(h - 1.02) + .12 * (run - .5)));
+      float dampLine = h - .085 - .14 * (wash - .5) - .11 * (run - .5) - .034 * grain;
+      float wet = 1. - smoothstep(-.025, .054, dampLine);
+      // Scuffs cut across the top of the oil paint where hands brush the jamb.
+      float band = 1. - smoothstep(.001, .015, abs(h - 1.043 + .012 * (wash - .5) + .006 * grain));
+      float drag = smoothstep(.52, .84, scratch + .24 * grain) * rubbed;
+      float loss = .47 * wash + .20 * run + .33 * stipple + .135 * grain + .15 * drag + .09 * band +
+        .18 * wet + .14 * rubbed + .22 * (1. - smoothstep(.0, .026, frame));
+      float broken = smoothstep(.69, .73, loss);
+      float lip = smoothstep(.642, .68, loss) * (1. - broken);
+      // Thin remnants of the pale coat between the enamel and bare render.
+      vec3 render = diffuse * vec3(.46,.39,.30) * (.65 + .58 * grit + .36 * stipple);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(.87,.79,.61), .64 * lip);
+      diffuseColor.rgb = mix(diffuseColor.rgb, render, broken);
+      diffuseColor.rgb *= (1. - .48 * recess) * (1. - .42 * foot - .18 * wet) * (1. - .19 * rubbed - .26 * drag);
+      float enamel = oil * intact * (1. - broken) * (1. - wet);
+      partitionRoughness = mix(.92, .54 + .12 * grain - .12 * rubbed, enamel);
+      paintHeight = .00035 * enamel + .00036 * lip - .001 * broken - .0008 * recess;
+    }`
+
+// Convert the paint thickness in metres to a slope on the west-facing wall.
+// Take derivatives outside the mask so the edges have valid neighbours.
+const partitionSurface = `
+  vec2 reliefSlope = vec2(dFdx(paintHeight), dFdy(paintHeight));
+  if (partitionRoughness >= 0.) {
+    roughnessFactor = mix(roughnessFactor, partitionRoughness, .82);
+    float area = px.z * py.y - py.z * px.y;
+    if (abs(area) > 1.e-10) {
+      vec2 slope = (reliefSlope.x * vec2(py.y, -py.z) + reliefSlope.y * vec2(-px.y, px.z)) / area;
+      normal = normalize(normal - mat3(viewMatrix) * vec3(0., clamp(slope.yx, -.65, .65)));
+    }
+  }`
+
 // Old paint survives above the damp line. Vary the chipped edge at each
 // jamb without restarting the pattern on the short pieces over the doors.
 const paint = (shell: boolean) => `
+  ${shell ? '' : 'float paintHeight = 0.; float partitionRoughness = -1.;'}
   float rearX = ${rearWall(0)} + ${slope} * hallWorld.z;
   float height = ${(floorY(2) - floorY(1)).toFixed(3)};
   float level = floor((hallWorld.y - hallLimits.z + .001) / height);
@@ -69,6 +116,7 @@ const paint = (shell: boolean) => `
     float mould = (leak+.53*riser)*smoothstep(.46,.79,.53*stipple+.47*run);
     diffuseColor.rgb *= 1.-.32*scuff-.19*leak-.16*riser;
     diffuseColor.rgb *= mix(vec3(1.),vec3(.23,.32,.22),min(.88,mould*(1.-.65*renew)));
+    ${shell ? '' : partitionWear}
   }
   ${stairRender}`
 
@@ -116,10 +164,12 @@ export function passageFinish(kind: 'floor' | 'partition' | 'shell') {
         normal = normalize(mat3(viewMatrix) * mosaicNormal);
         roughnessFactor = mosaicRoughness;
       }`)
+    if (kind === 'partition') shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>',
+      '#include <normal_fragment_maps>\n' + partitionSurface)
     if (!floor) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>',
       '#include <lights_fragment_end>\n' + entranceLight + (shell ? shellLight : ''))
     if (floor) shader.fragmentShader = shader.fragmentShader.replace('#include <metalnessmap_fragment>',
-      washerFloor + '#include <metalnessmap_fragment>')
+      bathFloor + washerFloor + '#include <metalnessmap_fragment>')
     if (shell) shader.fragmentShader = shader.fragmentShader.replace('#include <metalnessmap_fragment>',
       `if (outside) roughnessFactor = max(roughnessFactor, .91);
        if (northGloss >= 0.) roughnessFactor = mix(roughnessFactor, .95 - .38 * northGloss, .72);

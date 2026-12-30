@@ -42,28 +42,7 @@ export function yellowPost(height = 1.55) {
   return g
 }
 
-// A square red tin with a rolled rim, a round stoppered mouth and a wire carrying loop.
-export function redTin() {
-  const g = new T.Group(), wide = .22, high = .26, deep = .16
-  const paint = new T.MeshStandardMaterial({ map: worn('#9c2a1e', 307, c => {
-    c.fillStyle = '#d8c79a'; c.fillRect(40, 190, 176, 120)
-    c.strokeStyle = '#9c2a1e'; c.lineWidth = 8; c.strokeRect(52, 202, 152, 96)
-  }), roughness: .45, metalness: .4 })
-  const steel = new T.MeshStandardMaterial({ color: '#8a857a', roughness: .5, metalness: .7 })
-  const body = new T.Mesh(new T.BoxGeometry(wide, high, deep), paint)
-  body.position.y = high / 2 + .004
-  g.add(body)
-  for (const y of [.006, high + .004]) {
-    for (const z of [-deep / 2, deep / 2]) rod(g, [-wide / 2, y, z], [wide / 2, y, z], .006, steel, 8)
-    for (const x of [-wide / 2, wide / 2]) rod(g, [x, y, -deep / 2], [x, y, deep / 2], .006, steel, 8)
-  }
-  const mouth = turned([[0, 0], [.028, 0], [.028, .016], [.022, .018], [.022, .026], [0, .027]], steel, 16)
-  mouth.position.set(.055, high + .002, .02)
-  const loop = new T.Mesh(new T.TorusGeometry(.045, .0045, 6, 20, Math.PI), steel)
-  loop.position.set(-.035, high + .006, 0)
-  g.add(mouth, loop, contactShadow(wide * 1.5, deep * 1.7))
-  return g
-}
+export { redTin } from './red-tin'
 
 // Canvas furled round its pole and tied, white with green bands, standing on a concrete foot.
 export function furledCanvas(height = 1.5) {

@@ -2,12 +2,48 @@ import * as T from 'three'
 import { wornBlock, wornConcrete } from '../../../../components/architecture/worn-stone'
 import { box, rod, wire, random, type XYZ } from '../../../../../engine/objects'
 import { tag } from '../../../../../engine/tag'
-import { paintedShade } from '../../../../components/architecture/self-light'
+import { paintedShade, shadeLift } from '../../../../components/architecture/self-light'
 import { oilDrum } from '../../../../components/props/oil-drum'
 import { postMarking } from '../../../../components/signs/post-marking'
 import { pastedPaper } from '../../../../components/signs/pasted-paper'
 import { aged } from '../../../../materials/oxidation'
 import { westRecess } from './plan'
+
+// Provisional fit between the two lid plugs. Sweep the collars and bend as one skin
+// so the inside of the turn stays hollow and the paint continues across the joints.
+function drumPipe() {
+  const radius = .078, bend = .142, turn = 1.96 - bend
+  const arc = Math.PI * bend / 2
+  const profile = [new T.Vector2(radius, 1.363)]
+  for (const y of [1.45, 1.78]) {
+    profile.push(
+      new T.Vector2(radius, y), new T.Vector2(.085, y + .002),
+      new T.Vector2(.086, y + .005), new T.Vector2(.086, y + .025),
+      new T.Vector2(.085, y + .028), new T.Vector2(radius, y + .03),
+    )
+  }
+  for (let i = 0; i <= 20; i++) profile.push(new T.Vector2(radius, turn + arc * i / 20))
+  // From x = -1.205 to the wall at -1.5, leaving 2 mm clear.
+  profile.push(new T.Vector2(radius, turn + arc + .293 - bend))
+
+  const geometry = new T.LatheGeometry(profile, 40)
+  const { position, normal, uv } = geometry.attributes
+  for (let i = 0; i < position.count; i++) {
+    const distance = profile[i % profile.length].y
+    const angle = T.MathUtils.clamp((distance - turn) / bend, 0, Math.PI / 2)
+    const c = Math.cos(angle), s = Math.sin(angle)
+    const reach = bend + position.getX(i)
+    const x = reach * c - bend - Math.max(0, distance - turn - arc)
+    position.setXYZ(i, x, Math.min(distance, turn) + reach * s, position.getZ(i))
+    const nx = normal.getX(i), ny = normal.getY(i)
+    normal.setXYZ(i, nx * c - ny * s, nx * s + ny * c, normal.getZ(i))
+    uv.setY(i, (distance - 1.363) / (2 * Math.PI * radius))
+  }
+  const pipe = new T.Mesh(geometry, aged('#77786f'))
+  pipe.position.set(-1.205, 0, -12.52)
+  shadeLift(pipe, .09)
+  return pipe
+}
 
 // The corner north of the west door after moma96: a broad dark upright with a painted mark, cables sweeping down
 // the pale strip beside the painted pillar, low ledges at the foot and a red drum raised on the crates.
@@ -115,15 +151,7 @@ export function westCorner(g: T.Group) {
     // Two timber bearers it sits on.
     const timber = aged('#4d3a26')
     for (const z of [-12.58, -12.38]) box(g, [-1.19, .61, z], [.34, .022, .06], timber)
-    const paint = aged('#77786f')
-    rod(g, [-1.27, 1.386, -12.48], [-1.27, 1.96, -12.48], .1, paint, 24)
-    for (const y of [1.45, 1.78]) rod(g, [-1.27, y, -12.48], [-1.27, y + .03, -12.48], .108, paint, 24)
-    const from = g.children.length - 3
-    const elbow = new T.Mesh(new T.SphereGeometry(.1, 24, 16), paint)
-    elbow.position.set(-1.27, 1.96, -12.48)
-    g.add(elbow)
-    rod(g, [-1.27, 1.96, -12.48], [-1.498, 1.96, -12.48], .1, paint, 24)
-    for (const part of g.children.slice(from)) paintedShade(part, .36)
+    g.add(drumPipe())
   })
   // Thin leads hanging in the dark under the drum, in front of the crates.
   add('wires', () => {

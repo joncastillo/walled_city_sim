@@ -44,22 +44,56 @@ function net(c: Pen, w: number, h: number, mesh: number, width: number) {
   }
 }
 
-// A woven flower: a corded outline, six petals with eyelets, two leaves and a sprig.
+// Slanted satin stitches run from a narrow spine to the two sides of a pointed leaf.
+function leaf(c: Pen, length: number, breadth: number) {
+  for (let i = 1; i < 16; i++) {
+    const t = i / 16, reach = breadth * Math.sin(Math.PI * t) ** .8
+    for (const side of [-1, 1]) line(c, 4, length * t - 6, 0, length * t + 5, side * reach)
+  }
+  line(c, 4, 0, 0, length, 0)
+}
+
+// Cord around an open eye, with stitches fanning out towards the petal tip.
+function petal(c: Pen, size: number) {
+  const outline = () => {
+    c.moveTo(12, 0)
+    c.bezierCurveTo(29, -12, 68, -43, 85, -12)
+    c.quadraticCurveTo(92, 0, 85, 12)
+    c.bezierCurveTo(68, 43, 29, 12, 12, 0)
+  }
+  c.save()
+  c.scale(size / 82, size / 82)
+  for (let i = 0; i < 26; i++) {
+    const a = turn * i / 26, u = Math.cos(a), v = Math.sin(a)
+    line(c, 4, 52 + 18 * u, 7 * v, 52 + 34 * u, (21 + 6 * u) * v)
+  }
+  thread(c, 5, outline)
+  thread(c, 3, () => c.ellipse(52, 0, 18, 7, 0, 0, turn))
+  c.restore()
+}
+
 function bloom(c: Pen, x: number, y: number, size: number) {
-  for (let k = 0; k < 2; k++) {
-    const a = 2.4 + k * 1.9, lx = x + Math.cos(a) * size * 1.55, ly = y + Math.sin(a) * size * 1.55
-    oval(c, lx, ly, size * .66, size * .3, a, high(150))
-    line(c, 4, x, y, lx + Math.cos(a) * size * .5, ly + Math.sin(a) * size * .5)
+  c.save()
+  c.translate(x, y)
+  for (const a of [2.4, 4.3]) {
+    c.save()
+    c.rotate(a)
+    line(c, 5, 0, 0, size, 0)
+    c.translate(size * .94, 0)
+    leaf(c, size * 1.23, size * .3)
+    c.restore()
   }
   for (let k = 0; k < 6; k++) {
-    const a = turn * k / 6, px = x + Math.cos(a) * size * .62, py = y + Math.sin(a) * size * .62
-    oval(c, px, py, size * .5, size * .36, a, high(165))
-    thread(c, 5, () => c.ellipse(px, py, size * .5, size * .36, a, 0, turn))
-    for (let d = 0; d < 3; d++) oval(c, px + Math.cos(a) * size * (d - 1) * .17, py + Math.sin(a) * size * (d - 1) * .17, 3, 3, 0, hole)
+    petal(c, size)
+    c.rotate(turn / 6)
   }
-  oval(c, x, y, size * .3, size * .3, 0, high(190))
-  ring(c, 5, x, y, size * .3)
-  for (let k = 0; k < 7; k++) oval(c, x + Math.cos(k) * size * .15, y + Math.sin(k) * size * .15, 2.5, 2.5, 0, hole)
+  ring(c, 5, 0, 0, 21)
+  for (let k = 0; k < 10; k++) {
+    ring(c, 3, 15, 0, 4.5)
+    c.rotate(turn / 10)
+  }
+  ring(c, 5, 0, 0, 9)
+  c.restore()
 }
 function lace(c: Pen, w: number, h: number) {
   net(c, w, h, 16, 2.6)
@@ -72,7 +106,10 @@ function lace(c: Pen, w: number, h: number) {
   wrapped(w, h, w * .25, h * .25, (x, y) => bloom(c, x, y, 82))
   wrapped(w, h, w * .75, h * .75, (x, y) => bloom(c, x, y, 82))
   for (const [u, v] of [[.76, .24], [.24, .76]]) wrapped(w, h, w * u, h * v, (x, y) => {
-    for (let k = 0; k < 6; k++) oval(c, x + Math.cos(turn * k / 6) * 22, y + Math.sin(turn * k / 6) * 22, 17, 10, turn * k / 6, high(160))
+    for (let k = 0; k < 6; k++) {
+      const a = turn * k / 6
+      thread(c, 5, () => c.ellipse(x + Math.cos(a) * 22, y + Math.sin(a) * 22, 17, 9, a, 0, turn))
+    }
     ring(c, 5, x, y, 10)
     for (let k = 0; k < 14; k++) ring(c, 3, x + Math.cos(turn * k / 14) * 52, y + Math.sin(turn * k / 14) * 52, 8)
   })
@@ -85,8 +122,11 @@ function hem(c: Pen, w: number, h: number) {
   for (let x = 8; x < w; x += 16) ring(c, 3, x, 17, 6)
   for (const x of [0, w / 2, w]) {
     const r = w / 4
-    oval(c, x, 40, r * .8, r * .55, 0, high(150))
-    for (let d = -1; d <= 1; d++) oval(c, x + d * 14, 52, 4, 6, 0, hole)
+    for (let k = 1; k < 12; k++) {
+      const a = Math.PI * k / 12
+      line(c, 4, x + 15 * Math.cos(a), 34, x + r * Math.cos(a), 40 + r * Math.sin(a))
+      ring(c, 3, x + 49 * Math.cos(a), 40 + 49 * Math.sin(a), 5)
+    }
     thread(c, 8, () => c.arc(x, 40, r, 0, Math.PI))
     for (let k = 1; k < 8; k++) ring(c, 3.5, x + Math.cos(Math.PI * k / 8) * (r + 7), 40 + Math.sin(Math.PI * k / 8) * (r + 7), 4.5)
   }
@@ -131,18 +171,40 @@ function doily(c: Pen, w: number) {
   }
 }
 
-// Open knit: ribs of V stitches in thick wool, and a ladder of eyelets every third rib.
+// Open knit. The feet of each loop tuck into the head of the stitch below it.
+// Repeat the same tension across the top and bottom of the tile.
 function knit(c: Pen, w: number, h: number) {
   const r = random(83), column = w / 7, row = h / 8
-  for (let i = 0; i < 7; i++) for (let j = -1; j <= 8; j++) {
-    const x = (i + .5) * column, y = j * row, lace = i % 7 === 3 || i % 7 === 6
-    if (lace) {
-      // Two strands twisted round, leaving a hole in every other row.
-      line(c, 6, x + (j % 2 ? 1 : -1) * column * .55, y, x - (j % 2 ? 1 : -1) * column * .55, y + row)
-    } else for (const s of [-1, 1]) {
-      const fat = column * (.24 + r() * .04)
-      oval(c, x + s * column * .244, y + row * .6, row * .66, fat, -s * 1.05, high(150))
-      oval(c, x + s * column * .244, y + row * .6, row * .44, fat * .45, -s * 1.05, high(232))
+  // The last eyelet column crosses the left edge too.
+  for (let i = -1; i < 7; i++) {
+    const tension = Array.from({ length: 8 }, () => r() * 2 - 1)
+    const x = (i + .5) * column
+    for (let j = 8; j >= -1; j--) {
+      const y = j * row, pull = tension[(j + 8) % 8]
+      if (i === -1 || i === 3 || i === 6) {
+        const span = (j % 2 ? 1 : -1) * column * .67
+        thread(c, 7, () => {
+          c.moveTo(x + span, y)
+          c.bezierCurveTo(x + span, y + 12, x - span, y + row - 12, x - span, y + row)
+        })
+        continue
+      }
+      const width = 14 + pull
+      thread(c, width, () => {
+        c.moveTo(x - 4, y + row + 4)
+        c.bezierCurveTo(x - 4, y + 21, x - 24, y - 3, x + pull, y - 3)
+        c.bezierCurveTo(x + 24, y - 3, x + 4, y + 21, x + 4, y + row + 4)
+      })
+      // Short diagonal plies follow the two legs of the stitch.
+      c.strokeStyle = high(110)
+      c.lineWidth = 1.6
+      c.beginPath()
+      for (const side of [-1, 1]) for (let k = 0; k < 5; k++) {
+        const u = x + side * (12 - k * 1.6), v = y + 6 + k * 5.5
+        c.moveTo(u - 3, v + 2)
+        c.lineTo(u + 3, v - 2)
+      }
+      c.stroke()
     }
   }
 }
@@ -154,14 +216,30 @@ function string(c: Pen, w: number, h: number) {
   for (let j = 0; j <= 8; j++) for (let i = 0; i <= 4; i++) oval(c, i * mesh + (j % 2) * mesh / 2, j * h / 8, 8, 9, 0, high(200))
 }
 
-// Gauze and mosquito net: single threads, never quite evenly spaced.
+// Loose plain weave. Lift alternate warp threads over the weft at each crossing.
 function gauze(c: Pen, w: number, h: number) {
   const r = random(29)
-  for (let k = 0; k < 16; k++) {
-    const at = (k + .5) * w / 16 + (r() - .5) * 4
-    line(c, 3.4 + r() * 1.2, at, 0, at + (r() - .5) * 2, h / 2, at, h)
-    const up = (k + .5) * h / 16 + (r() - .5) * 4
-    line(c, 3.4 + r() * 1.2, 0, up, w / 2, up + (r() - .5) * 2, w, up)
+  const strands = (span: number) => Array.from({ length: 16 }, (_, k) => ({
+    at: (k + .5) * span / 16 + (r() - .5) * 4,
+    width: 3.4 + r() * 1.2,
+    bow: (r() - .5) * 4
+  }))
+  const warp = strands(w), weft = strands(h)
+  const bend = (t: number) => Math.sin(Math.PI * t) ** 2
+  for (const a of warp) {
+    const path = [a.at, 0]
+    for (const b of weft) path.push(a.at + a.bow * bend(b.at / h), b.at)
+    line(c, a.width, ...path, a.at, h)
+  }
+  for (const b of weft) {
+    const path = [0, b.at]
+    for (const a of warp) path.push(a.at, b.at + b.bow * bend(a.at / w))
+    line(c, b.width, ...path, w, b.at)
+  }
+  for (const [i, a] of warp.entries()) for (const [j, b] of weft.entries()) {
+    if ((i + j) % 2) continue
+    const x = a.at + a.bow * bend(b.at / h), y = b.at + b.bow * bend(a.at / w)
+    line(c, a.width, x, y - 4, x, y + 4)
   }
 }
 

@@ -61,8 +61,10 @@ export function insertArm(scene: T.Scene, name: PersonName, side: Side) {
   })
   model.visible = false
   scene.add(model)
-  const { grip, inverse } = palmFrame(actor, side)
-  const pivot = grip.getWorldPosition(new T.Vector3())
+  const { grip, inverse, normal } = palmFrame(actor, side)
+  const wrist = bones[`hand${side}`]
+  const pivot = wrist.getWorldPosition(new T.Vector3())
+  const turn = new T.Quaternion()
   const rotation = new T.Matrix4()
   const along = new T.Vector3(), inward = new T.Vector3(), across = new T.Vector3()
   const part = new T.Vector3(), other = new T.Vector3()
@@ -77,12 +79,25 @@ export function insertArm(scene: T.Scene, name: PersonName, side: Side) {
       across.crossVectors(along,palm).normalize()
       inward.crossVectors(across,along)
       model.quaternion.setFromRotationMatrix(rotation.makeBasis(across,along,inward)).multiply(inverse)
-      model.position.copy(pivot).applyQuaternion(model.quaternion).negate().add(knuckles)
+      // Let the forearm lead the turn, keeping a small bend at the wrist.
+      const yaw = contact?.part === 'pinch' ? shape.pinchYaw ?? 0 : 0
+      wrist.quaternion.setFromAxisAngle(normal, -.24 * yaw)
+      model.quaternion.premultiply(turn.setFromAxisAngle(inward, 1.24 * yaw))
+      model.position.copy(grip.position).applyQuaternion(wrist.quaternion).add(pivot)
+        .applyQuaternion(model.quaternion).negate().add(knuckles)
       actor.shape(side, shape)
       if (!contact || contact.weight <= 0) return
       model.updateMatrixWorld(true)
-      if (contact.part === 'pinch') actor.tip(side, 'thumb', part).add(actor.tip(side, 'index', other)).multiplyScalar(.5)
-      else if (contact.part === 'pad') actor.tip(side, 'middle', part)
+      if (contact.part === 'pinch') {
+        actor.tip(side, 'thumb', part).add(actor.tip(side, 'index', other)).multiplyScalar(.5)
+        // Mei's visible thumb pad falls short of the rig tip on the wide dial.
+        if (name === 'mei' && side === 'R' && yaw) {
+          const dial = yaw / .8
+          // Lift over the rim before sliding across the face of the set.
+          const clearance = .0032 + .15 * (1 - contact.weight)
+          part.addScaledVector(across, .003 * dial).addScaledVector(along, clearance * dial)
+        }
+      } else if (contact.part === 'pad') actor.tip(side, 'middle', part)
       else actor.bones[`tips2${side}`].getWorldPosition(part)
       model.position.addScaledVector(other.copy(contact.at).sub(part), contact.weight)
     },
