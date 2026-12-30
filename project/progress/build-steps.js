@@ -1,9 +1,9 @@
 // Keep these chapters in the order of agentic_workflows/WORKFLOW.md.
 // Several steps illustrate one chapter. Ready tasks may overlap in practice.
 export const steps = [
-  ['Setup', 'Choose a walk', 'route',
-    'Can Mei reach this doorway from the lane? We start with one everyday test in 1989.',
-    'We save the route and an eye-level view so we can repeat it.'],
+  ['Setup', 'Map Mei\'s walk', 'route',
+    'We trace a route from the lane to a doorway on a reference map. Then we walk it as Mei in the reconstruction.',
+    'We save the route and eye-level camera angle to repeat the same test after changes.'],
   ['Research', 'Compare the evidence', 'sources',
     'We compare dated photos, maps and residents\' accounts. Who used this door? When?',
     'The scene database links each clue to its source and records what is still uncertain.'],
