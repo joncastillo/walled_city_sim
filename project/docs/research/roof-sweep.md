@@ -123,3 +123,8 @@ The high view shows the relevant roof or nearby roof features in these
 crops. Confirm the footprint and edge before measuring. The per-lot
 verdicts, source IDs and crop bounds are saved in the private scene
 database under `roof-priority-paired-review-20261231`.
+
+The two promising spreads in the existing reference archive, `010-P0`
+and `011-P0` from *City of Darkness*, align closely to the high aerial.
+They are useful for detail in that view. Count them as one photograph
+with A when deciding which corners have independent coverage.
