@@ -12,8 +12,9 @@
   }
   .about-story h2 { font-size: clamp(1.35rem, 4.4cqh, 1.9rem); line-height: 1.15; }
   .about-story .about-topics { margin-top: .55rem; padding-bottom: .6rem; gap: .3rem; }
+  .about-story .about-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .about-story .about-topics a {
-    min-height: 2.75rem;
+    min-height: 2.35rem;
     padding: .28rem .15rem;
     line-height: 1.15;
     font-size: clamp(.72rem, 3.6cqi, .85rem);
@@ -53,10 +54,10 @@
   .about-footer .about-nav { max-width: 19rem; gap: .5rem; }
   .about-footer .city-entry { padding: .25rem .45rem; min-height: 2.5rem; font-size: .8rem; }
 }
-@container about (max-height: 32rem) and (max-width: 40rem) {
+@container about (max-height: 35rem) and (max-width: 40rem) {
   .about-story .about-panel { gap: .32rem; padding-top: .4rem; }
   .about-story .about-topics { margin-top: .3rem; padding-bottom: .38rem; }
-  .about-story .about-topics a { font-size: .685rem; min-height: 2.45rem; }
+  .about-story .about-topics a { font-size: .685rem; min-height: 1.95rem; }
   .about-story .about-panel p { font-size: .8rem; line-height: 1.28; }
   .about-story .about-study { max-height: 28cqh; }
   .sign-post { height: 21cqh; }
@@ -90,7 +91,7 @@
 @container about (max-height: 27rem) and (min-width: 26rem) {
   #about .about-story { padding: .45rem .65rem; display: flex; flex-direction: column; }
   .about-story h2 { font-size: 1.2rem; line-height: 1.12; }
-  .about-story .about-topics { margin-top: .28rem; padding-bottom: .32rem; }
+  .about-story .about-topics { grid-template-columns: 1fr 1.24fr 1fr 1.3fr; margin-top: .28rem; padding-bottom: .32rem; }
   .about-story .about-topics a { min-height: 2.12rem; padding: .21rem .18rem; font-size: clamp(.7rem, 1.85cqi, .82rem); }
   #about .about-story .about-panel {
     display: grid;
@@ -122,8 +123,8 @@
     max-height: 38cqh;
     align-self: center;
   }
-  .about-story .stream-lane { margin-block: .08rem; }
-  .about-story .stream-lane input { height: 1.4rem; }
+  .about-story .stream-lane { margin-block: 0; }
+  .about-story .stream-lane input { height: 1.25rem; }
   .about-story .stream-key { font-size: .6rem; gap: .18rem .38rem; }
   .about-story .stream-key span { gap: .2rem; }
 
@@ -134,39 +135,203 @@
   .about-footer .city-entry { padding: .25rem .3rem; min-height: 2.2rem; font-size: .78rem; }
 }
 
+/* Join shares a single stationary footer across all four topics. */
 @media screen {
-  .home-frame[data-cards] #help { container: join / size; }
-  .city-help .join-heading { padding: clamp(.75rem, 1.8cqh, 1.5rem); }
+  .home-frame[data-cards] #help:not([hidden]) {
+    container: join / size;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--card-pad);
+    padding: 0;
+    overflow: hidden;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+  .join-body, .join-footer {
+    min-width: 0;
+    border-radius: .55rem;
+    background: var(--glass-section, var(--color-panel));
+    border: 1px solid rgb(245 232 210 / 20%);
+    box-shadow: var(--glass-rim);
+    padding: var(--card-pad);
+  }
+  .join-body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #645c51 transparent;
+  }
+  .join-footer { padding-block: .38rem; }
+  .join-footer .about-nav { margin-block: 0; }
+  .join-footer .about-nav:has([hidden]) { grid-template-columns: minmax(6rem, 11rem); justify-content: center; }
+  .city-help .join-heading { padding: clamp(.65rem, 1.8cqh, 1.5rem); flex: none; }
   .join-heading .join-intro { min-height: clamp(7rem, 19cqh, 14rem); display: grid; align-items: center; }
   .join-heading .join-intro p { margin-top: .56rem; line-height: 1.4; }
   .join-heading .join-topics { margin-top: .8rem; padding-bottom: .75rem; }
-  .city-help .about-nav { margin-top: .6rem; }
-  .join-panels .account-invite { padding-inline: .8rem; }
-  .join-panels .account-invite:not([inert]) { padding-block: .7rem .25rem; }
+  .join-panels { flex: 1 0 auto; align-content: stretch; }
+  .join-panels .account-invite {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-self: stretch;
+    text-shadow: 0 1px 3px #000c;
+  }
+  .join-panels .account-invite:not([inert]) { padding: .9rem 32% .9rem .85rem; min-height: 12rem; }
+  .account-invite :is(img, canvas) {
+    position: absolute;
+    z-index: -1;
+    right: .6%;
+    top: 0;
+    width: 42%;
+    height: 100%;
+    object-fit: contain;
+    object-position: right center;
+    opacity: .93;
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent, #0003 20%, black 38%);
+  }
+  .account-invite code { font-size: .92em; white-space: nowrap; }
+  .source-actions { margin-block: .2rem 0; }
   .city-help .source-actions button { min-height: 2.75rem; }
 }
 @container join (max-width: 38rem) {
   .join-heading .join-intro h2 { font-size: clamp(1.35rem, 4cqh, 1.8rem); }
   .join-heading .join-intro p, .city-help .account-invite p {
-    font-size: clamp(.825rem, 2.05cqh, .93rem);
+    font-size: clamp(.82rem, 1.95cqh, .96rem);
     line-height: 1.38;
   }
   .join-heading .join-intro p { margin-top: .48rem; }
-  .join-heading .join-topics { margin-top: .55rem; padding-bottom: .55rem; }
+  .join-heading .join-topics { margin-top: .45rem; padding-block: .44rem; }
   .join-heading .join-topics button { min-height: 2.65rem; line-height: 1.18; padding: .25rem .45rem; }
   .city-help .source-actions .city-entry, .city-help .about-nav .city-entry {
     font-size: .79rem;
-    min-height: 2.65rem;
+    min-height: 2.6rem;
     padding: .3rem .42rem;
     text-wrap: balance;
   }
+  .join-panels .account-invite:not([inert]) { padding: .68rem 19% .42rem .38rem; min-height: 9rem; }
   .join-panels .account-invite h3 { line-height: 1.25; font-size: 1.025rem; }
+  .account-invite :is(img, canvas) {
+    width: 43%;
+    right: 0;
+    mask-image: linear-gradient(90deg, transparent, #0003 47%, #000 64%);
+  }
 }
 @container join (max-height: 40rem) {
-  .city-help .join-heading { padding: .55rem; }
-  .join-heading .join-intro h2 { font-size: 1.3rem; }
-  .join-heading .join-topics { gap: .3rem; margin-top: .42rem; padding-bottom: .42rem; }
+  .join-body { padding: .32rem; }
+  .join-footer { padding-block: .24rem; }
+  .join-footer .about-nav .city-entry, .city-help .source-actions .city-entry { min-height: 2.25rem; }
+  .city-help .join-heading { padding: .5rem .55rem .35rem; }
+  .join-heading .join-intro h2 { font-size: 1.24rem; }
+  .join-heading .join-intro p { margin-top: .33rem; line-height: 1.28; }
+  .join-heading .join-topics { gap: .3rem; margin-top: .4rem; padding-block: .32rem; }
   .join-heading .join-topics button { padding-block: .18rem; font-size: .765rem; min-height: 2.35rem; }
-  .join-panels .account-invite:not([inert]) { padding: .58rem .48rem 0; }
-  .join-panels .account-invite p { margin-top: .28rem; line-height: 1.31; }
+  .join-panels .account-invite:not([inert]) { padding: .5rem 15% .25rem .35rem; min-height: 7rem; }
+  .join-panels .account-invite p { margin-top: .28rem; line-height: 1.3; }
+  .join-panels .account-invite h3 { font-size: .965rem; }
+  .account-invite :is(img, canvas) { width: 34%; mask-image: linear-gradient(90deg, transparent, #0003 50%, #000 69%); }
+  #join-developer a.city-entry { margin-top: .42rem; min-height: 2.3rem; font-size: .8rem; }
+}
+
+@container about (max-height: 31rem) and (max-width: 40rem) {
+  #about .about-story { padding: .38rem .48rem; }
+  .about-story h2 { font-size: 1.16rem; }
+  .about-story .about-topics { padding-block: .22rem; }
+  .about-story .about-panel { gap: .21rem; padding-top: .22rem; }
+  .about-story .about-panel p { font-size: .78rem; }
+  .about-story .about-study { max-height: 22cqh; }
+  .about-story .stream-view { max-height: 18cqh; margin-top: .18rem; }
+  .about-story .stream-lane input { height: 1.6rem; }
+  .about-footer .city-credits a { padding-block: .25rem; }
+}
+@container join (max-height: 32rem) and (max-width: 36rem) {
+  .join-heading .join-intro { min-height: 0; }
+  .join-heading .join-intro h2 { font-size: 1.06rem; }
+  .join-intro > div { width: 100%; }
+  .join-heading .join-intro p, .city-help .account-invite p { font-size: .76rem; line-height: 1.24; }
+  .join-heading .join-topics { padding-block: .22rem; margin-top: .25rem; gap: .22rem; }
+  .join-heading .join-topics button { padding: .12rem .22rem; font-size: .7rem; min-height: 1.95rem; }
+  .join-panels .account-invite:not([inert]) { padding: .22rem 11% .12rem .24rem; }
+  .join-panels .account-invite h3 { font-size: .865rem; }
+  .account-invite :is(img, canvas) { width: 29%; mask-image: linear-gradient(90deg, transparent, #0003 60%, #000 82%); }
+  .join-footer .about-nav .city-entry, .city-help .source-actions .city-entry { font-size: .725rem; min-height: 2rem; }
+}
+@container join (max-height: 27rem) and (min-width: 30rem) {
+  .join-body { display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: .4rem; }
+  .join-heading { grid-row: 1 / 3; }
+  .join-heading .join-intro { min-height: 0; }
+  .join-heading .join-intro > div { width: 100%; }
+  .join-heading .join-intro h2 { font-size: 1.06rem; }
+  .join-heading .join-intro p, .city-help .account-invite p { font-size: clamp(.69rem, 1.68cqi, .84rem); line-height: 1.25; }
+  .join-heading .join-topics { grid-template-columns: 1fr 1fr; gap: .22rem; padding-block: .15rem; margin-top: .18rem; }
+  .join-heading .join-topics button { min-height: 1.82rem; padding: .1rem; font-size: .665rem; }
+  .join-panels .account-invite:not([inert]) { min-height: 0; padding-block: .15rem; }
+  .join-body .join-heading { overflow: visible; align-self: start; padding: .3rem; }
+  .join-heading .join-intro img, .join-heading::before { border-radius: inherit; }
+  .join-heading::before { background: rgb(6 9 8 / 82%); }
+  .city-help .source-actions .city-entry, .city-help .join-footer .city-entry, #join-developer a.city-entry {
+    min-height: 1.96rem;
+    padding: .15rem .25rem;
+    font-size: .72rem;
+  }
+  .join-footer { padding-block: .12rem; }
+}
+
+/* Left-aligned copy remains above the faded edge of the right-hand artwork. */
+#about .about-story .study-panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  text-align: left;
+  padding-inline: .55rem 39%;
+}
+#about .study-panel p { color: #f4eee5; text-shadow: 0 1px 4px #000; text-wrap: wrap; }
+#about .study-panel .about-study {
+  position: absolute;
+  inset: 4% 0 4% auto;
+  z-index: -1;
+  width: 65%;
+  height: 92%;
+  max-height: none;
+  object-fit: cover;
+  object-position: 66% center;
+  mask-image: linear-gradient(90deg, transparent, #0002 38%, #000 62%);
+  pointer-events: none;
+}
+#help :is(.join-intro, .account-invite) { text-align: left; }
+@container about (max-width: 38rem) and (min-height: 27rem) {
+  #about .about-story .study-panel { padding-inline: .1rem 26%; }
+  #about .study-panel .about-study {
+    width: 78%;
+    object-position: 66% center;
+    mask-image: linear-gradient(90deg, transparent, #0002 64%, #000 83%);
+  }
+}
+@container about (max-height: 33rem) {
+  #about .study-panel p { font-size: clamp(.73rem, 2.36cqh, .87rem); line-height: 1.27; }
+}
+@container about (max-height: 27rem) and (min-width: 26rem) {
+  #about .about-story .study-panel { padding-inline: .15rem 32%; }
+  #about .study-panel .about-study { mask-image: linear-gradient(90deg, transparent, #0002 48%, #000 72%); }
+  .about-story .stream-example .stream-view { max-height: 36cqh; }
+  .about-story .stream-example figcaption { line-height: 1.1; }
+}
+
+.about-footer .city-credits { letter-spacing: .025em; }
+.about-footer .developer-link { color: #cfbfaa; font-size: .69rem; font-weight: 400; letter-spacing: normal; }
+@container about (max-width: 25rem) or (max-height: 27rem) {
+  .about-footer .city-credits { gap: 0 .68rem; letter-spacing: 0; font-size: .68rem; }
+  .about-footer .developer-link { font-size: .63rem; }
+}
+@container about (max-width: 21rem) {
+  .about-footer .city-credits { gap: 0 .52rem; font-size: .635rem; }
+  .about-footer .developer-link { font-size: .59rem; }
 }

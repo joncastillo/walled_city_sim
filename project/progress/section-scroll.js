@@ -1,5 +1,6 @@
 // Each section is a complete card. Inside it the browser owns ordinary scrolling.
 // At the edge, two deliberate wheel steps or one swipe bring in the next card.
+const scrollPane = card => card.querySelector('[data-card-scroll]') || card
 const atEdge = (card, direction) => direction < 0 ? card.scrollTop <= 1
   : card.scrollHeight - card.clientHeight - card.scrollTop <= 1
 const editing = target => target.closest('select, input, textarea, [contenteditable]')
@@ -15,7 +16,7 @@ export function sectionScroll(frame, destinations = {}) {
     button.append(document.createElement('span'))
     button.onclick = () => {
       if (finish) return
-      const card = cards[active]
+      const card = scrollPane(cards[active])
       if (atEdge(card, direction)) turn(direction)
       else card.scrollBy({ top: direction * card.clientHeight * .85, behavior: reduced.matches ? 'instant' : 'smooth' })
     }
@@ -29,7 +30,7 @@ export function sectionScroll(frame, destinations = {}) {
   let active = -1, hinted = 0, settling = 0, touch, finish, resume = false
 
   function updateHint() {
-    const card = cards[active]
+    const card = scrollPane(cards[active])
     const top = atEdge(card, -1), bottom = atEdge(card, 1)
     up.ariaLabel = top ? 'Previous section' : 'Scroll up'
     up.disabled = top && !cards[active - 1]
@@ -58,10 +59,12 @@ export function sectionScroll(frame, destinations = {}) {
       card.inert = i !== active
       card.hidden = i !== active
     }
-    next.scrollTop = 0
+    const pane = scrollPane(next)
+    pane.scrollTop = 0
     contentSize.disconnect()
     contentSize.observe(next)
-    for (const child of next.children) contentSize.observe(child)
+    if (pane !== next) contentSize.observe(pane)
+    for (const child of pane.children) contentSize.observe(child)
     updateHint()
     if (moveFocus) next.focus({ preventScroll: true })
     if (video && index === 0 && resume) video.play().catch(() => {})
@@ -103,7 +106,7 @@ export function sectionScroll(frame, destinations = {}) {
   for (const card of cards) card.tabIndex = 0
   followLink()
   frame.addEventListener('scroll', event => {
-    if (event.target === cards[active]) updateHint()
+    if (event.target === scrollPane(cards[active])) updateHint()
   }, true)
   window.addEventListener('hashchange', followLink)
   window.addEventListener('resize', () => { finish?.(); reset() })
@@ -112,7 +115,7 @@ export function sectionScroll(frame, destinations = {}) {
 
   document.addEventListener('wheel', event => {
     const { deltaMode, deltaY, deltaX, target } = event
-    const card = cards[active], direction = Math.sign(deltaY)
+    const card = scrollPane(cards[active]), direction = Math.sign(deltaY)
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
         Math.abs(deltaY) <= Math.abs(deltaX) || editing(target)) return reset()
     const gutter = target === document.body || target === document.documentElement || target === frame.parentElement
@@ -141,12 +144,12 @@ export function sectionScroll(frame, destinations = {}) {
   // Start a swipe at the edge. A swipe that just reaches the end should stop there.
   frame.addEventListener('touchstart', event => {
     touch = undefined
-    if (event.touches.length !== 1 || !cards[active].contains(event.target) || editing(event.target)) return
-    const point = event.touches[0], card = cards[active]
+    if (event.touches.length !== 1 || !scrollPane(cards[active]).contains(event.target) || editing(event.target)) return
+    const point = event.touches[0], card = scrollPane(cards[active])
     touch = { x: point.clientX, y: point.clientY, up: atEdge(card, -1), down: atEdge(card, 1), card }
   }, { passive: true })
   frame.addEventListener('touchend', event => {
-    if (!touch || touch.card !== cards[active] || event.touches.length || finish) return
+    if (!touch || touch.card !== scrollPane(cards[active]) || event.touches.length || finish) return
     const point = event.changedTouches[0], dy = touch.y - point.clientY
     const edge = dy > 0 ? touch.down : touch.up
     if (edge && Math.abs(dy) > Math.max(60, Math.abs(point.clientX - touch.x) * 1.5)) turn(Math.sign(dy))
@@ -159,7 +162,7 @@ export function sectionScroll(frame, destinations = {}) {
     const { target, key } = event
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
         (target !== document.body && !frame.contains(target)) || editing(target)) return
-    const card = cards[active]
+    const card = scrollPane(cards[active])
     const direction = { ArrowDown: 1, ArrowUp: -1, PageDown: 1, PageUp: -1 }[key]
     if (target.closest('video, button')) return
     if ((key === 'Home' || key === 'End') && !card.contains(target)) {

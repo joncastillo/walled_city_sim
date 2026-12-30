@@ -53,23 +53,30 @@
           <figure class="city-preview">
             <video src="https://joncastillo.dev/previews/kowloon-walk.mp4" poster="https://joncastillo.dev/previews/kowloon-walk.webp"
               autoplay loop muted playsinline controls preload="metadata" aria-label="A first-person walk through Kowloon Walled City"></video>
-            <figcaption>A walk through the city <small>Rendered in Unreal Engine with RTX on</small></figcaption>
+            <figcaption>A walk through the city <small>Rendered at Ultra quality</small></figcaption>
           </figure>
         </section>
         <section id="about" aria-labelledby="about-title">
           <div class="chapter-block chapter-opening about-story">
             <h2 id="about-title">About the Project</h2>
             <nav class="about-topics" aria-label="Project topics">
-              <a href="#built" aria-current="true">How it is built</a>
+              <a href="#introduction" aria-current="true">Introduction</a>
               <a href="#sources">Reconstruction accuracy</a>
+              <a href="#built">How it is built</a>
               <a href="#streaming">How the city fits on a phone</a>
             </nav>
             <div class="about-panels">
-              <div class="about-panel" data-topic="built">
+              <div class="about-panel study-panel" data-topic="introduction">
                 <p>This project was inspired by <a href="https://foldingathome.org/about/" target="_blank" rel="noopener">Folding@home</a>,
                   where volunteers worldwide share computing power to study how proteins fold and move.</p>
                 <p>Here, volunteers run small tasks on their computers. One AI agent traces a building on a map.
                   Another checks its doorway against an old photo.</p>
+                <img class="about-study" src="./volunteer-study.webp" width="1168" height="658" loading="lazy"
+                  alt="Illustration of a volunteer comparing a shopfront photo with the model on a laptop" />
+              </div>
+              <div class="about-panel study-panel" data-topic="built" inert>
+                <p>We trace buildings on a map, estimate heights from photos and check doors and windows.</p>
+                <p>The scene database links each object to its location, sources and review history.</p>
                 <img class="about-study" src="./reconstruction-study.webp" alt="A model of a Kowloon tenement on a map and architectural drawings."
                   width="960" height="540" loading="lazy" />
               </div>
@@ -107,6 +114,7 @@
             <nav class="city-credits" aria-label="Project links">
               <a href="/development_log#developer-notes">Development log <span aria-hidden="true">&#8599;</span></a>
               <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">GitHub <span aria-hidden="true">&#8599;</span></a>
+              <a class="developer-link" href="https://joncastillo.dev/" target="_blank" rel="noopener">About the developer</a>
             </nav>
             <nav class="about-nav" aria-label="Project navigation">
               <a class="city-entry" href="#city">Back</a>
@@ -115,68 +123,79 @@
           </footer>
         </section>
         <section id="help" class="city-help" aria-labelledby="contribute-title">
-          <div class="chapter-block chapter-opening join-heading">
-            <div class="join-intro">
-              <div>
-                <h2 id="contribute-title">Join the Project</h2>
-                <p>Help turn residents' memories into streets future generations can walk.
-                  We welcome contributions in Cantonese. You can earn Kowloon Credits for
-                  <a class="link" href="/progress/shop.html">Uncle Keung's shop</a>, unlocking perks now
-                  and hidden activities like mahjong in future updates.</p>
+          <div class="join-body" data-card-scroll>
+            <div class="chapter-block chapter-opening join-heading">
+              <div class="join-intro">
+                <div>
+                  <h2 id="contribute-title">Join the Project</h2>
+                  <p>Help turn residents' memories into streets future generations can walk.
+                    Cantonese is welcome. Earn Kowloon Credits for <a class="link" href="/progress/shop.html">Uncle Keung's shop</a>
+                    to unlock perks now and hidden activities like mahjong in future updates.</p>
+                </div>
+                <img src="./mahjong-table.webp" width="1200" height="800" loading="lazy"
+                  alt="Mahjong tiles and dice on the green felt table in the reconstruction" />
               </div>
-              <img src="./mahjong-table.webp" width="1200" height="800" loading="lazy"
-                alt="Mahjong tiles and dice on the green felt table in the reconstruction" />
+              <div class="about-topics join-topics" role="group" aria-label="Ways to contribute">
+                <button type="button" data-choose="memories" aria-pressed="true" aria-controls="join-memories">I know the place</button>
+                <button type="button" data-choose="researcher" aria-pressed="false" aria-controls="join-researcher">I research the place</button>
+                <button type="button" data-choose="developer" aria-pressed="false" aria-controls="join-developer">I write code or agent instructions</button>
+                <button type="button" data-choose="servers" aria-pressed="false" aria-controls="join-servers">I'd like to help keep servers running</button>
+              </div>
             </div>
-            <div class="about-topics join-topics" role="group" aria-label="Ways to contribute">
-              <button type="button" data-choose="memories" aria-pressed="true" aria-controls="join-memories">I know the place</button>
-              <button type="button" data-choose="researcher" aria-pressed="false" aria-controls="join-researcher">I research the place</button>
-              <button type="button" data-choose="developer" aria-pressed="false" aria-controls="join-developer">I write code or agent instructions</button>
-              <button type="button" data-choose="servers" aria-pressed="false" aria-controls="join-servers">I'd like to help keep servers running</button>
+            <div class="join-panels">
+              <div class="about-panel account-invite" id="join-memories" data-topic="memories">
+                <img src="./join-wrapper.webp" width="624" height="624" loading="lazy"
+                  alt="Illustration of a crumpled White Rabbit candy wrapper" />
+                <h3>Residents' recollections matter most</h3>
+                <p>What colour was the door? Was the lane paved? Which shop was upstairs?
+                  Without you, we'd have to guess.</p>
+                <p>Even something as small as a candy wrapper can help. We use these clues
+                  with photos and maps to make the scene more accurate.</p>
+              </div>
+              <div class="about-panel account-invite" id="join-researcher" data-topic="researcher" inert>
+                <img src="./join-research.webp" width="624" height="624" loading="lazy"
+                  alt="Illustration of a dusty 1989 Kowloon business register" />
+                <h3>From a chance find to a published study</h3>
+                <p>A photo can identify a shop. An old phone directory can confirm the address.
+                  A floor plan can locate the door.</p>
+                <p>What did you find? Share a link or page number, or cite a study or archive record.</p>
+              </div>
+              <div class="about-panel account-invite" id="join-developer" data-topic="developer" inert>
+                <canvas class="laundry" role="img" aria-label="A striped towel billows on a clothesline"></canvas>
+                <h3>Help develop features or resolve issues</h3>
+                <p>Improve graphics engine performance, add physics and changing weather,
+                  or bring the Unreal version to macOS, iOS and Android.</p>
+                <p>Refine the Markdown workflows in
+                  <a class="link" href="https://github.com/joncastillo/walled_city_sim/tree/main/agentic_workflows" target="_blank" rel="noopener"><code>agentic_workflows/</code></a>
+                  to help AI agents model realistic objects, time sound effects and make voices sound natural.</p>
+                <a class="city-entry" href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">
+                  Contribute on GitHub <span aria-hidden="true">&#8599;</span>
+                </a>
+              </div>
+              <div class="about-panel account-invite" id="join-servers" data-topic="servers" inert>
+                <img src="./join-servers.webp" width="624" height="624" loading="lazy"
+                  alt="Illustration of a server rack with network cables and status lights" />
+                <h3>Thank you for offering to help.</h3>
+                <p>The project isn't accepting donations at the moment.</p>
+                <button id="plate-give" type="button" data-opens="give" hidden disabled>Support the servers</button>
+              </div>
+            </div>
+            <div class="shared-evidence">
+              <div class="source-actions">
+                <button type="button" class="city-entry" data-opens="memory" aria-haspopup="dialog" aria-controls="memory">
+                  <span data-for="memories">Share a memory or photo</span>
+                  <span data-for="researcher">Share a finding or photo</span>
+                </button>
+                <button type="button" class="city-entry" data-opens="report" data-flag aria-haspopup="dialog" aria-controls="report">Flag an inaccurate detail</button>
+              </div>
             </div>
           </div>
-          <div class="join-panels">
-            <div class="about-panel account-invite" id="join-memories" data-topic="memories">
-              <h3>Residents' recollections matter most</h3>
-              <p>Without people who knew the city, we'd have to invent too much. What colour was the door?
-                Was the lane cemented? Which shop was upstairs?</p>
-              <p>Even something as small as a candy wrapper can help. We collect these details and use them
-                alongside existing photos, maps and other records to make the scene more accurate.</p>
-            </div>
-            <div class="about-panel account-invite" id="join-researcher" data-topic="researcher" inert>
-              <h3>From a chance find to a published study</h3>
-              <p>A shop name in a family photo can settle an address. A survey, thesis or set of interviews
-                can change how we reconstruct a whole street.</p>
-              <p>Tell us what you found and what remains uncertain. Share a link or page number, or cite
-                a study, dataset or archive record.</p>
-            </div>
-            <div class="about-panel account-invite" id="join-developer" data-topic="developer" inert>
-              <h3>Help develop features or resolve issues</h3>
-              <p>We need help with physics, changing weather and bringing the Unreal version to macOS,
-                iOS and Android.</p>
-              <p>You can also improve the Markdown workflows that guide AI agents as they model realistic
-                objects, time sound effects to actions and make voices sound more natural.</p>
-              <a class="city-entry" href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">
-                Contribute on GitHub <span aria-hidden="true">&#8599;</span>
-              </a>
-            </div>
-            <div class="about-panel account-invite" id="join-servers" data-topic="servers" inert>
-              <p>The project isn't accepting donations at the moment.</p>
-              <button id="plate-give" type="button" data-opens="give" hidden disabled>Support the servers</button>
-            </div>
-          </div>
-          <div class="shared-evidence">
-            <div class="source-actions">
-              <button type="button" class="city-entry" data-opens="memory" aria-haspopup="dialog" aria-controls="memory">
-                <span data-for="memories">Share a memory or photo</span>
-                <span data-for="researcher">Share a finding or photo</span>
-              </button>
-              <button type="button" class="city-entry" data-opens="report" data-flag aria-haspopup="dialog" aria-controls="report">Flag an inaccurate detail</button>
-            </div>
-          </div>
-          <nav class="about-nav" aria-label="Project navigation">
-            <a class="city-entry" href="#about">Back</a>
-            <a class="city-entry" id="join-workspace" href="/progress/contributions.html" hidden>Contributors Workspace</a>
-          </nav>
+          <footer class="join-footer">
+            <nav class="about-nav" aria-label="Project navigation">
+              <a class="city-entry" href="#about">Back</a>
+              <a class="city-entry" id="join-workspace" href="/progress/contributions.html" hidden>Contributors Workspace</a>
+            </nav>
+          </footer>
         </section>
 
         <section id="leaderboard" aria-labelledby="leaders-title">
