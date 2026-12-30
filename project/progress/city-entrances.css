@@ -51,10 +51,44 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
 }
 .city-tasks[open] summary > span:last-child::after { transform: translateY(.08rem) rotate(225deg); }
 .city-story .city-tasks p { font-size: .825rem; max-width: 40ch; margin: .4rem 0; }
-.city-entrances, .preview-pair, .help-ideas, .platforms {
+.preview-pair, .help-ideas, .platforms {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.7rem;
 }
-.city-access { padding: var(--inset); }
+.city-entrances {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--card-pad);
+  margin-top: var(--card-pad);
+}
+.city-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem;
+  padding: .85rem clamp(.5rem, 3cqi, 1.5rem);
+  border-radius: .42rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-ink);
+  color: var(--color-ivory);
+  font-size: .8rem;
+  text-align: left;
+  text-decoration: none;
+}
+.city-entry:is(:hover, :focus-visible) { border-color: var(--color-muted); background: #171717; }
+.city-entry b { display: block; color: #f5f5f5; font-size: clamp(1rem, 4.7cqi, 1.25rem); }
+.city-entry img { flex: none; }
+.entry-rtx {
+  display: grid;
+  justify-items: center;
+  width: 46px;
+  font-size: .65rem;
+  font-weight: 700;
+  color: white;
+  line-height: 1;
+}
+@container (max-width: 20rem) {
+  .city-entry { flex-direction: column; text-align: center; }
+}
 .street-action {
   display: flex; align-items: center; gap: .8rem;
   min-height: 2.75rem; text-align: left; color: var(--paper);
@@ -65,11 +99,8 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
 }
 .street-action b { display: block; font-size: 1.07rem; font-weight: 620; line-height: 1.3; }
 .street-action:not(:disabled):is(:hover,:focus-visible) b { color: #ffdbab; text-decoration: underline; text-underline-offset: .23em; }
-.city-entrances .street-action { padding: 1rem 0 .75rem; border-top: 1px solid #f0e2ca69; }
-.city-entrances .street-action:is(:hover,:focus-visible) { border-color: var(--accent); }
 .street-action .action-arrow { margin-left: auto; width: 1.2rem; stroke: currentColor; }
 .street-action small { display: block; margin-top: .25rem; color: #d2cec6; font-size: .85rem; }
-#ray-tracing { margin: .25rem 0 0; max-width: none; font-size: .8rem; line-height: 1.5; color: #b4afa8; }
 
 .preview-pair :is(img, video) { width: 100%; aspect-ratio: 16/9; height: auto; object-fit: cover; background: #0e0e0d; }
 .preview-pair figcaption, .preview-pair a > span { display: block; margin-top: .65rem; color: #ebe3d8; font-size: .92rem; font-weight: 600; }
@@ -126,8 +157,7 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
 }
 
 @container (max-width: 44rem) {
-  .city-entrances, .preview-pair { gap: 1.25rem; }
-  .city-entrances .street-action { gap: .55rem; }
+  .preview-pair { gap: 1.25rem; }
   .street-action b { font-size: .94rem; }
 }
 @container (max-width: 37rem) {
@@ -143,12 +173,7 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   .city-story p { max-width: 100%; font-size: .93rem; }
   .city-story h1 { font-size: clamp(2.7rem, 12.5cqi, 3.6rem); }
   .view-credit { top: .6rem; left: var(--inset); right: auto; font-size: .65rem; }
-  .city-entrances { grid-template-columns: minmax(0, 1fr); }
-  .city-access { padding-block: .25rem 1rem; }
-  .city-entrances { gap: 0; }
-  .city-entrances .street-action { padding-block: .8rem; gap: .8rem; }
   .street-action small { font-size: .8rem; margin-top: .15rem; }
-  #ray-tracing { margin-top: 0; font-size: .78rem; }
   .preview-pair { grid-template-columns: 1fr; }
 }
 @container (max-width: 22rem) {
@@ -156,8 +181,5 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   .city-tasks summary > span:last-child { padding-right: 1rem; }
   .city-tasks summary > span:last-child::after { position: absolute; top: 50%; right: .1rem; }
   .help-intro h2, .chapter-opening h2 { font-size: clamp(1.625rem, 9.7cqi, 1.85rem); }
-  .city-entrances .street-action { gap: .5rem; }
-  .city-entrances svg { width: 1.2rem; }
-  .city-entrances .action-arrow { width: 1rem; }
   .street-action b { font-size: .9rem; }
 }
