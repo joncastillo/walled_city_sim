@@ -313,6 +313,8 @@ usable modules. Respect the existing Fable-only zone ownership.
 
 ## Find an object before building it
 
+Use the [period studies checklist](period-variants.md) to find and queue missing Hong Kong designs.
+
 Use the [scene index](../../tools/reference-search/README.md) after each
 batch. Check `index SCENE status` before relying on image or text matches.
 For each object, verify the match in the full photo. Record the source,

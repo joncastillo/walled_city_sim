@@ -1,0 +1,79 @@
+[
+  {
+    "family": "stool",
+    "id": "red-a-347",
+    "shape": "tall",
+    "height_mm": 445,
+    "diameter_mm": 334,
+    "note": "Tall red polystyrene stool. Check straight cone walls, waist seam and smaller base.",
+    "source": "https://www.mplus.org.hk/en/collection/objects/red-a-stool-no-347-2016351/",
+    "period": "1960s-1980s",
+    "evidence": "M+ Hong Kong, Star Industrial, catalogue dimensions. Profile inferred."
+  },
+  {
+    "family": "stool",
+    "id": "red-a-363",
+    "shape": "low",
+    "height_mm": 226,
+    "diameter_mm": 200,
+    "note": "Low red polystyrene stool. Check curved waist and verify the seat print before adding it.",
+    "source": "https://www.mplus.org.hk/en/collection/objects/red-a-stool-no-363-2016349/",
+    "period": "1960s-1980s",
+    "evidence": "M+ Hong Kong, Star Industrial, catalogue dimensions. Profile inferred."
+  },
+  {
+    "family": "plate",
+    "id": "red-a-848",
+    "shape": "plate",
+    "height_mm": 24,
+    "diameter_mm": 160,
+    "note": "Teal plastic plate. Check turned lip, foot ring and nesting clearance with the saucer.",
+    "source": "https://www.mplus.org.hk/en/collection/objects/red-a-bowl-saucer-and-plate-no-846-844-and-848-2016384/",
+    "period": "1960s-1980s",
+    "evidence": "M+ Hong Kong, Star Industrial, catalogue dimensions. Profile inferred."
+  },
+  {
+    "family": "plate",
+    "id": "red-a-844",
+    "shape": "saucer",
+    "height_mm": 19,
+    "diameter_mm": 153,
+    "note": "Teal plastic saucer. Check the bowl recess and rounded rim in the stacked set.",
+    "source": "https://www.mplus.org.hk/en/collection/objects/red-a-bowl-saucer-and-plate-no-846-844-and-848-2016384/",
+    "period": "1960s-1980s",
+    "evidence": "M+ Hong Kong, Star Industrial, catalogue dimensions. Profile inferred."
+  },
+  {
+    "family": "bowl",
+    "id": "red-a-846",
+    "shape": "bowl",
+    "height_mm": 40,
+    "diameter_mm": 142,
+    "note": "Teal plastic bowl. Verify the foot and the lip profile against the stacked set.",
+    "source": "https://www.mplus.org.hk/en/collection/objects/red-a-bowl-saucer-and-plate-no-846-844-and-848-2016384/",
+    "period": "1960s-1980s",
+    "evidence": "M+ Hong Kong, Star Industrial, catalogue dimensions. Profile inferred."
+  },
+  {
+    "family": "jar",
+    "id": "red-a-1164",
+    "shape": "crystal",
+    "height_mm": 104,
+    "diameter_mm": 131,
+    "note": "Lidded polystyrene container. Verify the scalloped base, translucency and star moulding on the lid.",
+    "source": "https://www.mplus.org.hk/en/collection/objects/red-a-plastic-crystal-container-no-1164-2016126/",
+    "period": "1960s-1980s",
+    "evidence": "M+ Hong Kong, Star Industrial, catalogue dimensions. Profile inferred."
+  },
+  {
+    "family": "jar",
+    "id": "maas-ginger",
+    "shape": "ginger",
+    "height_mm": 254,
+    "diameter_mm": 127,
+    "note": "Porcelain ginger jar. Verify the lid, glaze and painted flowers. Export ware, local use unconfirmed.",
+    "source": "https://www.antigotrunk.com/products/ginger-jar-temple-jar-hand-painted-enamel-floral-design-porcelain-vintage-hong-kong",
+    "period": "1970s",
+    "evidence": "Antigo Trunk, seller attribution to Hong Kong, 10 x 5 inches. Low confidence."
+  }
+]
