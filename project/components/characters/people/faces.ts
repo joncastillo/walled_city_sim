@@ -73,11 +73,10 @@ export async function prepareMei() {
   mei = await load('mei')
 }
 
-// The person placed by one piece of furniture in Mei's building: seats.json names them by kind and place.
-export function seatFace(kind: string, x: number, z: number, y: number, piece: T.Object3D) {
-  // Placed as the building places them, floor by floor (tools/faces/seats.mjs writes the list).
+// New room plans carry the portrait. Older furniture records only stored the position.
+export function seatFace(kind: string, x: number, z: number, y: number, piece: T.Object3D, resident?: string) {
   const named = seats as Record<string, string>
-  const id = named[`${kind}@${x.toFixed(2)},${z.toFixed(2)}@${Math.round(y)}`]
+  const id = resident ?? named[`${kind}@${x.toFixed(2)},${z.toFixed(2)}@${Math.round(y)}`]
   if (!id) return
   const found: Partial<Record<'Head' | 'Eyes' | 'Mouth', T.Mesh>> = {}
   piece.traverse(part => {

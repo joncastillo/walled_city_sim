@@ -230,7 +230,7 @@ const modelled: Record<string, string> = { table: 'xtable', stool: 'xstool' }
 const turn = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }
 
 // The last entry draws another kind in its place, for one room, under the same name.
-export type Piece = [string, number, number, 'n' | 's' | 'w' | 'e', number, number, number?, string?]
+export type Piece = [string, number, number, 'n' | 's' | 'w' | 'e', number, number, number?, string?, string?]
 
 const made = new Map<string, T.Object3D>()
 // Stands pieces on a floor at height y. 'wall' is the one a piece has its back to; 'up' lifts it.
@@ -286,7 +286,7 @@ function childsThings(piece: T.Object3D) {
 }
 
 export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: Set<string>) {
-  for (const [name, x, z, wall, wide, deep, up = 0, look] of items) {
+  for (const [name, x, z, wall, wide, deep, up = 0, look, resident] of items) {
     const kind = look ?? name
     // What has been modelled afresh needs none of the older prop or the fittings added to it.
     const anew = remade[kind]?.(Math.abs(Math.round(x * 31 + z * 17 + y)))
@@ -297,7 +297,7 @@ export function stand(parent: T.Object3D, y: number, items: Piece[], dressed?: S
     // Mei's old things and people are built afresh each time: a clone would lose what turns, moves or poses them.
     const piece = anew ?? (prop ? prop.clone() : fresh?.() ?? made.get(kind)!.clone())
     meiExtras(kind, piece)
-    if (roomPeople[kind]) seatFace(kind, x, z, y, piece)
+    if (roomPeople[kind]) seatFace(kind, x, z, y, piece, resident)
     // The bake moves each geometry into place and merges by material, so no geometry may be shared.
     // People stay out of the bake and keep sharing the cast's geometry.
     piece.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh)) o.geometry = o.geometry.clone() })

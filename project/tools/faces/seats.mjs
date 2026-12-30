@@ -1,36 +1,56 @@
-// node tools/faces/seats.mjs tools/faces/seats-by-room.json
-// Turns "room folder|kind|x|z": face id, in room coordinates, into the keys components/characters/faces/seats.json
-// holds: the same person as the building places them.
+// From project/, run node tools/faces/seats.mjs [--check].
+// Portraits travel with their residents. Keep the coordinate lists for
+// older room records and capture tools that still look up a seat.
+import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createServer } from 'vite'
-const rooms = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))
-const server = await createServer({ logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } })
+
+const check = process.argv.includes('--check')
+function save(file, data) {
+  if (check) assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), data, file + ' is out of date')
+  else fs.writeFileSync(file, JSON.stringify(data, null, 1) + '\n')
+}
+
+const server = await createServer({
+  configFile: false, logLevel: 'error', optimizeDeps: { noDiscovery: true },
+  server: { middlewareMode: true, ws: false, watch: null },
+})
 try {
-  const layout = await server.ssrLoadModule('/world/kowloon/buildings/mei-building/layout.ts')
-  const { floorY } = await server.ssrLoadModule('/world/kowloon/buildings/mei-building/plan.ts')
-  const base = 'world/kowloon/buildings/mei-building/rooms/'
-  const folders = {}
-  for (const folder of new Set(Object.keys(rooms).map(key => key.split('|')[0])))
-    for (const value of Object.values(await server.ssrLoadModule('/' + base + folder + '/index.ts')))
-      if (value?.items) folders[value.name] = folder
-  const seats = {}, found = new Set()
-  for (let floor = 1; floor <= layout.uses.length; floor++) {
-    const items = layout.furniture(floor)
-    for (const placed of layout.floorPlan(floor)) {
-      const folder = folders[placed.name]
-      if (!folder) continue
-      for (const [key, id] of Object.entries(rooms)) {
-        const [room, kind, x, z] = key.split('|')
-        if (room !== folder) continue
-        const at = [placed.x + Number(x), placed.z + Number(z)]
-        if (!items.some(item => item[0] === kind && Math.abs(item[1] - at[0]) < 1e-6 && Math.abs(item[2] - at[1]) < 1e-6)) continue
-        seats[`${kind}@${at[0].toFixed(2)},${at[1].toFixed(2)}@${Math.round(floorY(floor))}`] = id
-        found.add(id)
+  const base = 'world/kowloon/buildings/mei-building/'
+  const { furniture, uses } = await server.ssrLoadModule('/' + base + 'layout.ts')
+  const { floorY } = await server.ssrLoadModule('/' + base + 'plan.ts')
+  const rooms = {}, seats = {}, residents = new Set(), placed = new Set()
+  for (const folder of fs.readdirSync(base + 'rooms').sort()) {
+    const file = base + 'rooms/' + folder + '/index.ts'
+    if (!fs.existsSync(file)) continue
+    const module = await server.ssrLoadModule('/' + file)
+    for (const room of Object.values(module)) for (const item of room?.items ?? []) {
+      const [name, x, z, , , , , look, id] = item
+      if (!id) continue
+      const key = [folder, look ?? name, x, z].join('|')
+      assert(!rooms[key] && !residents.has(id), 'Duplicate resident or seat ' + key)
+      for (const suffix of ['.webp', '.bin']) {
+        const file = 'components/characters/faces/face-' + id + suffix
+        assert(fs.existsSync(file), 'Missing ' + file)
       }
+      rooms[key] = id
+      residents.add(id)
     }
   }
-  fs.writeFileSync('components/characters/faces/seats.json', JSON.stringify(seats, null, 1) + '\n')
-  console.log('seats', Object.keys(seats).length, 'missing', Object.values(rooms).filter(id => !found.has(id)))
+  for (let floor = 1; floor <= uses.length; floor++) {
+    for (const [name, x, z, , , , , look, id] of furniture(floor)) {
+      if (!id) continue
+      const key = (look ?? name) + '@' + x.toFixed(2) + ',' + z.toFixed(2) + '@' + Math.round(floorY(floor))
+      assert(!seats[key] && !placed.has(id), 'Repeated resident or placement ' + key)
+      seats[key] = id
+      placed.add(id)
+    }
+  }
+  assert(placed.size, 'No residents found')
+  assert.deepEqual(placed, residents, 'A resident went missing while placing rooms')
+  save('tools/faces/seats-by-room.json', rooms)
+  save('components/characters/faces/seats.json', seats)
+  console.log(placed.size, 'residents in the building')
 } finally {
   await server.close()
 }

@@ -1,4 +1,4 @@
-import type { Fitting } from '../module'
+import { resident, type Fitting } from '../module'
 
 // One large family with the whole floor: grandparents, parents and children, both toilets, and mahjong of an evening.
 export const familyHome: Fitting = {
@@ -33,11 +33,11 @@ export const familyHome: Fitting = {
     ['crowd18up', 0, 3.92, 'w', 0, 0],
     ['crowd8up', 6.75, 4.66, 'e', 0, 0],
     // On the settee corner's boards, as drawn: a child with a school reader.
-    ['homeread', 5.7, 3.08, 'e', 0.36, 0.4],
-    ['homeplay', 2.5, 1.3, 'w', 0.3, 0.3],
-    ['homeplay2', 3.9, 1.3, 'e', 0.3, 0.3],
-    ['homefold', 1.25, 3, 'e', 0.36, 0.36],
-    ['homecook', 4.35, 0.72, 's', 0.36, 0.36],
+    resident('family-home-reader', 'homeread', 5.7, 3.08, 'e', 0.36, 0.4),
+    resident('family-home-mahjong-dealer', 'homeplay', 2.5, 1.3, 'w', 0.3, 0.3),
+    resident('family-home-mahjong-partner', 'homeplay2', 3.9, 1.3, 'e', 0.3, 0.3),
+    resident('family-home-folder', 'homefold', 1.25, 3, 'e', 0.36, 0.36),
+    resident('family-home-cook', 'homecook', 4.35, 0.72, 's', 0.36, 0.36),
     ['wallart', 0, 4.85, 'w', 0, 0],
     ['bottles', 0.02, 1.3, 'w', 0, 0],
     ['wallart', 0, 3.0, 'w', 0, 0],

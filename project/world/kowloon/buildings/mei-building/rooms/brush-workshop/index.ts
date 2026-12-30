@@ -1,4 +1,4 @@
-import type { Fitting } from '../module'
+import { resident, type Fitting } from '../module'
 
 // The scrubbing brush factory of the drawing: bunches of brushes hung overhead, long benches, buckets of fibre.
 export const brushWorkshop: Fitting = {
@@ -14,12 +14,12 @@ export const brushWorkshop: Fitting = {
     ['bristlebin', 3.3, 0.95, 'n', 0, 0],
     // Below the east window's sill, clear of the chest.
     ['brushwheel', 6.75, 3.75, 'e', 0.42, 0.56],
-    ['brushmaker1', 2.6, 0.42, 'n', 0.4, 0.4],
-    ['brushmaker2', 3.25, 0.42, 'n', 0.4, 0.4],
-    ['brushmaker3', 4.05, 0.42, 'n', 0.4, 0.4],
-    ['brushmaker4', 4.75, 0.42, 'n', 0.4, 0.4],
-    ['brushmaker5', 2.05, 1.0, 'w', 0.4, 0.4],
-    ['brushtester', 0.7, 1.55, 'n', 0.35, 0.35],
+    resident('brushmaker-1', 'brushmaker1', 2.6, 0.42, 'n', 0.4, 0.4),
+    resident('brushmaker-2', 'brushmaker2', 3.25, 0.42, 'n', 0.4, 0.4),
+    resident('brushmaker-3', 'brushmaker3', 4.05, 0.42, 'n', 0.4, 0.4),
+    resident('brushmaker-4', 'brushmaker4', 4.75, 0.42, 'n', 0.4, 0.4),
+    resident('brushmaker-5', 'brushmaker5', 2.05, 1.0, 'w', 0.4, 0.4),
+    resident('brush-tester', 'brushtester', 0.7, 1.55, 'n', 0.35, 0.35),
     ['brushwheel', 2.0, 0, 'n', 0.56, 0.42],
     ['blankshelf', 6.75, 2.45, 'e', 0, 0],
     ['blankshelf', 6.75, 3.05, 'e', 0, 0],

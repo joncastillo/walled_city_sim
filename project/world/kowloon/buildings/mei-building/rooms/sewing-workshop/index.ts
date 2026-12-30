@@ -1,4 +1,4 @@
-import type { Fitting } from '../module'
+import { resident, type Fitting } from '../module'
 
 // The clothing makers: machines, a striped shade, finished garments on rails, shelves packed with cloth and a cutting table.
 export const sewingWorkshop: Fitting = {
@@ -37,6 +37,6 @@ export const sewingWorkshop: Fitting = {
     ['tubelight', 2.8, 1.2, 'n', 0, 0, 0, 'swtubelight'],
     ['tubelight', 5.3, 1.2, 'n', 0, 0, 0, 'swtubelight'],
     ['stool', 4.5, 1.06, 'n', 0.3, 0.3, 0, 'swstool'],
-    ['seamstress', 4.5, 1.02, 's', 0.34, 0.34],
+    resident('seamstress', 'seamstress', 4.5, 1.02, 's', 0.34, 0.34),
   ],
 }

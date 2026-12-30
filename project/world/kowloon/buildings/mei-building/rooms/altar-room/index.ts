@@ -1,4 +1,4 @@
-import type { Fitting } from '../module'
+import { resident, type Fitting } from '../module'
 
 // The curtained shrine under its canopy, the kneeling bench, hanging scrolls and red lanterns.
 export const altarRoom: Fitting = {
@@ -20,12 +20,12 @@ export const altarRoom: Fitting = {
     ['ceilfan', 2.04, 1.4, 'n', 0, 0],
     ['lantern', 1.2, 0.72, 'n', 0, 0, 0, 'halllantern'],
     ['lantern', 3.05, 0.72, 'n', 0, 0, 0, 'halllantern'],
-    ['worshipper1', 1.96, 1.42, 's', 0.34, 0.34],
-    ['worshipper2', 1.11, 1.4, 's', 0.34, 0.34],
-    ['worshipper3', 1.53, 1.44, 's', 0.34, 0.34],
-    ['worshipper2', 2.4, 1.4, 's', 0.34, 0.34],
-    ['attendant', 2.8, 1.35, 's', 0.34, 0.34],
-    ['worshipper1', 2.86, 2.48, 'e', 0.34, 0.34],
+    resident('altar-worshipper-incense-a', 'worshipper1', 1.96, 1.42, 's', 0.34, 0.34),
+    resident('altar-worshipper-palms-a', 'worshipper2', 1.11, 1.4, 's', 0.34, 0.34),
+    resident('altar-worshipper-palms-b', 'worshipper3', 1.53, 1.44, 's', 0.34, 0.34),
+    resident('altar-worshipper-palms-c', 'worshipper2', 2.4, 1.4, 's', 0.34, 0.34),
+    resident('altar-attendant', 'attendant', 2.8, 1.35, 's', 0.34, 0.34),
+    resident('altar-worshipper-incense-b', 'worshipper1', 2.86, 2.48, 'e', 0.34, 0.34),
     // The washroom takes the south-west corner: nothing drawn here may stand inside it.
     ['banners', 0, 1.62, 'w', 0, 0, 0, 'hallbanners'],
     ['banners', 2.88, 3.48, 's', 0, 0, 0, 'hallbanners'],

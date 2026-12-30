@@ -19,8 +19,15 @@ export type Room = {
 }
 
 // What a business or home puts in its room: [kind, x, z, the wall it has its back to, block width, block depth,
-// height, what to draw instead]. The building keeps Mei out of the blocks; the game draws the kinds.
-export type Item = [string, number, number, 'n' | 's' | 'w' | 'e', number, number, number?, string?]
+// height, what to draw instead, optional resident id]. The building keeps Mei out of the blocks; the game draws the kinds.
+export type Item = [string, number, number, 'n' | 's' | 'w' | 'e', number, number, number?, string?, string?]
+
+// The same pose can belong to several people in one room. Keep the
+// resident on the item through a move, rotation or change of floor.
+export function resident(id: string, ...item: Item): Item {
+  item[8] = id
+  return item
+}
 // 'walls' and 'doors' are a business's own partitions, as in a Room.
 export type Fitting = { name: string, items: Item[], walls?: number[][], doors?: number[][] }
 

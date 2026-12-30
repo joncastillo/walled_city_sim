@@ -1,4 +1,4 @@
-import type { Fitting } from '../module'
+import { resident, type Fitting } from '../module'
 
 // The old resident shares with a grown child and a grandchild: bunk, slung bed, settee, shrine and a caged bird.
 export const oldResidentsRoom: Fitting = {
@@ -24,6 +24,6 @@ export const oldResidentsRoom: Fitting = {
     ['crowd18up', 0, 4.02, 'w', 0, 0],
     ['crowd18rail', 2.4, 0, 'n', 0, 0],
     ['tvchest', 0.22, 0.55, 'w', 0.6, 0.44],
-    ['homesit', 1.3, 2.9, 's', 0.3, 0.3],
+    resident('old-resident-sitter', 'homesit', 1.3, 2.9, 's', 0.3, 0.3),
   ],
 }

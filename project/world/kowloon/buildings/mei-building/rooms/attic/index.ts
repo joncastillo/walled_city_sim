@@ -1,4 +1,4 @@
-import type { Fitting } from '../module'
+import { resident, type Fitting } from '../module'
 
 // The attic over a home, after the roof house on section drawing 1: a mattress under the low ceiling, a folding table
 // and stool, a drawer tower and a slung bed from Mei's old loft, and hung things.
@@ -11,7 +11,7 @@ export const attic: Fitting = {
     ['mei-drawers', 1.25, 0.23, 'n', 0, 0],
     ['table', 1.15, 0.82, 'n', 0.5, 0.5],
     ['stool', 1.14, 1.34, 'n', 0, 0],
-    ['homesit2', 1.14, 1.34, 's', 0.3, 0.3],
+    resident('attic-sitter', 'homesit2', 1.14, 1.34, 's', 0.3, 0.3),
     ['mei-hungbed', 1.9, 1.05, 'n', 0, 0],
     ['cage', 0.42, 0.22, 'n', 0, 0, .377],
     ['bags', 0.35, 0, 'n', 0, 0],
