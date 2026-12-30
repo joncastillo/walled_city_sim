@@ -299,7 +299,7 @@
   .join-panels .account-invite h3 { font-size: .82rem; line-height: 1.14; }
   .join-heading .join-intro p, .city-help .account-invite p { font-size: .73rem; line-height: 1.17; }
   #join-developer p + h3 { margin-top: .21rem; }
-  .city-help :is(.compute-action, .developer-action) a.city-entry { min-height: 1.9rem; padding-block: .14rem; }
+  .city-help :is(.compute-action, .developer-action) a.city-entry { min-height: 1.72rem; padding-block: .14rem; }
 }
 @container join (max-height: 27rem) {
   .join-more { display: none; }
@@ -362,27 +362,51 @@
 #about .about-story [data-topic="built"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   align-items: stretch;
   align-content: stretch;
   padding: .38rem 0 0;
   gap: .38rem;
 }
+.build-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .2rem;
+  font-size: clamp(.68rem, 1.9cqh, .86rem);
+  color: #e1d8c9;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.build-meta a { color: var(--accent); padding-block: .25rem; text-underline-offset: .14em; }
+.build-meta a:is(:hover,:focus-visible) { text-decoration: underline; }
 .build-view { display: flex; align-items: center; position: relative; isolation: isolate; }
 .build-copy { width: 48%; }
 .build-copy h3 { font-size: clamp(1rem, 3.4cqh, 1.7rem); line-height: 1.16; color: var(--accent); }
 #about .build-view p { margin: .65rem 0 0; line-height: 1.45; }
-.build-view canvas {
+.build-detail {
   position: absolute;
-  top: -6%;
-  z-index: -1;
-  right: -1%;
-  height: 106%;
-  width: 61%;
-  object-fit: contain;
-  object-position: right center;
-  mask-image: linear-gradient(90deg, transparent, #0003 15%, #000 28%);
+  inset: 0 0 0 auto;
+  height: 100%;
+  width: 51%;
+  cursor: zoom-in;
 }
+.build-detail canvas { width: 100%; height: 100%; object-fit: contain; }
+.build-detail span {
+  position: absolute;
+  bottom: .3rem;
+  right: .1rem;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  color: var(--button-ink);
+  background: var(--button-fill);
+  border-radius: 50%;
+  border: 1px solid var(--color-line);
+}
+.build-view:has([aria-pressed=true]) .build-copy { visibility: hidden; }
+.build-view .build-detail[aria-pressed=true] { width: 100%; cursor: zoom-out; }
 .build-controls { display: flex; align-items: center; justify-content: center; gap: .58rem; }
 .build-controls button {
   display: grid;
@@ -401,33 +425,32 @@
 .build-controls [data-play] { font-size: .83rem; font-weight: 600; min-width: 4.7rem; }
 .build-controls input { flex: 1; min-width: 0; max-width: 24rem; height: 2.6rem; accent-color: #edbb79; }
 @container about (max-width: 38rem) and (min-height: 27rem) {
-  .build-view { align-items: flex-start; padding-top: .6rem; }
-  .build-copy { width: 72%; }
-  .build-view canvas { inset: auto -2% 0 auto; width: 82%; height: 64%; object-position: right bottom;
-    mask-image: linear-gradient(90deg, transparent, #0002 21%, #000 48%),
-      linear-gradient(0deg, black, #0001 93%);
-    mask-composite: intersect;
-  }
-  .build-copy h3 { font-size: 1.12rem; }
-  #about .build-view p { font-size: clamp(.8rem, 2.4cqh, .96rem); text-wrap: pretty; }
+  .build-copy { width: 50%; }
+  .build-detail { width: 50%; }
+  .build-copy h3 { font-size: 1.05rem; }
+  #about .build-view p { font-size: clamp(.77rem, 2.15cqh, .93rem); text-wrap: wrap; line-height: 1.32; }
   .build-controls { gap: .36rem; }
   .build-controls button { min-height: 2.38rem; min-width: 2.32rem; }
   .build-controls [data-play] { min-width: 4rem; }
 }
 @container about (max-height: 34rem) and (max-width: 38rem) {
+  .build-meta a { padding-block: .1rem; }
   .build-view { padding-top: .04rem; }
-  .build-copy { width: 66%; }
+  .build-copy { width: 54%; }
   .build-copy h3 { font-size: .9rem; }
   #about .build-view p { font-size: .75rem; margin-top: .27rem; line-height: 1.25; }
-  .build-view canvas { width: 61%; height: 84%; mask-image: linear-gradient(90deg, transparent, #0002 45%, #000 67%); }
+  .build-detail { width: 46%; }
   .build-controls button, .build-controls input { min-height: 1.98rem; height: 1.98rem; }
 }
 @container about (max-height: 27rem) and (min-width: 26rem) {
   #about .about-story [data-topic="built"] { display: flex; align-items: stretch; padding-top: .26rem; gap: .25rem; }
+  .build-meta { position: absolute; bottom: .55rem; left: .15rem; right: .15rem; pointer-events: none; }
+  .build-meta a { pointer-events: auto; }
+  .build-controls { margin-inline: 8rem; }
   .build-view { flex: 1; align-items: center; }
   .build-copy { width: 69%; }
   .build-copy h3 { font-size: .89rem; }
-  #about .build-view p { font-size: clamp(.68rem, 1.72cqi, .83rem); margin-top: .2rem; line-height: 1.23; }
-  .build-view canvas { width: 40%; height: 104%; top: -6%; mask-image: linear-gradient(90deg, transparent, #0003 24%, #000 44%); }
+  #about .build-view p { font-size: clamp(.68rem, 1.6cqi, .79rem); margin-top: .16rem; line-height: 1.17; }
+  .build-detail { width: 31%; }
   .build-controls button, .build-controls input { min-height: 1.95rem; height: 1.95rem; }
 }

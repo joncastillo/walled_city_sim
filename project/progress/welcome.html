@@ -91,19 +91,28 @@
                 </div>
               </div>
               <div class="about-panel study-panel" data-topic="built" inert>
+                <div class="build-meta">
+                  <span data-chapter>Setup / 1 of 20</span>
+                  <a href="https://github.com/joncastillo/walled_city_sim/blob/main/agentic_workflows/WORKFLOW.md" target="_blank" rel="noopener">
+                    Workflow on GitHub <span aria-hidden="true">&#8599;</span>
+                  </a>
+                </div>
                 <div class="build-view">
                   <div class="build-copy">
-                    <h3>1. Trace the plan</h3>
-                    <p>We trace the streets, buildings and entrances on a resident map.</p>
-                    <p>The scene database stores each outline and its sources.</p>
+                    <h3>Choose a walk</h3>
+                    <p>Can Mei reach this doorway from the lane? We start with one everyday test in 1989.</p>
+                    <p>We save the route and an eye-level view so we can repeat it.</p>
                   </div>
-                  <canvas width="784" height="784" role="img"
+                  <button type="button" class="build-detail" aria-label="Enlarge illustration" aria-pressed="false">
+                    <canvas width="784" height="784" role="img"
                     aria-label="Five buildings rise from a paper plan. Doors, windows, balconies, aerials, textures and colour follow."></canvas>
+                    <span aria-hidden="true">+</span>
+                  </button>
                 </div>
                 <div class="build-controls" role="group" aria-label="Construction steps">
                   <button type="button" data-play>Play</button>
                   <button type="button" data-prev aria-label="Previous step">&#8592;</button>
-                  <input type="range" min="0" max="7" value="0" step="1" aria-label="Construction step" />
+                  <input type="range" min="0" max="19" value="0" step="1" aria-label="Construction step" />
                   <button type="button" data-next aria-label="Next step">&#8594;</button>
                 </div>
               </div>
@@ -171,9 +180,9 @@
               </div>
               <div class="about-panel account-invite" id="join-compute" data-topic="compute" inert>
                 <img src="./helper-chip.svg" width="384" height="320" loading="lazy" alt="Illustration of a processor on a circuit board" />
-                <h3>Lend computing power</h3>
-                <p>The helper uses your ChatGPT or Claude tokens for tasks that fit your CPU and GPU.</p>
-                <p>Pick a task, set a weekly budget or pause at any time.</p>
+                <h3>Lend computing power and spare tokens</h3>
+                <p>Your helper uses ChatGPT or Claude tokens for tasks that fit your CPU and GPU.</p>
+                <p>Choose tasks, set a budget or pause.</p>
               </div>
               <div class="about-panel account-invite" id="join-developer" data-topic="developer" inert>
                 <canvas class="laundry" role="img" aria-label="A striped towel billows on a clothesline"></canvas>
