@@ -120,22 +120,28 @@ button.city-entry { grid-column: 1 / -1; }
 .about-topics {
   display: grid;
   grid-template-columns: 1.25fr .85fr 1.2fr;
+  gap: .35rem;
   margin-top: 1rem;
-  border-block: var(--rule);
 }
 .about-topics a {
   display: grid;
   align-items: center;
   min-height: 3rem;
   padding: .55rem .25rem;
-  border-bottom: 2px solid transparent;
+  border: 1px solid var(--color-line);
+  border-radius: .55rem;
+  background: #080808;
   color: #cdc5ba;
   font-size: clamp(.78rem, 2cqi, .9rem);
   line-height: 1.3;
   text-align: center;
   text-wrap: balance;
 }
-.about-topics a:hover, .about-topics a[aria-current] { color: var(--accent); border-color: currentColor; }
+.about-topics a:hover, .about-topics a[aria-current] {
+  background: #261d15;
+  color: var(--accent);
+  border-color: #a87748;
+}
 .about-panels { display: grid; }
 .about-panel { grid-area: 1 / 1; min-width: 0; }
 .about-panel[inert] { visibility: hidden; opacity: 0; }
@@ -191,7 +197,8 @@ button.city-entry { grid-column: 1 / -1; }
   .sign-before, .sign-after { transition: opacity .7s ease-in-out; }
 }
 .stream-example { margin: 1rem 0; color: #cec5b9; font-size: .8rem; }
-.stream-lane { margin-block: .8rem; }
+.stream-lane { margin-block: .6rem; }
+.stream-view { display: block; width: 100%; height: auto; margin-top: .75rem; border-radius: .35rem; }
 .stream-row { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; align-items: end; }
 .stream-row:last-child { transform: scaleY(-1); }
 .stream-row span, .stream-key span::before {
@@ -209,7 +216,7 @@ button.city-entry { grid-column: 1 / -1; }
   background: repeating-linear-gradient(135deg, #32291f 0 3px, #bd8b56 3px 5px);
 }
 .stream-lane input { display: block; margin: 0 auto; width: calc(100% * 10 / 11 + 1rem); height: 2rem; accent-color: var(--accent); }
-.stream-key { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .75rem; }
+.stream-key { display: flex; flex-wrap: wrap; gap: .3rem .65rem; font-size: .72rem; }
 .stream-key span { display: inline-flex; align-items: center; gap: .3rem; }
 .stream-key span::before { content: ''; width: .7rem; height: .7rem; }
 .city-credits { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.6rem; margin-top: 1rem; color: var(--accent); letter-spacing: .12em; font-size: .68rem; font-weight: 620; text-transform: uppercase; }

@@ -3,6 +3,7 @@
 import { $, call, make, post, whoami } from './contributor.js'
 import { residentRecollections } from './recollections.js'
 import { sectionScroll } from './section-scroll.js'
+import { laneWalk } from './lane-walk.js'
 
 let me = null, methods = null
 
@@ -84,14 +85,12 @@ function streetExample(lane) {
     if (side === 'north') lane.prepend(row)
     else lane.append(row)
   }
-  function draw() {
+  laneWalk(lane.parentElement.querySelector('canvas'), slider, position => {
     for (const { block, index } of blocks) {
-      const distance = index - slider.valueAsNumber
+      const distance = index - Math.round(position)
       block.className = Math.abs(distance) <= 1 ? 'nearby' : distance === 2 ? 'ahead' : ''
     }
-  }
-  slider.addEventListener('input', draw)
-  draw()
+  })
 }
 
 // Only x64 Windows and Linux builds are published. Keep unknown platforms browser-only.

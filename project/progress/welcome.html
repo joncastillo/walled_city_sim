@@ -83,11 +83,13 @@
                 <p>The map is split into small pieces. Your browser draws the street around you,
                   loads the next stretch as you walk and frees up memory by dropping distant details.</p>
                 <figure class="stream-example">
-                  <figcaption id="stream-label">Move along the lane to see what stays in memory.</figcaption>
+                  <figcaption id="stream-label">Move the slider to walk down the lane.</figcaption>
                   <div class="stream-lane">
                     <input type="range" min="0" max="10" value="4" aria-labelledby="stream-label" />
                   </div>
-                  <div class="stream-key"><span>Nearby</span><span>Loading ahead</span><span>Unloaded</span></div>
+                  <div class="stream-key"><span>Nearby</span><span>Loading ahead</span><span>Details unloaded</span></div>
+                  <canvas class="stream-view" width="720" height="360" role="img"
+                    aria-label="A walker passes detailed shops. Distant buildings appear as simple boxes."></canvas>
                 </figure>
                 <div class="city-credits">
                   <a href="/development_log#developer-notes/2026-12-27">Development log <span aria-hidden="true">&#8599;</span></a>
