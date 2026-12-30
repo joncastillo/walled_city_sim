@@ -374,3 +374,21 @@ also has a private sector overlay for 27 lots in scene record 829.
 The camera and trial heights can move a roof mark by up to 26 image
 pixels. Several projected outlines cross upper walls. Use the overlay
 to locate groups before matching a single roof in dated photographs.
+
+## Back Road 43-44A roof overlap
+
+The Back 44 and 44A crops show the same dark angled area, gray roof
+edge and pale near wall. Mapping the blind picks back into each
+original image places the repeated marks within one image pixel.
+This tests crop identity. It does not establish a roof-to-lot match.
+The dark area's base and side are hidden, and neither image shows
+a separate cap. The October 1982 view shows several adjoining roof
+planes at both current and trial levels. It cannot tie the dark
+area to either lot or establish continuity to 1989.
+
+Back 43-41 shows a long upper roof edge above a stepped cluster.
+The possible shared return misses the corresponding Cobb pick by
+about 76 native pixels at the working level. Even the high trial
+plane leaves a miss of about 62 pixels. Find both ends of that edge
+and its wall base before assigning it to the footprint. The 1982
+planes both span more than one earlier roof or shadow.
