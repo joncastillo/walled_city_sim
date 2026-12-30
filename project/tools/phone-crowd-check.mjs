@@ -165,6 +165,37 @@ try {
     JSON.stringify(companions))
   assert.equal(companions.childFace, 'street-front-b5')
   assert.ok(companions.drift < .001, JSON.stringify(companions))
+  // Cross the loading boundary and make sure each job has its own prop.
+  await page.evaluate(async () => {
+    const { gate } = await import('/world/kowloon/ground/tung-tau-tsuen/approach/plan.ts')
+    window.__scene.userData.walker.position.set(gate.x - 1.3, .005, gate.z - 3.05)
+    window.__shot = camera => {
+      camera.position.set(gate.x - 2.35, 1.49, gate.z - 2.3)
+      camera.lookAt(gate.x - 4.6, 1.1, gate.z - 3.7)
+    }
+  })
+  await page.waitForFunction(() => ['b11', 'b13', 'c4', 'c7'].every(
+    code => window.__scene.getObjectByName('road-front-' + code)), null, { timeout: 90000, polling: 300 })
+  const middle = await inspect()
+  const work = await page.evaluate(async () => {
+    const get = code => window.__scene.getObjectByName('road-front-' + code)
+    const { holdOf } = await import('/components/characters/people/pose.ts')
+    const gaps = []
+    for (const code of ['b11', 'c4']) {
+      const owner = get(code)
+      const joints = {}
+      owner.traverse(part => { if (part.isBone) joints[part.name] = part })
+      for (const side of ['L', 'R']) {
+        const grip = owner.getObjectByName('handle-' + side)
+        const target = grip.getWorldPosition(grip.position.clone())
+        gaps.push(joints['hand' + side].localToWorld(holdOf(side)).distanceTo(target))
+      }
+    }
+    return { gaps, perch: !!get('b13').getObjectByName('perch'), tray: !!get('c7').getObjectByName('market-tray') }
+  })
+  assert.ok(work.perch && work.tray && work.gaps.every(d => d < .01), JSON.stringify(work))
+  console.log({ work })
+  await page.screenshot({ path: '../.local/phone-crowd-cart.jpg', quality: 90, type: 'jpeg' })
   await page.evaluate(async () => {
     const { gate } = await import('/world/kowloon/ground/tung-tau-tsuen/approach/plan.ts')
     window.__scene.userData.walker.position.set(gate.x - 14.5, .006, gate.z - 2.8)
@@ -185,6 +216,8 @@ try {
   console.log(JSON.stringify(west))
   assert.ok(west.people.includes('road-front-e1') && west.people.length >= 5)
   assert.equal(new Set(west.people).size, west.people.length)
+  const visited = new Set([...east.people, ...middle.people, ...west.people])
+  assert.equal(visited.size, 36, JSON.stringify([...visited]))
   await page.screenshot({ path: '../.local/phone-crowd-west.jpg', quality: 90, type: 'jpeg' })
   assert.deepEqual(faults, [])
 } finally {

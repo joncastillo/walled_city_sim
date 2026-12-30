@@ -7,6 +7,7 @@ import { settle, tread } from '../../../../../components/characters/street-peopl
 import { contactShadow } from '../../../../../components/vehicles/contact-shadow'
 import { holdOf } from '../../../../../components/characters/people/pose'
 import { raisedArmWalker, shirtColour } from './road-walkers'
+import { atWork } from './front-work'
 import { handCarrier } from '../../../../../components/household/carrier-bag'
 
 // One person of the pavement life (front-life.ts): dressed, posed, stood on the paving and given what they carry.
@@ -14,9 +15,7 @@ export type Pose = 'walk' | 'walk-r' | 'stand' | 'sit' | 'push' | 'serve'
 export type Figure = [id: string, yaw: number, who: PersonName, clothes: Clothes, pose: Pose, extra?: {
   print?: Print, shorts?: boolean, skirt?: string, size?: number, girth?: number, bag?: string, bagSize?: number, bagStripe?: string,
   /** A sitter bent forward over their work, by this many radians. */
-  lean?: number,
-  /** What the left and right hand close on, in the figure's own frame: metres right, up and forward of the feet. */
-  hands?: [number, number, number][] }]
+  lean?: number }]
 export type Stand = (model: T.Object3D, id: string, yaw?: number, y?: number) => T.Object3D
 
 // Summer prints for figures the photograph shows too small to tell: most shirts of the day were plain.
@@ -36,6 +35,11 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
   // Each figure its own tone of skin and hair; the shared heads are few.
   const seed = n + 1
   clothes = { ...clothes, ...lookFor(who, seed) }
+  // The cast splits each pair of shoes between the shirt and limb maps.
+  // Give both halves one leather finish, independent of the shirt print.
+  if (!clothes.vest && !clothes.shoes && (who === 'barber' || who === 'porter' || who === 'elder' || who === 'clerk'))
+    clothes.shoes = ['#352b26', '#231e1d', '#3d322e', '#262526'][n % 4]
+  if (clothes.rolled) clothes.rolled = 'fitted'
   const body = person(who, { ...clothes, face: 'street-' + id })
   const holder = new T.Group(), { model, bones } = body
   holder.add(model)
@@ -70,7 +74,7 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
     bones.torso.rotation.x = -.2 - (extra.lean ?? 0); bones.head.rotation.x = -.1 + (extra.lean ?? 0) * .5
   } else if (pose === 'push') {
     for (const s of ['L', 'R'] as const) { bones[`arm${s}`].rotation.x = .62; bones[`elbow${s}`].rotation.x = .3; body.close(s, .85) }
-    bones.torso.rotation.x = -.38; bones.head.rotation.set(.22, 0, 0)
+    bones.torso.rotation.x = -.55; bones.head.rotation.set(.26, 0, 0)
     bones.hipR.rotation.x = -.2; bones.kneeR.rotation.x = -.2; bones.ankleR.rotation.x = .38
   } else if (pose === 'serve') {
     for (const s of ['L', 'R'] as const) { bones[`arm${s}`].rotation.x = .34; bones[`elbow${s}`].rotation.x = .9; body.close(s, .45) }
@@ -94,18 +98,20 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
   stand(holder, id, yaw)
   const lead = pose === 'walk' || pose === 'push' ? 'L' : pose === 'walk-r' ? 'R' : undefined
   const feet = pose === 'sit' ? undefined : settle(body, seed, lead)
+  // The handcart rests on its legs. Bend to the low handles with the
+  // knees and hips before placing the palms.
+  if (pose === 'push') {
+    bones.hips.position.y -= .061
+    bones.hips.position.z += .026
+    feet?.()
+  }
   if (pose === 'sit') {
     holder.updateMatrixWorld(true)
     const ankle = bones.ankleL.getWorldPosition(new T.Vector3()).y - holder.getWorldPosition(new T.Vector3()).y
     model.position.y += size * (body.restAnkles.L.y + tread(body)) - ankle
   }
   holder.updateMatrixWorld(true)
-  if (extra.hands) for (const [i, s] of (['L', 'R'] as const).entries()) {
-    const [x, y, z] = extra.hands[i]
-    // Figures face -Z, so forward is -Z and their right is +X.
-    body.reach(s, holder.localToWorld(new T.Vector3(x, y, -z)))
-    body.close(s, .85)
-  }
+  atWork(body, holder, id, yaw)
   body.update(0, .5)
   if (carried) {
     // The bag hangs plumb, flat beside the leg.
@@ -113,7 +119,7 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
     carried.rotateY(Math.PI / 2)
   }
   if (pose !== 'sit') holder.add(contactShadow(.62, .55))
-  const stance = pose === 'sit' ? 'sit' : extra.hands || pose === 'push' || pose === 'serve' ? 'busy'
+  const stance = pose === 'sit' ? 'sit' : id === 'front-c4' || pose === 'push' || pose === 'serve' ? 'busy'
     : pose === 'stand' && !carried ? 'stand' : 'walk'
   idle(body, stance, seed, cue, feet)
   return body

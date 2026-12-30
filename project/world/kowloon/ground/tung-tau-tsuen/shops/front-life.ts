@@ -2,24 +2,23 @@ import * as T from 'three'
 import { contactShadow } from '../../../../../components/vehicles/contact-shadow'
 import { laceCover } from '../../../../../components/household/lace-cover'
 import { basinStand } from '../../../../../components/props/basin-stand'
-import { carton } from '../../../../../components/props/carton'
 import { basket } from '../../../../../components/props/ground'
 import { bagHeap, furledCanvas, redTin, yellowPost } from '../../../../../components/props/kerb-things'
-import { milkChurn } from '../../../../../components/props/milk-churn'
 import { slatCrate } from '../../../../../components/props/slat-crate'
 import { stool } from '../../../../../components/props/stool'
-import { handcart, sackTruck } from '../../../../../components/street/handcart'
 import { poleAwning } from '../../../../../components/street/pole-awning'
 import { aged } from '../../../../../materials/oxidation'
-import { rod } from '../../../../../../engine/objects'
-import { tier } from '../../../../../../engine/quality'
+import { alive } from '../../../../../../engine/ready-made/alive'
+import { loadClinicCast, loadCrowd } from '../../../../../components/characters/people'
+import { standing } from './plan'
+import { equipment } from './front-work'
 import { laneBin } from '../../south/walk/lane-bins'
 import { pavementSacks } from './pavement-sacks'
 import { companionGlance } from './companion-glance'
 import { figure, type Figure, type Stand } from './front-figure'
 
 // The life on the pavement under the boards, after public/references/city4.jpg and the sharper copy of the same view,
-// public/references/study-5.jpg: thirty-five people and what stands among them. The letters follow the photograph
+// public/references/study-5.jpg: thirty-six people and what stands among them. The letters follow the photograph
 // from its left edge (the junction, here the east end) to its right edge (the west end):
 //   a  five by the junction railing, one a girl in white with a red bag;
 //   b  thirteen: a bunch walking with a child, a woman and a man by a heap of white sacks, a bare-backed man at a
@@ -65,8 +64,7 @@ export const figures: Figure[] = [
   ['front-c3', shops + .12, 'clerk', { ...own, top: white, bottom: '#6f7062', rolled: true, shoes: '#d8d5cc' }, 'walk',
     { bag: '#c9b98e', bagSize: .5 }],
   // The man in the vest pushes a sack truck: his hands go to its grips.
-  ['front-c4', shops, 'porter', { ...own, top: white, bottom: '#8d8c86', vest: 'shorts' }, 'walk-r',
-    { hands: [[-.19, 1.02, .42], [.19, 1.02, .42]] }],
+  ['front-c4', shops, 'porter', { ...own, top: white, bottom: '#8d8c86', vest: 'shorts' }, 'walk-r'],
   ['front-c5', shops + .3, 'clerk', { ...own, top: '#d99a2b', bottom: dark, rolled: true }, 'walk-r'],
   ['front-c6', shops - .5, 'elder', { top: '#8397ab', bottom: dark }, 'stand'],
   ['front-c7', road - .15, 'clerk', { top: '#9a9c9d', bottom: '#3d3d42' }, 'serve', { print: 'stripe' }],
@@ -88,32 +86,11 @@ export const figures: Figure[] = [
   ['front-a6', west - .9, 'clerk', { ...own, top: '#d9d7cf', bottom: '#27282d', rolled: true }, 'stand', { print: 'bands' }],
 ]
 
-// The cart of the photograph: metal cans stood on the bed, baskets heaped at the far end.
-function loadedCart() {
-  const g = handcart(37)
-  for (const [x, z, radius, high] of [[.34, -.11, .12, .36], [.34, .13, .115, .34], [.08, .1, .125, .4], [.07, -.14, .1, .3]]) {
-    const can = milkChurn(radius, high)
-    can.position.set(x, .678, z)
-    can.rotation.y = x * 9
-    g.add(can)
-  }
-  const under = basket(.21, .22)
-  under.position.set(-.34, .68, .02)
-  const over = basket(.19, .18)
-  over.position.set(-.36, .9, -.01)
-  over.rotation.z = .2
-  // The long dark pole laid across the far rail, past the handles.
-  rod(g, [-.55, .926, .322], [1.45, .932, .326], .022, new T.MeshStandardMaterial({ color: '#2c2621', roughness: .6, metalness: .25 }), 10)
-  g.add(under, over)
-  return g
-}
-
 function things(stand: Stand) {
   const put = (model: T.Object3D, id: string, yaw = 0, shade?: [number, number]) => {
     if (shade) model.add(contactShadow(...shade))
     stand(model, id, yaw)
   }
-  put(loadedCart(), 'front-cart', .04)
   put(pavementSacks(71, .8, .56), 'front-sacks')
   put(pavementSacks(19, .9, .55), 'front-sacks-west')
   put(basinStand(), 'front-basin', .2, [.6, .6])
@@ -127,8 +104,6 @@ function things(stand: Stand) {
     laneBin(bin, 0, 0, height, seed, tip)
     put(bin, id, seed)
   }
-  const perch = slatCrate(.42, .43, .38, 4)
-  put(perch, 'front-b13', .3 + .04, [.55, .5])
   const cane = basket(.2, .27)
   put(cane, 'front-basket', 0, [.55, .55])
   const pair = new T.Group(), low = slatCrate(.42, .26, .4, 2), top = slatCrate(.4, .24, .38, 5)
@@ -142,30 +117,54 @@ function things(stand: Stand) {
   put(furledCanvas(), 'front-canvas', .7)
   put(yellowPost(), 'front-post')
   put(redTin(), 'front-tin', .25)
-  put(loadedTruck(), 'front-truck', Math.PI)
 }
 
-// The vest man's sack truck with a carton stood on its plate. Its load faces -Z.
-function loadedTruck() {
-  const g = sackTruck(false), load = new T.Group(), box = carton(.34, .46, .22, 6)
-  box.position.set(0, .056, -.145)
-  load.add(box)
-  load.rotation.x = .14
-  g.add(load)
-  return g
-}
+// One block per four metres of frontage. Keep the two companions and
+// each worker's equipment in the same load and unload operation.
+export type Resident = { outfit: Figure, seed: number, x: number, z: number }
 
-// stand sets a model at its place in the plan's standing list.
-// Returns the ids it set down.
-export function roadFrontLife(place: Stand) {
-  const built = new Set<string>()
-  const stand: Stand = (model, id, yaw, y) => { built.add(id); return place(model, id, yaw, y) }
-  things(stand)
-  const companions = companionGlance()
-  figures.forEach((f, n) => {
-    const id = f[0], cue = companions.cue(id)
-    // Keep the pair together when alternating the remaining residents on Mid.
-    if (tier === 'high' || n % 2 === 0 || cue) companions.add(id, figure(f, stand, n, cue))
+export function residents() {
+  const blocks = new Map<number, Resident[]>()
+  figures.forEach((outfit, seed) => {
+    const { x, z } = standing.find(one => one.id === outfit[0])!
+    const block = Math.floor(x / 4)
+    if (!blocks.has(block)) blocks.set(block, [])
+    blocks.get(block)!.push({ outfit, seed, x, z })
   })
+  return blocks
+}
+
+export function placePeople(root: T.Group, group: Resident[]) {
+  const companions = companionGlance()
+  for (const { outfit, seed, x, z } of group) {
+    const [id] = outfit
+    const body = figure(outfit, (model, id, yaw = 0) => {
+      model.name = 'road-' + id
+      model.userData.drawTogether = true
+      model.position.set(x, 0, z)
+      model.rotation.y = yaw
+      root.add(model)
+      return model
+    }, seed, companions.cue(id))
+    companions.add(id, body)
+  }
+}
+
+// Desktop exports record the constructor. Otherwise the scenery builder
+// would permanently bake a rig and its temporary face in the initial pose.
+const neighbours = alive('pavement-residents', (root: T.Group, block: number) => {
+  placePeople(root, residents().get(block)!)
+}, { load: async () => { await loadCrowd(); await loadClinicCast() } })
+
+export function roadFrontLife(root: T.Group, place: Stand) {
+  const built = new Set<string>()
+  things((model, id, yaw, y) => { built.add(id); return place(model, id, yaw, y) })
+  for (const [block, group] of residents()) {
+    neighbours(root, block)
+    for (const { outfit: [id] } of group) {
+      built.add(id)
+      if (equipment[id]) built.add(equipment[id])
+    }
+  }
   return built
 }

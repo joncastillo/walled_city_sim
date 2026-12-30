@@ -79,7 +79,7 @@ export function photoCutouts(g: T.Group, far: T.Group) {
   g.add(group)
   g.updateMatrixWorld(true)
   // Low brings in the people separately as each stretch of pavement loads.
-  const built = low ? new Set<string>() : roadFrontLife(stand)
+  const built = low ? new Set<string>() : roadFrontLife(group, stand)
   if (!low) for (const id of study5Goods(stand)) built.add(id)
   for (const s of standing) if (s.id.startsWith('front-') && !built.has(s.id)) absent.add(s.id)
   // The four people of the photographs.
