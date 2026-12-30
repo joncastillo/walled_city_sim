@@ -178,6 +178,18 @@ function live(name: string): T.IUniform {
 // Files that hold the same picture show one texture, which is sent to the graphics card once. Its points are given back
 // after that, so a second texture of the same points would come out black.
 const shared = new Map<string, { users: number, texture: Promise<T.Texture> }>()
+// Only a full-size, immutable file has a single upload for its entire lifetime.
+// All its owners share the same texture. A later visit decodes the file again.
+const originalBitmaps = new WeakMap<T.Texture, ImageBitmap>()
+
+export function releaseUploadedPicture(texture: T.Texture) {
+  const bitmap = originalBitmaps.get(texture)
+  if (!bitmap || texture.image !== bitmap || texture.onUpdate || !bitmap.width) return
+  originalBitmaps.delete(texture)
+  const { width, height } = bitmap
+  texture.source.data = { width, height }
+  bitmap.close()
+}
 // Materials by all that is said of them in the files. One goes with its last part, as its pictures do.
 const alike = new Map<string, { users: number, material: T.Material }>()
 // Those that a part still wears, also one that is ready but not in the scene yet.
@@ -229,6 +241,8 @@ async function paintReady(texture: T.Texture, file: string, preview: string | un
     const data = await blob(file)
     texture.source = await decoded(data, size, over, limit)
     if (Math.max(...size) > limit) keepOwn(texture, data, size, over, limit)
+    else if (full && limit === Infinity && typeof ImageBitmap !== 'undefined' && texture.image instanceof ImageBitmap)
+      originalBitmaps.set(texture, texture.image)
   }
   // During preload, decode the real picture once. If its request fails, still
   // show the piece with its preview and let the usual in-view queue try again.

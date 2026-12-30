@@ -8,6 +8,7 @@ import { isWetPatch, nativeWetPatch } from './native-wet-patch'
 import { prepareReflections } from './native-water-film'
 import { isPatched, untranslated, wearPatch } from '../../engine/gpu-shaders'
 import { preloadDraws, preloadPictures } from '../../engine/preload-draws'
+import { releaseUploadedPicture } from '../../engine/ready-made/unpack'
 import { webgpuArrivals } from '../../engine/webgpu-arrivals'
 import { reflectionCamera } from '../../engine/batch-visibility'
 import { webgpuVertices } from '../../engine/webgpu-vertices'
@@ -97,6 +98,7 @@ export async function nativeRenderer(canvas: HTMLCanvasElement, antialias: boole
         await preloadPictures(materials, picture => {
           check()
           gpu.initTexture(picture)
+          releaseUploadedPicture(picture)
         })
         check()
         await preloadDraws(scene, camera, async () => {

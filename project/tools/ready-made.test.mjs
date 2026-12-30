@@ -437,6 +437,47 @@ test('a preload fetches the full ready picture first, with preview fallback and 
   assert.deepEqual(await fetchPiece(true), [name, preview])
 })
 
+test('WebGPU can release a full preload bitmap once across owners and decode it again on return', async t => {
+  const { letters } = await load('format')
+  const { releaseUploadedPicture } = await load('unpack')
+  const contents = {
+    shapes: [{ corners: {} }], nodes: [{ type: 'Group' }, { type: 'Mesh', parent: 0, shape: 0, finish: 0 }],
+    shaders: [], finishes: [{ type: 'MeshBasicMaterial', values: { map: { texture: 0 } } }],
+    pictures: [{ hash: 'static', ready: 'high-0123456789abcdea.png', size: [2048, 1024] }],
+    textures: [{ picture: 0, values: {} }],
+  }
+  const text = new TextEncoder().encode(JSON.stringify(contents)), file = new Uint8Array(8 + text.length)
+  new Uint32Array(file.buffer, 0, 2).set([letters, text.length])
+  file.set(text, 8)
+  const original = globalThis.ImageBitmap, decode = globalThis.createImageBitmap
+  t.after(() => { globalThis.ImageBitmap = original; globalThis.createImageBitmap = decode })
+  let closed = 0
+  globalThis.ImageBitmap = class {
+    width = 2048
+    height = 1024
+    close() { closed++ }
+  }
+  globalThis.createImageBitmap = async () => new ImageBitmap()
+  t.mock.method(globalThis, 'fetch', async () => new Response(new Uint8Array([42])))
+  const read = full => unpack(file.buffer.slice(0), Infinity, undefined, full)
+  const first = await read(true), second = await read(true)
+  const map = first.children[0].material.map
+  assert.equal(map, second.children[0].material.map)
+  const version = map.version
+  releaseUploadedPicture(map)
+  releaseUploadedPicture(map)
+  assert.equal(map.version, version)
+  assert.deepEqual(map.image, { width: 2048, height: 1024 })
+  forget(first)
+  forget(second)
+  assert.equal(closed, 1)
+  const again = await read(false)
+  const next = again.children[0].material.map
+  releaseUploadedPicture(next)
+  assert.ok(next.image instanceof ImageBitmap)
+  forget(again)
+})
+
 test('failed pieces release successful pictures without disposing another resident owner', async t => {
   const { letters } = await load('format')
   const name = 'high-aaaabbbbcccc0123.png', absent = 'high-aaaabbbbcccc0124.png'
