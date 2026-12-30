@@ -131,6 +131,19 @@ def execute(db, cmd, *args, lease=None):
         return storage.init(db)
     if cmd == "export":
         return storage.export(db)
+    if cmd == "object-capture":
+        import object_packet
+        import object_records
+
+        return object_records.save(db, object_packet.read(args[0]))
+    if cmd == "object-query":
+        import object_records
+
+        return object_records.browse(db if db.sandbox else None, json.loads(args[0]))
+    if cmd == "object-media":
+        import object_media
+
+        return object_media.resolve(db if db.sandbox else None, *args)
     if cmd == "keepalive":
         import time
 
