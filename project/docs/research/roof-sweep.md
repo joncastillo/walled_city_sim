@@ -577,3 +577,24 @@ constraint takes the board well below the sign's panorama height
 and places it on another mapped lot. The three views leave the
 individual brace feet and bearing ledge obscured. A view with both
 feet and the numbered front seam is needed for a fixture.
+
+## Lung Chun Road 118, 122-120 and 11A
+
+A shallow gray cap repeats in the No. 118 and Nos. 122-120 crops.
+The near corner and arm transfer within one original pixel between
+the overlapping images. Both aerials show a wall beneath the cap.
+At 36.39 mPD both marks project into Nos. 122-120 with native Cobb
+misses of about 7 and 10 pixels. The return alone can move into
+No. 118 when the plane drops to 34 mPD. The rear support is hidden,
+so the height and lot remain provisional. Keep the No. 118 aerial
+and lines already traced from the south panorama. The higher red
+and tan planes in the Nos. 122-120 crop need a separate supporting
+wall tie.
+
+The upper fold at No. 11A repeats above a pale wall in a separate
+group of roofs. The best one-point comparison near 38.32 mPD
+misses Cobb by nine native pixels and projects about 76 resident
+pixels outside the lot. Raising the point near the edge of the
+assigned lot increases the Cobb miss. Seek a side view showing
+the upper and lower returns with both bearing walls. No opening,
+fitting base or roof landing could be paired.
