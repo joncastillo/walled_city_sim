@@ -13,7 +13,12 @@ def words(text):
 
 
 def index(db, config, mode, text="", image=None, limit=10):
-    rows = list(vectors.catalog(db, config))
+    scans = {}
+    if mode in ("build", "rebuild", "image", "text"):
+        import index_worker
+
+        scans = index_worker.scan_before_build(db, config)
+    rows = list(vectors.entries(db, config))
     limit = int(limit)
     for row in rows:
         row["matches"] = []
@@ -26,9 +31,9 @@ def index(db, config, mode, text="", image=None, limit=10):
         raise ValueError("Supply search terms")
     if mode == "search" and not (text or image):
         raise ValueError("Supply text or image")
-    counts = {}
+    counts = {"ocr": scans} if scans else {}
     for kind in ["image", "text"]:
-        build = mode in ("build", "rebuild", kind)
+        build = mode in ("build", "rebuild", kind) or (mode == "image" and kind == "text" and bool(scans))
         query = image if kind == "image" else text
         if not build and (mode != "search" or not query):
             continue
@@ -65,7 +70,7 @@ def index(db, config, mode, text="", image=None, limit=10):
             for pos in range(0, len(items), 8):
                 batch = items[pos : pos + 8]
                 inputs = [
-                    locate(r["path"]) if kind == "image" else r["description"]
+                    locate(r["path"], r["image"]) if kind == "image" else r["description"]
                     for _, r in batch
                 ]
                 if kind == "image" and any(
@@ -96,4 +101,8 @@ def index(db, config, mode, text="", image=None, limit=10):
         for r in rows
         if r["matches"]
     ]
-    return sorted(hits, key=lambda h: -h["score"])[:limit]
+    # A caption and a boxed reading can both find the same photograph.
+    best = {}
+    for hit in sorted(hits, key=lambda h: -h["score"]):
+        best.setdefault(hit["id"], hit)
+    return list(best.values())[:limit]

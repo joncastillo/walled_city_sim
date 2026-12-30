@@ -1,0 +1,10 @@
+{
+  "id": "yamen-west",
+  "source": "resident",
+  "previous": null,
+  "boundary": "obscured",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[478.5,369],[499.5,368.5],[500.5,416],[503,416],[503.5,431],[479,431.5]]
+}

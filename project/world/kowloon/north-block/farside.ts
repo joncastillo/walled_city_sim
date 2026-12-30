@@ -98,7 +98,7 @@ export function merge(list: T.BufferGeometry[]) {
 
 // Four bays by four storeys of a public housing block, after the photograph of the estate opposite (photo guide U06): a
 // white pier between every bay, a grey balcony front per storey, windows with green shutters above, washing and boxes.
-function estateTile(seed: number, wall: string) {
+export function estateTile(seed: number, wall: string) {
   const r = random(seed)
   const pick = <V>(list: V[]) => list[Math.floor(r() * list.length)]
   return paint(low ? 256 : 512, (c, s) => {

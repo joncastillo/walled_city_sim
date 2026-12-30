@@ -1,0 +1,10 @@
+{
+  "id": "west-inner-2",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e099"],
+  "at": [[271,323],[291,316.75],[296.5,342],[291,343],[290,335.5],[285,335.5],[286,341],[273.5,343]]
+}

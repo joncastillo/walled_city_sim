@@ -1,0 +1,10 @@
+{
+  "id": "old-peoples-centre",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[437.5,289],[466,289],[470,433],[439.5,433]]
+}

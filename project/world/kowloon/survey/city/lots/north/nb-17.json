@@ -1,0 +1,10 @@
+{
+  "id": "nb-17",
+  "source": "resident",
+  "previous": "north-block/17",
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e039","e051"],
+  "at": [[399,192],[425,185],[425.75,193],[430,238],[404,242]]
+}

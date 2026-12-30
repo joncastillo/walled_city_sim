@@ -187,7 +187,8 @@ export function roadsideAt(x: number, z: number, r: number, row: readonly (Tenan
   if (Math.abs(x - parked.x) < parked.halfLength + r && Math.abs(z - parked.z) < parked.halfWidth + r)
     return false
   if (Math.abs(x) < gateHalfWidth - r && z > -0.75 && z < 0.55) return true
-  return x > road.west + r && x < road.east - r && z > road.farWalk + r &&
+  // Meet the west continuation with enough overlap for the player's radius.
+  return x > road.west - .66 + r && x < road.east - r && z > road.farWalk + r &&
     z < road.frontage - r && !obstacles.some(bounds =>
       !absent.has((bounds as { id?: string }).id ?? '') && x > bounds.west - r && x < bounds.east + r && z > bounds.north - r && z < bounds.south + r)
 }

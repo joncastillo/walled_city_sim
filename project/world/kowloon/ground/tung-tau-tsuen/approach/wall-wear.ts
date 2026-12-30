@@ -71,7 +71,7 @@ function pictures() {
 
 // `face` looks along its own +Z with the wall's middle at its origin and its foot at y = 0.
 export function wallWear(face: T.Object3D, length: number, bills: number[], seed: number,
-  cut?: { left: number, right: number }) {
+  cuts: { left: number, right: number }[] = []) {
   const { damp, bills: paper } = pictures(), r = random(7507 + seed)
   const shift = r()
   const strip = (start: number, end: number) => {
@@ -81,15 +81,17 @@ export function wallWear(face: T.Object3D, length: number, bills: number[], seed
     tide.position.set((start + end - length) / 2, .39, .003)
     face.add(tide)
   }
-  if (cut) {
-    strip(0, length + cut.left)
-    strip(length + cut.right, length)
-  } else strip(0, length)
+  let cursor = 0
+  for (const cut of cuts) {
+    strip(cursor, length + cut.left)
+    cursor = length + cut.right
+  }
+  strip(cursor, length)
   for (const u of bills) for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) {
     const bill = new T.Mesh(new T.PlaneGeometry(.14, .224), paper[Math.floor(r() * 3)])
     bill.position.set(u + (i - (n - 1) / 2) * .15, 1.42 + (r() - .5) * .22, .005 + i * .0005)
     bill.rotation.z = (r() - .5) * .14
     const z = bill.position.x - length / 2
-    if (!cut || z + .09 <= cut.left || z - .09 >= cut.right) face.add(bill)
+    if (cuts.every(cut => z + .09 <= cut.left || z - .09 >= cut.right)) face.add(bill)
   }
 }

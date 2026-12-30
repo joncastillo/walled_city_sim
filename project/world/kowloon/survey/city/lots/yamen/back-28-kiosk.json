@@ -1,0 +1,10 @@
+{
+  "id": "back-28-kiosk",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[495,455.5],[504,455],[504,463],[495,463]]
+}

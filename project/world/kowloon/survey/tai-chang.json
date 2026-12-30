@@ -1,0 +1,25 @@
+{
+  "source": "public/references/study-3.png",
+  "status": "provisional",
+  "footprints": [
+    {"id":"tai-chang-12","at":[[292,490],[326,488],[326,510],[287,511],[286,501]],"base":null,"roof":null},
+    {"id":"tai-chang-10","at":[[287,517],[309,516],[310,533],[287,535]],"base":null,"roof":null},
+    {"id":"tai-chang-8","at":[[287,535],[310,533],[310,539],[299,541],[300,555],[288,557]],"base":null,"roof":null}
+  ],
+  "entrances": [
+    {"id":"tai-chang-12-west","building":"tai-chang-12","arrow":[292,507],"wallAt":[287,507],
+      "wall":"west","access":"Tai Chang Street","width":null,"threshold":null},
+    {"id":"tai-chang-8-west","building":"tai-chang-8","arrow":[294,555],"wallAt":[288,556],
+      "wall":"west","access":"Tai Chang Street","width":null,"threshold":null}
+  ],
+  "stairApproaches": [
+    {"id":"tai-chang-8-stair","at":[[288,556],[300,555],[299,542],[295,542]],"floor":null},
+    {"id":"tai-chang-west-stair","at":[[285,586],[268,588],[267,578]],"floor":null},
+    {"id":"lung-chun-south-stair","at":[[307,630],[303,606],[309,613]],"floor":null}
+  ],
+  "groundRoutes": [
+    {"id":"tai-chang-tap-to-lung-chun","at":[[283,549],[284,562],[286,570],[287,591],[290,600],[293,605],[296,610],[299,629],[301,638]]},
+    {"id":"tai-chang-shop-spur","at":[[283,549],[283,533],[282,509],[281,488]]}
+  ],
+  "tap": {"near":"tai-chang-8","at":[287,549],"mounting":null}
+}

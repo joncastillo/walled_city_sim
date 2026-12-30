@@ -1,0 +1,203 @@
+{
+  "id": "library/blue0",
+  "title": "South panorama",
+  "credit": "Ian Lambot",
+  "date": "1989",
+  "size": [
+    1395,
+    694
+  ],
+  "description": "Individual facade readings in the panorama. The resident corners and street numbers are candidate matches. Read the short stepped edge at the front separately from rooms, signs, aerials, trees and the skyline behind. Upper bounds do not describe a right of access.",
+  "registration": {
+    "baseline": [
+      [
+        536.5,
+        562,
+        94
+      ],
+      [
+        831.5,
+        507.5,
+        1206
+      ]
+    ],
+    "check": [
+      [
+        609.5,
+        546.5,
+        387
+      ],
+      [
+        737.5,
+        523,
+        859
+      ]
+    ],
+    "street": [
+      8.6,
+      642
+    ],
+    "groundError": 14,
+    "scaleError": 0.07,
+    "note": "Horizontal baseline from west face seam to start of angled return. A second span uses the alley mouth and pale high corner. The street is partly hidden by the fence, trees and shelters. Approximate vertical datum in mPD and pixels. Assume local square pixels, allowing for panorama distortion. Compare band pitch, visible storeys and local ground levels independently."
+  },
+  "reading": "For each facade, UV locates the two plan corners and span gives the D columns over that width when the observed edge is partial. Slabs, count of levels and estimated rim rise constrain the deck. The separate A pick is at the first corner unless end is 1. Extra is its estimated offset in D pixels above the edge. Occlusions and weak fits stay in the record but do not set heights. A facade confirms neither the depth nor the use of an elevated feature.",
+  "ambiguities": {
+    "lung-chun-118": [
+      {
+        "type": "cover",
+        "bounds": [17, 251, 60, 262],
+        "note": "White sloping strip could be fabric or a canopy. Hidden supports and depth. Keep separate from the roof calculation."
+      }
+    ],
+    "lung-chun-86": [
+      {
+        "uv": [
+          [
+            724,
+            524.5
+          ],
+          [
+            737.5,
+            523
+          ]
+        ],
+        "edge": [
+          [
+            815,
+            356
+          ],
+          [
+            858,
+            355
+          ]
+        ],
+        "slabs": [
+          366,
+          400,
+          435,
+          469,
+          503,
+          538,
+          571,
+          606
+        ],
+        "levels": 8,
+        "rim": 0.79,
+        "note": "Lower red-letter fascia. Do not use it as the roof. Keep the general edge-block estimate until the upper wall can be assigned.",
+        "type": "fascia"
+      },
+      {
+        "type": "upper wall",
+        "bounds": [
+          817,
+          182,
+          849,
+          356
+        ],
+        "note": "Pale high wall behind the fascia. Unconfirmed depth, owner and outline."
+      }
+    ],
+    "lung-chun-102a": [
+      {
+        "type": "upper wall",
+        "bounds": [
+          426,
+          289,
+          500,
+          345
+        ],
+        "note": "Above both shelters. The wall further back might stand on another parcel. Do not extend it to the street."
+      }
+    ],
+    "lung-chun-84": [
+      {
+        "type": "overhang",
+        "bounds": [
+          922,
+          141,
+          942,
+          163
+        ],
+        "note": "Room or projecting eave extends beyond the frontage onto No. 82. Keep the left room inside No. 84 for now."
+      }
+    ],
+    "lung-chun-72": [
+      {
+        "type": "return",
+        "bounds": [
+          1207,
+          169,
+          1250,
+          205
+        ],
+        "note": "Canopy, a second short return and the upper wall behind need separate anchors in A and B."
+      }
+    ]
+  },
+  "fronts": {
+    "lung-chun-118": {
+      "uv": [
+        [
+          516,
+          565
+        ],
+        [
+          536.5,
+          562
+        ]
+      ],
+      "edge": [
+        [
+          17,
+          271
+        ],
+        [
+          55,
+          271
+        ],
+        [
+          100,
+          273
+        ]
+      ],
+      "slabs": [
+        301,
+        334,
+        368,
+        402,
+        435,
+        468,
+        502,
+        539,
+        576,
+        606
+      ],
+      "levels": 11,
+      "rim": 0.32,
+      "note": "West of the recessed lamp bay. Candidate match. Count the white window tier and stop beneath the laundry. The tree hides the lowest part. Top edge and west seam uncertain."
+    },
+    "lung-chun-114-112": {"uv":[[536.5,562],[553.5,558.5]],"edge":[[96,395],[131,395],[178,394]],"slabs":[430,465,503,539,574,609],"levels":7,"rim":0,"note":"Street edge partly behind a lamp. The higher pale structure recedes behind it."},
+    "lung-chun-110": {"uv":[[559.5,557],[571,555.5]],"edge":[[183,322],[211,322],[239,319]],"slabs":[357,393,429,465,502,538,575],"levels":9,"rim":0.3,"note":"Pale green top strip. Upper blue room behind may belong to a deeper lot. East seam drifts."},
+    "lung-chun-108": {"uv":[[571,552],[585.5,550.5]],"edge":[[241,323],[285,323]],"slabs":[359,394,430,467,503,539,575,608],"levels":9,"rim":0.2,"note":"Narrow bay below a separate red and white sign frame. The frame crosses the apparent lot line."},
+    "lung-chun-106-104": {"uv":[[585.5,550.5],[609.5,546.5]],"edge":[[286,313],[304,313],[386,312]],"slabs":[361,395,431,465,501,536,573,609],"levels":9,"rim":0.58,"a":{"at":[1434,789],"status":"candidate"},"note":"Front under the shallow pitched cover. East seam is the dark slot. Upper cover ends are uncertain."},
+    "lung-chun-102a": {"uv":[[614.5,542],[640.5,539.5]],"edge":[[400,373],[452,373],[504,372]],"slabs":[407,441,474,509,544,579,613],"levels":8,"rim":0.24,"note":"Two glazed bays. Two dark canopy sections above. Do not carry the pale rear wall to the street."},
+    "lung-chun-100": {"uv":[[641,534.5],[656.5,533]],"edge":[[505,289],[554,288]],"slabs":[326,361,397,433,469,504,541,576,611],"levels":10,"rim":0.55,"a":{"at":[1497,730],"status":"candidate"},"note":"Front corner of projecting pale side wall and green grilles. Top housing behind remains separate."},
+    "lung-chun-98": {"uv":[[656.5,533],[673.5,532.5]],"edge":[[556,322],[608,322]],"slabs":[354,389,424,459,493,528,562,597],"levels":9,"rim":0.52,"note":"Pale recessed bay. Small boxes and a roof above the front edge are unresolved."},
+    "back-13": {"uv":[[673.5,532.5],[682.5,532]],"edge":[[611,268],[648,268]],"slabs":[303,338,372,407,442,476,512,547,583,618],"levels":11,"rim":0.17,"a":{"at":[1535,700],"status":"candidate"},"note":"Narrow neck by the resident number 96. Identity and relation to the wider rear section are unresolved."},
+    "lung-chun-94-92": {"uv":[[682.5,532],[700.5,530]],"edge":[[650,222],[721,221]],"slabs":[259,294,329,364,399,433,469,504,538,573,608],"levels":12,"rim":0.38,"a":{"at":[1551,679],"status":"candidate"},"note":"Tall dark balcony stack with patterned screen at the top. The wing behind the two low bays has a different skyline."},
+    "lung-chun-90": {"uv":[[700.5,530],[711,529.5]],"edge":[[723,264],[767,262]],"slabs":[301,344,379,414,449,480,514,549,583,618],"levels":11,"rim":0.58,"note":"Light bay between the patterned top and a narrow dark channel. Foliage on a higher roof may belong farther back."},
+    "lung-chun-88": {"uv":[[711.5,526],[724,524.5]],"edge":[[771,345],[793,344],[811,344]],"slabs":[377,411,448,482,517,551,585,619],"levels":9,"rim":0.68,"note":"Narrow dark face and a recessed bay. Upper windows beyond the terrace appear set back."},
+    "lung-chun-84": {"uv":[[737.5,523],[754.5,520.5]],"edge":[[862,159],[889,160],[921,160]],"slabs":[176,211,245,280,314,348,383,417,451,486,520,554,588,623],"levels":14,"rim":1.25,"a":{"at":[1618,602],"extra":21,"status":"candidate"},"note":"Pale west bay. Raised room behind the coping. Only the portion west of the shared line is provisionally fitted."},
+    "lung-chun-82": {"uv":[[754.5,520.5],[771,518.5]],"edge":[[922,164],[980,163]],"slabs":[176,209,243,277,311,346,380,414,448,482,515,548,583,618],"levels":14,"rim":0.94,"note":"Open terrace under aerial frames. Continuous lower slab edge only. Independent parapet and upper works. No link inferred.","deck":"lung-chun-84"},
+    "lung-chun-80": {"uv":[[771,518.5],[788,516.5]],"edge":[[983,192],[1038,192]],"slabs":[203,236,270,304,338,372,407,441,476,510,545,579,613],"levels":13,"rim":0.88,"note":"Lower pink bay with screen, small red item at upper level and a dark frame behind. No tank identity assumed."},
+    "lung-chun-78": {"uv":[[788,516.5],[805,513.5]],"edge":[[1040,151],[1098,150]],"slabs":[188,222,258,292,326,360,394,428,462,497,532,564,598],"levels":14,"rim":0.35,"a":{"at":[1673,578],"status":"candidate"},"note":"Grey closed room above balconies reaches the front. Metalwork above the top window appears higher."},
+    "lung-chun-76-74": {"uv":[[805,513.5],[831.5,507.5]],"edge":[[1102,181],[1134,180],[1153,180]],"slabs":[193,226,260,294,330,365,398,433,468,501,536,571,607],"levels":13,"rim":1.02,"a":{"at":[1716,539],"end":1,"status":"occluded","extra":38},"note":"Lower west terrace. A deeper wall and the taller east end stand above it. Separate the sign from the underlying roof.","span":[1102,1206]},
+    "lung-chun-72": {"uv":[[831.5,507.5],[844,498.5]],"edge":[[1208,193],[1232,198],[1249,203]],"slabs":[220,256,290,324,358,392,426,460,494,528,562,596],"levels":13,"rim":0.48,"a":{"at":[1716,551],"end":1,"status":"occluded"},"note":"Foreshortened angled return. The canopy may overhang the wall. Do not extend the high face across the bend."}
+  },
+  "features": [
+    {"id":"raised-room","building":"lung-chun-84","use":"room","edge":[862,921],"base":176,"top":139,"depth":[0.46,3.6],"range":[2.4,3.4],"note":"Dark window openings above the white coping. Estimated setback and depth. East eave uncertain."},
+    {"id":"inner-face","building":"lung-chun-76-74","use":"room","edge":[1102,1153],"base":193,"top":145,"depth":[1.85,4.2],"range":[2.7,4.3],"note":"Rear of the west terrace. The higher signs are excluded. Setback estimated from visible terrace."},
+    {"id":"east-end","building":"lung-chun-76-74","use":"step","edge":[1153,1206],"base":193,"top":155,"depth":[0,5.2],"range":[2.4,3.35],"note":"Corner below the sign. Fit to the angled lot edge. Return depth estimated."}
+  ]
+}

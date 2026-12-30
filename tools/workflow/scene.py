@@ -131,6 +131,19 @@ def execute(db, cmd, *args, lease=None):
         return storage.init(db)
     if cmd == "export":
         return storage.export(db)
+    if cmd == "object-capture":
+        import object_packet
+        import object_records
+
+        return object_records.save(db, object_packet.read(args[0]))
+    if cmd == "object-query":
+        import object_records
+
+        return object_records.browse(db if db.sandbox else None, json.loads(args[0]))
+    if cmd == "object-media":
+        import object_media
+
+        return object_media.resolve(db if db.sandbox else None, *args)
     if cmd == "keepalive":
         import time
 
@@ -154,6 +167,15 @@ def execute(db, cmd, *args, lease=None):
         return photo_research.run(db, *args, lease=lease or os.environ.get("SCENE_LEASE"))
     if cmd == "index":
         scene, mode, *rest = args
+        if mode == "read-text":
+            import picture_text
+
+            if len(rest) == 1:
+                return picture_text.inspect(db, scene, rest[0])
+            asset, raw = rest
+            return picture_text.annotate(
+                db, scene, asset, json.loads(sys.stdin.read() if raw == "-" else raw)
+            )
         if mode in ("vision-claim", "vision-save"):
             import agent_vision
 
@@ -175,6 +197,12 @@ def execute(db, cmd, *args, lease=None):
             cfg = jobs.config(db, scene)
             if mode == "retry":
                 db.execute("begin immediate")
+                import picture_text
+
+                db.execute(
+                    "delete from index_jobs where kind='ocr' and model=? and version=? and token is null",
+                    (picture_text.MODEL, picture_text.VERSION),
+                )
                 for kind in ("image", "text", "vision"):
                     db.execute(
                         "delete from index_jobs where kind=? and model=? and token is null",
@@ -243,9 +271,9 @@ def execute(db, cmd, *args, lease=None):
         import hierarchy
 
         mode, key, *rest = args
-        if mode == "load":
+        if mode in ("load", "extend"):
             raw = sys.stdin.read() if rest[0] == "-" else Path(rest[0]).read_text()
-            return hierarchy.load(db, key, json.loads(raw))
+            return getattr(hierarchy, mode)(db, key, json.loads(raw))
         if mode == "register":
             return hierarchy.register(db, key, *rest)
         if mode == "tree":
@@ -254,7 +282,7 @@ def execute(db, cmd, *args, lease=None):
             return hierarchy.check(db, key, *rest)
         if mode == "remaining":
             return hierarchy.remaining(db, key, *rest)
-        raise ValueError("hierarchy load|tree|register|check|remaining")
+        raise ValueError("hierarchy load|extend|tree|register|check|remaining")
     if cmd == "import":
         return importer.load(db)
     if cmd == "set":

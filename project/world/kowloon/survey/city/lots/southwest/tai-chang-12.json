@@ -1,0 +1,10 @@
+{
+  "id": "tai-chang-12",
+  "source": "resident",
+  "previous": "tai-chang/tai-chang-12",
+  "boundary": "obscured",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e198"],
+  "at": [[292,489],[326.5,489],[326.5,509.5],[287.5,511],[287.5,496]]
+}

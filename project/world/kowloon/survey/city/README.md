@@ -1,0 +1,163 @@
+# Reading the ground plan
+
+Open [the 850 by 672 resident plan](../../../../public/references/study-3.png).
+All points here are pixels from its top left, positive down. The first corner
+of a lot is its fixed local origin. The last corner joins the first. Keep the
+order when editing an edge. Each address-like ID is a map key, and can
+identify a row, one bay or part of a block. A key by itself does not prove
+a tenancy.
+
+## Sources and accuracy
+
+- The plan is scene source `lane-20261220/photo/05f5195930dfe2c4d71b4c19`.
+  Trace the outside ink, preserving party walls and changes in direction.
+  The 329 rings include service plots, structures in the central yard,
+  partial outlines at the east crop and perimeter plots at the ownership
+  boundary. This count is a drawing inventory. It is not a historical
+  census of buildings. Do not infer a complete base beyond the sheet.
+- [The existing transform](../map.ts) sets the Kwong Ming junctions 26 m
+  apart. The distance is an estimate. On the [1965 survey](../control-points.json),
+  source `astra-bulldoze/photo/1965-survey`, 905 px spans 182.88 m. The two
+  long exterior spans disagree by -3.59% and -2.41%. Use this frame throughout.
+  Resolving a half pixel in the scan still leaves about 14 cm of local
+  uncertainty before drift between drawings. Base 0 means the assumed
+  walking plane at the junction. The drawing supplies no threshold heights.
+- A previous key points to [trace](../trace.json), [north-block](../../north-block/lots.ts)
+  or the [early Tai Chang draft](../tai-chang.json). Shared corners were
+  reconciled by eye. The return at Km 25 no longer cuts across the Lo Yan
+  passage. Points at north lots 8 and 17 shifted by 0.25 px each within
+  the ink to keep the narrow slot clear. Compare before replacing a fitted
+  wall on the detailed street. Keep the existing shells and all owner-only
+  work in place.
+- Compare the [park display photograph](https://commons.wikimedia.org/wiki/File:Streets_in_Kowloon_Walled_City.jpg)
+  by Lord Jaraxxus (CC BY-SA 4.0) and the street plan in *City of Darkness*
+  (1993, pp. 214-215). The park plan shows a turn to Tung Tau Tsuen Road
+  beside No. 26. A dotted line is evidence of overhead passage. The opening
+  below it and the overhead structure have separate records.
+- At Tai Chang the park plan shows a lane on the north side of No. 8.
+  The early draft closed this gap and stopped at the stair. The new base
+  runs east behind the stair and turns south. The wall between Nos. 10
+  and 12 remains obscured. See [the register](../../../../docs/research/shop-addresses.md)
+  for the frontage, barber, well and standpipe evidence.
+
+## What the files mean
+
+- `lots/<area>/<id>.json` holds one unclosed base ring. Traced means
+  read from the drawing. Obscured means part of the edge needs another
+  source. Cropped means the sheet ends. Keep a shared corner identical
+  in both records.
+- `entrances.json` preserves the red centre, a candidate ink tip and a
+  perpendicular wall projection, clamped at the end of a segment. Edge
+  numbers start at zero. Side is on the drawing, before rotation. The
+  nearest public route indicates where to check for access. An ambiguous
+  side, an interior mark without a wall, or a mark at a restricted boundary
+  is flagged separately. The arrow symbol has no measured door width.
+  Do not treat a candidate as an opening.
+- `approaches.json` records 130 brown paths to the 89 dark dots in
+  `stairs.json`. Multiple branches can use the same stair. Floor, far
+  doorway and connection type stay unknown without supporting views.
+  `uncertain.json` keeps the unresolved dashed and possible service paths,
+  including the gap by Km 42 and the white stair strip by Km 24.
+  [The map maker's account](https://www.seeculture.hk/en/articles/tracing-the-transformation-of-kowloon-walled-city-1-mapping-the-maze)
+  supports the distinction between dots and overhead links.
+- `routes.json` holds the new ground readings. It includes preliminary
+  exterior connectors at the sheet edge and the court paths. The older
+  Kwong Ming spine, South Street and Tung Tau Tsuen Road use their live
+  alignments. `covers.json` shows overhead extents with unknown headroom.
+  No roof or door height can be read off a plan arrow.
+- The first independent check found a missing No. 44 and gaps by No. 12A.
+  The new boundaries meet. The split behind 12A and the return beside
+  Yi Hok are approximate. An orange recess replaces the draft `km-5-west`
+  plot. The two keys with `shrine` describe the ink by the east road.
+  The identity and internal division still need confirmation.
+- The 119 ground readings touch in plan. They include the main South
+  Street drawing, both slots at No. 4 and the recess at No. 2A. Each row
+  says whether it follows the resident ink, a park comparison, the open
+  court, an inferred passage or a fit at the edge of the sheet. The
+  `back-south` margin above the player radius is only 33 mm, less than the
+  uncertainty in the plan. Check all travel against the built walls.
+
+## Recheck
+
+Run these from the repository root with Python 3.12, Shapely 2.1 and Pillow 11 or newer.
+
+    python project/tools/city/verify.py --report .local/full-city/readings.json
+    python project/tools/city/overlay.py .local/full-city/readings.png --scale 5 --numbers
+
+The report lists neighbors, areas, offsets in metres and pixels, intersected
+lots for each stair path, scale checks and minimum centre-line clearance.
+These checks do not exercise the player, account for fixtures or verify a
+floor connection. Keep the source overlay in private review.
+
+## Restore a plan without the photographs
+
+The [coordinate register](../../../../tools/city/register.py) assigns each lot,
+street, entrance, roof and trace an ID. A prefix such as `route/` identifies
+the layer. The street index groups segments that share a name. An unnamed
+lane keeps its route ID. The estate outlines extend beyond the resident sheet.
+
+1. Run `python project/tools/city/build.py --check` against the current game files.
+2. Run `python project/tools/city/register.py .local/city.zip` with Node installed.
+   Use a new file for each revision. The register reads the occupied shells and
+   checks both openings of the workshop bridge at their actual game level.
+3. Copy the bundle and [replay.py](../../../../tools/city/replay.py) together.
+   Run `python replay.py city.zip --restore redraw` in a new folder. Only Python
+   is needed. Open `redraw/resident.svg` and compare against the saved plan.
+4. Run `python replay.py city.zip --lookup building/tai-chang-8` for an example.
+   Use `roof/tai-chang-8` to see how the height was chosen.
+
+The SVG shows the source readings. Raw pixels, estimated HK1980 grid points,
+local game coordinates and the actual fitted blocks are separate. Each
+`city/data` file recovers a compiled part of the blockout including collision.
+Keep the matching game revision to supply the detailed buildings, actors
+and rooms. Repeating an observation exactly does not settle the unknown parts
+of the drawing. Preserve the original uncertainty when making a new edition.
+
+## Use the plan during the walk
+
+Press M or tap the round map. Drag the plan or use the arrow keys. Pinch,
+use the wheel or press + and - to zoom. Full city includes the estate. Find
+Mei centres the map on her. Close it with M, Escape or the close button.
+Settings can keep the map upright, turn it with the camera or hide the dial.
+M still works with a hidden dial. Use `?map=off` to omit both during capture.
+
+The white arrow shows the camera heading. Above ground it projects Mei
+onto the ground drawing. Red entrances, brown approaches and black stair
+dots are source readings. The gold walk follows the fitted game route.
+Dashes flag estimates. The blue dot near 8 Tai Chang Street is provisional.
+Some doors stay closed and no stair dot proves a connection upstairs.
+
+The portable archive includes `chart.json` from version 3. The reader
+still restores the eight original tables from a version 2 archive.
+Run `node project/tools/city/check-map.mjs` and repeat with `wk` for
+the phone and desktop controls. Check real movement and overlays in game
+separately, including the existing workshop crossing at 24.64 m.
+
+## Roof geometry review
+
+Use Node 22.13 or later for the CPU study. Give each attempt a fresh folder.
+
+    node project/tools/city/study.mjs .local/study-01
+    node --test tools/visual-review/geometry.test.mjs
+
+Add view names after the folder to select just those cameras, for example
+`frames terrace shelters`. Each PNG uses the game's city triangles with
+plain diagnostic colours. The adjoining JSON records the camera pose and
+the number of visible pixels for each owner. This checks silhouettes and
+occlusion. It omits retained scenery, materials and the game lighting.
+Use the live scene for walking, lighting and review of existing buildings.
+
+The south panorama establishes a front, not its depth. In
+`south-elevation.json`, keep uncertain upper walls and the red-letter
+band at No. 86 separate from roof levels. The oblique reading affects
+the front height only when its identity is clear, the x residual is at
+most a third of the projected bay and the height difference is at most
+2 m. These are working rejection tests. They cannot confirm a corner.
+
+`south-details.json` records the observed spans and estimated returns.
+Each supported fitting belongs to a roof, enclosure or parapet. Window
+screens sit over a solid placeholder. Only a separate access check can
+open a room. Version 4 adds the stepped profiles to the plan. Version 5
+includes `fixtures.json` and a matching map record for each new fitting.
+Keep the earlier editions. The reader verifies the original SVG and
+restores the corresponding set of tables for each version.

@@ -1,4 +1,4 @@
-import { entrance, inWellEntry, wellEntry } from '../../buildings/kwong-wing/site'
+import { entrance, inWellEntry, northEdge, wellEntry } from '../../buildings/kwong-wing/site'
 import { crossings, halfWidth, laneStart, laneEnd, seal } from '../../survey/map'
 import { cleared } from './demolish'
 import { projections, noodleBay, workshop, repairDoor, repairShift, modelFittings } from '../../shops/shared/workshop-plan'
@@ -25,6 +25,9 @@ export const warningZ = entrance + .93
 export const blockZ = westRecess.start + .34
 export const fixtures = [
   westCrate,
+  // Retained gate and stacked materials, parked against the returns.
+  [-5.08,-2.72,8.82,9.13],
+  [-5.5,-1.86,-20.57,-19.13],
   // The cut drum and bags, and the heap further on, by the west wall (alley-six.ts).
   [-1.5,-1.09,-13.95,-13.05],
   [-1.5,-1.2,-17.3,-16.7],
@@ -90,8 +93,9 @@ export function inAlley(x: number, z: number, r: number) {
   const westEdge = Math.abs(z-wellZ)<wellSpan+r ? wellFront : shopFront ? -cleared.front : 1.31
   const lane = x > -westEdge+r && x < 1.31-r && z > laneEnd - halfWidth + r && z < laneStart + 0.7 - r
   const junction = crossings.some(
-    ({ at, stop, east }) => Math.abs(z - at.z) < halfWidth - r &&
-      x > stop + r && x < Math.min(east, seal) - r,
+    ({ at, west, east }) => Math.abs(z - at.z) < halfWidth - r &&
+      x > west + r && x < Math.min(east, seal) - r &&
+      (at.z === laneStart || x > -1.55 + r || z < northEdge(x) - r),
   )
   // The workshop door through the frontage, and the repair stall's way in through the bay.
   const through = ([from, to]: number[], west: number) => x > west && x < 2 && z > from + r && z < to - r

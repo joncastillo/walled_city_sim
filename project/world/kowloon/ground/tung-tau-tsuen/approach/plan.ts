@@ -1,3 +1,4 @@
+import joins from '../../city/data/joints.json'
 import trace from '../../../survey/trace.json'
 import { local, northExit, type Pixel } from '../../../survey/map'
 import { gateHalfWidth, roadsideAt } from '../shops/plan'
@@ -18,8 +19,9 @@ export const points = [
 ]
 export const firstTurn = points[1].z
 export const lastTurn = points[points.length - 2].z
+const joints: Record<string, number[][]> = joins
 export const approachLots = trace.lots.map(lot => ({
-  id: lot.id, height: 2.74 * lot.floors, ring: lot.at.map(p => local(p as Pixel)),
+  id: lot.id, height: 2.74 * lot.floors, ring: (joints[lot.id] ?? lot.at).map(p => local(p as Pixel)),
 })).filter(lot => lot.ring.some(p => p.z < firstTurn) && lot.ring.some(p => p.z > lastTurn))
 
 // Test the same footprints that form the walls. The middle of the

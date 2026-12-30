@@ -6,6 +6,12 @@ const dx = north[0] - south[0],
   dy = north[1] - south[1]
 const length = Math.hypot(dx, dy)
 
+// Undo local() so the walker and every fitted path can be plotted in the ink frame.
+export const planAngle = Math.atan2(-dx, -dy)
+export function planPixel(x: number, z: number): Pixel {
+  return [south[0] + (-dy*x - dx*(z-8))/26, south[1] + (dx*x - dy*(z-8))/26]
+}
+
 // About 95 px of the resident plan at the north block's fitted 0.27 m a pixel. This is not a surveyed scale.
 export function local([x, y]: Pixel) {
   const u = x - south[0],
@@ -15,8 +21,8 @@ export function local([x, y]: Pixel) {
 }
 
 export const crossings = [
-  // Both junctions have a west lane on the plan. How far each is walkable here is inferred.
-  // Past `stop` a gate or a junk stack shuts the west lane. It is seen, not walked.
+  // West and east are the ends of the original fitted slabs. The old stop
+  // datum is retained for the reusable fittings now parked along the walls.
   { at: local(south), west: -6, stop: -1.72, east: 1.9 },
   { at: local(north), west: -5.5, stop: -1.55, east: 1.5 },
 ]

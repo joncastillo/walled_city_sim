@@ -1,0 +1,10 @@
+{
+  "id": "lung-chun-76-74",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e202"],
+  "at": [[799.5,479.5],[807,479],[820,492],[831.5,507.5],[805,513.5]]
+}

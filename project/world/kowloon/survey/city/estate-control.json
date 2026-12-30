@@ -1,0 +1,270 @@
+{
+  "credit": "Government of the Hong Kong SAR, Lands Department and CSDI Portal. See SOURCES.md.",
+  "comparison": {
+    "sheet": "11-NE-11A-11",
+    "controls": [
+      6,
+      8,
+      9,
+      10,
+      11,
+      13,
+      15,
+      16,
+      17,
+      18,
+      21,
+      22,
+      25,
+      26,
+      29,
+      30,
+      31
+    ],
+    "check": [
+      5,
+      7,
+      12
+    ],
+    "marks": {
+      "5": [
+        1192,
+        2056
+      ],
+      "6": [
+        1167,
+        1969
+      ],
+      "7": [
+        1238,
+        1951
+      ],
+      "8": [
+        1230,
+        1923
+      ],
+      "9": [
+        1905,
+        1741
+      ],
+      "10": [
+        2033,
+        1677
+      ],
+      "11": [
+        3115,
+        789
+      ],
+      "12": [
+        3129,
+        806
+      ],
+      "13": [
+        3184,
+        760
+      ],
+      "15": [
+        3245,
+        833
+      ],
+      "16": [
+        3351,
+        744
+      ],
+      "17": [
+        3473,
+        896
+      ],
+      "18": [
+        2775,
+        1471
+      ],
+      "21": [
+        2720,
+        1400
+      ],
+      "22": [
+        2601,
+        1496
+      ],
+      "25": [
+        2655,
+        1566
+      ],
+      "26": [
+        2231,
+        1917
+      ],
+      "29": [
+        2173,
+        1845
+      ],
+      "30": [
+        1964,
+        1957
+      ],
+      "31": [
+        1985,
+        2050
+      ]
+    },
+    "method": "Fit a four-parameter similarity in HK1980 to 17 corners of the 34-vertex comparison polygon. The other three points are checks. Do not use this estimated registration to infer a street threshold."
+  },
+  "meiPo": {
+    "name": "Mei Po House",
+    "sheet": "11-NW-15B-10",
+    "check": "11-NW-15B-9",
+    "method": "Read corners on each sheet separately. Sample lines across the ink every half pixel, reject crossings and fit the centre of each stroke. Intersect its two adjacent fitted edges. Fitted subpixels describe the ink, not survey accuracy. The 1989 edition defines the game outline. Retain the 1988 reading and original comparison coordinates separately.",
+    "outline": {
+      "11-NW-15B-9": [
+        [
+          11511.73,
+          2364.24
+        ],
+        [
+          11241.99,
+          2301.85
+        ],
+        [
+          11268.32,
+          2185.51
+        ],
+        [
+          11294.43,
+          2191.59
+        ],
+        [
+          11301.73,
+          2161.71
+        ],
+        [
+          11281.98,
+          2156.25
+        ],
+        [
+          11382.6,
+          1713.65
+        ],
+        [
+          11622.24,
+          1770.19
+        ],
+        [
+          11640.87,
+          1686.59
+        ],
+        [
+          11799.9,
+          1722.88
+        ],
+        [
+          11752.07,
+          1935.96
+        ],
+        [
+          11695.34,
+          1924.08
+        ],
+        [
+          11710.29,
+          1855.64
+        ],
+        [
+          11618.17,
+          1834.38
+        ],
+        [
+          11530.85,
+          2215.04
+        ],
+        [
+          11512.75,
+          2210.55
+        ],
+        [
+          11505.61,
+          2242.11
+        ],
+        [
+          11537.36,
+          2249.94
+        ]
+      ],
+      "11-NW-15B-10": [
+        [
+          11505.88,
+          2518.86
+        ],
+        [
+          11230.89,
+          2457.67
+        ],
+        [
+          11257.18,
+          2338.03
+        ],
+        [
+          11283.06,
+          2342.7
+        ],
+        [
+          11291.35,
+          2314.25
+        ],
+        [
+          11269.59,
+          2311.76
+        ],
+        [
+          11373.78,
+          1865.64
+        ],
+        [
+          11617.42,
+          1921.59
+        ],
+        [
+          11634.06,
+          1837.61
+        ],
+        [
+          11798.34,
+          1875.61
+        ],
+        [
+          11748.69,
+          2092.98
+        ],
+        [
+          11688.1,
+          2078.73
+        ],
+        [
+          11704.87,
+          2009.52
+        ],
+        [
+          11613.74,
+          1990.03
+        ],
+        [
+          11527.38,
+          2369.3
+        ],
+        [
+          11507.15,
+          2366.92
+        ],
+        [
+          11500.36,
+          2393.78
+        ],
+        [
+          11532.76,
+          2402.61
+        ]
+      ]
+    },
+    "height": "Eight levels from the project research file. Pitch and roof height estimated. Neither 1989 camera resolves this site. No roof structures confirmed."
+  }
+}

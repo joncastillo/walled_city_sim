@@ -1,0 +1,10 @@
+{
+  "id": "back-42",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e138"],
+  "at": [[303,416.5],[330.5,415],[331,433.5],[303,433.5]]
+}

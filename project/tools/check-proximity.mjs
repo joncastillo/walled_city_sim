@@ -173,8 +173,56 @@ try {
     notes.inspect(sign)
     await flush()
     if (interrupted || starts !== 5 || !requests[4].endsWith(sign + '-read-en.mp3')) throw Error('Lost the reading')
+    time += 2
+    notes.update(.01)
+    notes.update(8)
+    // Every reply has a silent beat. A sign, a passing neighbour and a nearby
+    // object's one-time remark must all wait, even when the caption disappears.
+    const thought = document.querySelector('#thought')
+    const caption = document.querySelector('#talk')
+    if (!keeper.begin()) throw Error('Could not start the shop conversation')
+    interrupt()
+    for (let line = 1; line <= 6; line++) {
+      if (!keeper.say(line)) throw Error('Missed line ' + line)
+      interrupt()
+      await flush()
+      time += 2
+      keeper.update(.01)
+      if (keeper.speaking || !caption.hidden) throw Error('Line did not end')
+      notes.update(.3)
+      interrupt()
+      chats.update(1)
+      await flush()
+      if (!thought.hidden || starts !== 5 + line) throw Error('Interruption after line ' + line)
+    }
+    keeper.stop()
+    if (notes.approach(['intro-demolition'])) throw Error('No pause after the last reply')
+    notes.update(2)
+    if (!notes.approach(['intro-demolition'])) throw Error('Lost the deferred thought')
+    await flush()
+    if (interrupted || starts !== 12) throw Error('Conversation audio cut short')
+
+    // A jump while the reply loads must clear the caption, free the voice and
+    // invalidate the late clip. Leaving during a caption-only gap does the same.
+    time += 2
+    notes.update(.01)
+    if (!keeper.say(1)) throw Error('Failed to restart')
+    keeper.stop()
+    notes.inspect(sign)
+    await flush()
+    if (!caption.hidden || thought.hidden || starts !== 13) throw Error('Late clip after leaving')
+    time += 2
+    notes.update(.01)
+    document.querySelector('#tongue').value = 'off'
+    if (!keeper.say(1)) throw Error('No caption-only turn')
+    keeper.update(30)
+    notes.inspect(sign)
+    if (!thought.hidden || !caption.hidden) throw Error('Caption-only gap interrupted')
+    keeper.stop()
+    notes.inspect(sign)
+    if (thought.hidden) throw Error('Voice still reserved after leaving')
   })
-  console.log('Voice turns passed during loading, playback, a suspended clock, a reply and the power cut.')
+  console.log('Voice turns passed for loading, suspended audio, neighbours, all shop replies, captions and leaving.')
 } finally {
   await browser?.close()
   await server.close()

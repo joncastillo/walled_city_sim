@@ -51,6 +51,85 @@ def load(db, scene, nodes):
     return len(nodes)
 
 
+def extend(db, scene, nodes):
+    """Add a branch without changing, pruning or renumbering existing work.
+
+    Parents precede their children. An explicit draft kind also creates a
+    same-ID object, owned by its direct parent. An identical import is a no-op.
+    """
+    jobs.one(db, "select id from nodes where id=? and kind='scene'", (scene,))
+    if not isinstance(nodes, list) or not nodes:
+        raise ValueError("Supply an ordered list of nodes")
+    known = set()
+    for n in nodes:
+        if not isinstance(n, dict) or set(n) - {*FIELDS, "draft"}:
+            raise ValueError("Unknown node fields")
+        key = n.get("id")
+        parent = n.get("parent") or scene
+        if (not isinstance(key, str) or not isinstance(parent, str)
+                or not key.startswith(scene + "/") or key.rpartition("/")[0] != parent
+                or any(part.strip() in ("", ".", "..") for part in key.split("/"))
+                or key in known):
+            raise ValueError("Expected a unique node below its parent")
+        if not n.get("name") or n.get("kind") in (None, "global", "project", "scene"):
+            raise ValueError("Name each scene part and its kind")
+        if n.get("draft") not in (None, "prop", "person", "room"):
+            raise ValueError("Unknown inventory kind")
+        known.add(key)
+
+    existing = {}
+    refs = sorted(known | {n["parent"] for n in nodes if n.get("parent") and n["parent"] != scene})
+    for start in range(0, len(refs), 70):
+        keys = refs[start:start+70]
+        slots = ",".join("?" for _ in keys)
+        for r in jobs.rows(db, f"""select n.*, i.owner, i.kind as inventory_kind
+ from nodes n left join inventory i on i.object=n.object where n.id in ({slots})""", keys):
+            if r["scene"] != scene:
+                raise ValueError("Foreign node " + r["id"])
+            existing[r["id"]] = r
+
+    parents = {scene, *existing}
+    parts, items, inventory = [], [], []
+    for n in nodes:
+        key = n["id"]
+        parent = n.get("parent") or scene
+        if parent not in parents:
+            raise ValueError("Unknown or out-of-order parent " + parent)
+        parents.add(key)
+        old = existing.get(key)
+        draft = n.get("draft")
+        row = (key, scene, parent, *(n.get(k) for k in FIELDS[2:]))
+        if old:
+            fields = ("id", "scene", "parent", *FIELDS[2:])
+            if row != tuple(old[k] for k in fields):
+                raise ValueError("Node metadata conflict " + key)
+            if draft and (old["object"], old["owner"], old["inventory_kind"]) != (key, parent, draft):
+                raise ValueError("Object ownership conflict " + key)
+            continue
+        parts.append((*row, key if draft else None))
+        if draft:
+            items.append((key, scene, n["name"], n.get("module")))
+            inventory.append((key, draft, parent))
+
+    # Use plain inserts. A collision with a detached object must cancel the
+    # whole import. Keep batches under D1's parameter limit.
+    def insert(table, fields, rows):
+        if not rows:
+            return
+        width = len(rows[0])
+        size = 96 // width
+        values = "(" + ",".join("?" for _ in range(width)) + ")"
+        for i in range(0, len(rows), size):
+            batch = rows[i:i+size]
+            sql = f"insert into {table}({fields}) values " + ",".join([values] * len(batch))
+            db.execute(sql, [v for row in batch for v in row])
+
+    insert("objects", "id,scene,description,component", items)
+    insert("inventory", "object,kind,owner", inventory)
+    insert("nodes", "id,scene,parent,kind,name,level,module,object", parts)
+    return dict(nodes=len(parts), objects=len(items))
+
+
 def register(db, node, scene):
     """Make a draft object, classified by owner, for every part under node."""
     count = 0

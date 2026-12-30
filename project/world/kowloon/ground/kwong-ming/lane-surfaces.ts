@@ -822,7 +822,7 @@ export const surfaceSpots = {
   threshold: { side: 1, z: northExit - 6.35, wall: passage(1, northExit - 6.35), build: threshold, fitted: true },
   metalGate: { side: 1, z: northExit - 2.1, wall: passage(1, northExit - 2.1), build: metalGate, fitted: true },
   lattice: { side: -1, z: northExit - 2.5, wall: passage(-1, northExit - 2.5), build: lattice, fitted: true },
-  ironFrames: { side: 1, z: northExit - 7.7, wall: passage(1, northExit - 7.7), build: ironFrames, fitted: true },
+  ironFrames: { side: 1, z: northExit - 11.4, wall: passage(1, northExit - 11.4), build: ironFrames, fitted: true },
   flaked: { side: -1, z: northExit - 8.5, wall: passage(-1, northExit - 8.5), build: flakedBay, fitted: true },
   stairGrille: { side: -1, z: northExit - 7, wall: passage(-1, northExit - 7), build: grilleBay, fitted: true },
   balcony: { side: 1, z: northExit - 9.45, wall: passage(1, northExit - 9.45), build: balconyGrilles, fitted: true },

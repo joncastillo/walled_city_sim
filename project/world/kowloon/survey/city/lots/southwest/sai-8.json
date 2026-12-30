@@ -1,0 +1,10 @@
+{
+  "id": "sai-8",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e219"],
+  "at": [[234.5,508.5],[240,508.5],[250,509.5],[250.5,537.5],[234.5,538]]
+}

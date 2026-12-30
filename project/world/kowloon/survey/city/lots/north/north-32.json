@@ -1,0 +1,10 @@
+{
+  "id": "north-32",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e061"],
+  "at": [[532,230],[568,216],[573,225.5],[535,241]]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "yamen-hall",
+  "source": "resident",
+  "previous": null,
+  "boundary": "obscured",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[477,336.5],[527,335],[528,359.5],[477.5,361]]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "west-4",
+  "source": "resident",
+  "previous": null,
+  "boundary": "traced",
+  "base": 0,
+  "level": "estimated",
+  "entrances": ["e102"],
+  "at": [[120.5,324.5],[156.5,317.5],[158,333],[153.5,334],[154,350.5],[123.5,353.5]]
+}

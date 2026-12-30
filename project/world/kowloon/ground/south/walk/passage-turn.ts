@@ -36,7 +36,18 @@ export function passageTurn(g: T.Group, paving: T.Material, wall: T.Material) {
       face.position.set((a.x+b.x)/2,0,(a.z+b.z)/2)
       face.rotation.y = -Math.atan2(dz,dx)
       g.add(face)
-      tag(box(face,[0,1.6,side*.1],[length+.018,3.2,.2],wall),'lane-arrival-wall')
+      // Keep the return beside No. 4 below the pipes. Split at the elbow
+      // and clip the plaster wear with the two remaining pieces of wall.
+      const toe = side < 0 && i === 2 ? (12.34-a.x)/dx : 0
+      const heel = side < 0 && i === 1 ? (11.10-a.x)/dx : 1
+      const solid = length * (heel-toe)
+      const offset = length * (toe+heel-1)/2
+      const pier = new T.Group()
+      pier.position.x = offset
+      face.add(pier)
+      tag(box(pier,[0,1.6,side*.1],[solid+.018,3.2,.2],wall),'lane-arrival-wall')
+      if (side < 0) tag(box(face,[i === 1 ? solid/2 : -solid/2,2.75,side*.1],
+        [length-solid+.018,.9,.2],wall),'lane-arrival-wall')
       for (const [y,tone] of [[2.4,'#6b4a35'],[2.52,'#5d665c']] as const) {
         const material = aged(tone), out = -side*.048, from = face.children.length
         rod(face,[-length/2,y,out],[length/2,y,out],.035,material,16)
@@ -53,6 +64,7 @@ export function passageTurn(g: T.Group, paving: T.Material, wall: T.Material) {
         }
         // Rust run down the plaster from the coupling and the clamps, where the joints weep.
         for (const x of [(y-2.46)*length*3, ...(y<2.5 ? [-length/2+.14+.85] : [])]) if (Math.abs(x) < length/2-.08) {
+          if (Math.abs(x-offset) > solid/2-.06) continue
           const run = new T.Mesh(new T.PlaneGeometry(.14,y<2.5?.62:.4),weep())
           run.position.set(x,y-(y<2.5?.34:.23),-side*(y<2.5?.0025:.0035))
           if (side>0) run.rotation.y = Math.PI
@@ -60,8 +72,9 @@ export function passageTurn(g: T.Group, paving: T.Material, wall: T.Material) {
         }
         for (const part of face.children.slice(from)) tag(part,'lane-passage-pipes')
       }
-      turnWear(face, length, -side, 7 + i * 2 + (side > 0 ? 1 : 0))
+      turnWear(pier, solid, -side, 7 + i * 2 + (side > 0 ? 1 : 0))
     }
-    tag(rod(g,[path[1].x,0,path[1].z],[path[1].x,3.18,path[1].z],.065,'#634739',10),'pipe')
+    const post = side < 0 ? { x: 10.98, z: path[1].z-.11 } : path[1]
+    tag(rod(g,[post.x,0,post.z],[post.x,3.18,post.z],.065,'#634739',10),'pipe')
   }
 }

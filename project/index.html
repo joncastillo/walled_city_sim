@@ -328,9 +328,16 @@
         </select>
         <button type="button" id="feedback-open">Feedback and bugs</button>
         <button type="button" id="locations-open">Locations</button>
+        <select id="walking-map-setting" hidden aria-label="Walking map">
+          <option value="follow">Map turns with view</option>
+          <option value="fixed">Map stays upright</option>
+          <option value="off">Walking map off</option>
+        </select>
         <button type="button" id="downloads-open" hidden>Downloads</button>
-        <a href="?area=lane" hidden>Original version</a>
-        <a href="?preview=block" hidden>Experimental version</a>
+        <select id="city-version" hidden aria-label="City version">
+          <option value="original">Original city</option>
+          <option value="experimental">EXPERIMENTAL city</option>
+        </select>
       </aside>
       <a class="hud-icon" id="help-city" href="/#help" target="_blank" rel="noopener" aria-label="Help build the city" title="Help build the city">
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">

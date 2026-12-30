@@ -51,13 +51,21 @@ The nodes table records building > apartment > room > wall > part. Load it
 from a host project generator, then list or register everything under a node.
 
   hierarchy load SCENE nodes.json
+  hierarchy extend SCENE branch.json
   hierarchy tree NODE_ID
   hierarchy register NODE_ID SCENE
   hierarchy remaining NODE_ID VIEW
   hierarchy check NODE_ID VIEW MAKER CHECKER RENDER_ASSET GRADES_JSON FINDING
 
-Load replaces that scene's tree. Register makes a draft object, classified
-by owner, for each wall, surface, fixture and prop under the node.
+Load replaces that scene's tree. Use extend for a partial list. Give each
+new node an ID below its parent, for example demo/block/roof under
+demo/block. Put parents before children. An existing parent may be omitted.
+An optional draft field (prop, room or person) adds a same-ID object owned
+by the direct parent. Exact repeats do nothing. A clash in ownership or
+node metadata cancels the batch. No other branches or scores change.
+
+Register makes a draft object, classified by owner, for each wall,
+surface, fixture and prop under the node.
 
 For matched scene views, start each round with remaining. Keep the view
 name fixed. Only an independent checker records grades for a distinct
