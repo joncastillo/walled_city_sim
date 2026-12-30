@@ -8,7 +8,7 @@ import { road } from './ground/tung-tau-tsuen/shops/plan'
 import { street } from './ground/south/walk/plan'
 
 import { roof } from './ground/kwong-ming/upper/ascent'
-import { inner as meiRoof, floorY, top } from './buildings/mei-building/plan'
+import { inner as meiRoof, floorY, top } from './buildings/mei-building/site'
 import { laneHeight } from './ground/kwong-ming/grade'
 import { openGaps } from './ground/kwong-ming/tunnel-plan'
 import { look } from '../../engine/lighting/look'
