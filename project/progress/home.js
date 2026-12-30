@@ -24,12 +24,10 @@ async function refreshTasks() {
   if (checking || document.hidden || $('city').inert) return
   checking = true
   try {
-    const { done, pending } = await call('task-counts')
-    const valid = n => Number.isSafeInteger(n) && n >= 0
-    progress.hidden = !valid(done) || !valid(pending)
+    const { pending } = await call('task-counts')
+    progress.hidden = !Number.isSafeInteger(pending) || pending < 0
     if (progress.hidden) return
-    $('tasks-done').textContent = count(done)
-    $('tasks-label').textContent = done === 1 ? 'task done today' : 'tasks done today'
+    $('tasks-label').textContent = pending === 1 ? 'task pending' : 'tasks pending'
     $('tasks-pending').textContent = count(pending)
   } catch { progress.hidden = true }
   finally { checking = false }

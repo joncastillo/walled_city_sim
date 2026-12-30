@@ -38,17 +38,16 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
 .city-story h1 span { display: block; }
 .city-story .city-tasks { width: fit-content; max-width: 100%; margin: 1rem 0 0; overflow: visible; }
 .city-tasks summary {
-  display: flex; align-items: center; gap: .35rem 1rem; flex-wrap: wrap;
+  display: flex; align-items: center; gap: .32rem;
   color: #e2dcd3; font-size: .82rem; text-shadow: 0 1px 4px #0b0a08;
 }
 .city-tasks summary::-webkit-details-marker { display: none; }
-.city-tasks summary > span { display: inline-flex; gap: .32rem; align-items: baseline; }
 .city-tasks b { color: var(--accent); font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.city-tasks summary > span:last-child::after {
+.city-tasks summary::after {
   content: ''; align-self: center; margin-left: .12rem; width: .42rem; height: .42rem;
   border: solid var(--accent); border-width: 0 1px 1px 0; transform: translateY(-.08rem) rotate(45deg);
 }
-.city-tasks[open] summary > span:last-child::after { transform: translateY(.08rem) rotate(225deg); }
+.city-tasks[open] summary::after { transform: translateY(.08rem) rotate(225deg); }
 .city-story .city-tasks p { font-size: .825rem; max-width: 40ch; margin: .4rem 0; }
 .preview-pair, .help-ideas, .platforms {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.7rem;
@@ -183,9 +182,6 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   .preview-pair { grid-template-columns: 1fr; }
 }
 @container (max-width: 22rem) {
-  .city-tasks summary > span { position: relative; flex-direction: column; gap: 0; }
-  .city-tasks summary > span:last-child { padding-right: 1rem; }
-  .city-tasks summary > span:last-child::after { position: absolute; top: 50%; right: .1rem; }
   .help-intro h2, .chapter-opening h2 { font-size: clamp(1.625rem, 9.7cqi, 1.85rem); }
   .street-action b { font-size: .9rem; }
 }
