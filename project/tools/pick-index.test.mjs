@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { pickIndex } from '../../engine/pick-index.ts'
+import { fixedStreetIndex, pickIndex } from '../../engine/pick-index.ts'
 
 // Many small balls in one mesh, as the static batcher makes them.
 function merged(balls, seed = 1) {
@@ -91,4 +91,19 @@ test('fixed street partitions match Three through uneven and overlapping groups'
     const hits = list => list.map(hit => [hit.object.id, hit.distance])
     assert.deepEqual(hits(cast(ray)), hits(ray.intersectObjects(meshes)))
   }
+  const index = fixedStreetIndex()
+  const ray = new T.Raycaster(new T.Vector3(.1, .2, 5), new T.Vector3(0, 0, -1))
+  const compare = list => {
+    const refreshed = pickIndex(list, undefined, index)
+    const ids = hits => hits.map(hit => hit.object.id)
+    assert.deepEqual(ids(refreshed(ray)), ids(ray.intersectObjects(list)))
+  }
+  compare(meshes)
+  compare(meshes.slice(2))
+  meshes[10].position.x = 10
+  meshes[10].matrixWorldAutoUpdate = true
+  meshes[10].updateMatrixWorld(true)
+  meshes[10].matrixWorldAutoUpdate = false
+  compare(meshes.slice(2))
+  compare(meshes)
 })

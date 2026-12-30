@@ -435,7 +435,36 @@ const roughRadius = 25
 // When nothing near needs a tree, look again after this many milliseconds.
 const lookAgainAfter = 250
 
-export function pickIndex(meshes: T.Mesh[], clock: () => number = () => performance.now()) {
+// Streaming inserts or removes whole runs of meshes. Reuse unchanged runs even
+// when their position in the list shifts. Only the current scene owns the cache.
+export function fixedStreetIndex() {
+  type Block = { items: FixedMesh[], visit: Visit }
+  let previous = new Map<T.Mesh, Block>()
+  return (items: FixedMesh[]): Visit => {
+    const current = new Map<T.Mesh, Block>()
+    const visits: Visit[] = []
+    for (let i = 0; i < items.length;) {
+      const start = items[i].mesh
+      let block = previous.get(start)
+      if (!block || !block.items.every(({ mesh, bounds }, j) =>
+        items[i + j]?.mesh === mesh && bounds.equals(items[i + j].bounds))) {
+        let end = i + 1
+        while (end < items.length && end - i < 256 && !previous.has(items[end].mesh)) end++
+        const part = items.slice(i, end)
+        block = { items: part, visit: groupFixedMeshes(part) }
+      }
+      current.set(start, block)
+      visits.push(block.visit)
+      i += block.items.length
+    }
+    previous = current
+    return (ray, far, found) => {
+      for (const visit of visits) visit(ray, far, found)
+    }
+  }
+}
+
+export function pickIndex(meshes: T.Mesh[], clock: () => number = () => performance.now(), index = groupFixedMeshes) {
   const fixed: FixedMesh[] = [], loose: T.Mesh[] = []
   for (const mesh of meshes) {
     if (!neverMoves(mesh)) { loose.push(mesh); continue }
@@ -443,9 +472,9 @@ export function pickIndex(meshes: T.Mesh[], clock: () => number = () => performa
     fixed.push({ mesh, bounds: mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld).expandByScalar(.002) })
   }
   const largeLoose = new Set(loose.filter(isLarge))
-  // Large fixed meshes that have no tree yet. Taken before the grouping below sorts 'fixed' its own way.
+  // Large fixed meshes that have no tree yet.
   let waiting = fixed.filter(item => isLarge(item.mesh) && trees.get(item.mesh) === undefined)
-  const visitFixed = groupFixedMeshes(fixed)
+  const visitFixed = index(fixed)
   const fixedNearRay: T.Mesh[] = []
 
   // The balls of the loose meshes, in the order of 'loose'. Loose meshes may move at any time, so the balls

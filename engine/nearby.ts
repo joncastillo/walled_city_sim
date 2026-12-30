@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { pickIndex } from './pick-index'
+import { fixedStreetIndex, pickIndex } from './pick-index'
 import { docParts, subjectAt, subjectOf, type Subject } from './tag'
 
 // Aim at individual parts, then use the actual surface in front of the camera.
@@ -7,6 +7,7 @@ import { docParts, subjectAt, subjectOf, type Subject } from './tag'
 export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object3D,
   eligible: (subject: Subject) => boolean, reach = 2.3, lettered?: (subject: Subject) => boolean, sight = 8) {
   const feet = new T.Vector3()
+  const fixed = fixedStreetIndex()
   let meshes: T.Mesh[] = [], listed = -Infinity, cast = pickIndex([])
   const anchors: { mesh: T.Mesh, local: T.Vector3, key: string }[] = []
   function refresh() {
@@ -22,7 +23,7 @@ export function nearbyObjects(scene: T.Scene, camera: T.Camera, walker: T.Object
     gather(scene)
     if (current.length === meshes.length && current.every((o,i) => o === meshes[i])) return
     meshes = current
-    cast = pickIndex(meshes)
+    cast = pickIndex(meshes, undefined, fixed)
     anchors.length = 0
     for (const mesh of meshes) {
       const parts = docParts(mesh)
