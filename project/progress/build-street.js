@@ -37,11 +37,27 @@ export function streetView(ctx, frames, action, t) {
   const still = action === 'cast' || steps === 4
   const frame = still ? n : Math.floor(steps*n)%n
   const x = start[0]+stride[0]*steps, y = start[1]+stride[1]*steps
+  if (action === 'cast') {
+    // Compare head, shoulder and foot height against the same door.
+    const fraction = Math.min(1,t*2.4)
+    ctx.strokeStyle = '#ffe7a8'
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.moveTo(x+55,y)
+    ctx.lineTo(x+55,y-154*fraction)
+    for (const offset of [0,52,110,154]) {
+      if (offset>154*fraction) continue
+      ctx.moveTo(x+33,y-offset)
+      ctx.lineTo(x+68,y-offset)
+    }
+    ctx.stroke()
+    ctx.globalAlpha = fraction
+  }
   ctx.fillStyle = '#140e0a52'
   ctx.beginPath()
   ctx.ellipse(x+20,y+4,54,14,.12,0,Math.PI*2)
   ctx.fill()
-  ctx.globalAlpha = 1-.24*night
+  ctx.globalAlpha *= 1-.24*night
   ctx.drawImage(frames.walk,frame%7*cell,Math.floor(frame/7)*cell,cell,cell,x-anchor[0],y-anchor[1],cell,cell)
   ctx.globalAlpha = 1
   if (action === 'audio') {
