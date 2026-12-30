@@ -17,7 +17,8 @@ export function forgetLamps(root: T.Object3D) {
 }
 
 // A fixed light count avoids recompiling materials when crossing a doorway.
-export function mobileLights(scene: T.Scene, limit = 9, shadow?: (lamp: T.PointLight) => void) {
+export function mobileLights(scene: T.Scene, limit = 9, shadow?: (lamp: T.PointLight) => void,
+  fixturePower = 1) {
   const sources: { light: T.PointLight, score: number }[] = []
   scene.traverse(object => {
     if (object instanceof T.PointLight && object.visible) {
@@ -74,7 +75,8 @@ export function mobileLights(scene: T.Scene, limit = 9, shadow?: (lamp: T.PointL
       lamp.userData.sky = light.userData.sky
       lamp.userData.fill = light.userData.fill
       lamp.color.copy(light.color)
-      lamp.intensity = score > 0 ? light.intensity : 0
+      const gain = light.userData.fixture || light.userData.roomFixture ? fixturePower : 1
+      lamp.intensity = score > 0 ? light.intensity * gain : 0
       lamp.distance = light.distance
       lamp.decay = light.decay
     }
