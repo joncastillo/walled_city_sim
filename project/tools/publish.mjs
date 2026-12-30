@@ -19,6 +19,7 @@ const state = '.local/last-release'
 const sceneryState = '.local/last-scenery-release'
 const clientOnly = process.argv.includes('--client-only')
 const dryRun = process.argv.includes('--dry-run')
+const prepared = process.argv.find(arg => arg.startsWith('--publish-prepared='))?.split('=')[1]
 const head = git('rev-parse', 'HEAD')
 const baseline = [state, '../.local/last-release'].find(file => existsSync(file))
 const last = baseline ? readFileSync(baseline, 'utf8').trim() : null
@@ -41,10 +42,27 @@ function checkTree() {
     throw Error('Publish requires a clean unchanged main checkout. Retry with npm run release.')
 }
 checkTree()
+if (prepared) {
+  if (!manual || clientOnly || !/^[0-9a-f]{40}$/.test(prepared)) throw Error('Supply the full prepared browser build commit.')
+  git('merge-base', '--is-ancestor', prepared, head)
+  if (git('diff', '--name-only', prepared, head).split('\n').some(file => file && file !== 'project/tools/publish.mjs')) {
+    throw Error('The prepared output predates a change outside the release script.')
+  }
+  if (!readFileSync('dist/index.html', 'utf8').includes('Version ' + prepared.slice(0, 9) + ' ')) {
+    throw Error('The prepared browser version does not match the requested commit.')
+  }
+  for (const [tier, name] of [['low', 'phone'], ['mid', 'mid'], ['high', 'high']]) {
+    const world = JSON.parse(readFileSync('dist/ready/' + name + '.json', 'utf8'))
+    for (const file of readyFiles(world, tier)) {
+      const info = lstatSync('dist/ready/' + file)
+      if (!info.isFile() || !info.size) throw Error('Missing or invalid prepared scenery file: ' + file)
+    }
+  }
+}
 const keepReport = manual && process.argv.includes('--keep-public-report')
 const reuseSeams = manual && process.argv.includes('--skip-seams')
 // Refresh the public board from the scene database on every release.
-total = clientOnly ? 9 : 8
+total = prepared ? 3 : clientOnly ? 9 : 8
 let dist = 'dist'
 let sceneryBase
 if (clientOnly) {
@@ -71,9 +89,13 @@ if (clientOnly) {
   }
 }
 run(reuseSeams ? 'npm --prefix .. run check:seams -- --reuse-passed' : 'npm --prefix .. run check:seams')
-if (!keepReport) run('npm --prefix .. run report')
-run('python tools/daily_board.py --release')
-if (clientOnly) {
+if (!prepared) {
+  if (!keepReport) run('npm --prefix .. run report')
+  run('python tools/daily_board.py --release')
+}
+if (prepared) {
+  // The checked index and complete packs are already present for this published source.
+} else if (clientOnly) {
   run('npm --prefix .. --ignore-scripts run build -- --outDir ' + dist + ' --emptyOutDir false')
 } else {
   const useBakedLightmaps = manual && process.argv.includes('--use-baked-lightmaps')
@@ -154,20 +176,22 @@ const narration = new Set(git('ls-files', 'public/narration/').split('\n')
   .map(name => name.slice('public/'.length)))
 
 // Vite fingerprints the reviewed build guide images and narration as public assets.
-const progressMedia = new Map(git('ls-files', 'progress/build-study/', 'progress/inspect-door.webp',
+const progressMedia = git('ls-files', 'progress/build-study/', 'progress/character-avatars/',
+  'progress/reconstruction/full-city/', 'public/help-film/', 'progress/inspect-door.webp',
   'progress/join-research.webp', 'progress/join-servers.webp', 'progress/join-wrapper.webp',
   'progress/kowloon-sketch.webp', 'progress/mahjong-table.webp', 'progress/volunteer-study.webp',
   'progress/data/studies/img/11b01f0db2a35a17.jpg', 'progress/data/studies/img/7908aabd5fbfdd61.jpg',
   'progress/data/studies/img/bc72e6bd8a367f05.webp').split('\n')
-  .filter(name => /\.(?:jpg|webp|mp3)$/.test(name)).map(name => [name.split('/').pop(), name]))
+  .filter(name => /\.(?:jpg|webp|mp3|mp4)$/.test(name))
 
 // Reject unexpected files, including local reports accidentally copied into public.
 for (const path of readdirSync(dist, { recursive: true, withFileTypes: true })) {
   if (path.isDirectory()) continue
   const file = relative(dist, path.parentPath + '/' + path.name).replaceAll('\\', '/')
-  const mediaName = /^assets\/([a-z0-9-]+)-[a-zA-Z0-9_-]{8}(\.(?:jpg|webp|mp3))$/.exec(file)
-  const media = mediaName && progressMedia.get(mediaName[1] + mediaName[2])
-  if (path.isFile() && media && readFileSync(dist + '/' + file).equals(readFileSync(media))) continue
+  const mediaName = /^assets\/([a-z0-9-]+)-[a-zA-Z0-9_-]{8}(\.(?:jpg|webp|mp3|mp4))$/.exec(file)
+  if (path.isFile() && mediaName && progressMedia.some(source =>
+    source.endsWith('/' + mediaName[1] + mediaName[2]) && readFileSync(dist + '/' + file).equals(readFileSync(source)))) continue
+  if (path.isFile() && /^(progress\/reconstruction\/(?:2026-12-31\/index|full-city\/reading)\.html)$/.test(file)) continue
   if (path.isFile() && file === 'home-icon.png') continue
   if (path.isFile() && /^assets\/(?:reconstruction-study|kowloon-night-alley|yamen-courtyard|keung-store|kai-tak-approach)-[a-zA-Z0-9_-]{8}\.webp$/.test(file)) continue
   if (path.isFile() && /^assets\/three\.(?:core|module|tsl|webgpu)-[a-zA-Z0-9_-]{8}\.js$/.test(file)) continue
@@ -210,6 +234,7 @@ if (dryRun) {
 mkdirSync('.local', { recursive: true })
 // A successful upload can still leave the public launcher without a pack.
 run('node tools/check-ready.mjs --match-dist=' + dist)
-writeFileSync(sceneryState, (sceneryBase ?? head) + '\n')
-writeFileSync(state, head + '\n')
-console.log('Published ' + head.slice(0, 7) + ' to https://kowloon.joncastillo.dev/')
+const version = prepared ?? head
+writeFileSync(sceneryState, (sceneryBase ?? version) + '\n')
+writeFileSync(state, version + '\n')
+console.log('Published ' + version.slice(0, 7) + ' to https://kowloon.joncastillo.dev/')
