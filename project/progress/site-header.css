@@ -36,7 +36,17 @@
 
 .site-header, .site-header * { box-sizing: border-box; }
 
-.site-news-backdrop { inset-block: var(--site-header-height) 0; }
+/* Preserve the page's scroll offset and keep its controls out of the tab order. */
+.news-reader { overflow: hidden; }
+.news-reader body > :not(#news-and-chat-panel, dialog, [popover]) { visibility: hidden; }
+.news-reader #news-and-chat-panel {
+  inset: 0;
+  inline-size: auto;
+  border: none;
+  border-radius: 0;
+  background: var(--color-ink);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
 
 #news-and-chat-panel {
   inset-block-start: calc(var(--site-header-height) + var(--news-card-gap));
