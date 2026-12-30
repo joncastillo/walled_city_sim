@@ -99,10 +99,13 @@ def fit_rear(body, tower):
 
 
 def contact():
-    # farSide in north-block/farside.ts. Keep the fronts for the dressed
-    # shops and screens free. Subtract only faces inside the retained volumes.
-    for lo,hi,back,front in [(0,3.2,31.8,24.33),(3.2,3.3,31.8,22.8),
-                             (3.3,6.2,31.8,23.36),(6.232,26.35,38.1,27.5)]:
+    # The first podiumShops pier and fascia stop 4 and 5 mm short of the
+    # front. Both podiumFront and the Low flat shell close the end bay.
+    # The trim lip of the deck sits 2 mm below the high detail stair.
+    shop = [(0,3.2,31.8,24.33), (0,2.5,24.3,22.804), (2.5,3.2,24.3,22.805)]
+    flats = [(3.2,3.3,31.8,22.8), (3.3,6.2,31.8,22.8)]
+    tower = [(6.19,6.23,31.82,22.8), (6.232,26.35,38.1,27.5)]
+    for lo,hi,back,front in shop + flats + tower:
         yield ("retained", "existing", lo, hi, sh.set_precision(
             box(JOIN, GZ-back, JOIN+1, GZ-front),.0001))
 

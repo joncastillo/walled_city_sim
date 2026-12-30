@@ -77,6 +77,13 @@ def encode(m, walk):
         if not side and not top and not base:
             continue
         identity = dict(feature=owners[index]) if index in owners else {}
+        # Only the detailed stair screen has a raised foot. The flush Low
+        # box fills the strip along that joint from podium level.
+        if key=="mei-tung-house" and kind=="estate":
+            strip = [s for s in side if s[5]<=6.232 and max(abs(s[i]-estate.JOIN) for i in [0,2])<.0001]
+            if strip:
+                identity["underScreen"]=rounded(strip)
+                side=[s for s in side if s not in strip]
         blocks.append(dict(id=key,kind=kind,**identity,y=rounded(y),h=rounded(h),
                            at=flatten([p.centroid.coords[0]]),side=rounded(side),
                            top=[rings(poly) for poly in top],base=[rings(poly) for poly in base]))

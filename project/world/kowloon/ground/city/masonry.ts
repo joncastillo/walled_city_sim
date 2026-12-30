@@ -18,7 +18,7 @@ function seed(key: string) {
   return s
 }
 
-function masonry(out: Blocks, include?: (key: string) => boolean) {
+function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, raisedScreen: boolean) {
   const decksAt = new Map<string,number>()
   for (const lot of walls) {
     if (lot.kind === 'wall' || lot.kind === 'estate')
@@ -44,7 +44,8 @@ function masonry(out: Blocks, include?: (key: string) => boolean) {
     const color = estate ? white : cement[n%cement.length]
     const face = estate ? 'estate' : 'facade'+n%4
     const high = lot.h > 3.25 ? out.at(face,ring) : undefined
-    for (const [ax,az,bx,bz,y,h] of lot.side) {
+    const sides = raisedScreen && lot.underScreen ? [...lot.side,...lot.underScreen] : lot.side
+    for (const [ax,az,bx,bz,y,h] of sides) {
       const width = Math.hypot(bx-ax,bz-az)
       if (width < .0001) continue
       if (parapet) {
@@ -106,8 +107,8 @@ function doorsAtStreet(out: Blocks, include?: (key: string) => boolean) {
   }
 }
 
-export function shells(out: Blocks, include?: (key: string) => boolean) {
-  masonry(out,include)
+export function shells(out: Blocks, include?: (key: string) => boolean, raisedScreen = true) {
+  masonry(out,include,raisedScreen)
   doorsAtStreet(out,include)
   fittings(out,include)
 }

@@ -60,15 +60,17 @@ class Estate(unittest.TestCase):
         seam=[(b["kind"],min(z,v),max(z,v),lo,hi)
               for b in walls if b["id"]=="mei-tung-house"
               for x,z,u,v,lo,hi in b["side"] if max(abs(x-estate.JOIN),abs(u-estate.JOIN))<.0001]
+        # Only the joint behind the first shop pier and the short returns
+        # from its 4 and 5 mm recesses should remain on Low.
         self.assertTrue(seam)
-        for kind,a,b,lo,hi in seam:
-            # Only the shop returns, recessed screen and small difference
-            # between the high stair foot and podium can need an end face.
-            if kind=="podium":
-                self.assertGreater(a,estate.GZ-24.331)
-            else:
-                self.assertGreaterEqual(lo,6.2)
-                self.assertLessEqual(hi,6.232)
+        self.assertTrue(all(kind=="podium" and hi<=3.2 for kind,a,b,lo,hi in seam))
+        area=sum((b-a)*(hi-lo) for _,a,b,lo,hi in seam)
+        self.assertAlmostEqual(area,.03*3.2+.004*2.5+.005*.7,places=5)
+        # The stair is raised on High. The first 4.02 m of the strip is
+        # partly filled by 30 mm of deck trim.
+        under=[s for b in walls for s in b.get("underScreen",[])]
+        raised=sum(abs(z-v)*(hi-lo) for x,z,u,v,lo,hi in under)
+        self.assertAlmostEqual(raised,10*.032-4.02*.03,places=5)
 
     def test_mei_po(self):
         sheets=housing.PO

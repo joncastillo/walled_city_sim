@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { tier } from '../../../../../engine/quality'
 import { paintedMap } from '../../../../materials/painted'
 import { paintedAsphalt, paintedPaving } from '../../../../materials/street'
 import { estateTile } from '../../north-block/farside'
@@ -26,7 +27,7 @@ function finish(key: string) {
 
 export function city() {
   const out = new Blocks()
-  shells(out)
+  shells(out,undefined,tier !== 'low')
   ground(out)
   const root = out.finish('Walled City survey',finish)
   root.add(taiChangPost())

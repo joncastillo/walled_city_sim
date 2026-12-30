@@ -59,6 +59,21 @@ try {
     const hits = new T.Raycaster(origin,direction,0,distance).intersectObjects(objects,false)
     return hits[0]
   }
+  // Sample the shared end of the new estate against the exact profile
+  // of the existing party wall, deck trim and two stair detail levels.
+  for (const raised of [true,false]) {
+    const end = new Blocks()
+    shells(end,k=>k==='mei-tung-house',raised)
+    const pieces = end.finish('extension',()=>mat).children
+    const face = (y,d) => !!ray(pieces,gate.x-29+.012,y,gate.z-d,-1,0,0,.024)
+    assert(!face(1.1,23.4) && !face(4.3,23.1),'Embedded estate cap')
+    assert(face(1.1,24.315) && face(2.9,22.802),'Missing shop return')
+    assert(!face(6.215,30),'Retained deck trim')
+    assert.equal(face(6.231,30),raised)
+    assert.equal(face(6.215,34),raised)
+    assert(!face(6.233,34),'Retained stair body')
+    for (const piece of pieces) piece.geometry.dispose()
+  }
   // The backing and visible plate should sit at the depth cut into the
   // same surveyed wall. Closed leaves must never become through routes.
   for (const {id,lot,at:[x,z,u,v,w,d,h]} of read('doors')) {
