@@ -3,8 +3,8 @@ import { liveUniform } from '../../../engine/ready-made/live-uniforms.ts'
 // Tunable lighting levels. The light scorer in .local/lightrun.mjs sets these between frames.
 // Night values apply outdoors only: the weather scales them by how open the sky is.
 export const look = {
-  nightAmbient: .025, nightFill: .055, nightNorth: .55, nightSouth: .35, nightExposure: 1,
-  dayExposure: 1.7, sun: 1.9, lampLight: 18, lampReach: 16,
+  nightAmbient: .035, nightFill: .075, nightNorth: .66, nightSouth: .43, nightExposure: 1,
+  dayExposure: 1.7, sun: 1.9, lampLight: 21, lampReach: 16,
 }
 export const poolGain = liveUniform('pool-gain', .15)
 
@@ -13,7 +13,7 @@ export const poolGain = liveUniform('pool-gain', .15)
 export const exposureGain = 2 ** -1.8
 
 export function viewExposure(night: boolean, open: number) {
-  const inside = night ? 2.9 * look.nightExposure : 2.1
-  const outside = night ? 2.05 * look.nightExposure : .95 * look.dayExposure
+  const inside = night ? 3.15 * look.nightExposure : 2.3
+  const outside = night ? 2.15 * look.nightExposure : .95 * look.dayExposure
   return exposureGain * (inside + (outside - inside) * open)
 }

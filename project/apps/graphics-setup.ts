@@ -1,7 +1,7 @@
 import { beginBenchmark, benchmarkParam, benchmarkResult, queueBenchmark, runGraphicsBenchmark } from './graphics-benchmark'
 import { autoTextures, readGraphics, saveGraphics, smallTouchDevice, supportsWebGpuTier, type Tier } from '../../engine/graphics-preferences'
 
-const keys = ['engine', 'textures', 'ready', 'room', 'resolution', 'frames'] as const
+const keys = ['engine', 'textures', 'ready', 'room', 'resolution', 'frames', 'distance'] as const
 const urlKeys = [...keys, 'memory-target', 'arrival']
 const desktopOnly = ['ready', 'room', 'memory-target', 'arrival']
 
@@ -135,7 +135,7 @@ export function showGraphicsSetup(status: HTMLElement) {
     if (mobile) {
       message.textContent = tier === 'high' ? 'Ultra sharpens nearby surfaces up to 2048 pixels. It uses more memory and may close the tab. Choose Auto to go back.' :
         tier === 'mid' ? 'Mid sharpens nearby surfaces up to 1024 pixels while you walk.' :
-        'The city streams in small pieces. Try Mid or Ultra for sharper surfaces.'
+        'The city streams in small pieces. Use Settings to request Mid or High textures for the current view.'
       return
     }
     const streamed = ready.value === 'on'
@@ -200,7 +200,7 @@ export function showGraphicsSetup(status: HTMLElement) {
     const entry = options.querySelector<HTMLInputElement>('input:checked')!.value
     if (!benchmark && streamed && entry !== 'stream') selected.set('arrival', entry)
     if (!benchmark && streamed && room.value !== 'auto') selected.set('memory-target', room.value)
-    for (const key of ['resolution', 'frames']) if (field(key).value !== 'auto') selected.set(key, field(key).value)
+    for (const key of ['resolution', 'frames', 'distance']) if (field(key).value !== 'auto') selected.set(key, field(key).value)
     for (const [key, value] of selected) next.searchParams.set(key, value)
     if (benchmark) {
       if (!queueBenchmark(engine === 'webgpu' ? 'webgpu' : 'webgl', tier === 'mid' ? 'mid' : 'high')) {

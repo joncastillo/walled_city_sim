@@ -28,6 +28,34 @@
 }
 #feedback input[hidden], #feedback select[hidden] { display: none }
 #feedback form > div { display: flex; gap: 8px; justify-content: flex-end }
+#feedback .feedback-context {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+#feedback .feedback-context:has(.feedback-preview:not([hidden]), .feedback-lines:not([hidden])) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#feedback .feedback-context p { box-sizing: border-box; max-width: none }
+.feedback-preview {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  border: 1px solid #56635d;
+  border-radius: 6px;
+}
+#feedback :is(.feedback-preview, .feedback-lines, .feedback-source)[hidden] { display: none }
+.feedback-lines { min-width: 0; margin: 0; padding: 6px; border: 1px solid #56635d; border-radius: 6px }
+.feedback-lines > div { display: grid; gap: 6px; max-height: 156px; overflow-y: auto }
+.feedback-lines label { display: flex; gap: 8px; padding: 5px; font-size: 13px; overflow-wrap: anywhere; cursor: pointer }
+#feedback .feedback-lines input { flex: none; width: 16px; height: 16px; min-height: 0; margin: 2px 0 0 }
+.feedback-source { display: grid; gap: 4px; font-size: 14px }
+@media (max-width: 420px) {
+  #feedback .feedback-context:has(.feedback-preview:not([hidden]), .feedback-lines:not([hidden])) { grid-template-columns: minmax(0, 1fr) }
+  #feedback .feedback-preview { width: min(100%, 220px) }
+}
 #feedback button { position: static; transform: none; padding: 10px 16px }
 #feedback button[value=cancel] { background: none; color: #ffcf93; border: 1px solid #ffe9cc48 }
 /* Kinds of feedback are pills: one is always chosen. */
@@ -44,5 +72,6 @@
 /* While the person points, a clear sheet over the game takes the click, with a line saying what to do. */
 #feedback-aim { position: fixed; inset: 0; z-index: 40; cursor: crosshair; touch-action: none }
 #feedback-aim p { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; width: max-content;
-  max-width: 92vw; margin: 0; padding: 8px 14px; border: 1px solid #ffe9cc48; border-radius: 6px; background: #101818ee; color: #fffae9; font: 15px/1.3 system-ui }
+  box-sizing: border-box; max-width: calc(100vw - 24px); flex-wrap: wrap; align-items: center;
+  margin: 0; padding: 8px 14px; border: 1px solid #ffe9cc48; border-radius: 6px; background: #101818ee; color: #fffae9; font: 15px/1.3 system-ui }
 #feedback-aim button { position: static; transform: none; padding: 6px 12px; background: none; color: #ffcf93; border: 1px solid #ffe9cc48; font: inherit }

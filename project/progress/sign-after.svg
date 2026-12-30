@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 315" fill="none">
+  <defs>
+    <radialGradient id="paint" cx=".65" cy=".36" r=".7">
+      <stop stop-color="#dd592b"/>
+      <stop offset=".75" stop-color="#942d17"/>
+      <stop offset="1" stop-color="#481711"/>
+    </radialGradient>
+    <linearGradient id="rim" x2=".25" y2="1">
+      <stop stop-color="#f3c68a"/>
+      <stop offset=".5" stop-color="#966339"/>
+      <stop offset="1" stop-color="#57351e"/>
+    </linearGradient>
+  </defs>
+  <path d="M0 48H215M0 83L90 48" stroke="#423b32" stroke-width="7"/>
+  <path d="M0 45H216" stroke="#887358" stroke-width="2"/>
+  <path d="M83 47V78M155 47V78" stroke="#b09668" stroke-width="4" stroke-dasharray="5 2"/>
+  <circle cx="112" cy="145" r="83" fill="#37231b" stroke="#1c1410" stroke-width="4"/>
+  <circle cx="119" cy="141" r="81" fill="url(#paint)" stroke="url(#rim)" stroke-width="6"/>
+  <g stroke="#ffe7b2">
+    <circle cx="119" cy="141" r="74" stroke-width="2"/>
+    <circle cx="119" cy="141" r="69" stroke-dasharray="1 5" stroke-width="2"/>
+    <path d="M119 86V195M68 133H171M84 94L98 116M153 94L139 116M117 135Q100 164 72 178M122 135Q143 166 167 178"
+      stroke-width="10" stroke-linecap="square"/>
+  </g>
+  <path d="M119 222V253" stroke="#c99546" stroke-width="5"/>
+  <path d="M119 234L110 275H128Z" fill="#ac361e"/>
+  <circle cx="119" cy="236" r="6" fill="#dfa857"/>
+</svg>

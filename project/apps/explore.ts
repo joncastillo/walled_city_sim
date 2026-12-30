@@ -108,6 +108,7 @@ export async function explore(
   canvas: HTMLCanvasElement,
   low: boolean,
   progress: (value: number, label: string) => void = () => {},
+  afterDraw: (capture: () => void) => void,
 ) {
   document.querySelector('main')!.hidden = false
   const params = new URLSearchParams(location.search)
@@ -121,7 +122,7 @@ export async function explore(
   const desktopReady = tier !== 'low' && params.get('ready') === 'on'
   const useReady = !making && !params.has('studyCapture') && !params.has('areas') &&
     (desktopReady || lightGraphics && (!params.has('ready') || params.get('ready') === 'on'))
-  const ready = useReady ? await readyWorld(tier) : null
+  const ready = useReady ? await readyWorld(tier, () => camera.far) : null
   // Older bookmarks can still request an export missing from this release. Build the same tier in place.
   if (useReady && desktopReady && !ready && tier === 'mid' && params.get('engine') === 'webgpu') {
     throw Error('WebGPU needs prebuilt Mid scenery. Open Graphics setup and choose Ultra or WebGL.')
@@ -169,8 +170,9 @@ export async function explore(
   } else await Promise.all([loadHelperWoman(), loadMaker(), loadHairdresser(), loadToddler(), loadRotaryPhone(), loadPeople(true)])
   progress(50, 'Loading the crowd...')
   if (!ready) await loadCrowd()
-  // The doctors' rooms are the only place that needs them here, and the bare building has no rooms.
-  if (fitRooms) await loadClinicCast()
+  // The pavement boy and several women also use the clinic cast. Stream
+  // their rigs with the first block on Low, including in a prebuilt scene.
+  if (fitRooms || (!ready && !low)) await loadClinicCast()
   progress(65, 'Building the street...')
   stepFiles(T.DefaultLoadingManager)
   stepBegin('street')
@@ -402,7 +404,8 @@ export async function explore(
   const talks = chat(scene, girl.model, objects.intersections, objects.stop)
   // A report carries the place name and the spot, so the owner can walk to it, and the thing the person clicked.
   const reportObject = feedback(() => ({ place: label.textContent || 'Kwong Ming Street', x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), z: +pos.z.toFixed(2),
-    facing: Math.round(girl.model.rotation.y * 180 / Math.PI) }), { canvas, camera, scene, walker: girl.model, title: objects.title })
+    facing: Math.round(girl.model.rotation.y * 180 / Math.PI) }),
+    { canvas, camera, scene, walker: girl.model, title: objects.title, afterDraw, nearbyDialogue: talks.nearbyDialogue })
   lightFromShops(girl.model)
   const { update: attend } = staff(scene,shade)
   clocks(scene)

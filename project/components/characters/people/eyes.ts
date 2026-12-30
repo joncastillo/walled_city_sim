@@ -28,28 +28,40 @@ export function eyes(map: T.Texture | null, sweet = 0, fitted = false) {
       // The cornea reflects the key light. Project it into the iris plane and
       // fade the glint as the eye turns away. A dim room has no bright painted dot.
       vec3 catchlight = vec3(0.);
-      if (sweet > 0.) {
+      {
         vec2 spot = (sampleUv + gaze - irisCentre - vec2(0., cornealOffset)) / vec2(.017,.018);
         vec3 key = vec3(0.);
         vec3 colour = vec3(0.);
         #if NUM_DIR_LIGHTS > 0
           key = directionalLights[0].direction;
-          colour = directionalLights[0].color;
+          colour = directionalLights[0].color * smoothstep(-.34,.24,key.z);
         #endif
         #if NUM_POINT_LIGHTS > 0
-          vec3 lamp = pointLights[0].position + vViewPosition;
-          float distanceToLamp = max(.01,length(lamp));
-          vec3 local = pointLights[0].color * getDistanceAttenuation(distanceToLamp,pointLights[0].distance,pointLights[0].decay);
-          if (length(local) > length(colour)) {
-            key = lamp / distanceToLamp;
-            colour = local;
+          // Lamps are ordered for the scene. A different one can be visible in each eye.
+          IncidentLight reflection;
+          for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
+            getPointLightInfo(pointLights[i], -vViewPosition, reflection);
+            vec3 incoming = reflection.color * smoothstep(-.34,.24,reflection.direction.z);
+            if (dot(incoming,incoming) > dot(colour,colour)) {
+              key = reflection.direction;
+              colour = incoming;
+            }
           }
         #endif
         float fit = step(.001, cornealOffset);
         vec2 glint = key.xy * mix(vec2(.57,-.57), vec2(.52,-.44), fit);
         float radius = max(.19 - .021 * fit, min(.34, .65 * fwidth(spot.x)));
-        catchlight = (1. - smoothstep(.035,radius,length(spot-glint))) * min(colour * (.2 + .27 * fit), vec3(.54 + .46 * fit));
-        catchlight *= smoothstep(-.1,.38,key.z) * (1. - smoothstep(.95,1.4,length(iris)));
+        catchlight = (1. - smoothstep(.035,radius,length(spot-glint))) * min(colour * (.26 + .22 * fit), vec3(.54 + .46 * fit));
+        catchlight *= smoothstep(-.38,.17,key.z) * (1. - smoothstep(.95,1.4,length(iris)));
+        // Diffuse light in an awning opening makes a broad reflection on the upper cornea.
+        // Strength and position follow the sky. It disappears in an unlit room.
+        #if NUM_HEMI_LIGHTS > 0
+          vec3 sky = hemisphereLights[0].skyColor + ambientLightColor * .36;
+          vec2 up = hemisphereLights[0].direction.xy * vec2(.38,-.38);
+          vec2 bandUV = (spot - up) * vec2(.94,1.97);
+          float glass = 1. - smoothstep(.06, .48, length(bandUV));
+          catchlight += min(sky, vec3(.091)) * .64 * glass * (1. - smoothstep(.65,1.,length(iris)));
+        #endif
         if (fit > 0.) {
           // Broad light scatters through the lower iris. The highlight
           // narrows as the cornea turns away from the light.
@@ -75,7 +87,7 @@ export function eyes(map: T.Texture | null, sweet = 0, fitted = false) {
       }
       diffuseColor.rgb *= pigment * (1. + .45*centre + .32*sweet);
     `,
-      ).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += catchlight * sweet;')
+      ).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += catchlight * (.52 + .48 * sweet);')
   }
   return eye
 }

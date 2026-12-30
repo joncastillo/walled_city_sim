@@ -2,7 +2,7 @@ import './site-header.css'
 import './site-panels.css'
 import './site-transition.js'
 import { art, call, count, make, post, signOut, whoami } from './contributor.js'
-import { headerSign, usageTools } from './helper-sign.js'
+import { headerSign, meterName, usageTools } from './helper-sign.js'
 import { bindHelperControls } from './helper-controls.js'
 import { portrait } from './portrait.js'
 import { crossfade } from './view-transition.js'
@@ -14,15 +14,11 @@ const home = Object.assign(make('a', 'site-header-title', 'The City of Darkness'
 const nav = make('nav', 'site-header-nav')
 const actions = make('div', 'site-header-actions')
 const landing = header.hasAttribute('data-site-home')
+const contribute = document.getElementById('city-contribute')
+const workspace = document.getElementById('join-workspace')
+const waiting = document.getElementById('tasks-waiting')
 nav.setAttribute('aria-label', 'Site navigation')
-const links = landing
-  ? [
-    ['Shop', 'Shop', '/progress/shop.html', 'M4 10v10h16V10M3 7l2-3h14l2 3v3a3 3 0 0 1-4.5 2.6 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0A3 3 0 0 1 3 10V7h18M10 20v-5h4v5'],
-    ['Progress', 'Dev log', '/development_log', 'M5 4h14v16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 0v16m3-11h5m-5 4h5'],
-    ['Leaderboard', 'Ranks', '/#leaderboard', 'M8 3h8v6a4 4 0 0 1-8 0ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v7m-4 0h8'],
-    ['Your Contributions', 'Work', '/progress/contributions.html#contributions', 'M4 4h16v16H4zM8 9h8m-8 4h3m2 2 2 2 3-4'],
-  ]
-  : [
+const links = landing ? [] : [
     ['Back', 'Back', '/', 'm10 6-6 6 6 6M4 12h16'],
     ['Enter the City', 'Enter', '/play', 'M13 4h7v16h-7m-8-8h10m-4-4 4 4-4 4'],
   ]
@@ -62,7 +58,8 @@ helperStatus.append(sign, meters)
 readings.append(helperStatus, controls)
 centre.append(readings)
 const account = make('div', 'site-header-account')
-const profile = Object.assign(make('a', 'site-header-profile link', 'Sign in'), { href: '/progress/contributions.html' })
+const signIn = 'Sign up / Log in'
+const profile = Object.assign(make('a', 'site-header-profile link', signIn), { href: '/progress/contributions.html' })
 const balance = Object.assign(make('a', 'site-header-balance'), {
   href: '/progress/shop.html',
   hidden: true,
@@ -71,8 +68,7 @@ const tokenIcon = art('<svg width="18" height="18" viewBox="0 0 24 24" aria-hidd
 const tokenCount = make('span', 'site-header-token-count')
 const compactTokenCount = make('span', 'site-header-token-compact')
 const formatCompactBalance = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 })
-const creditUnit = make('span')
-balance.append(tokenIcon, tokenCount, compactTokenCount, creditUnit)
+balance.append(tokenIcon, tokenCount, compactTokenCount)
 const logout = Object.assign(make('button', 'plate plate-small header-sign'), {
   type: 'button', ariaLabel: 'Log out', title: 'Log out', hidden: true,
 })
@@ -92,14 +88,15 @@ logout.onclick = async () => {
   }
 }
 account.append(profile, balance)
-actions.append(nav, logout, logoutStatus)
+if (!landing) actions.append(nav)
+actions.append(logout, logoutStatus)
 left.append(home, account)
 bar.append(left, centre, actions)
 header.classList.add('site-header', 'site-glass')
 header.replaceChildren(bar)
 
 function fitButtons() {
-  if (bar.clientWidth <= 576) {
+  if (landing || bar.clientWidth <= 576) {
     bar.toggleAttribute('data-compact', true)
     return
   }
@@ -112,15 +109,25 @@ fitButtons()
 new ResizeObserver(fitButtons).observe(bar)
 new MutationObserver(fitButtons).observe(bar, { childList: true, subtree: true, attributeFilter: ['hidden', 'aria-expanded'] })
 
-let accountRevision = 0
+let accountRevision = 0, queueOwner
 export function showHeaderAccount(person) {
   accountRevision++
+  if (workspace) workspace.hidden = !person
+  if (waiting && (!person || queueOwner !== person.name)) {
+    waiting.hidden = true
+    waiting.textContent = ''
+  }
+  queueOwner = person?.name
+  if (contribute) {
+    contribute.href = person ? '/progress/contributions.html' : '#help'
+    contribute.querySelector('span').textContent = person ? "Contributor's Workspace" : 'Join the Project'
+  }
   home.hidden = Boolean(person)
   balance.hidden = !person
   logout.hidden = !person
   if (!person) {
-    profile.textContent = 'Sign in'
-    profile.setAttribute('aria-label', 'Sign in to contribute')
+    profile.textContent = signIn
+    profile.removeAttribute('aria-label')
     helperStatus.hidden = sign.hidden = meters.hidden = controls.hidden = true
     return
   }
@@ -132,7 +139,6 @@ export function showHeaderAccount(person) {
   const compact = hasBalance && Math.abs(tokens) >= 1e6
   tokenCount.textContent = hasBalance ? count(tokens) : '-'
   compactTokenCount.textContent = compact ? formatCompactBalance.format(tokens) : ''
-  creditUnit.textContent = tokens === 1 ? 'credit' : 'credits'
   balance.toggleAttribute('data-condensed', compact)
   const description = hasBalance ? tokenCount.textContent + (tokens === 1 ? ' Kowloon Credit' : ' Kowloon Credits') : 'Kowloon Credit balance unavailable'
   balance.title = description + ". Visit Uncle Keung's Provision Shop."
@@ -142,7 +148,7 @@ export function showHeaderAccount(person) {
 function drawMeters(helper) {
   const readings = []
   for (const tool of usageTools(helper)) {
-    const name = tool === 'codex' ? 'Codex' : 'Claude'
+    const name = meterName(helper, tool)
     const left = (helper.limits?.[tool]?.windows || [])
       .map(window => window.resets && Date.parse(window.resets) < Date.now() ? 100 : 100 - window.used)
       .filter(value => Number.isFinite(value))
@@ -164,8 +170,19 @@ function drawMeters(helper) {
 }
 
 async function refreshHelper(animate = false) {
-  const view = await call('queue')
-  const draw = () => showHeaderHelper({ ...view.helper, limit: view.limited?.find(one => one.yours) })
+  const revision = accountRevision
+  const view = await call('queue').catch(error => {
+    if (waiting && revision === accountRevision) waiting.hidden = true
+    throw error
+  })
+  const draw = () => {
+    if (revision !== accountRevision || balance.hidden) return
+    if (waiting) {
+      waiting.hidden = !Number.isSafeInteger(view.waiting) || view.waiting < 0
+      waiting.textContent = waiting.hidden ? '' : 'Tasks waiting (' + count(view.waiting) + ')'
+    }
+    showHeaderHelper({ ...view.helper, limit: view.limited?.find(one => one.yours) })
+  }
   if (animate) await crossfade(draw)
   else draw()
 }
@@ -182,6 +199,7 @@ async function changeFromHeader(path, body) {
 }
 
 export function showHeaderHelper(helper, change = changeFromHeader) {
+  if (balance.hidden) return
   headerSign(sign, helper)
   drawMeters(helper)
   helperStatus.hidden = sign.hidden && meters.hidden

@@ -3,6 +3,18 @@ import { $, call, make, post } from './contributor.js'
 export function helperFeedback(report) {
   const card = $('helper-feedback')
   let shown = '', deadline = 0, received = '', polling = false
+  // The review card sits above the tabs. A helper can finish while the
+  // contributor is well down the list. Invite them back without moving focus.
+  const alert = $('review-alert')
+  const message = () => {
+    const box = card.getBoundingClientRect()
+    alert.hidden = !deadline || card.hidden || (box.top < innerHeight - 48 && box.bottom > 72)
+  }
+  alert.onclick = () => {
+    card.focus({ preventScroll: true })
+    card.scrollIntoView({ block: 'center' })
+  }
+  new IntersectionObserver(message, {rootMargin:'-72px 0px -48px'}).observe(card)
   const trim = (seconds) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
   const tick = () => {
     if (!deadline || !$('feedback-time')) return
@@ -12,13 +24,14 @@ export function helperFeedback(report) {
       deadline = 0
       shown = ''
       card.hidden = true
+      alert.hidden = true
       void refresh()
     }
   }
 
   function draw(question) {
     if (!question) {
-      if (shown !== received) { shown = ''; card.hidden = true }
+      if (shown !== received) { shown = ''; card.hidden = true; deadline = 0; alert.hidden = true }
       return
     }
     if (question.id === shown || question.id === received) return
@@ -45,12 +58,15 @@ export function helperFeedback(report) {
         if (shown !== question.id) return
         received = question.id
         deadline = 0
+        alert.hidden = true
         form.hidden = true
         status.textContent = accuracy ? 'Answer sent. The next question will appear here.' : choice === 'skip' ? 'Your helper will keep this draft.' : 'Feedback sent. Your helper will use it on this draft.'
-        if (!accuracy) setTimeout(() => { if (shown === received && received === question.id) { shown = ''; card.hidden = true } }, 6000)
+        setTimeout(() => {
+          if (shown === received && received === question.id) { shown = ''; card.hidden = true }
+        }, accuracy ? 30000 : 6000)
       } catch (error) {
         report(error.message)
-        if (error.status === 409) { shown = ''; card.hidden = true; void refresh() }
+        if (error.status === 409) { shown = ''; deadline = 0; card.hidden = true; alert.hidden = true; void refresh() }
         else for (const control of form.elements) control.disabled = false
       }
     }
@@ -66,7 +82,8 @@ export function helperFeedback(report) {
     actions.append(Object.assign(make('button', 'action w-fit', 'Send feedback'), { type: 'submit' }))
     if (!accuracy) actions.append(Object.assign(make('button', 'ghost', 'Keep current draft'), { type: 'button', onclick: () => send('skip') }))
     form.append(buttons, other, actions)
-    card.replaceChildren(bar, make('p', 'mt-1 text-sm text-amber', question.title),
+    card.replaceChildren(make('p', 'eyebrow', accuracy ? 'Draft review / 1 of 2' : 'Draft review / 2 of 2'),
+      bar, make('p', 'mt-1 text-sm text-amber', question.title),
       make('p', 'mt-1 text-sm text-muted', 'You have five minutes per question. Answer both to earn 10 extra Kowloon Credits on submission.'))
     if (question.preview && question.media?.startsWith('audio/')) {
       card.append(Object.assign(make('audio', 'mt-2 w-full'), { src: question.preview, controls: true, preload: 'metadata' }))
@@ -78,6 +95,8 @@ export function helperFeedback(report) {
     if (question.draft) card.append(draft)
     card.append(form, status)
     card.hidden = false
+    alert.textContent = accuracy ? 'Review your draft' : 'What should change?'
+    message()
     tick()
   }
 

@@ -32,6 +32,17 @@ test('more detail never replaces a visible surface if the budget would still be 
   assert.deepEqual([detailLimit(false, true), detailLimit(true, true), detailLimit(true, false)], [1024, 2048, 1024])
 })
 
+test('High replaces Mid only after the larger texture fits the budget', () => {
+  const cache = new NearbyDetail()
+  const unexpected = () => assert.fail('The current texture should stay visible')
+  assert.ok(cache.keep('sign', 'original', 20, 1, 1, 50, unexpected))
+  assert.equal(cache.keep('sign', 'original', 60, 1, 2, 50, unexpected), false)
+  assert.equal(cache.used, 20)
+  assert.ok(cache.keep('sign', 'original', 40, 1, 3, 50, unexpected))
+  assert.equal(cache.used, 40)
+  assert.equal(cache.release('sign'), 'original')
+})
+
 class Bitmap {
   constructor(width, height) { Object.assign(this, { width, height }) }
   close() { this.width = this.height = 0 }
@@ -58,6 +69,8 @@ const server = await createServer({
   define: { __TEXTURE_PREVIEWS__: '{}', __TEXTURE_TIERS__: JSON.stringify({
     'tiles.webp': { low: 'low-tiles.webp', mid: 'mid-tiles.webp' },
     'sign.webp': { low: 'low-sign.webp', sharp: 'sharp-sign.webp' },
+    'manual-front.webp': { low: 'low-front.webp', mid: 'mid-front.webp' },
+    'manual-back.webp': { low: 'low-back.webp', mid: 'mid-back.webp' },
   }) },
 })
 after(() => server.close())
@@ -67,7 +80,7 @@ const pictures = await engine('view-pictures')
 
 function phone(t, search) {
   const saved = new Map(), listeners = {}
-  const menu = { dataset: {}, options: [{}] }
+  const menu = { dataset: {}, options: [{}, {}] }
   const status = { append(link) { this.link = link } }
   const mocks = {
     location: new URL('https://example.org/play?' + search),
@@ -187,4 +200,45 @@ test('Mid pulls the smaller relief file and never needs a desktop world', async 
   }
   assert.deepEqual(urls, ['/.local/texture-tiers/sharp-sign.webp'])
   assert.equal(map.image.width, 512)
+})
+
+test('Low phone graphics can request Mid and then High for only the current view', async t => {
+  phone(t, 'textures=low')
+  pictures.fetchPicturesInView(512, true)
+  const urls = []
+  t.mock.method(T.ImageLoader.prototype, 'loadAsync', async () => ({ width: 128, height: 128 }))
+  t.mock.method(globalThis, 'fetch', async url => {
+    urls.push(url)
+    return new Response(new Blob([], { type: 'image/webp' }))
+  })
+  globalThis.createImageBitmap = async (_, options) => new Bitmap(options.resizeWidth ?? 2048, options.resizeHeight ?? 1024)
+  t.after(() => delete globalThis.createImageBitmap)
+  const front = pictures.pictureAt('manual-front.webp', '/tiers/old-front.webp', '/assets/front.webp')
+  const back = pictures.pictureAt('manual-back.webp', '/tiers/old-back.webp', '/assets/back.webp')
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera()
+  for (const [map, z] of [[front, -2], [back, 2]]) {
+    const mesh = new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial({ map }))
+    mesh.position.z = z
+    scene.add(mesh)
+  }
+  scene.updateMatrixWorld()
+  camera.updateMatrixWorld()
+  const tick = pictures.picturesAround(scene, camera)
+  let frame = 0
+  async function waitFor(size) {
+    for (let i = 0; i < 15 && front.image.width !== size; i++) {
+      tick(frame++ * 300)
+      await new Promise(resolve => setTimeout(resolve, 5))
+    }
+    assert.equal(front.image.width, size)
+  }
+  await waitFor(128)
+  assert.deepEqual(urls, [])
+  assert.ok(pictures.requestNearbyDetail(camera, false, () => {}))
+  await waitFor(1024)
+  assert.ok(pictures.requestNearbyDetail(camera, true, () => {}))
+  assert.equal(front.image.width, 1024)
+  await waitFor(2048)
+  assert.deepEqual(urls, ['/.local/texture-tiers/mid-front.webp', '/assets/front.webp'])
+  assert.equal(back.image.width, 128)
 })

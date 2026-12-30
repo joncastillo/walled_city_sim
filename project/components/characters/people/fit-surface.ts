@@ -40,7 +40,7 @@ export function fitSurface(mesh: T.Mesh, geometry: T.BufferGeometry, fit: Portra
   if (!mesh.name.endsWith('Head')) return
   const blink = mesh.morphTargetDictionary?.blink
   const lid = blink !== undefined && geometry.morphTargetsRelative ? geometry.morphAttributes.position?.[blink] : null
-  const previous = mesh.geometry.attributes.normal
+  const previous = mesh.geometry === geometry ? normal.clone() : mesh.geometry.attributes.normal
   const v = new T.Vector3(), old = new T.Vector3()
   const offset = mesh.name === 'boyHead' ? -.037 : 0
   const seam = mesh.name === 'meiHead' && position.count === 5371 ? nape : []

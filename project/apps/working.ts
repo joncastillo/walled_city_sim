@@ -1,3 +1,4 @@
+import { anonymous, credentials } from './visit'
 import { face } from './faces'
 import { said } from './said'
 
@@ -32,7 +33,7 @@ function bubble(report: Report) {
   const { colour, svg } = face(pic.startsWith('face:') ? pic.slice(5) : report.source)
   const row = make('div', 'bubble')
   const portrait = make('span', 'face')
-  if (/^[0-9a-f]{32}\.(jpg|png|webp)$/.test(pic)) portrait.append(Object.assign(new Image(), { src: '/api/contribute/file/' + pic, alt: '' }))
+  if (!anonymous && /^[0-9a-f]{32}\.(jpg|png|webp)$/.test(pic)) portrait.append(Object.assign(new Image(), { src: '/api/contribute/file/' + pic, alt: '' }))
   else portrait.innerHTML = svg
   const speech = make('div', 'speech')
   const title = make('strong', 'actor', actor)
@@ -108,7 +109,7 @@ export function working() {
   })
   const read = async () => {
     try {
-      const data: { agents: number, reports?: Report[] } = await (await fetch('/api/contribute/working?2')).json()
+      const data: { agents: number, reports?: Report[] } = await (await fetch('/api/contribute/working?2', { credentials })).json()
       agents = data.agents
       const news = (data.reports ?? []).filter(report => {
         const key = report.source + '|' + report.done + '|' + report.doing

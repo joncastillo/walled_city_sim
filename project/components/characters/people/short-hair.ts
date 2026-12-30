@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
+import { cropEnds } from './crop-ends'
 import { hairMaterial, locks } from './hair-locks'
 
 export type Cut = 'part' | 'fringe' | 'crop'
@@ -10,18 +11,18 @@ const tau = Math.PI * 2
 // the ears. Each section runs from the cowlick to its own uneven tip.
 function guides(cut: Cut) {
   const part = cut === 'part', short = cut === 'crop'
-  const sweep = short ? -.13 : part ? .69 : -.27
-  const peak = short ? -.6 : part ? 4.5 : 6
+  const sweep = short ? .443 : part ? .69 : -.27
+  const peak = short ? 3.9 : part ? 4.5 : 6
   return (angle: number, t: number, offset = 0, tip = 0) => {
     const side = Math.acos(Math.cos(angle))
     const front = 1 - smoothstep(side, .64, 1.37)
     const back = .51 * smoothstep(side, 1.59, 2.05) + .49 * smoothstep(side, 1.92, 2.88)
     const divide = Math.exp(-((Math.sin((angle + .52) * .5) / .143) ** 2))
     const temple = Math.exp(-(((side - 1.27) / .19) ** 2))
-    const fringe = short ? 1102 + 2.55 * Math.sin(angle * 7)
+    const fringe = short ? 1103 + 4.93 * Math.sin(angle * 7 + .47) - 8 * Math.exp(-(((angle - .23) / .104) ** 2))
       : part ? 1093 + 16 * divide + 5 * Math.sin(angle * 3 + .36)
         : 1090 + 4.1 * Math.sin(angle * 4)
-    const end = lerp(1075 - 19 * temple - 80 * back, fringe, front) + 1.4 * Math.sin(angle * 14 + .8)
+    const end = lerp(1075 - (short ? 22 : 19) * temple - (short ? 75 : 80) * back, fringe, front) + 1.4 * Math.sin(angle * 14 + .8)
     const drop = t * Math.acos((end - 1080) / (end < 1080 ? 104 : 77))
     const cowlick = 1 - smoothstep(t, 0, .89)
     const a = angle - sweep * (1 - t ** 1.9) * (.41 + front) + .026 * Math.sin(3 * t + 5 * angle)
@@ -36,8 +37,12 @@ function guides(cut: Cut) {
     const occiput = (2.6 + 5.66 * Math.exp(-(((side - 2.16) / .53) ** 2))) * rear
     const curve = occiput * smoothstep(t, .32, .83) - taper * (6.3 - 4.8 * front) * (1 - rear)
     const nape = smoothstep(depth, 39, 78) * back
-    const volume = lift * (1 - taper * .38) + offset + curve - 9.2 * nape
-    const x = radius * Math.sin(a) * (57 + volume) - (part ? 5 : -3) * cowlick
+    // Tuck short tips in at the nape instead of letting them poke
+    // through the neck again as the skull narrows.
+    const tuck = smoothstep(side, 2.10, 2.78) * smoothstep(t, .92, 1)
+    const fold = short ? 2.9 * rear + nape * (1.76 - smoothstep(t, .92, 1) * (4.5 + tip) - 5.6 * tuck) : 0
+    const volume = lift * (1 - taper * .38) + offset + curve - 9.2 * nape + fold
+    const x = radius * Math.sin(a) * (57 + volume + (short ? 2.68 : 0)) - (short ? 11 : part ? 5 : -3) * cowlick
     const y = 1080 + high * (high < 0 ? 104 : 77 + peak + offset + 4.6 * (1 - high * high)) - tip * taper
     const z = -9 - radius * Math.cos(a) * (74 + volume + .54 * front) - 6 * cowlick
     return new T.Vector3(x, y, z)
@@ -78,8 +83,8 @@ export function shortHair(head: T.SkinnedMesh, bone: T.Bone, cut: Cut) {
     const front = smoothstep(Math.cos(angle), .24, .96)
     const at = .12 + rand() * .38
     const width = fine ? .0011 + rand() ** 2 * .0024 : .028 + rand() * .025
-    const tip = (short ? 4 : 6) * rand() ** 1.5 * (.43 + front) + (fine ? rand() * 8.77 + 1.95 : -.8)
-    const bend = (rand() - .5) * .12 + (cut === 'part' ? -.16 : .021)
+    const tip = (short ? 8.3 : 6) * rand() ** 1.5 * (.43 + front) + (fine ? rand() * 8.77 + 1.95 : -.8)
+    const bend = (rand() - .5) * .12 + (cut === 'part' ? -.16 : short ? -.099 : .021)
     const lift = rand() * (fine ? 4.1 : 2.25) + .73
     const shade = (fine ? 1.03 : .79) + rand() * .39
     const start = batch.count(), edges = fine ? 1 : 5, length = fine ? 9 : 13
@@ -111,9 +116,10 @@ export function shortHair(head: T.SkinnedMesh, bone: T.Bone, cut: Cut) {
     batch.lock(path, t => r * (1 - t ** 1.86), 9, 3, 1 + rand() * .53)
   }
   sideburns(batch, rand)
+  if (short) cropEnds(batch, rand)
   const material = hairMaterial(true)
-  material.specularIntensity = .171
-  material.roughness = .54
+  material.specularIntensity = short ? .258 : .171
+  material.roughness = short ? .502 : .54
   const hair = new T.Mesh(batch.finish(), material)
   hair.name = 'boyHair'
   hair.position.setFromMatrixPosition(head.skeleton.boneInverses[head.skeleton.bones.indexOf(bone)])

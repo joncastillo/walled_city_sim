@@ -64,10 +64,11 @@ export function brightShirt(body: Person) {
 // Shorts under an ordinary shirt: the trousers are cut above the knee and the calf narrowed to bare skin.
 export function shorts(body: Person, skin = hands(body)) {
   const face = body.model.getObjectByName('boyHead')?.userData.face
-  const childHeight = face ? childProfile(face)?.height : undefined
+  const child = face ? childProfile(face) : undefined
+  const boyLegs = !child ? undefined : child.trainers ? 'socks' : 'bare'
   for (const mesh of parts(body, 'Bottom')) {
     const material = mesh.material as T.MeshPhysicalMaterial
-    mesh.geometry = workClothes(mesh.geometry, material, true, { tone: skin, childHeight })
+    mesh.geometry = workClothes(mesh.geometry, material, true, { tone: skin, childHeight: child?.height, boyLegs })
   }
 }
 

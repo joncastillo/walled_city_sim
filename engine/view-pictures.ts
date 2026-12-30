@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { textureURL, phoneDetail, textureTier, originalPicture } from './quality'
+import { textureURL, phoneDetail, phoneDetailCap, textureTier, originalPicture } from './quality'
 import { detailBitmap, detailBudget, detailBytes, detailLimit, NearbyDetail } from './phone-detail'
 import { sceneImage } from './scene-image'
 import { canSharpen, sharpLevels, sharperFile, turnedOver, wearLevels, type Levels } from './sharp-pictures'
@@ -21,6 +21,7 @@ type Picture = {
   // Squeezed, once it was near enough. 'tried' is one that has no sharper picture, or is on its way to it.
   levels?: Levels, tried?: boolean
   original?: string, near?: number, distance?: number, retry?: number, colour?: boolean
+  request?: DetailRequest, highDetail?: boolean
   tiny: T.Source, wearers: Set<T.Texture>
   // A painting that came inside a finished piece, whether it is turned over, and how to get its small copy again.
   own?: { blob: Blob, over: boolean, small: () => Promise<T.Source> }
@@ -193,28 +194,46 @@ async function fetchOne(picture: Picture) {
 // Opted-in phones use the same nearest-first queue as Auto. Only one decoded
 // upgrade may wait for the next frame, even when the tab is in the background.
 const closeUps = new NearbyDetail<Picture, T.Source>()
-let upgrade: { picture: Picture, image: ImageBitmap, base: T.Source, freshBase: boolean } | undefined
-function detailFile(picture: Picture) {
+type DetailRequest = { high: boolean, eye: T.Vector3, view: T.Frustum, until: number, loaded: number }
+let requested: DetailRequest | undefined
+let upgrade: { picture: Picture, image: ImageBitmap, base: T.Source, freshBase: boolean, high: boolean, request?: DetailRequest } | undefined
+
+export function requestNearbyDetail(camera: T.Camera, high: boolean, done: (count: number) => void) {
+  if (!sharpen || phoneDetailCap === 'low' || (high && phoneDetailCap !== 'high')) return false
+  const request: DetailRequest = {
+    high,
+    eye: camera.getWorldPosition(new T.Vector3()),
+    view: new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)),
+    until: performance.now() + 15000,
+    loaded: 0,
+  }
+  requested = request
+  setTimeout(() => { if (requested === request) done(request.loaded) }, 15000)
+  return true
+}
+
+function detailFile(picture: Picture, high: boolean) {
   if (picture.own) return picture.own.blob
-  if (textureTier === 'high' && picture.original) return picture.original
+  if (high && picture.original) return picture.original
   return sharperFile(picture.key, true) ?? picture.original
 }
 
 function restore(picture: Picture, base: T.Source) {
   const previous = picture.wearers.values().next().value?.source
   picture.tried = false
+  picture.highDetail = false
   if (!previous) { shut(base); return }
   dress(picture, base, 'full')
   if (previous !== base) shut(previous)
 }
 
-async function improve(picture: Picture, map: T.Texture) {
-  const file = detailFile(picture)
+async function improve(picture: Picture, map: T.Texture, high: boolean, request?: DetailRequest) {
+  const file = detailFile(picture, high)
   if (!file || picture.near === undefined || performance.now() - picture.near > 3500) {
     picture.tried = !file
     return
   }
-  const limit = detailLimit(textureTier === 'high', !!picture.colour)
+  const limit = detailLimit(high, !!picture.colour)
   if (Math.max(map.image.width, map.image.height) >= limit) return
   // Static original URLs may change between releases. Only fetch local image
   // paths. If this is an older export, the normal Mid file is still useful.
@@ -232,54 +251,73 @@ async function improve(picture: Picture, map: T.Texture) {
   }
   // The small image embedded in a sign may have been released after its first
   // upload. Recreate just that one small copy before promoting it.
-  let base = map.source
+  const savedBase = closeUps.base(picture)
+  let base = savedBase ?? map.source
   if (picture.own && !map.image.width) {
     try { base = await picture.own.small() } catch { image.close(); return }
   }
-  upgrade = { picture, image, base, freshBase: base !== map.source }
+  upgrade = { picture, image, base, freshBase: !savedBase && base !== map.source, high, request }
 }
 
 function showUpgrade() {
   if (!upgrade) return
-  const { picture, image, base, freshBase } = upgrade
+  const { picture, image, base, freshBase, high, request } = upgrade
   upgrade = undefined
   const now = performance.now()
-  if (!picture.wearers.size || picture.state !== 'full' || !base.data.width || now - (picture.near ?? 0) > 3500 ||
-    !closeUps.keep(picture, base, detailBytes(image), picture.distance!, now, detailBudget(textureTier === 'high'), restore)) {
+  if (request && (requested !== request || now > request.until) ||
+    !picture.wearers.size || picture.state !== 'full' || !base.data.width || now - (picture.near ?? 0) > 3500 ||
+    !closeUps.keep(picture, base, detailBytes(image), picture.distance!, now, detailBudget(high), restore)) {
     image.close()
     if (freshBase) shut(base)
     picture.tried = false
     picture.retry = now + 6000
     return
   }
+  picture.highDetail = high
+  if (request) request.loaded++
+  const previous = picture.wearers.values().next().value?.source
   dress(picture, new T.Source(image), 'full')
+  if (previous && previous !== base) shut(previous)
 }
 
 // Those near the player that have a sharper picture, with how far away they are. One is fetched at a time, the nearest first.
 const blunt = new Map<Picture, number>()
 let sharpening = false
-function askSharper(picture: Picture, away: number, colour: boolean, pass: number) {
+function askSharper(picture: Picture, away: number, colour: boolean, pass: number, request?: DetailRequest) {
   if (!sharpen || picture.detail || picture.state !== 'full') return
-  if (phoneDetail()) {
-    if (closeUps.touch(picture, away, pass)) return
+  if (phoneDetailCap !== 'low' || phoneDetail()) {
+    if (request && picture.request !== request) {
+      picture.request = request
+      picture.tried = false
+      picture.retry = undefined
+    }
+    const high = request?.high ?? textureTier === 'high'
+    if (closeUps.touch(picture, away, pass)) {
+      if (!request?.high || picture.highDetail || !detailFile(picture, true)) return
+    }
+    if (!request && !phoneDetail()) return
     picture.distance = picture.near === pass ? Math.min(away, picture.distance!) : away
     picture.near = pass
     picture.colour ||= colour
     if (picture.retry && pass < picture.retry) return
+    if (!detailFile(picture, high)) picture.tried = true
+  } else if (picture.own ? !canSharpen() : !sharperFile(picture.key)) {
+    picture.tried = true
   }
   if (picture.tried) return
-  if (phoneDetail() ? !detailFile(picture) : picture.own ? !canSharpen() : !sharperFile(picture.key)) picture.tried = true
-  else blunt.set(picture, Math.min(away, blunt.get(picture) ?? Infinity))
-  if (!phoneDetail()) sharpenNext()
+  blunt.set(picture, Math.min(away, blunt.get(picture) ?? Infinity))
+  if (phoneDetailCap === 'low' && !phoneDetail()) sharpenNext()
 }
 function sharpenNext() {
   if (sharpening || upgrade || !blunt.size) return
   const [picture] = [...blunt].reduce((a, b) => b[1] < a[1] ? b : a), [map] = picture.wearers, { own } = picture, file = own?.blob ?? sharperFile(picture.key)
   blunt.delete(picture)
   picture.tried = true
-  if (phoneDetail() && map) {
+  if ((phoneDetailCap !== 'low' || phoneDetail()) && map) {
+    const request = picture.request && picture.request === requested && performance.now() < picture.request.until ? picture.request : undefined
+    if (!request && !phoneDetail()) return
     sharpening = true
-    improve(picture, map).catch(() => {
+    improve(picture, map, request?.high ?? textureTier === 'high', request).catch(() => {
       // A missing extra picture must not interrupt the walk or discard its base.
       picture.retry = performance.now() + 60000
       picture.tried = false
@@ -313,7 +351,7 @@ function dress(picture: Picture, source: T.Source, state: 'tiny' | 'full' | 'sha
     map.onUpdate = state === 'tiny' ? seen : state === 'sharp' && picture.own && picture.wearers.size === 1 ? sent : null
     map.needsUpdate = true
   }
-  if (previous && previous !== source && (picture.own && !phoneDetail() || picture.detail && previous !== picture.tiny)) shut(previous)
+  if (previous && previous !== source && (picture.own && phoneDetailCap === 'low' && !phoneDetail() || picture.detail && previous !== picture.tiny)) shut(previous)
 }
 
 // The graphics card has it now. A painting is not copied to other textures, so its points need not stay here too.
@@ -358,7 +396,8 @@ export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far =
   let nextPass = 0, pass = 0
   return (now: number) => {
     detailInPlay = true
-    const nearby = phoneDetail()
+    const nearby = phoneDetailCap !== 'low' || phoneDetail()
+    const request = requested && now < requested.until ? requested : undefined
     if (nearby && upgrade && !arrived.length) showUpgrade()
     else show(pixelsAFrame)
     if (nearby && !fetching && !arrived.length && !document.hidden) sharpenNext()
@@ -388,7 +427,10 @@ export function picturesAround(scene: T.Scene, camera: T.Camera, near = 7, far =
         if (away < near) {
           ask(picture)
           const colour = coloured.has(name)
-          if (nearby ? view.intersectsSphere(sphere) : colour) askSharper(picture, away, colour, pass)
+          if (nearby ? view.intersectsSphere(sphere) : colour) {
+            const picked = request && request.view.intersectsSphere(sphere) && sphere.distanceToPoint(request.eye) < near
+            askSharper(picture, away, colour, pass, picked ? request : undefined)
+          }
         }
         else if (away < far || view.intersectsSphere(sphere)) picture.last = performance.now()
       }

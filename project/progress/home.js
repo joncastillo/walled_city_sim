@@ -1,47 +1,145 @@
 // Welcome page dialogs for downloads, memories, reports, photos and gifts.
 // The side panel with the notes, the work in progress and the chat is side-panel.js. See docs/contributors.md.
-import { $, call, count, make, post, whoami } from './contributor.js'
+import { $, call, make, post, whoami } from './contributor.js'
 import { residentRecollections } from './recollections.js'
 import { sectionScroll } from './section-scroll.js'
+import { evidenceForm } from './evidence-form.js'
+import { buildGuide } from './build-guide.js'
+import { laundry } from './laundry.js'
+import { laneWalk } from './lane-walk.js'
 
 let me = null, methods = null
 
 const dialogs = {
-  '#memory': 'memory', '#photos': 'album', '#research': 'report', '#feedback': 'report',
+  '#memory': 'memory', '#photos': 'memory', '#research': 'memory', '#feedback': 'report',
   '#moment': 'idea', '#narration': 'idea', '#bug': 'report', '#give': 'give',
 }
+const dialogTopics = {
+  '#memory': '#memories', '#photos': '#memories', '#research': '#researcher', '#feedback': '#memories',
+  '#moment': '#developer', '#narration': '#developer', '#bug': '#developer', '#give': '#servers',
+  '#create': '#developer', '#other-ways': '#developer',
+}
 const cards = {
-  '#memory': '#memories', '#photos': '#memories', '#research': '#memories', '#feedback': '#memories',
-  '#moment': '#create', '#narration': '#create', '#bug': '#other-ways', '#give': '#other-ways',
+  '#leaderboard': '#credits', '#introduction': '#about', '#sources': '#about', '#built': '#about', '#streaming': '#about',
+  '#memories': '#help', '#researcher': '#help', '#compute': '#help', '#developer': '#help', '#servers': '#help',
 }
+for (const [hash, topic] of Object.entries(dialogTopics)) cards[hash] = cards[topic]
 sectionScroll(document.querySelector('.home-frame'), cards)
-$('illustration-guide').hidden = !$('illustrate-memory')
+streetExample(document.querySelector('.stream-lane'))
+laundry(document.querySelector('.laundry'))
+buildGuide(document.querySelector('[data-topic="built"]'))
+signExample(document.querySelector('.sign-example'))
+projectTopics($('about'), '#introduction')
+projectTopics($('help'), '#memories')
 
-// Refresh only while The City is in view. Missing data must never read as zero work.
-const progress = $('city-tasks')
-let checking = false
-async function refreshTasks() {
-  if (checking || document.hidden || $('city').inert) return
-  checking = true
-  try {
-    const { done, pending } = await call('task-counts')
-    const valid = n => Number.isSafeInteger(n) && n >= 0
-    progress.hidden = !valid(done) || !valid(pending)
-    if (progress.hidden) return
-    $('tasks-done').textContent = count(done)
-    $('tasks-label').textContent = done === 1 ? 'task done today' : 'tasks done today'
-    $('tasks-pending').textContent = count(pending)
-  } catch { progress.hidden = true }
-  finally { checking = false }
+function projectTopics(section, initial) {
+  const links = section.querySelectorAll('.about-topics a')
+  const panels = section.querySelectorAll('.about-panel')
+  const buttons = section.querySelectorAll('.join-topics [data-choose]')
+  for (const button of buttons) button.onclick = () => { location.hash = button.dataset.choose }
+  function select() {
+    const hash = dialogTopics[location.hash] || location.hash
+    const topic = hash === '#' + section.id ? initial : hash
+    if (cards[topic] !== '#' + section.id) return
+    for (const link of links) {
+      if (link.hash === topic) link.setAttribute('aria-current', 'true')
+      else link.removeAttribute('aria-current')
+    }
+    for (const button of buttons) button.setAttribute('aria-pressed', String('#' + button.dataset.choose === topic))
+    for (const panel of panels) panel.inert = '#' + panel.dataset.topic !== topic
+  }
+  select()
+  window.addEventListener('hashchange', select)
+  section.addEventListener('cardchange', select)
 }
-void refreshTasks()
-setInterval(refreshTasks, 60000)
-document.addEventListener('visibilitychange', refreshTasks)
-new MutationObserver(refreshTasks).observe($('city'), { attributes: true, attributeFilter: ['inert'] })
+
+function signExample(example) {
+  const button = example.querySelector('button')
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const label = example.querySelector('.sign-label')
+  let timer
+  function show(revised) {
+    button.setAttribute('aria-pressed', String(revised))
+    label.textContent = revised ? 'Revised sign' : 'Temporary sign'
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    clearTimeout(timer)
+    if (!entry.isIntersecting || entry.intersectionRatio < .5) return
+    if (!reduced.matches && button.getAttribute('aria-pressed') === 'false') {
+      timer = setTimeout(() => show(true), 1800)
+    }
+  }, { threshold: .5 })
+  const panel = button.closest('.about-panel')
+  function watch() {
+    clearTimeout(timer)
+    observer.disconnect()
+    if (!panel.inert) observer.observe(button)
+  }
+  const changes = new MutationObserver(watch)
+  changes.observe(panel, { attributes: true, attributeFilter: ['inert'] })
+  watch()
+  button.onclick = () => {
+    changes.disconnect()
+    observer.disconnect()
+    clearTimeout(timer)
+    show(button.getAttribute('aria-pressed') === 'false')
+  }
+}
+
+// A schematic, facing right. The actual number of pieces depends on the device.
+function streetExample(lane) {
+  const slider = lane.querySelector('input')
+  const blocks = []
+  for (const side of ['north', 'south']) {
+    const row = make('div', 'stream-row')
+    row.ariaHidden = 'true'
+    for (let i = 0; i <= Number(slider.max); i++) {
+      const block = make('span')
+      blocks.push({ block, index: i })
+      row.append(block)
+    }
+    if (side === 'north') lane.prepend(row)
+    else lane.append(row)
+  }
+  laneWalk(lane.parentElement.querySelector('canvas'), slider, (here, states) => {
+    for (const { block, index } of blocks) {
+      block.className = states[index]
+      block.toggleAttribute('data-here', index === here)
+    }
+  })
+}
+
+// Only x64 Windows and Linux builds are published. Keep unknown platforms browser-only.
+async function supportsUnreal() {
+  const { userAgent, userAgentData } = navigator
+  if (userAgentData?.mobile || /Android|Mobile|CrOS|iPhone|iPad|ARM|aarch64/i.test(userAgent)) return false
+  if (!/Windows NT|Linux/i.test(userAgent)) return false
+  const fallback = /Win64|WOW64|x86_64|amd64/i.test(userAgent)
+  if (!userAgentData?.getHighEntropyValues) return fallback
+  try {
+    const { architecture, bitness } = await userAgentData.getHighEntropyValues(['architecture', 'bitness'])
+    if (architecture && architecture !== 'x86') return false
+    return bitness ? bitness === '64' : fallback
+  } catch { return fallback }
+}
+
+supportsUnreal().then(supported => {
+  document.querySelector('[data-opens="unreal-preview"]').hidden = !supported
+})
+
+// Existing /play links keep working. The welcome page offers both ways in.
+document.querySelector('.city-explore').onclick = event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  $('entry').showModal()
+  void account()
+}
 
 function openDialog(id, options = {}) {
   if (id === 'idea') prepareIdea(options.idea || 'moment')
-  if (id === 'report') prepareNote(options.basis || 'lived')
+  const research = $('help').querySelector('[data-topic="researcher"]:not([inert])')
+  if (id === 'memory') evidence.open(options.basis || (research ? 'researched' : 'lived'))
+  if (id === 'report') prepareNote(options.basis || (research ? 'researched' : 'lived'))
   $(id).showModal()
 }
 for (const plate of document.querySelectorAll('[data-opens]'))
@@ -50,7 +148,7 @@ for (const box of document.querySelectorAll('dialog.pop')) {
   box.querySelector('[data-close]').onclick = () => box.close()
   box.onclick = event => { if (event.target === box) box.close() }
   box.addEventListener('close', () => {
-    if (dialogs[location.hash] === box.id) history.replaceState(history.state, '', cards[location.hash])
+    if (dialogs[location.hash] === box.id) history.replaceState(history.state, '', dialogTopics[location.hash])
   })
 }
 
@@ -78,20 +176,7 @@ async function send(form, deliver, thanks) {
 }
 const memory = $('memory-form')
 const shareMemory = memory.querySelector('[type=submit]')
-memory.onsubmit = async event => {
-  event.preventDefault()
-  if (shareMemory.disabled) return
-  const fields = Object.fromEntries([...new FormData(memory)].map(([key, value]) => [key, value.trim()]))
-  if (!fields.place || !fields.source || fields.text.length < 20) {
-    memory.querySelector('[role=status]').textContent = 'Include a place, a rough date and at least 20 characters about what you remember.'
-    return
-  }
-  shareMemory.disabled = true
-  await send(memory, () => post('notes', { ...fields, category: 'scene', basis: 'lived' }),
-    'Thank you for sharing your memory. You can follow its review in Your contributions.')
-  shareMemory.disabled = !me
-}
-memory.oninput = () => { memory.querySelector('[role=status]').textContent = '' }
+const evidence = evidenceForm(memory, send)
 // Signing in from a separate tab keeps the draft here.
 window.addEventListener('focus', () => {
   if (!me && ($('memory').open || $('recollection').open)) void account().then(refreshRecollection)
@@ -139,39 +224,41 @@ idea.onsubmit = async event => {
   }
 }
 window.addEventListener('focus', () => {
-  if (!me && document.querySelector(':is(#idea, #report, #album, #give)[open]')) void account()
+  if (!me && document.querySelector(':is(#idea, #report, #give)[open]')) void account()
 })
-
-$('copy-city').onclick = async () => {
-  const message = $('copy-message'), address = new URL('/', location.href).href
-  try {
-    await navigator.clipboard.writeText(address)
-    message.textContent = 'Link copied.'
-  } catch {
-    message.textContent = 'Copy this address ' + address
-  }
-  message.hidden = false
-}
 
 const note = $('note'), reports = new Map()
 let reportType
+function writingReport(writing) {
+  $('report-options').hidden = writing
+  $('report-fields').hidden = !writing
+  $('report-back').hidden = reportType === 'bug'
+  if ($('report').open) {
+    const focus = writing ? note.elements.place : $('write-report')
+    focus.focus()
+  }
+}
+$('write-report').onclick = () => writingReport(true)
+$('report-back').onclick = () => writingReport(false)
 function prepareNote(basis, opening = true) {
   if (opening) {
     reportType = basis
+    writingReport(reportType === 'bug')
     const draft = reports.get(reportType)
     for (const field of ['place', 'text', 'source']) note.elements[field].value = draft?.[field] || ''
     basis = draft?.basis || basis
   }
   note.elements.basis.value = basis
   const research = basis === 'researched', bug = basis === 'bug'
-  $('report-title').textContent = research ? 'Share a research finding' : bug ? 'Report a bug' : 'Flag an inaccurate detail'
-  $('report-intro').textContent = research ? 'Name the place, describe what your source shows and give a reference we can check.' :
+  $('report-title').textContent = bug ? 'Report a bug' : 'Flag an inaccurate detail'
+  $('report-intro').textContent = research ? 'Describe the inaccurate detail and cite the source that supports your correction.' :
     bug ? 'Include your device, the version you used and what happened just before the problem.' :
-    'What looks wrong, and how do you remember it?'
-  note.elements.text.placeholder = research ? 'What did you find?' : bug ? 'What happened?' : 'What should change?'
+    'Describe the detail and what you think should change.'
+  note.elements.text.placeholder = research ? 'What should the reference change?' : bug ? 'What happened?' : 'What should change?'
   note.elements.text.setAttribute('aria-label', note.elements.text.placeholder)
-  note.elements.source.required = !bug
-  note.elements.source.placeholder = research ? 'Source, page or link' : bug ? 'Device and browser (optional)' : 'When were you there?'
+  note.elements.source.required = research
+  note.elements.source.placeholder = research ? 'Source, page or link' : bug ? 'Device and browser (optional)' : 'Years you were there (optional)'
+  note.elements.source.setAttribute('aria-label', note.elements.source.placeholder)
   note.querySelector('[role=status]').textContent = ''
   note.querySelector('button[type=submit]').textContent = research ? 'Send finding' : 'Send report'
 }
@@ -188,15 +275,6 @@ note.onsubmit = async event => {
     note.elements.basis.value = fields.basis
   }
 }
-$('photo').onsubmit = event => {
-  event.preventDefault()
-  const form = event.target, body = new FormData(form)
-  body.set('private', form.elements.namedItem('private').checked ? '1' : '0')
-  body.set('use_faces', form.elements.namedItem('disallow_faces').checked ? '0' : '1')
-  body.delete('disallow_faces')
-  send(form, () => call('photos', { method: 'POST', body }), 'Photo sent. Thank you. It counts after review.')
-}
-
 // ---- Giving. Amounts to choose, then each way to pay. A link carries the amount. An address is copied.
 function give(set = methods) {
   methods = set
@@ -238,10 +316,16 @@ function give(set = methods) {
 // ---- Who is here. A signed-in person sees their picture in the header. Signing in happens on Your contributions.
 async function account() {
   me = await whoami().catch(() => null)
+  const enter = $('contributor-entry')
+  enter.href = me ? '/play' : '/progress/contributions.html#enter-city'
+  $('inspect-entry').href = enter.href
+  $('inspect-entry').textContent = me ? 'Flag it in the city' : 'Sign in and enter the city'
+  enter.querySelector('span').textContent = me ? 'Continue as ' + (me.shown || me.name) + ' to report issues as you walk.' :
+    'Sign in to point out details and report issues as you walk.'
   for (const line of document.querySelectorAll('[data-signin]')) line.hidden = Boolean(me)
-  shareMemory.disabled = !me
+  shareMemory.disabled = !me || memory.hasAttribute('aria-busy')
   submitIdea.disabled = !me || sendingIdea
-  for (const form of [note, $('photo')]) form.querySelector('[type=submit]').disabled = !me || form.hasAttribute('aria-busy')
+  note.querySelector('[type=submit]').disabled = !me || note.hasAttribute('aria-busy')
   give()
 }
 
@@ -249,7 +333,7 @@ async function account() {
 function oldLink() {
   const popup = dialogs[location.hash]
   if (['#tokens', '#account'].includes(location.hash)) location.replace('/progress/contributions.html')
-  else if (popup && !document.querySelector('[data-opens=' + popup + ']').disabled) {
+  else if (popup && !document.querySelector('[data-opens=' + popup + ']')?.disabled) {
     const basis = { '#research': 'researched', '#bug': 'bug' }[location.hash]
     openDialog(popup, { basis, idea: location.hash.slice(1) })
   }
@@ -259,12 +343,8 @@ const refreshRecollection = residentRecollections(() => me)
 account()
 oldLink()
 window.addEventListener('hashchange', oldLink)
-// The giving plate stays greyed out until the owner has set a way to pay.
-call('info').then(({ give: set }) => {
+// Server support is disabled on the Join page, even when payment methods are configured.
+if (!$('plate-give').disabled) call('info').then(({ give: set }) => {
   $('plate-give').disabled = !set
-  $('giving-closed').hidden = Boolean(set)
-  // Keep the hint reachable from a keyboard even before a payment method is configured.
-  $('plate-give').parentElement.tabIndex = set ? -1 : 0
   give(set)
-  if (location.hash === '#give') oldLink()
-}).catch(() => {})
+}).catch(() => { $('plate-give').disabled = true })

@@ -6,7 +6,8 @@ import { hideCovered } from '../../engine/hide-covered'
 import { batchVisibility, useOcclusion } from '../../engine/batch-visibility'
 import { entities, forgetParts } from '../../engine/entities'
 import { phoneScale } from '../../engine/phone-scale'
-import { bareUpstairs, configureTextures, graphicsLost, making, startsLow, tier, textureTier, phoneDetail, lightGraphics, paintLimit, textureTiers } from '../../engine/quality'
+import { bareUpstairs, configureTextures, graphicsLost, making, startsLow, tier, textureTier, phoneDetail, phoneDetailCap, lightGraphics, paintLimit, textureTiers } from '../../engine/quality'
+import { drawDistance, readGraphics, saveGraphics } from '../../engine/graphics-preferences'
 import { dropSentBatches, releaseGeometry } from '../../engine/release-geometry'
 import { sendToCard } from '../../engine/send-all'
 import { picturesAhead } from '../../engine/send-pictures'
@@ -22,12 +23,11 @@ import { shareShapes } from '../../engine/shared-shapes'
 import { drawByShader } from '../../engine/draw-order'
 import { drawsSlices } from '../../engine/three-internals'
 import { shareFinishes } from '../../engine/ready-made/same-finish'
-import { fetchPicturesInView, pictureInfo, picturesArrived, picturesAround, picturesInView, withoutFetching } from '../../engine/view-pictures'
+import { fetchPicturesInView, pictureInfo, picturesArrived, picturesAround, picturesInView, requestNearbyDetail, withoutFetching } from '../../engine/view-pictures'
 import { fitTextures, releaseBitmaps } from '../../engine/phone-textures'
 import { freeSparePictures } from '../../engine/spare-pictures'
 import { fitViewport } from '../../apps/viewport'
 import * as T from 'three'
-import { helpCity } from './help-city'
 import { mobileLights } from '../../engine/mobile-lights'
 import { crashLog } from '../../engine/crash-log'
 import { timings } from '../../engine/stream-timing'
@@ -120,6 +120,24 @@ Object.assign(window, { sceneEntities })
 // Lets the hierarchy harvest note which module adds each object.
 if (import.meta.env.DEV) (window as any).__watch?.(T.Object3D.prototype)
 const camera = new T.PerspectiveCamera(68, 1, 0.035, 70)
+const distance = document.querySelector<HTMLSelectElement>('#draw-distance')!
+const savedDistance = params.get('distance') ?? readGraphics().get('distance') ?? 'auto'
+distance.value = [...distance.options].some(option => option.value === savedDistance) ? savedDistance : 'auto'
+function setDrawDistance() {
+  camera.far = drawDistance(distance.value)
+  camera.updateProjectionMatrix()
+}
+setDrawDistance()
+distance.onchange = () => {
+  setDrawDistance()
+  const settings = readGraphics(), url = new URL(location.href)
+  for (const values of [settings, url.searchParams]) {
+    if (distance.value === 'auto') values.delete('distance')
+    else values.set('distance', distance.value)
+  }
+  saveGraphics(settings)
+  history.replaceState(history.state, '', url.href)
+}
 // Bound the total pixel count on large displays and after rotation.
 const phone = tier === 'low' && (safe || matchMedia('(pointer: coarse)').matches)
 const ratio = phone || tier === 'mid' ? Math.min(devicePixelRatio, 1.25) : tier === 'low' ? .75 : undefined
@@ -187,7 +205,6 @@ let scriptMs = 0
 function setupControlsPanel() {
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
   toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'))
-  helpCity(document.querySelector<HTMLElement>('#help-city')!)
 }
 setupControlsPanel()
 
@@ -316,6 +333,7 @@ export async function start() {
       ((cinematic || safe || (tier === 'mid' && !mobile && !recovering)) && !mode && hide !== 'off'))) {
     useOcclusion((await import('../../engine/occlusion-cull')).enableOcclusion(renderer, late))
   }
+  let nextDraw: (() => void) | undefined
   const tick =
     mode === 'office' ? (await import('../world/kowloon/studies/offices/preview')).preview(scene, camera, canvas)
     : mode === 'rubber' ? (await import('../world/kowloon/lung-chun-back/rubber/preview')).preview(scene, camera, canvas)
@@ -337,7 +355,7 @@ export async function start() {
     : mode === 'plan' ? (await import('../world/kowloon/ground/kwong-ming/graybox/preview')).preview(scene, camera, canvas)
     : mode === 'pipe'
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
-            : await (await import('./explore')).explore(scene, camera, canvas, mobile, progress)
+            : await (await import('./explore')).explore(scene, camera, canvas, mobile, progress, capture => { nextDraw = capture })
   native?.prepareWaterFilms(scene)
   if (making && tier !== 'low') {
     if (tier === 'mid') fitTextures(scene, 1024, false, paintLimit)
@@ -361,6 +379,21 @@ export async function start() {
   const laterAreas = scene.getObjectByName('later-areas')
   const arriveAreas = !native && laterAreas ? arrivals(renderer, scene, camera, laterAreas, target, sendFirst) : undefined
   const pictures = picturesInView() ? picturesAround(scene, camera) : null
+  if (pictures && phoneDetailCap !== 'low' && query.get('sharp') !== 'off') {
+    const nearby = document.querySelector<HTMLSelectElement>('#nearby-textures')!
+    const status = document.querySelector<HTMLOutputElement>('#nearby-texture-status')!
+    nearby.hidden = false
+    nearby.options[2].disabled = phoneDetailCap !== 'high'
+    nearby.onchange = () => {
+      const high = nearby.value === 'high'
+      nearby.selectedIndex = 0
+      if (!requestNearbyDetail(camera, high, count => {
+        status.value = count ? `Sharpened ${count} nearby textures.` : 'No additional textures loaded for this view.'
+      })) return
+      status.hidden = false
+      status.value = high ? 'Requesting High textures for this view...' : 'Requesting Mid textures for this view...'
+    }
+  }
   // ?ahead=off sends a picture only when it first comes into view, to compare.
   // A weaker computer gets what is closest, and less of it a frame.
   const near = tier === 'high' ? undefined : { range: 14, pixelsAFrame: 3e5 }
@@ -400,6 +433,9 @@ export async function start() {
     ahead?.frame(ms)
     const drawing = timings ? performance.now() : 0
     draw(scene)
+    const capture = nextDraw
+    nextDraw = undefined
+    capture?.()
     const drawn = timings ? performance.now() : 0
     streaming?.drawn()
     cleanTextures?.(ms)

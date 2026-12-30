@@ -12,6 +12,7 @@ export class NearbyDetail<P, S> {
   used = 0
 
   has(picture: P) { return this.entries.has(picture) }
+  base(picture: P) { return this.entries.get(picture)?.base }
 
   touch(picture: P, distance: number, now: number) {
     const item = this.entries.get(picture)
@@ -31,16 +32,17 @@ export class NearbyDetail<P, S> {
   }
 
   keep(picture: P, base: S, bytes: number, distance: number, now: number, budget: number, restore: (p: P, s: S) => void) {
-    if (bytes > budget || this.has(picture)) return false
-    if (this.used + bytes > budget) {
+    if (bytes > budget) return false
+    const added = bytes - (this.entries.get(picture)?.bytes ?? 0)
+    if (this.used + added > budget) {
       // Give recently seen signs time to survive a quick turn. Prefer a much
       // closer surface over a distant one even when both are still visible.
-      const candidates = [...this.entries].filter(([, item]) => now - item.seen > 6000 || item.distance > distance + 2)
+      const candidates = [...this.entries].filter(([key, item]) => key !== picture && (now - item.seen > 6000 || item.distance > distance + 2))
         .sort(([, a], [, b]) => a.seen - b.seen || b.distance - a.distance)
       let space = budget - this.used
       let count = 0
-      while (count < candidates.length && space < bytes) space += candidates[count++][1].bytes
-      if (space < bytes) return false
+      while (count < candidates.length && space < added) space += candidates[count++][1].bytes
+      if (space < added) return false
       for (let i = 0; i < count; i++) {
         const [key, item] = candidates[i]
         this.release(key)
@@ -48,7 +50,7 @@ export class NearbyDetail<P, S> {
       }
     }
     this.entries.set(picture, { base, bytes, seen: now, distance })
-    this.used += bytes
+    this.used += added
     return true
   }
 }

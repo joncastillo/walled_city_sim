@@ -22,30 +22,21 @@ import { backWall, sideWalls } from './tobacco-walls'
 import { priceSlips, shelving, enamelled } from './tobacco-shelving'
 import { cigarettes } from './tobacco-cigarettes'
 import { person, loadPeople } from '../../../../components/characters/people'
+import { sweetClothes } from '../../../../components/characters/people/sweet-clothes'
+import { sitOnFreezer } from '../../../../components/characters/people/sweet-seat'
 import { sweetChild } from '../../../../components/characters/people/sweet-child'
 
 export const tobaccoFigures = () => loadPeople()
 
 // The child sitting up on the freezer lid, one knee drawn up to look at it.
 function sitter(g: T.Group) {
-  const child = person('mei', { top: '#d8d4c4', bottom: '#b88a68', face: 'tobacco-child' })
-  child.model.scale.setScalar(.82)
-  child.model.position.set(-.48, .44, -.93)
+  const child = person('mei', { top: '#d8d4c4', bottom: '#eee6d9', face: 'tobacco-child' })
+  sweetClothes(child)
+  child.model.position.set(-.504, 0, -.966)
   child.model.rotation.y = Math.PI + .55
   g.add(child.model)
   const { bones } = child
-  // A smaller child than the body's own build, with the head kept large and the seat where it was.
-  child.model.updateMatrixWorld(true)
-  const sat = bones.hipL.getWorldPosition(new T.Vector3())
-  child.model.scale.setScalar(.76)
-  bones.head.scale.set(1.11, 1.04, 1.06)
-  child.model.updateMatrixWorld(true)
-  child.model.position.add(sat.sub(bones.hipL.getWorldPosition(new T.Vector3())))
-  // Bent over what is in the child's hands, the near leg folded flat on the lid: knee out, foot tucked under.
-  const down = new T.Vector3(0, -1, 0), thigh = new T.Vector3(-.25, -.1, -.14).normalize()
-  bones.hipL.quaternion.setFromUnitVectors(down, thigh)
-  bones.kneeL.quaternion.setFromUnitVectors(down, new T.Vector3(.31, 0, .02).normalize().applyQuaternion(bones.hipL.quaternion.clone().invert()))
-  bones.hipR.rotation.x = 2.25; bones.kneeR.rotation.x = -2.25
+  sitOnFreezer(child, .845)
   bones.torso.rotation.x = -.55
   bones.head.rotation.x = -.5
   child.model.updateMatrixWorld(true)
@@ -78,29 +69,13 @@ function sitter(g: T.Group) {
       const leaf = place(comic, new T.Mesh(new T.PlaneGeometry(.085, .12), paper), e * .041, 0, .012)
       leaf.rotation.y = -e * .28
     }
-    // The freezer's sliding lids finish 0.849 up.
-    comic.position.set(seat.x - .19, .842, seat.z + .05)
+    // The comic shares the lower pane with the jar.
+    comic.position.set(seat.x - .19, .838, seat.z + .034)
     comic.rotation.set(-Math.PI / 2, 0, .6)
     g.add(comic)
   }
-  // Striped shorts over the bare legs.
-  const stripes = canvasMap(64, 64, c => {
-    c.fillStyle = '#bcb6a8'
-    c.fillRect(0, 0, 64, 64)
-    c.fillStyle = '#6a6a68'
-    for (let y = 4; y < 64; y += 9) c.fillRect(0, y, 64, 2)
-  })
-  const cloth = new T.MeshStandardMaterial({ map: stripes, roughness: .9 })
-  const at = (name: string) => g.worldToLocal(bones[name as 'head'].getWorldPosition(new T.Vector3()))
-  for (const side of ['L', 'R']) {
-    const hip = at(`hip${side}`), knee = at(`knee${side}`)
-    // The shorts go with the thigh.
-    const leg = rod(g, hip.toArray(), hip.clone().lerp(knee, side === 'L' ? .8 : .92).toArray(), .053, cloth, 14)
-    g.updateMatrixWorld(true)
-    bones[`hip${side}` as 'head'].attach(leg)
-  }
-  place(g, new T.Mesh(new T.SphereGeometry(.074, 16, 10), cloth), ...at('hipL').lerp(at('hipR'), .5).toArray()).scale.set(1.2, .8, 1)
-  sweetChild(child)
+  // The left pane under the jar is lower than the one she sits on.
+  sweetChild(child, (.8377 - child.model.position.y) / child.model.scale.y)
 }
 
 // Tobacco and tinned goods counter, after P15. Heights come from the photograph at about 570 px a metre.

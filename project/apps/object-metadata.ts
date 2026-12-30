@@ -1,3 +1,4 @@
+import { anonymous, credentials } from './visit'
 import * as T from 'three'
 import { docParts, subjectAt } from '../../engine/tag'
 import { language } from '../game/dialogue/language'
@@ -105,6 +106,10 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
   const close = card.querySelector('button')!
   const accuracy = card.querySelector<HTMLButtonElement>('[data-object-accuracy]')!
   const bug = card.querySelector<HTMLButtonElement>('[data-object-report]')!
+  if (anonymous) {
+    accuracy.remove()
+    bug.remove()
+  }
   const hint = document.querySelector<HTMLElement>('#object-metadata-hint')!
   const ray = new T.Raycaster(), cursor = new T.Vector2(), box = new T.Box3()
   const outline = new T.Box3Helper(box, 0xffcf93)
@@ -150,7 +155,7 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
     selected = target
     heading.textContent = target.name
     card.hidden = false
-    card.scrollTop = 0
+    body.scrollTop = 0
     body.textContent = 'Loading object details...'
     close.focus({ preventScroll: true })
     if (!target.key) { body.textContent = 'No metadata is recorded for this object.'; return }
@@ -159,7 +164,7 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
     try {
       const key = encodeURIComponent(target.key)
       const url = '/api/contribute/object/' + key + '?language=' + language()
-      const response = await fetch(url, { signal: loading.signal })
+      const response = await fetch(url, { signal: loading.signal, credentials })
       if (!response.ok) throw new Error('Object details unavailable')
       const data: Metadata = await response.json()
       if (loading.signal.aborted) return

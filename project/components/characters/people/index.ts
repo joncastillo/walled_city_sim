@@ -4,6 +4,7 @@ import { rolledSleeves, sleeveCuffs } from './sleeves'
 import { jacket } from './jacket'
 import { blouse } from './blouse'
 import { barePressed, handTone, leatherShoes } from './finish'
+import { lipShapes } from './lip-shapes'
 import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
 import { lightGraphics, desktopHigh, textureURL, tier } from '../../../../engine/quality'
@@ -14,13 +15,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import full from './people.glb?url'
 import mum from './mum.glb?url'
 import mumHead from './mum-head.glb?url'
-import { adultPortrait, wearPortrait } from './adult-portrait'
+import { adultPortrait, companion, wearPortrait } from './adult-portrait'
 import crowd from './crowd.glb?url'
 import clinic from './clinic.glb?url'
 import { eyes, glance } from './eyes'
 import { closableLids } from './lids'
 import { childProfile } from './children'
 import { tiedHair } from './tied-hair'
+import { bunHair } from './bun-hair'
 import { prepareMei, wearFace } from './faces'
 import { performanceFor } from './expression'
 import { mouthAt, type Cue } from './mouth'
@@ -75,16 +77,28 @@ export async function loadCrowd() {
 }
 
 // The shared child rig and the people in the 7 / F doctors' rooms.
+let clinicLoading: Promise<unknown> | undefined
 export async function loadClinicCast() {
   if (!source) throw Error('Call loadPeople first')
-  if (!source.getObjectByName('patient')) source.add(keepCast((await new GLTFLoader().loadAsync(castURL('clinic.glb',clinic))).scene))
+  if (source.getObjectByName('patient')) return
+  const cast = source
+  clinicLoading ??= new GLTFLoader().loadAsync(castURL('clinic.glb', clinic))
+    .then(asset => cast.add(keepCast(asset.scene))).finally(() => { clinicLoading = undefined })
+  await clinicLoading
 }
 
 // Heads made from one person's own reference picture. Only that person is given one; others built from the same
 // cast figure keep the cast's head. Mei's head is painted on the cast figure itself (people.py).
 export const ownHeads: { customer?: T.Group, mum?: T.Group } = {}
 async function loadOwnHeads(loader: GLTFLoader, family: boolean) {
-  if (family) ownHeads.mum ??= (await loader.loadAsync(textureURL('mum-head.glb', mumHead))).scene
+  if (family && !ownHeads.mum) {
+    ownHeads.mum = (await loader.loadAsync(textureURL('mum-head.glb', mumHead))).scene
+    // Keep bind data available for residents who arrive after the home has streamed out.
+    for (const slot of ['Head', 'Eyes', 'Mouth']) {
+      const part = ownHeads.mum.getObjectByName('mum' + slot) as T.Mesh
+      part.geometry.userData.live = true
+    }
+  }
   ownHeads.customer ??= (await loader.loadAsync(textureURL('customer-head.glb', customerHead))).scene
 }
 
@@ -104,7 +118,7 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '', ow
   const { map } = material, slot = material.name.split('.')[0]
   // A lamp reflected in the eye keeps a face from looking blank.
   if (slot === 'Eyes') {
-    const fitted = ownPortrait || (!!clothes.face && !!childProfile(clothes.face)?.portrait)
+    const fitted = ownPortrait || (!!clothes.face && !!childProfile(clothes.face))
     return eyes(map, name === 'mei' || fitted ? 1 : name === 'boy' ? .65 : 0, fitted)
   }
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })
@@ -144,9 +158,8 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   model.updateMatrixWorld(true)
   let gaze: T.Vector2 | undefined
   const child = clothes.face ? childProfile(clothes.face) : undefined
-  // The sweet wrapper's new atlas uses Mei's UV islands and eye line.
-  const oldPortrait = clothes.face === 'tobacco-child'
   const portrait = own && adultPortrait(clothes.face)
+  const bob = name === 'mum' && clothes.face === 'street-front-b6' ? ownHeads.mum : undefined
   let wrinkle: ReturnType<typeof addWrinkles> | undefined
   // The hand colour is wanted before the shirt is made.
   let skinTone: T.Color | null = null
@@ -160,14 +173,14 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     if (!(shared instanceof T.Mesh)) return
     if (portrait && /(?:Hair|Strands)$/.test(shared.name)) return
     const part = (own?.getObjectByName(shared.name) ?? shared) as typeof shared
-    const look = dress(part.material, clothes, name, !!portrait)
+    const look = dress(part.material, clothes, name, !!portrait || !!bob)
     if (look instanceof T.MeshPhongMaterial) gaze = look.userData.gaze
     // The GLB already contains the portrait map sized for this tier.
     if (part.material.name.startsWith('Head') && look.map)
       look.map.userData.tierSized = true
     if (part.material.name.startsWith('Head') &&
         look instanceof T.MeshPhysicalMaterial && new URLSearchParams(location.search).get('wrinkles') !== 'off')
-      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', oldPortrait ? 'boy' : name, portrait ?? child?.portrait)
+      wrinkle = addWrinkles(look, tier === 'low' && name !== 'mei', name, bob ? companion : portrait ?? child?.portrait)
     if (name === 'mei' && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)) {
       // Mei moves between shops and dark stairs. Let local lights and probes shade her.
       const cloth = !part.material.name.startsWith('Limbs')
@@ -190,12 +203,13 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     let mesh: T.Mesh
     if (part instanceof T.SkinnedMesh) {
       const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
+      const flatNeck = name === 'porter' && !!clothes.face?.startsWith('street-') && part.material.name.startsWith('Top')
       let geometry = clothes.vest && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)
         ? workClothes(part.geometry, look, clothes.vest === 'shorts', {
-          bare: clothes.bare, boots: clothes.boots, tone: skinTone, string: clothes.stringVest,
+          flatNeck, bare: clothes.bare, boots: clothes.boots, tone: skinTone, string: clothes.stringVest,
         }) : part.geometry
       if (clothes.ownSkin && clothes.vest && part.material.name.startsWith('Top'))
-        geometry = barePressed(geometry, joints, rest)
+        geometry = barePressed(geometry, joints, rest, flatNeck ? clothes.vest : undefined)
       if (clothes.rolled && look instanceof T.MeshPhysicalMaterial && part.material.name.startsWith('Top'))
         geometry = rolledSleeves(part.geometry, look, joints, rest, skinTone, clothes.rolled === 'fitted')
       if (clothes.shoes && look instanceof T.MeshPhysicalMaterial && /^(Limbs|Bottom|Top)/.test(part.material.name))
@@ -237,12 +251,14 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     if (head.normalMap) head.normalMap.userData.inView = true
     if (head.roughnessMap) head.roughnessMap.userData.inView = true
   }
-  const moveShirt = portrait && name === 'mum' ? blouse(model) : undefined
+  const moveShirt = bob ? blouse(model, '#e1d3b7') : portrait && name === 'mum' ? blouse(model) : undefined
   let moveHair: ReturnType<typeof tiedHair> | undefined
   if (portrait) wearPortrait(model, portrait)
   else if (clothes.face) {
     const worn = (slot: string) => model.getObjectByName(name + slot) as T.Mesh
-    wearFace(clothes.face, { Head: worn('Head'), Eyes: worn('Eyes'), Mouth: worn('Mouth') })
+    const fitted = bob && { template: bob, finish: () => wearPortrait(model, companion) }
+    wearFace(clothes.face, { Head: worn('Head'), Eyes: worn('Eyes'), Mouth: worn('Mouth') }, fitted)
+    if (clothes.face === 'tobacco-child') bunHair(worn('Head') as T.SkinnedMesh, bones)
     if (clothes.face === 'wrapping-girl') moveHair = tiedHair(worn('Head') as T.SkinnedMesh, bones)
   }
   // Scale the head as a unit so the hair, ears and moving lids stay aligned.
@@ -261,9 +277,27 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
   let perform: ReturnType<typeof performanceFor>
   let cues: Cue[] | null = null, clock = () => 0
   const aim = new T.Vector2()
+  // Pavement poses own the neck and torso. They only need the moving
+  // eyes and expressions, without applying the speech gesture as well.
+  let lastFold = 0
+  function updateFace(time: number) {
+    if (bob) {
+      moveShirt?.(time, T.MathUtils.clamp(time - lastFold, 0, .1))
+      lastFold = time
+    }
+    now.blink = glance(name, time, gaze, child?.firstBlink)
+    // The upper lids follow the irises down the page, including between blinks.
+    if ((portrait || bob) && name === 'mum') now.blink += (1 - now.blink) * .2 * T.MathUtils.smoothstep(-aim.y, .002, .009)
+    gaze?.add(aim)
+    wrinkle?.(now)
+    for (const face of faces) for (const key in face.morphTargetDictionary)
+      face.morphTargetInfluences![face.morphTargetDictionary[key]] = now[key]
+  }
   return {
+    updateFace,
     // Where the eyes are turned, in iris texture units on top of their own small darts.
     aim,
+    restAnkles: { L: rest.get('ankleL')!, R: rest.get('ankleR')! },
     model, bones, curl, head: bones.chin as T.Object3D,
     reach: (side: Side, target: T.Vector3, elbow?: T.Vector3) => reach(bones, side, target, elbow),
     // Turn the wrist so the fingers wrap a rod lying along axis (in the world), and give the point in the world
@@ -300,6 +334,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     get talking() { return cues !== null },
     // The clock gives seconds into the recording, so lips follow the sound itself.
     say(next: Cue[], seconds: () => number, direction = '') {
+      lipShapes(source!, model, name, now)
       cues = next
       clock = seconds
       gesture.begin(direction)
@@ -309,7 +344,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     update(time: number, dt: number, smile = 0) {
       wind.value = time
       moveHair?.(time, dt)
-      moveShirt?.(time, dt)
+      if (!bob) moveShirt?.(time, dt)
       gesture.update(dt, cues ? clock() : null)
       for (const key in now) goal[key] = 0
       if (cues) {
@@ -325,13 +360,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
         const speed = /^(smile|frown|knit|worry|brows|cheeks)$/.test(key) ? 9 : 32
         now[key] = T.MathUtils.damp(now[key], goal[key], speed, dt)
       }
-      now.blink = glance(name, time, gaze, child?.firstBlink)
-      // The upper lids follow the irises down the page, including between blinks.
-      if (portrait && name === 'mum') now.blink += (1 - now.blink) * .2 * T.MathUtils.smoothstep(-aim.y, .002, .009)
-      gaze?.add(aim)
-      wrinkle?.(now)
-      for (const face of faces) for (const key in face.morphTargetDictionary)
-        face.morphTargetInfluences![face.morphTargetDictionary[key]] = now[key]
+      updateFace(time)
     },
   }
 }

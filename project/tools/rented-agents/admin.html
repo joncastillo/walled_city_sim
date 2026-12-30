@@ -16,10 +16,16 @@
   .tools { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
   article { border: 1px solid #654f36; border-radius: .5rem; padding: 1rem; background: #261e16; }
   article p { margin: .45rem 0 .85rem; color: #d5c3a5; }
+  .checkout { display: grid; grid-template-columns: auto 1fr; gap: .15rem .75rem; color: #d5c3a5; }
+  .checkout dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   #status { min-height: 1.5em; }
 </style>
 <main>
   <h1>Kowloon Admin</h1>
+  <dl class="checkout">
+    <dt>Folder</dt><dd><code>__CHECKOUT_FOLDER__</code></dd>
+    <dt>Branch</dt><dd><code>__GIT_BRANCH__</code></dd>
+  </dl>
   <div class="controls">
     <label for="port">Tool server port</label>
     <input id="port" type="number" min="1024" max="65535" value="8791">

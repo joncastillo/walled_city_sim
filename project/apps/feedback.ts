@@ -1,10 +1,12 @@
 // A player reports a bug, a wrong scene or a wrong line at the spot where Mei stands, and can click the exact thing
 // they mean. The owner reviews each report before it is used. See docs/contributors.md.
 import * as T from 'three'
+import { anonymous } from './visit'
 import { docOf, subjectAt } from '../../engine/tag'
 import './feedback.css'
 import './bug-kinds.css'
 import { bugCards, bugKinds } from './bug-kinds'
+import { choice, language, type Tongue } from '../game/dialogue/language'
 
 const api = '/api/contribute/'
 
@@ -24,53 +26,116 @@ function targetAt(position: T.Vector3, name: string, id?: string): Target {
     target: name + (id && name !== id ? ' (' + id + ')' : '') }
 }
 // What the game lends for pointing: its picture, camera and scene, and the name of a tagged thing.
-export type View = { canvas: HTMLCanvasElement, camera: T.Camera, scene: T.Scene, walker: T.Object3D, title: (id: string) => string | undefined }
-// What each category asks for: a hint for the text, then the source field and whether it is required.
+export type FeedbackLine = { id: string, speaker: string, text: string }
+export type View = { canvas: HTMLCanvasElement, camera: T.Camera, scene: T.Scene, walker: T.Object3D,
+  title: (id: string) => string | undefined, afterDraw: (capture: () => void) => void,
+  nearbyDialogue: (tongue: Tongue) => FeedbackLine[] }
 const asks = {
-  bug: ['What went wrong, and what you were doing', '', false],
-  scene: ['What is wrong here, or how it really looked', 'Years you were there, or your sources', true],
-  dialog: ['Which line is wrong, and what it should say', 'How you know (optional)', false],
-} as const
+  bug: 'What went wrong, and what you were doing',
+  scene: 'What is wrong here, or how it really looked',
+  dialog: 'Tell us what the line should say',
+}
+
+function objectPreview(canvas: HTMLCanvasElement, camera: T.Camera, position: T.Vector3) {
+  const at = position.clone().project(camera)
+  if (![at.x, at.y, at.z].every(value => Math.abs(value) <= 1) || !canvas.width || !canvas.height) return
+  const image = document.createElement('canvas')
+  image.width = 320
+  image.height = 240
+  const cropWidth = Math.min(canvas.width, canvas.height * image.width / image.height) * .55
+  const cropHeight = cropWidth * image.height / image.width
+  const x = T.MathUtils.clamp(canvas.width * (at.x + 1) / 2 - cropWidth / 2, 0, canvas.width - cropWidth)
+  const y = T.MathUtils.clamp(canvas.height * (1 - at.y) / 2 - cropHeight / 2, 0, canvas.height - cropHeight)
+  const context = image.getContext('2d')
+  if (!context) return
+  context.drawImage(canvas, x, y, cropWidth, cropHeight, 0, 0, image.width, image.height)
+  return image.toDataURL('image/webp', .8)
+}
 
 export type ReportObject = (name: string, id: string | undefined, position: T.Vector3, category: 'scene' | 'bug') => void
 
 export function feedback(where: () => Spot, view: View): ReportObject {
+  if (anonymous) {
+    document.querySelector('#feedback-open')?.remove()
+    document.querySelector('#feedback')?.remove()
+    return () => {}
+  }
   const dialog = document.querySelector<HTMLDialogElement>('#feedback')!, form = dialog.querySelector('form')!
   const status = dialog.querySelector<HTMLElement>('[role=status]')!, spot = dialog.querySelector('small')!
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement
   // A group of pills is a set of radio buttons, read as one value.
   const chosen = (name: string) => (form.elements.namedItem(name) as RadioNodeList).value
   const basis = form.querySelector<HTMLElement>('[data-for=basis]')!, text = field('text'), source = field('source')
+  const sourceLabel = source.closest('label')!, sourceName = sourceLabel.querySelector('span')!
+  const preview = form.querySelector<HTMLImageElement>('.feedback-preview')!
+  const lines = form.querySelector<HTMLFieldSetElement>('.feedback-lines')!, lineList = lines.querySelector('div')!
   const aim = form.querySelector<HTMLButtonElement>('button[value=aim]')!, aimed = form.querySelector<HTMLElement>('.aim span')!
   const bugs = form.querySelector<HTMLElement>('.bugs')!
   bugCards(bugs)
   let here = where()
   let target: Target | null = null
+  let capture = 0, languageNow = language(), choices: FeedbackLine[] = []
   // A red dot marks the clicked point while the dialog is open.
   const dot = new T.Mesh(new T.SphereGeometry(.035, 12, 8), new T.MeshBasicMaterial({ color: '#ff3b30', depthTest: false, transparent: true }))
   dot.renderOrder = 999
+  function listDialogue() {
+    languageNow = language()
+    choices = view.nearbyDialogue(languageNow)
+    lineList.replaceChildren()
+    for (const line of choices) {
+      const label = document.createElement('label'), radio = document.createElement('input'), words = document.createElement('span')
+      radio.type = 'radio'
+      radio.name = 'dialog-line'
+      radio.value = line.id
+      words.textContent = line.speaker + ': ' + line.text
+      label.append(radio, words)
+      lineList.append(label)
+    }
+    if (!choices.length) lineList.textContent = 'No nearby dialogue in this language.'
+  }
   const ask = () => {
-    const [hint, wanted, needed] = asks[chosen('category') as keyof typeof asks]
-    const bug = chosen('category') === 'bug', kind = bugKinds.find(([id]) => id === chosen('kind'))
+    const category = chosen('category') as keyof typeof asks
+    const bug = category === 'bug', research = category === 'scene' && chosen('basis') === 'researched'
+    const kind = bugKinds.find(([id]) => id === chosen('kind'))
     bugs.hidden = !bug
     // A bug report needs its kind, so one card has to be picked.
     for (const input of bugs.querySelectorAll('input')) input.required = bug
-    text.placeholder = bug && kind ? kind[2] : hint
-    basis.hidden = chosen('category') !== 'scene'
-    source.hidden = !wanted
-    source.required = needed
-    source.placeholder = source.ariaLabel = wanted
+    text.placeholder = bug && kind ? kind[2] : asks[category]
+    basis.hidden = category !== 'scene'
+    sourceLabel.hidden = bug
+    source.required = research
+    sourceName.textContent = research ? 'Research source' : category === 'scene' ? 'Years you were there (optional)' : 'How you know (optional)'
+    source.placeholder = research ? 'Source, page or link' : category === 'scene' ? 'For example, 1986 to 1989' : ''
+    lines.hidden = category !== 'dialog'
+    preview.hidden = !lines.hidden || !preview.hasAttribute('src')
   }
   const point = (found: typeof target) => {
     target = found
+    const ticket = ++capture
+    preview.hidden = true
+    preview.removeAttribute('src')
     dot.removeFromParent()
     aim.textContent = found ? 'Point again' : 'Point at it'
     aimed.textContent = found ? 'Pointing at: ' + found.target : ''
     if (!found) return
     dot.position.set(found.tx, found.ty, found.tz)
     view.scene.add(dot)
+    view.afterDraw(() => {
+      if (ticket !== capture) return
+      try {
+        const image = objectPreview(view.canvas, view.camera, dot.position)
+        if (!image) return
+        preview.alt = 'Selected object in the game: ' + found.target
+        preview.src = image
+        preview.hidden = !lines.hidden
+      } catch { /* The report can still be sent if the canvas is unavailable. */ }
+    })
   }
-  form.addEventListener('change', ask)
+  form.addEventListener('change', event => {
+    if ((event.target as HTMLInputElement).name === 'category' && chosen('category') === 'dialog') listDialogue()
+    ask()
+  })
+  choice.addEventListener('change', () => { if (!lines.hidden && dialog.open) listDialogue() })
   dialog.addEventListener('close', () => dot.removeFromParent())
   const open = () => {
     spot.textContent = here.place + ' / x ' + here.x + ', y ' + here.y + ', z ' + here.z
@@ -82,6 +147,7 @@ export function feedback(where: () => Spot, view: View): ReportObject {
     here = where()
     status.textContent = ''
     point(found)
+    if (chosen('category') === 'dialog') listDialogue()
     open()
   }
   document.querySelector<HTMLElement>('#feedback-open')!.onclick = event => {
@@ -139,7 +205,11 @@ export function feedback(where: () => Spot, view: View): ReportObject {
     status.textContent = 'Sending...'
     try {
       const kind = chosen('category') === 'bug' ? bugKinds.find(([id]) => id === chosen('kind')) : undefined
-      await send('notes', { ...here, ...target, category: chosen('category'), text: (kind ? '[' + kind[1] + '] ' : '') + text.value, basis: chosen('basis'), source: source.hidden ? '' : source.value })
+      const selected = lineList.querySelector<HTMLInputElement>('input:checked')
+      const line = !lines.hidden && choices.find(line => line.id === selected?.value)
+      const context = line ? `[${languageNow} | ${line.id}] ${line.speaker}: ${line.text}` : ''
+      await send('notes', { ...here, ...target, category: chosen('category'), text: (kind ? '[' + kind[1] + '] ' : '') + text.value,
+        basis: chosen('basis'), source: [context, sourceLabel.hidden ? '' : source.value.trim()].filter(Boolean).join('\n') })
       form.reset()
       ask()
       point(null)

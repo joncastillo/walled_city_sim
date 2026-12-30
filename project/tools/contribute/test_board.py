@@ -50,6 +50,9 @@ class Board(unittest.TestCase):
         files = board.add_references(result, gallery, records)
         refs = result['items'][0]['refs']
         self.assertEqual([ref['id'] for ref in refs], [F, D])
+        self.assertEqual(result['items'][0]['private_ref_count'], 2)
+        self.assertNotIn(B, repr(result))
+        self.assertNotIn(C, files)
         self.assertEqual(refs[0]['boxes'], [[0.1, 0.2, 0.3, 0.4]])
         self.assertEqual(refs[0]['source'], 'https://example.test/parent.jpg')
         self.assertIsNone(files[F])

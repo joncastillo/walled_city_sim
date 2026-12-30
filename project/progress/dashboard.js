@@ -149,13 +149,13 @@ function helperCard(helper) {
     : !online ? 'Not running. Start it with the steps below.'
     : paused ? 'Paused.'
     : helper.shortfall ? 'Waiting for a task that fits. ' + helper.shortfall + '.'
-    : mode === 'manual' ? 'Running. Pick a task below.' : 'Running, waiting for a task.'
+    : mode === 'manual' ? 'Running. Waiting for a task from your list.' : 'Running, waiting for a task.'
   const pause = $('helper-pause')
   pause.textContent = bindHelperControls(helper, $('helper-controls'), pause, $('helper-stop'), change)
   $('helper-mode').replaceChildren(
-    choice('Automated', 'Your picks come first. Then the helper follows the project queue.', mode === 'auto',
+    choice('Automated', 'Picks are optional. Your helper tries them in order, then follows the project queue.', mode === 'auto',
       () => change('helper', { mode: 'auto' }, true)),
-    choice('Interactive', 'Your helper waits for you to pick each task.', mode === 'manual',
+    choice('Interactive', 'Your helper only takes tasks you pick. It waits when your list runs out.', mode === 'manual',
       () => change('helper', { mode: 'manual' }, true)))
   // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
   // The steps to start one show while none runs, or when the person asks for them.
@@ -192,7 +192,7 @@ function taskCard(task, mode) {
   // A task for another model than the helper is set to is dimmed and cannot be picked.
   const can = task.picked || (task.fits && task.yours !== false)
   const box = make('article', 'flex flex-col gap-2 rounded border p-4 ' + (task.picked ? 'border-amber' : 'border-line') + (can ? '' : ' opacity-50'))
-  const more = make('details', 'm-0 text-sm text-muted'), button = make('button', task.picked ? 'ghost self-start' : 'action self-start',
+  const more = make('details', 'm-0 text-sm text-muted'), button = make('button', task.picked ? 'ghost self-start' : 'film-pick min-h-11 self-start',
     task.picked ? 'On your list. Remove' : mode === 'manual' ? 'Do this one' : 'Do this one next')
   more.append(make('summary', 'cursor-pointer', 'What the task says'), make('p', 'mt-2 whitespace-pre-wrap break-words', task.brief + (task.brief.length >= 600 ? '...' : '')))
   Object.assign(button, { type: 'button', disabled: !can, onclick: () => change('pick', { task: task.id, on: !task.picked }) })
@@ -229,8 +229,33 @@ function picksList(picks, mode) {
   $('picks-box').hidden = mode !== 'manual' && !picks.length
   $('picks').hidden = !picks.length
   $('picks').replaceChildren(...picks.map((task, index) => pickLine(task, index + 1)))
-  $('picks-hint').textContent = !picks.length ? 'Nothing picked yet. Open a group under Tasks waiting and press "Do this one".'
+  $('picks-hint').textContent = !picks.length ? 'Open a group under Tasks waiting and press "Do this one".'
     : (mode === 'manual' ? 'Your helper works through your available picks in order.' : 'Your available picks come first, in this order.') + ' A task that is finished, by you or by anyone else, leaves the list by itself.'
+}
+
+// The film shows a shelf. Use a real task that fits this helper instead of
+// promising that a specific object or a draft image will be available.
+function guidePick(view, tasks) {
+  const guide = $('pick-guide')
+  guide.hidden = view.helper.mode !== 'manual'
+  if (guide.hidden) return
+  const picks = view.picks || []
+  const current = picks.find(task => task.by === 'you')
+  const available = tasks.find(task => task.fits && task.yours !== false && !task.picked)
+  const sample = $('pick-example')
+  sample.hidden = Boolean(picks.length) || !available
+  const title = current ? 'Working on your pick' : picks.length ? 'Your picks' : 'Waiting for your picks'
+  if ($('pick-title').textContent !== title) $('pick-title').textContent = title
+  $('pick-state').textContent = current ? current.title + '. Watch for a draft to review.'
+    : picks.length ? 'Your helper takes available picks in order. You can add more below.'
+    : available ? 'Pick this task or browse the list. Your helper starts when it is running and free.'
+    : tasks.length ? 'None of the tasks shown fit your current settings. Check the requirements or filters.'
+    : view.open.length ? 'No tasks match your filters.' : 'No contributor tasks are waiting.'
+  const key = sample.hidden ? '' : JSON.stringify(available)
+  if (sample.dataset.task !== key) {
+    sample.dataset.task = key
+    sample.replaceChildren(...(sample.hidden ? [] : [taskCard(available, 'manual')]))
+  }
 }
 
 // What the service last said, so that typing in the filter box draws the list again without asking anew.
@@ -251,6 +276,7 @@ function drawQueue(view) {
   const filtering = Boolean(typed.length || model)
   const shown = view.open.filter(task => (!model || taskModel(task) === model) &&
     typed.every(word => (task.title + ' ' + task.brief).toLowerCase().includes(word)))
+  guidePick(view, shown)
   const waits = view.open.length
   $('queue-count').textContent = filtering ? count(shown.length) + ' of ' + count(waits) + ' tasks'
     : count(waits) + (waits === 1 ? ' task available' : ' tasks available')
@@ -276,7 +302,8 @@ function drawQueue(view) {
   $('queue').hidden = !shown.length
   $('queue-hint').textContent = !waits ? 'No contributor tasks are waiting.'
     : !shown.length ? 'No contributor tasks match these filters.'
-    : view.helper.mode === 'manual' ? 'Choose a task to add it to your list.' : ''
+    : view.helper.mode === 'manual' ? 'Choose "Do this one" to add a task to your list.'
+    : 'Want to give a task priority? Choose "Do this one next" to add it after your earlier picks.'
 }
 
 async function refresh(animate = false) {
@@ -349,7 +376,7 @@ export function zoom(src, label, boxes) {
   $('zoom').showModal()
 }
 
-function referenceCard(ref) {
+export function referenceCard(ref) {
   const box = make('figure', 'w-56 shrink-0')
   const badge = ref.boxes.length ? 'Reference photo with cutout outlined' : 'Reference photo'
   const label = badge + ': ' + ref.stage
@@ -414,6 +441,10 @@ export function dashboard(report) {
   $('keep').addEventListener('toggle', event => { if (event.isTrusted) $('keep').dataset.touched = '1' })
   $('show-steps').onclick = () => { Object.assign($('keep'), { hidden: false, open: true }).dataset.wanted = '1'; $('keep').scrollIntoView({ block: 'nearest' }) }
   setInterval(clock, 1000)
+  $('browse-tasks').onclick = () => {
+    $('queue-filter').focus({ preventScroll: true })
+    $('queue-filter').scrollIntoView({ block: 'center' })
+  }
   $('queue-filter').oninput = () => seen && drawQueue(seen)
   $('queue-model').onchange = () => seen && drawQueue(seen)
   flags()

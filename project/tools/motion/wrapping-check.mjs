@@ -23,6 +23,10 @@ function checkShop(mode) {
   const paper = find('candy paper'), piece = find('sweet'), rest = find('wrapped sweets')
   const hair = find('ponytail7'), sleeve = find('stripedSleeveL')
   find('sweptHair')
+  find('boundNeck')
+  const tie = find('ponytail0'), end = find('ponytail9'), band = find('wristBand')
+  const high = new T.Vector3(), low = new T.Vector3()
+  let fall = Infinity, clearance = Infinity
   const mat = new T.Matrix4(), point = new T.Vector3(), first = new T.Vector3()
   const local = (m, p) => frame.worldToLocal(m.localToWorld(p))
   const tip = (m, length) => local(m, m.position.clone().multiplyScalar(length))
@@ -62,6 +66,25 @@ function checkShop(mode) {
     }
     for (const y of floor) check(Math.abs(y - (seat ? .4012 : 0)) < .002, (seat ? 'seat ' : 'shoe ') + y)
   }
+  // Intersect the sleeve-free forearm with the bracelet's plane. A round
+  // bracelet can pass a centre-to-centre check and still cut through skin.
+  const around = new Map()
+  const { index, attributes } = limbs.geometry
+  for (let i = 0; i < attributes.position.count; i++) {
+    if (attributes.position.getX(i) > .30 && attributes.uv.getY(i) > .27) around.set(i, new T.Vector3())
+  }
+  function bracelet() {
+    for (const [i, v] of around) band.worldToLocal(limbs.localToWorld(limbs.getVertexPosition(i, v)))
+    let reach = 0
+    for (let i = 0; i < index.count; i += 3) for (let j = 0; j < 3; j++) {
+      const a = around.get(index.getX(i + j)), b = around.get(index.getX(i + (j + 1) % 3))
+      if (!a || !b || a.z * b.z > 0 || a.z === b.z) continue
+      reach = Math.max(reach, point.lerpVectors(a, b, a.z / (a.z - b.z)).length())
+    }
+    const { radius, tube } = band.geometry.parameters
+    clearance = Math.min(clearance, radius - tube - reach)
+    check(reach > .019 && radius - tube >= reach, 'bracelet intersects wrist ' + clearance)
+  }
   let moving = false, previous, angle = 0, drift = 0, oldSleeve, oldHair
   let landed = 0, pinches = 0, peak = 0
   const cadence = 30
@@ -70,6 +93,9 @@ function checkShop(mode) {
   for (let i = 0; i <= 18 * cadence; i++) {
     time = i / cadence
     seek(time)
+    const drop = tie.getWorldPosition(high).y - end.getWorldPosition(low).y
+    fall = Math.min(fall, drop)
+    check(drop > .076, 'tail curled back towards head ' + drop)
     if (i === cadence * 5) {
       const sheets = find('paper stack')
       sheets.computeBoundingBox()
@@ -81,6 +107,7 @@ function checkShop(mode) {
     if (i % 60 === 0) {
       draw('wrapper')
       wrists()
+      bracelet()
       support(limbs, false)
       support(bottom, true)
     }
@@ -118,7 +145,7 @@ function checkShop(mode) {
   check(peak < .8, 'wrist speed ' + peak)
   check(landed === 3 && pinches > 100, 'incomplete loop')
   check(angle > .15 && drift > .01, 'sleeve or ponytail did not follow the pose')
-  return { tier, landed, pinches, wristSpeed: +peak.toFixed(3), hairTravel: +drift.toFixed(3) }
+  return { tier, fall: +fall.toFixed(4), clearance: +clearance.toFixed(4), landed, pinches, wristSpeed: +peak.toFixed(3), hairTravel: +drift.toFixed(3) }
 }
 
 const tiers = process.argv.slice(2)

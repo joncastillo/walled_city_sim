@@ -14,6 +14,7 @@
     <script type="module" src="./site-header.js"></script>
     <main class="site-panel max-w-[1100px] px-3 pt-3 pb-8 sm:px-6 sm:pt-5">
       <h1 class="sr-only">Your contributions</h1>
+      <span class="construction-stamp">Page under construction</span>
       <p id="status" role="status" class="text-amber empty:hidden"></p>
 
       <!-- A person who is not signed in yet sees what sharing AI tokens means, then the sign-in box. -->
@@ -28,6 +29,11 @@
           <li><b>3. Watch it build</b>Your AI works on the task and sends the result for review. Close the helper to stop.</li>
         </ol>
         <p class="max-w-none text-sm"><a class="ghost inline-flex items-center" href="./how-to-help.html">Watch the guide (about 2 minutes, with sound)</a></p>
+      </section>
+      <section id="enter-city" class="site-card mt-6 max-w-[680px] p-4" hidden>
+        <h2 class="font-display text-2xl">Enter as a contributor</h2>
+        <p>Sign in or create an account to report details as you walk.
+          You can also <a class="link underline" href="/play?guest=1">enter anonymously</a>.</p>
       </section>
       <section id="signin" class="site-card mt-6 max-w-[680px] p-4" hidden></section>
 
@@ -97,13 +103,17 @@
           </div>
         </section>
 
-        <section id="helper-feedback" aria-labelledby="feedback-question" class="mt-6 rounded-lg border border-amber bg-panel p-4" hidden></section>
+        <section id="helper-feedback" aria-labelledby="feedback-question" class="mt-6 rounded-lg border border-amber bg-panel p-4" tabindex="-1" hidden></section>
+        <button id="review-alert" type="button" class="action fixed bottom-4 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap shadow-lg" hidden>
+          Review your draft
+        </button>
 
         <!-- The address names the open tab, so a link can open it directly. -->
-        <div id="tabs" class="contributions-tabs mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="Parts of this page">
+        <div id="tabs" class="contributions-tabs mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5" role="tablist" aria-label="Parts of this page">
           <button type="button" role="tab" class="ghost" data-show="helper">Your helper</button>
           <button type="button" role="tab" class="ghost" data-show="stats">Stats</button>
           <button id="contributions-tab" type="button" role="tab" class="ghost" data-show="contributions" aria-controls="contributions-panel">Your contributions</button>
+          <button id="community-tab" type="button" role="tab" class="ghost" data-show="community" aria-controls="community-panel">Community contributions</button>
           <button type="button" role="tab" class="ghost" data-show="tasks">Tasks</button>
         </div>
 
@@ -136,7 +146,13 @@
               </div>
             </div>
             <div id="helper-mode" class="mt-4 grid grid-cols-2 gap-2 sm:gap-3" role="group" aria-label="How the helper takes tasks"></div>
-            <p class="mt-2 text-sm text-muted">Pick a task in either mode. Answer both review questions to earn 10 extra Kowloon Credits on submission, once per task.</p>
+            <section id="pick-guide" class="mt-3 rounded-lg border border-line p-3 sm:p-4" aria-labelledby="pick-title" hidden>
+              <h3 class="font-display text-xl text-ivory" id="pick-title" aria-live="polite">Waiting for your picks</h3>
+              <p class="mt-1 text-sm text-muted" id="pick-state"></p>
+              <div class="mt-3" id="pick-example" hidden></div>
+              <button type="button" class="ghost mt-3" id="browse-tasks">Browse all tasks</button>
+            </section>
+            <p class="mt-2 text-sm text-muted">You can review your picks in either mode. Answer both questions to earn 10 extra Kowloon Credits when your helper submits the task.</p>
             <details id="computer-details" class="mt-4 mb-0 border-t border-line pt-3">
               <summary class="cursor-pointer text-sm font-semibold">Your computer</summary>
               <p id="computer" class="text-sm"></p>
@@ -218,6 +234,26 @@
             <button id="work-more" type="button" class="ghost mt-3" hidden>Load next 50</button>
           </section>
         </div>
+
+        <section id="community-panel" data-tab="community" class="site-card log-section" role="tabpanel" aria-labelledby="community-tab" hidden>
+          <h2 class="font-display text-2xl">Community contributions</h2>
+          <p class="mt-1 text-sm text-muted">Reviewed objects, highest scores first.</p>
+          <form id="community-filter" class="mt-3 flex flex-wrap items-end gap-3">
+            <label class="grid min-w-0 flex-1 basis-32 gap-1 text-sm">Username
+              <input name="username" type="search" maxlength="180" class="min-h-11 w-full rounded border border-line bg-ink px-3" />
+            </label>
+            <label class="grid min-w-0 flex-[2] basis-52 gap-1 text-sm">Object type or details
+              <input name="metadata" type="search" maxlength="180" class="min-h-11 w-full rounded border border-line bg-ink px-3" />
+            </label>
+            <label class="grid w-24 gap-1 text-sm">Items
+              <input name="limit" type="number" min="1" max="100" value="10" required class="min-h-11 rounded border border-line bg-ink px-3" />
+            </label>
+            <button class="ghost" type="submit">Apply filters</button>
+            <button id="community-more" class="ghost" type="button" hidden>Get more</button>
+          </form>
+          <p id="community-status" class="text-sm text-muted" role="status"></p>
+          <div id="community-rows" class="mt-3 grid gap-3"></div>
+        </section>
 
         <!-- The tasks this person picked and the ones waiting in the queue. -->
         <div data-tab="tasks" class="site-card log-section space-y-6" role="tabpanel" hidden>

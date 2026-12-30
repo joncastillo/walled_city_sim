@@ -92,29 +92,49 @@ void UPictureStore::Want(const FGlbPicture& From, bool bColour, bool bCutOut, TF
 	const bool bAsked = Waiting.Contains(Key);
 	Waiting.FindOrAdd(Key).Add(MoveTemp(Then));
 	if (bAsked) return;
-	const TWeakObjectPtr<UPictureStore> Self(this);
-	FetchAsset(Server + Address, AssetRevision, bImmutableAssetNames,
-		[Self, Key, Address, bColour, Across, Down, bFilter](bool bOk, const TArray<uint8>& Bytes)
+	Requests.Enqueue([this, Key, Address, bColour, Across, Down, bFilter]()
 	{
-		if (!bOk) UE_LOG(LogKowloon, Warning, TEXT("Picture %s did not arrive."), *Address);
-		// Unpacking a large picture takes tens of milliseconds, so it happens off the game thread.
-		AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [Self, Key, bColour, Across, Down, bFilter, Bytes]()
+		const TWeakObjectPtr<UPictureStore> Self(this);
+		FetchAsset(Server + Address, AssetRevision, bImmutableAssetNames,
+			[Self, Key, Address, bColour, Across, Down, bFilter](bool bOk, const TArray<uint8>& Bytes)
 		{
-			TArray<FImage> Sizes = Unpack(Bytes, bColour, Across, Down, bFilter);
-			AsyncTask(ENamedThreads::GameThread, [Self, Key, bColour, Across, Down, Sizes = MoveTemp(Sizes)]()
+			if (!bOk) UE_LOG(LogKowloon, Warning, TEXT("Picture %s did not arrive."), *Address);
+			// Decode and filter off-thread. The slot stays occupied until the texture is uploaded.
+			AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [Self, Key, bColour, Across, Down, bFilter, Bytes]()
 			{
-				if (Self.IsValid()) Self->Arrived(Key, Sizes.Num() ? Texture(Sizes, bColour, Across, Down) : nullptr);
+				TArray<FImage> Sizes = Unpack(Bytes, bColour, Across, Down, bFilter);
+				AsyncTask(ENamedThreads::GameThread, [Self, Key, bColour, Across, Down, Sizes = MoveTemp(Sizes)]() mutable
+				{
+					if (!Self.IsValid()) return;
+					Self->Work.Enqueue([Self, Key, bColour, Across, Down, Sizes = MoveTemp(Sizes)]()
+					{
+						if (Self.IsValid()) Self->Arrived(Key, Sizes.Num() ? Texture(Sizes, bColour, Across, Down) : nullptr);
+					});
+				});
 			});
-		});
-	}, StartupDownload);
+		}, StartupDownload);
+	});
+	StartRequests();
+}
+
+void UPictureStore::StartRequests()
+{
+	TFunction<void()> Request;
+	while (InFlight < 8 && Requests.Dequeue(Request))
+	{
+		++InFlight;
+		Request();
+	}
 }
 
 void UPictureStore::Arrived(const FString& Key, UTexture2D* Picture)
 {
+	--InFlight;
 	if (Picture) Ready.Add(Key, Picture);
 	TArray<TFunction<void(UTexture2D*)>> Callers;
 	Waiting.RemoveAndCopyValue(Key, Callers);
 	for (const TFunction<void(UTexture2D*)>& Then : Callers) Then(Picture);
+	StartRequests();
 }
 
 #if WITH_DEV_AUTOMATION_TESTS

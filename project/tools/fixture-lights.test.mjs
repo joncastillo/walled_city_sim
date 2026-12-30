@@ -10,8 +10,8 @@ test('camera exposure stays 1.8 stops lower in covered and open areas, day and n
   const original = { ...look }
   assert.ok(Math.abs(Math.log2(exposureGain) + 1.8) < 1e-10)
   for (const open of [0, .25, .5, .75, 1]) {
-    const day = T.MathUtils.lerp(2.1, .95 * original.dayExposure, open)
-    const night = T.MathUtils.lerp(2.9, 2.05, open) * original.nightExposure
+    const day = T.MathUtils.lerp(2.3, .95 * original.dayExposure, open)
+    const night = T.MathUtils.lerp(3.15, 2.15, open) * original.nightExposure
     assert.ok(Math.abs(viewExposure(false, open) - day * exposureGain) < 1e-10)
     assert.ok(Math.abs(viewExposure(true, open) - night * exposureGain) < 1e-10)
   }

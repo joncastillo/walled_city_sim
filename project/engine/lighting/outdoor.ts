@@ -19,8 +19,10 @@ export function rainOf(root: T.Object3D) {
   return rain
 }
 
-// One stop less light outdoors. Only the weather groups need to be read, once at startup.
+// A modest reduction outdoors keeps the street highlights from clipping. Read the weather groups once.
 // Keep the same distances as FStreetExposure in Unreal (metres here, centimetres there).
+const streetStops = .55
+
 export function outdoorExposure(areas: readonly RainArea[]) {
   const strips: {
     x: number, y: number, z: number, top: number, width: number, depth: number, reach: number,
@@ -46,9 +48,9 @@ export function outdoorExposure(areas: readonly RainArea[]) {
       const x = pos.x - s.x, z = pos.z - s.z
       const u = x * s.ux + z * s.uz, v = x * s.vx + z * s.vz
       edge = Math.min(edge, Math.max(-u, u - s.width, -v - s.reach, v - s.depth - s.reach))
-      if (edge <= 0) return .5
+      if (edge <= 0) return 2 ** -streetStops
     }
     // Blend over the threshold. Overlaps use the closest street just once.
-    return 2 ** (T.MathUtils.smoothstep(edge, 0, .7) - 1)
+    return 2 ** ((T.MathUtils.smoothstep(edge, 0, .7) - 1) * streetStops)
   }
 }

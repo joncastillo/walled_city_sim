@@ -37,10 +37,12 @@ const kept = {
   },
 }
 
-// ---- The panel and its header button. On a wide screen the page makes room beside it (see .with-side in
-// style.css). On a phone it lies over the page and starts closed.
+// Open by default only on wide screens. CSS also makes room beside the page
+// when someone opens News on a tablet. A phone gets a full-screen reader.
+const dock = matchMedia('(min-width: 41rem) and (min-height: 41rem), (min-width: 52rem)')
 const wide = matchMedia('(min-width: 80rem)')
 let open = wide.matches && kept.get('closed') !== '1'
+let automatic = open
 const panel = Object.assign(make('aside', 'site-panel fixed z-40 flex flex-col overflow-hidden text-ivory'),
   { id: 'news-and-chat-panel' })
 const panelBody = make('div', 'flex min-h-0 flex-1 flex-col items-stretch gap-3 overflow-y-auto overscroll-contain p-3')
@@ -49,9 +51,6 @@ const tabIcon = art('<svg width="18" height="18" viewBox="0 0 24 24" fill="none"
   'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H9l-6 4V4zM7 8h10M7 12h6" /></svg>')
 tab.style.setProperty('--paint', '#1f3f73')
 tab.style.setProperty('--at', '350px')
-const backdrop = Object.assign(make('button', 'site-news-backdrop fixed inset-x-0 z-[36] bg-transparent xl:hidden'), {
-  type: 'button', tabIndex: -1, ariaLabel: 'Close News and chat', onclick: () => movePanel(false),
-})
 const tabMark = newMark()
 // Each part tells the newest thing it holds. Its "New" mark shows until the person has had that part open.
 const parts = []
@@ -68,25 +67,33 @@ function marks() {
     if (visible(one) && one.latest) kept.set('seen.' + one.name, one.latest)
     one.mark.hidden = one.name === 'news' ? !unreadNews : !fresh(one)
   }
+  tab.toggleAttribute('data-unread-news', unreadNews)
   tabMark.hidden = !parts.some(fresh) && !unreadNews
+}
+
+function placeNews() {
+  document.documentElement.classList.toggle('with-side', open && dock.matches)
+  document.documentElement.classList.toggle('news-reader', open && !dock.matches)
+  if (open && !dock.matches && !panel.contains(document.activeElement)) hide.focus({ preventScroll: true })
 }
 
 function show(next) {
   open = next
   if (wide.matches) kept.set('closed', open ? '' : '1')
-  panel.hidden = backdrop.hidden = !open
+  panel.hidden = !open
   tab.setAttribute('aria-expanded', String(open))
   tab.hidden = open
-  document.documentElement.classList.toggle('with-side', open)
+  placeNews()
   marks()
   if (open) for (const one of parts) one.refresh()
 }
 
 function movePanel(next) {
+  automatic = false
   return crossfade(() => {
     show(next)
     if (next) hide.focus()
-    else tab.focus()
+    else tab.focus({ preventScroll: true })
   }, { slideNews: true })
 }
 
@@ -433,14 +440,25 @@ Object.assign(tab, {
 tab.setAttribute('aria-controls', panel.id)
 tab.append(tabIcon, make('span', 'site-header-short-label', 'News'), tabMark)
 const headerNews = document.querySelector('[data-header-news]')
-headerNews?.append(tab)
-document.body.append(backdrop, panel)
+headerNews?.insertBefore(tab, headerNews.querySelector('[aria-label="Log out"]'))
+document.body.append(panel)
 const news = part('news', 'News and Messages')
 news.body.append(noteFilters, restoreNotes, noNotes, notes)
 const work = workPart(), chat = chatPart()
 show(open)
-// A docked desktop panel would cover the page after a resize. Keep its desktop preference.
-wide.addEventListener('change', () => show(wide.matches && kept.get('closed') !== '1'))
+dock.addEventListener('change', () => {
+  if (automatic && open && !dock.matches) show(false)
+  else placeNews()
+})
+wide.addEventListener('change', () => {
+  if (wide.matches && !open && kept.get('closed') !== '1') {
+    automatic = true
+    show(true)
+  }
+})
+panel.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !event.defaultPrevented) movePanel(false)
+})
 setInterval(work.refresh, WORK_MS)
 setInterval(chat.refresh, CHAT_MS)
 document.addEventListener('visibilitychange', () => { work.refresh(); chat.refresh() })

@@ -2,6 +2,7 @@
 // light, for close looks at their hands. Open keepers-stage.html?who=washer|keeper|stoop|child through Vite, or
 // run keepers-shot.mjs.
 import * as T from 'three'
+import { configureTextures, startsLow, tier } from '../../../engine/quality'
 import { loadCrowd, loadPeople } from '../../components/characters/people'
 import { washerWoman } from '../../components/characters/people/washer'
 import { wahSingKeeper } from '../../components/characters/people/shopkeeper'
@@ -15,6 +16,8 @@ async function open() {
   // Some people are posed from the page clock, so the stage sets it.
   let clock = 0
   performance.now = () => clock * 1000
+  const renderer = new T.WebGLRenderer({ antialias: !startsLow(), preserveDrawingBuffer: true })
+  const ready = configureTextures(renderer.getContext() as WebGL2RenderingContext)
   await loadPeople(true)
   await loadCrowd()
   if (who === 'stoop') await packingFigures()
@@ -44,10 +47,15 @@ async function open() {
       found = o.parent!
     })
     person = found!
-    step = time => { clock = time; for (const skin of skins) (skin.onBeforeRender as () => void)() }
+    step = time => {
+      clock = time
+      for (const skin of skins) {
+        const material = Array.isArray(skin.material) ? skin.material[0] : skin.material
+        skin.onBeforeRender(renderer, scene, camera, skin.geometry, material, shop)
+      }
+    }
   }
   const bone = (name: string) => person.getObjectByName(name)!
-  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
   renderer.setSize(600, 600)
   document.body.append(renderer.domElement)
   const camera = new T.PerspectiveCamera(30, 1, .02, 40)
@@ -112,6 +120,17 @@ async function open() {
     }
     return out.toDataURL('image/jpeg', .9)
   }
-  Object.assign(window, { stage: { T, scene, person, bone, seek, shot, sheet } })
+  if (who === 'child') {
+    const head = person.getObjectByName('meiHead') as T.SkinnedMesh
+    const initial = head.geometry, limit = Date.now() + 30000
+    shot(0, 'body')
+    while (head.geometry === initial) {
+      if (Date.now() > limit) throw Error('The shop child portrait did not load')
+      await new Promise(resolve => setTimeout(resolve, 30))
+    }
+    shot(0, 'body')
+  }
+  ready()
+  Object.assign(window, { stage: { T, scene, person, bone, seek, shot, sheet, tier } })
 }
 open().catch(error => { console.error(error.stack || error); Object.assign(window, { stageError: String(error.stack || error) }) })

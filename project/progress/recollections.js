@@ -10,7 +10,7 @@ const questions = {
 const messages = {
   queued: 'Your illustration is waiting for the image worker.',
   painting: 'Creating your illustration. You can close this and return to your saved draft.',
-  ready: 'Does the picture match what you remember? Tell us what should change, or submit it for review.',
+  ready: 'Review the picture. Suggest changes or submit it for review.',
   failed: 'The image worker could not finish this draft. Describe what you would like to try again.',
   submitted: 'Recollection submitted for review. Thank you.',
   imported: 'Recollection received for reconstruction and cutout review. Thank you.',
@@ -55,7 +55,7 @@ export function residentRecollections(signedIn) {
     submit.hidden = draft?.state !== 'ready'
     start.querySelector('button[type=submit]').disabled = !workerOnline
     refineButton.disabled = !workerOnline
-    const offline = 'The illustration worker is offline. You can still share a written memory.'
+    const offline = 'The illustration worker is offline. You can still send a written account.'
     status.textContent = !workerOnline && (!draft || ['ready', 'failed'].includes(draft.state)) ?
       offline : draft ? messages[draft.state] : ''
     clearTimeout(timer)
