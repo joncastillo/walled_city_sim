@@ -104,259 +104,223 @@
           </nav>
         </section>
         <section id="help" class="city-help" aria-labelledby="contribute-title">
-        <div class="help-intro">
-          <figure class="chapter-view">
-            <img src="./yamen-courtyard.webp" alt="A resident crosses a courtyard to a low, tiled hall surrounded by tenements."
-              width="1536" height="1024" loading="lazy" decoding="async" />
-            <figcaption class="view-credit">The Yamen &middot; AI reconstruction</figcaption>
-          </figure>
-          <h2 id="contribute-title">Let's rebuild Kowloon Walled City together</h2>
-          <p class="help-summary">
-            The reconstruction began at Kwong Wing on Kwong Ming Street. Some shops are fictional until historical maps confirm their locations.
-          </p>
-        </div>
-        <div class="resident-actions">
-        <div class="share-invite">
-          <div class="tip">
-            <a class="street-action" href="/progress/contributions.html#helper" aria-describedby="tip-tokens">
-              <b>Share AI tokens</b>
-              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
-            </a>
-            <p id="tip-tokens" role="tooltip">
-              Set a weekly limit or pause anytime. Both modes let you choose tasks. Interactive mode waits for your next pick.
-            </p>
+          <div class="chapter-block chapter-opening join-heading">
+            <h2 id="contribute-title">Join the Project</h2>
+            <nav class="about-topics join-topics" aria-label="Ways to contribute">
+              <a href="#memories" aria-current="true">Share what you know</a>
+              <a href="#create">Help develop sources</a>
+              <a href="#other-ways">Testing &amp; hosting</a>
+              <button id="plate-give" type="button" data-opens="give" disabled>Help keep servers running</button>
+            </nav>
           </div>
-          <p>
-            Spare AI tokens keep the project going. Have some ChatGPT or Claude usage left? <a class="link" href="/progress/how-to-help.html">Run one task</a> to refine a detail like a shop sign.
-            <a class="shop-visit" href="/progress/contributions.html#contribution-demo">See a contributor's work</a>
-            <a class="shop-visit" href="/progress/shop.html">Spend Kowloon Credits at Uncle Keung's shop&nbsp;<span aria-hidden="true">&#8599;</span></a>
-          </p>
-        </div>
-        <div class="join-paths">
-          <a href="#memories">
-            <b>Memories, photos and research</b>
-          </a>
-          <a href="#create">
-            <b>Stories, sound and code</b>
-          </a>
-          <a href="#other-ways">
-            <b>Testing, sharing and hosting</b>
-          </a>
-        </div>
-        </div>
-        </section>
-
-        <section id="memories" aria-labelledby="memories-title">
-        <div class="help-intro memories-intro">
-          <figure class="chapter-view">
-            <img src="./keung-store.webp" alt="An illustration of a provision shop with its shelves lit up at dusk."
-              width="1672" height="941" loading="lazy" decoding="async" />
-            <figcaption class="view-credit">Uncle Keung's shop &middot; AI reconstruction</figcaption>
-          </figure>
-          <h2 id="memories-title">Did you live in the Walled City or study it?</h2>
-          <p class="help-summary">
-            A photo might show a staircase. A few words can explain where it led.
-          </p>
-        </div>
-        <div class="resident-actions">
-        <div class="memory-invite">
-          <button type="button" class="street-action" data-opens="memory" aria-haspopup="dialog"
-            aria-controls="memory" aria-describedby="memory-why">
-            <b>Share a firsthand account</b>
-            <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-          </button>
-          <p id="memory-why">
-            A shop name or a detail about a familiar route can help. No photo needed.
-          </p>
-        </div>
-          <div>
-            <button type="button" class="street-action" data-opens="album" aria-haspopup="dialog"
-              aria-controls="album" aria-describedby="photo-why">
-              <b>Upload historical photos</b>
-              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-            </button>
-            <p id="photo-why">Share an original photo and its source. You can keep it private.</p>
-          </div>
-        </div>
-        <details class="chapter-block" id="illustration-guide" hidden>
-          <summary>How to illustrate a place with AI</summary>
-          <ol class="scene-steps">
-            <li><b>Describe the place</b>Write a few lines and choose <strong>Create an illustration</strong>.</li>
-            <li><b>Check the draft</b>Ask for changes, such as &ldquo;Move the counter to the left.&rdquo;</li>
-            <li><b>Add another view</b>Add the room inside or the shop opposite. Submit each view when it looks right.</li>
-          </ol>
-          <p class="chapter-note">Illustrations serve as a guide. Original photos carry more weight.</p>
-          <a class="chapter-link" href="#memory" aria-haspopup="dialog" aria-controls="memory">Share what you know <span aria-hidden="true">&rarr;</span></a>
-        </details>
-        <div class="resident-actions">
-          <div>
-            <button type="button" class="street-action" data-opens="report" data-basis="researched" aria-haspopup="dialog" aria-controls="report">
-              <b>Share a research finding</b>
-              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-            </button>
-            <p>Found a floor plan or an old directory? Tell us what it shows and where you found it.</p>
-          </div>
-          <div>
-            <button type="button" class="street-action" data-opens="report" aria-haspopup="dialog" aria-controls="report">
-              <b>Flag an inaccurate detail</b>
-              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-            </button>
-            <p>In the <a class="link" href="/play">web simulation</a>, use <strong>Inspect objects</strong>, tap the detail and report it as <strong>Inaccurate scene</strong>.</p>
-            <p class="memory-hint">AI helpers review your report and can suggest a fix.</p>
-          </div>
-        </div>
-        </section>
-
-        <section id="create" aria-labelledby="create-title">
-        <div class="chapter-block chapter-opening">
-          <h2 id="create-title">What happens when Mei walks by?</h2>
-          <p>A shopkeeper saves Mei her usual breakfast. How does he greet her?</p>
-        </div>
-        <div class="resident-actions">
-          <div>
-            <button type="button" class="street-action" data-opens="idea" data-idea="moment" aria-haspopup="dialog" aria-controls="idea">
-              <b>Describe a moment</b>
-              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-            </button>
-            <p>Where does it happen? What does each person do?</p>
-          </div>
-          <div>
-            <button type="button" class="street-action" data-opens="idea" data-idea="narration" aria-haspopup="dialog" aria-controls="idea">
-              <b>Write dialogue or narration</b>
-              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-            </button>
-            <p>Give Mei a line or write a neighbour's greeting.</p>
-          </div>
-        </div>
-        <div class="chapter-block work">
-          <header class="work-intro">
-            <figure>
-              <img src="./kai-tak-approach.webp" width="1536" height="1024" loading="lazy" decoding="async"
-                alt="A jumbo jet with its wheels down above Kowloon rooftops on approach to Kai Tak Airport." />
-              <figcaption class="view-credit">Kai Tak &middot; AI reconstruction</figcaption>
-            </figure>
-            <div>
-              <h3>Work in progress</h3>
-              <a class="chapter-link" href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Contribute on GitHub <span aria-hidden="true">&#8599;</span></a>
+          <div class="join-panels">
+            <div class="about-panel" data-topic="memories">
+              <div class="resident-actions">
+                <div class="memory-invite">
+                  <button type="button" class="street-action" data-opens="memory" aria-haspopup="dialog"
+                    aria-controls="memory" aria-describedby="memory-why">
+                    <b>Share a firsthand account</b>
+                    <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                  </button>
+                  <p id="memory-why">
+                    A shop name or a detail about a familiar route can help. No photo needed.
+                  </p>
+                </div>
+                <div>
+                  <button type="button" class="street-action" data-opens="album" aria-haspopup="dialog"
+                    aria-controls="album" aria-describedby="photo-why">
+                    <b>Upload historical photos</b>
+                    <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                  </button>
+                  <p id="photo-why">Share an original photo and its source. You can keep it private.</p>
+                </div>
+              </div>
+              <details class="chapter-block" id="illustration-guide" hidden>
+                <summary>How to illustrate a place with AI</summary>
+                <ol class="scene-steps">
+                  <li><b>Describe the place</b>Write a few lines and choose <strong>Create an illustration</strong>.</li>
+                  <li><b>Check the draft</b>Ask for changes, such as &ldquo;Move the counter to the left.&rdquo;</li>
+                  <li><b>Add another view</b>Add the room inside or the shop opposite. Submit each view when it looks right.</li>
+                </ol>
+                <p class="chapter-note">Illustrations serve as a guide. Original photos carry more weight.</p>
+                <a class="chapter-link" href="#memory" aria-haspopup="dialog" aria-controls="memory">Share what you know <span aria-hidden="true">&rarr;</span></a>
+              </details>
+              <div class="resident-actions">
+                <div>
+                  <button type="button" class="street-action" data-opens="report" data-basis="researched" aria-haspopup="dialog" aria-controls="report">
+                    <b>Share a research finding</b>
+                    <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                  </button>
+                  <p>Found a floor plan or an old directory? Tell us what it shows and where you found it.</p>
+                </div>
+                <div>
+                  <button type="button" class="street-action" data-opens="report" aria-haspopup="dialog" aria-controls="report">
+                    <b>Flag an inaccurate detail</b>
+                    <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                  </button>
+                  <p>In the <a class="link" href="/play">web simulation</a>, use <strong>Inspect objects</strong>, tap the detail and report it as <strong>Inaccurate scene</strong>.</p>
+                  <p class="memory-hint">AI helpers review your report and can suggest a fix.</p>
+                </div>
+              </div>
             </div>
-          </header>
-        <dl class="help-ideas">
-          <div>
-            <dt>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>
-              Lighting
-            </dt>
-            <dd>
-              Improve shadows in WebGPU and Unreal Engine.
-            </dd>
-          </div>
-          <div>
-            <dt>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18M9 3v11m0-11 9 9M4 18a11 11 0 0 0 12 3"/><circle cx="9" cy="16" r="2"/><circle cx="19" cy="13" r="2"/></svg>
-              Physics
-            </dt>
-            <dd>
-              Make signs sway and laundry fold over a line.
-            </dd>
-          </div>
-          <div>
-            <dt>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 5h4m-3 14h2"/></svg>
-              Phone performance
-            </dt>
-            <dd>
-              Stream detailed streets without stalling.
-            </dd>
-          </div>
-          <div>
-            <dt>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/></svg>
-              Sound and music
-            </dt>
-            <dd>
-              Record rain on a tin awning or compose a score.
-            </dd>
-          </div>
-          <div>
-            <dt>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20a10 10 0 0 1-20 0Zm7 9v1h6v-1M6 12l12-9M11 12l10-7"/></svg>
-              Street activities
-            </dt>
-            <dd>
-              Teach mahjong or show how to make Hong Kong-style wonton noodles.
-            </dd>
-          </div>
-          <div>
-            <dt>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="14" cy="4" r="2"/><path d="m7 21 5-7-2-5 4-2 3 5h4M3 13l4-4 3 1m2 4 4 2 1 5"/>
-              </svg>
-              Animation
-            </dt>
-            <dd>
-              Animate a shopkeeper counting out change.
-            </dd>
-          </div>
-          <div>
-            <dt>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5M3 7l9 5M7.5 4.5l9 5"/></svg>
-              Unreal on Mac
-            </dt>
-            <dd>
-              Port the Unreal client to Apple silicon in C++.
-            </dd>
-          </div>
-          <div>
-            <dt>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6 18 11M3 21l5-1L21 7l-5-5L3 15l-1 6h1ZM3 15l5 5"/></svg>
-              Release builds
-            </dt>
-            <dd>
-              Test <a class="link"
-                href="https://github.com/joncastillo/walled_city_sim/tree/main/unreal/Kowloon#package-the-native-loaders"
-                target="_blank" rel="noopener">Windows and Linux builds</a> and report issues.
-            </dd>
-          </div>
-        </dl>
-        </div>
-        </section>
-
-        <section id="other-ways" aria-labelledby="other-ways-title">
-          <div class="chapter-block chapter-opening">
-            <h2 id="other-ways-title">More ways to take part</h2>
-          </div>
-          <div class="resident-actions">
-            <div>
-              <button type="button" class="street-action" data-opens="report" data-basis="bug" aria-haspopup="dialog" aria-controls="report">
-                <b>Report a bug</b>
-                <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-              </button>
-              <p>Which <a class="link" href="#city">version</a> and device did you use? What went wrong?</p>
+            <div class="about-panel" data-topic="create" inert>
+              <div class="chapter-block token-invite">
+                <div class="share-invite">
+                  <div class="tip">
+                    <a class="street-action" href="/progress/contributions.html#helper" aria-describedby="tip-tokens">
+                      <b>Share AI tokens</b>
+                      <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+                    </a>
+                    <p id="tip-tokens" role="tooltip">
+                      Set a weekly limit or pause anytime. Both modes let you choose tasks. Interactive mode waits for your next pick.
+                    </p>
+                  </div>
+                  <p>
+                    Spare AI tokens keep the project going. Have some ChatGPT or Claude usage left? <a class="link" href="/progress/how-to-help.html">Run one task</a> to refine a detail like a shop sign.
+                    <a class="shop-visit" href="/progress/contributions.html#contribution-demo">See a contributor's work</a>
+                    <a class="shop-visit" href="/progress/shop.html">Spend Kowloon Credits at Uncle Keung's shop&nbsp;<span aria-hidden="true">&#8599;</span></a>
+                  </p>
+                </div>
+              </div>
+              <div class="resident-actions">
+                <div>
+                  <button type="button" class="street-action" data-opens="idea" data-idea="moment" aria-haspopup="dialog" aria-controls="idea">
+                    <b>Describe a moment</b>
+                    <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                  </button>
+                  <p>Where does it happen? What does each person do?</p>
+                </div>
+                <div>
+                  <button type="button" class="street-action" data-opens="idea" data-idea="narration" aria-haspopup="dialog" aria-controls="idea">
+                    <b>Write dialogue or narration</b>
+                    <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                  </button>
+                  <p>Give Mei a line or write a neighbour's greeting.</p>
+                </div>
+              </div>
+              <div class="chapter-block work">
+                <header class="work-intro">
+                  <figure>
+                    <img src="./kai-tak-approach.webp" width="1536" height="1024" loading="lazy" decoding="async"
+                      alt="A jumbo jet with its wheels down above Kowloon rooftops on approach to Kai Tak Airport." />
+                    <figcaption class="view-credit">Kai Tak &middot; AI reconstruction</figcaption>
+                  </figure>
+                  <div>
+                    <h3>Work in progress</h3>
+                    <a class="chapter-link" href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Contribute on GitHub <span aria-hidden="true">&#8599;</span></a>
+                  </div>
+                </header>
+              <dl class="help-ideas">
+                <div>
+                  <dt>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>
+                    Lighting
+                  </dt>
+                  <dd>
+                    Improve shadows in WebGPU and Unreal Engine.
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18M9 3v11m0-11 9 9M4 18a11 11 0 0 0 12 3"/><circle cx="9" cy="16" r="2"/><circle cx="19" cy="13" r="2"/></svg>
+                    Physics
+                  </dt>
+                  <dd>
+                    Make signs sway and laundry fold over a line.
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 5h4m-3 14h2"/></svg>
+                    Phone performance
+                  </dt>
+                  <dd>
+                    Stream detailed streets without stalling.
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/></svg>
+                    Sound and music
+                  </dt>
+                  <dd>
+                    Record rain on a tin awning or compose a score.
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20a10 10 0 0 1-20 0Zm7 9v1h6v-1M6 12l12-9M11 12l10-7"/></svg>
+                    Street activities
+                  </dt>
+                  <dd>
+                    Teach mahjong or show how to make Hong Kong-style wonton noodles.
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="14" cy="4" r="2"/><path d="m7 21 5-7-2-5 4-2 3 5h4M3 13l4-4 3 1m2 4 4 2 1 5"/>
+                    </svg>
+                    Animation
+                  </dt>
+                  <dd>
+                    Animate a shopkeeper counting out change.
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5M3 7l9 5M7.5 4.5l9 5"/></svg>
+                    Unreal on Mac
+                  </dt>
+                  <dd>
+                    Port the Unreal client to Apple silicon in C++.
+                  </dd>
+                </div>
+                <div>
+                  <dt>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6 18 11M3 21l5-1L21 7l-5-5L3 15l-1 6h1ZM3 15l5 5"/></svg>
+                    Release builds
+                  </dt>
+                  <dd>
+                    Test <a class="link"
+                      href="https://github.com/joncastillo/walled_city_sim/tree/main/unreal/Kowloon#package-the-native-loaders"
+                      target="_blank" rel="noopener">Windows and Linux builds</a> and report issues.
+                  </dd>
+                </div>
+              </dl>
+              </div>
             </div>
-            <div>
-              <button class="street-action" type="button" id="copy-city">
-                <b>Copy the city link</b>
-                <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V3H3v13h5"/></svg>
-              </button>
-              <p>Share it with someone who might recognise a street or shop.</p>
-              <p class="memory-hint" role="status" id="copy-message" hidden></p>
-            </div>
-            <div>
-              <a class="street-action" href="/progress/shop.html">
-                <b>Uncle Keung's Provision Shop</b>
-                <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-              </a>
-              <p>Spend <a class="link" href="/progress/contributions.html#contributions">your Kowloon Credits</a> on avatars and backgrounds.</p>
-            </div>
-            <div class="tip support-tip" tabindex="0" role="group" aria-label="Server support" aria-describedby="tip-give">
-              <button type="button" id="plate-give" class="street-action" data-opens="give" aria-haspopup="dialog" aria-describedby="tip-give" disabled>
-                <b>Keep the servers running</b>
-                <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5c-2-2-6-2-8 1-2-3-6-3-8-1s-2 5 0 8l8 8 8-8c2-3 2-6 0-8Z"/></svg>
-              </button>
-              <p>Help cover hosting so everyone can explore for free.</p>
-              <p id="tip-give" role="tooltip">Your gift covers the cost of streaming streets and interiors to visitors. <span id="giving-closed">Donations aren't open yet.</span></p>
+            <div class="about-panel" data-topic="other-ways" inert>
+              <div class="resident-actions">
+                <div>
+                  <button type="button" class="street-action" data-opens="report" data-basis="bug" aria-haspopup="dialog" aria-controls="report">
+                    <b>Report a bug</b>
+                    <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                  </button>
+                  <p>Which <a class="link" href="#city">version</a> and device did you use? What went wrong?</p>
+                </div>
+                <div>
+                  <button class="street-action" type="button" id="copy-city">
+                    <b>Copy the city link</b>
+                    <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V3H3v13h5"/></svg>
+                  </button>
+                  <p>Share it with someone who might recognise a street or shop.</p>
+                  <p class="memory-hint" role="status" id="copy-message" hidden></p>
+                </div>
+                <div>
+                  <a class="street-action" href="https://github.com/joncastillo/walled_city_sim#run-locally" target="_blank" rel="noopener">
+                    <b>Host a local preview</b>
+                    <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+                  </a>
+                  <p>Run the city on your computer to test changes before a release.</p>
+                </div>
+              </div>
             </div>
           </div>
+          <nav class="about-nav" aria-label="Project navigation">
+            <a class="city-entry" href="#about">Back</a>
+            <a class="city-entry" href="/progress/contributions.html">Contributors Workspace</a>
+          </nav>
         </section>
 
         <section id="leaderboard" aria-labelledby="leaders-title">

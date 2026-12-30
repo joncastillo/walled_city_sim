@@ -123,7 +123,7 @@ button.city-entry { grid-column: 1 / -1; }
   gap: .35rem;
   margin-top: 1rem;
 }
-.about-topics a {
+.about-topics :is(a, button) {
   display: grid;
   align-items: center;
   min-height: 3rem;
@@ -142,7 +142,16 @@ button.city-entry { grid-column: 1 / -1; }
   color: var(--accent);
   border-color: #a87748;
 }
-.about-panels { display: grid; }
+.join-topics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.join-topics button:disabled { color: #898580; cursor: not-allowed; background: #141414; border-style: dashed; }
+@container (max-width: 40rem) {
+  .join-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.join-panels, .about-panels { display: grid; }
+.join-panels .about-panel { align-self: start; }
+.join-panels .about-panel[inert] { max-height: 0; overflow: hidden; }
+.join-panels .token-invite { margin-top: var(--card-pad); }
+.join-panels .street-action { width: 100%; color: var(--site-accent); }
 .about-panel { grid-area: 1 / 1; min-width: 0; }
 .about-panel[inert] { visibility: hidden; opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
@@ -178,7 +187,7 @@ button.city-entry { grid-column: 1 / -1; }
 }
 .sign-label { color: var(--paper); }
 @container (min-width: 40rem) {
-  .about-panel {
+  .about-panels .about-panel {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 1rem 1.5rem;

@@ -143,25 +143,7 @@
 @media (max-height: 30rem) {
   .home-layout { --frame-gap: .5rem; }
 }
-.resident-actions .join-paths {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-block: .3rem;
-}
-.join-paths a {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  position: relative;
-  padding-block: 1rem;
-  padding-right: 1.4rem;
-  text-decoration: none;
-}
-.join-paths a + a { border-top: var(--rule); }
-.join-paths a::after { content: "\2192"; position: absolute; right: 0; top: 50%; translate: 0 -50%; font-size: 1.18rem; color: var(--accent); }
-.join-paths b { font-weight: 620; color: var(--site-accent); }
-.join-paths a:is(:hover, :focus-visible) b, .chapter-link:is(:hover, :focus-visible) { color: #ffdbab; text-decoration: underline; text-underline-offset: .2em; }
+.chapter-link:is(:hover, :focus-visible) { color: #ffdbab; text-decoration: underline; text-underline-offset: .2em; }
 .chapter-block h3 { font-size: 1.21rem; font-weight: 590; color: var(--paper); text-wrap: balance; }
 .chapter-opening { border-top-color: #dfbd8b4f; }
 .chapter-opening p, .chapter-note { margin-top: .9rem; font-size: .96rem; line-height: 1.58; color: #ded8cf; max-width: 65ch; }

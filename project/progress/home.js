@@ -11,23 +11,29 @@ const dialogs = {
   '#memory': 'memory', '#photos': 'album', '#research': 'report', '#feedback': 'report',
   '#moment': 'idea', '#narration': 'idea', '#bug': 'report', '#give': 'give',
 }
-const cards = {
-  '#sources': '#about', '#built': '#about', '#streaming': '#about',
+const dialogTopics = {
   '#memory': '#memories', '#photos': '#memories', '#research': '#memories', '#feedback': '#memories',
   '#moment': '#create', '#narration': '#create', '#bug': '#other-ways', '#give': '#other-ways',
 }
+const cards = {
+  '#sources': '#about', '#built': '#about', '#streaming': '#about',
+  '#memories': '#help', '#create': '#help', '#other-ways': '#help',
+}
+for (const [hash, topic] of Object.entries(dialogTopics)) cards[hash] = cards[topic]
 sectionScroll(document.querySelector('.home-frame'), cards)
 streetExample(document.querySelector('.stream-lane'))
 signExample(document.querySelector('.sign-example'))
-aboutTopics(document.getElementById('about'))
+projectTopics($('about'), '#built')
+projectTopics($('help'), '#memories')
 $('illustration-guide').hidden = !$('illustrate-memory')
 
-function aboutTopics(section) {
+function projectTopics(section, initial) {
   const links = section.querySelectorAll('.about-topics a')
   const panels = section.querySelectorAll('.about-panel')
   function select() {
-    const topic = location.hash === '#about' ? '#built' : location.hash
-    if (cards[topic] !== '#about') return
+    const hash = dialogTopics[location.hash] || location.hash
+    const topic = hash === '#' + section.id ? initial : hash
+    if (cards[topic] !== '#' + section.id) return
     for (const link of links) {
       if (link.hash === topic) link.setAttribute('aria-current', 'true')
       else link.removeAttribute('aria-current')
@@ -122,7 +128,7 @@ for (const box of document.querySelectorAll('dialog.pop')) {
   box.querySelector('[data-close]').onclick = () => box.close()
   box.onclick = event => { if (event.target === box) box.close() }
   box.addEventListener('close', () => {
-    if (dialogs[location.hash] === box.id) history.replaceState(history.state, '', cards[location.hash])
+    if (dialogs[location.hash] === box.id) history.replaceState(history.state, '', dialogTopics[location.hash])
   })
 }
 
@@ -331,12 +337,8 @@ const refreshRecollection = residentRecollections(() => me)
 account()
 oldLink()
 window.addEventListener('hashchange', oldLink)
-// The giving plate stays greyed out until the owner has set a way to pay.
-call('info').then(({ give: set }) => {
+// Server support is disabled on the Join page, even when payment methods are configured.
+if (!$('plate-give').disabled) call('info').then(({ give: set }) => {
   $('plate-give').disabled = !set
-  $('giving-closed').hidden = Boolean(set)
-  // Keep the hint reachable from a keyboard even before a payment method is configured.
-  $('plate-give').parentElement.tabIndex = set ? -1 : 0
   give(set)
-  if (location.hash === '#give') oldLink()
-}).catch(() => {})
+}).catch(() => { $('plate-give').disabled = true })
