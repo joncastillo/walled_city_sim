@@ -34,7 +34,18 @@ def profile(pts, x):
 def curve(key, end):
     raw = [register(p) for p in SOURCE[key]]
     change = GZ+end-profile(raw, JOIN)
-    return [(x, z+change*max(0,1+(x-JOIN)/34)) for x,z in raw if x < JOIN] + [(JOIN,GZ+end)]
+    points = [(x, z+change*max(0,1+(x-JOIN)/34)) for x,z in raw if x < JOIN]
+    # Ease the turn into the retained straight. A bus spans about ten metres.
+    if key in {"near","far"}:
+        last = points[-1]
+        start = points[-2]
+        tangent = (last[1]-start[1])/(last[0]-start[0])
+        dx = JOIN-start[0]
+        for i in range(1,8):
+            t=i/8
+            z=start[1]+(GZ+end-start[1])*t*t*(3-2*t)+dx*tangent*t*(1-t)**2
+            points.append((start[0]+dx*t,z))
+    return points+[(JOIN,GZ+end)]
 
 
 near = curve("near", -3.4)
@@ -87,10 +98,18 @@ def street_paths(paths):
     stations = {x for x,z in near+far+walk if first < x < JOIN}
     stations.update(paths[k][0][0] for k in EXITS)
     stations.update([first,JOIN])
-    paths["tung-tau-tsuen-road"] = [along(x,.5) for x in sorted(stations)] + [(GX-16,GZ-9.4)]
+    # Keep the road axis for the map. Mei walks the kerb at the active
+    # traffic lanes and rejoins the city footway before the bend.
+    turn = paths["ttt-a"][0][0]
+    paths["tung-tau-tsuen-road"] = ([along(x,.5) for x in sorted(stations) if x<=turn]
+        + [(turn,profile(near,turn)+1.4)]
+        + [(x,profile(near,x)+1.4) for x in sorted(stations) if x>turn] + [(GX-16,GZ-2.65)])
     for name in sorted(EXITS):
         x,z = paths[name][0]
-        paths["road-to-"+name] = [(x,z),along(x,.5)]
+        # At the eastern mouth the footway is already the through route.
+        # There is no crossing of the carriageway at this location.
+        target = (x,profile(near,x)+1.4) if x>turn else along(x,.5)
+        paths["road-to-"+name] = [(x,z),target]
     # Join the four mouths along the public pavement on the city side as well.
     paths["tung-tau-footway"] = [(x,profile(near,x)+1.4) for x in sorted(stations)]
     paths["tung-tau-footway"].append((GX-16,GZ-2.65))

@@ -215,13 +215,13 @@ export function passageWalls(g: T.Group) {
   const scars: [number, number, number, Kind, number, number, string][] = [
     [-1, 2.1, 1.7, 'hollowblock', .9, 1.3, '#cfc6b8'], [-1, 3.3, .45, 'iron', 1.1, .85, '#8d857a'],
     [-1, 4.3, 2.35, 'oldhall', 1.0, .9, '#b9ae98'], [-1, 5.5, 1.15, 'stairplaster', 1.2, 1.5, '#a9a294'],
-    [-1, 6.7, 2.55, 'hollowblock', .75, .7, '#b7a793'], [-1, 7.92, .6, 'lanefloor', .64, 1.0, '#b9b0a2'],
-    [-1, 8.4, 1.9, 'plaster', .8, 1.2, '#8f8676'], [1, 2.205, .98, 'gate', .19, .98, '#9c9288'],
+    [-1, 6.7, 2.55, 'hollowblock', .75, .7, '#b7a793'], [-1, 8.77, .6, 'lanefloor', .36, 1.0, '#b9b0a2'],
+    [-1, 8.77, 1.9, 'plaster', .38, 1.2, '#8f8676'], [1, 2.205, .98, 'gate', .19, .98, '#9c9288'],
     [1, 3.9, 2.0, 'stairplaster', .9, 1.0, '#97907e'], [1, 4.55, .5, 'hollowblock', .8, .85, '#c4bbae'],
     [1, 5.7, 1.45, 'oldhall', 1.1, 1.7, '#c2b7a0'], [1, 8.15, 2.3, 'iron', .9, .8, '#b0a595'],
     [1, 8.4, .82, 'plaster', .7, .9, '#7e776a'],
   ]
-  const clear = (side: number, x: number) => side > 0 || x < 3.7 || x > 7.35
+  const clear = (side: number, x: number) => side > 0 || x < 3.7 || x > 8.54
   // Each broken patch, with its outline, for the fallen pieces and cracks that belong to it.
   const broken: { side: number, x: number, y: number, width: number, tint: string, rim: T.Vector2[] }[] = []
   scars.forEach(([side, x, y, kind, width, height, tint], i) => {
@@ -242,12 +242,12 @@ export function passageWalls(g: T.Group) {
   const doors = houseDoors(2.07, street.west, false)
   const open = (side: number, x: number, y: number) => {
     if (x > street.west - .01) return true
-    if (side < 0) return (x > bikeShop.west - .02 && x < bikeShop.east + .02) || Math.abs(x - 7.45) < .07
+    if (side < 0) return (x > bikeShop.west - .02 && x < bikeShop.east + .02) || Math.abs(x - 7.3) < .07 || (x > 7.39 && x < 8.55 && y<2.36)
     return x < 2.08 || y < .34 || (y < doorHead + .1 && doors.some(at => Math.abs(x - at) < doorWidth / 2 + .02))
   }
   // Plaster that has dropped off lies crumbled along the foot of the wall under its patch: thin broken pieces,
   // resting on the floor clear of the wall and the pipes.
-  const standing = [[-1, 2.45], [-1, 3.85], [-1, 3.98], [-1, 7.45], [1, 1.93]], lying: T.Box3[] = []
+  const standing = [[-1, 2.45], [-1, 3.85], [-1, 3.98], [-1, 7.3], [1, 1.93]], lying: T.Box3[] = []
   broken.forEach(({ side, x, width, tint }, i) => {
     const bits = random(511 + i * 13)
     const crumbs = new T.MeshStandardMaterial({ color: new T.Color(tint).multiplyScalar(.62), roughness: .97, flatShading: true })
@@ -315,11 +315,13 @@ export function passageWalls(g: T.Group) {
     g.add(tag(new T.Mesh(geometry, split), 'lane-patch-plaster'))
   })
   // [side, x, height, sheets, step along the wall] for each pasted cluster. The first stands clear of the pipe at 2.45.
-  const clusters = [[-1, 2.9, 1.5, 5, .215], [-1, 7.75, 1.55, 6], [1, 4.35, 1.48, 4, .215], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
+  const clusters = [[-1, 2.9, 1.5, 5, .215], [-1, 8.77, 1.98, 6], [1, 4.35, 1.48, 4, .215], [1, 5.55, 1.62, 3], [1, 8.05, 1.45, 4]]
   let sheet = 0
   for (const [side, x, y, sheets, step = .17] of clusters) {
+    // All six bills remain on the narrow pier beside the new opening.
+    const pier = side < 0 && x > 8.54
     const cluster = Array.from({ length: sheets }, (_, i) => {
-      const across = (i % 3) - 1, down = Math.floor(i / 3)
+      const across = pier ? 0 : (i % 3) - 1, down = pier ? i : Math.floor(i / 3)
       const poster = bill(sheet++)
       const place = [x + across * .212 + (r() - .5) * .05, y - down * .285 + (r() - .5) * .07, (r() - .5) * .22] as const
       return { poster, place }
@@ -341,7 +343,7 @@ export function passageWalls(g: T.Group) {
   }
   // Pipes of different gauges with their clamps, and a junction box feeding loose flex.
   const pipes = g.children.length
-  for (const [x, radius, finish] of [[2.45, .036, iron], [3.85, .055, rust], [3.98, .022, iron], [7.45, .03, rust]] as const) {
+  for (const [x, radius, finish] of [[2.45, .036, iron], [3.85, .055, rust], [3.98, .022, iron], [7.3, .03, rust]] as const) {
     const z = north + .08
     rod(g, [x, 0, z], [x, 3.18, z], radius, finish, 20)
     for (const y of [.5 + r() * .4, 1.8 + r() * .5]) {
@@ -355,7 +357,7 @@ export function passageWalls(g: T.Group) {
   for (const part of g.children.slice(pipes)) tag(part, 'lane-passage-pipes')
   const boxes = g.children.length
   const feed = junctionBox(.24, .3, .09, { seed: 6, tails: 4 })
-  feed.position.set(7.55, 2.3, north + .048)
+  feed.position.set(7.7, 2.64, north + .048)
   const spare = junctionBox(.18, .22, .08, { tone: '#6b5b45', seed: 9, tails: 2 })
   spare.position.set(2.3, 2.45, south - .043)
   spare.rotation.y = Math.PI
@@ -363,7 +365,7 @@ export function passageWalls(g: T.Group) {
   for (const part of g.children.slice(boxes)) tag(part, 'lane-junction-box')
   const flex = g.children.length
   for (let i = 0; i < 6; i++) {
-    const y = 2.42 - i * .012, from = 7.5 + i * .02, up = 3.0 + i * .022
+    const y = 2.76 - i * .012, from = 7.65 + i * .02, up = 3.0 + i * .022
     wire(g, [[from, y - .1, north + .08], [from - .2, up, north + .06 + r() * .03],
       [from - 2.4 - r(), up + r() * .06, north + .05], [1.7 + r() * .5, 2.9 + r() * .2, north + .06]], .006 + r() * .006, ['#242320', '#5a2a1e', '#77705c'][i % 3])
   }

@@ -125,7 +125,8 @@ export function outdoor(g: T.Group, scene: T.Scene) {
       const inShop = facing === 1 && laneShops.some(s => Math.abs(x + step * 0.41 - s.x) < s.width / 2 + .1)
       if (i % 2 === 0 && !doorway && !inShop) {
         const drainZ = z + facing * 0.06
-        const pipeX = x + step * 0.41
+        // Carry the last stack down the packing shop pier, clear of the turn.
+        const pipeX = facing === -1 && i === 4 ? studyBays.south[1].east - .07 : x + step * .41
         const pipe = downpipe(2.91, .036, -facing)
         pipe.position.set(pipeX, .14, drainZ)
         g.add(pipe)

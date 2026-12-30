@@ -178,5 +178,5 @@ export function barriers(parent: T.Group) {
   bambooPole(g, [x + .3, .02, z - 1.04], [x - .2, 1.95, z - 1.09], .022, { seed: 6 })
   bambooPole(g, [x - .15, 1.62, z - .95], [x - .15, 1.7, z + .95], .022, { seed: 5, lash: [.06, .9] })
   for (const part of g.children.slice(poles)) tag(part, 'lane-junk-poles')
-  about(g, 'lane-sack', () => sack(g, [x + .2, .24, z - .62], [.5, .46, .42], [.1, -.3, -.12], 5))
+  about(g, 'lane-sack', () => sack(g, [x - .06, .24, z - 1.39], [.5, .46, .42], [.1, -.3, -.12], 5))
 }

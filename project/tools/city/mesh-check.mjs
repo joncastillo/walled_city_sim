@@ -55,6 +55,24 @@ try {
     assert(ray(slabs.children,x-dx*.226,1,z-dz*.226,0,-1,0,1.05),id+' needs a threshold')
     count.doors++
   }
+  // Sweep both active traffic lanes through the west curve. A stopped bus
+  // cannot be allowed to pin a walker on a pavement or at a street mouth.
+  const { trafficLine } = await load('traffic-line')
+  const road = read('paths').filter(r => r.id.startsWith('road-to-') ||
+    ['tung-tau-footway','tung-tau-tsuen-road','mei-tung-footway'].includes(r.id))
+  const ends = road.map(({id,at}) => [id,at.at(-2),at.at(-1)])
+  for (const lane of [0,1]) for (const half of [2.34,5.23]) {
+    for (let x=gate.x-42.5; x<gate.x-10; x+=.05) {
+      const curve = trafficLine(x,lane,half)
+      const a = curve?.angle ?? 0
+      const z = curve?.z ?? gate.z - (lane ? 7.9 : 10.9)
+      for (const [id,u,v] of ends) {
+        const du=(u-x)*Math.cos(a)+(v-z)*Math.sin(a)
+        const dv=(v-z)*Math.cos(a)-(u-x)*Math.sin(a)
+        assert(Math.abs(du)>half+.21 || Math.abs(dv)>(half>3?1.49:1.14),id+' pinned by traffic')
+      }
+    }
+  }
   const holes = [],obstructions = []
   const down = new T.Vector3(0,-1,0)
   const cast = new T.Raycaster(new T.Vector3(),down,0,2)
