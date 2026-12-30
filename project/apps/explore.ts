@@ -388,6 +388,8 @@ export async function explore(
   const firstPerson = walkingView(matchSigns)
   const walkLens = camera.fov
   const input = controls(canvas, start.yaw, startPitch, firstPerson)
+  const map = !making && !params.has('studyCapture') && !params.has('sweep') && params.get('map')!=='off'
+    ? (await import('./walking-map')).walkingMap() : null
   const route = document.querySelector<HTMLElement>('#directions')!
   const label = document.querySelector('header h1')!
   if (import.meta.env.DEV) (window as unknown as {__scene:T.Scene}).__scene = scene
@@ -563,7 +565,7 @@ export async function explore(
     const yaw = heading + (sample?.offset ?? 0)
     // She waits at the edge of an area that does not stand yet.
     let absent = ahead.missing({ x: pos.x + direction.x, z: pos.z + direction.z, y: pos.y })
-    if (objects.busy || card.open || arriving || absent) direction.set(0,0,0)
+    if (objects.busy || card.open || map?.open || arriving || absent) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
     const climbing = isClimbing(pos.x, pos.z)
     const step = move(direction, dt, running && !guide, climbing)
@@ -593,6 +595,7 @@ export async function explore(
     talks.update(dt)
     fabric(time)
     const place = placeAt(pos.x, pos.z, pos.y)
+    map?.update(pos.x, pos.z, pos.y, yaw, place, now)
     if (label.textContent !== place) label.textContent = place
     const hint = arriving || (absent ? 'Building ' + absent.name + '...' : roadHint(pos.x, pos.z, yaw))
     if (route.textContent !== hint) {

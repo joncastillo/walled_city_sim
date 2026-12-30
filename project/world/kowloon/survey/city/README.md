@@ -112,3 +112,23 @@ local game coordinates and the actual fitted blocks are separate. Each
 Keep the matching game revision to supply the detailed buildings, actors
 and rooms. Repeating an observation exactly does not settle the unknown parts
 of the drawing. Preserve the original uncertainty when making a new edition.
+
+## Use the plan during the walk
+
+Press M or tap the round map. Drag the plan or use the arrow keys. Pinch,
+use the wheel or press + and - to zoom. Full city includes the estate. Find
+Mei centres the map on her. Close it with M, Escape or the close button.
+Settings can keep the map upright, turn it with the camera or hide the dial.
+M still works with a hidden dial. Use `?map=off` to omit both during capture.
+
+The white arrow shows the camera heading. Above ground it projects Mei
+onto the ground drawing. Red entrances, brown approaches and black stair
+dots are source readings. The gold walk follows the fitted game route.
+Dashes flag estimates. The blue dot near 8 Tai Chang Street is provisional.
+Some doors stay closed and no stair dot proves a connection upstairs.
+
+The portable archive includes `chart.json` from version 3. The reader
+still restores the eight original tables from a version 2 archive.
+Run `node project/tools/city/check-map.mjs` and repeat with `wk` for
+the phone and desktop controls. Check real movement and overlays in game
+separately, including the existing workshop crossing at 24.64 m.

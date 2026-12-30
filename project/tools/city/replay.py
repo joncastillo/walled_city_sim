@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-FILES = ("covers","doors","ground","joints","paths","paving","settings","walls")
+ORIGINAL = ("covers","doors","ground","joints","paths","paving","settings","walls")
+FILES = ORIGINAL+("chart",)
 LAYERS = {
     "building": "Building footprints", "roof": "Observed roof edges", "street": "Named streets",
     "line": "Road edges and axes", "route": "Public paths", "overhead": "Covered passages",
@@ -92,7 +93,7 @@ def save_bundle(path,scene,data,live):
         # Match the live compiler's LF output, including the last newline.
         key=name+".json"
         content["city/data/"+key]=(live/key).read_text(encoding="ascii").encode("ascii")
-    content["manifest.json"]=encode(dict(scene=scene,version=2,count=len(data),
+    content["manifest.json"]=encode(dict(scene=scene,version=3,count=len(data),
         files={k:sha256(v).hexdigest() for k,v in content.items()}))
     with ZipFile(path,"x") as target:
         for k,v in sorted(content.items()):
@@ -103,7 +104,7 @@ def unpack(path):
     """Never execute bundle contents or use their paths as output filenames."""
     with ZipFile(path) as source:
         manifest=json.loads(source.read("manifest.json"))
-        if manifest["version"]!=2:
+        if manifest["version"] not in (2,3):
             raise ValueError("Unsupported map version")
         def read(key):
             value=source.read(key)
@@ -113,7 +114,8 @@ def unpack(path):
         data=json.loads(read("register.json"))
         if len(data)!=manifest["count"] or any(k!=v["id"] for k,v in data.items()):
             raise ValueError("Map records are incomplete")
-        live={name+".json":read("city/data/"+name+".json") for name in FILES}
+        names=ORIGINAL if manifest["version"]==2 else FILES
+        live={name+".json":read("city/data/"+name+".json") for name in names}
         if drawing(data)!=read("resident.svg"):
             raise ValueError("The saved drawing does not match the records")
         return data,live

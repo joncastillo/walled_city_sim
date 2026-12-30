@@ -9,6 +9,7 @@ import shapely as sh
 from shapely.geometry import LineString, Point, box
 
 import estate
+from cartography import chart
 from faces import exterior
 from fit import RESTRICTED
 from paths import JOINS, paving, public_ground
@@ -91,6 +92,7 @@ def encode(m, walk):
     settings = dict(size=TILE,overlap=SKIRT,tap=rounded(TAP),kerbs=rounded([
         [x,estate.profile(estate.near,x),estate.profile(estate.far,x)] for x in lines]))
     output["settings"] = json.dumps(settings,separators=(",",":"))+"\n"
+    output["chart"] = json.dumps(chart(m),separators=(",",":"))+"\n"
     return output
 
 
