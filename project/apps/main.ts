@@ -359,11 +359,7 @@ export async function start() {
   stepDone('street')
   await new Promise(resolve => setTimeout(resolve, 16))
   mark('scene')
-  // On prebuilt Ultra, destroyed shadow textures can invalidate a whole WebGPU frame.
-  const shadowTest = query.get('fixtureShadows')
-  const useShadowMaps = !scene.userData.readyMade || tier !== 'high' || shadowTest === 'on'
-  if (native && !useShadowMaps) native.gpu.shadowMap.enabled = false
-  const fixtureShadows = useShadowMaps && !mode && tier === 'high' && !mobile && shadowTest !== 'off'
+  const fixtureShadows = !mode && tier === 'high' && !mobile && query.get('fixtureShadows') !== 'off'
     ? native?.fixtureShadow : undefined
   const relight = mobile || !mode || mode === 'block'
     ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16, fixtureShadows) : null
