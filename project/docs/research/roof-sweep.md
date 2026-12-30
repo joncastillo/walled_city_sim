@@ -622,3 +622,24 @@ The earlier southeast SCMP and Reuters bearings show a different
 old corner tower and roadside roof row. Neither gives a useful
 No. 72 roof corner. A view down the angled frontage separating
 the near coping, its return and the roof behind is still needed.
+
+## P55 roof hatch and second bearing
+
+The [Greg Girard interview and photo set](https://i-d.co/article/photographs-of-kowloon-walled-city/)
+includes the same P55 hatch exposure and a second bearing. The
+latter recurs almost unchanged in the
+[Courrier photo set](https://courrier.jp/news/archives/224372/).
+The chair-foot wear patch has a pale outline, a hooked dark mark
+and an adjoining cable. They identify the same slab across the
+two bearings. The second bearing shows the opposite wire line
+with a low aircraft beyond it. The hatch stays outside its frame.
+
+P55 shows an open rectangular hatch with a concrete rim and
+parallel metal members. The interior and stair direction are
+hidden. P54 shows a compatible roof opening or cover but lacks
+a shared slab mark or roof wall. The
+[1987 Keeping Lee roof view](https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures)
+and P58 share the distinctive Lion Rock crest. P55 only gives a
+broad hill-facing clue. Find an opposing facade corner that can
+be registered to the lot plan, then a view down the hatch or a
+section tying its access to a floor. Keep the hatch unmapped.
