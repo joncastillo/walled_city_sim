@@ -10,7 +10,7 @@ import { drawsTogether } from './entities.ts'
 // 'group' holds the pieces. One counts from the moment it is shown until it leaves the group. Only what never moves in it
 // is cover. What moves, there and in the rest of the scene, is judged by where it is just now.
 // 'sent' says whether the graphics card holds a mesh already. The others are drawn once all the same, so that nothing has
-// to be sent at the very moment it comes into view.
+// to be sent at the very moment it comes into view. With deferCovered, the WebGPU shader queue handles that work instead.
 
 // Square metres of a triangle that is worth using as cover.
 const large = .12
@@ -99,6 +99,42 @@ function judged(mesh: T.Mesh) {
   return ![mesh.material].flat().some(onTop)
 }
 
+// Use the first view's solid surfaces to avoid compiling rooms behind walls.
+// Only changes preload order. A later view still asks for every mesh normally.
+export async function coveredAtStart(visible: T.Mesh[], clip: T.Matrix4) {
+  const picture = coverPicture(256, 160)
+  picture.begin(clip.elements)
+  const boxes = new Map<T.Mesh, Float32Array>()
+  let start = performance.now()
+  for (const mesh of visible) {
+    if (!judged(mesh)) continue
+    const box = new Float32Array(6)
+    if (!placeOf(mesh, box)) continue
+    boxes.set(mesh, box)
+    if (mesh instanceof T.InstancedMesh || mesh instanceof T.SkinnedMesh || mesh.geometry.userData.live ||
+        mesh.matrixAutoUpdate && mesh.matrixWorldAutoUpdate) continue
+    const finishes = [mesh.material].flat()
+    if (!finishes.every(solid)) continue
+    const scan = scanSurfaces(mesh, large)
+    for (;;) {
+      const step = scan.next()
+      if (performance.now() - start > 10) {
+        await new Promise(resolve => setTimeout(resolve, 0))
+        start = performance.now()
+      }
+      if (!step.done) continue
+      picture.add(step.value, finishes.some(m => m.side === T.DoubleSide))
+      break
+    }
+  }
+  picture.end()
+  const covered = new Set<T.Mesh>()
+  for (const [mesh, b] of boxes) {
+    if (picture.hides(b[0] - b[3], b[1] - b[4], b[2] - b[5], b[0] + b[3], b[1] + b[4], b[2] + b[5])) covered.add(mesh)
+  }
+  return covered
+}
+
 function* takeIn(root: T.Object3D): Generator<void, Piece> {
   const candidates: { mesh: T.Mesh, twoSided: boolean }[] = []
   const piece: Piece = { root, box: new Float32Array(6), still: [], moving: [], covers: [] }, all = new T.Box3()
@@ -132,7 +168,7 @@ function* takeIn(root: T.Object3D): Generator<void, Piece> {
 }
 
 export function hideCovered(scene: T.Scene, player: T.PerspectiveCamera, group: T.Object3D,
-  sent: (mesh: T.Mesh) => boolean, keepActors = false) {
+  sent: (mesh: T.Mesh) => boolean, keepActors = false, deferCovered = false) {
   const pieces = new Map<T.Object3D, Piece>(), hidden: T.Mesh[] = [], masks: number[] = [], lens = new T.Matrix4(), size = new T.Vector2()
   // Everything outside the group, such as the things that hang and swing. It is listed anew now and then, as the rest of the
   // scene hardly changes.
@@ -199,7 +235,7 @@ export function hideCovered(scene: T.Scene, player: T.PerspectiveCamera, group: 
     picture.end()
     // What is beside the view is left to Three.js, which does not draw it either.
     const leaveOut = (mesh: T.Mesh) => {
-      if (!sent(mesh) || keepActors && drawsTogether(mesh)) return
+      if ((!deferCovered && !sent(mesh)) || (keepActors && drawsTogether(mesh))) return
       hidden.push(mesh)
       masks.push(mesh.layers.mask)
       mesh.layers.mask = 0

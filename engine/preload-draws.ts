@@ -1,6 +1,7 @@
 import { Frustum, Line, Matrix4, Mesh, Points, Sphere, Texture, Vector3 } from 'three'
 import type { Camera, Material, Scene } from 'three'
 import { drawingGroup } from './entities.ts'
+import { coveredAtStart } from './hide-covered.ts'
 
 // A fast turn can expose thousands of new surfaces. Pay for the image copies
 // once during preload, without retaining a shader program for every hidden mesh.
@@ -36,9 +37,11 @@ export async function preloadDraws(scene: Scene, camera: Camera,
   const view = new Frustum().setFromProjectionMatrix(clip, camera.coordinateSystem)
   const nearby = route?.map(({ x, y, z }) => new Sphere(new Vector3(x, (y ?? 0) + 1.45, z), 2.8))
   const bound = new Sphere()
+  const facing: Mesh[] = []
+  const protectedDraws = new Set<Mesh | Line | Points>()
   function needed(object: Mesh | Line | Points) {
     // Actors draw as a unit during play. Warm the whole cast, including props.
-    if (!nearby || !object.frustumCulled || view.intersectsObject(object) || drawingGroup(object) === 'together') return true
+    if (!nearby || !object.frustumCulled || drawingGroup(object) === 'together') return true
     // intersectsObject has calculated the sphere, including copies or a posed body.
     const bounds = 'boundingSphere' in object ? object.boundingSphere : object.geometry.boundingSphere
     if (!(bounds instanceof Sphere)) return true
@@ -48,10 +51,23 @@ export async function preloadDraws(scene: Scene, camera: Camera,
   const held: { object: Mesh | Line | Points, mask: number }[] = []
   scene.traverseVisible(object => {
     if ((object instanceof Mesh || object instanceof Line || object instanceof Points) && camera.layers.test(object.layers)) {
-      if (needed(object)) list.push({ object, mask: object.layers.mask, culled: object.frustumCulled })
+      const inView = nearby && object.frustumCulled && view.intersectsObject(object)
+      if (inView && object instanceof Mesh) facing.push(object)
+      if (needed(object)) protectedDraws.add(object)
+      if (inView || protectedDraws.has(object)) list.push({ object, mask: object.layers.mask, culled: object.frustumCulled })
       else held.push({ object, mask: object.layers.mask })
     }
   })
+  if (facing.length) {
+    const covered = await coveredAtStart(facing, clip)
+    let count = 0
+    for (const item of list) {
+      const mesh = item.object
+      if (mesh instanceof Mesh && covered.has(mesh) && !protectedDraws.has(mesh)) held.push(item)
+      else list[count++] = item
+    }
+    list.length = count
+  }
   const before = scene.userData.nothingHidden
   try {
     scene.userData.nothingHidden = true

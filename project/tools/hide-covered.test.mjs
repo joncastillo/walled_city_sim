@@ -5,7 +5,7 @@ import { hideCovered, largeSurfaces } from '../../engine/hide-covered.ts'
 
 // She stands at 0, 1.5, 0 and looks along -z at a wall 5 m away. The renderer only says how large its picture is.
 const renderer = { getDrawingBufferSize: size => size.set(400, 800) }
-function street({ finish = {}, sent = () => true } = {}) {
+function street({ finish = {}, sent = () => true, defer = false } = {}) {
   const scene = new T.Scene(), group = new T.Group(), camera = new T.PerspectiveCamera(68, .5, .035, 70)
   camera.position.set(0, 1.5, 0)
   camera.updateMatrixWorld()
@@ -20,7 +20,7 @@ function street({ finish = {}, sent = () => true } = {}) {
   }
   const wall = box('wall', 0, -5, 8, 8, false, group, new T.MeshBasicMaterial(finish))
   scene.add(group)
-  hideCovered(scene, camera, group, sent)
+  hideCovered(scene, camera, group, sent, false, defer)
   scene.userData.showCovered = false
   const look = (from = camera) => {
     // It learns new things for a moment in each frame, and a busy computer needs a few frames for them.
@@ -157,4 +157,12 @@ test('a large wall yields between triangle batches and only covers the view once
   for (let i = 0; i < 8; i++) frame()
   assert.equal(frame(), 0)
   assert.equal(scene.userData.coveredInfo.pieces, 2)
+})
+
+test('preload can defer unseen shaders until the wall no longer covers them', () => {
+  const { box, look, wall } = street({ sent: mesh => mesh.name === 'wall', defer: true })
+  box('far', 0, -8, .4, 1)
+  assert.deepEqual(look(), ['far'])
+  wall.visible = false
+  assert.deepEqual(look(), [])
 })

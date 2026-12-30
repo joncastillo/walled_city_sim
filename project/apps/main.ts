@@ -523,8 +523,8 @@ export async function start() {
   const shadersFrom = performance.now()
   // A computer builds every shader on the loading screen, so no frame of play waits for one.
   // A phone builds only those of the first view, further down, to avoid a spike at the start.
+  const preload = Boolean(native && desktopReady && scene.userData.readyMade && gpuLens && cardNow && query.get('arrival') === 'preload')
   if (native) {
-    const preload = Boolean(desktopReady && scene.userData.readyMade && gpuLens && cardNow && query.get('arrival') === 'preload')
     progress(94, preload ? 'Loading nearby streets into GPU memory...' : 'Preparing WebGPU shaders...', false)
     stepBegin('shaders', preload ? 'sending nearby pictures to the GPU' : 'checking surface materials')
     await stepsDrawn()
@@ -636,8 +636,13 @@ export async function start() {
       else await warmShaders(renderer, scene, alley)
     }
   }
-  if (native && scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw')
-    hideCovered(scene, camera, laterAreas, native.arrivals.sent, true)
+  if (native && scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw') {
+    const defer = preload && query.get('wait') !== 'off'
+    hideCovered(scene, camera, laterAreas, native.arrivals.sent, true, defer)
+    // The first picture and reflections also visit rooms behind the street.
+    // Apply the same shader budget here as on the first playable frame.
+    if (defer) native.arrivals.play()
+  }
   if (pictures) {
     // Draw the first view behind the loading screen, so that it asks for its pictures, and wait for them.
     progress(98, 'Loading the pictures in view...')

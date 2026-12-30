@@ -103,3 +103,25 @@ test('a crew outside the first view cannot incur a full synchronous first draw o
   assert.equal(count, 1)
   assert.equal(prop.layers.mask, 1)
 })
+
+test('preload defers a covered room but keeps turns, gaps and the wall itself', async () => {
+  const scene = new Scene(), camera = new PerspectiveCamera(70, 1, .035, 80)
+  camera.position.y = 1.45
+  scene.userData.preloadRoute = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -4 }]
+  const box = (x, z, size) => {
+    const mesh = new Mesh(new BoxGeometry(size, size, .1))
+    mesh.position.set(x, 1.45, z)
+    mesh.updateMatrix()
+    mesh.matrixAutoUpdate = false
+    scene.add(mesh)
+    return mesh
+  }
+  const wall = box(0, -4, 3), door = box(0, -5, .4), room = box(0, -10, .5), sign = box(6, -10, .5)
+  const sent = new Set()
+  await preloadDraws(scene, camera, async () => {
+    for (const mesh of scene.children) if (mesh.layers.test(camera.layers)) sent.add(mesh)
+  }, () => {})
+  assert.deepEqual([...sent], [wall, door, sign])
+  assert.ok(room.layers.test(camera.layers))
+  assert.ok(room.frustumCulled)
+})
