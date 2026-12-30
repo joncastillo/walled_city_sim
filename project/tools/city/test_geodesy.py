@@ -1,6 +1,7 @@
 import math
 import unittest
 
+import datum
 from geodesy import (GRID, ORIGIN, distances, drawing, grid, hk, metric, on_sheet,
                      oriented, resident, sheet, unrotate)
 
@@ -23,6 +24,14 @@ class Survey(unittest.TestCase):
             self.assertAlmostEqual(math.dist(en,ORIGIN),math.dist(metric(*p),(0,8)))
             for name in GRID["sheets"]:
                 self.assertLess(math.dist(grid(on_sheet(en,name),name),en),1e-8)
+
+    def test_terrain_observations(self):
+        self.assertEqual(len(datum.FIXES),18)
+        for key,_,at,h in datum.FIXES:
+            self.assertAlmostEqual(datum.ground(*at),h)
+            self.assertLess(abs(datum.ground(*at,omit=key)-h),2.2)
+        self.assertGreater(datum.level(10,218),datum.level(844,498.5)+14)
+        self.assertEqual(datum.estimate((746,454))["type"],"estimated slope")
 
     def test_pixel_centre(self):
         for name,(_,step,dy,east,north) in GRID["sheets"].items():

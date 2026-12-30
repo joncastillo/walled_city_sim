@@ -67,6 +67,27 @@ Nos. 10 and 12 and the well and shrine at No. 8 Tai Chang Street.
 The labels School and Clinic are dated evidence. The name of the school,
 its operator in 1989 and the exact tap mounting are open questions.
 
+## Ground and roof datums
+
+Keep the street height, building height above the street and elevation of
+the roof above Principal Datum (mPD) separate. The northern road includes
+a 22.9 m spot near No. 24. The southeast road junction reads 6.6 m.
+
+[datum.py](../../tools/city/datum.py) estimates a ground level for matching
+silhouettes. It fits a plane, interpolating local differences with inverse
+square distance, giving later park readings 35 percent of the weight of
+period road levels. The 1997 sheet postdates clearance. Two later levels
+on a pavilion and a sunken path are excluded. Dropping one correction at a
+time with the plane fixed changes the predicted value at that point by up
+to 2.12 m. Use broad height ranges. Survey individual thresholds before
+introducing a step in a route. Game ground remains locally level.
+
+Use the [October 1982 orthophoto series](https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1631602354652_89898)
+with its 0.1 m pixel size for earlier shape evidence. The [Lands Department](https://www.landsd.gov.hk/en/survey-mapping/mapping/aerial-photo-photogrammetric-products/digital-orthophoto.html)
+explains the effect of terrain correction. Elevated roofs still lean
+across other lots. Use the ground control and check later photographs.
+Mei Po House was completed after this flight.
+
 ## Ground survey
 
 The [city inventory](../../world/kowloon/survey/city/README.md) supersedes
