@@ -22,7 +22,7 @@ test('the shop offers each priced item exactly once and only lists free items as
 })
 
 test('the character portraits are each available on their corresponding shelf', () => {
-  const [featured, , free] = shelves.avatars
+  const [free, featured] = shelves.avatars
   assert.ok(featured.goods.some(row => row.key === 'candywrap'))
   assert.ok(featured.goods.every(row => Object.hasOwn(characterAvatars, row.key)))
   assert.equal(item('face:streetb13'), undefined)
@@ -34,6 +34,13 @@ test('the character portraits are each available on their corresponding shelf', 
     const shelf = entry.price ? featured : free
     assert.ok(shelf.goods.some(row => row.id === id))
     assert.ok(existsSync(new URL('../../progress/character-avatars/' + key + '.jpg', import.meta.url)))
+  }
+})
+
+test('each tab starts with free items where available and increases in price across shelves', () => {
+  for (const groups of Object.values(shelves)) {
+    const prices = groups.flatMap(group => group.goods.map(row => row.price))
+    assert.deepEqual(prices, [...prices].sort((a, b) => a - b))
   }
 })
 
