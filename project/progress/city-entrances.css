@@ -160,7 +160,8 @@ button.city-entry { grid-column: 1 / -1; }
 .join-panels .account-invite[inert] { padding-block: 0; }
 .source-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--card-pad); margin-block: .5rem; }
 .source-actions button.city-entry { grid-column: auto; color: var(--accent); }
-.shared-evidence [data-for], .city-help:has(:is(#join-developer,#join-servers):not([inert])) .shared-evidence,
+#join-developer a { margin-top: .85rem; min-height: 2.75rem; color: var(--accent); }
+.shared-evidence [data-for], .city-help:has(:is(#join-developer,#join-servers):not([inert])) > :is(.shared-evidence, .join-more),
 .city-help:not(:has(#join-memories:not([inert]))) #illustration-guide { display: none; }
 .city-help:has([data-topic="memories"]:not([inert])) [data-for="memories"],
 .city-help:has([data-topic="researcher"]:not([inert])) [data-for="researcher"] { display: inline; }

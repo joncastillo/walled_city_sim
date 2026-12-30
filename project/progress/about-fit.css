@@ -178,10 +178,3 @@
   .join-panels .account-invite p { margin-top: .28rem; line-height: 1.31; }
   .city-help .join-more summary, .city-help #illustration-guide summary { padding-block: .43rem; }
 }
-
-@container join (max-width: 44rem) {
-  .join-panels .resident-actions { grid-template-columns: 1fr 1fr; }
-  .join-panels .resident-actions > div { padding: .5rem; }
-  .join-panels .street-action b { font-size: .86rem; overflow-wrap: anywhere; }
-  .join-panels .resident-actions > div > p { margin-top: .3rem; font-size: .8rem; line-height: 1.32; }
-}
