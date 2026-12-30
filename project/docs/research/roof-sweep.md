@@ -426,3 +426,23 @@ e256 at No. 158. Its nearest mapped stair endpoint, s89, sits east of
 the mapped lots. The photos cannot join the visible flights to either
 ground candidate or map a playable roof exit. Keep this as an exterior
 stair lead for a section or direct upper-landing view.
+
+## East shrine roofs and Kwong Ming 10-16
+
+The east shrine and rear shrine photo crops repeat the same low roof
+cluster. Cobb separates a compact flat-topped body, a narrow roof
+against the taller wall and a wider slab in front. Lambot shows the
+lower slab and a smaller pale return through the same gap. None
+gives a shared rear corner or the hidden seam between the two lots.
+The far high-rise sits across a visible paved space. It cannot set
+either shrine's height. The 1980s street photo P03 looks along Tung
+Tau Tsuen Road from the junction. It does not show both shrine roofs.
+Keep the low annex estimates and seek a view along Tung Tsing Road
+showing each roof's near and rear wall.
+
+Kwong Ming 10-16 has a recurring bright-capped narrow structure beside
+a wide low roof. At the current roof plane the cap picks fall about
+18 to 22 resident pixels beyond the lot. Both cameras show a partial
+side return, while the near roof hides the foot. A lower common trial
+moves the cap farther off-lot. Trace the bearing wall before fitting
+the raised body. The retained building geometry remains in place.
