@@ -106,3 +106,28 @@ test('scene progress exposes the published feed through a read-only route', asyn
   assert.equal((await worker.fetch(new Request(url, { method: 'PUT' }), {})).status, 405)
   assert.equal((await worker.fetch(new Request(url), { FILES: { get: () => null } })).status, 404)
 })
+
+test('visits count welcome and game documents once and skip asset requests', async () => {
+  const writes = []
+  const pending = []
+  const ctx = { waitUntil: work => pending.push(work) }
+  const html = () => new Response('<p>Page</p>', { headers: { 'content-type': 'text/html; charset=utf-8' } })
+  const env = {
+    ASSETS: { fetch: html },
+    GAME: { fetch: request => new URL(request.url).pathname === '/play' ? html() : new Response('asset') },
+    VISITS: { prepare: () => ({ bind: (...args) => ({ run: () => writes.push(args) }) }) },
+  }
+  const visit = (path, init) => worker.fetch(new Request('https://kowloon.joncastillo.dev' + path, init), env, ctx)
+  assert.equal((await visit('/')).status, 200)
+  assert.equal((await visit('/play?area=lane')).status, 200)
+  await visit('/ready/model.bin')
+  await visit('/play', { method: 'HEAD' })
+  await visit('/play', { headers: { 'sec-purpose': 'prefetch' } })
+  await visit('/play', { headers: { 'sec-fetch-dest': 'image' } })
+  assert.equal((await visit('/progress')).status, 308)
+  await Promise.all(pending)
+  assert.deepEqual(writes.map(row => [row[0], row[6]]), [
+    ['kowloon.joncastillo.dev', '/'],
+    ['kowloon.joncastillo.dev', '/play'],
+  ])
+})

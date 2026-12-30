@@ -101,7 +101,7 @@ async function unrealScene(request, env, path) {
   } })
 }
 
-export default {
+const website = {
   async fetch(request, env) {
     const url = new URL(request.url)
     if (url.pathname === '/progress/news.json') return news(request.method)
@@ -136,4 +136,39 @@ export default {
     if (video) return videoResponse(request, response, env.ASSETS)
     return response
   },
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const response = await website.fetch(request, env)
+    if (env.VISITS && ctx) recordPageView(request, response, env.VISITS, ctx)
+    return response
+  },
+}
+
+function recordPageView(request, response, visits, ctx) {
+  const url = new URL(request.url)
+  if (url.hostname !== 'kowloon.joncastillo.dev' || request.method !== 'GET' || response.status !== 200) return
+  if (!/^text\/html(?:;|$)/i.test(response.headers.get('content-type') ?? '')) return
+  const destination = request.headers.get('sec-fetch-dest')
+  if (destination && destination !== 'document') return
+  if (request.headers.get('sec-purpose')?.includes('prefetch')) return
+
+  const cf = request.cf ?? {}
+  const bot = cf.verifiedBotCategory || (cf.botManagement?.verifiedBot ? 'verified' : '')
+  const sql = 'INSERT INTO visits (site, at, ip, country, city, referrer, path, agent, network, asn, verified_bot) ' +
+    'VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+  ctx.waitUntil(Promise.resolve().then(() => visits.prepare(sql).bind(
+    url.hostname,
+    Math.floor(Date.now() / 1000),
+    request.headers.get('cf-connecting-ip') ?? '',
+    String(cf.country ?? ''),
+    String(cf.city ?? ''),
+    (request.headers.get('referer') ?? '').slice(0, 500),
+    url.pathname.slice(0, 300),
+    (request.headers.get('user-agent') ?? '').slice(0, 300),
+    String(cf.asOrganization ?? '').slice(0, 120),
+    Number.isInteger(cf.asn) ? cf.asn : null,
+    String(bot).slice(0, 60),
+  ).run()).catch(() => console.error('Kowloon page view could not be recorded')))
 }
