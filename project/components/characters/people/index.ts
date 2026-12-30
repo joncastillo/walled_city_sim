@@ -76,9 +76,14 @@ export async function loadCrowd() {
 }
 
 // The shared child rig and the people in the 7 / F doctors' rooms.
+let clinicLoading: Promise<unknown> | undefined
 export async function loadClinicCast() {
   if (!source) throw Error('Call loadPeople first')
-  if (!source.getObjectByName('patient')) source.add(keepCast((await new GLTFLoader().loadAsync(castURL('clinic.glb',clinic))).scene))
+  if (source.getObjectByName('patient')) return
+  const cast = source
+  clinicLoading ??= new GLTFLoader().loadAsync(castURL('clinic.glb', clinic))
+    .then(asset => cast.add(keepCast(asset.scene))).finally(() => { clinicLoading = undefined })
+  await clinicLoading
 }
 
 // Heads made from one person's own reference picture. Only that person is given one; others built from the same

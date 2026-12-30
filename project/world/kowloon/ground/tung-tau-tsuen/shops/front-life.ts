@@ -15,6 +15,7 @@ import { rod } from '../../../../../../engine/objects'
 import { tier } from '../../../../../../engine/quality'
 import { laneBin } from '../../south/walk/lane-bins'
 import { pavementSacks } from './pavement-sacks'
+import { companionGlance } from './companion-glance'
 import { figure, type Figure, type Stand } from './front-figure'
 
 // The life on the pavement under the boards, after public/references/city4.jpg and the sharper copy of the same view,
@@ -48,8 +49,8 @@ export const figures: Figure[] = [
   ['front-b2', west - .7, 'patient', { top: '#c98c84', bottom: dark }, 'walk'],
   ['front-b3', -.4, 'porter', { ...own, top: blue, bottom: grey, rolled: true }, 'walk-r'],
   ['front-b4', east + .5, 'barber', { ...own, top: white, bottom: dark, rolled: true }, 'walk'],
-  ['front-b5', west - .25, 'boy', { top: white, bottom: white }, 'walk', { shorts: true }],
-  ['front-b6', west - .1, 'mum', { top: white, bottom: '#d9d4c6', jacket: '#e4e0d4' }, 'walk-r'],
+  ['front-b5', 1.68, 'boy', { top: white, bottom: white }, 'stand', { shorts: true }],
+  ['front-b6', .35, 'mum', { top: white, bottom: '#d9d4c6', jacket: '#e4e0d4' }, 'stand'],
   ['front-b7', -1.1, 'elder', { ...own, top: '#d9cfae', bottom: '#b5ae9b', rolled: true }, 'walk'],
   ['front-b8', east + .25, 'clerk', { ...own, top: '#cfc9b8', bottom: dark, rolled: true }, 'walk'],
   ['front-b9', west - .5, 'mum', { top: white, bottom: dark, jacket: white }, 'stand'],
@@ -78,11 +79,11 @@ export const figures: Figure[] = [
   ['front-d4', shops - .12, 'porter', { ...own, top: '#c3ccd2', bottom: jeans, rolled: true }, 'walk-r'],
   ['front-d5', road + .2, 'elder', { top: '#b9b4a6', bottom: dark }, 'serve'],
 
-  ['front-e1', .3, 'patient', { top: '#4f6143', bottom: '#d9cba4' }, 'stand', { skirt: '#d9cba4' }],
+  ['front-e1', shops + .25, 'patient', { top: '#4f6143', bottom: '#d9cba4' }, 'stand', { skirt: '#d9cba4' }],
   ['front-e2', shops + .7, 'clerk', { ...own, top: '#dfe0dc', bottom: grey, rolled: true }, 'stand', { shorts: true }],
   ['front-e3', shops + .35, 'barber', { ...own, top: '#cdbfc4', bottom: '#b7bcc2', rolled: true }, 'walk', { print: 'stripe', bag: '#a8485a' }],
   ['front-e4', shops + .45, 'porter', { ...own, top: '#e4ddca', bottom: black, rolled: true }, 'walk-r', { print: 'plaid', shorts: true, girth: 1.28 }],
-  ['front-e5', west - .7, 'mum', { top: white, bottom: '#31293a', jacket: '#e6e0d8' }, 'stand'],
+  ['front-e5', shops - .35, 'porter', { ownSkin: true, vest: 'trousers', top: '#e8e5dc', bottom: '#33283d' }, 'stand'],
   // The one partly seen at the photograph's left edge, in a striped shirt.
   ['front-a6', west - .9, 'clerk', { ...own, top: '#d9d7cf', bottom: '#27282d', rolled: true }, 'stand', { print: 'bands' }],
 ]
@@ -160,7 +161,11 @@ export function roadFrontLife(place: Stand) {
   const built = new Set<string>()
   const stand: Stand = (model, id, yaw, y) => { built.add(id); return place(model, id, yaw, y) }
   things(stand)
-  // Thirty-five figures are too many for the smaller texture tiers' memory and frame rate: they get every other one.
-  figures.forEach((f, n) => { if (tier === 'high' || n % 2 === 0) figure(f, stand, n) })
+  const companions = companionGlance()
+  figures.forEach((f, n) => {
+    const id = f[0], cue = companions.cue(id)
+    // Keep the pair together when alternating the remaining residents on Mid.
+    if (tier === 'high' || n % 2 === 0 || cue) companions.add(id, figure(f, stand, n, cue))
+  })
   return built
 }

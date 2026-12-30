@@ -17,7 +17,6 @@ import { washing } from '../../../north-block/road-washing'
 import { roadFrontLife } from './front-life'
 import { busStop, handcart, redLorry } from '../../../north-block/road-vehicles'
 import { absent, kerbParked, road, sharedShift, standing } from './plan'
-import { raisedArmWalker, shirtColour } from './road-walkers'
 import { study5Goods } from './study5-goods'
 
 // The objects copied from the 1980s photographs of Tung Tau Tsuen Road (scene database P03 and P06, and the photo
@@ -79,16 +78,8 @@ export function photoCutouts(g: T.Group, far: T.Group) {
   group.add(notice)
   g.add(group)
   g.updateMatrixWorld(true)
-  // The people and goods on the city pavement. A phone has no memory to spare for them.
-  // Four of the walkers are corrected here to what study-5 shows: the girl's white top, the dark leaf-print shirt, the
-  // green top seen from behind, and the raised arm.
-  const built = low ? new Set<string>() : roadFrontLife((model, id, yaw, y) => {
-    if (id === 'front-d2') shirtColour(model, '#f2eee6')
-    if (id === 'front-d3') shirtColour(model, '#34363d')
-    if (id === 'front-e1') return stand(model, id, Math.PI + .25, y)
-    if (id === 'front-e5') return stand(raisedArmWalker(), id, Math.PI - .35, y)
-    return stand(model, id, yaw, y)
-  })
+  // Low brings in the people separately as each stretch of pavement loads.
+  const built = low ? new Set<string>() : roadFrontLife(stand)
   if (!low) for (const id of study5Goods(stand)) built.add(id)
   for (const s of standing) if (s.id.startsWith('front-') && !built.has(s.id)) absent.add(s.id)
   // The four people of the photographs.

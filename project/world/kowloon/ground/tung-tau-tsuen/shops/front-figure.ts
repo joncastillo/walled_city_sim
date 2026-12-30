@@ -5,6 +5,7 @@ import { accessorise, buildFor, idle, lookFor, weather } from '../../../../../co
 import type { IdleCue } from '../../../../../components/characters/street-people/idle'
 import { contactShadow } from '../../../../../components/vehicles/contact-shadow'
 import { holdOf } from '../../../../../components/characters/people/pose'
+import { raisedArmWalker, shirtColour } from './road-walkers'
 import { handCarrier } from '../../../../../components/household/carrier-bag'
 
 // One person of the pavement life (front-life.ts): dressed, posed, stood on the paving and given what they carry.
@@ -26,13 +27,15 @@ const prints: Partial<Record<PersonName, (Print | undefined)[]>> = {
 }
 
 export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand: Stand, n: number, cue?: IdleCue) {
-  let body
+  if (id === 'front-e5') {
+    const { holder, body } = raisedArmWalker(clothes)
+    stand(holder, id, yaw)
+    return body
+  }
   // Each figure its own tone of skin and hair; the shared heads are few.
   const seed = n + 1
   clothes = { ...clothes, ...lookFor(who, seed) }
-  // The clinic's figures are not loaded on every tier; Mum stands in for them.
-  // Their own face (components/characters/faces); a stand-in body keeps the cast's.
-  try { body = person(who, { ...clothes, face: 'street-' + id }) } catch { body = person(who === 'boy' ? 'clerk' : 'mum', clothes) }
+  const body = person(who, { ...clothes, face: 'street-' + id })
   const holder = new T.Group(), { model, bones } = body
   holder.add(model)
   const [wide, high, deep] = buildFor(who, seed), girth = extra.girth ?? 1
@@ -90,6 +93,8 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
     carried.position.copy(holdOf('R'))
     bones.handR.add(carried)
   }
+  if (id === 'front-d2') shirtColour(model, '#f2eee6')
+  if (id === 'front-d3') shirtColour(model, '#34363d')
   stand(holder, id, yaw)
   // Set the lower sole on the paving.
   holder.updateMatrixWorld(true)

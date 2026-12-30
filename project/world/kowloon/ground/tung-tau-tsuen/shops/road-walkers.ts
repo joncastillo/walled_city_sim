@@ -1,13 +1,13 @@
 import * as T from 'three'
-import { person } from '../../../../../components/characters/people'
+import { person, type Clothes } from '../../../../../components/characters/people'
 import { accessorise, idle, lookFor, weather } from '../../../../../components/characters/street-people'
 import { contactShadow } from '../../../../../components/vehicles/contact-shadow'
 
 // The last of the group by the awning at the right edge of public/references/study-5.jpg: a sleeveless white top and
 // dark purple trousers, one forearm raised. The face is the project's cast. Feet on y 0, facing -Z.
-export function raisedArmWalker() {
+export function raisedArmWalker(clothes: Clothes) {
   const seed = 71
-  const body = person('porter', { ownSkin: true, vest: 'trousers', top: '#e8e5dc', bottom: '#33283d', ...lookFor('porter', seed), face: 'street-raised-arm-walker' })
+  const body = person('porter', { ...clothes, ...lookFor('porter', seed), face: 'street-raised-arm-walker' })
   const holder = new T.Group(), { model, bones } = body
   holder.add(model)
   model.scale.setScalar(.97)
@@ -33,7 +33,7 @@ export function raisedArmWalker() {
   body.update(0, .5)
   holder.add(contactShadow(.62, .55))
   idle(body, 'walk', seed)
-  return holder
+  return { holder, body }
 }
 
 // Give one of the walkers already set down the shirt colour study-5 shows: a dark ground for the black and white leaf

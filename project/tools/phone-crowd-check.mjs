@@ -45,6 +45,26 @@ try {
     null, { timeout: 240000, polling: 500 })
   await page.waitForFunction(() => document.querySelector('canvas') &&
     window.__scene.getObjectByName('road-front-a1'), null, { timeout: 60000, polling: 500 })
+  // Examine the actual applied map. A face ID alone is set before the
+  // portrait arrives and does not prove that the rig or fit was used.
+  async function checkFace(id, rig, face = 'street-' + id) {
+    const expected = { id, rig, face }
+    await page.waitForFunction(({ id, rig, face }) => {
+      const group = window.__scene.getObjectByName('road-' + id)
+      const head = group?.getObjectByName(rig + 'Head')
+      return head?.userData.face === face && head.material.map?.name === 'face-' + face
+    }, expected, { timeout: 60000, polling: 250 })
+    const state = await page.evaluate(({ id, rig }) => {
+      const group = window.__scene.getObjectByName('road-' + id)
+      const head = group.getObjectByName(rig + 'Head')
+      const a = head.geometry.attributes.position
+      return { name: head.material.map.name, width: head.material.map.image.width, count: a.count,
+        valid: a.array?.every(Number.isFinite) && head.isSkinnedMesh && head.skeleton.bones.length > 10 }
+    }, expected)
+    assert.ok(state.valid, JSON.stringify(state))
+    assert.equal(state.width, rig === 'boy' ? 1024 : 512)
+    console.log(state)
+  }
   const inspect = () => page.evaluate(() => {
     const people = [], rigs = [], groups = [], scene = window.__scene
     scene.traverse(part => {
@@ -83,7 +103,8 @@ try {
     }
   })
   await page.waitForFunction(() => window.__scene.userData.waitingMeshes <= 12, null, { timeout: 30000, polling: 300 })
-  await page.waitForTimeout(1100)
+  await checkFace('front-b5', 'boy')
+  await checkFace('front-b6', 'mum')
   const companions = await page.evaluate(async () => {
     const pair = ['road-front-b5', 'road-front-b6'].map(name => {
       const resident = window.__scene.getObjectByName(name)
@@ -133,6 +154,7 @@ try {
     throw error
   }
   await page.waitForTimeout(1500)
+  await checkFace('front-e1', 'patient')
   const west = await inspect()
   console.log(JSON.stringify(west))
   assert.ok(west.people.includes('road-front-e1') && west.people.length >= 5)

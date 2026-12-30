@@ -1,8 +1,8 @@
 // A face that belongs to one person: a picture for the head and the moved points of head, eyes and mouth, made by
 // tools/faces/pack.py. Both are fetched when the camera first comes close, so people never visited cost
-// nothing. Low keeps the cast heads except for children.
+// nothing. Keep the fitted points on Low and limit the number of simultaneous decodes.
 import * as T from 'three'
-import { tier } from '../../../../engine/quality'
+import { lightGraphics, tier } from '../../../../engine/quality'
 import { shade } from './fitted-skin'
 import { fitSurface } from './fit-surface'
 import { closableLids } from './lids'
@@ -27,6 +27,12 @@ async function relief(id: string) {
   return map
 }
 
+async function read(url: string) {
+  const answer = await fetch(url)
+  if (!answer.ok) throw Error('Portrait data returned HTTP ' + answer.status)
+  return answer.arrayBuffer()
+}
+
 function load(id: string) {
   let found = loading.get(id)
   if (!found) {
@@ -47,10 +53,14 @@ function load(id: string) {
         map.anisotropy = 4
         return map
       }),
-      fetch(points[`../faces/face-${id}.bin`]).then(answer => answer.arrayBuffer()).then(data => new Float32Array(data)),
+      read(points[`../faces/face-${id}.bin`]).then(data => new Float32Array(data)),
       relief(id),
-      mask ? fetch(mask).then(r => r.arrayBuffer()).then(b => new Uint8Array(b)).catch(() => null) : null,
+      mask ? read(mask).then(b => new Uint8Array(b)).catch(() => null) : null,
     ])
+    // Coalesce concurrent requests. Leave ownership of an adult's picture
+    // with the room so unloading the room can release its decoded pixels.
+    const forget = () => { loading.delete(id) }
+    void found.then(childProfile(id) ? undefined : forget, forget)
     loading.set(id, found)
   }
   return found
@@ -78,10 +88,12 @@ export function seatFace(kind: string, x: number, z: number, y: number, piece: T
   if (found.Head && found.Eyes && found.Mouth) wearFace(id, found as Record<'Head' | 'Eyes' | 'Mouth', T.Mesh>)
 }
 
+let decoding = false
+
 // Give the head, eyes and mouth of one figure its own face. The parts are those of one cast figure.
 export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.Mesh>) {
   const child = childProfile(id)
-  if ((tier === 'low' && !child) || !pictures[`../faces/face-${id}.webp`]) return
+  if (!pictures[`../faces/face-${id}.webp`]) return
   if (child) childBuild(parts.Head, child)
   parts.Head.userData.face = id
   if (id === 'mei' && mei) {
@@ -91,7 +103,7 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
   // The fitted geometry is cloned after the first draw. Retain its UVs and
   // normals on Mid, where releaseGeometry drops static buffers on upload.
   for (const mesh of [parts.Head, parts.Eyes, parts.Mouth]) mesh.geometry.userData.live = true
-  let asked = false, frames = 0, since = 0, last = 0
+  let asked = false, frames = 0, since = 0, last = 0, retry = 0
   const here = new T.Vector3(), eye = new T.Vector3()
   // The head may already move its owner as it is drawn (room-people/live.ts): that goes on.
   const before = parts.Head.onBeforeRender
@@ -104,8 +116,17 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
     if (now - last > 500) { frames = 0; since = now }
     last = now
     if (!child && (++frames < 20 || now - since < 1000)) return
+    // Wait for another draw instead of queueing people the player has
+    // already passed. A close child or the player can always load first.
+    const limited = !child && (tier === 'low' || lightGraphics)
+    if (now < retry || (limited && decoding)) return
+    if (limited) decoding = true
     asked = true
-    void load(id).then(apply)
+    void load(id).then(apply, error => {
+      console.warn('Unable to load portrait', id, error)
+      asked = false
+      retry = performance.now() + 10000
+    }).finally(() => { if (limited) decoding = false })
   }
 
   function apply([map, moved, bumps, mask]: Detail) {
@@ -132,6 +153,7 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
     const shown = !child && blink !== undefined && geometry.index ? closableLids(map, geometry, blink, true) : map
     // Lid painting can already have replaced the diffuse atlas. Keep the fill in sync.
     if (look.emissiveMap) look.emissiveMap = shown
+    shown.name = 'face-' + id
     look.map = shown
     if (bumps) { look.normalMap = bumps; bumps.userData.tierSized = true }
     look.map.userData.tierSized = true

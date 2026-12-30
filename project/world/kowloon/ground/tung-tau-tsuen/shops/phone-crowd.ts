@@ -22,10 +22,7 @@ export function phoneCrowdAreas(): PhoneCrowdArea[] {
     absent.add(id)
     const block = Math.floor(at.x / 4)
     if (!blocks.has(block)) blocks.set(block, [])
-    // The companions are waiting by the pavement, with room to look
-    // towards one another without a full turn in place.
-    const facing = id === 'front-b5' ? 1.68 : id === 'front-b6' ? .35 : yaw
-    blocks.get(block)!.push({ outfit: [id, facing, who, clothes, 'stand', extra], seed, x: at.x + gate.x, z: at.z + gate.z })
+    blocks.get(block)!.push({ outfit: [id, yaw, who, clothes, 'stand', extra], seed, x: at.x + gate.x, z: at.z + gate.z })
   })
   return Array.from(blocks, ([block, residents]) => {
     const away = (x: number, z: number, y: number) =>
@@ -40,8 +37,8 @@ export function phoneCrowdAreas(): PhoneCrowdArea[] {
 
 export async function buildPhoneCrowd(area: PhoneCrowdArea) {
   await loadCrowd()
-  // The boy shares the same small rig as the clinic child.
-  if (area.residents.some(({ outfit }) => outfit[2] === 'boy')) await loadClinicCast()
+  // Both rigs occur in several blocks, which can arrive in any order.
+  if (area.residents.some(({ outfit }) => outfit[2] === 'boy' || outfit[2] === 'patient')) await loadClinicCast()
   const root = new T.Group()
   root.name = area.id
   const companions = companionGlance()

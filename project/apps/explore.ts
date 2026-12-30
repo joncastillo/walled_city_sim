@@ -168,8 +168,9 @@ export async function explore(
   } else await Promise.all([loadHelperWoman(), loadMaker(), loadHairdresser(), loadToddler(), loadRotaryPhone(), loadPeople(true)])
   progress(50, 'Loading the crowd...')
   if (!ready) await loadCrowd()
-  // The doctors' rooms are the only place that needs them here, and the bare building has no rooms.
-  if (fitRooms) await loadClinicCast()
+  // The pavement boy and several women also use the clinic cast. Stream
+  // their rigs with the first block on Low, including in a prebuilt scene.
+  if (fitRooms || (!ready && !low)) await loadClinicCast()
   progress(65, 'Building the street...')
   stepFiles(T.DefaultLoadingManager)
   stepBegin('street')
