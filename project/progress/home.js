@@ -16,7 +16,31 @@ const cards = {
 }
 sectionScroll(document.querySelector('.home-frame'), cards)
 streetExample(document.querySelector('.stream-lane'))
+signExample(document.querySelector('.sign-example'))
 $('illustration-guide').hidden = !$('illustrate-memory')
+
+function signExample(button) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const label = button.querySelector('.sign-label')
+  let timer
+  function show(revised) {
+    button.setAttribute('aria-pressed', String(revised))
+    label.textContent = revised ? 'Revised sign' : 'Temporary sign'
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    clearTimeout(timer)
+    if (!entry.isIntersecting || entry.intersectionRatio < .5) return
+    if (!reduced.matches && button.getAttribute('aria-pressed') === 'false') {
+      timer = setTimeout(() => show(true), 1800)
+    }
+  }, { threshold: .5 })
+  observer.observe(button)
+  button.onclick = () => {
+    observer.disconnect()
+    clearTimeout(timer)
+    show(button.getAttribute('aria-pressed') === 'false')
+  }
+}
 
 // A schematic, facing right. The actual number of pieces depends on the device.
 function streetExample(lane) {

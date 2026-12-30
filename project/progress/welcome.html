@@ -25,7 +25,7 @@
             <span class="view-credit">AI reconstruction</span>
             <div class="city-story">
               <h1 id="city-title">The City of <span>Darkness</span></h1>
-              <p>We're using photos, maps and residents' accounts to recreate Kowloon Walled City in 1989.</p>
+              <p>Photos, maps and residents' accounts bring Kowloon Walled City in 1989 back to life.</p>
               <details class="city-tasks" id="city-tasks" hidden>
                 <summary><b id="tasks-pending"></b> <span id="tasks-label">tasks pending</span></summary>
                 <p>Pending tasks include work in the queue, in progress, blocked or awaiting review.</p>
@@ -55,26 +55,47 @@
           </figure>
         </section>
         <section id="about" aria-labelledby="about-title">
-          <div class="help-intro">
-            <figure class="chapter-view">
-              <img src="./reconstruction-study.webp" alt="A model of a Kowloon tenement beside drawings on a workbench."
-                loading="lazy" width="960" height="540" />
-            </figure>
+          <div class="chapter-block chapter-opening about-story">
             <h2 id="about-title">About the Project</h2>
-            <p class="help-summary">Inspired by Folding@home, we split the work into small tasks volunteers can run on their computers.</p>
-          </div>
-          <div class="chapter-block about-story">
-            <p>Every day, AI agents compare the model with historical photos and maps.
+            <p>Inspired by Folding@home, this project divides the work into small tasks.
+              Volunteers run them on their own computers.</p>
+            <p>Every day, AI agents study historical photos, maps and written accounts.
               They refine balcony railings, shop signs and other details to match the city in 1989.</p>
-            <p>We're only as accurate as our sources. One resident's memory or a photo from another angle can change how we rebuild a street.</p>
-            <a class="city-entry" href="#help">
-              <span>Join the Project</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-            </a>
+            <img class="about-study" src="./reconstruction-study.webp" alt="A model of a Kowloon tenement on a map and architectural drawings."
+              width="960" height="540" loading="lazy" />
           </div>
-          <div class="chapter-block about-story">
-            <h3>How the city fits on your phone</h3>
-            <p>We split the map into small pieces. Your browser draws the street around you,
+          <nav class="about-nav" aria-label="About the Project">
+            <a class="city-entry" href="#city">Back</a>
+            <a class="city-entry" href="#help">Join the Project</a>
+            <a class="city-entry" href="#sources">Next</a>
+          </nav>
+        </section>
+        <section id="sources" aria-labelledby="sources-title">
+          <div class="chapter-block chapter-opening about-story">
+            <h2 id="sources-title">About the Project</h2>
+            <p>The reconstruction is only as accurate as its sources. One resident's memory or a photo from another angle
+              can change how a street takes shape.</p>
+            <p>Where evidence is missing, AI fills in details temporarily. Members can
+              <a href="#memory">share a memory</a>, <a href="#photos">add photos</a> or select an object in the
+              <a href="/play">simulation</a> and choose <strong>Flag for inaccuracy</strong>.</p>
+            <p>Each report is checked against other sources. Verified corrections go into the work queue for a scene update.</p>
+            <button class="sign-example" type="button" aria-label="Compare two versions of a shop sign" aria-pressed="false">
+              <img src="./kowloon-passage.webp" alt="" width="1672" height="941" loading="lazy" />
+              <img class="sign-before" src="./sign-before.svg" alt="Temporary rectangular shop sign" />
+              <img class="sign-after" src="./sign-after.svg" alt="Revised round shop sign" />
+              <span><span class="sign-label">Temporary sign</span><span>Compare &#8644;</span></span>
+            </button>
+          </div>
+          <nav class="about-nav" aria-label="About the Project">
+            <a class="city-entry" href="#about">Back</a>
+            <a class="city-entry" href="#help">Join the Project</a>
+            <a class="city-entry" href="#streaming">Next</a>
+          </nav>
+        </section>
+        <section id="streaming" aria-labelledby="stream-title">
+          <div class="chapter-block chapter-opening about-story">
+            <h2 id="stream-title">How the city fits on your phone</h2>
+            <p>The map is split into small pieces. Your browser draws the street around you,
               loads the next stretch as you walk and frees up memory by dropping distant details.</p>
             <figure class="stream-example">
               <figcaption id="stream-label">Move along the lane to see what stays in memory.</figcaption>
@@ -88,6 +109,10 @@
               <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Open source <span aria-hidden="true">&#8599;</span></a>
             </div>
           </div>
+          <nav class="about-nav" aria-label="Project navigation">
+            <a class="city-entry" href="#sources">Back</a>
+            <a class="city-entry" href="#help">Join the Project</a>
+          </nav>
         </section>
         <section id="help" class="city-help" aria-labelledby="contribute-title">
         <div class="help-intro">
@@ -98,7 +123,7 @@
           </figure>
           <h2 id="contribute-title">Let's rebuild Kowloon Walled City together</h2>
           <p class="help-summary">
-            We started with part of Kwong Wing on Kwong Ming Street. As we expand, we'll move the fictional shops to match historic street maps.
+            The reconstruction began at Kwong Wing on Kwong Ming Street. Some shops are fictional until historical maps confirm their locations.
           </p>
         </div>
         <div class="resident-actions">
@@ -171,7 +196,7 @@
             <li><b>Check the draft</b>Ask for changes, such as &ldquo;Move the counter to the left.&rdquo;</li>
             <li><b>Add another view</b>Add the room inside or the shop opposite. Submit each view when it looks right.</li>
           </ol>
-          <p class="chapter-note">We use illustrations as a guide and give original photos more weight.</p>
+          <p class="chapter-note">Illustrations serve as a guide. Original photos carry more weight.</p>
           <a class="chapter-link" href="#memory" aria-haspopup="dialog" aria-controls="memory">Share a memory <span aria-hidden="true">&rarr;</span></a>
         </details>
         <div class="resident-actions">
@@ -222,7 +247,7 @@
               <figcaption class="view-credit">Kai Tak &middot; AI reconstruction</figcaption>
             </figure>
             <div>
-              <h3>What we're working on</h3>
+              <h3>Work in progress</h3>
               <a class="chapter-link" href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Contribute on GitHub <span aria-hidden="true">&#8599;</span></a>
             </div>
           </header>
@@ -505,7 +530,7 @@
     </dialog>
     <dialog id="report" class="pop" aria-labelledby="report-title">
       <form id="note" class="flex flex-col gap-2">
-        <div class="flex items-start gap-3"><h2 id="report-title" class="flex-1 font-display text-2xl">Tell us what we got wrong</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>
+        <div class="flex items-start gap-3"><h2 id="report-title" class="flex-1 font-display text-2xl">Report an inaccuracy</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>
         <p class="mt-0 max-w-none text-sm" id="report-intro"></p>
         <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in to send this. <a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in on Your contributions</a></p>
         <input name="place" required maxlength="120" aria-label="Place" placeholder="Street, building, floor or shop" class="min-h-11 rounded border border-line bg-ink p-2 text-base" />
@@ -563,7 +588,7 @@
           <label class="mt-3 flex cursor-pointer items-start gap-3">
             <input type="checkbox" name="disallow_faces" value="1" class="mt-1 size-4 shrink-0" checked />
             <span class="min-w-0"><span class="block text-base leading-snug font-semibold">Keep people's likenesses out of the reconstruction</span>
-              <span class="mt-1 block text-sm text-muted">Untick if the team may use the photo as a character reference. We cannot guarantee an accurate likeness.</span></span>
+              <span class="mt-1 block text-sm text-muted">Untick if the team may use the photo as a character reference. The likeness may be approximate.</span></span>
           </label>
         </fieldset>
         <p role="status" class="m-0 max-w-none text-sm text-amber empty:hidden"></p>
@@ -619,7 +644,7 @@
     </dialog>
     <dialog id="give" class="pop" aria-labelledby="give-title">
       <div class="flex items-start gap-3"><h2 id="give-title" class="flex-1 font-display text-2xl">Keep the servers running</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>
-      <p class="max-w-none text-sm">Every visit relies on servers that stream the city's streets, buildings and objects. Your donation helps cover those costs and keeps Kowloon free to explore. Include your username in the payment note so we can credit you.</p>
+      <p class="max-w-none text-sm">Every visit relies on servers that stream the city's streets, buildings and objects. Your donation helps cover those costs and keeps Kowloon free to explore. Include your username in the payment note to receive credit.</p>
       <p class="mt-0 max-w-none text-sm text-amber" data-signin hidden>You need to be signed in so the gift is recorded under your name. <a class="link underline" href="/progress/contributions.html">Sign in on Your contributions</a></p>
       <div id="give-ways" class="mt-3 text-muted"></div>
     </dialog>
