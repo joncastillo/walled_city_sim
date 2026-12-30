@@ -173,6 +173,22 @@
 #viewer img { cursor:zoom-in; }
 #viewer img.actual { max-height:none; max-width:none; width:auto; cursor:zoom-out; }
 
+.construction-stamp {
+  display: inline-block;
+  margin: .38rem 0 0 .2rem;
+  padding: .46em .75em;
+  color: #ffdf84;
+  border: 1px dashed currentColor;
+  border-radius: .2em;
+  background: #3b210f;
+  box-shadow: inset 0 0 0 2px #1c120d, inset 0 0 0 3px #f7d9a653;
+  font-size: .75rem;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: .085em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
 #tabs:not(.contributions-tabs) { @apply max-sm:grid max-sm:grid-cols-4 max-sm:text-center max-sm:gap-x-1 max-sm:text-xs; }
 #score-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #score-totals div { @apply max-sm:p-2; }
