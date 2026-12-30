@@ -196,11 +196,22 @@ Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only
   passage and the linked building ID. Align supported entrances to these
   points. Use photos, sections or address evidence to check opening width,
   threshold level, access type and whether the opening continued inside.
-- Trace brown lines and their black endpoints as a separate evidence layer.
+- Trace brown lines ending in black dots as walkways to stairs. Store the
+  walkway path and stair endpoint separately from utility traces.
   [See Culture's account of Chan Cheung-chuen's map](https://www.seeculture.hk/en/articles/tracing-the-transformation-of-kowloon-walled-city-1-mapping-the-maze)
-  identifies black dots as vertical stairways. A brown line ending at a dot
-  is a possible approach to vertical access. The line meaning and floor
-  still need corroboration for our copy of the plan.
+  identifies black dots as vertical stairways and dotted lines as overhead
+  passages. The brown walkway interpretation comes from the project owner.
+  A solid brown trace alone leaves its floor and connection type open.
+- Where the brown walkway crosses a building footprint, keep access through
+  the building. Open the mapped entrance, leave the interior passage clear
+  in the shell and its collision, and connect the walkway to the stairs
+  where the connection and level are supported. Walk Mei from the entrance
+  to the stairs and back with normal collision.
+- For building-to-building links, record the floor and doorway at each end
+  and whether the connection crosses open space or runs through adjoining
+  interiors. [Chan describes both kinds of access](https://www.mplus.org.hk/tc/audio-guide/8038-mandarin/).
+  Use sections, photos or documented walks to resolve the connection before
+  opening it in-game.
 - Confirm the level and both ends of a connection with sections, photos
   or documented walks before making it traversable. Keep unresolved
   marks visible in the overlay. Use separate evidence for pipe routes and
