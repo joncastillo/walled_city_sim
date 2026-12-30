@@ -1084,7 +1084,10 @@ async function helper(request, env, who) {
   const use_tools = chosen ? claude && codex ? 'both' : claude ? 'claude' : codex ? 'codex' : null
     : [...AI, 'both'].includes(body.tools) ? body.tools : who.use_tools
   const use_model = chosen ? claude : MODELS.includes(body.model) ? body.model : who.use_model
-  const reserve = RESERVES.includes(body.reserve) ? body.reserve : who.reserve || 0
+  if ('reserve' in body && (!Number.isInteger(body.reserve) || body.reserve < 0 || body.reserve > 100)) {
+    fail(400, 'Choose a whole percentage from 0 to 100')
+  }
+  const reserve = body.reserve ?? who.reserve ?? 0
   const [weekly_cap, weekly_usd] = 'weekly_cap' in body || 'weekly_usd' in body ? budget(body) : [who.weekly_cap, who.weekly_usd]
   const beyond_weekly = typeof body.beyond_weekly === 'boolean' ? +body.beyond_weekly : who.beyond_weekly || 0
   await env.DB.prepare('update contributors set mode=?, paused=case when paused=? then paused else ? end, use_tools=?, use_model=?, use_models=?, reserve=?, weekly_cap=?, weekly_usd=? where id=?')

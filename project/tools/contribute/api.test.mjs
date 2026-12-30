@@ -479,9 +479,17 @@ test('the page sets which AI works, the model and the limits, and shows what is 
   assert.deepEqual([set.tools, set.model, set.reserve, set.weekly_cap, set.weekly_usd], ['codex', 'opus', 25, 0, 7.5])
   const me = (await call('GET', 'me', { token })).data
   assert.deepEqual([me.use_tools, me.use_model, me.reserve, me.weekly_usd], ['codex', 'opus', 25, 7.5])
-  // A value that is not one of the choices changes nothing, and another switch leaves these alone.
+  // Allow a custom percentage without accepting unknown tools or models.
   await call('POST', 'helper', { token, body: { tools: 'gemini', model: 'biggest', reserve: 33, paused: false } })
-  assert.deepEqual((({ tools, model, reserve, weekly_usd }) => [tools, model, reserve, weekly_usd])((await call('GET', 'queue', { token })).data.helper), ['codex', 'opus', 25, 7.5])
+  assert.deepEqual((({ tools, model, reserve, weekly_usd }) => [tools, model, reserve, weekly_usd])((await call('GET', 'queue', { token })).data.helper), ['codex', 'opus', 33, 7.5])
+  for (const reserve of [0, 1, 99, 100]) {
+    const result = await call('POST', 'helper', { token, body: { reserve } })
+    assert.equal(result.data.reserve, reserve)
+  }
+  for (const reserve of [-1, 12.5, 101, '32', null]) {
+    assert.equal((await call('POST', 'helper', { token, body: { reserve } })).status, 400)
+  }
+  assert.equal((await call('GET', 'queue', { token })).data.helper.reserve, 100)
   // The helper says which AI it found, and with each sign of life what each said is used of the person's own allowance.
   await call('POST', 'claim', { token, body: { tools: ['codex'], ready: ['claude', 'codex'] } })
   await call('POST', 'alive', { token, body: { limits: { claude: [{ name: 'seven_day', used: 30.4, resets: 1798646400 }], other: [{ name: 'x', used: 1 }] } } })
