@@ -76,7 +76,8 @@ run('python tools/daily_board.py --release')
 if (clientOnly) {
   run('npm --prefix .. --ignore-scripts run build -- --outDir ' + dist + ' --emptyOutDir false')
 } else {
-  run('npm --prefix .. run build')
+  const useBakedLightmaps = manual && process.argv.includes('--use-baked-lightmaps')
+  run(useBakedLightmaps ? 'npm --prefix .. --ignore-scripts run build' : 'npm --prefix .. run build')
   run('npm --prefix .. run ready:all')
 }
 if (keepReport) run('python tools/keep_public_report.py')
