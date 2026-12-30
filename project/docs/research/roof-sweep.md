@@ -331,3 +331,23 @@ states remain provisional.
 
 The blind reviewer compared both source views before the projections.
 The current roof shells and routes remain provisional.
+
+## Back Road caps and terraces
+
+The gray cap at Back 15-17 has a front eave, a side return, and a short
+visible wall base in both Lambot and full-frame Cobb. At the current
+37.55 mPD placeholder deck level, the western pick lands
+outside the lot. The common trial cap plane moves it farther outside,
+and the side return also leaves the footprint. Find the full base and
+rear party walls in an opposite or overhead view to assign the cap.
+
+Back 14-16 shows an adjoining red and ochre roof group. The lower dark
+red cap has wall beneath the eave in both photos. Find the wall's
+contact with the lower terrace and the parcel seam before placing it.
+Back 16A shows the same dense stepped group in both aerials. The short
+pale contact in Cobb has no unique corner match through the overlapping
+Lambot roofs. Find two corners at one level and the wall beneath them.
+
+The blind reviewer identified the forms before plan projections.
+Jidanni adds the broad roof and facade bands. Keep the three
+placeholder roofs at their current provisional levels.
