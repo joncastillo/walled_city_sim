@@ -11,13 +11,14 @@ import { capping, tiles } from '../../studies/hairdresser/tiles'
 import { mosaic } from '../../studies/hairdresser/floor'
 import { stripes, towel } from '../../studies/hairdresser/hangers'
 import { plasticChair } from '../../../../components/household/plastic-chair'
-import { washBasin } from '../../../../components/household/wash-basin'
 import { salonBack } from './salon-back'
 import { salonAirconAlong, salonDoors } from './salon-doors'
 import { salonPlaces } from './salon-places'
+import { prop } from './props'
 import { flask } from '../../../../components/household/rest-corner'
 import { saucer } from '../../../../components/props/toiletries'
 import { contact } from '../../../../components/props/roof/contact'
+import { galvanised } from '../../../../components/plumbing/wet-kit'
 
 // The hairdresser in the shop on the ground floor of Mei's building: the furnishings from the study, turned so the
 // mirror runs along the stair wall, with painted walls over a tiled base as in Greg Girard's 1989 photograph.
@@ -94,12 +95,18 @@ export function salonShop(scene: T.Scene, low: boolean, shop: { x: number, z: nu
     floor(x, front, z, wall + .1)
     floor(x + 1.95, front, wall + .1, z + shop.depth)
   })
+  // The opposite-angle photo shows a shampoo chair under the water heater, along the wall behind the barber.
+  const washWall = z + far - .01, heaterX = x + 1.72
+  prop(g, 'shampoo', x + 2.28, .008, washWall, Math.PI, 'shop-basin')
+  prop(g, 'heater', heaterX, 1.58, washWall, Math.PI, 'shop-basin')
   about(g, 'shop-basin', () => {
-    // Face the mirror from the salon side of the wall, behind the barber.
-    const basin = washBasin(.62)
-    basin.rotation.y = Math.PI
-    basin.position.set(x + 1.79, .008, z + far - .19)
-    g.add(basin)
+    const pipe = galvanised(), back = washWall - .03
+    for (const [offset, drop] of [[.08, .36], [-.01, .84], [-.09, .75]] as const) {
+      const at = heaterX + offset
+      rod(g, [at, 1.285, back], [at, drop, back], .011, pipe)
+      box(g, [at, 1.14, back + .016], [.035, .021, .032], pipe)
+      rod(g, [at, drop, back], [at, drop, washWall + .005], .011, pipe)
+    }
   })
   const seat = plasticChair('#517d75')
   seat.position.set(x + 3.45, .008, z + 2.25)
