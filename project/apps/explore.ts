@@ -133,6 +133,7 @@ export async function explore(
   const useReady = !making && !params.has('studyCapture') && !params.has('areas') &&
     (desktopReady || lightGraphics && (!params.has('ready') || params.get('ready') === 'on'))
   const ready = useReady ? await readyWorld(tier, () => camera.far) : null
+  if (ready) loadWingSolids(ready.walkSolids?.wing)
   if (useReady && phoneScenery !== 'low' && !ready) {
     throw Error('This scenery pack is unavailable. Choose Phone scenery in Graphics setup.')
   }
@@ -254,7 +255,6 @@ export async function explore(
   let conflicts = 0
   if (ready) {
     scene.userData.readyMade = true
-    loadWingSolids(ready.walkSolids?.wing)
     sky(scene)
     // Running water stands in the scene itself, as the game reads where it is.
     for (const root of await ready.first()) for (const one of [...root.children]) scene.attach(one)
