@@ -35,7 +35,7 @@ def drawing(data):
             if r["layer"]!=kind:
                 continue
             uv=r.get("uv")
-            if kind=="roof" and not r["readings"]:
+            if kind=="roof" and not r["readings"] and not r.get("unresolved"):
                 continue
             label = " / ".join(str(v) for v in [key,r.get("name"),r.get("status"),r.get("outline")] if v)
             rows.append(f'<g id="{escape(key)}"><title>{escape(label)}</title>')
@@ -52,8 +52,17 @@ def drawing(data):
                 line(uv+[uv[0]],"#754d28" if unclear else "#33403e",.65,
                      'fill="#e6cfa7" stroke-dasharray="2 1"' if unclear else 'fill="#d2d8cb"')
             elif kind=="roof":
-                line(r["readings"]["edgeUV"],"#057886",1.12,
-                     "" if r["observed"] else 'stroke-dasharray="2 1.5"')
+                if r["readings"]:
+                    line(r["readings"]["edgeUV"],"#057886",1.12,
+                         "" if r["observed"] else 'stroke-dasharray="2 1.5"')
+                for feature in r.get("additions") or []:
+                    trace=feature["uv"]
+                    line(trace+[trace[0]],"#116276",.55,'fill="#9ad6d1" fill-opacity=".36"')
+                if r.get("unresolved"):
+                    trace=data["building/"+r["key"]]["uv"]
+                    rows.append('<g><title>'+escape(" / ".join(a["note"] for a in r["unresolved"]))+"</title>")
+                    line(trace+[trace[0]],"#ac4866",.78,'stroke-dasharray="1 2"')
+                    rows.append("</g>")
             elif kind=="line":
                 line(uv,"#776d5c",.52)
             elif kind=="street":

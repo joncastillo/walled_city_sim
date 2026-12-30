@@ -25,10 +25,10 @@ class TestSouthElevation(unittest.TestCase):
         self.assertFalse(set(el.FRONTS).intersection(DATA["fronts"]))
 
     def test_reject_wrong_site(self):
-        r=deepcopy(el.FRONTS["lung-chun-86"])
+        r=deepcopy(el.FRONTS["lung-chun-88"])
         r["edge"][0][0]-=80
         with self.assertRaisesRegex(ValueError,"seams"):
-            el.validate("lung-chun-86",r)
+            el.validate("lung-chun-88",r)
         with self.assertRaisesRegex(ValueError,"resident corner"):
             el.validate("lung-chun-84",r)
 
@@ -41,7 +41,8 @@ class TestSouthElevation(unittest.TestCase):
                 self.assertTrue(b.lo < b.h < b.hi)
                 self.assertEqual(b.h,r["height"])
                 self.assertEqual(r["edgeUV"][0],info["uv"][0])
-                self.assertEqual(r["edgeUV"][-1],info["uv"][-1])
+                if "span" not in info:
+                    self.assertEqual(r["edgeUV"][-1],info["uv"][-1])
                 self.assertAlmostEqual(b.h+r["parapet"],r["crown"])
                 self.assertGreater(math.dist(*map(hk,info["uv"])),2)
                 self.assertEqual(r["records"][0]["source"],"library/blue0")
@@ -57,9 +58,41 @@ class TestSouthElevation(unittest.TestCase):
                         self.assertEqual(top,r["crown"])
                         self.assertLess(polygon.difference(b.plan).area,.005)
 
-    def test_continuous_coping(self):
+    def test_partial_front(self):
+        for key in ("lung-chun-100","back-13","lung-chun-84","lung-chun-76-74","lung-chun-72"):
+            r=el.reading(key)
+            d,a=r["records"]
+            self.assertFalse(a["used"])
+            self.assertAlmostEqual(d["metres"],r["crown"],delta=.055)
+        self.assertTrue(el.reading("lung-chun-106-104")["records"][1]["used"])
+        self.assertNotIn("lung-chun-86",el.FRONTS)
+        self.assertEqual(el.open_items("lung-chun-86")[0]["type"],"fascia")
+        self.assertEqual(el.open_items("lung-chun-102a")[0]["type"],"upper wall")
+
+    def test_real_steps(self):
+        for key,n in [("lung-chun-84",1),("lung-chun-82",0),("lung-chun-76-74",2)]:
+            r=el.reading(key)
+            b=self.model.buildings[key]
+            tops=[p for p in b.plates if p[0]=="enclosure"]
+            self.assertEqual(len(tops),n)
+            self.assertEqual(len(r["additions"]),n)
+            for feature,(_,y,h,part) in zip(r["additions"],tops,strict=True):
+                self.assertEqual(y,b.h)
+                self.assertAlmostEqual(h-b.h,feature["rise"])
+                self.assertGreater(h,r["crown"])
+                self.assertGreater(part.area,1)
+                self.assertLess(part.difference(b.plan).area,.002)
+                for kind,base,_,other in b.plates:
+                    if base==y and part is not other:
+                        self.assertLess(part.intersection(other).area,.002)
+        terrace=el.reading("lung-chun-76-74")
+        self.assertLess(terrace["edgeUV"][-1][0],818.5)
+        self.assertEqual(terrace["additions"][-1]["top"],155)
+
+    def test_continuous_deck(self):
         a,b=(el.reading("lung-chun-"+n) for n in ("84","82"))
-        self.assertLess(abs(a["ground"]+a["crown"]-b["ground"]-b["crown"]),.06)
+        self.assertLess(abs(a["ground"]+a["height"]-b["ground"]-b["height"]),.06)
+        self.assertGreater(a["crown"]-b["crown"],.2)
         self.assertGreater(b["height"]-el.reading("lung-chun-102a")["height"],12)
 
 

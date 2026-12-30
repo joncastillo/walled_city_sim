@@ -10,7 +10,7 @@ import oblique
 from fit import (APPROACH, DETAILED, ORIGINAL, RESTRICTED, UPPERS, groundOnly,
                  oldShells, traces, upper)
 from openings import HEIGHT, interior, recesses
-from plan import covers, entrances, lots, read, ring
+from plan import covers, entrances, local, lots, read, ring
 
 LEVEL = read("levels")
 # Never let a noise sliver in a polygon boolean produce walls or a zero-length edge.
@@ -161,11 +161,21 @@ class Model:
         self.roofs[k] = high if b.h>RETAINED_UPPER else street
         if b.kind in ("two views","street elevation"):
             evidence = (elevation if b.kind=="street elevation" else oblique).reading(k)
-            self.upstand(b,high,b.h,evidence["parapet"])
-            safe = high.buffer(-.20,join_style="mitre")
-            for item in evidence["additions"]:
-                head = safe.intersection(ring(item["uv"]))
-                b.add("enclosure",b.h,b.h+item["rise"],head)
+            if b.kind=="street elevation":
+                # The panorama gives a visible front, not a back or side parapet.
+                edge = LineString([local(*uv) for uv in evidence["edgeUV"]])
+                rim = high.intersection(edge.buffer(.15,cap_style="flat"))
+                for item in evidence["additions"]:
+                    head = clean(high.intersection(ring(item["uv"])))
+                    rim = rim.difference(head)
+                    b.add("enclosure",b.h,round(b.h+item["rise"],4),head)
+                b.add("parapet",b.h,evidence["crown"],rim)
+            else:
+                self.upstand(b,high,b.h,evidence["parapet"])
+                safe = high.buffer(-.20,join_style="mitre")
+                for item in evidence["additions"]:
+                    head = safe.intersection(ring(item["uv"]))
+                    b.add("enclosure",b.h,b.h+item["rise"],head)
 
     @staticmethod
     def upstand(b,roof,deck,rise):

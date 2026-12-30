@@ -123,6 +123,7 @@ def roof(model,key,b):
     shape = polygons(model.roofs[key]) if key in model.roofs else []
     evidence = None
     additions = None
+    matched = False
     if key in DETAILED:
         saved = occupied()[key]
         rise = saved["floors"][-1]
@@ -136,13 +137,18 @@ def roof(model,key,b):
     elif b.kind in ("two views","street elevation"):
         evidence = (elevation if b.kind=="street elevation" else oblique).reading(key)
         src = [r["source"] for r in evidence["records"]]
-        outline = "traced front, estimated returns" if len(src)>1 else "single elevation, estimated returns"
+        matched = len({r["source"] for r in evidence["records"] if r.get("used",True)})>=2
+        outline = "traced front, estimated returns" if matched else "single elevation, estimated returns"
         additions = evidence["additions"] or None
     elif b.kind == "trace":
         src = ["world/kowloon/survey/trace.json"]
+    unresolved = elevation.open_items(key)
+    if unresolved and not src:
+        src = [elevation.D["id"]]
+        outline = "unresolved upper wall, provisional extrusion"
     return dict(building=key,height=round(rise,4),limits=point([min(rise,b.lo),max(rise,b.hi)]),
                 basis="existing scene" if key in DETAILED else b.kind,
-                observed=evidence is not None and len(set(src))>=2,verified=False,outline=outline,
+                observed=matched,verified=False,outline=outline,unresolved=unresolved,
                 xz=shape,readings=evidence,additions=additions,access=access,source=src)
 
 

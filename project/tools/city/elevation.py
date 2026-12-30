@@ -11,7 +11,7 @@ from statistics import median
 from datum import level
 from geodesy import hk
 from oblique import A
-from plan import lots, read
+from plan import SCALE as PLAN_SCALE, lots, pixel, read, ring
 
 D = read("south-elevation")
 FRONTS = D["fronts"]
@@ -41,6 +41,47 @@ def elevation(y,scale=SCALE):
     return baseline+(row-y)/scale
 
 
+def frontage(item):
+    left,*_,right=item["edge"]
+    return item.get("span",[left[0],right[0]])
+
+
+def position(item,x,depth=0):
+    """Convert a column along this bay to the plan. Positive depth goes indoors."""
+    start,end=frontage(item)
+    t=(x-start)/(end-start)
+    a,b=item["uv"]
+    u,v=[p+t*(q-p) for p,q in zip(a,b)]
+    du,dv=(q-p for p,q in zip(a,b))
+    k=depth/(math.hypot(du,dv)*PLAN_SCALE)
+    return [round(u+k*dv,5),round(v-k*du,5)]
+
+
+def features(key,item):
+    result=[]
+    for f in D["features"]:
+        if f["building"]!=key:
+            continue
+        near,far=f["depth"]
+        a,b=f["edge"]
+        lo,hi=frontage(item)
+        h=round((f["base"]-f["top"])/SCALE,3)
+        if not (lo<=a<b<=hi and 0<=near<far and f["range"][0]<=h<=f["range"][1]):
+            raise ValueError("Roof addition outside source bounds "+f["id"])
+        raw=[position(item,x,d) for x,d in [(a,near),(b,near),(b,far),(a,far)]]
+        clipped=ring(raw).intersection(ring(lots[key]["at"]))
+        if clipped.geom_type!="Polygon" or clipped.area<.5:
+            raise ValueError("Check roof feature footprint "+f["id"])
+        uv=[[round(v,5) for v in pixel(*p)] for p in clipped.exterior.coords[:-1]]
+        result.append(dict(f,uv=uv,rise=h,source=D["id"],depthBasis="estimated",
+                           trace=[[a,f["top"]],[b,f["top"]]]))
+    return result
+
+
+def open_items(key):
+    return [dict(r,source=D["id"]) for r in D["ambiguities"].get(key,[])]
+
+
 def validate(key,record):
     a,b=record["uv"]
     ring=lots[key]["at"]
@@ -51,7 +92,10 @@ def validate(key,record):
     left,*_,right=record["edge"]
     if left[0]>=right[0] or column(a)>=column(b):
         raise ValueError("Backwards match "+key)
-    errors=[column(p)-x for p,(x,y) in zip([a,b],[left,right])]
+    lo,hi=frontage(record)
+    if not lo<=left[0]<right[0]<=hi:
+        raise ValueError("Edge outside facade "+key)
+    errors=[column(p)-x for p,x in zip([a,b],[lo,hi])]
     if max(map(abs,errors))>20:
         raise ValueError("Check panorama seams "+key)
     return [round(e,2) for e in errors]
@@ -85,7 +129,7 @@ def reading(key):
         elevation(min(y for x,y in edge)-err,SCALE*(1-scale))-ground-rim,
         count*2.6,count*2.95,
     ]
-    records=[dict(source=D["id"],at=edge[-1 if end else 0],metres=round(rise,2),
+    records=[dict(source=D["id"],at=edge[-1 if end else 0],metres=round(rise,2),used=True,
                   dx=errors[end],seams=errors,scale=round(SCALE,4),check=round(CHECK,4),
                   slabRows=slabs,pitch=pitch)]
     top=rise
@@ -96,30 +140,36 @@ def reading(key):
         value=h-offset
         if abs(dx)>14 or abs(value-rise)>5:
             raise ValueError("Check the oblique match "+key)
+        width=math.dist(*[A.project(p,ground+rise) for p in uv])
+        residual=abs(dx)/width
+        # Reject uncertain identities before combining independent heights.
+        # Even a modest residual can span most of a narrow bay.
+        used=possible["status"]!="occluded" and residual<=1/3 and abs(value-rise)<=2
         records.append(dict(source=A.source,at=at,metres=round(value,2),dx=round(dx,2),
+                            width=round(width,3),fraction=round(residual,3),
+                            status=possible["status"],used=used,
                             measuredRise=round(h,2),extra=round(offset,2)))
         # The panorama resolves the front more clearly. A is partly occluded.
-        top=(2*rise+value)/3
+        if used:
+            top=(2*rise+value)/3
         limits.extend([value-rim-1.25,value-rim+1.25])
-    if "coping" in item:
-        # A continuous sign across two bays gives a common street level.
+    if "deck" in item:
+        # The bottom of the same slab can continue under different parapets.
         # It does not establish a route or a common owner.
-        neighbour=FRONTS[item["coping"]]
-        if neighbour.get("coping") or neighbour["uv"][-1]!=uv[0]:
+        neighbour=FRONTS[item["deck"]]
+        if neighbour.get("deck") or neighbour["uv"][-1]!=uv[0]:
             raise ValueError("Broken common coping "+key)
-        tied=reading(item["coping"])
-        tie=tied["crown"]+tied["ground"]-ground
+        tied=reading(item["deck"])
+        tie=tied["height"]+tied["ground"]-ground+rim
         if abs(tie-top)>1.25:
             raise ValueError("Recheck sign continuity "+key)
         top=tie
     top=round(top,1)
     deck=round(top-rim,2)
     bounds=[math.floor(min(limits)*10)/10,math.ceil(max(limits)*10)/10]
-    edgeUV=[]
-    for x,y in edge:
-        t=(x-edge[0][0])/(edge[-1][0]-edge[0][0])
-        edgeUV.append([round(a+t*(b-a),3) for a,b in zip(*uv)])
+    edgeUV=[position(item,x) for x,y in edge]
     return dict(height=deck,limits=bounds,crown=top,corner=ref,
                 ground=round(ground,2),datum=round(ground+deck,2),storeys=count,
                 parapet=rim,records=records,trace=edge,edgeUV=edgeUV,
-                scope="front only",coping=item.get("coping"),note=item["note"],additions=[])
+                scope="front only",deck=item.get("deck"),note=item["note"],
+                additions=features(key,item))

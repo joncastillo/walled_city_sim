@@ -34,12 +34,18 @@ class Register(unittest.TestCase):
             if r["layer"]=="walkway":
                 self.assertFalse(r["open"])
             if r["layer"]=="roof":
-                match=r["key"] in DATA["fronts"] or "a" in FRONTS.get(r["key"],{})
+                match=r["key"] in DATA["fronts"] or r["key"]=="lung-chun-106-104"
                 self.assertEqual(r["observed"],match)
                 if r["key"] in FRONTS:
                     self.assertTrue(r["readings"])
                     self.assertIn("library/blue0",r["source"])
                 self.assertFalse(r["verified"])
+
+    def test_uncertain_roofs(self):
+        self.assertFalse(self.data["roof/lung-chun-86"]["readings"])
+        self.assertEqual(self.data["roof/lung-chun-86"]["unresolved"][1]["type"],"upper wall")
+        self.assertEqual(len(self.data["roof/lung-chun-76-74"]["additions"]),2)
+        self.assertIn(b"roof/lung-chun-86",drawing(self.data))
 
     def test_retained(self):
         ends=self.data["link/workshop"]["ends"]
