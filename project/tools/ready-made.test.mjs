@@ -279,6 +279,22 @@ test('a streamed person draws with their props and leaves the people list when u
   assert.equal(people.has(person), false)
 })
 
+test('entering box range with finished scenery never starts a placeholder fade', () => {
+  const wall = { low: [0, 0, 0], high: [1, 2, .1], area: 2, colour: [1, 1, 1], light: 0 }
+  const { mesh, update } = plainBlocks(writeBoxes([wall]).buffer, [{ boxes: 1 }])
+  const step = (time, distance, visible) => update(time, () => distance, 6, () => visible)
+  step(0, 8.1, true)
+  step(350, 7.9, true)
+  assert.equal(mesh.count, 0, 'no new boxes under a ready wall')
+  step(700, 7.9, false)
+  assert.equal(mesh.count, 1, 'an unloaded wall still gets cover')
+  step(1050, 7.9, true)
+  assert.equal(mesh.count, 1, 'existing cover stays through the fade')
+  step(1400, 8.1, true)
+  step(1750, 7.9, true)
+  assert.equal(mesh.count, 0, 'backtracking cannot restart discarded cover')
+})
+
 test('distant wall boxes split into their real smaller shapes as the player comes closer', () => {
   const slab = (from, to, z) => ({ low: [from, 0, z], high: [to, 2, z + .05], area: 2, colour: [1, 1, 1], light: 0 })
   const boxes = [slab(.1, .55, 0), slab(.7, 1.1, 0), slab(.1, .55, .4)]
