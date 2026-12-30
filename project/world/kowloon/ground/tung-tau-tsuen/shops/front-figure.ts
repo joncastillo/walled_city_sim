@@ -8,6 +8,7 @@ import { contactShadow } from '../../../../../components/vehicles/contact-shadow
 import { holdOf } from '../../../../../components/characters/people/pose'
 import { raisedArmWalker, shirtColour } from './road-walkers'
 import { atWork } from './front-work'
+import { leatherShoes } from '../../../../../components/characters/people/finish'
 import { handCarrier } from '../../../../../components/household/carrier-bag'
 
 // One person of the pavement life (front-life.ts): dressed, posed, stood on the paving and given what they carry.
@@ -51,6 +52,11 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
   brightShirt(body)
   const print = extra.print ?? prints[who]?.[n % 7]
   if (print && !clothes.vest && !clothes.jacket) printed(body, print)
+  // The women's flats are part of the blouse mesh on this cast.
+  if (who === 'patient') {
+    const blouse = model.getObjectByName('patientTop') as T.Mesh | undefined
+    if (blouse) leatherShoes(blouse.material as T.MeshPhysicalMaterial, n % 2 ? '#412e26' : '#282429')
+  }
   if (extra.shorts) shorts(body)
   if (extra.skirt) skirt(body, extra.skirt)
   weather(body, seed)

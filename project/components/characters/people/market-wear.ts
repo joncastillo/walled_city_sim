@@ -122,7 +122,7 @@ function towel(head: number, offset: number) {
   for (const side of [-1, 1]) {
     const end = 302 + side * offset
     const centre = new T.CatmullRomCurve3([
-      [0, 34, 73], [53, 34, 59], [76, 38, 21], [76, 55, -30], [67, 79, -70],
+      [0, 38, 62], [48, 39, 48], [66, 47, 17], [70, 56, -28], [67, 79, -70],
       [55, 119, -93], [51, 173, -114], [55, 224, -126], [61, end, -129],
     ].map(([x, y, z]) => new T.Vector3(x * side, -y, z)))
     const start = position.length / 3

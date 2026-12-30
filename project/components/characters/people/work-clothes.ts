@@ -22,10 +22,11 @@ type Clothing = {
   tone?: T.Color | null
   string?: boolean
   childHeight?: number
+  flatNeck?: boolean
 }
 
 export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMaterial, shorts: boolean,
-  { bare = false, boots = false, tone, string = false, childHeight }: Clothing) {
+  { bare = false, boots = false, tone, string = false, childHeight, flatNeck = false }: Clothing) {
   const geometry = source.clone()
   const points = geometry.getAttribute('position')
   // The cut, knee taper and ankle centre must follow the wearer's standing height.
@@ -62,12 +63,15 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
   }
   if (childHeight) geometry.computeVertexNormals()
   geometry.setAttribute('tailor',new T.BufferAttribute(cut,3))
+  // Match the skin at the base of the neck after the shadow under the chin.
+  if (flatNeck && tone) material.userData.chest = tone.clone().multiplyScalar(.415)
   material.emissive.setScalar(0)
   material.emissiveMap = null
   material.normalMap = null
   material.roughness = .83
   material.specularIntensity = .18
-  material.customProgramCacheKey = () => 'butcher-'+shorts+bare+boots+string+!!childHeight+(tone?.getHexString() ?? '')
+  const cutKey = 'butcher-' + shorts + bare + boots + string + !!childHeight + flatNeck
+  material.customProgramCacheKey = () => cutKey + (tone?.getHexString() ?? '')
   material.onBeforeCompile = shader => {
     if (tone) shader.uniforms.fleshTone = { value: tone }
     shader.vertexShader = 'attribute vec3 tailor; varying vec3 cut;\n' +
@@ -87,6 +91,10 @@ export function workClothes(source: T.BufferGeometry, material: T.MeshPhysicalMa
         : 'vec3(.52,.275,.153) * (.94+.13*diffuseColor.g)'};
       ${childHeight ? 'flesh *= 1. - .29 * smoothstep(.328, .352, y);' : ''}
       ${childHeight && tone ? 'flesh = mix(fleshTone, flesh, .28);' : ''}
+      ${flatNeck ? `
+        float throat = smoothstep(1.25, 1.39, y * ${height.toFixed(2)}) * (1.0 - smoothstep(.041, .125, x));
+        flesh *= 1.0 - .57 * throat;
+      ` : ''}
       if (y > .55 && seam > 0. && seam < .008) diffuseColor.rgb *= .81;
       ${bare ? 'if (y > .55) skin = 1.0;' : ''}
       ${string ? stringMesh : ''}

@@ -27,6 +27,19 @@ export function neckline(head: T.Mesh) {
   const weights = new T.BufferAttribute(new Float32Array(size * 4), 4)
   geometry.setAttribute('position', points).setAttribute('normal', normal).setAttribute('uv', uv)
   geometry.setAttribute('skinIndex', joints).setAttribute('skinWeight', weights)
+  const chest = (shirt.material as T.Material).userData.chest as T.Color | undefined
+  if (chest) {
+    const weight = ring.triangles.flat().map(i => i < 0 ? 1 : 0)
+    geometry.setAttribute('join', new T.Float32BufferAttribute(weight, 1))
+    finish.onBeforeCompile = shader => {
+      shader.uniforms.chest = { value: chest }
+      shader.vertexShader = 'attribute float join; varying float collar;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n collar = join;')
+      shader.fragmentShader = 'uniform vec3 chest; varying float collar;\n' + shader.fragmentShader
+        .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, chest, collar);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= 1. - collar;')
+    }
+  }
   const seam = new T.SkinnedMesh(geometry, finish)
   seam.name = name + 'Neckline'
   seam.bind(head.skeleton, head.bindMatrix)
@@ -57,7 +70,9 @@ export function neckline(head: T.Mesh) {
           weights.setXYZW(offset, blend.getX(source), blend.getY(source), blend.getZ(source), blend.getW(source))
         }
         uv.setXY(offset, neck.uv.getX(shade), neck.uv.getY(shade))
-        normal.setXYZ(offset, neck.normal.getX(shade), neck.normal.getY(shade), neck.normal.getZ(shade))
+        if (index < 0 && chest) {
+          if (!ready) normal.setXYZ(offset, cloth.normal.getX(source), cloth.normal.getY(source), cloth.normal.getZ(source))
+        } else normal.setXYZ(offset, neck.normal.getX(shade), neck.normal.getY(shade), neck.normal.getZ(shade))
         offset++
       }
     }

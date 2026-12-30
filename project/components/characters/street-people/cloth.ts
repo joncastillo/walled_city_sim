@@ -59,11 +59,17 @@ export function greyHair(material: T.MeshStandardMaterial, brow: number, amount:
     shader.fragmentShader = 'varying vec3 vGrey; uniform vec2 greyAt;\n' + shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         float lum = dot(diffuseColor.rgb, vec3(.3, .6, .1));
-        float scalp = max(smoothstep(.028, .042, vGrey.y - greyAt.x), smoothstep(.02, .045, vGrey.z) * smoothstep(-.05, -.02, vGrey.y - greyAt.x));
-        float hair = scalp * (1.0 - smoothstep(.012, .06, lum));
-        // Uneven patches: salt and pepper, thinner in some places.
-        float streak = .86 + .14 * sin(vGrey.x * 310.0 + 2.0 * sin(vGrey.z * 170.0)) * sin(vGrey.y * 230.0 + vGrey.z * 90.0);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.22, .215, .21) * streak + lum, hair * greyAt.y);
+        float side = smoothstep(.043, .068, abs(vGrey.x));
+        float behind = smoothstep(-.015, .046, vGrey.z);
+        float height = vGrey.y - greyAt.x + side * .059 + behind * .054;
+        float hair = smoothstep(.012, .044, height) * (1.0 - smoothstep(.012, .06, lum));
+        // White threads continue from the crown into the temples, with
+        // dark roots still visible at the edge of the hairline.
+        float lock = vGrey.x * 98.0 + vGrey.z * 63.0 + sin(vGrey.y * 53.0);
+        float line = vGrey.x * 1117.0 + vGrey.z * 625.0 + sin(lock) * 3.2 + vGrey.y * 271.0;
+        float streak = fract(sin(dot(floor(vec2(line * 1.7, vGrey.y * 89.0)), vec2(29.3, 71.1))) * 2456.8);
+        float silver = .48 + .054 * sin(lock) + .12 * (streak - .5) + .033 * sin(line);
+        diffuseColor.rgb += vec3(.121, .118, .114) * silver * hair * greyAt.y;
       }`)
   }
   material.customProgramCacheKey = () => key + '-grey'

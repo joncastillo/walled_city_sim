@@ -194,12 +194,13 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     let mesh: T.Mesh
     if (part instanceof T.SkinnedMesh) {
       const joints = part.skeleton.bones.map(b => b.name.slice(name.length + 1) as keyof typeof bones)
+      const flatNeck = name === 'porter' && !!clothes.face?.startsWith('street-') && part.material.name.startsWith('Top')
       let geometry = clothes.vest && look instanceof T.MeshPhysicalMaterial && /^(Top|Bottom|Limbs)/.test(part.material.name)
         ? workClothes(part.geometry, look, clothes.vest === 'shorts', {
-          bare: clothes.bare, boots: clothes.boots, tone: skinTone, string: clothes.stringVest,
+          flatNeck, bare: clothes.bare, boots: clothes.boots, tone: skinTone, string: clothes.stringVest,
         }) : part.geometry
       if (clothes.ownSkin && clothes.vest && part.material.name.startsWith('Top'))
-        geometry = barePressed(geometry, joints, rest)
+        geometry = barePressed(geometry, joints, rest, flatNeck ? clothes.vest : undefined)
       if (clothes.rolled && look instanceof T.MeshPhysicalMaterial && part.material.name.startsWith('Top'))
         geometry = rolledSleeves(part.geometry, look, joints, rest, skinTone, clothes.rolled === 'fitted')
       if (clothes.shoes && look instanceof T.MeshPhysicalMaterial && /^(Limbs|Bottom|Top)/.test(part.material.name))
