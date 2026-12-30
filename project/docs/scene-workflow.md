@@ -227,6 +227,17 @@ Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only
   setbacks, parapets and rooftop structures. Align sections and roof
   evidence to the same footprint and check that floor and roof levels agree.
   Record conflicting dates or unclear dimensions for review.
+- Trace the visible roof outlines and model each documented change of level.
+  Match parapets, stair heads, terraces and additions to the dated evidence.
+  For concealed parts, keep the blockout simple and mark the outline and
+  heights provisional.
+- Where a section or elevation is missing, fit dated oblique photos to
+  known plan corners and height references. Match the same roof edges
+  across views to estimate their elevation. Check visible storeys and
+  ground levels before converting an elevation to building height. Use
+  a top-down view to trace plan shape and use oblique views to constrain
+  height. Record the views, scale references and a height range when the
+  evidence supports only an estimate.
 - Build a simple roof shell in the blockout. Connect roof terraces and
   bridges where the sources support the route. Walk each documented
   connection with Mei and record the result. Keep uncertain access

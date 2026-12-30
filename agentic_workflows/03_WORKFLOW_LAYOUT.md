@@ -52,6 +52,6 @@ modules. Record the stop reason and next action.
 | Footprints and thresholds | Overlay the built footprints and openings on the source plan. Check shared walls, route clearances and levels. |
 | Entrances and stair access | Overlay entrances against source arrows and measure offsets. Check the floor and doorway at each end of stair approaches and building links. Walk Mei through verified connections both ways. List unresolved links. |
 | Shop moves and resizing | Verify the address, floor, entrance, shell dimensions and fitting scale against the cited evidence. Record reuse and refitting, and test the route before replacing the working placement. |
-| Heights and roofs | Cross-check storeys, roof silhouette, setbacks and access against dated references and cross-sections. Record provisional dimensions and test each documented roof connection. |
+| Heights and roofs | Compare roof outlines in plan and silhouettes in matched oblique views. Cross-check storeys, roof levels and access against dated references and sections. Record how each height was established, any estimated range and the result for each documented roof connection. |
 | Walkability | Use the assembled build and normal player collision. Cross changed connections both ways and verify the endpoints. For the full city, check every documented public route and report unresolved links. |
 | Handoff | Save the overlay, route results, checked build, blockers and verdict in the scene database. Record the level of detail checked. |
