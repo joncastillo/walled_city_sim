@@ -3,8 +3,9 @@
 import * as T from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { asText, writable } from './people-file.ts'
+import { asText, castNormals, writable } from './people-file.ts'
 import { moved, sampleCast } from './cast-samples.ts'
+import { bindAccessories } from './cast-attachments.ts'
 
 export type Box = { min: number[], max: number[] }
 
@@ -103,6 +104,7 @@ export async function recordCast(scene: T.Scene, box: Box | null, player: number
       actor.scale.setScalar(1)
       actor.visible = true
       expandInstances(actor)
+      bindAccessories(actor)
     }
     stage.add(actor)
     const tracks = bones.flatMap((part, i) => [
@@ -111,6 +113,7 @@ export async function recordCast(scene: T.Scene, box: Box | null, player: number
       new T.VectorKeyframeTrack(part.uuid + '.scale', times, rows[i].s),
     ])
     const dropped = await writable(actor)
+    if (local) castNormals(actor)
     const animations = tracks.length ? [new T.AnimationClip('Work', -1, tracks)] : []
     const member: Member = { file, name: label, at: at.toArray(), rotation: rotation.toArray(), scale: scale.toArray(), bones: parts.length, visible }
     let made: ArrayBuffer

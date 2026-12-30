@@ -121,3 +121,9 @@ of the same scene, add `--resume`. The exporter skips old progress entries
 that have no motion check and records those characters again. Only use the
 manifest from a successful export. The recorded loops do not include the
 browser's conversations or responses to visitors.
+
+The cast export binds rigid attachments such as hair and rollers to their
+original joints. Otherwise the importer can leave them at the last recorded
+pose while the actor moves. Check the head and its reflection during a turn.
+The export also converts bump maps on the recorded characters to normal maps
+because the Unreal importer skips the glTF bump extension.
