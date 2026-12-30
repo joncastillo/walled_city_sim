@@ -11,9 +11,10 @@ export function updateMedia() {
     const [left, right] = view.querySelectorAll('img')
     const [leftLabel, rightLabel] = study.querySelectorAll('.note-compare-labels span')
     const net = study.dataset.pairedStudy === 'net'
+    const night = study.dataset.pairedStudy === 'night'
     function compare() {
-      const first = net ? reference.value : 'salon-original'
-      const second = net ? 'net-after' : 'salon-light'
+      const first = net ? reference.value : night ? 'night-webgpu' : 'salon-original'
+      const second = net ? 'net-after' : night ? 'night-unreal' : 'salon-light'
       const name = angle.selectedOptions[0].textContent
       if (net) view.dataset.left = first === 'net-webgl' ? 'WebGL reference' : 'WebGPU before'
       left.src = captures['./comparisons/' + first + '-' + angle.value + '.webp']

@@ -119,6 +119,64 @@
           <div id="developer-note-scroll" class="site-card" tabindex="0" role="region" aria-label="Notes for the selected date">
             <p id="developer-note-date" class="sr-only" aria-live="polite"></p>
             <p id="developer-note-empty" class="p-4" hidden>No notes match these filters.</p>
+          <article data-note-date="2026-12-31" data-note-topic="Lighting" class="site-card developer-note-card" tabindex="0">
+            <h2 class="text-2xl">Five rainy-night views</h2>
+            <div data-paired-study="night">
+              <div class="study-controls">
+                <label>View
+                  <select data-angle>
+                    <option value="roof">Mei's rooftop</option>
+                    <option value="street">Tung Tau Tsuen Road</option>
+                    <option value="alley">Kwong Ming Street alley</option>
+                    <option value="keung">Keung's shop</option>
+                    <option value="mei-room">Mei's room</option>
+                  </select>
+                </label>
+              </div>
+              <figure class="note-comparison">
+                <div data-note-compare data-left="WebGPU Ultra" data-right="Unreal Windows">
+                  <img src="./reconstruction/2026-12-31/comparisons/night-webgpu-roof.webp" width="1920" height="1080" alt="Mei's rooftop in WebGPU Ultra" loading="lazy">
+                  <img src="./reconstruction/2026-12-31/comparisons/night-unreal-roof.webp" width="1920" height="1080" alt="Mei's rooftop in Unreal Windows" loading="lazy">
+                  <span class="note-divider" aria-hidden="true"></span>
+                  <input type="range" min="0" max="100" value="50" aria-label="Compare WebGPU Ultra and Unreal Windows">
+                </div>
+                <div class="note-compare-labels" aria-hidden="true"><span>WebGPU Ultra</span><span>Unreal Windows</span></div>
+                <figcaption>Matched camera position, angle and field of view. Both captures predate the rooftop lighting changes.</figcaption>
+              </figure>
+            </div>
+            <p>The largest gap was on Mei's roof. The walkway, plants and laundry are visible in WebGPU.
+              In the captured Unreal build, the deck is close to black.</p>
+            <details>
+              <summary>Findings, references and changes to verify</summary>
+              <dl>
+                <dt>Tung Tau Tsuen Road</dt><dd>Moving headlights and street lamps pick out the wet road in WebGPU.
+                  The captured Unreal road is darker, with amber spill most visible around the signs.
+                  Some distant WebGPU objects are still loading.</dd>
+                <dt>Kwong Ming Street alley</dt><dd>Both captures keep the passage dark. The nearest tube reads cooler
+                  in WebGPU, and its reflection is easier to see in the puddles.</dd>
+                <dt>Keung's shop</dt><dd>The counter is candlelit in both captures. The Unreal light falls away faster
+                  across the shelves.</dd>
+                <dt>Mei's room</dt><dd>Unreal gives the ceiling and fabrics more warm light. The WebGPU ceiling is darker,
+                  and Mei's mother is present in that take.</dd>
+              </dl>
+              <h3>Photo references</h3>
+              <p>The alley photograph shows cool-white tube light on a damp floor. The 1987 road photograph helps
+                with facade visibility and fixture placement. It was taken in daylight, so the color of those
+                specific lamps at night is still unverified. Period reporting supports amber sodium lighting on
+                built-up Hong Kong roads.
+                <a href="/references/moma96.jpg">Alley photograph</a> &middot;
+                <a href="https://www.mplus.org.hk/en/collection/objects/kowloon-walled-citytung-tau-tsuen-road-facade-20184/">1987 road photograph</a> &middot;
+                <a href="https://search.grs.gov.hk/repository/img?id=kom6aA6IKqWgaq20ymw9iA%3D%3D&amp;ori=1#page=3">Hong Kong archive</a>.
+              </p>
+              <h3>Changes awaiting matched captures</h3>
+              <p>The rooftop preview adds soft light over exposed decks and rain over Mei's roof. The road
+                preview strengthens light from the street lamps and cool-white shop tubes. A separate
+                daylight pass adds soft, shadowed light along the open carriageway to bring out the
+                facades. The covered alley keeps its local fixtures. The next comparisons will
+                repeat these five views and
+                add WebGL and the interior room checks.</p>
+            </details>
+          </article>
           <article data-note-date="2026-12-31" data-note-topic="City survey" class="site-card developer-note-card" tabindex="0">
             <h2 class="text-2xl">How high was each roof?</h2>
             <p>At 152-150 Lung Chun Road, two aerial photos put the roof edge about 31 metres above the street.
