@@ -1,3 +1,4 @@
+import { smoothLid } from './smooth-lid'
 import * as T from 'three'
 
 // The head atlases were projected with the eyes open, so the skin that folds down in a blink carries a picture
@@ -36,8 +37,7 @@ function blendLid(c: CanvasRenderingContext2D, triangles: (readonly [number, num
   const picture = s.getImageData(0, 0, sw, sh), d = picture.data
   const holes: number[] = []
   for (let y = 1; y < sh - 1; y++) for (let x = 1; x < sw - 1; x++) if (inside[(y * sw + x) * 4 + 3] > 0) holes.push((y * sw + x) * 4)
-  for (let pass = 0; pass < 300; pass++) for (const i of holes) for (let n = 0; n < 3; n++)
-    d[i + n] = (d[i + n - 4] + d[i + n + 4] + d[i + n - sw * 4] + d[i + n + sw * 4] + 2) >> 2
+  smoothLid(d, holes, sw)
   s.putImageData(picture, 0, 0)
   const [patch, p] = layer(w, h)
   p.drawImage(small, 0, 0, w, h)
