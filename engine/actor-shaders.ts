@@ -26,7 +26,8 @@ export function actorShaders(areas: Object3D) {
         const mesh = meshes.pop()!
         let parent = mesh.parent
         while (parent && parent !== root) parent = parent.parent
-        if (parent && mesh.material.visible && !sent(mesh)) build(mesh, mesh.material)
+        const finish = mesh.material
+        if (parent && !Array.isArray(finish) && finish.visible && !sent(mesh)) build(mesh, finish)
         if (performance.now() >= until) return
       }
       pending.delete(root)
