@@ -106,7 +106,8 @@ export function wearFace(id: string, parts: Record<'Head' | 'Eyes' | 'Mouth', T.
     panel.geometry = panel.geometry.clone()
     tuckCollar(panel.geometry, wrapper)
   }
-  const join = !fitted && (wrapper || id.startsWith('street-')) ? neckline(parts.Head, wrapper) : undefined
+  const packing = id === 'packing-sack-man' || id.startsWith('packing-ladder-') || id === 'passage-walker'
+  const join = !fitted && (wrapper || packing || id.startsWith('street-')) ? neckline(parts.Head, wrapper) : undefined
   parts.Head.userData.face = id
   if (id === 'mei' && mei) {
     apply(mei)

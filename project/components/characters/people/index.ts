@@ -122,7 +122,9 @@ function dress(material: T.MeshStandardMaterial, clothes: Clothes, name = '', ow
     const fitted = ownPortrait || (!!clothes.face && !!childProfile(clothes.face))
     // The clerk has the stock iris UVs. Keep the reflected lamp on
     // that island, without the lower rim from the fitted child atlas.
-    if (clothes.face === 'wrapping-woman') return eyes(map, .9)
+    const id = clothes.face
+    if (id === 'wrapping-woman' || id === 'packing-sack-man' ||
+        id?.startsWith('packing-ladder-') || id === 'passage-walker') return eyes(map, .9)
     return eyes(map, name === 'mei' || fitted ? 1 : name === 'boy' ? .65 : 0, fitted)
   }
   const copy = new T.MeshPhysicalMaterial({ map, normalMap: material.normalMap, roughness: material.roughness })

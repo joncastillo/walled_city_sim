@@ -5,7 +5,7 @@ import numpy as np
 from metahuman import glb
 
 PEOPLE = Path(__file__).resolve().parents[2] / "components/characters/people"
-CAST = {"crowd": ["clerk", "elder", "porter"], "people": ["barber"], "clinic": ["boy", "patient"]}
+CAST = {"crowd": ["clerk", "elder", "porter"], "people": ["barber", "keeper"], "clinic": ["boy", "patient"]}
 
 
 def part(doc, buf, name):
