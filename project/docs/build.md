@@ -97,6 +97,21 @@ suggested streaming budget leaves a 20 percent reserve and can exceed the
 manual presets for the tested renderer and texture quality. The report
 distinguishes estimated asset memory from the JavaScript heap when available.
 
+For a quick material comparison, run `node tools/compare-finishes.mjs` in `project/`.
+It uses local Chrome, needs no API or server and renders the same cards in WebGL and WebGPU.
+It writes `.local/renderer-comparison/finishes/index.html` and `report.json`.
+Use `--ready` to sample twelve common shader programs from the prebuilt original block and homes.
+Pack reports go into `finishes-high` or `finishes-mid` alongside the source report.
+Use `--ready=dist/ready` for another directory. Add `--tier=mid`, `--limit=40` or
+`--match=mosquito` to narrow the run. The pack needs its matching pictures. Counts
+refer to material entries, which can repeat across pieces.
+
+Look at the biggest differences first. The score is the larger change in average colour or
+local contrast across four-pixel squares, in percent of the display range. A high score is a
+reason to look at the object in the scene. A flat card cannot test every mesh, light probe,
+view angle or moving effect. The Unreal column reports what the glTF exporter carries over.
+Check actual Unreal lighting and geometry in a matching Windows or Linux view.
+
 With the local Vite server running, use
 `node tools/compare-renderers.mjs http://127.0.0.1:5396` to record
 load time, frame times, material coverage and fixed views of the alley,
