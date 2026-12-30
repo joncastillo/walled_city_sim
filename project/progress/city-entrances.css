@@ -172,12 +172,35 @@ button.city-entry { grid-column: 1 / -1; }
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: .55rem;
-  padding: .8rem .5rem .8rem 45%;
-  min-height: 9.5rem;
-  background: #171412;
+  gap: .45rem;
+  padding: .35rem .5rem 1rem;
+  background: radial-gradient(ellipse at 50% 40%, #35291e, #171412 76%);
 }
-.sign-example img { position: absolute; inset: 0; height: 100%; width: 45%; object-fit: contain; object-position: left; }
+.sign-post {
+  position: relative;
+  height: clamp(7rem, 24dvh, 13rem);
+  aspect-ratio: 240 / 315;
+}
+.sign-post::before {
+  content: '';
+  position: absolute;
+  inset: 6% auto 4% -5%;
+  width: 6%;
+  background: linear-gradient(90deg, #241e18, #aa8c63 35%, #615344 54%, #312a22);
+  border-radius: 3px 3px 0 0;
+  box-shadow: 0 .2rem 0 .12rem #15120e;
+}
+.sign-post::after {
+  content: '';
+  position: absolute;
+  inset: 14% auto auto -6%;
+  width: 8%;
+  height: 3%;
+  background: #725e49;
+  border-block: 1px solid #3b2f25;
+  box-shadow: 0 -1px 0 #b39872;
+}
+.sign-example img { position: absolute; inset: 0; height: 100%; width: 100%; }
 .sign-after { opacity: 0; }
 .sign-example:has([aria-pressed="true"]) .sign-before { opacity: 0; }
 .sign-example:has([aria-pressed="true"]) .sign-after { opacity: 1; }
