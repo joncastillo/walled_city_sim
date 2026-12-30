@@ -438,12 +438,32 @@ function supportedClip(clip: Clip, left: number, right: number, hipDrop: number,
     const row = frame.slice()
     const low = Math.min(row[18], row[21])
     const blend = climb ? 1 - T.MathUtils.smoothstep(low, .133, .23) : 1
-    row[18] += (left - low) * blend
-    row[21] += (right - low) * blend
+    const floorWeight = (height: number) => climb ? blend * (1 - T.MathUtils.smoothstep(height, .134, .255)) : 1
+    row[18] += (left - low) * floorWeight(row[18])
+    row[21] += (right - low) * floorWeight(row[21])
+    if (climb) restOnRungs(row)
     row[1] -= (hipDrop + Math.max(0, low - .099) * .65) * blend
     return row
   })
   return { ...clip, frames }
+}
+
+// The upper reach pulled the hips beyond the lower leg's reach. Calibrate
+// the soles at the bamboo surfaces and keep a little bend in the knee.
+function restOnRungs(row: number[]) {
+  const { smoothstep, lerp } = T.MathUtils
+  const ankles = [18, 21]
+  let supported = 0, higher = 0
+  for (const index of ankles) {
+    const y = row[index]
+    const r = y < .58 ? .31 : .62
+    const ankle = r + .017 + (index === 18 ? .097 : .096)
+    const contact = 1 - smoothstep(Math.abs(y - ankle), .018, .083)
+    row[index] = lerp(y, ankle, contact)
+    if (r === .31) supported = Math.max(supported, contact)
+    else higher = Math.max(higher, contact)
+  }
+  row[1] -= supported * (.036 + .101 * higher)
 }
 
 function talker(who: PersonName, top: string, clip: Clip, side: 'L' | 'R', face: string) {
