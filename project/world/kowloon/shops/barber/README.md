@@ -33,8 +33,8 @@ into that room. The photo crops off the far end and does not establish the
 depth behind the partition. Treat these as working dimensions.
 
 The two green trigger bottles, two blue cans and towel on the doorway pier
-follow the photo. The
-0.62 m rear wash basin is a provisional fit behind the curtain. The
+follow the photo. The radio moves to storage to clear the visible counter end.
+The 0.62 m rear wash basin is a provisional fit behind the curtain. The
 public photo does not establish the basin's original placement or size.
 
 ## Inferred
