@@ -124,6 +124,13 @@ how many pieces, megabytes and triangles there are, and what was left out.
 Run it again after every build. The pieces hold the shaders and pictures of the
 build they came from.
 
+The Low game streams the Tung Tau Tsuen Road pavement cast separately from
+these scenery files. The cast uses the existing clothes and street positions.
+Only nearby groups are built, and their geometry counts against the same
+budget as the scenery. Older phone packs also get these residents.
+From `project/`, run `node tools/phone-crowd-check.mjs PATH_TO_READY` with a
+saved phone pack to check both ends of the pavement in an emulated iPhone.
+
 `node tools/make-simple.mjs dist` makes a simple street from the finished
 pieces. It is not part of a release yet.
 

@@ -7,6 +7,7 @@ import { barePressed, handTone, leatherShoes } from './finish'
 import { speechGesture } from './speech-gesture'
 import { addWrinkles } from './wrinkles'
 import { lightGraphics, desktopHigh, textureURL, tier } from '../../../../engine/quality'
+import { preserveTextureSources } from '../../../../engine/phone-textures'
 import customerHead from '../worker/customer-head.glb?url'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -43,9 +44,14 @@ function castURL(key: string, file: string) {
 }
 
 let source: T.Group | undefined
+function keepCast(root: T.Group) {
+  if (lightGraphics) preserveTextureSources(root)
+  return root
+}
+
 export async function loadPeople(family = false) {
   const loader = new GLTFLoader()
-  const people = source ?? loader.loadAsync(castURL('people.glb',full)).then(asset => asset.scene)
+  const people = source ?? loader.loadAsync(castURL('people.glb',full)).then(asset => keepCast(asset.scene))
   // Avoid decoding both character files alongside the shop models on recovery.
   if (lightGraphics) await people
   const [cast, home] = await Promise.all([
@@ -53,14 +59,19 @@ export async function loadPeople(family = false) {
     prepareMei(),
   ])
   source = cast
-  if (home) source.add(home.scene)
+  if (home) source.add(keepCast(home.scene))
   await loadOwnHeads(loader, family)
 }
 
 // Spare people for streets and stairs. Call after loadPeople. The file is loaded on demand for the active tier.
+let crowdLoading: Promise<unknown> | undefined
 export async function loadCrowd() {
   if (!source) throw Error('Call loadPeople first')
-  if (!source.getObjectByName('porter')) source.add((await new GLTFLoader().loadAsync(castURL('crowd.glb',crowd))).scene)
+  if (source.getObjectByName('porter')) return
+  const cast = source
+  crowdLoading ??= new GLTFLoader().loadAsync(castURL('crowd.glb', crowd))
+    .then(asset => cast.add(keepCast(asset.scene))).finally(() => { crowdLoading = undefined })
+  await crowdLoading
 }
 
 // The people in the 7 / F doctors' rooms. Call after loadPeople.

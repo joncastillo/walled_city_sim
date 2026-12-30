@@ -95,8 +95,11 @@ import { setMeiTime } from '../world/kowloon/mei-light'
 import { loadHairdresser } from '../world/kowloon/shops/barber'
 import { allAreaLight, loadAreaLight } from '../../engine/lighting/area-light'
 import { mid, streetPoint } from '../world/kowloon/survey/south'
-import { releaseBatches } from '../../engine/release-geometry'
+import { releaseBatches, releaseGeometry } from '../../engine/release-geometry'
 import { laneAreas, laneFiles } from '../world/kowloon/ground/kwong-ming/areas'
+import {
+  buildPhoneCrowd, crowdPresent, phoneCrowdAreas, type PhoneCrowdArea,
+} from '../world/kowloon/ground/tung-tau-tsuen/shops/phone-crowd'
 
 export async function explore(
   scene: T.Scene,
@@ -218,8 +221,11 @@ export async function explore(
   const upper = ready && desktopReady && faceY > .55 ? planAreas(ready.areas.filter(area => 'box' in area &&
     area.box[1] > startView.y + 7 && (area.priority?.(upwardView) ?? Infinity) < 9), upwardView, room / 4, true) : null
   const firstUpper = new Set<WorldArea | ReadyArea>(upper?.now), streetRoom = upper ? room * .75 + upper.left : room
-  const areas = ready?.areas ?? worldAreas
-  const plan = planAreas<WorldArea | ReadyArea>(firstUpper.size ? areas.filter(area => !firstUpper.has(area)) : areas,
+  // Phone packs hold scenery. Add the live pavement cast to the same
+  // streaming plan, including when the pack predates the cast.
+  const pavement = tier === 'low' && byArea ? phoneCrowdAreas() : []
+  const areas = [...(ready?.areas ?? worldAreas), ...pavement]
+  const plan = planAreas<WorldArea | ReadyArea | PhoneCrowdArea>(firstUpper.size ? areas.filter(area => !firstUpper.has(area)) : areas,
     startView, streetRoom, !!ready && desktopReady)
   if (upper) plan.now.unshift(...upper.now)
   const fit = fits && !params.has('fitlate') ? (part: T.Object3D) => fitTextures(part, 512, true, paintLimit) : undefined
@@ -252,11 +258,15 @@ export async function explore(
   areaGroup.name = 'later-areas'
   scene.add(areaGroup)
   let southShops: T.Group | undefined
-  const buildArea = async (area: WorldArea | ReadyArea) => {
+  const buildArea = async (area: WorldArea | ReadyArea | PhoneCrowdArea) => {
     // The finished pieces are small and many.
     if (!('file' in area)) loadStep('building ' + area.name)
     let root: T.Group
-    if ('file' in area || 'alive' in area) {
+    if ('residents' in area) {
+      root = await buildPhoneCrowd(area)
+      fit?.(root)
+      releaseGeometry(root, true, true)
+    } else if ('file' in area || 'alive' in area) {
       lightRooms(root = await ready!.build(area))
       if ('alive' in area) fit?.(root)
     }
@@ -278,6 +288,7 @@ export async function explore(
       if (area.essential?.(jumpTarget ?? structureAt)) root.userData.keepDrawn = true
     }
     roots.set(area.id, root)
+    if ('residents' in area) crowdPresent(area, true)
     sizes[area.id] = weigh(root)
     loadStep('built ' + area.name + ', ' + Math.round(sizes[area.id]) + ' MB', !('file' in area))
   }
@@ -311,6 +322,7 @@ export async function explore(
     roots.delete(area.id)
     if (root === southShops) southShops = undefined
     if (!root) return
+    if ('residents' in area) crowdPresent(area, false)
     endDays(root)
     if ('file' in area) fixtureAreaChanged(scene, area.box)
     // The finished pieces count who shows each picture (forget).
@@ -426,7 +438,7 @@ export async function explore(
   const remember = keepPlace(canvas)
   let arriving = ''
   if (params.has('stats')) Object.assign(window, { kowloonAreas: {
-    all: worldAreas, room: phoneRoom, limit: areaLimit, builtWhole, sizes,
+    all: [...worldAreas, ...pavement], room: phoneRoom, limit: areaLimit, builtWhole, sizes,
     later: plan.later.map(area => area.id), build: ahead.build, standing: ahead.standing,
     starts: Object.keys(starts).map(key => ({ key, ...feet(startAt(key)) })),
   } })

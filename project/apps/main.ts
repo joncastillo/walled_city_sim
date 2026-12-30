@@ -577,7 +577,8 @@ export async function start() {
       waits ? shaderWait(scene, camera) : undefined)
     if (most) stepCount('card', most, most)
     // ?covered=draw draws what stands behind walls as well, to compare.
-    if (scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw') hideCovered(scene, camera, laterAreas, sent)
+    if (scene.userData.readyMade && laterAreas && query.get('covered') !== 'draw')
+      hideCovered(scene, camera, laterAreas, sent, tier === 'low')
     // Those that are near but behind her are used once too, as the card finishes its half of the work only then.
     if (waits) await firstDraws(renderer, scene, camera, soonSeen(camera, near)).some(15000, tryOut)
     if ((!query.get('start') || query.get('start') === 'arrival') && !renderer.getContext().isContextLost()) {

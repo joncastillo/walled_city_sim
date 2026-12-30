@@ -8,6 +8,20 @@ import { making } from './quality.ts'
 // 'releaseBitmaps' closes the page's copy of a picture once the graphics card has its own.
 
 const fallback = new Map<string, T.DataTexture>()
+const reusableBitmaps = new WeakSet<ImageBitmap>()
+
+// Live factories can build more instances after the first view. Their
+// materials may clone a texture and still share its bitmap.
+export function preserveTextureSources(root: T.Object3D) {
+  if (typeof ImageBitmap === 'undefined') return
+  root.traverse(object => {
+    const material = (object as T.Mesh).material
+    for (const skin of Array.isArray(material) ? material : material ? [material] : [])
+      for (const value of Object.values(skin))
+        if (value instanceof T.Texture && value.image instanceof ImageBitmap) reusableBitmaps.add(value.image)
+  })
+}
+
 export function fallbackMap(kind: 'normal' | 'rough') {
   const saved = fallback.get(kind)
   if (saved) return saved
@@ -45,7 +59,7 @@ export function releaseBitmaps(scene: T.Scene, renderer: T.WebGLRenderer) {
         for (const value of Object.values(skin)) {
           if (!(value instanceof T.Texture) || value.userData.tierSized || value.userData.nearbyDetail) continue
           const image = value.image
-          if (typeof ImageBitmap === 'undefined' || !(image instanceof ImageBitmap) || !image.width) continue
+          if (typeof ImageBitmap === 'undefined' || !(image instanceof ImageBitmap) || !image.width || reusableBitmaps.has(image)) continue
           if (sentToCard(renderer, value)) image.close()
         }
       }
