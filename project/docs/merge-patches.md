@@ -44,6 +44,21 @@ Choose the tool server port and press
 **Start tool server**. Merge review, Vast fleet and Rented machines share that
 server. The Admin page itself accepts `--port` if 8790 is occupied.
 
+The **Build** card runs the existing browser, scenery, website dry run or
+Unreal build scripts for this checkout. It shows the current job and the end
+of its log. Build logs are under `.local/admin-builds/`. The website option
+packages and checks the site. Publishing is a separate command.
+
+For the same tools from a terminal:
+
+    python project/tools/rented-agents/admin.py --list-builds
+    python project/tools/rented-agents/admin.py --build browser
+    python project/tools/rented-agents/admin.py --start-tools 8791
+
+The build list shows the platform targets supported on this computer. Admin
+and its terminal build command share a per-checkout lock. Wait for a build
+started directly with npm before starting another build in that checkout.
+
 To start the controller directly, run:
 
     python project\tools\rented-agents\merge_page.py

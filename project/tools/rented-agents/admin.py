@@ -13,6 +13,8 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
+from admin_builds import Builds, RECIPES, run_build
+
 
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parents[2]
@@ -22,6 +24,7 @@ DEFAULT = 8791
 HOST = '127.0.0.1'
 started = {}
 lock = threading.Lock()
+builds = Builds(ROOT)
 
 
 def admin_page():
@@ -118,6 +121,10 @@ class Panel(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == '/':
             return self.reply(admin_page())
+        if url.path == '/api/build':
+            if not self.authorized():
+                return self.reply({'error': 'Open the local Admin page to view builds.'}, 403)
+            return self.reply({'targets': {key: label for key, (label, _) in RECIPES.items()}, **builds.status()})
         if url.path != '/api/controller':
             return self.reply({'error': 'Unknown tool.'}, 404)
         try:
@@ -126,17 +133,26 @@ class Panel(BaseHTTPRequestHandler):
         except ValueError as problem:
             return self.reply({'error': str(problem)}, 400)
 
+    def authorized(self):
+        token = self.headers.get('X-Token', '')
+        return self.local_host() and token.isascii() and secrets.compare_digest(token, TOKEN)
+
     def do_POST(self):
-        if not self.local_host() or not secrets.compare_digest(self.headers.get('X-Token', ''), TOKEN):
+        if not self.authorized():
             return self.reply({'error': 'Open the local Admin page to start a tool.'}, 403)
-        if self.path != '/api/controller':
+        if self.path not in ('/api/controller', '/api/build'):
             return self.reply({'error': 'Unknown tool.'}, 404)
         try:
             length = int(self.headers.get('Content-Length', '0'))
             if not 0 < length < 1024:
-                raise ValueError('Missing port.')
+                raise ValueError('Missing request.')
             body = json.loads(self.rfile.read(length))
-            port = port_of(body.get('port') if isinstance(body, dict) else None)
+            if not isinstance(body, dict):
+                raise ValueError('Expected a JSON object.')
+            if self.path == '/api/build':
+                builds.start(body.get('target'))
+                return self.reply(builds.status(), 202)
+            port = port_of(body.get('port'))
             return self.reply({'state': start(port)})
         except (ValueError, OSError) as problem:
             return self.reply({'error': str(problem)}, 400)
@@ -145,7 +161,26 @@ class Panel(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=port_of, default=8790)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--list-builds', action='store_true', help='list the build targets on this host')
+    mode.add_argument('--build', choices=RECIPES, help='run a build in this terminal')
+    mode.add_argument('--start-tools', type=port_of, metavar='PORT', help='start the merge and fleet controller')
     args = parser.parse_args()
+    if args.list_builds:
+        for name, (label, _) in RECIPES.items():
+            print(f'{name:14} {label}')
+        sys.exit(0)
+    if args.build:
+        sys.exit(run_build(ROOT, args.build))
+    if args.start_tools:
+        try:
+            state = start(args.start_tools)
+        except (ValueError, OSError) as problem:
+            sys.exit(str(problem))
+        if state not in ('running', 'starting'):
+            sys.exit(f'Tool server port {args.start_tools} is {state}.')
+        print(f'Tool server {state} at http://{HOST}:{args.start_tools}/review')
+        sys.exit(0)
     with ThreadingHTTPServer((HOST, args.port), Panel) as server:
         print('Open http://%s:%s/' % (HOST, args.port), flush=True)
         server.serve_forever()

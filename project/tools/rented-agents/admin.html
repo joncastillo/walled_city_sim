@@ -5,10 +5,11 @@
 <title>Kowloon Admin</title>
 <style>
   :root { color-scheme: dark; background: #151310; color: #f1e5cd; font: 16px/1.5 system-ui, sans-serif; }
-  body { margin: auto; max-width: 50rem; padding: 2rem 1.25rem; }
+  body { margin: auto; max-width: 62rem; padding: 2rem 1.25rem; }
   h1, h2 { font-family: Georgia, serif; font-weight: 400; margin: 0; }
   label, a { color: #edbc75; }
-  input, button { font: inherit; padding: .5rem .7rem; border: 1px solid #654f36; border-radius: .35rem; }
+  input, button, select { font: inherit; padding: .5rem .7rem; border: 1px solid #654f36; border-radius: .35rem; }
+  select { background: #201912; color: inherit; max-width: 100%; }
   input { width: 6rem; background: #201912; color: inherit; }
   button { cursor: pointer; background: #e6c992; color: #24190d; }
   button:disabled { opacity: .55; cursor: default; }
@@ -19,6 +20,13 @@
   .checkout { display: grid; grid-template-columns: auto 1fr; gap: .15rem .75rem; color: #d5c3a5; }
   .checkout dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   #status { min-height: 1.5em; }
+  section { margin-top: 1.6rem; }
+  .build-card { margin-top: 1.6rem; }
+  .build-card .controls { margin: .75rem 0; }
+  #build-status { margin-bottom: .4rem; }
+  .log-path { font-size: .85rem; overflow-wrap: anywhere; }
+  pre { margin: .8rem 0 0; padding: .85rem; min-height: 5rem; max-height: 23rem; overflow: auto;
+    background: #14110e; border: 1px solid #654f36; border-radius: .35rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 <main>
   <h1>Kowloon Admin</h1>
@@ -26,6 +34,20 @@
     <dt>Folder</dt><dd><code>__CHECKOUT_FOLDER__</code></dd>
     <dt>Branch</dt><dd><code>__GIT_BRANCH__</code></dd>
   </dl>
+  <section aria-label="Builds">
+    <article class="build-card">
+      <h2>Build</h2>
+      <div class="controls">
+        <label for="build-target">Target</label>
+        <select id="build-target" disabled></select>
+        <button type="button" id="build-start" disabled>Start build</button>
+      </div>
+      <p id="build-status" role="status">Loading build targets...</p>
+      <code id="build-path" class="log-path" hidden></code>
+      <pre id="build-log" aria-label="Build log" tabindex="0" hidden></pre>
+    </article>
+  </section>
+  <section aria-label="Admin tools">
   <div class="controls">
     <label for="port">Tool server port</label>
     <input id="port" type="number" min="1024" max="65535" value="8791">
@@ -37,8 +59,58 @@
     <article><h2>Vast fleet</h2><p>Manage rentals, sign-ins and helper runs.</p><a data-route="/fleet" hidden>Open Vast fleet</a></article>
     <article><h2>Rented machines</h2><p>See which machines are ready and what they are doing.</p><a data-route="/machines" hidden>Open rented machines</a></article>
   </div>
+  </section>
 </main>
 <script>
+  const token = '__TOKEN__'
+  const buildTarget = document.querySelector('#build-target')
+  const buildStart = document.querySelector('#build-start')
+  const buildStatus = document.querySelector('#build-status')
+  const buildPath = document.querySelector('#build-path')
+  const buildLog = document.querySelector('#build-log')
+  let checkingBuild = false
+  async function checkBuild(launch = false) {
+    if (checkingBuild) return
+    checkingBuild = true
+    buildStart.disabled = true
+    try {
+      const headers = { 'X-Token': token }
+      const request = launch
+        ? { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target: buildTarget.value }) }
+        : { headers }
+      const reply = await fetch('/api/build', request)
+      const build = await reply.json()
+      if (!reply.ok) throw Error(build.error || 'Could not read build status.')
+      if (!buildTarget.options.length && build.targets) {
+        for (const [key, label] of Object.entries(build.targets)) buildTarget.add(new Option(label, key))
+      }
+      const running = build.state === 'running'
+      buildTarget.disabled = running || !buildTarget.options.length
+      buildStart.disabled = buildTarget.disabled
+      const message = build.state === 'idle' ? 'Ready to build.' : build.label + ' - ' +
+        (running ? 'running' : build.state === 'succeeded' ? 'finished' : 'failed (exit ' + build.exitCode + ')')
+      if (buildStatus.textContent !== message) buildStatus.textContent = message
+      buildPath.hidden = !build.log
+      buildPath.textContent = build.log || ''
+      buildLog.hidden = !build.log
+      const output = build.tail || ''
+      if (buildLog.textContent !== output) {
+        const following = buildLog.scrollHeight - buildLog.scrollTop - buildLog.clientHeight < 24
+        buildLog.textContent = output
+        if (following) buildLog.scrollTop = buildLog.scrollHeight
+      }
+    } catch (error) {
+      buildStatus.textContent = error.message
+      buildStart.disabled = !buildTarget.options.length
+    } finally {
+      checkingBuild = false
+    }
+  }
+  buildStart.onclick = () => checkBuild(true)
+  setInterval(checkBuild, 1600)
+  checkBuild()
+
   const port = document.querySelector('#port'), start = document.querySelector('#start')
   const status = document.querySelector('#status'), links = document.querySelectorAll('[data-route]')
   port.value = localStorage.getItem('kowloon-tool-port') || '8791'
@@ -51,7 +123,7 @@
     try {
       if (!port.checkValidity() || !choice) throw Error('Enter a port between 1024 and 65535.')
       const reply = launch
-        ? await fetch('/api/controller', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': '__TOKEN__' },
+        ? await fetch('/api/controller', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': token },
           body: JSON.stringify({ port: choice }) })
         : await fetch('/api/controller?port=' + encodeURIComponent(choice))
       const { state, error } = await reply.json()

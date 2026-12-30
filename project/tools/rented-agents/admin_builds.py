@@ -1,0 +1,102 @@
+"""Run the checkout's named build recipes and track jobs started by Admin."""
+
+from datetime import datetime
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import threading
+
+
+RECIPES = {
+    'browser': ('Browser game', ('build',)),
+    'browser-full': ('Browser game and scenery packs', ('build', 'ready:all')),
+    'website': ('Website package (dry run)', ('release:site:check',)),
+}
+if sys.platform == 'win32':
+    RECIPES.update({
+        'windows': ('Unreal Windows x64', ('build:windows-x64',)),
+        'linux': ('Unreal Linux x64', ('build:linux-x64',)),
+        'both': ('Unreal Windows and Linux', ('build:windows',)),
+        'all': ('Browser, website, Windows and Linux', ('build', 'ready:all', 'release:site:check', 'build:windows')),
+    })
+elif sys.platform == 'darwin':
+    RECIPES['mac'] = ('Unreal Mac ARM', ('build:mac-arm',))
+    RECIPES['all'] = ('Browser, website and Mac', ('build', 'ready:all', 'release:site:check', 'build:mac-arm'))
+
+
+def run_build(root, target):
+    npm = shutil.which('npm.cmd' if os.name == 'nt' else 'npm')
+    if not npm:
+        print('npm was not found on PATH.', file=sys.stderr, flush=True)
+        return 1
+    folder = root / '.local' / 'admin-builds'
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / 'build.lock').open('a+b') as guard:
+        try:
+            if os.name == 'nt':
+                import msvcrt
+                guard.seek(0)
+                msvcrt.locking(guard.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(guard.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            print('An Admin build is already running in this checkout.', file=sys.stderr, flush=True)
+            return 1
+        for script in RECIPES[target][1]:
+            print('\n> npm run ' + script, flush=True)
+            result = subprocess.run([npm, 'run', script], cwd=root, stdin=subprocess.DEVNULL)
+            if result.returncode:
+                return result.returncode
+    return 0
+
+
+class Builds:
+    def __init__(self, root):
+        self.root = root
+        self.folder = root / '.local' / 'admin-builds'
+        self.lock = threading.Lock()
+        self.job = None
+
+    def start(self, target):
+        if not isinstance(target, str) or target not in RECIPES:
+            raise ValueError('Choose a build target available on this computer.')
+        with self.lock:
+            if self.job and self.job[2].poll() is None:
+                raise ValueError('A build is already running.')
+            self.folder.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+            log = self.folder / f'{stamp}-{target}.log'
+            with log.open('xb') as output:
+                command = [sys.executable, '-B', '-u', str(Path(__file__).resolve()), target]
+                process = subprocess.Popen(command, cwd=self.root, stdin=subprocess.DEVNULL, stdout=output,
+                                           stderr=subprocess.STDOUT, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            self.job = (target, log, process)
+
+    def status(self):
+        with self.lock:
+            if not self.job:
+                return {'state': 'idle'}
+            target, log, process = self.job
+            code = process.poll()
+        with log.open('rb') as output:
+            end = output.seek(0, os.SEEK_END)
+            offset = max(0, end - 24000)
+            output.seek(offset)
+            if offset:
+                output.readline()
+            tail = output.read(24000).decode('utf-8', errors='replace')
+        return {
+            'state': 'running' if code is None else 'succeeded' if code == 0 else 'failed',
+            'target': target, 'label': RECIPES[target][0], 'exitCode': code,
+            'log': str(log.relative_to(self.root)), 'tail': tail,
+        }
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(run_build(Path(__file__).resolve().parents[3], sys.argv[1]))
+    except (OSError, KeyError, IndexError) as problem:
+        sys.exit(str(problem))
