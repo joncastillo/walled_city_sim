@@ -8,7 +8,7 @@ import { floorPlan, rect } from './layout'
 import { fittedLamps, type Lamp } from './lights'
 
 // The share of the baked and live light kept: a lit room, a stair or landing, and a room with its lamp off.
-const room = .7, shared = .45, off = .17
+const room = .85, shared = .56, off = .17
 type Box = { x: [number, number], y: [number, number], z: [number, number] }
 type Zone = { key: string, level: number, boxes: Box[], lit: number }
 
