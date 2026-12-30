@@ -89,7 +89,7 @@
 }
 .city-page :is(.city-preview, .chapter-block:not(:first-child), .leader-credits) { margin-top: var(--card-pad); }
 .city-page .help-intro { overflow: hidden; }
-.city-page .preview-pair :is(img, video) { border-radius: .3rem; }
+.city-page .city-preview video { border-radius: .3rem; }
 .city-page .credits { margin-top: 0; }
 @media (max-width: 40rem) {
   .home-layout { --frame-pad: .45rem; padding-inline: .55rem; }

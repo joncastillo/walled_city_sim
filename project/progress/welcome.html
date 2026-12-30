@@ -33,8 +33,8 @@
             </div>
           </div>
           <div class="city-entrances">
-            <a id="city-contribute" href="#help" class="city-entry">
-              <span>Join the Project</span>
+            <a id="city-contribute" href="#about" class="city-entry">
+              <span>About the Project</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </a>
             <a href="/play" class="city-entry city-explore">
@@ -48,22 +48,31 @@
             </button>
           </div>
 
-          <div class="city-preview">
-            <div class="preview-pair">
-              <figure>
-                <video src="https://joncastillo.dev/previews/kowloon-walk.mp4" poster="https://joncastillo.dev/previews/kowloon-walk.webp"
-                  autoplay loop muted playsinline controls preload="metadata" aria-label="A first-person walk through Kowloon Walled City"></video>
-                <figcaption>A walk through the city</figcaption>
-              </figure>
-              <a href="/development_log#developer-notes/2026-12-27">
-                <img src="./reconstruction-study.webp" alt="Illustration of a Kowloon tenement model and drawings on a workbench" loading="lazy" width="960" height="540" />
-                <span>How it is built <span aria-hidden="true">&#8599;</span></span>
-              </a>
-            </div>
-            <p>Contributors work with Claude and ChatGPT to model the streets, rooms and everyday objects.
-              We compare each detail with the available evidence and refine it as we learn more.</p>
+          <figure class="city-preview">
+            <video src="https://joncastillo.dev/previews/kowloon-walk.mp4" poster="https://joncastillo.dev/previews/kowloon-walk.webp"
+              autoplay loop muted playsinline controls preload="metadata" aria-label="A first-person walk through Kowloon Walled City"></video>
+            <figcaption>A walk through the city</figcaption>
+          </figure>
+        </section>
+        <section id="about" aria-labelledby="about-title">
+          <div class="help-intro">
+            <figure class="chapter-view">
+              <img src="./reconstruction-study.webp" alt="A model of a Kowloon tenement beside drawings on a workbench."
+                loading="lazy" width="960" height="540" />
+            </figure>
+            <h2 id="about-title">About the Project</h2>
+            <p class="help-summary">Inspired by Folding@home, we split the work into small tasks volunteers can run on their computers.</p>
+          </div>
+          <div class="chapter-block about-story">
+            <p>Every day, AI agents use photos and maps to refine the city as it stood in 1989,
+              from balcony railings to hand-painted shop signs.</p>
+            <p>We're only as accurate as our sources. One resident's memory or a photo from another angle can change how we rebuild a street.</p>
+            <a class="city-entry" href="#help">
+              <span>Join the Project</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </a>
             <div class="city-credits">
-              <span>Crowdsourced</span>
+              <a href="/development_log#developer-notes/2026-12-27">How it is built <span aria-hidden="true">&#8599;</span></a>
               <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Open source <span aria-hidden="true">&#8599;</span></a>
             </div>
           </div>
