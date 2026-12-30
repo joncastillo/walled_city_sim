@@ -79,6 +79,13 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
 }
 .city-entry:is(:hover, :focus-visible) { border-color: var(--color-muted); background: #171717; }
 button.city-entry { grid-column: 1 / -1; }
+@media (prefers-reduced-motion: no-preference) {
+  .city-explore:not(:hover, :focus-visible) { animation: explore-pulse 4.5s ease-in-out infinite; }
+  @keyframes explore-pulse {
+    0%, 100% { border-color: var(--color-line); box-shadow: none; }
+    50% { border-color: #de9b5f; box-shadow: inset 0 0 16px #dc813825, 0 0 8px #dc813819; }
+  }
+}
 @container (max-width: 25rem) {
   .city-entry { font-size: .8125rem; gap: .25rem; padding-inline: .25rem; }
   .city-entry svg { width: 1rem; }
@@ -101,6 +108,7 @@ button.city-entry { grid-column: 1 / -1; }
 
 .city-preview video { width: 100%; aspect-ratio: 16/9; height: auto; object-fit: cover; background: #0e0e0d; }
 .city-preview figcaption { display: block; margin-top: .65rem; color: #ebe3d8; font-size: .92rem; font-weight: 600; }
+.city-preview figcaption small { display: block; margin-top: .15rem; color: #c4bfb8; font-size: .8rem; font-weight: 400; }
 .city-credits a:hover, .shop-visit:hover { text-decoration: underline; text-underline-offset: .2em; }
 .about-nav {
   display: grid;
