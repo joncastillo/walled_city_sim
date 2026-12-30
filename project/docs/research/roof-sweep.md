@@ -392,3 +392,20 @@ about 76 native pixels at the working level. Even the high trial
 plane leaves a miss of about 62 pixels. Find both ends of that edge
 and its wall base before assigning it to the footprint. The 1982
 planes both span more than one earlier roof or shadow.
+
+## Back Road box and ledge
+
+The small upright gray box recurs in the Cobb crops for Back 56, 57
+and 58. Count it once. Lambot shows a plausible raised counterpart,
+but the cap corners and base do not match closely enough to assign
+it. The Cobb cap falls fully inside Back 56 at tested planes 51 and
+53 mPD, and inside Back 57 at 56 mPD. It falls on other lots at lower
+levels. The Back 56 trials miss the possible Lambot corner by 21 to
+25 pixels. Find the full cap and its footing in the same pair of
+dated views before labeling it a fitting or assigning its function.
+
+At Back 58, Cobb shows a short pale ledge below the main roof edge.
+Lambot repeats a compatible main edge. The pale lower rim in Lambot
+cannot be tied to the same ledge. A second view along the lower wall
+must show both ends and the contact with the upper deck. Keep the
+current placeholder planes and access states.
