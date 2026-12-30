@@ -31,6 +31,16 @@ p { max-width: 74ch; color: #ebded0; margin: .45em 0 1em; }
 header p { color: var(--muted); max-width: 68ch; }
 button, select { color: inherit; background: none; font: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--warm); outline-offset: 4px; }
+.study-controls { display: flex; flex-wrap: wrap; gap: .55rem; margin: .75rem 0; }
+.study-controls label { display: grid; gap: .2rem; color: var(--muted); font-size: .85rem; }
+.study-controls select {
+  min-height: 2.5rem;
+  padding: .25rem .45rem;
+  border: 1px solid var(--rule);
+  border-radius: .4rem;
+  background: #201914;
+  color: var(--ink);
+}
 nav { border-block: 1px solid var(--rule); margin-top: 1.6em; gap: 2px; }
 nav button {
   flex: 1 1 0;

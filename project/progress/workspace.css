@@ -260,11 +260,12 @@
 .helper-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .75rem; }
 .helper-actions button { flex: 1 1 15rem; }
 @media (min-width: 48rem) and (max-height: 46rem) {
-  #helper { padding: .75rem; }
-  #helper-mode { margin-top: .5rem; grid-template-columns: repeat(2,minmax(0,1fr)); }
-  #helper .helper-mode { padding: .45rem; }
-  #helper .mode-scene svg { max-height: 3.5rem; }
-  #helper .helper-person svg { max-height: 5rem; }
+  #helper { padding: .6rem; }
+  #helper-mode { margin-top: .45rem; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #helper .helper-mode { gap: .15rem .45rem; padding: .35rem; }
+  #helper .mode-scene svg { max-height: 3rem; }
+  #helper .helper-person svg { max-height: 4rem; }
+  .helper-actions { margin-top: .4rem; }
   #browse-tasks, #helper > div:last-child { margin-top: .35rem; }
 }
 /* The review queue shows one draft at a time. The user can still scroll a
