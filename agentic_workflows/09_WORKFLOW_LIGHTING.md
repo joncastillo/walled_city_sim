@@ -27,3 +27,10 @@ Finish when all required views pass and no required bake is stale.
 Start or resume the lighting run with the [run procedure](subtasks/_workflow_shared_run.md).
 Claim scene tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.
+
+## Checker
+
+| Check | Evidence to record |
+| --- | --- |
+| Matched views | Check contact shadows, light direction, reflections and readable details at close and walking distance. |
+| Bake and scope | Verify current inputs and affected outputs. Record lighting separately where the project excludes it from shape or material scores. |

@@ -24,3 +24,10 @@ when required integration checks pass. Leave unavailable tiers untested.
 Start or resume the playtest run with the [run procedure](subtasks/_workflow_shared_run.md).
 Claim scene tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.
+
+## Checker
+
+| Check | Evidence to record |
+| --- | --- |
+| Integrated walk | Play the agreed route and check entrances, collisions, actions, audio and transitions. |
+| Acceptance evidence | Capture matched views and record the build, device, findings and remaining defects. |

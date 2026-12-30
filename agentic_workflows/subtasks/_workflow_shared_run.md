@@ -51,9 +51,14 @@ Never start the job on false. Follow the project's limit on makers.
 
 ## Handoff
 
-[Check changed work](_workflow_shared_checks.md). Assign independent reviews
-to another worker. Save the stop reason, counts, outstanding IDs and next
-action in the scene database. Use the [daily report](../../docs/PROGRESS_how_to_report.txt).
+[Check changed work](_workflow_shared_checks.md) using the Checker table at
+the bottom of the active stage. Use an independent checker for each stage.
+Record the checker, scope, build or evidence IDs, verdict and unresolved
+items in the scene database. Save each numerical score on the 0-100 scale
+with its attempt, including rejected results. Keep stages awaiting an
+independent check open. This review can run after the maker's pass.
+Save the stop reason, counts and next action. Use the
+[daily report](../../docs/PROGRESS_how_to_report.txt).
 Refresh and test the private progress link. Include it in the handoff.
 Commit changes with metadata. Keep private evidence and credentials local.
 Merge only the best-scoring version of each object. Mark work done only

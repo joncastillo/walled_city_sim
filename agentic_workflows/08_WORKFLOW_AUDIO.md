@@ -17,3 +17,10 @@ and reviews for every language. Finish when all required cues pass.
 Start or resume the audio run with the [run procedure](subtasks/_workflow_shared_run.md).
 Claim scene tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.
+
+## Checker
+
+| Check | Evidence to record |
+| --- | --- |
+| Scene playback | Listen on the intended route. Check intelligibility, synchronization, position and levels. |
+| Sources and coverage | Verify required lines and cues, provenance and reuse permission. Record missing cues or playback issues. |

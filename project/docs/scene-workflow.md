@@ -157,7 +157,9 @@ Few objects suit Hunyuan. On Building 1's first floor only sacks did.
 
 ## Before cutouts
 
-Use [Layout](../../agentic_workflows/03_WORKFLOW_LAYOUT.md) within the assigned area.
+Run [Architecture / Layout](../../agentic_workflows/03_WORKFLOW_LAYOUT.md)
+without a named area for the full city. If the request names an area,
+building or room, run Layout within that scope.
 For the original lane, keep the north passage open to Tung Tau Tsuen Road.
 Check the resident plan against period views. The [map notes](research/map-block.md)
 describe a different block. Keep their calibration separate from the lane.
@@ -173,6 +175,37 @@ For Kwong Wing 1/F, include the full corridor (`?start=wingHall1`) before
 baking. Walk from the landing past 1C, 1B and 1A to the end wall and back.
 Check each doorway, pipes, lights and wall-mounted items from both directions.
 Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only.
+
+### Full-city architecture
+
+Build the [full-city blockout](plan.md#full-city-blockout-and-rebuild-order)
+in the original scene. Preserve detailed rooms, existing IDs, links and
+usable modules. Respect the existing Fable-only zone ownership.
+
+1. Register the whole resident plan and adjoining ground in one metric
+   coordinate frame. Reuse verified survey data and check a second
+   measured span before extending it.
+2. Inventory every mapped building and public passage. Trace each
+   footprint from the base plan, including irregular edges. Record the
+   source, boundary certainty, base level, openings and height evidence.
+   Label estimates where measurements are missing.
+3. Build simple shells from those footprints. Use the same coordinates
+   for rendering, floor support and collision. Connect streets, alleys,
+   courtyards and documented changes of level. Distinguish stairs and
+   overhead links from ground paths.
+4. Include the Tai Chang corridor by No. 8 through the southern exit onto
+   Lung Chun Road. Keep it separate from the A-D South Street area in the
+   source overlay. Include Tung Tau Tsuen Road and period Mei Tung Estate
+   across it. Reuse the Mei Tung House slab and podium and place Mei Po
+   House from period evidence.
+5. Walk Mei through every documented public route and exterior exit.
+   Check alignment, collisions, unintended shortcuts and missing joins.
+   Save a full-plan overlay, footprint coverage, route results and
+   unresolved IDs in the scene database. Resume unfinished modules before
+   claiming that the whole map is walkable.
+6. Queue detailed rebuilds in order of historical photo coverage. Start
+   where a photograph can be matched to the actual location. Keep other
+   areas at blockout detail until their evidence and rebuild pass are ready.
 
 ## References and tools
 

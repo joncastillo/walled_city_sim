@@ -36,3 +36,10 @@ For new or changed evidence, [caption and index](subtasks/_workflow_shared_index
 Start or resume the research run with the [run procedure](subtasks/_workflow_shared_run.md).
 Claim scene tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.
+
+## Checker
+
+| Check | Evidence to record |
+| --- | --- |
+| Source and provenance | Check dates, attribution, source links and reuse status. Check the evidence against what it is used to support. |
+| Location certainty | Verify direct location evidence. Record period comparisons and generated guides separately. Flag unresolved addresses. |

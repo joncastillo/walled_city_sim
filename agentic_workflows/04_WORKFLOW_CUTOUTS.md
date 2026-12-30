@@ -32,3 +32,10 @@ For new or changed evidence, [caption and index](subtasks/_workflow_shared_index
 Start or resume the cutouts run with the [run procedure](subtasks/_workflow_shared_run.md).
 Claim scene tasks, record evidence and check the shared time and spending
 limits. Apply the stop rules there and save the next action.
+
+## Checker
+
+| Check | Evidence to record |
+| --- | --- |
+| Reference coverage | Compare extracted items against each source image and flag missed or duplicate cutouts. |
+| Placement and access | Verify scale, contact, openings and clearance in the assembled scene. Record blocked and unsupported placements. |
