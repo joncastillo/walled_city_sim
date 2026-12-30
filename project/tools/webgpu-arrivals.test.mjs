@@ -46,6 +46,31 @@ test('startup, characters and grouped props are still drawn together', () => {
   }
 })
 
+test('a failed pipeline stays hidden during the retry delay and can then draw', async t => {
+  let time = 0
+  t.mock.method(performance, 'now', () => time)
+  const warn = t.mock.method(console, 'warn', () => {})
+  const gpu = { info: { frame: 1 }, _createObjectPipeline() {} }
+  const queue = webgpuArrivals(gpu)
+  const mesh = new Mesh()
+  queue.play()
+  const submit = prepare => queue.may(mesh, mesh.material, prepare)
+  assert.equal(submit(() => {
+    gpu._compilationPromises.push(Promise.reject(new Error('driver failure')))
+  }), false)
+  await new Promise(setImmediate)
+  assert.equal(warn.mock.callCount(), 1)
+  time = 999
+  assert.equal(submit(assert.fail), false)
+  time = 1001
+  gpu.info.frame++
+  const retry = t.mock.fn()
+  assert.equal(submit(retry), false)
+  await new Promise(setImmediate)
+  assert.equal(retry.mock.callCount(), 1)
+  assert.equal(submit(assert.fail), true)
+})
+
 test('protected pieces catch up only when the camera is still', () => {
   const queue = webgpuArrivals({ info: { frame: 1 } }), camera = new PerspectiveCamera()
   queue.budget(1, camera, 0)

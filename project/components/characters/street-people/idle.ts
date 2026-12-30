@@ -12,7 +12,9 @@ const reach = 20
 const smooth = (t: number) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)
 const chance = (seed: number, step: number) => { const v = Math.sin(seed * 127.1 + step * 311.7) * 43758.5453; return v - Math.floor(v) }
 
-export function idle(body: Person, stance: Stance, seed: number) {
+export type IdleCue = (person: Person, time: number) => void
+
+export function idle(body: Person, stance: Stance, seed: number, cue?: IdleCue) {
   const { bones, model } = body
   let carrier: T.Mesh | undefined
   model.traverse(part => { if (!carrier && part instanceof T.SkinnedMesh && part.name.endsWith('Top')) carrier = part })
@@ -64,5 +66,6 @@ export function idle(body: Person, stance: Stance, seed: number) {
       set('elbowR', Math.max(0, sway), 0, 0)
       if (check) { bones.head.rotation.x -= check * .32; bones.head.rotation.y += check * (.2 - yaw) }
     }
+    cue?.(body, now)
   }
 }
