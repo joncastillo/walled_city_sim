@@ -1,10 +1,14 @@
 # Decide what belongs in the scene
 
-The scene owner does this without waiting for an object list. Start from
+## Before you start
+
+The scene owner prepares the inventory. Start from
 the brief, references and what people do here. Use existing plans and
 views first. Stay inside the agreed boundaries.
 
-## Read the whole place
+## Steps
+
+### Read the whole place
 
 1. Trace the player's route. List each distinct area, its entrances,
    what connects to it and what is visible beyond it. Include the view
@@ -22,7 +26,7 @@ views first. Stay inside the agreed boundaries.
 | Workshop | Where do supplies arrive? Where are tools kept? What gets worn, repaired or discarded? |
 | Forest | What shapes the path? Where do plants, runoff and fallen branches collect? |
 
-## Turn gaps into work
+### Turn gaps into work
 
 - Compare the findings with existing assets, placements and open tasks.
   For a [photo match](_workflow_shared_photo-matching.md), include extra objects,
@@ -41,9 +45,17 @@ views first. Stay inside the agreed boundaries.
 - Start the highest-impact ready item without asking for a list. Address
   broken routes and missing structure before small decoration. Follow the
   [layout](_workflow_shared_room-layout.md) or [object](_workflow_refine_object-and-material-pass.md)
-  guide. A scene owner assigns work only when parallel work is authorised.
+  guide. Assign work to others only when the user requests parallel work.
 
 Before closing the scene, check that every in-scope area has been covered
 or has a recorded blocker. Reuse that record on restart. Reopen it only
 for changed views, new evidence or feedback. Avoid adding filler to keep
 the queue busy.
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Coverage | Match each area to a route, view or recorded blocker. Include the return view. |
+| Evidence | Link uncertain placements to research questions and distinguish missing objects from hidden ones. |
+| Tasks | Check each task for a location, expected result and dependencies. Flag duplicate work. |

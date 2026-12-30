@@ -1,12 +1,16 @@
 # Check shape and materials in play
 
+## Before you start
+
 Work on the named asset, scene inventory or assigned tasks. Refine
 the shared design once. Group identical placements and inspect exceptions
 such as different scale, support or lighting. A batch boundary is a
 reporting point. Continue through the scope, skipping blocked items.
 Keep experiments separate from production assets.
 
-## Object realism pass
+## Steps
+
+### Object realism pass
 
 During [visual refinement](_workflow_shared_checks.md#visual-refinement),
 stay with one object from the first reference to the final in-game view.
@@ -24,27 +28,28 @@ result. For a focused test, change only what the brief permits.
    proportions, construction, material response, wear, reflections,
    color, scene consistency and overall likeness. Record the main defect.
 3. **Refine.** Choose one cause and use the steps below. Render again at
-   the same angle and lighting. Change the angle if depth or motion is unclear.
+   the same angle and lighting. Use a second angle to check depth or motion.
    Submit the render directly to the checker. Use the returned findings
    for the next edit. Keep required in-game regression tests.
 4. **Repeat on this object.** [Count checker scores](_workflow_shared_checks.md#count-the-tries).
-   Finish the cutout after three consecutive ties or declines against
-   the best. Restore the best version and carry counts across handoffs.
+   Use the configured limit for consecutive ties or declines against
+   the best score. Restore the best version and carry the count forward.
 5. **Hand back the result.** Inspect the assembled scene, repeated copies,
    contact, lighting and performance. Return the best commit, measurements,
-   remaining faults and next action. Keep below-target objects provisional. Release the claim before taking another object.
+   remaining faults and next action. Keep below-target objects provisional.
+   Release the claim before taking another object.
 
-### Record the comparison
+#### Record the comparison
 
 Only the checker grades the render. Use the project's rubric first.
 Otherwise rate each visual criterion
 above from 0 to 100. Leave missing evidence unscored. Use 0 for a required
 feature visibly absent, 20 for broken, 40 for artificial,
 60 for visible flaws, 80 for convincing and 100 for a close match to the brief.
-Record the scorer, view, before and best scores and a visible reason for
-each change. Keep frame time and loading measurements separate.
+Save each attempt in the scene database. Include the checker, view,
+score, visible change and best score so far. Keep frame time and loading measurements separate.
 
-## Choose the relevant guide
+### Choose the relevant guide
 
 Find the factory, materials, callers and interactions first. Check the
 [component boundaries](_workflow_shared_reusable-components.md) before changing shared code.
@@ -61,7 +66,7 @@ the seated pose in the cab.
 | Architecture, paving, vegetation, water and effects | [Places](_workflow_lighting_environments.md) | boundaries and moving views |
 | Rooms, streets, exposure and light transport | [Places](_workflow_lighting_environments.md#lighting) | transitions and shadows |
 
-## Fix the first visible problem
+### Fix the first visible problem
 
 1. Reuse the starting view and [crop notes](_workflow_cutouts_visual-extraction.md)
    when available. Record the source, scale and estimated dimensions.
@@ -83,7 +88,7 @@ the seated pose in the cab.
    With the camera and light fixed, add colour, normals and roughness in
    turn. A printed stain should stay flat.
 5. Check close up, in side light and at the intended viewing distance.
-   Defects such as pits and peeling must show relief, not only colour.
+   Check that pits look recessed and peeling edges stand out in relief.
    Test interaction, repeated placements and supported quality settings.
    Record shape, material and integration separately. A surface test
    alone cannot clear a whole object.
@@ -91,7 +96,7 @@ the seated pose in the cab.
 Save each attempt separately. Record inputs, settings, checks and verdict.
 Use the project's review process and the [run limits](_workflow_shared_run.md).
 
-## Choose the surface maps
+### Choose the surface maps
 
 Keep ink, lettering and freckles in base colour. Use geometry when the
 outline changes. Use height or a normal map for small dents. Turn the
@@ -101,3 +106,11 @@ Use roughness for the width of a highlight and metalness for exposed
 metal. Paper stays nonmetallic. For a linear glossiness map, roughness
 is one minus glossiness. Specular strength measures something different.
 Keep colour in sRGB and normals and roughness in linear data.
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Shape and contact | Compare scale, construction, supports and likeness in matched close and playable views. |
+| Surface | Check material, wear, reflections, color and consistency against the [object rubric](_workflow_shared_ratings.md#refine-objects-and-materials). |
+| Result | Save each checker score, the best commit and unresolved defects. Report physical and performance checks separately. |

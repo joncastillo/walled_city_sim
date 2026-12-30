@@ -1,7 +1,11 @@
 # Review a change without knowing who made it
 
+## Before you start
+
 Open the anonymous comparison. If you made the change or know which
 version is which, tell the coordinator so someone else can review it.
+
+## Steps
 
 1. Compare both versions with the same reference, framing and light.
    Check fine detail at full size and the overall effect at playing size.
@@ -14,3 +18,10 @@ version is which, tell the coordinator so someone else can review it.
    places before judging variation.
 4. Return the completed review in the project's format. Leave the
    identity key with the coordinator.
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Fair comparison | Confirm anonymity and matched framing, light and playback. Request a new capture if needed. |
+| Verdict | Support the choice with a visible or audible difference and a frame, location or timestamp. |

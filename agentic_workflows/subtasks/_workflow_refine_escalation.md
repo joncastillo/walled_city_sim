@@ -1,12 +1,16 @@
 # Diagnose a below-target cutout
 
-Use this after a diagnose claim. Keep the best commit and matched camera.
-Read the checker finding and weakest grade. Check the remaining budget.
+## Before you start
+
+Start after claiming a `diagnose` task. Keep the best commit and matched camera.
+Read the checker finding and lowest criterion score. Check the remaining budget.
 Try another approach only when evidence supports a specific change.
+
+## Steps
 
 | Strategy | Check before editing |
 | --- | --- |
-| reference | Search the index and permitted web sources. Link a new view as refine to the same object. |
+| reference | Search the index and permitted web sources. Link the new view to the same object under `refine`. |
 | geometry | Overlay the silhouette. Measure scale, depth, edges and contact points. |
 | materials | Compare texture scale, wear, roughness and reflections at player distance. |
 | blender | Compare a higher-resolution Blender master with the game export. Check lost detail and cost. |
@@ -14,8 +18,9 @@ Try another approach only when evidence supports a specific change.
 | viewpoint | Inspect a nearby angle and the route between views for depth and occlusion errors. |
 
 Use the suggested order as a starting point. Choose an unused strategy.
-Register new evidence and a distinct matched render with asset. Keep
-extra angles for diagnosis. Grade the original camera. Send one pair.
+Register the new evidence and a fresh render with `scene.py asset`.
+Use the original camera for scoring. Keep extra angles for diagnosis.
+Submit the evidence ID and render ID together.
 
     python tools/workflow/scene.py escalate CUTOUT geometry EVIDENCE RENDER "Commit, camera, measured fault and proposed fix"
 
@@ -25,6 +30,14 @@ A successful trial resumes ordinary refinement. Never repeat a strategy
 or relabel evidence. If nothing is testable, finish the claim as blocked
 with the missing evidence and continue elsewhere.
 
-After improvement check connected objects, other sightings, nearby
+After an improvement, check connected objects, other sightings, nearby
 angles, walkability and performance. Rebuild affected bakes. Send
 regressions to their owning workflow and retest during PLAYTEST.
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Trial | Identify the unused strategy, measured fault, new evidence and matched render. |
+| Result | Record the independent score and retained commit. Only a new best resets the count. |
+| Follow-up | Report affected views and routes or the missing evidence that blocks another trial. |

@@ -1,10 +1,14 @@
 # Find evidence the team can use
 
+## Before you start
+
 Start with a question from the [scene inventory](_workflow_shared_scene-inventory.md)
 or a builder. "Where did this stair land?" is more useful than "Find
-more stairs." Take blocked routes and missing views before small details.
+more stairs." Investigate blocked routes and missing views first.
 
 Use the [photo request and import procedure](photo-research.md) for Hong Kong gaps.
+
+## Steps
 
 1. Check the project library and past searches. If a source already
    answers the question, send it to the owner and move on.
@@ -20,14 +24,14 @@ Use the [photo request and import procedure](photo-research.md) for Hong Kong ga
 5. Send the evidence to [layout](../03_WORKFLOW_LAYOUT.md) first. Queue
    [visual extraction](_workflow_cutouts_visual-extraction.md) after route checks.
    For text and maps, send the relevant fact, source and limits directly
-   to the owner. Flag conflicts before anyone builds on them.
+   to the person responsible for the task. Flag conflicts before anyone builds on them.
 
 During an active run, pick up new questions at handoffs. After two
 different searches add nothing useful, record what you tried and move
 on. Resume that question only with a new lead. Stop when the queue is
 empty or the run stops. Stay within the project budget.
 
-## Index and reuse cutouts
+### Index and reuse cutouts
 
 1. Record the crop, original photo, object name and any existing component.
    Refresh the project's reference index before the first lookup and after
@@ -41,3 +45,11 @@ empty or the run stops. Stay within the project budget.
 4. Reuse the linked component if it fits. Otherwise build the missing
    object, record its component path and refresh the index. Keep the study
    ID, crop and camera fixed through refinement.
+
+## Grading criteria
+
+| Check | Evidence to record |
+| --- | --- |
+| Source | Link the original, creator, date and location. Mark unknowns and distinguish observations from inferences. |
+| Use | Name the question answered and the limits of the evidence. Record conflicts or the next lead. |
+| Reuse | For indexed crops, open a search result beside the original and verify the component link. |
