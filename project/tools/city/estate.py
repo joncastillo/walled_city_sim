@@ -7,6 +7,7 @@ import math
 
 from shapely.geometry import LineString, Polygon, box
 
+import housing
 from fit import GX, GZ, local, lots, read
 
 SOURCE = read("estate")
@@ -74,7 +75,7 @@ def close_slab():
 
 
 slab = close_slab()
-po = Polygon([register(p) for p in SOURCE["mei-po"]["at"]])
+po = Polygon([register(housing.to_comparison(q)) for q in housing.outline("mei-po-house")])
 # Continue the deck 9 m back from the shopfront. Further west the frontage
 # ends outside the resident frame. Keep the outside end as the surveyed slab.
 podium = Polygon([*walk, *((x,z-9) for x,z in reversed(walk))])

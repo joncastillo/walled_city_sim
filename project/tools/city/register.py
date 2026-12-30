@@ -14,6 +14,7 @@ import estate
 import elevation
 import geodesy
 import fixtures
+import housing
 import oblique
 from fit import BENDS, DETAILED, RESTRICTED
 from plan import (SCALE, approaches, covers, entrances, local, lots, pixel, read,
@@ -23,7 +24,7 @@ from shells import Model, clean, pieces
 LABELS = read("streets")
 SOURCES = LABELS["sources"]
 RESIDENT = SOURCES["r"]
-ESTATE = [geodesy.GRID["sourcePrefix"]+s for s in ["11-NE-11A-11", "11-NW-15B-9"]]
+ESTATE = [geodesy.GRID["sourcePrefix"]+s for s in ["11-NE-11A-11", "11-NW-15B-9", "11-NW-15B-10"]]
 NAMES = {
     "yi-hok":"Yi Hok Building", "old-peoples-centre":"Old People's Centre",
     "youth-centre":"Youth Centre", "yamen-hall":"Yamen hall",
@@ -81,8 +82,8 @@ def footprint(key,b,scene):
     else:
         # Unshifted Lands Department silhouette in addition to the actual fitted podium.
         block = estate.SOURCE["mei-tung" if key=="mei-tung-house" else "mei-po"]
-        plan = Polygon([estate.register(p) for p in block["at"]])
-        px = xy(plan.exterior.coords[:-1])
+        px = points(geodesy.drawing(q) for q in housing.outline(key))
+        plan = Polygon(xyz(px))
     if not actual.is_empty:
         assert not actual.intersects(RESTRICTED.buffer(-.001)),key
     xz = xyz(px)
@@ -106,7 +107,8 @@ def footprint(key,b,scene):
                               **(dict(feature=b.identities[i]) if i in b.identities else {}))
                          for i,(kind,lo,hi,p) in enumerate(b.plates)])
     if not row:
-        info["registration"] = "Period comparison frame fitted to the game gate. Grid estimate via this fit."
+        info["registration"] = "Period grid first. The playable geometry is fitted separately at the gate."
+        info["grid"] = points(housing.outline(key))
     if key in DETAILED:
         info["sceneGeometry"] = occupied()[key]
     if key == "yi-hok":
@@ -189,7 +191,7 @@ def inventory(scene):
         elevation={k:v for k,v in elevation.D.items() if k not in ("fronts","features")},
         rings="Join last vertex to first. Polygon sets use exterior then inner rings.",
         lines="Open lines, in reading order. A contact in plan does not prove vertical access.",
-        estate=estate.SOURCE)
+        estate=estate.SOURCE,estateControl=housing.CONTROL,estateCheck=housing.check())
     panels = {}
     for k,b in model.buildings.items():
         add("building",k,**footprint(k,b,scene),retained=model.existing.get(k))

@@ -17,8 +17,18 @@ are readings from period cartography. No inference about lost buildings
 uses modern ground elevations.
 
 [estate.json](estate.json) keeps the two surveyed outlines in the comparison
-frame. Mei Po House has 27 corners and a provisional 23.2 m roof based on
-eight storeys at 2.9 m. Mei Tung House has 34 corners. Register the near
+frame. Mei Tung House has 34 corners. The 27-point comparison outline
+of Mei Po House remains available. The game follows the 18 distinct
+corners of its November 1989 survey instead. Fit the 1987 comparison
+outline to HK1980 with the points in [estate-control.json](estate-control.json).
+Keep the 1988 and 1989 readings separate. Two outer spans measure 17.59 m
+and 15.64 m on the earlier sheet and 17.89 m and 15.88 m on the later
+one. Corresponding corners differ by 0.25 to 0.83 m. The 23.2 m deck
+estimate still assumes eight storeys of 2.9 m. Neither street camera
+establishes its roof fittings. Record the original grid locations before
+the separate fit to the gate in the playable scene.
+
+Register the near
 kerb at the original game gate, turn by -0.034 radians, and compare both
 kerbs with the curved frontage in the resident plan. The kerb samples and
 this rotation are estimates. The near kerb passes about 2 m from the
