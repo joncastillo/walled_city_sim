@@ -149,8 +149,11 @@
   .good { @apply flex flex-col items-center gap-1 rounded border border-line p-3 text-center text-sm; }
 }
 
-/* Reserve room beside the page while keeping the shared header full width. */
-@media (min-width: 80rem) {
+/* Keep a phone-width page beside News when both can fit. On shorter screens
+   leave room for the landscape film as well. The full header stays in place. */
+@media (min-width: 41rem) and (min-height: 41rem), (min-width: 52rem) {
+  .with-side { --news-panel-width: clamp(19.5rem, 38vw, 22rem); }
+  .with-side .site-news-backdrop { display: none; }
   .with-side body { --side-space: var(--news-panel-width); padding-inline-end: var(--side-space); }
   /* Centre the home card between the viewport edge and the visible edge of News. */
   .with-side body:has(> .home-layout) { --side-space: calc(var(--news-panel-width) - var(--news-card-gap)); }

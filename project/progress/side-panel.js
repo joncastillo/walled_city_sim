@@ -37,8 +37,8 @@ const kept = {
   },
 }
 
-// ---- The panel and its header button. On a wide screen the page makes room beside it (see .with-side in
-// style.css). On a phone it lies over the page and starts closed.
+// Open by default only on wide screens. CSS also makes room beside the page
+// when someone opens News on a tablet. Narrow phones keep the overlay.
 const wide = matchMedia('(min-width: 80rem)')
 let open = wide.matches && kept.get('closed') !== '1'
 const panel = Object.assign(make('aside', 'site-panel fixed z-40 flex flex-col overflow-hidden text-ivory'),

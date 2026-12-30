@@ -175,7 +175,11 @@
   }
   @container intro (min-width: 37rem) and (max-height: 43rem) {
     .city-intro .city-entry { min-height: 2.75rem; padding-block: .28rem; }
+    .city-intro .city-preview video { max-height: 28cqh; }
+  }
+  @container intro (max-width: 37rem) and (max-height: 40rem) {
     .city-intro .city-preview video { max-height: 29cqh; }
+    .city-intro .city-entry { min-height: 2.75rem; }
   }
   @container intro (max-width: 22rem) {
     .city-intro .city-stamps { gap: .3rem; margin-inline: -.35rem; }
@@ -219,7 +223,7 @@
   .city-intro .city-story h1 span { display: inline; }
   .city-intro .city-story p { max-width: none; font-size: .83rem; line-height: 1.3; margin-top: .35rem; }
 }
-@media screen and (max-height: 24rem) {
+@media screen and (max-height: 26rem) {
   .home-layout { --frame-gap: .35rem; --frame-pad: .35rem; padding-inline: .5rem; }
   .home-layout > .home-frame[data-cards] { --hint-height: 1.55rem; }
   .home-frame .city-page > section { --card-pad: .35rem; }
