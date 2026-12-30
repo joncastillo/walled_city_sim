@@ -164,6 +164,7 @@ button.city-entry { grid-column: 1 / -1; }
   border-radius: .35rem;
   object-fit: cover;
   object-position: 65% 47%;
+  mask-image: linear-gradient(to right, transparent, black 24%);
 }
 .join-intro > div { width: 50%; text-shadow: 0 1px 4px #000; }
 .join-heading .join-intro p { color: #fff3e3; }
