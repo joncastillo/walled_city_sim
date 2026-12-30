@@ -6,7 +6,8 @@ const account = {
   shown: 'Preview Builder',
   nick: 'Preview Builder',
   pic: 'face:f21',
-  earned_tokens: { left: 420 },
+  earned_tokens: { earned: 420, left: 420, spent: 0, owned: [] },
+  coins: { left: 12, owned: [] },
 }
 const submitted = {
   id: 'sample-bunk',
