@@ -27,7 +27,21 @@ ${tabs(2)}this._currentRenderObjectFunction = previousRenderObjectFunction;
 ${tabs(2)}this._compilationPromises = previousCompilationPromises;
 
 ${tabs(2)}this._handleObjectFunction = this._renderObjectDirect;`
+// The shader graph walker otherwise boxes strings and numbers for prototype checks on every node.
+const childLoop = `function* getNodeChildren( node, toJSON = false ) {
+
+${tabs(1)}for ( const property of Object.getOwnPropertyNames( node ) ) {
+
+${tabs(2)}// Ignore private properties.
+${tabs(2)}if ( property.startsWith( '_' ) === true ) continue;
+
+${tabs(2)}const object = node[ property ];`
 const edits = [{
+  why: 'Only objects and functions can hold shader children.',
+  find: childLoop,
+  put: childLoop + `
+    if ( object == null || ( typeof object !== 'object' && typeof object !== 'function' ) ) continue;`,
+}, {
   why: 'Let the page yield between groups in compileAsync, without projecting the whole scene again.',
   find: drawLists + '\n\n' + tabs(2) + restore,
   put: `try {

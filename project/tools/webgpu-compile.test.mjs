@@ -113,3 +113,17 @@ test('empty and disabled draw lists finish without fake work', async () => {
     restored()
   }
 })
+
+test('shader traversal keeps the same children and order without boxing scalar metadata', () => {
+  function walker(source) {
+    const start = source.indexOf('function* getNodeChildren(')
+    assert.ok(start >= 0)
+    return new Function('return ' + source.slice(start, source.indexOf('\n}', start) + 2))()
+  }
+  const original = walker(readFileSync(file, 'utf8')), patched = walker(code)
+  const child = { isNode: true }, texture = { toJSON() {} }
+  const node = { name: 'street', alpha: .5, enabled: true, empty: null, child, _skip: child,
+    list: [1, texture, child], inputs: { child, texture }, callback: Object.assign(() => {}, child) }
+  Object.defineProperty(node, 'hidden', { value: child })
+  for (const json of [false, true]) assert.deepEqual([...patched(node, json)], [...original(node, json)])
+})
