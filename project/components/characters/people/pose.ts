@@ -10,9 +10,25 @@ const twist = new T.Quaternion(), level = new T.Quaternion(), up = new T.Vector3
 // Put an ankle on a world point, knee forward, and keep the shoe flat facing yaw.
 export function plant(bones: Bones, side: Side, target: T.Vector3, yaw: number) {
   const thigh = bones[`hip${side}`], shin = bones[`knee${side}`], foot = bones[`ankle${side}`]
-  const a = shin.position.length(), b = foot.position.length()
   thigh.parent!.updateWorldMatrix(true, false)
   thigh.parent!.worldToLocal(aim.copy(target)).sub(thigh.position)
+  bendLeg(thigh, shin, foot)
+  shin.updateWorldMatrix(true, false)
+  foot.quaternion.copy(shin.getWorldQuaternion(level).invert()).multiply(twist.setFromAxisAngle(up, yaw))
+}
+
+// As above in the model frame. This also works with nonuniform body scale.
+export function plantLocal(bones: Bones, side: Side, target: T.Vector3, yaw: number) {
+  const thigh = bones[`hip${side}`], shin = bones[`knee${side}`], foot = bones[`ankle${side}`]
+  const hips = bones.hips
+  aim.copy(target).sub(hips.position).applyQuaternion(level.copy(hips.quaternion).invert()).sub(thigh.position)
+  bendLeg(thigh, shin, foot)
+  foot.quaternion.copy(hips.quaternion).multiply(thigh.quaternion).multiply(shin.quaternion).invert()
+    .multiply(twist.setFromAxisAngle(up, yaw))
+}
+
+function bendLeg(thigh: T.Bone, shin: T.Bone, foot: T.Bone) {
+  const a = shin.position.length(), b = foot.position.length()
   const far = T.MathUtils.clamp(aim.length(), Math.abs(a - b) + .03, (a + b) * .9995)
   const bend = Math.PI - Math.acos(T.MathUtils.clamp((a * a + b * b - far * far) / (2 * a * b), -1, 1))
   aim.normalize()
@@ -22,8 +38,6 @@ export function plant(bones: Bones, side: Side, target: T.Vector3, yaw: number) 
   pole.copy(ahead).projectOnPlane(aim).normalize()
   thigh.quaternion.premultiply(twist.setFromAxisAngle(aim, Math.atan2(axis.crossVectors(knee, pole).dot(aim), knee.dot(pole))))
   shin.rotation.set(-bend, 0, 0)
-  shin.updateWorldMatrix(true, false)
-  foot.quaternion.copy(shin.getWorldQuaternion(level).invert()).multiply(twist.setFromAxisAngle(up, yaw))
 }
 
 // The palm faces this way in the hand bone's own space, with the fingers along -Y. Both hang palm to the thigh.

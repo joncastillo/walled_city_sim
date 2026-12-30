@@ -3,6 +3,7 @@ import { person, type Clothes, type PersonName } from '../../../../../components
 import { brightShirt, printed, shorts, skirt, type Print } from '../../../../../components/characters/people/street-clothes'
 import { accessorise, buildFor, idle, lookFor, weather } from '../../../../../components/characters/street-people'
 import type { IdleCue } from '../../../../../components/characters/street-people/idle'
+import { settle, tread } from '../../../../../components/characters/street-people/settle'
 import { contactShadow } from '../../../../../components/vehicles/contact-shadow'
 import { holdOf } from '../../../../../components/characters/people/pose'
 import { raisedArmWalker, shirtColour } from './road-walkers'
@@ -43,7 +44,6 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
   model.scale.set(size * broad, size, size * (girth === 1 ? deep / high : girth * 1.06))
   accessorise(body, who, seed)
   model.updateMatrixWorld(true)
-  const heel = bones.ankleL.getWorldPosition(new T.Vector3()).y / size
   brightShirt(body)
   const print = extra.print ?? prints[who]?.[n % 7]
   if (print && !clothes.vest && !clothes.jacket) printed(body, print)
@@ -58,11 +58,9 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
   if (pose === 'walk' || pose === 'walk-r') {
     const lead = pose === 'walk' ? 'L' : 'R', rear = pose === 'walk' ? 'R' : 'L', sign = pose === 'walk' ? 1 : -1
     const pace = .72 + (n % 4) * .1
-    bones[`hip${lead}`].rotation.x = .33 * pace; bones[`knee${lead}`].rotation.x = -.13 * pace; bones[`ankle${lead}`].rotation.x = .1 * pace
-    bones[`hip${rear}`].rotation.x = -.2 * pace; bones[`knee${rear}`].rotation.x = -.48 * pace; bones[`ankle${rear}`].rotation.x = -.25 * pace
-    bones[`arm${rear}`].rotation.x = .28 * pace; bones[`elbow${rear}`].rotation.x = .38 * pace
-    bones[`arm${lead}`].rotation.x = -.26 * pace; bones[`elbow${lead}`].rotation.x = .12
-    bones.hips.rotation.y = .08 * sign; bones.torso.rotation.set(-.05, -.14 * sign, 0)
+    bones[`arm${rear}`].rotation.x = .135 * pace; bones[`elbow${rear}`].rotation.x = .29 * pace
+    bones[`arm${lead}`].rotation.x = -.105 * pace; bones[`elbow${lead}`].rotation.x = .12
+    bones.hips.rotation.y = .046 * sign; bones.torso.rotation.set(-.034, -.085 * sign, 0)
   } else if (pose === 'sit') {
     for (const s of ['L', 'R'] as const) {
       const a = s === 'L' ? -1 : 1
@@ -73,16 +71,14 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
   } else if (pose === 'push') {
     for (const s of ['L', 'R'] as const) { bones[`arm${s}`].rotation.x = .62; bones[`elbow${s}`].rotation.x = .3; body.close(s, .85) }
     bones.torso.rotation.x = -.38; bones.head.rotation.set(.22, 0, 0)
-    bones.hipL.rotation.x = .5; bones.kneeL.rotation.x = -.35; bones.ankleL.rotation.x = -.14
     bones.hipR.rotation.x = -.2; bones.kneeR.rotation.x = -.2; bones.ankleR.rotation.x = .38
   } else if (pose === 'serve') {
     for (const s of ['L', 'R'] as const) { bones[`arm${s}`].rotation.x = .34; bones[`elbow${s}`].rotation.x = .9; body.close(s, .45) }
     bones.torso.rotation.x = -.14; bones.head.rotation.x = -.22
   } else {
     // At ease, the weight on one leg and the other knee soft.
-    const free = n % 2 ? 'L' : 'R', sign = free === 'R' ? 1 : -1
+    const sign = n % 2 ? -1 : 1
     bones.hips.rotation.z = .03 * sign; bones.torso.rotation.z = -.03 * sign
-    bones[`hip${free}`].rotation.x = .1; bones[`knee${free}`].rotation.x = -.2; bones[`ankle${free}`].rotation.x = .1
     bones.armL.rotation.z = -.04; bones.armR.rotation.z = .04; bones.elbowL.rotation.x = .12 + (n % 3) * .12; bones.elbowR.rotation.x = .14
   }
   let carried: T.Object3D | undefined
@@ -96,12 +92,13 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
   if (id === 'front-d2') shirtColour(model, '#f2eee6')
   if (id === 'front-d3') shirtColour(model, '#34363d')
   stand(holder, id, yaw)
-  // Set the lower sole on the paving.
-  holder.updateMatrixWorld(true)
-  let lowest = Infinity
-  for (const s of ['L', 'R'] as const) for (const z of [.04, -.12])
-    lowest = Math.min(lowest, bones[`ankle${s}`].localToWorld(new T.Vector3(0, -heel, z)).y - holder.getWorldPosition(new T.Vector3()).y)
-  model.position.y -= lowest
+  const lead = pose === 'walk' || pose === 'push' ? 'L' : pose === 'walk-r' ? 'R' : undefined
+  const feet = pose === 'sit' ? undefined : settle(body, seed, lead)
+  if (pose === 'sit') {
+    holder.updateMatrixWorld(true)
+    const ankle = bones.ankleL.getWorldPosition(new T.Vector3()).y - holder.getWorldPosition(new T.Vector3()).y
+    model.position.y += size * (body.restAnkles.L.y + tread(body)) - ankle
+  }
   holder.updateMatrixWorld(true)
   if (extra.hands) for (const [i, s] of (['L', 'R'] as const).entries()) {
     const [x, y, z] = extra.hands[i]
@@ -118,6 +115,6 @@ export function figure([id, yaw, who, clothes, pose, extra = {}]: Figure, stand:
   if (pose !== 'sit') holder.add(contactShadow(.62, .55))
   const stance = pose === 'sit' ? 'sit' : extra.hands || pose === 'push' || pose === 'serve' ? 'busy'
     : pose === 'stand' && !carried ? 'stand' : 'walk'
-  idle(body, stance, seed, cue)
+  idle(body, stance, seed, cue, feet)
   return body
 }

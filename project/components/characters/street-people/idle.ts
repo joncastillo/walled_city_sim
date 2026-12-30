@@ -13,7 +13,7 @@ const chance = (seed: number, step: number) => { const v = Math.sin(seed * 127.1
 
 export type IdleCue = (person: Person, time: number) => void
 
-export function idle(body: Person, stance: Stance, seed: number, cue?: IdleCue) {
+export function idle(body: Person, stance: Stance, seed: number, cue?: IdleCue, feet?: () => void) {
   const { bones, model } = body
   let carrier: T.Mesh | undefined
   model.traverse(part => { if (!carrier && part instanceof T.SkinnedMesh && part.name.endsWith('Top')) carrier = part })
@@ -49,13 +49,16 @@ export function idle(body: Person, stance: Stance, seed: number, cue?: IdleCue) 
     set('head', breath * .008 + Math.sin(t * .63) * .025, yaw, Math.sin(t * .37) * .02)
     if (stance === 'busy' || stance === 'sit') set('torso', breath * .004, 0, 0)
     else {
-      // The weight stays on one leg for a while, then crosses over. The legs tip back under the pelvis so the feet stay.
+      // A planted pose holds its footprints. Other poses keep their existing tilt.
       const lean = Math.tanh(2.6 * Math.sin(t * Math.PI * 2 / period)), shift = lean * (stance === 'walk' ? .008 : .022)
-      const tilt = Math.asin(shift / .86)
       bones.hips.position.x = middle + shift
-      set('hips', 0, 0, -shift)
-      set('hipL', 0, 0, shift - tilt)
-      set('hipR', 0, 0, shift - tilt)
+      if (feet) feet()
+      else {
+        const tilt = Math.asin(shift / .86)
+        set('hips', 0, 0, -shift)
+        set('hipL', 0, 0, shift - tilt)
+        set('hipR', 0, 0, shift - tilt)
+      }
       set('torso', breath * .009, yaw * .1, shift * 1.5)
       const sway = Math.sin(t * .9) * .02
       // Now and then a free hand comes up and the head goes down to it.

@@ -164,7 +164,7 @@ try {
   assert.ok(companions.together?.every(dot => dot > .93) && companions.heights[1] - companions.heights[0] > .18,
     JSON.stringify(companions))
   assert.equal(companions.childFace, 'street-front-b5')
-  assert.ok(companions.drift < .04, JSON.stringify(companions))
+  assert.ok(companions.drift < .001, JSON.stringify(companions))
   await page.evaluate(async () => {
     const { gate } = await import('/world/kowloon/ground/tung-tau-tsuen/approach/plan.ts')
     window.__scene.userData.walker.position.set(gate.x - 14.5, .006, gate.z - 2.8)

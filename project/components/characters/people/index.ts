@@ -281,6 +281,7 @@ export function person(name: PersonName, clothes: Clothes = {}, own?: T.Object3D
     updateFace,
     // Where the eyes are turned, in iris texture units on top of their own small darts.
     aim,
+    restAnkles: { L: rest.get('ankleL')!, R: rest.get('ankleR')! },
     model, bones, curl, head: bones.chin as T.Object3D,
     reach: (side: Side, target: T.Vector3, elbow?: T.Vector3) => reach(bones, side, target, elbow),
     // Turn the wrist so the fingers wrap a rod lying along axis (in the world), and give the point in the world
