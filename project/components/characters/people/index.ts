@@ -74,10 +74,10 @@ export async function loadCrowd() {
   await crowdLoading
 }
 
-// The people in the 7 / F doctors' rooms. Call after loadPeople.
+// The shared child rig and the people in the 7 / F doctors' rooms.
 export async function loadClinicCast() {
   if (!source) throw Error('Call loadPeople first')
-  if (!source.getObjectByName('patient')) source.add((await new GLTFLoader().loadAsync(castURL('clinic.glb',clinic))).scene)
+  if (!source.getObjectByName('patient')) source.add(keepCast((await new GLTFLoader().loadAsync(castURL('clinic.glb',clinic))).scene))
 }
 
 // Heads made from one person's own reference picture. Only that person is given one; others built from the same

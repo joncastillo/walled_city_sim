@@ -1,10 +1,11 @@
 import * as T from 'three'
 import type { Area } from '../../../../../../engine/areas'
-import { loadCrowd } from '../../../../../components/characters/people'
+import { loadClinicCast, loadCrowd } from '../../../../../components/characters/people'
 import { gate } from '../approach/plan'
 import { figure, type Figure } from './front-figure'
 import { figures } from './front-life'
 import { absent, road, standing } from './plan'
+import { companionGlance } from './companion-glance'
 
 type Resident = { outfit: Figure, seed: number, x: number, z: number }
 export type PhoneCrowdArea = Area & { name: string, residents: Resident[] }
@@ -21,7 +22,10 @@ export function phoneCrowdAreas(): PhoneCrowdArea[] {
     absent.add(id)
     const block = Math.floor(at.x / 4)
     if (!blocks.has(block)) blocks.set(block, [])
-    blocks.get(block)!.push({ outfit: [id, yaw, who, clothes, 'stand', extra], seed, x: at.x + gate.x, z: at.z + gate.z })
+    // The companions are waiting by the pavement, with room to look
+    // towards one another without a full turn in place.
+    const facing = id === 'front-b5' ? 1.68 : id === 'front-b6' ? .35 : yaw
+    blocks.get(block)!.push({ outfit: [id, facing, who, clothes, 'stand', extra], seed, x: at.x + gate.x, z: at.z + gate.z })
   })
   return Array.from(blocks, ([block, residents]) => {
     const away = (x: number, z: number, y: number) =>
@@ -36,17 +40,22 @@ export function phoneCrowdAreas(): PhoneCrowdArea[] {
 
 export async function buildPhoneCrowd(area: PhoneCrowdArea) {
   await loadCrowd()
+  // The boy shares the same small rig as the clinic child.
+  if (area.residents.some(({ outfit }) => outfit[2] === 'boy')) await loadClinicCast()
   const root = new T.Group()
   root.name = area.id
+  const companions = companionGlance()
   for (const one of area.residents) {
-    figure(one.outfit, (model, id, yaw = 0) => {
+    const [id] = one.outfit
+    const person = figure(one.outfit, (model, id, yaw = 0) => {
       model.name = 'road-' + id
       model.userData.drawTogether = true
       model.position.set(one.x, 0, one.z)
       model.rotation.y = yaw
       root.add(model)
       return model
-    }, one.seed)
+    }, one.seed, companions.cue(id))
+    companions.add(id, person)
   }
   return root
 }
