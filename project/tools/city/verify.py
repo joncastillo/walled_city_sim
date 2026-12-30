@@ -54,6 +54,17 @@ def footprint_checks():
         assert radius >= .24, (key, keys[nearest], radius)
         paths[key] = dict(lengthM=round(path.length * SCALE, 3), nearest=keys[nearest],
                           clearanceM=round(radius, 3), **route)
+    # Check the readings for stranded branches before measuring player clearance.
+    network = {key: LineString(row["at"]) for key, row in routes.items()}
+    pending = ["tai-chang-tap-to-lung-chun"]
+    visited = set(pending)
+    while pending:
+        line = network[pending.pop()]
+        for key, path in network.items():
+            if key not in visited and line.intersects(path):
+                pending.append(key)
+                visited.add(key)
+    assert set(network) == visited, ("Disconnected centre lines", set(network) - visited)
     for key, cover in covers.items():
         polygon = Polygon(cover["at"])
         assert polygon.is_valid, (key, sh.is_valid_reason(polygon))

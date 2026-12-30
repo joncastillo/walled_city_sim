@@ -11,7 +11,7 @@ a tenancy.
 
 - The plan is scene source `lane-20261220/photo/05f5195930dfe2c4d71b4c19`.
   Trace the outside ink, preserving party walls and changes in direction.
-  The 326 rings include service plots, structures in the central yard,
+  The 329 rings include service plots, structures in the central yard,
   partial outlines at the east crop and perimeter plots at the ownership
   boundary. This count is a drawing inventory. It is not a historical
   census of buildings. Do not infer a complete base beyond the sheet.
@@ -53,7 +53,7 @@ a tenancy.
   side, an interior mark without a wall, or a mark at a restricted boundary
   is flagged separately. The arrow symbol has no measured door width.
   Do not treat a candidate as an opening.
-- `approaches.json` records 124 brown paths to the 89 dark dots in
+- `approaches.json` records 130 brown paths to the 89 dark dots in
   `stairs.json`. Multiple branches can use the same stair. Floor, far
   doorway and connection type stay unknown without supporting views.
   `uncertain.json` keeps the unresolved dashed and possible service paths,
@@ -65,6 +65,17 @@ a tenancy.
   Kwong Ming spine, South Street and Tung Tau Tsuen Road use their live
   alignments. `covers.json` shows overhead extents with unknown headroom.
   No roof or door height can be read off a plan arrow.
+- The first independent check found a missing No. 44 and gaps by No. 12A.
+  The new boundaries meet. The split behind 12A and the return beside
+  Yi Hok are approximate. An orange recess replaces the draft `km-5-west`
+  plot. The two keys with `shrine` describe the ink by the east road.
+  The identity and internal division still need confirmation.
+- The 119 ground readings touch in plan. They include the main South
+  Street drawing, both slots at No. 4 and the recess at No. 2A. Each row
+  says whether it follows the resident ink, a park comparison, the open
+  court, an inferred passage or a fit at the edge of the sheet. The
+  `back-south` margin above the player radius is only 33 mm, less than the
+  uncertainty in the plan. Check all travel against the built walls.
 
 ## Recheck
 

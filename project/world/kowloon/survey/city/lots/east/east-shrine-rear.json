@@ -1,0 +1,10 @@
+{
+  "id": "east-shrine-rear",
+  "source": "resident",
+  "previous": null,
+  "boundary": "obscured",
+  "base": 0,
+  "level": "estimated",
+  "entrances": [],
+  "at": [[665,107.5],[673.5,105],[674.5,108],[697,100],[697.5,108],[687.5,109],[669.5,116.5],[665,111]]
+}

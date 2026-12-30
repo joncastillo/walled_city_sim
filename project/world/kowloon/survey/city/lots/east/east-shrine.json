@@ -1,10 +1,10 @@
 {
-  "id": "km-5-west",
+  "id": "east-shrine",
   "source": "resident",
   "previous": null,
   "boundary": "obscured",
   "base": 0,
   "level": "estimated",
   "entrances": [],
-  "at": [[693.4,370],[697,382.7],[687,383],[686,371]]
+  "at": [[669,95],[691.5,85],[697,100],[674.5,108],[673.5,105]]
 }

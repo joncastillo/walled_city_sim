@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from plan import IMAGE, approaches, covers, entrances, lots, routes, stairs, uncertain
+from plan import IMAGE, approaches, covers, entrances, lots, read, routes, stairs, uncertain
 
 
 def draw(path, scale, numbers=False):
@@ -38,6 +38,8 @@ def draw(path, scale, numbers=False):
         d.circle(xy(stair["at"]), 1.7 * scale, fill="#181223", outline="#e6a3fc")
     for mark in entrances.values():
         origin = xy(mark["arrow"])
+        d.line((origin, xy(mark["tip"])), fill="#ce2942", width=max(1, scale//3))
+        d.circle(xy(mark["tip"]), .7*scale, fill="#ffc42c", outline="#9d0830")
         if mark["at"]:
             tone = "#002e7e" if mark["access"] == "candidate" else "#aa116d"
             d.line((origin, xy(mark["at"])), fill=tone, width=max(1, round(.6 * scale)))
@@ -48,6 +50,10 @@ def draw(path, scale, numbers=False):
             d.text((origin[0]+scale, origin[1]-scale), mark["id"][1:],
                    font=ImageFont.load_default(size=round(2.95*scale)), anchor="lm",
                    fill="#630722", stroke_width=1, stroke_fill="white")
+    tap = xy(read("../tai-chang")["tap"]["at"])
+    d.circle(tap, 3 * scale, outline="#148fc9", width=max(1, scale//2))
+    d.text((tap[0]-4*scale, tap[1]), "Tap?", anchor="rm", fill="#025174",
+           font=ImageFont.load_default(size=round(4*scale)), stroke_width=1, stroke_fill="white")
     d.text(xy((10, 676)), "KOWLOON    /    Resident plan    +    ground survey     /     readings in plan pixels",
            fill="#ffffff", font=ImageFont.load_default(size=8*scale))
     for i,(colour, label) in enumerate([("#40c1d8","base"),("#ffa745","unclear edge / cover"),

@@ -5,6 +5,6 @@
   "boundary": "traced",
   "base": 0,
   "level": "estimated",
-  "entrances": ["e065"],
+  "entrances": [],
   "at": [[538.5,263],[569.5,252],[576,274.5],[540.5,287.5]]
 }
