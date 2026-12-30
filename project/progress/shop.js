@@ -3,13 +3,19 @@ import { FACES, portrait, square, stored, tint, tinted } from './portrait.js'
 import { avatar, emblem, readLook } from './avatar.js'
 import { backdrop, profilePortrait } from './avatar-shop.js'
 import { applyChoice, preview, quote, stock } from './shop-stock.js'
+import { workspaceTabs } from './workspace-tabs.js'
 import { showHeaderAccount, watchHeaderAccount } from './site-header.js'
 import { API_TOKENS_PER_CONTRIBUTOR_TOKEN, ASTRA_TOKEN_MULTIPLIER, FABLE_TOKEN_MULTIPLIER, AVATAR_WELCOME_TOKENS } from '../tools/contribute/shop.js'
 
 const shelves = stock(FACES)
 const guest = { shown: 'Your name', pic: 'face:panda', look: { background: 'courtyard' } }
 const popup = $('shop-preview'), login = $('shop-login'), action = $('shop-action')
-const category = () => Object.hasOwn(shelves, location.hash.slice(1)) ? location.hash.slice(1) : 'avatars'
+const selectTab = workspaceTabs($('shop-tabs'), mode => { location.hash = mode })
+function category() {
+  const requested = location.hash.slice(1)
+  if (['account', 'posters', 'welcome'].includes(requested)) return 'account'
+  return Object.hasOwn(shelves, requested) ? requested : 'avatars'
+}
 const amount = (item, n) => count(n) + (item.slot ? (n === 1 ? ' coin' : ' coins') : (n === 1 ? ' credit' : ' credits'))
 let person, selected, saving = false, accountFailed = false
 let freeCount = 12, welcome = location.hash === '#welcome'
@@ -78,10 +84,11 @@ function tile(item) {
 
 function drawShelves() {
   const tab = category(), coins = person?.coins
-  for (const link of document.querySelectorAll('.shop-categories a')) {
-    if (link.hash === '#' + tab) link.setAttribute('aria-current', 'true')
-    else link.removeAttribute('aria-current')
-  }
+  selectTab(tab)
+  $('shop-counter').hidden = tab !== 'account'
+  $('shop-goods').hidden = tab === 'account'
+  if (tab === 'account') return
+  $('shop-goods').setAttribute('aria-labelledby', 'shop-' + tab + '-tab')
   const root = $('shop-items')
   root.dataset.category = tab
   root.replaceChildren()
@@ -241,11 +248,14 @@ $('own-picture').onchange = async event => {
   }
 }
 
-addEventListener('hashchange', () => {
+function selectShelf() {
   $('shop-status').textContent = ''
   drawShelves()
-})
-drawShelves()
+  $('shop-content').scrollTop = 0
+  if (location.hash === '#posters') $('posters').scrollIntoView({ block: 'nearest' })
+}
+addEventListener('hashchange', selectShelf)
+selectShelf()
 watchHeaderAccount(refresh, () => {
   accountFailed = true
   $('shop-balance').textContent = 'Balance unavailable'

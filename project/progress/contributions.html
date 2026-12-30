@@ -8,11 +8,12 @@
     <title>Your contributions | Kowloon Walled City</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./workspace.css" />
   </head>
   <body class="banners bg-ink text-ivory antialiased">
     <header data-site-header data-contributors></header>
     <script type="module" src="./site-header.js"></script>
-    <main class="site-panel max-w-[1100px] px-3 pt-3 pb-8 sm:px-6 sm:pt-5">
+    <main class="site-panel workspace-page max-w-[1100px] px-3 pt-3 pb-8 sm:px-6 sm:pt-5">
       <h1 class="sr-only">Your contributions</h1>
       <span class="construction-stamp">Page under construction</span>
       <p id="status" role="status" class="text-amber empty:hidden"></p>
@@ -37,7 +38,7 @@
       </section>
       <section id="signin" class="site-card mt-6 max-w-[680px] p-4" hidden></section>
 
-      <details id="contribution-demo" class="site-card demo mt-6" aria-labelledby="demo-title">
+      <details id="contribution-demo" class="workspace-guest-demo site-card demo mt-6" aria-labelledby="demo-title">
         <summary id="demo-title" class="font-display text-xl">See where your work shows up</summary>
         <div class="demo-body">
           <p class="demo-disclosure">Sample names, rankings and scores. Scene pictures are real project renders.</p>
@@ -85,40 +86,41 @@
         </div>
       </details>
 
-      <div id="mine" hidden>
-        <section class="site-card p-3 sm:p-4">
-          <div class="flex flex-wrap items-center gap-3 sm:justify-between">
+      <div id="mine" class="workspace-frame site-panel" hidden>
+        <div class="workspace-shell">
+        <section class="workspace-toolbar" aria-label="Contributor account">
+          <div class="workspace-account">
             <div id="who" class="flex min-w-0 grow items-center gap-3"></div>
-            <div class="flex max-w-full flex-wrap items-center gap-2">
+            <div class="workspace-account-actions">
               <button id="open-settings" type="button" class="ghost inline-flex items-center gap-2" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg><span class="hidden sm:inline">Settings</span><span class="sr-only sm:hidden">Settings</span></button>
               <a id="open-earnings-shop" class="ghost inline-flex items-center gap-2" href="/progress/shop.html">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75"
                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M4 10v10h16V10M3 7l2-3h14l2 3v3a3 3 0 0 1-4.5 2.6 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0A3 3 0 0 1 3 10V7h18M10 20v-5h4v5" />
                 </svg>
-                <span>Uncle Keung's Provision Shop</span>
+                <span class="hidden sm:inline">Uncle Keung's Provision Shop</span><span class="sm:hidden">Shop</span>
               </a>
               <button id="log-out" type="button" class="ghost">Log out</button>
             </div>
           </div>
         </section>
 
+        <!-- The address names the open tab, so a link can open it directly. -->
+        <div id="tabs" class="contributions-tabs workspace-tabs" role="tablist" aria-label="Contributor workspace">
+          <button id="helper-tab" type="button" role="tab" data-show="helper" aria-controls="helper" aria-label="Your helper"><span class="hidden sm:inline">Your </span>Helper</button>
+          <button id="stats-tab" type="button" role="tab" data-show="stats" aria-controls="stats-panel">Stats</button>
+          <button id="contributions-tab" type="button" role="tab" data-show="contributions" aria-controls="contributions-panel" aria-label="Your contributions"><span class="hidden sm:inline">Your contributions</span><span class="sm:hidden">My work</span></button>
+          <button id="community-tab" type="button" role="tab" data-show="community" aria-controls="community-panel" aria-label="Community contributions">Community<span class="hidden sm:inline"> contributions</span></button>
+          <button id="tasks-tab" type="button" role="tab" data-show="tasks" aria-controls="tasks-panel">Tasks</button>
+        </div>
+
+        <div id="workspace-content" class="workspace-content" role="region" aria-label="Workspace content" tabindex="0">
         <section id="helper-feedback" aria-labelledby="feedback-question" class="mt-6 rounded-lg border border-amber bg-panel p-4" tabindex="-1" hidden></section>
         <button id="review-alert" type="button" class="action fixed bottom-4 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap shadow-lg" hidden>
           Review your draft
         </button>
 
-        <!-- The address names the open tab, so a link can open it directly. -->
-        <div id="tabs" class="contributions-tabs mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5" role="tablist" aria-label="Parts of this page">
-          <button type="button" role="tab" class="ghost" data-show="helper">Your helper</button>
-          <button type="button" role="tab" class="ghost" data-show="stats">Stats</button>
-          <button id="contributions-tab" type="button" role="tab" class="ghost" data-show="contributions" aria-controls="contributions-panel">Your contributions</button>
-          <button id="community-tab" type="button" role="tab" class="ghost" data-show="community" aria-controls="community-panel">Community contributions</button>
-          <button type="button" role="tab" class="ghost" data-show="tasks">Tasks</button>
-        </div>
-
-        <!-- The helper controls stay visible on both the Helper and Tasks tabs. -->
-          <section id="helper" class="site-card mt-4 p-3 sm:p-5">
+          <section id="helper" aria-labelledby="helper-tab" class="site-card mt-4 p-3 sm:p-5">
             <div class="flex flex-wrap items-center gap-4">
               <span id="helper-light" class="h-4 w-4 shrink-0 rounded-full bg-line" aria-hidden="true"></span>
               <div class="min-w-0 flex-1 basis-60">
@@ -152,7 +154,7 @@
               <div class="mt-3" id="pick-example" hidden></div>
               <button type="button" class="ghost mt-3" id="browse-tasks">Browse all tasks</button>
             </section>
-            <p class="mt-2 text-sm text-muted">You can review your picks in either mode. Answer both questions to earn 10 extra Kowloon Credits when your helper submits the task.</p>
+            <p class="mt-2 text-sm text-muted">In either mode, review questions can appear on tasks you pick yourself. Answer both questions to earn 10 extra Kowloon Credits when your helper submits the task.</p>
             <details id="computer-details" class="mt-4 mb-0 border-t border-line pt-3">
               <summary class="cursor-pointer text-sm font-semibold">Your computer</summary>
               <p id="computer" class="text-sm"></p>
@@ -204,7 +206,7 @@
           </section>
 
         <!-- The AI tokens this person shared. -->
-        <div data-tab="stats" class="site-card log-section" role="tabpanel" hidden>
+        <div id="stats-panel" data-tab="stats" class="site-card log-section" role="tabpanel" aria-labelledby="stats-tab" hidden>
           <section>
             <h2 class="font-display text-2xl">AI tokens you shared</h2>
             <a class="link mt-2 inline-block text-sm underline" href="/#leaderboard">View the contributor leaderboard</a>
@@ -256,7 +258,7 @@
         </section>
 
         <!-- The tasks this person picked and the ones waiting in the queue. -->
-        <div data-tab="tasks" class="site-card log-section space-y-6" role="tabpanel" hidden>
+        <div id="tasks-panel" data-tab="tasks" class="site-card log-section space-y-6" role="tabpanel" aria-labelledby="tasks-tab" hidden>
           <!-- The tasks the person picked, in the order the helper does them. A task that is done, by anyone, leaves the list. -->
           <section id="picks-box" hidden>
             <h2 class="font-display text-2xl">Your picked tasks</h2>
@@ -291,6 +293,9 @@
             <div id="queue" class="frame"></div>
           </section>
 
+        </div>
+
+        </div>
         </div>
 
         <dialog id="zoom" class="m-auto max-w-[94vw] rounded border border-line bg-ink p-4 text-ivory backdrop:bg-black/80">

@@ -9,6 +9,12 @@ export const count = n => Number(n).toLocaleString('en')
 export const money = cents => 'US$' + (cents / 100).toLocaleString('en', { minimumFractionDigits: 2 })
 
 export async function call(path, options = {}) {
+  const preview = document.body.hasAttribute('data-contributor-preview')
+    || (import.meta.env.DEV && new URLSearchParams(location.search).has('sample'))
+  if (preview) {
+    const { previewCall } = await import('./contributor-preview.js')
+    return previewCall(path, options)
+  }
   const found = await fetch('/api/contribute/' + path, options)
   const data = await found.json().catch(() => {
     throw Object.assign(new Error('Contributions returned an unreadable response (HTTP ' + found.status + '). Try again shortly.'), { status: found.status })
