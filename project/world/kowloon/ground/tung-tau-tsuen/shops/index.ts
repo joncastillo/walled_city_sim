@@ -15,7 +15,7 @@ import { frontage } from './frontage'
 import { distantStreet } from './distance'
 import { roadWear } from './roadwork'
 import { streetWear, wornEast } from './street-wear'
-import { parked, railings, road, sharedShift, stalls } from './plan'
+import { parked, railings, road, roadLamps, sharedShift, stalls } from './plan'
 import { stallKitchenware } from './stall-kitchenware'
 import { farSide } from '../../../north-block/farside'
 import { lampPost } from '../../../../../components/street/lamp-post'
@@ -55,10 +55,10 @@ export function* roadsideSteps(g: T.Group) {
   yield
   const { curb, farCurb, farWalk } = road
   // The west post stands clear of the board on the end shop.
-  for (const lx of [-16.9, -6.5, 3.5, 13.5]) {
-    const lamp = lampPost(1.6)
+  for (const lx of roadLamps.x) {
+    const lamp = lampPost(roadLamps.reach, roadLamps.height)
     // Far enough in from the kerb that the flange clears the guard rail.
-    lamp.position.set(lx, 0, curb + .4)
+    lamp.position.set(lx, 0, roadLamps.z)
     lamp.rotation.y = Math.PI
     g.add(tag(lamp, 'road-lamp-post'))
   }

@@ -119,6 +119,7 @@ bool ReadChunkList(const FString& Json, FChunkList& Out)
 		Lamp.Reach = From->GetNumberField(TEXT("reach")) * 100.0;
 		Lamp.bFill = From->GetBoolField(TEXT("fill"));
 		From->TryGetBoolField(TEXT("room"), Lamp.bRoom);
+		From->TryGetBoolField(TEXT("nightOnly"), Lamp.bNightOnly);
 		const TArray<TSharedPtr<FJsonValue>>* Target = nullptr;
 		double Angle = 0.0;
 		if (From->TryGetArrayField(TEXT("toward"), Target) && Target->Num() == 3 &&

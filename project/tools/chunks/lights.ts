@@ -11,7 +11,7 @@ export function lightsOf(root: T.Object3D) {
   let sun: object | undefined
   root.traverse(node => {
     const light = node as T.Light & Any
-    if (!light.isLight) return
+    if (!light.isLight || light.userData.trafficHeadlight) return
     // Some lights move between fittings as the viewer walks. Export their fixed locations instead.
     if (light.userData.chunkLights) {
       lamps.push(...light.userData.chunkLights)
@@ -29,8 +29,11 @@ export function lightsOf(root: T.Object3D) {
     const room = light.userData.power !== undefined
     const fill = !room && !!(light.userData.daylight || light.userData.sky || light.userData.pool)
     if (room) common.strength = round(light.userData.power)
+    const nightOnly = typeof light.userData.nightPower === 'number'
+    if (nightOnly) common.strength = round(light.userData.nightPower)
     const tube = light.isPointLight && light.userData.tube
     lamps.push({ ...common, reach: round(light.distance), fill, lit, room,
+      ...(nightOnly ? { nightOnly: true } : {}),
       ...(tube ? { tube: tube.span.map(round), tubeRadius: Math.round(tube.radius * 10000) / 10000 } : {}),
       ...(light.isSpotLight ? { toward: light.target.getWorldPosition(to).toArray().map(round), angle: round(light.angle) } : {}) })
   })

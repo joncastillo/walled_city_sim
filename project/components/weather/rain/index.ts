@@ -5,7 +5,7 @@ import { wetPatch } from './wet-patch'
 
 // Drops only refract the light around them. Weather sets this level each frame.
 export const rainLight = liveUniform('rain-light', 1)
-const clearRain = new T.Color('#d1ebf9')
+const clearRain = new T.Color('#dce4ea')
 
 type Bounds = { west: number, east: number, north: number, south: number }
 
@@ -22,15 +22,18 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
   const positions = new T.BufferAttribute(new Float32Array(Math.ceil(count * most) * 12), 3)
   positions.setUsage(T.DynamicDrawUsage)
   const geometry = new T.BufferGeometry()
-  const material = new T.LineBasicMaterial({color: '#d1ebf9', transparent: true, depthWrite: false})
+  const colours = new T.BufferAttribute(new Float32Array(positions.array.length), 3)
+  colours.setUsage(T.DynamicDrawUsage)
+  const material = new T.LineBasicMaterial({vertexColors: true, transparent: true, depthWrite: false})
   geometry.setAttribute('position', positions)
+  geometry.setAttribute('color', colours)
   const drops = new T.LineSegments(geometry, material)
   drops.userData.chunkRain = { ...area, count, sheltered, height }
   drops.frustumCulled = false
   const paths = Array.from({length: Math.ceil(count * most)}, () => ({
     x: area.west + width * rand(), z: area.north + depth * rand(),
     speed: 6.7 + rand() * 3.1, offset: rand(), angle: rand() * Math.PI * 2,
-    runoff: sheltered,
+    runoff: sheltered, streak: .004 + rand() * .008, glint: .4 + rand() * .6,
   }))
   scene.add(drops)
   let last = 0
@@ -41,7 +44,7 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
     drops.visible = amount > 0
     if (!drops.visible) return
     material.color.copy(clearRain).multiplyScalar(rainLight.value)
-    material.opacity = (sheltered ? .29 : .18) + .2 * amount
+    material.opacity = (sheltered ? .27 : .22) + .18 * amount
     const gale = T.MathUtils.smoothstep(amount, .38, .62)
     material.opacity += .2 * gale
     const n = Math.min(paths.length, Math.ceil(count * amount * (1 + 3.6 * gale)))
@@ -67,7 +70,10 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
       const dz = vz * fall * Math.min(1, (vz > 0 ? area.south-z0 : z0-area.north) / (Math.abs(vz)*fall + .06))
       const floor = ground?.(x0+dx, z0+dz) ?? 0
       if (age < fall) {
-        for (const a of [age, Math.max(0,age-(p.runoff ? .011 : (.011 + p.offset*.009) * (1 + 1.5*gale)))]) {
+        const tail = Math.max(0, age - p.streak * (p.runoff ? .85 : 1 + 1.2*gale))
+        for (const a of [age, tail]) {
+          const glint = p.glint * (a === age ? 1 : .12)
+          colours.setXYZ(vertex, glint, glint, glint)
           const u = a/fall
           // Squalls bend a drop on its way down.
           const bend = veer * Math.sin(Math.PI*u) * Math.sin(u*5)
@@ -77,6 +83,8 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
       } else {
         for (const side of [-1,1]) {
           for (const a of [age-fall, Math.max(0,age-fall-.009)]) {
+            const glint = p.glint * .45 * Math.max(0, 1 - (age-fall)/splashTime)
+            colours.setXYZ(vertex, glint, glint, glint)
             const r = a * side * .42
             positions.setXYZ(vertex++, x0+dx+r*Math.cos(p.angle),
               floor + .003 + Math.max(0, a*(.35-4.905*a)), z0+dz+r*Math.sin(p.angle))
@@ -86,5 +94,6 @@ export function rainfall(scene: T.Object3D, count: number, area: Bounds, shelter
     }
     geometry.setDrawRange(0,vertex)
     positions.needsUpdate = true
+    colours.needsUpdate = true
   }
 }

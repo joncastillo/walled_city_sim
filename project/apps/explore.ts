@@ -1,4 +1,5 @@
 import { objectWear } from '../world/kowloon/ground/kwong-ming/object-wear'
+import { look } from '../engine/lighting/look'
 import { sites } from '../world/kowloon/ground/sites'
 import { eyeView, walkingView } from './perspective'
 import { detailRadius } from '../../engine/graphics-preferences'
@@ -120,7 +121,7 @@ export async function explore(
   camera.layers.enable(1)
   // The traffic copies and merges its taxis at once, so their model comes first.
   await loadTaxi()
-  const drive = traffic(scene, low)
+  const drive = traffic(scene, low, undefined, undefined, false, !making)
   hangTowels(scene)
   // A phone takes the street from the files that the release made ahead. ?ready=off builds it there, to compare.
   const desktopReady = tier !== 'low' && params.get('ready') === 'on'
@@ -254,7 +255,8 @@ export async function explore(
   }
   const fitLamps = making ? undefined : streetFixtures(scene, building.shop, bareBulb,
     // Use the lane's baked light strength for the same pendants on unbaked things.
-    laneAreas().flatMap(area => area.open?.more.map(one => ({ ...one, power: one.power * (area.strength ?? 1) })) ?? []))
+    laneAreas().flatMap(area => area.open?.more.map(one => ({ ...one, power: one.power * (area.strength ?? 1) })) ?? []),
+    look.fixtureGlow)
   loadStep('street: smaller pictures')
   await fitPictures()
   if (import.meta.env.DEV) canvas.dataset.seams = String(conflicts)

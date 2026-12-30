@@ -13,6 +13,8 @@ export const road = {
   // Centre lines of the four lanes, city side first. The two kerb lanes hold parked and waiting vehicles.
   lanes: [-4.9, -7.9, -10.9, -13.9],
 }
+export const roadLamps = { x: [-16.9, -6.5, 3.5, 13.5], z: road.curb + .4, height: 7.2, reach: 1.6 }
+
 // The road objects shared with the traced block (world/kowloon/north-block/road-plan.ts) are measured from a kerb
 // at z -2.6. Here the kerb is at -3.4, so they are placed this much further north.
 export const sharedShift = road.curb + 2.6

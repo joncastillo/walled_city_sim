@@ -93,6 +93,9 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<UPointLightComponent>> Lamps;
 
+	UPROPERTY()
+	TArray<TObjectPtr<UPointLightComponent>> NightLamps;
+
 	// Applies to the whole world, not to a box.
 	UPROPERTY()
 	TObjectPtr<UPostProcessComponent> Grade;

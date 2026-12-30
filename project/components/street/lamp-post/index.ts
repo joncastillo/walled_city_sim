@@ -77,6 +77,7 @@ export function lampPost(reach = 1.5, height = 7.2) {
   g.add(pool)
   const bulb = new T.PointLight('#ffc88c', 0, 16, 1.7)
   bulb.position.set(0, height - .4, reach)
+  bulb.userData.roadLamp = true
   lampLights.push(bulb)
   g.add(bulb)
   return g

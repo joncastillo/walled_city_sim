@@ -14,6 +14,8 @@ import { lampSwitch } from '../../engine/lighting/lamps'
 import { isClimbing } from '../world/kowloon/navigation'
 import { openGaps, underCover } from '../world/kowloon/ground/kwong-ming/tunnel-plan'
 import { roof } from '../world/kowloon/ground/kwong-ming/upper/ascent'
+import { gate } from '../world/kowloon/ground/tung-tau-tsuen/approach/plan'
+import { road, roadLamps } from '../world/kowloon/ground/tung-tau-tsuen/shops/plan'
 import { street } from '../world/kowloon/ground/south/walk/plan'
 import { streetLocal } from '../world/kowloon/survey/south'
 import { airAt, wind } from '../../engine/cloth'
@@ -37,6 +39,28 @@ export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
   const exterior = daylight(scene, low, blackHorizon)
   const streetGain = outdoorExposure(scene.children.slice(firstWeatherGroup).flatMap(rainOf))
   const lamps = lampSwitch(scene)
+  const roadPosition = new T.Vector3()
+  const beams = roadLamps.x.map(x => {
+    const beam = new T.SpotLight(look.lampTint, 0, look.lampReach, .72, .7, 2)
+    beam.userData.alwaysLit = true
+    beam.userData.roadLamp = true
+    beam.userData.nightPower = look.lampLight
+    beam.position.set(gate.x + x, roadLamps.height - .4, gate.z + roadLamps.z - roadLamps.reach)
+    beam.target.position.set(beam.position.x, 0, gate.z + (road.curb + road.farCurb) / 2)
+    scene.add(beam, beam.target)
+    return beam
+  })
+  const replacesRoadPoint = (light: T.PointLight) => {
+    light.getWorldPosition(roadPosition)
+    return beams.some(beam => beam.position.distanceToSquared(roadPosition) < .04)
+  }
+  const packedRoadLamps: T.PointLight[] = []
+  scene.traverse(light => {
+    if (!(light instanceof T.PointLight) || lampLights.includes(light)) return
+    // Earlier packs flattened these point lights without the road-lamp marker.
+    const legacy = light.decay === 1.7 && light.distance === 16 && light.color.getHex() === 0xffc88c
+    if ((legacy || light.userData.roadLamp) && replacesRoadPoint(light)) packedRoadLamps.push(light)
+  })
   const select = document.querySelector<HTMLSelectElement>('#weather')!
   const clock=document.querySelector<HTMLSelectElement>('#time')!
   const url=new URL(location.href)
@@ -66,7 +90,9 @@ export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
     const night=clock.value==='night'
     lamps(!night)
     lampLevel.value = night ? 1 : 0
-    for (const lamp of lampLights) { lamp.intensity = night ? look.lampLight : 0; lamp.distance = look.lampReach }
+    for (const lamp of lampLights) lamp.intensity = night && !replacesRoadPoint(lamp) ? 24 : 0
+    for (const lamp of packedRoadLamps) lamp.intensity = 0
+    for (const beam of beams) beam.intensity = night ? look.lampLight : 0
     const storm = mode === 'Storm',
       hot = mode === 'Hot summer',
       mist = mode === 'Fog'
@@ -108,7 +134,7 @@ export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
     const outside = streetGain(pos)
     scene.userData.outdoorExposure = outside
     scene.userData.exposure = exposure * outside
-    rainLight.value = night ? T.MathUtils.lerp(.045, .12, open) + lightning * .5 : T.MathUtils.lerp(.14, .8, open)
+    rainLight.value = night ? T.MathUtils.lerp(.035, .085, open) + lightning * .35 : T.MathUtils.lerp(.11, .58, open)
     water?.(previous < 0 ? 0 : T.MathUtils.clamp(time - previous, 0, .1), rain * k, pos)
     const target=T.MathUtils.smoothstep(rain*k,0,.33)
     rainFilm.value=previous<0 ? target : T.MathUtils.damp(rainFilm.value,target,

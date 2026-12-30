@@ -46,6 +46,7 @@ struct FChunkLamp
 	bool bFill = false;
 	// The fitting of a room or a stair, which the web game shows with bounced light painted around it.
 	bool bRoom = false;
+	bool bNightOnly = false;
 
 	bool LightsGlass(const FVector& Spot, double Tolerance = 50.) const;
 };

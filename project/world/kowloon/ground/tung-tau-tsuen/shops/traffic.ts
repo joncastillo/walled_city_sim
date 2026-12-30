@@ -9,12 +9,21 @@ import { busGround, busShadow } from '../../../../../components/vehicles/double-
 import { onRoof } from '../../kwong-ming/upper/ascent'
 import { gate as defaultGate } from '../approach/plan'
 import { road } from './plan'
+import { lampLevel } from '../../../../../components/street/lamp-post'
 
-export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: number } = defaultGate, lanes = [road.lanes[2], road.lanes[1]], always = false) {
+export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: number } = defaultGate, lanes = [road.lanes[2], road.lanes[1]], always = false, lightRoad = false) {
   const gate = origin
   const group = new T.Group()
   group.position.set(gate.x,0,gate.z)
   scene.add(group)
+  // Each lane reuses a pair of dipped headlights on its nearest car.
+  const lights = lightRoad ? lanes.map(() => [-1, 1].map(side => {
+    const beam = new T.SpotLight('#fff1dc', 0, 20, .29, .75, 2)
+    beam.userData.alwaysLit = true
+    beam.userData.trafficHeadlight = true
+    scene.add(beam, beam.target)
+    return { beam, side }
+  })) : []
   const models = [doubleDecker(), taxi(), taxi('#40586c'), taxi('#b7ac93')]
   const busLift = .001 - busGround
   const shadow = new T.MeshBasicMaterial({
@@ -54,6 +63,7 @@ export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: nu
     const near = always || z < 9 || onRoof(pos.y)
     shown = T.MathUtils.clamp(shown + (near ? dt : -dt), 0, 1)
     group.visible = shown > 0
+    for (const pair of lights) for (const {beam} of pair) beam.intensity = 0
     if (!group.visible) return
     for (const lane of [0,1]) {
       const crossing = cars.some(c => {
@@ -62,11 +72,26 @@ export function traffic(scene: T.Scene, low: boolean, origin: { x: number, z: nu
       })
       speeds[lane] = T.MathUtils.damp(speeds[lane], crossing ? 0 : lane ? 4.7 : 5.8, crossing ? 9 : 1.5, dt)
     }
-    for (const {car,fade,lane,direction} of cars) {
+    const closest = [24 ** 2, 24 ** 2]
+    for (const {car,fade,lane,direction,half} of cars) {
       car.position.x += speeds[lane]*dt*direction
       if (car.position.x*direction>end) car.position.x -= direction*2*end
       const left = Math.min(reach-Math.abs(car.position.x-x), end-Math.abs(car.position.x))
-      fade(shown * T.MathUtils.clamp(left/fades, 0, 1))
+      const visible = shown * T.MathUtils.clamp(left/fades, 0, 1)
+      fade(visible)
+      if (!lights[lane] || !lampLevel.value || visible <= .05) continue
+      const nose = car.position.x + direction * (half + .15)
+      const distance = (nose - x) ** 2 + (car.position.z - z) ** 2
+      if (distance >= closest[lane]) continue
+      closest[lane] = distance
+      for (const {beam, side} of lights[lane]) {
+        const width = half > 3 ? 1.08 : .66
+        beam.position.set(gate.x + nose, half > 3 ? .8 : .61, gate.z + car.position.z + side * width)
+        beam.target.position.set(gate.x + nose + 11 * direction, -.55, beam.position.z)
+        beam.intensity = 65 * visible
+        beam.updateMatrixWorld()
+        beam.target.updateMatrixWorld()
+      }
     }
   }
   return {update,clear}

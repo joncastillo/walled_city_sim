@@ -59,7 +59,7 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 
 	for (UPointLightComponent* Old : Lamps) if (Old) Old->DestroyComponent();
 	Lamps.Reset();
-	// Lamps are lit by day too, as in the covered lanes (see ChunkStreamer.cpp).
+	NightLamps.Reset();
 	if (FParse::Param(FCommandLine::Get(), TEXT("LampsOff"))) return;
 	for (const FChunkLamp& From : List.Lamps)
 	{
@@ -92,14 +92,19 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 		Lamp->RegisterComponent();
 		Lamp->SetWorldLocation(From.At);
 		Lamps.Add(Lamp);
+		if (From.bNightOnly)
+		{
+			NightLamps.Add(Lamp);
+			Lamp->SetVisibility(bNightTime);
+		}
 	}
 }
 
 void AKowloonSky::SetNight(bool bEnable)
 {
-	// Leave the existing fixtures in place when changing the time of day.
 	bNightTime = bEnable;
 	Sun->SetIntensity(bNightTime ? 0.f : SunStrength);
+	for (UPointLightComponent* Lamp : NightLamps) if (Lamp) Lamp->SetVisibility(bNightTime);
 }
 
 void AKowloonSky::SetExposureOffset(float Stops)

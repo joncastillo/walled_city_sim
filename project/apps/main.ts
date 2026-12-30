@@ -1,5 +1,5 @@
 import '../materials/grain'
-import { exposureGain } from '../engine/lighting/look'
+import { exposureGain, look } from '../engine/lighting/look'
 import { prepareView, soonSeen, warmShaders } from '../../engine/phone-start'
 import { arrivals } from '../../engine/arrivals'
 import { hideCovered } from '../../engine/hide-covered'
@@ -363,7 +363,7 @@ export async function start() {
   const fixtureShadows = !mode && tier === 'high' && !mobile && query.get('fixtureShadows') !== 'off'
     ? native?.fixtureShadow : undefined
   const relight = mobile || !mode || mode === 'block'
-    ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16, fixtureShadows) : null
+    ? mobileLights(scene, safe ? 3 : tier === 'low' ? 5 : mobile ? 9 : 16, fixtureShadows, look.fixturePower) : null
   const cleanTextures = tier === 'low' && !native ? releaseBitmaps(scene, renderer) : null
   // The far stretch of road builds itself during play, an object at a time.
   const farRoad = mode ? undefined : scene.getObjectByName('fable-zone')
