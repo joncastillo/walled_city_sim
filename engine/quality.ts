@@ -9,6 +9,7 @@ declare const __TEXTURE_TIERS__: Record<string, Partial<Record<'mid'|'low'|'shar
 export let tier:Tier = 'mid'
 // A phone can spend more on nearby surfaces while retaining the prebuilt phone geometry.
 export let textureTier: Tier = 'mid'
+export let phoneDetailCap: Tier = 'low'
 export const phoneDetail = () => tier === 'low' && textureTier !== 'low'
 export let desktopHigh = false
 export let lightGraphics = false
@@ -35,7 +36,7 @@ export const originalPicture = (key: string) => originals.get(key)
 
 export function textureURL(key:string, original:string, level:Tier = tier) {
   const file = level === 'high' ? undefined : textureTiers()[key]?.[level]
-  if (level === 'low' && (making || phoneDetail()) && original &&
+  if (level === 'low' && (making || phoneDetail() || phoneDetailCap !== 'low') && original &&
     /^\/(?!\/|tiers\/|\.local\/texture-tiers\/).+\.(webp|png|jpe?g)$/i.test(original)) originals.set(key, original)
   return file ? (import.meta.env.DEV ? '/.local/texture-tiers/' : '/tiers/') + file : original
 }
@@ -77,6 +78,7 @@ export function configureTextures(gl: WebGL2RenderingContext, onLoss: (event: Ev
   const interrupted = read('loading-textures')
   const cap = read('texture-limit')
   const limit = textureLimit(interrupted, cap)
+  phoneDetailCap = phone && !safe ? limit : 'low'
   const requested = valid(preference) ? preference : auto
   textureTier = safe ? 'low' : order[Math.min(order.indexOf(requested),order.indexOf(limit))]
   tier = phone ? 'low' : textureTier
@@ -95,6 +97,7 @@ export function configureTextures(gl: WebGL2RenderingContext, onLoss: (event: Ev
     ? 'Fallback textures (' + textureTier + ')'
     : phone ? 'Auto textures (phone)' : 'Auto textures (' + auto + ')'
   select.dataset.active = textureTier
+  if (phone) select.options[1].textContent = 'Low textures (sharpen on request)'
   select.hidden = false
   select.onchange = () => {
     const warning = phone && ['mid', 'high'].includes(select.value)

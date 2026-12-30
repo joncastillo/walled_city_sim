@@ -25,6 +25,11 @@ export function saveGraphics(settings: URLSearchParams) {
 }
 
 export type Tier = 'low' | 'mid' | 'high'
+export function drawDistance(value: string | null) {
+  const metres = Number(value)
+  return [30, 50, 70, 100].includes(metres) ? metres : 70
+}
+
 export function detect(gl:WebGL2RenderingContext):Tier {
   const memory = (navigator as Navigator & {deviceMemory?:number}).deviceMemory
   const threads = navigator.hardwareConcurrency

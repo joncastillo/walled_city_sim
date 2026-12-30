@@ -120,7 +120,7 @@ export async function explore(
   const desktopReady = tier !== 'low' && params.get('ready') === 'on'
   const useReady = !making && !params.has('studyCapture') && !params.has('areas') &&
     (desktopReady || lightGraphics && (!params.has('ready') || params.get('ready') === 'on'))
-  const ready = useReady ? await readyWorld(tier) : null
+  const ready = useReady ? await readyWorld(tier, () => camera.far) : null
   // Older bookmarks can still request an export missing from this release. Build the same tier in place.
   if (useReady && desktopReady && !ready && tier === 'mid' && params.get('engine') === 'webgpu') {
     throw Error('WebGPU needs prebuilt Mid scenery. Open Graphics setup and choose Ultra or WebGL.')

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { autoTextures, supportsWebGpuTier, textureLimit } from '../../engine/graphics-preferences.ts'
+import { autoTextures, drawDistance, supportsWebGpuTier, textureLimit } from '../../engine/graphics-preferences.ts'
+
+test('draw distance accepts the menu values and defaults to 70 metres', () => {
+  for (const value of [30, 50, 70, 100]) assert.equal(drawDistance(String(value)), value)
+  for (const value of [null, 'auto', '-1', 'Infinity', '500']) assert.equal(drawDistance(value), 70)
+})
 
 test('desktop WebGPU works with full Ultra, Low and prebuilt Mid', () => {
   for (const tier of ['low', 'high']) {

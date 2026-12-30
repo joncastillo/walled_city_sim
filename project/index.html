@@ -168,6 +168,19 @@
                 <option value="screen">Screen refresh rate</option>
               </select>
             </label>
+            <label>
+              <span>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20 12 4l9 16M7 14h10m-7-5h4"/></svg>
+                Draw distance
+              </span>
+              <select name="distance">
+                <option value="auto">Default (70 m)</option>
+                <option value="30">30 m</option>
+                <option value="50">50 m</option>
+                <option value="70">70 m</option>
+                <option value="100">100 m</option>
+              </select>
+            </label>
           </div>
           <fieldset class="arrival-choice" hidden>
             <legend>As you explore</legend>
@@ -239,6 +252,13 @@
           <option value="cool">30 frames a second (cooler)</option>
           <option value="screen">Every screen refresh</option>
         </select>
+        <select id="draw-distance" aria-label="Draw distance">
+          <option value="auto">Draw distance (default 70 m)</option>
+          <option value="30">Draw distance (30 m)</option>
+          <option value="50">Draw distance (50 m)</option>
+          <option value="70">Draw distance (70 m)</option>
+          <option value="100">Draw distance (100 m)</option>
+        </select>
         <select hidden id="memory-use" aria-label="Memory use">
           <option value="auto">Auto memory use</option>
           <option value="safer">Safer memory use</option>
@@ -260,6 +280,12 @@
           <option value="mid">Mid textures</option>
           <option value="high">Ultra textures</option>
         </select>
+        <select hidden id="nearby-textures" aria-label="Load nearby textures">
+          <option value="">Load nearby textures</option>
+          <option value="mid">Load nearby Mid textures</option>
+          <option value="high">Load nearby High textures</option>
+        </select>
+        <output hidden id="nearby-texture-status" aria-live="polite"></output>
         <select id="tongue" aria-label="Spoken language">
           <option value="yue">Cantonese voices</option>
           <option value="en" selected>English voices</option>
