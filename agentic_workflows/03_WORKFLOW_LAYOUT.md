@@ -11,9 +11,15 @@ For Kowloon, run Architecture or Layout without a named area to build the
 A named area, building or room uses the layout procedure below inside that
 boundary. Keep the selected scope with the run when resuming.
 
-A full-city run builds the ground, all mapped building shells and the
-public walking network. It hands detailed rooms and surfaces to later
-passes. Complete the run with the checker at the bottom of this file.
+A full-city run builds the ground and public walking network. Keep existing
+detailed buildings. Use simple placeholder blocks for every remaining
+mapped building, extruded from its traced footprint. It hands detailed
+rooms and surfaces to later passes. Complete the run with the checker at
+the bottom of this file.
+
+For Kowloon, apply the [shop placement](../project/docs/scene-workflow.md#shop-placement-and-dimensions)
+and [height and roof](../project/docs/scene-workflow.md#building-heights-and-roofs)
+rules to every building in scope.
 
 ## Named area layout
 
@@ -41,7 +47,9 @@ modules. Record the stop reason and next action.
 
 | Check | Evidence to record |
 | --- | --- |
-| Scope and coverage | Compare the run boundary with the footprint and route inventory. List missing or provisional entries by ID. |
+| Scope and coverage | Compare the run boundary with the footprint and route inventory. Verify that each mapped building has an existing shell or a footprint-matched placeholder block. List missing or provisional entries by ID. |
 | Footprints and thresholds | Overlay the built footprints and openings on the source plan. Check shared walls, route clearances and levels. |
+| Shop moves and resizing | Verify the address, floor, entrance, shell dimensions and fitting scale against the cited evidence. Record reuse and refitting, and test the route before replacing the working placement. |
+| Heights and roofs | Cross-check storeys, roof silhouette, setbacks and access against dated references and cross-sections. Record provisional dimensions and test each documented roof connection. |
 | Walkability | Use the assembled build and normal player collision. Cross changed connections both ways and verify the endpoints. For the full city, check every documented public route and report unresolved links. |
 | Handoff | Save the overlay, route results, checked build, blockers and verdict in the scene database. Record the level of detail checked. |

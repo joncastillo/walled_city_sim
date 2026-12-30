@@ -176,6 +176,34 @@ baking. Walk from the landing past 1C, 1B and 1A to the end wall and back.
 Check each doorway, pipes, lights and wall-mounted items from both directions.
 Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only.
 
+### Shop placement and dimensions
+
+- Use the [address register](research/shop-addresses.md) to place shops at
+  supported buildings, frontages and floors. Mark inferred occupancies and
+  keep illustrative placements recorded separately.
+- Fit the footprint, frontage, entrance and interior against plans and
+  matched photographs. Resize the shell where the evidence supports it.
+  Keep reusable fittings at their real scale and check their clearance.
+- Inventory what can be reused, refitted or rebuilt before a move. Retain
+  the working placement until the replacement passes its entrance,
+  collision and route checks. Queue detailed shop finishes for the
+  photo-led refinement pass.
+
+### Building heights and roofs
+
+- Keep the source footprint fixed as the base. Use elevations and sections
+  to set the ground level, storey count, floor heights and roof height.
+  Compare them with dated facade and aerial photographs. Record a source or
+  labelled estimate for each height.
+- Use roof plans, dated aerials and rooftop photos to fit the roof outline,
+  setbacks, parapets and rooftop structures. Align sections and roof
+  evidence to the same footprint and check that floor and roof levels agree.
+  Record conflicting dates or unclear dimensions for review.
+- Build a simple roof shell in the blockout. Connect roof terraces and
+  bridges where the sources support the route. Walk each documented
+  connection with Mei and record the result. Keep uncertain access
+  provisional.
+
 ### Full-city architecture
 
 Build the [full-city blockout](plan.md#full-city-blockout-and-rebuild-order)
@@ -189,10 +217,12 @@ usable modules. Respect the existing Fable-only zone ownership.
    footprint from the base plan, including irregular edges. Record the
    source, boundary certainty, base level, openings and height evidence.
    Label estimates where measurements are missing.
-3. Build simple shells from those footprints. Use the same coordinates
-   for rendering, floor support and collision. Connect streets, alleys,
-   courtyards and documented changes of level. Distinguish stairs and
-   overhead links from ground paths.
+3. Fill every remaining mapped building footprint with a simple placeholder
+   block. Extrude the traced polygon, including irregular edges, to its
+   supported or provisional height. Keep existing detailed shells and
+   rooms. Use the same coordinates for rendering, floor support and
+   collision. Connect streets, alleys, courtyards and documented changes
+   of level. Distinguish stairs and overhead links from ground paths.
 4. Include the Tai Chang corridor by No. 8 through the southern exit onto
    Lung Chun Road. Keep it separate from the A-D South Street area in the
    source overlay. Include Tung Tau Tsuen Road and period Mei Tung Estate
