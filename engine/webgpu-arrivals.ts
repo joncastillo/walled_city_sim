@@ -32,6 +32,19 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
   const add = (list: typeof ready, object: Object3D, material: object) =>
     list.has(object) ? list.get(object)!.add(material) : list.set(object, new WeakSet([material]))
   const missed = new WeakMap<Object3D, number>()
+  const prepared = new WeakSet<Object3D>(), settled = new WeakSet<Object3D>()
+  function markReady(object: Object3D, material: object) {
+    add(ready, object, material)
+    for (let one: Object3D | null = object; one && !prepared.has(one); one = one.parent) prepared.add(one)
+  }
+  // Keep boxes through initial preparation. Once the piece has taken over,
+  // revealing a single new detail must not put boxes over the whole piece again.
+  function waits(object: Object3D) {
+    if (settled.has(object)) return false
+    if (performance.now() - (missed.get(object) ?? -Infinity) < 200) return true
+    if (prepared.has(object)) settled.add(object)
+    return false
+  }
   let playing = false, frame = -1, spent = 0
   // Whether to draw 'object' now. 'draw' is the renderer's own way to draw it.
   function may(object: Object3D, material: object, draw: () => void) {
@@ -40,7 +53,7 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
     // Only actors and explicitly grouped props need to bypass preparation as one unit.
     const group = playing ? drawingGroup(object) : 'together'
     if (group === 'together') {
-      add(ready, object, material)
+      markReady(object, material)
       return true
     }
     const now = performance.now()
@@ -62,7 +75,7 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
     void pending.then(() => {
       building.get(object)?.delete(material)
       retry.get(object)?.delete(material)
-      add(ready, object, material)
+      markReady(object, material)
       if ('isMesh' in object && group === 'ordinary') fadeIn(object as never)
     }, error => {
       building.get(object)?.delete(material)
@@ -85,7 +98,6 @@ export function webgpuArrivals(gpu: WebGPURenderer) {
     get structureMs() { return structureShare },
     // Whether the card has what it needs to draw it.
     sent: (object: Object3D) => ready.has(object),
-    // Whether a part of 'object' was left out of the picture just now, so that what stands in for it can stay.
-    waits: (object: Object3D) => performance.now() - (missed.get(object) ?? -Infinity) < 200,
+    waits,
   }
 }

@@ -34,6 +34,37 @@ test('protected street pieces stay visible to culling but respect the WebGPU pre
   assert.equal(queue.waits(root), false)
 })
 
+test('turning to reveal another mesh does not restore boxes over a settled street piece', async t => {
+  let time = 0
+  t.mock.method(performance, 'now', () => time)
+  const gpu = { info: { frame: 1 }, _createObjectPipeline() {} }
+  const queue = webgpuArrivals(gpu)
+  const wall = new Mesh(), sign = new Mesh(), root = new Group().add(wall, sign)
+  root.userData.keepDrawn = true
+  assert.equal(queue.may(wall, wall.material, assert.fail), true)
+  queue.play()
+  assert.equal(queue.waits(root), false)
+  queue.budget(0)
+  assert.equal(queue.may(sign, sign.material, assert.fail), false)
+  assert.equal(queue.waits(root), false)
+
+  // A new copy after unloading still needs its initial cover.
+  const copy = root.clone()
+  assert.equal(queue.waits(copy), false)
+  const front = copy.children[0]
+  queue.budget(1)
+  assert.equal(queue.may(front, front.material, () => {}), false)
+  assert.equal(queue.waits(copy), true)
+  await new Promise(setImmediate)
+  time += 300
+  assert.equal(queue.may(front, front.material, assert.fail), true)
+  assert.equal(queue.waits(copy), false)
+  queue.budget(0)
+  const back = copy.children[1]
+  assert.equal(queue.may(back, back.material, assert.fail), false)
+  assert.equal(queue.waits(copy), false)
+})
+
 test('startup, characters and grouped props are still drawn together', () => {
   const queue = webgpuArrivals({ info: { frame: 1 } })
   const first = new Mesh()
