@@ -141,8 +141,8 @@ export function showWaiting(total, available = true) {
   pending.ariaLabel = pending.title = title
   queueLabel.textContent = known ? count(total) : ''
   if (waiting) {
-    waiting.hidden = !known
-    waiting.textContent = known ? 'Tasks waiting (' + count(total) + ')' : ''
+    waiting.hidden = pending.hidden
+    waiting.textContent = !pending.hidden ? 'Tasks waiting (' + count(total) + ')' : ''
   }
   const tasks = document.getElementById('tasks-tab')
   if (tasks) {

@@ -41,7 +41,7 @@
             <a id="city-contribute" href="#help" class="city-entry">
               <span>Join the Project</span><small id="tasks-waiting" hidden></small>
             </a>
-            <a href="/play" class="city-entry city-explore" aria-haspopup="dialog" aria-controls="entry">
+            <a href="/play?guest=1" class="city-entry city-explore">
               <span>Explore in Browser</span>
             </a>
             <button type="button" class="city-entry" hidden data-opens="unreal-preview"
@@ -288,20 +288,6 @@
       </div>
     </main>
     <!-- Download and contribution dialogs. See home.js. -->
-    <dialog id="entry" class="pop" aria-labelledby="entry-title">
-      <div class="flex items-center justify-between gap-3">
-        <h2 id="entry-title" class="font-display text-2xl">Enter the city</h2>
-        <button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button>
-      </div>
-      <a class="entry-path" href="/play?guest=1">
-        <b>Enter anonymously</b>
-        <span>Walk through the city without signing in.</span>
-      </a>
-      <a class="entry-path" id="contributor-entry" href="/progress/contributions.html#enter-city">
-        <b>Enter as a contributor</b>
-        <span>Sign in to point out details and report issues as you walk.</span>
-      </a>
-    </dialog>
     <dialog id="unreal-preview" class="pop" aria-labelledby="unreal-title" aria-describedby="unreal-description">
       <div class="download-card">
         <div class="flex items-center justify-between gap-3">

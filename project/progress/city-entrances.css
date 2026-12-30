@@ -397,17 +397,3 @@ button.city-entry { grid-column: 1 / -1; }
   .help-intro h2, .chapter-opening h2 { font-size: clamp(1.625rem, 9.7cqi, 1.85rem); }
   .street-action b { font-size: .9rem; }
 }
-
-#entry { max-width: min(28rem, 94vw); padding: 1.25rem; color: #fff5e6; }
-.entry-path {
-  display: grid;
-  gap: .3rem;
-  margin-top: .8rem;
-  padding: .9rem 1rem;
-  background: var(--button-fill);
-  border: 1px solid rgb(255 248 235 / 22%);
-  border-radius: .5rem;
-}
-.entry-path:is(:focus-visible,:hover) { border-color: var(--site-accent); }
-.entry-path b { color: var(--button-ink); }
-.entry-path span { font-size: .88rem; color: #e4dcd2; }
