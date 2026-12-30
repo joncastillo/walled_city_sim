@@ -44,6 +44,14 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float RoomGain = 14.5f;
 
+	// The browser bakes fluorescent spill into the walls. In the streamed world the
+	// tube itself lights the room. Keep its reflection separate from the bounced light.
+	UPROPERTY(EditAnywhere, Category = "Sky")
+	float TubeGain = 4.f;
+
+	UPROPERTY(EditAnywhere, Category = "Sky")
+	float TubeBounce = 14.5f;
+
 	// Stops of brightness added to the camera exposure. -Exposure=STOPS overrides the default.
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float ExposureBias = -.65f;

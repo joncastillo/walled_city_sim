@@ -74,11 +74,19 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 		}
 		Lamp->SetMobility(EComponentMobility::Movable);
 		Lamp->SetIntensityUnits(ELightUnits::Candelas);
-		Lamp->SetIntensity(From.Strength * (From.bRoom ? RoomGain : LampGain));
+		const bool bTube = !From.Tube.IsNearlyZero();
+		const float Gain = bTube ? TubeGain : (From.bRoom ? RoomGain : LampGain);
+		Lamp->SetIntensity(From.Strength * Gain);
 		Lamp->SetLightColor(From.Colour);
 		Lamp->SetAttenuationRadius(From.Reach > 0.f ? From.Reach : 400.f);
-		// A bulb has a size, which softens the shadow it casts.
-		Lamp->SetSourceRadius(3.f);
+		// Unreal stretches a point light along its local Z axis.
+		Lamp->SetSourceRadius(bTube ? From.TubeRadius : 3.f);
+		if (bTube)
+		{
+			Lamp->SetSourceLength(From.Tube.Size());
+			Lamp->SetWorldRotation(FRotationMatrix::MakeFromZ(From.Tube).Rotator());
+			Lamp->SetIndirectLightingIntensity(TubeBounce);
+		}
 		Lamp->SetCastShadows(true);
 		Lamp->AttachToComponent(RootComponent, FAttachmentTransformRules::KeepRelativeTransform);
 		Lamp->RegisterComponent();

@@ -20,6 +20,7 @@ export function streetFixtures(scene: T.Scene, shop: Shop, bulb: () => T.Group, 
   function move(lamp: T.PointLight | undefined, at: T.Vector3, fixture: 'tube' | 'bulb') {
     if (!lamp?.parent) return
     lamp.userData.fixture = fixture
+    delete lamp.userData.tube
     lamp.position.copy(at)
     lamp.parent.worldToLocal(lamp.position)
     lamp.updateMatrix()
@@ -88,9 +89,12 @@ export function streetFixtures(scene: T.Scene, shop: Shop, bulb: () => T.Group, 
         } else if (size.x > 1.5 && counter) {
           move(counter, centre, 'tube')
           counter.color.copy(part.material.emissive)
+          // Export the luminous glass, in world metres. A joined row of fittings is not one tube.
+          if (size.y < .1 && size.z < .1) counter.userData.tube = { span: [size.x, 0, 0], radius: size.y / 2 }
         } else if (size.z > .5 && entrance) {
           move(entrance, centre, 'tube')
           entrance.color.copy(part.material.emissive)
+          if (size.y < .1 && size.x < .1) entrance.userData.tube = { span: [0, 0, size.z], radius: size.y / 2 }
         }
         return
       }
@@ -138,6 +142,8 @@ export function buildingFixtures(added: readonly T.Object3D[], contains: (x: num
     light.position.y += landing ? .12 : .25
   }
   const positions: T.Vector3[] = (home?.userData.chunkLights ?? []).map(({ at }: { at: XYZ }) => new T.Vector3(...at))
+  // The first position is only a parking place. Export it as fill so it cannot light the shop in Unreal.
+  if (home && positions.length) home.userData.chunkLights[0].fill = true
   return () => {
     if (!home) return
     for (let i = 0; i < positions.length; i++) {

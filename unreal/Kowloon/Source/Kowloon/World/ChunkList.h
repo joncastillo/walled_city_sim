@@ -37,12 +37,17 @@ struct FChunkLamp
 	float Strength = 0.f;
 	// Centimetres. Zero for a lamp with no limit.
 	float Reach = 0.f;
+	// Full length and orientation of the luminous glass, centred on At. Zero for a bulb.
+	FVector Tube = FVector::ZeroVector;
+	float TubeRadius = 0.f;
 	FVector Direction = FVector::ZeroVector;
 	float ConeDegrees = 0.f;
 	// An artificial fill light from the web scene. Unreal skips it.
 	bool bFill = false;
 	// The fitting of a room or a stair, which the web game shows with bounced light painted around it.
 	bool bRoom = false;
+
+	bool LightsGlass(const FVector& Spot, double Tolerance = 50.) const;
 };
 
 struct FChunkRain

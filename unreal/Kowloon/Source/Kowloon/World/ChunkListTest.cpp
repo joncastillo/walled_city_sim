@@ -2,6 +2,8 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
+#include "World/ChunkMesh.h"
+#include "World/GlbFile.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FKowloonObjectTest, "Kowloon.Streaming.ObjectInspection",
 	EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
@@ -67,6 +69,43 @@ bool FKowloonSpotTest::RunTest(const FString&)
 	TestEqual(TEXT("Aim follows the exported direction"), World.Lamps[0].Direction, FVector(0, 1, 0));
 	TestTrue(TEXT("Read the spotlight cone"), FMath::IsNearlyEqual(World.Lamps[0].ConeDegrees, 28.64789f));
 	TestEqual(TEXT("Point lamps keep the old behavior"), World.Lamps[1].ConeDegrees, 0.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FKowloonTubeTest, "Kowloon.Streaming.FluorescentTubes",
+	EAutomationTestFlags::ClientContext | EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FKowloonTubeTest::RunTest(const FString&)
+{
+	const FString Json = TEXT(R"({"chunks":[],"lamps":[)")
+		+ FString(TEXT(R"({"at":[1,2,3],"color":[1,1,1],"strength":3.2,"reach":3.6,"fill":false,"tube":[0,0,2.2],"tubeRadius":0.0185},)"))
+		+ FString(TEXT(R"({"at":[1,2,3],"color":[1,1,1],"strength":1,"reach":3.6,"fill":false}]})"));
+	FChunkList World;
+	if (!TestTrue(TEXT("Read a tube and a legacy bulb"), ReadChunkList(Json, World) && World.Lamps.Num() == 2)) return false;
+	FChunkLamp& Tube = World.Lamps[0];
+	TestTrue(TEXT("Tube axis and length in centimetres"), Tube.Tube.Equals(FVector(0, 220, 0)));
+	TestTrue(TEXT("Glass radius in centimetres"), FMath::IsNearlyEqual(Tube.TubeRadius, 1.85f));
+	TestTrue(TEXT("Glass at both ends belongs to the one fixture"),
+		Tube.LightsGlass(FVector(100, 190, 200)) && Tube.LightsGlass(FVector(100, 410, 200)));
+	TestFalse(TEXT("Keep an adjacent fitting"), Tube.LightsGlass(FVector(165, 300, 200)));
+	TestFalse(TEXT("Stop at the end of the tube"), Tube.LightsGlass(FVector(100, 470, 200)));
+	TestFalse(TEXT("A legacy bulb covers only its centre"), World.Lamps[1].LightsGlass(FVector(100, 410, 200)));
+	FGlbFile File;
+	File.Looks.AddDefaulted_GetRef().bLamp = true;
+	File.Looks.AddDefaulted();
+	FGlbPart Glass;
+	Glass.Points = { FVector3f(1, 2.0185f, 1.9f), FVector3f(1, 1.9815f, 4.1f) };
+	File.Parts.Add(Glass);
+	Glass.Look = 1;
+	File.Parts.Add(Glass);
+	const TBitArray<> Mask = ChunkMesh::TubeGlass(File, World.Lamps);
+	TestTrue(TEXT("Only the emitting glass passes light"), Mask[0] && !Mask[1]);
+	TestFalse(TEXT("Unlit glass still casts a shadow"), !!ChunkMesh::TubeGlass(File, {})[0]);
+	Glass.Look = 0;
+	Glass.Points[0].X = 1.1f;
+	File.Parts.Add(Glass);
+	TestFalse(TEXT("A mixed slot retains its shadow"), !!ChunkMesh::TubeGlass(File, World.Lamps)[0]);
+	Tube.bFill = true;
+	TestFalse(TEXT("A parked lamp cannot mask a real fixture"), Tube.LightsGlass(Tube.At));
 	return true;
 }
 #endif

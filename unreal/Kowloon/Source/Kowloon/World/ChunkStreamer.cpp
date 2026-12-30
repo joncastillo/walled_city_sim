@@ -242,12 +242,10 @@ void AChunkStreamer::Described(int32 Index, const TSharedPtr<const FGlbFile>& Fi
 {
 	if (!Shape.IsValid()) return Failed(Index, Why);
 	const TWeakObjectPtr<AChunkStreamer> Self(this);
-	TBitArray<> NoCollision;
-	for (const FGlbLook& Look : File->Looks) NoCollision.Add(Look.bNoCollision);
 	Surfaces::Make(this, File.ToSharedRef(), *Pictures,
-		[this, Index, &Shape, &Lamps, &NoCollision](const TArray<UMaterialInterface*>& Made)
+		[this, Index, &Shape, &Lamps, &File](const TArray<UMaterialInterface*>& Made)
 		{
-			Stand(Index, *Shape, Lamps, NoCollision, Made);
+			Stand(Index, *Shape, Lamps, *File, Made);
 		},
 		[Self, Index]()
 		{
@@ -257,11 +255,12 @@ void AChunkStreamer::Described(int32 Index, const TSharedPtr<const FGlbFile>& Fi
 		});
 }
 
-void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const TBitArray<>& NoCollision, const TArray<UMaterialInterface*>& Surfaces)
+void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSpots& Lamps, const FGlbFile& File, const TArray<UMaterialInterface*>& Surfaces)
 {
 	UStaticMeshComponent* Piece = NewObject<UStaticMeshComponent>(this);
 	Piece->SetMobility(EComponentMobility::Static);
-	Piece->SetStaticMesh(ChunkMesh::Build(this, Shape, NoCollision, Surfaces));
+	const TConstArrayView<FChunkLamp> Sources = bNight ? MakeConstArrayView(Chunks.Lamps) : TConstArrayView<FChunkLamp>();
+	Piece->SetStaticMesh(ChunkMesh::Build(this, Shape, File, Sources, Surfaces));
 	Piece->SetCollisionProfileName(TEXT("BlockAll"));
 	Piece->AttachToComponent(RootComponent, FAttachmentTransformRules::KeepRelativeTransform);
 	Piece->RegisterComponent();
@@ -271,7 +270,7 @@ void AChunkStreamer::Stand(int32 Index, const FMeshDescription& Shape, const FSp
 		// An authored light already supplies the spill from this fitting.
 		if (Chunks.Lamps.ContainsByPredicate([&Spot](const FChunkLamp& Lamp)
 		{
-			return !Lamp.bFill && Lamp.Strength > 0.f && FVector::DistSquared(Spot.At, Lamp.At) < FMath::Square(50.f);
+			return Lamp.LightsGlass(Spot.At);
 		})) continue;
 		UPointLightComponent* Lamp = NewObject<UPointLightComponent>(this);
 		Lamp->SetMobility(EComponentMobility::Movable);

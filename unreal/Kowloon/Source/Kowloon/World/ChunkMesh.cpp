@@ -1,4 +1,5 @@
 #include "World/ChunkMesh.h"
+#include "World/ChunkList.h"
 #include "StaticMeshResources.h"
 #include "World/GlbFile.h"
 #include "World/WorldUnits.h"
@@ -29,6 +30,28 @@ TArray<FLampSpot> ChunkMesh::LampSpots(const FGlbFile& File)
 	TArray<FLampSpot> Spots;
 	for (const TPair<FIntVector, FSum>& Cube : Cubes) Spots.Add({ Cube.Value.Total / Cube.Value.Count, Cube.Value.Colour });
 	return Spots;
+}
+
+TBitArray<> ChunkMesh::TubeGlass(const FGlbFile& File, TConstArrayView<FChunkLamp> Lamps)
+{
+	TBitArray<> Glass(false, File.Looks.Num());
+	TBitArray<> Mixed(false, File.Looks.Num());
+	for (const FGlbPart& Part : File.Parts)
+	{
+		const int32 Slot = Part.Look;
+		if (!File.Looks.IsValidIndex(Slot) || !File.Looks[Slot].bLamp || Mixed[Slot] || Part.Points.IsEmpty()) continue;
+		// A slot may also include a sign, casing or another light. Never unshadow the whole
+		// section unless every part fits a measured tube, allowing 1 mm for rounding.
+		Glass[Slot] = Lamps.ContainsByPredicate([&Part](const FChunkLamp& Lamp)
+		{
+			if (Lamp.TubeRadius <= 0.f) return false;
+			for (const FVector3f& Point : Part.Points)
+				if (!Lamp.LightsGlass(FVector(KowloonUnits::PointToUnreal(Point)), Lamp.TubeRadius + .1)) return false;
+			return true;
+		});
+		Mixed[Slot] = !Glass[Slot];
+	}
+	return Glass;
 }
 
 FName ChunkMesh::SlotName(int32 Look)
@@ -131,7 +154,7 @@ TSharedPtr<FMeshDescription> ChunkMesh::Describe(const FGlbFile& File)
 	return Shape;
 }
 
-UStaticMesh* ChunkMesh::Build(UObject* Owner, const FMeshDescription& Shape, const TBitArray<>& NoCollision, const TArray<UMaterialInterface*>& Surfaces)
+UStaticMesh* ChunkMesh::Build(UObject* Owner, const FMeshDescription& Shape, const FGlbFile& File, TConstArrayView<FChunkLamp> Lamps, const TArray<UMaterialInterface*>& Surfaces)
 {
 	UStaticMesh* Mesh = NewObject<UStaticMesh>(Owner, NAME_None, RF_Transient);
 	// The walker stands on the same triangles that are drawn, so the processor needs to keep them.
@@ -152,15 +175,21 @@ UStaticMesh* ChunkMesh::Build(UObject* Owner, const FMeshDescription& Shape, con
 	How.bAllowCpuAccess = true;
 	Mesh->BuildFromMeshDescriptions({ &Shape }, How);
 	FStaticMeshLODResources& Lod = Mesh->GetRenderData()->LODResources[0];
+	const TBitArray<> Glass = TubeGlass(File, Lamps);
 	for (int32 Index = 0; Index < Lod.Sections.Num(); ++Index)
 	{
 		FStaticMeshSection& Section = Lod.Sections[Index];
-		if (!NoCollision.IsValidIndex(Section.MaterialIndex) || !NoCollision[Section.MaterialIndex]) continue;
-		Section.bEnableCollision = false;
+		if (!File.Looks.IsValidIndex(Section.MaterialIndex)) continue;
+		const bool bNoCollision = File.Looks[Section.MaterialIndex].bNoCollision;
+		const bool bGlass = Glass[Section.MaterialIndex];
+		if (!bNoCollision && !bGlass) continue;
+		if (bNoCollision) Section.bEnableCollision = false;
+		if (bGlass) Section.bCastShadow = false;
 #if WITH_EDITORONLY_DATA
 		// The editor cooks collision from its section info map. Shipped builds use the render section.
 		FMeshSectionInfo Info = Mesh->GetSectionInfoMap().Get(0, Index);
-		Info.bEnableCollision = false;
+		if (bNoCollision) Info.bEnableCollision = false;
+		if (bGlass) Info.bCastShadow = false;
 		Mesh->GetSectionInfoMap().Set(0, Index, Info);
 #endif
 	}

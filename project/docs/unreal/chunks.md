@@ -63,7 +63,29 @@ A chunk's optional `inspect` array maps collision faces to that list. Each tripl
 (exclusive) and the object index, all starting at zero. Count faces in material order. Skip nonblocking surfaces
 and triangles that repeat a corner. Gaps have no subject. This index does not change the GLB file or its hash.
 
-Colours are linear. `fill` marks a lamp that stands in for sky light in the web game.
+Colours are linear. Unreal skips lights marked `fill`, including a movable
+home lamp parked in the shop when the browser switches it off.
+
+### Fluorescent lights
+
+The two shop tubes carry a `tube` vector in world metres and a `tubeRadius`
+in metres. For example, `[2.213, 0, 0]` runs from 1.1065 m left of `at`
+to 1.1065 m right. The exporter measures the luminous glass. Older lists
+without these fields keep their point lights.
+
+Only a material slot made entirely of glowing glass inside a measured
+tube lets the light pass through. A mixed slot, the casing and nearby
+objects retain their shadows. The glass at either end belongs to the same
+lamp. Creating extra lights there made the wall bright while the cabinet
+stayed dark. Moving the light below the glass instead caused glare.
+
+For the 31 December check we used the same night cameras and three nearby
+chunks in the local Unreal client. We kept the street exposure fixed.
+Median pixel brightness in the side view went from 20.3 to 35.7 on a
+0 to 255 scale. The WebGL reference was 40.5. In the view looking up at
+the tube it went from 101.7 to 69.9, against 79.3 in WebGL. These are
+screen readings from the local test. The public loader needs a new build
+and a manifest with the tube measurements to show the change.
 
 ## Outside the static chunks
 
@@ -127,3 +149,13 @@ original joints. Otherwise the importer can leave them at the last recorded
 pose while the actor moves. Check the head and its reflection during a turn.
 The export also converts bump maps on the recorded characters to normal maps
 because the Unreal importer skips the glTF bump extension.
+
+### 31 December recording check
+
+The earlier export contained 25,800 tracks but no changing poses. The
+scene had reported a shop update error while the recorder continued
+sampling. In the new ten-second take, 11 of 161 characters moved, 144
+held one pose and six had no tracks. The Unreal editor imported and
+placed the 11 moving characters with animation. The barber and customer
+were visible in the mirror. This check does not cover a packaged full
+cast or prove that a resident with a still pose has no other animation.

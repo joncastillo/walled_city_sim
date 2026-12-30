@@ -73,6 +73,14 @@ namespace
 	}
 }
 
+bool FChunkLamp::LightsGlass(const FVector& Spot, double Tolerance) const
+{
+	if (bFill || Strength <= 0.f) return false;
+	const FVector Half = Tube * .5;
+	const FVector Closest = Tube.IsNearlyZero() ? At : FMath::ClosestPointOnSegment(Spot, At - Half, At + Half);
+	return FVector::DistSquared(Spot, Closest) < FMath::Square(Tolerance);
+}
+
 int32 FChunkEntry::SubjectAt(int32 Face) const
 {
 	const int32 Next = Algo::UpperBoundBy(Inspect, Face, &FChunkFaces::First);
@@ -118,6 +126,16 @@ bool ReadChunkList(const FString& Json, FChunkList& Out)
 		{
 			Lamp.Direction = (Place(*Target) - Lamp.At).GetSafeNormal();
 			if (!Lamp.Direction.IsNearlyZero()) Lamp.ConeDegrees = float(FMath::RadiansToDegrees(Angle));
+		}
+		double Radius;
+		if (Lamp.ConeDegrees == 0.f && From->TryGetNumberField(TEXT("tubeRadius"), Radius) && Radius > 0.)
+		{
+			const FVector Tube = PlaceIn(From, TEXT("tube"));
+			if (!Tube.ContainsNaN() && Tube.Size() > Radius * 200. && Tube.Size() <= Lamp.Reach)
+			{
+				Lamp.Tube = Tube;
+				Lamp.TubeRadius = Radius * 100.;
+			}
 		}
 	}
 	const TArray<TSharedPtr<FJsonValue>>* Rain = nullptr;

@@ -8,6 +8,7 @@ import { lightsOf, rainOf } from './lights.ts'
 import { merge } from './merge.ts'
 import { writeGlb } from './glb.ts'
 import { heightNormals } from './height.ts'
+import { streetFixtures, buildingFixtures } from '../../engine/fixture-lights.ts'
 
 const whole = (geometry, matrix = new T.Matrix4()) => ({ geometry, matrix, start: 0, count: geometry.index.count })
 
@@ -253,6 +254,45 @@ test('a viewer-following lamp exports its fixed fittings instead of its current 
   root.add(lamp)
   lamp.position.set(30, 2, 1)
   assert.deepEqual(lightsOf(root).lamps, [mainRoom, attic])
+})
+
+test('the two fluorescent lights follow their glass in world metres without extra bulbs', () => {
+  const scene = new T.Scene(), shop = { x: 20, z: 20, width: 4 }
+  const counter = new T.PointLight(0xffffff, 3.2, 3.6), door = new T.PointLight(0xffffff, 1.5, 3.5)
+  counter.position.set(22, 2.3, 21.1)
+  door.position.set(24.47, 2.05, 20.88)
+  scene.add(counter, door)
+  const glass = new T.MeshStandardMaterial({ emissive: 0xddeedd })
+  const long = new T.Mesh(new T.BoxGeometry(1, .037, .037), glass)
+  long.scale.x = 2.213
+  long.position.set(22, 2.32, 21.25)
+  const short = new T.Mesh(new T.BoxGeometry(.84, .037, .037), glass)
+  short.rotation.y = Math.PI / 2
+  short.position.set(24, 2.132, 21.4)
+  for (const bulb of [long, short]) {
+    bulb.userData.doc = 'shop-tube-light'
+    scene.add(bulb)
+  }
+  streetFixtures(scene, shop, () => new T.Group(), [])
+  const lights = lightsOf(scene).lamps
+  assert.deepEqual(lights.map(l => l.tube), [[2.213, 0, 0], [0, 0, .84]])
+  assert.deepEqual(lights.map(l => l.tubeRadius), [.0185, .0185])
+  assert.deepEqual(lights.map(l => l.strength), [3.2, 1.5])
+  assert.deepEqual(counter.position.toArray(), [22, 2.32, 21.25])
+  assert.deepEqual(door.position.toArray(), [24, 2.132, 21.4])
+})
+
+test('the home lamp cannot shine in the shop from its parking place', () => {
+  const scene = new T.Scene(), light = new T.PointLight(0xffffff, 2.2)
+  const rest = { at: [0, 2, 0], fill: false, room: false }, flat = { at: [1, 5, 1], fill: false, room: true }
+  light.userData.chunkLights = [rest, flat]
+  light.position.set(...rest.at)
+  scene.add(light)
+  const align = buildingFixtures([light], () => true)
+  assert.deepEqual(lightsOf(scene).lamps.map(l => l.fill), [true, false])
+  align()
+  assert.equal(light.intensity, 0)
+  assert.deepEqual(flat.at, [1, 5, 1])
 })
 
 test('instance tints survive the static export and multiply enabled vertex colours', () => {
