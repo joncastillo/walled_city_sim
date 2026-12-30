@@ -155,7 +155,7 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
     selected = target
     heading.textContent = target.name
     card.hidden = false
-    card.scrollTop = 0
+    body.scrollTop = 0
     body.textContent = 'Loading object details...'
     close.focus({ preventScroll: true })
     if (!target.key) { body.textContent = 'No metadata is recorded for this object.'; return }

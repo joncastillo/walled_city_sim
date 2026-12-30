@@ -28,7 +28,6 @@ import { fitTextures, releaseBitmaps } from '../../engine/phone-textures'
 import { freeSparePictures } from '../../engine/spare-pictures'
 import { fitViewport } from '../../apps/viewport'
 import * as T from 'three'
-import { helpCity } from './help-city'
 import { mobileLights } from '../../engine/mobile-lights'
 import { crashLog } from '../../engine/crash-log'
 import { timings } from '../../engine/stream-timing'
@@ -206,7 +205,6 @@ let scriptMs = 0
 function setupControlsPanel() {
   const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
   toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'))
-  helpCity(document.querySelector<HTMLElement>('#help-city')!)
 }
 setupControlsPanel()
 
@@ -335,6 +333,7 @@ export async function start() {
       ((cinematic || safe || (tier === 'mid' && !mobile && !recovering)) && !mode && hide !== 'off'))) {
     useOcclusion((await import('../../engine/occlusion-cull')).enableOcclusion(renderer, late))
   }
+  let nextDraw: (() => void) | undefined
   const tick =
     mode === 'office' ? (await import('../world/kowloon/studies/offices/preview')).preview(scene, camera, canvas)
     : mode === 'rubber' ? (await import('../world/kowloon/lung-chun-back/rubber/preview')).preview(scene, camera, canvas)
@@ -356,7 +355,7 @@ export async function start() {
     : mode === 'plan' ? (await import('../world/kowloon/ground/kwong-ming/graybox/preview')).preview(scene, camera, canvas)
     : mode === 'pipe'
             ? (await import('../components/plumbing/pipe/preview')).preview(scene, camera, canvas)
-            : await (await import('./explore')).explore(scene, camera, canvas, mobile, progress)
+            : await (await import('./explore')).explore(scene, camera, canvas, mobile, progress, capture => { nextDraw = capture })
   native?.prepareWaterFilms(scene)
   if (making && tier !== 'low') {
     if (tier === 'mid') fitTextures(scene, 1024, false, paintLimit)
@@ -434,6 +433,9 @@ export async function start() {
     ahead?.frame(ms)
     const drawing = timings ? performance.now() : 0
     draw(scene)
+    const capture = nextDraw
+    nextDraw = undefined
+    capture?.()
     const drawn = timings ? performance.now() : 0
     streaming?.drawn()
     cleanTextures?.(ms)

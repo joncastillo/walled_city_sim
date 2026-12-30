@@ -11,9 +11,10 @@ canvas, main {
   height: 100vh;
   height: 100dvh;
 }
-#controls-toggle {
+.hud-icon {
+  position: absolute;
   top: 5%;
-  right: 4%;
+  right: calc(4% + var(--icon-offset, 0px));
   left: auto;
   bottom: auto;
   transform: none;
@@ -26,7 +27,10 @@ canvas, main {
   background: #101818ec;
   color: #ffcf93;
   border: 1px solid #ffe9cc48;
+  box-sizing: border-box;
+  pointer-events: auto;
 }
+.hud-icon:focus-visible { outline: 2px solid #fff1c8; outline-offset: 3px }
 #controls-toggle svg { transition: rotate .35s }
 #controls-toggle[aria-expanded="true"] svg { rotate: 90deg }
 /* The settings crossfade in and out below the gear and the red button. */
@@ -35,72 +39,10 @@ canvas, main {
   opacity: 0;
   visibility: hidden;
 }
-#panel { top: calc(5% + 108px) }
-#help-city {
-  position: absolute;
-  top: calc(5% + 50px);
-  right: 4%;
-  max-width: 276px;
-  display: flex;
-  border: 1px solid #ffffff2b;
-  border-radius: 6px;
-  background: #101010b8;
-  box-shadow: 0 1px 6px #0007;
-  color: #ececec;
-  font: 600 12.5px/1.25 system-ui;
-  text-align: left;
-  text-shadow: none;
-  pointer-events: auto;
-}
-#help-city a {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 5px 2px 5px 6px;
-  color: inherit;
-  text-decoration: none;
-}
-#help-city button {
-  position: static;
-  transform: none;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #b9b9b9;
-  cursor: pointer;
-}
-#help-city .fold { flex: none; align-self: stretch; width: 28px }
-#help-city .fold::before { content: ''; width: 9px; height: 2px; border-radius: 1px; background: currentColor }
-#help-city .fold:hover { color: #fff }
-#help-city .seal { width: 42px; height: 42px }
-#help-city [hidden] { display: none }
-/* Shrunk: only the red seal, centred under the gear. */
-#help-city.small, #help-city.small:hover { width: auto; border-color: transparent; background: none; box-shadow: none }
-#help-city .mark { flex: none; width: 26px; height: 26px; border-radius: 5px }
-#help-city b { display: block; font-weight: 600 }
-#help-city small { display: block; letter-spacing: 0; text-transform: none; color: #b9b9b9; font-size: 11px; font-weight: 400 }
-#help-city:hover { background: #1c1c1ce0; border-color: #ffffff55 }
-/* One small move of the seal at a time. help-city.ts picks which. */
-#help-city.tilt .mark { animation: help-tilt .8s ease-in-out 1 }
-#help-city.hop .mark { animation: help-hop .7s ease-in-out 1 }
-#help-city.pulse .mark { animation: help-pulse .8s ease-in-out 1 }
-#help-city.turn .mark { animation: help-turn .9s ease-in-out 1 }
-#help-city.glow .mark { animation: help-glow 1.2s ease-in-out 1 }
-#help-city.fresh small { animation: help-line .6s ease-out 1 }
-@keyframes help-tilt { 25% { transform: rotate(-12deg) } 60% { transform: rotate(9deg) } 85% { transform: rotate(-4deg) } }
-@keyframes help-hop { 35% { transform: translateY(-5px) } 60% { transform: translateY(0) } 78% { transform: translateY(-2px) } }
-@keyframes help-pulse { 40% { transform: scale(1.18) } 70% { transform: scale(.96) } }
-@keyframes help-turn { 100% { transform: perspective(200px) rotateY(360deg) } }
-@keyframes help-glow { 50% { box-shadow: 0 0 10px 3px #ff5a47aa } }
-@keyframes help-line { 0% { opacity: 0; transform: translateY(3px) } }
+#panel { top: calc(5% + 50px) }
+#help-city { --icon-offset: 50px }
+#object-metadata-toggle { --icon-offset: 100px }
 @media (prefers-reduced-motion: reduce) {
-  #help-city.tilt .mark, #help-city.hop .mark, #help-city.pulse .mark, #help-city.turn .mark { animation: help-glow 1.2s 1 }
-  #help-city.fresh small { animation: none }
   #controls-toggle + aside, #controls-toggle svg { transition: none }
 }
 aside > * {
@@ -452,15 +394,11 @@ footer {
     left: auto;
     transform: none;
   }
-  #controls-toggle {
-    display: grid;
+  main > .hud-icon {
     top: var(--top);
+    right: calc(var(--right) + var(--icon-offset, 0px));
     bottom: auto;
   }
-  #help-city { top: calc(var(--top) + 48px); right: var(--right); width: 150px; box-sizing: border-box; font-size: 11.5px }
-  #help-city a { flex: 1; gap: 6px; padding: 5px 0 5px 5px }
-  #help-city .mark { width: 22px; height: 22px }
-  #help-city small { font-size: 10px }
   aside {
     box-sizing: border-box;
     top: calc(var(--top) + 114px);
@@ -484,7 +422,7 @@ footer {
 }
 .no-subtitles #caption, .no-subtitles #talk, .no-subtitles #chat, .no-subtitles #thought, .no-subtitles #broadcast span,
 #caption span:empty { display:none }
-#panel { max-height:calc(95dvh - 5% - 108px); overflow-y:auto }
+#panel { max-height:calc(95dvh - 5% - 50px); overflow-y:auto }
 /* On a phone the settings open right below the gear, wide enough for their words, and what lies there makes way. */
 @media (max-width:600px),(pointer:coarse) {
   #panel {
@@ -493,7 +431,7 @@ footer {
     max-height: calc(100% - var(--top) - var(--bottom) - 50px);
   }
   #panel select { padding-right: 26px; text-overflow: ellipsis }
-  main:has(#controls-toggle[aria-expanded="true"]) :is(#help-city, #inspect, #photo-tray) { visibility: hidden }
+  main:has(#controls-toggle[aria-expanded="true"]) :is(#inspect, #photo-tray) { visibility: hidden }
 }
 @media (pointer:coarse) and (max-height:500px) {
   #panel { width: min(440px, calc(100% - var(--left) - var(--right))); grid-template-columns: 1fr 1fr }

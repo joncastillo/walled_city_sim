@@ -229,7 +229,7 @@
         <div id="working" aria-live="off" hidden></div>
         <div id="directions" hidden></div>
       </header>
-      <button type="button" id="controls-toggle" aria-controls="panel" aria-expanded="false" aria-label="Settings" title="Settings">
+      <button type="button" id="controls-toggle" class="hud-icon" aria-controls="panel" aria-expanded="false" aria-label="Settings" title="Settings">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 .1-1 7.6 7.6 0 0 0-.1-1l2.1-1.7a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.5.4L9.1 5a7.3 7.3 0 0 0-1.7 1L5 5a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0-.1 1 7.6 7.6 0 0 0 .1 1l-2.1 1.700a.5.5 0 0 0-.1.6l2 3.500a.5.5 0 0 0 .6.2l2.500-1a7.3 7.3 0 0 0 1.700 1l.4 2.600a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.600a7.3 7.3 0 0 0 1.700-1l2.500 1a.5.5 0 0 0 .6-.2l2-3.500a.5.5 0 0 0-.1-.6zM12 15.500A3.500 3.500 0 1 1 12 8.500a3.500 3.500 0 0 1 0 7z"/></svg>
       </button>
       <aside id="panel">
@@ -307,7 +307,12 @@
         <a href="?area=lane" hidden>Original version</a>
         <a href="?preview=block" hidden>Experimental version</a>
       </aside>
-      <button id="object-metadata-toggle" type="button" title="Inspect objects" aria-label="Inspect objects"
+      <a class="hud-icon" id="help-city" href="/#help" target="_blank" rel="noopener" aria-label="Help build the city" title="Help build the city">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18v12H3zM3 12h18M10 6v6m5 0v6"/>
+        </svg>
+      </a>
+      <button id="object-metadata-toggle" class="hud-icon" type="button" title="Inspect objects" aria-label="Inspect objects"
         aria-pressed="false" aria-controls="object-metadata-card">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
           <circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.2"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>
@@ -325,7 +330,6 @@
           <button type="button" data-object-report>Report a bug</button>
         </div>
       </section>
-      <div id="help-city"><a href="/#help" target="_blank" rel="noopener"><svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="5" fill="#b3261e"/><path d="M4 10h20M4 18h20M14 4v6M9 10v8M19 10v8M14 18v6" stroke="#f3e6c4" stroke-width="1.6" stroke-linecap="round"/></svg><span><b>Help build the city</b><small>Bring back a lost city!</small></span></a><button type="button" class="fold" aria-label="Shrink Help build the city to its icon" title="Shrink"></button><button type="button" class="seal" aria-label="Open Help build the city" title="Help build the city" hidden></button></div>
       <div id="pad"></div>
       <nav id="photo-tray" hidden aria-label="Nearby reference photos"></nav>
       <footer>Left click to interact &nbsp; / &nbsp; WASD &nbsp; Walk &nbsp; / &nbsp; Shift Run &nbsp; / &nbsp; Drag Look &nbsp; / &nbsp; Q E or Del PgDn Turn &nbsp; / &nbsp; Version __BUILD_VERSION__<br>Now: __WHATS_NEW__</footer>
@@ -335,7 +339,14 @@
       <form>
         <h2 id="feedback-title">Feedback and bugs</h2>
         <small></small>
-        <p>Tell us what looks wrong. Your report includes your position in the reconstructed city. To identify an object, select <b>Point at it</b> and then click the object. Sign in to send your report.</p>
+        <div class="feedback-context">
+          <p>Tell us what looks wrong. Your report includes your position in the reconstructed city. To identify an object, select <b>Point at it</b> and then click the object. Sign in to send your report.</p>
+          <img class="feedback-preview" alt="" width="320" height="240" hidden />
+          <fieldset class="feedback-lines" hidden>
+            <legend>Nearby dialogue</legend>
+            <div></div>
+          </fieldset>
+        </div>
         <fieldset class="pills" aria-label="Kind of feedback">
           <label><input type="radio" name="category" value="bug" checked /><span>Bug</span></label>
           <label><input type="radio" name="category" value="scene" /><span>Inaccurate scene</span></label>
@@ -349,7 +360,9 @@
           <label><input type="radio" name="basis" value="visited" /><span>I visited</span></label>
           <label><input type="radio" name="basis" value="researched" /><span>I researched it</span></label>
         </fieldset>
-        <input name="source" maxlength="500" />
+        <label class="feedback-source" hidden><span></span>
+          <input name="source" maxlength="500" />
+        </label>
         <p role="status"></p>
         <div><button type="button" value="cancel">Cancel</button><button>Send</button></div>
       </form>

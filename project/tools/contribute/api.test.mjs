@@ -195,10 +195,11 @@ test('a note states how the writer knows the place', async () => {
   const note = { place: 'Mei building 2F', text: 'The stair landing had a shared tap on the left wall.', source: 'Lived on 3F from 1979 to 1986' }
   assert.equal((await call('POST', 'notes', { token, body: note })).status, 400)
   assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'lived' } })).status, 201)
-  assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'visited', source: '' } })).status, 400)
+  assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'visited', source: '' } })).status, 201)
+  assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'researched', source: '' } })).status, 400)
   assert.equal((await call('POST', 'notes', { token, body: { ...note, basis: 'bug', source: '' } })).status, 201)
   const rows = (await call('GET', 'pending', { token: 'owner-key' })).data
-  assert.deepEqual(rows.map(row => [row.category, row.basis]), [['scene', 'lived'], ['bug', null]])
+  assert.deepEqual(rows.map(row => [row.category, row.basis]), [['scene', 'lived'], ['scene', 'visited'], ['bug', null]])
 })
 
 test('game feedback keeps its category, place and position', async () => {
@@ -208,9 +209,11 @@ test('game feedback keeps its category, place and position', async () => {
   assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'scene' } })).status, 400)
   // A report can point at the thing the person clicked in the game.
   assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'bug', tx: 2.5, ty: 1.1, tz: -4, target: 'Fruit stall (lane-fruit)' } })).status, 201)
-  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'dialog', x: 'east' } })).status, 201)
+  const source = '[en | noodle-visit-1] Noodle maker: Mind the steam.'
+  assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'dialog', x: 'east', source } })).status, 201)
   assert.equal((await call('POST', 'notes', { token, body: { ...report, category: 'scene', basis: 'visited', source: 'Visited in 1988' } })).status, 201)
   const rows = (await call('GET', 'pending', { token: 'owner-key' })).data
+  assert.equal(rows[1].source, source)
   assert.deepEqual([rows[0].tx, rows[0].ty, rows[0].tz, rows[0].target, rows[1].tx, rows[1].target], [2.5, 1.1, -4, 'Fruit stall (lane-fruit)', null, null])
   assert.deepEqual(rows.map(row => [row.category, row.place, row.x, row.y, row.z, row.facing]),
     [['bug', 'Kwong Ming Street', 1.25, 0, -4.5, 90], ['dialog', 'Kwong Ming Street', null, 0, -4.5, 90], ['scene', 'Kwong Ming Street', 1.25, 0, -4.5, 90]])
