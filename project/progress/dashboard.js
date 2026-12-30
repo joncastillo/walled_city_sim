@@ -349,7 +349,7 @@ export function zoom(src, label, boxes) {
   $('zoom').showModal()
 }
 
-function referenceCard(ref) {
+export function referenceCard(ref) {
   const box = make('figure', 'w-56 shrink-0')
   const badge = ref.boxes.length ? 'Reference photo with cutout outlined' : 'Reference photo'
   const label = badge + ': ' + ref.stage

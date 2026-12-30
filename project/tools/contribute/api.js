@@ -12,6 +12,7 @@ import { clearQuestions, questionRoute } from './questions.js'
 import creatures from '../rented-agents/creatures.json' with { type: 'json' }
 import { recollectionRoute } from './recollections.js'
 import { objectEvidence, recentRenders } from './evidence.js'
+import { community } from './community.js'
 
 const json = (body, status = 200, cache = 'no-store') => Response.json(body, { status, headers: { 'cache-control': cache } })
 const fail = (status, error) => { throw Object.assign(new Error(error), { status }) }
@@ -1785,6 +1786,9 @@ const websiteRoutes = new Map([
   })],
   ['GET /api/contribute/mine', (request, env, who, now) => mine(env, who, now, new URL(request.url).searchParams.get('summary') === '1')],
   ['GET /api/contribute/mine/work', async (request, env, who) => json(await sentBy(env, who, start(new URL(request.url))))],
+  ...['community', 'community/history', 'community/preview'].map(path => [
+    'GET /api/contribute/' + path, (request, env, who) => community(request, env, who, mark, json, fail),
+  ]),
   ['POST /api/contribute/ideas', idea],
   ['POST /api/contribute/buy', buy],
   ['POST /api/contribute/profile', profile],

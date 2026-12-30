@@ -4,7 +4,7 @@ import { emblem, readLook } from './avatar.js'
 import { $, afterGoogle, art, call, count, make, money, post, row, signInBox, signOut } from './contributor.js'
 import { stored } from './portrait.js'
 import { profilePortrait } from './avatar-shop.js'
-import { dashboard, zoom } from './dashboard.js'
+import { dashboard, referenceCard, zoom } from './dashboard.js'
 import { showHeaderAccount } from './site-header.js'
 import { crossfade } from './view-transition.js'
 import { wholeRating } from '../../tools/workflow/rating.js'
@@ -106,7 +106,14 @@ function workDetail(item) {
       body.append(make('p', 'mt-0 mb-3 text-sm text-muted', 'The helper submitted this attempt without a screenshot.'))
     }
     if (item.current && item.completed && item.completed !== item.current) shots.push(picture('Final', item.completed))
-  } else if (item.image) shots.push(picture('Photo', item.image))
+  } else if (item.image) {
+    shots.push(picture(item.private ? 'Reference photo (Privately owned)' : 'Photo', item.image))
+    if (item.kind === 'photo' && item.private && stored(item.image)) {
+      body.append(Object.assign(make('a', 'link mb-2 inline-block text-sm', 'Download your private reference'), {
+        href: '/api/contribute/file/' + item.image, download: '',
+      }))
+    }
+  }
   if (shots.length) {
     const grid = make('div', 'mb-3 grid grid-cols-2 gap-3 sm:justify-start sm:grid-cols-[repeat(auto-fit,minmax(0,9rem))]')
     grid.append(...shots)
@@ -170,6 +177,106 @@ async function loadWork(reset) {
 $('work-filter').oninput = () => { if (workLoaded) filterWork() }
 $('work-refresh').onclick = () => loadWork(true)
 $('work-more').onclick = () => loadWork(false)
+
+const communityFilter = $('community-filter')
+let communityRequest, communityLoaded = false, communityOffset = 0, communityParams = new URLSearchParams()
+
+function communityGeneration(generation) {
+  const block = make('article', 'w-[min(23rem,86vw)] shrink-0 rounded border border-line bg-ink p-2')
+  block.append(make('div', 'grid grid-cols-2 gap-2'))
+  block.firstChild.append(picture('Before', generation.before, generation.before_score, false, true),
+    picture('Result', generation.after, generation.score, generation.not_kept, true))
+  block.append(make('div', 'mt-2 break-words text-sm text-ivory', generation.username),
+    make('div', 'text-xs text-muted', [generation.at.slice(0, 10), generation.model, generation.not_kept ? 'Not kept' : null].filter(Boolean).join(' / ')))
+  if (generation.details) {
+    const detail = make('details', 'mt-2')
+    detail.append(make('summary', 'cursor-pointer text-sm text-amber', 'Helper response'),
+      make('p', 'mt-1 max-w-none whitespace-pre-wrap break-words text-sm', generation.details))
+    block.append(detail)
+  }
+  return block
+}
+
+function communityCard(item) {
+  const card = make('article', 'min-w-0 rounded border border-line p-3')
+  const title = make('h3', 'font-display text-xl break-words', item.title)
+  card.append(title, make('p', 'mt-1 text-sm text-muted', 'Location: ' + (item.place || 'Unrecorded')))
+  const details = make('details', 'mt-1 text-sm')
+  details.append(make('summary', 'cursor-pointer text-amber', 'Object metadata'),
+    make('p', 'mt-1 max-w-none break-words', [item.kind, item.status, item.key].filter(Boolean).join(' / ')))
+  if (item.metadata) details.append(make('p', 'mt-1 max-w-none break-words', item.metadata))
+  card.append(details)
+
+  const layout = make('div', 'mt-3 grid min-w-0 gap-3 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]')
+  const references = make('section', 'min-w-0')
+  references.append(make('h4', 'text-sm font-semibold text-ivory', 'Reference photos'))
+  const photos = make('div', 'mt-2 flex gap-2 overflow-x-auto pb-1')
+  photos.append(...item.references.map(referenceCard))
+  for (let i = 0; i < item.private_references; i++) {
+    photos.append(make('div', 'grid aspect-[4/3] w-36 shrink-0 place-items-center rounded border border-line bg-ink p-2 text-sm text-muted', 'Privately owned'))
+  }
+  if (photos.children.length) references.append(photos)
+  else references.append(make('p', 'mt-1 text-sm text-muted', 'No reference photo on record.'))
+  const revisions = make('section', 'min-w-0')
+  revisions.append(make('h4', 'text-sm font-semibold text-ivory', 'Generations'))
+  const strip = make('div', 'mt-2 flex items-start gap-2 overflow-x-auto pb-2')
+  strip.append(...item.generations.map(communityGeneration))
+  revisions.append(strip)
+
+  if (item.earlier) {
+    const earlier = Object.assign(make('button', 'ghost mt-2', 'Get earlier generations'), { type: 'button' })
+    const status = make('p', 'mt-1 text-sm text-muted')
+    status.setAttribute('role', 'status')
+    earlier.onclick = async () => {
+      earlier.disabled = true
+      status.textContent = ''
+      try {
+        const search = new URLSearchParams({ object: item.key, from: String(strip.children.length) })
+        const { generations, more } = await call('community/history?' + search)
+        strip.append(...generations.map(communityGeneration))
+        earlier.hidden = !more
+      } catch (error) { status.textContent = error.message }
+      finally { earlier.disabled = false }
+    }
+    revisions.append(earlier, status)
+  }
+  layout.append(references, revisions)
+  card.append(layout)
+  return card
+}
+
+async function loadCommunity(reset) {
+  if (!profile || (!reset && communityRequest)) return
+  if (reset) {
+    communityRequest?.abort()
+    communityOffset = 0
+    communityParams = new URLSearchParams(new FormData(communityFilter))
+  }
+  const request = communityRequest = new AbortController()
+  const name = profile.name, status = $('community-status'), moreButton = $('community-more'), list = $('community-rows')
+  const params = new URLSearchParams(communityParams)
+  params.set('from', String(communityOffset))
+  moreButton.disabled = true
+  if (reset) list.replaceChildren()
+  status.textContent = 'Loading reviewed contributions...'
+  try {
+    const { rows, more, limit } = await call('community?' + params, { signal: request.signal })
+    if (request.signal.aborted || profile?.name !== name) return
+    list.append(...rows.map(communityCard))
+    communityOffset += rows.length
+    communityLoaded = true
+    moreButton.textContent = 'Get ' + limit + ' more'
+    moreButton.hidden = !more
+    status.textContent = communityOffset ? 'Showing ' + communityOffset + ' objects' : 'No contributions match these filters.'
+  } catch (error) {
+    if (!request.signal.aborted && profile?.name === name) status.textContent = error.message
+  } finally {
+    if (communityRequest === request) { communityRequest = undefined; moreButton.disabled = false }
+  }
+}
+
+communityFilter.onsubmit = event => { event.preventDefault(); loadCommunity(true) }
+$('community-more').onclick = () => loadCommunity(false)
 
 function draw(data) {
   showHeaderAccount(data)
@@ -269,6 +376,12 @@ async function load(newAccount = false) {
     $('work-more').hidden = true
     $('work-filter').value = ''
     $('computer-details').open = false
+    communityRequest?.abort()
+    communityRequest = undefined
+    communityLoaded = false
+    communityOffset = 0
+    $('community-rows').replaceChildren()
+    $('community-more').hidden = true
   }
   if (visiting && data) {
     location.replace('/play')
@@ -341,7 +454,7 @@ $('make-key').onclick = async () => {
 $('copy-key').onclick = () => navigator.clipboard.writeText($('shown-key').value).then(() => { $('copy-key').textContent = 'Copied' })
 
 // The address names the open tab so a link can open it and Back returns to the previous tab.
-const TABS = ['helper', 'stats', 'contributions', 'tasks']
+const TABS = ['helper', 'stats', 'contributions', 'community', 'tasks']
 const tasks = document.querySelector('[data-tab="tasks"]')
 function showTasks(showing) {
   tasks.hidden = showing !== 'tasks' && (showing !== 'helper' || $('helper').dataset.mode !== 'manual')
@@ -362,6 +475,7 @@ function tabs() {
   }
   if (revealHelper) $('helper').scrollIntoView()
   if (showing === 'contributions' && !workLoaded) loadWork(true)
+  if (showing === 'community' && !communityLoaded && !communityRequest) loadCommunity(true)
   if (showing === 'stats') loadStats()
 }
 $('helper').addEventListener('helper-mode', () => showTasks($('tabs').querySelector('[aria-selected="true"]')?.dataset.show))

@@ -13,7 +13,7 @@ function score(value) {
   return typeof number === 'number' && Number.isFinite(number) && number >= 0 && number <= 100 ? number : null
 }
 
-function safeReference(ref) {
+export function safeReference(ref) {
   if (!hash.test(ref.id || '') || ref.private) return null
   const boxes = Array.isArray(ref.boxes) ? ref.boxes.filter(box =>
     Array.isArray(box) && box.length === 4 && box.every(n => typeof n === 'number' && n >= 0 && n <= 1) &&

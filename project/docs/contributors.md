@@ -203,6 +203,14 @@ dated 2026-12-29 in `tools/contribute/migrations/` before updating the site.
 
 ## Your contributions page
 
+The **Community contributions** tab groups reviewed work by object. It starts with
+the ten highest-scored objects. Use the username and object filters, set a batch
+size up to 100, or select **Get more**. Each object shows its location, reference
+photos and successive attempts. The score and account username appear with each
+attempt, and **Helper response** opens its notes. Private references are labelled
+**Privately owned**. The uploader can download their original from **Your
+contributions**.
+
 In either mode, open Tasks and pick work by title or description. Automated
 takes eligible picks in order, then a task requested by the helper, then the
 project queue by priority, category and oldest first. Interactive waits for
