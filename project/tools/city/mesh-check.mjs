@@ -7,6 +7,9 @@ import { readFileSync,writeFileSync } from 'node:fs'
 
 const root = fileURLToPath(new URL('../../',import.meta.url))
 const server = await createServer({root,configFile:false,appType:'custom',logLevel:'silent',
+  plugins:[{name:'omit-private-reservation',enforce:'pre',
+    resolveId:id => id.includes('/fable-zone/') ? '\0omit-reservation' : null,
+    load:id => id === '\0omit-reservation' ? 'export const blocked=[]' : null}],
   server:{middlewareMode:true,hmr:false,watch:null},optimizeDeps:{noDiscovery:true}})
 const load = name => server.ssrLoadModule('/world/kowloon/ground/city/'+name+'.ts')
 const read = name => JSON.parse(readFileSync(root+'/world/kowloon/ground/city/data/'+name+'.json'))
@@ -48,6 +51,8 @@ try {
     const hit = ray(buildings.children,x-dx*.05,1,z-dz*.05,dx,0,dz,d+.09)
     assert(hit && Math.abs(hit.distance-.05-d)<.035,id)
     assert(!cityAt(x+dx*(d+.08),z+dz*(d+.08),0),id)
+    assert(cityAt(x-dx*.226,z-dz*.226,.21),id+' has no standing room')
+    assert(ray(slabs.children,x-dx*.226,1,z-dz*.226,0,-1,0,1.05),id+' needs a threshold')
     count.doors++
   }
   const holes = [],obstructions = []
@@ -62,6 +67,7 @@ try {
       const n=Math.ceil(length/.125)
       for (let j=0;j<=n;j++) {
         const a=x+dx*j/n,b=z+dz*j/n
+        assert(!(a>=gate.x+17.20 && a<=gate.x+45.30 && b>=gate.z-24 && b<=gate.z+14),id)
         // Include the full existing 12 m screed and the retained roadside pavement.
         const retained = (b <= firstTurn && b >= lastTurn && Math.abs(a-centerAt(b))<=6)
           || northAt(a,b,0) || inAlley(a,b,0) || outsideAt(a,b,0)

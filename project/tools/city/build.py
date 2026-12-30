@@ -120,9 +120,13 @@ def check(m, walk):
             assert p.is_valid and base < top and p.area > 0, k
             assert not p.intersects(RESTRICTED.buffer(-.001)), k
     navigable = walk.buffer(-.212)
+    street = max(pieces(navigable),key=lambda p:p.area)
+    for b in m.buildings.values():
+        for key,x,z,u,v,*_ in b.panels:
+            assert street.covers(Point(x+.226*v,z-.226*u)), (b.key,key,"no standing room")
     for k,pts in m.paths.items():
         route = LineString(pts)
-        if k not in {*JOINS,"tung-tau-tsuen-road","mei-tung-footway"}:
+        if k not in {*JOINS,"tung-tau-tsuen-road","mei-tung-footway","tung-tau-footway"}:
             assert navigable.covers(route), (k,route.difference(navigable))
         assert route.distance(m.ground) > .212, k
         assert route.distance(Point(TAP)) > .42, k

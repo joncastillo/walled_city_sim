@@ -7,7 +7,7 @@ import math
 
 from shapely.geometry import LineString, Polygon, box
 
-from fit import GX, GZ, read
+from fit import GX, GZ, local, lots, read
 
 SOURCE = read("estate")
 JOIN = GX - 29
@@ -70,8 +70,14 @@ podium = Polygon([*walk, *((x,z-9) for x,z in reversed(walk))])
 tung = podium.union(slab)
 carriage = Polygon([*near,*reversed(far)])
 far_walk = Polygon([*far,*reversed(walk)]).difference(tung)
-front = [(x,z+4.4) for x,z in near[:-1]] + [(JOIN,GZ)]
-near_walk = Polygon([*near,*reversed(front)])
+# As the original street straightens, the north block turns away from the
+# kerb. Follow the surveyed shop edge all the way to the display court.
+front = [(x,z+4.4) for x,z in near if x < -87]
+for k,i in [("nb-14",0),("nb-14",1),("nb-12",0),("nb-12",5),("nb-02",0),("nb-02",3),
+            ("nb-01",0),("north-14-13",0),("north-14-13",1)]:
+    x,z = local(*lots[k]["at"][i])
+    front.append((x,z+.15))
+near_walk = Polygon([*near,(JOIN,GZ),(front[-1][0],GZ),*reversed(front)])
 paved = carriage.union(far_walk).union(near_walk)
 
 
@@ -85,6 +91,9 @@ def street_paths(paths):
     for name in sorted(EXITS):
         x,z = paths[name][0]
         paths["road-to-"+name] = [(x,z),along(x,.5)]
+    # Join the four mouths along the public pavement on the city side as well.
+    paths["tung-tau-footway"] = [(x,profile(near,x)+1.4) for x in sorted(stations)]
+    paths["tung-tau-footway"].append((GX-16,GZ-2.65))
     # The estate side footway and two crossings. Traffic remains live on the old stage.
     feet = []
     for x in sorted(stations):

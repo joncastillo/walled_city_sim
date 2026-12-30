@@ -49,9 +49,11 @@ def public_ground(m):
     ])
     terrain = sh.union_all([runs, estate.paved, NEAR_ROAD, APRON, GREEN])
     # Back to the edges of the facades, including the returns at closed doors.
-    lips = sh.union_all([LineString([(x,z),(x-v*d,z+u*d)]).buffer(w/2+.01,quad_segs=2)
-                          for b in m.buildings.values() for _,x,z,u,v,w,d,_ in b.panels])
-    terrain = terrain.union(lips.intersection(terrain.buffer(.7,quad_segs=2)))
+    # Only extend toward the street in front of the panel. The solid backing
+    # remains in the obstacle union, including the returns of every recess.
+    lips = sh.union_all([LineString([(x+v*1.35,z-u*1.35),(x-v*d,z+u*d)]).buffer(w/2+.08,quad_segs=3)
+                         for b in m.buildings.values() for _,x,z,u,v,w,d,_ in b.panels])
+    terrain = terrain.union(lips.intersection(terrain.buffer(1.55,quad_segs=2)))
     # The shell of a footwell is cut on three sides. Keep the original detail
     # collision anywhere outside its narrow throat. Exclude the entire east reservation.
     original = oldShells.union(groundOnly).difference(sh.union_all(list(JOINS.values())))

@@ -13,15 +13,22 @@ const result = await build({
     export {visits,validVisits} from './world/kowloon/ground/city/visits'
     export {inAlley} from './world/kowloon/ground/kwong-ming/plan'
     export {outsideAt} from './world/kowloon/ground/south/walk/plan'
-    export {northAt} from './world/kowloon/ground/tung-tau-tsuen/approach/plan'
+    export {northAt,gate} from './world/kowloon/ground/tung-tau-tsuen/approach/plan'
     export {takeStep} from './world/kowloon/step'
   `,resolveDir:project,loader:'ts'},
   platform:'node',format:'cjs',bundle:true,write:false,packages:'external',
+  plugins:[{name:'omit-private-reservation',setup(builder) {
+    builder.onResolve({filter:/\/fable-zone\//},() => ({path:'skip',namespace:'reserve'}))
+    builder.onLoad({filter:/.*/,namespace:'reserve'},() => ({contents:'export const blocked=[]'}))
+  }}],
 })
 const mod = { exports:{} }
 new Function('require','module','exports',result.outputFiles[0].text)(createRequire(import.meta.url),mod,mod.exports)
-const { paths,cityAt,cityCeiling,visits,validVisits,inAlley,outsideAt,northAt,takeStep } = mod.exports
-const openAt = (x,z,r) => inAlley(x,z,r) || outsideAt(x,z,r) || northAt(x,z,r) || cityAt(x,z,r)
+const { paths,cityAt,cityCeiling,visits,validVisits,inAlley,outsideAt,northAt,gate,takeStep } = mod.exports
+const openAt = (x,z,r) => {
+  if (x>=gate.x+17.20 && x<=gate.x+45.30 && z>=gate.z-24 && z<=gate.z+14) throw new Error('Reserved')
+  return inAlley(x,z,r) || outsideAt(x,z,r) || northAt(x,z,r) || cityAt(x,z,r)
+}
 const none = { clear:() => true }
 const rows = traverse({ paths,takeStep,openAt,drive:none,keeper:none,walkingHeight:() => .006,ceilingAt:cityCeiling })
 const blocked = rows.filter(r => r.status !== 'clear')
