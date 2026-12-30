@@ -54,7 +54,7 @@ function picture(label, value, score = null, noUpdate = false, scored = false) {
   if (scored) {
     const rating = wholeRating(score)
     const grade = rating == null ? 'Not scored yet' : rating + '%'
-    const tone = score == null ? 'text-muted' : noUpdate ? 'text-[#ef9a9a]' : 'text-[#e9bf79]'
+    const tone = score == null || noUpdate ? 'text-muted' : 'text-[#e9bf79]'
     caption.append(make('span', 'block text-xs tabular-nums ' + tone, grade))
   }
   figure.append(caption)
@@ -80,7 +80,9 @@ const CHECKED = { fixed: 'An AI agent checked this and sent a fix. The fix waits
 // One line for each thing sent. A click opens it to show the details and pictures.
 function card(item) {
   const box = Object.assign(make('details'), { id: 'sent-' + item.id })
-  const [state, tone] = item.no_update ? ['No update kept', 'text-[#ff8a80]'] : STATES[item.state] || [item.state, 'text-muted']
+  const [state, tone] = item.no_update
+    ? [item.outcome === 'no-update' ? 'Review complete' : 'Earlier version retained', 'text-muted']
+    : STATES[item.state] || [item.state, 'text-muted']
   const note = { moment: 'Scene idea for ', narration: 'Narration for ' }[item.category] || 'Report on '
   const what = { decision: 'Reviewed ' + (item.title || 'a draft'), token: item.title || 'Agent task', photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? '' : ', faces may be used for the scene'),
     comment: 'Comment on ' + item.place, note: note + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
@@ -103,6 +105,12 @@ function workDetail(item) {
   const token = item.kind === 'token', result = item.current || item.completed
   const shots = []
   if (token) {
+    if (item.no_update) {
+      const explanation = item.outcome === 'no-update'
+        ? 'Your review counts as a contribution. The project kept the earlier version.'
+        : 'The project kept the earlier version. Your submission and any review feedback are saved here.'
+      body.append(make('p', 'mt-0 mb-3 text-sm text-muted', explanation))
+    }
     if (item.previous) shots.push(picture('Original', item.previous, item.before_score, false, true))
     if (result) shots.push(picture('Your result', result, item.result_score, item.no_update, true))
     else if (['rendering', 'motion', 'characters', 'map'].includes(item.task_kind)) {
@@ -133,7 +141,7 @@ function workDetail(item) {
   if (checked) body.append(make('p', 'mt-0 text-sm text-muted', checked + (item.triage_note ? ' It said: ' + item.triage_note : '')))
   // The verdict with its evidence: what was checked, who read the work, and the commit it went into the game with.
   if (item.review_note) {
-    const why = item.state === 'accepted' ? 'Why it was accepted' : item.state === 'rejected' ? 'Why it was refused. The task is open again for someone to redo.' : 'Why it still waits'
+    const why = item.state === 'accepted' ? 'Why it was accepted' : item.state === 'rejected' ? 'Review feedback. The task is open for another attempt.' : 'Why it still waits'
     body.append(make('h4', 'text-sm font-semibold text-ivory', why), make('p', 'mt-1 max-w-none whitespace-pre-wrap break-words text-sm', item.review_note))
   }
   if (item.commit_sha) {
@@ -196,7 +204,7 @@ function communityGeneration(generation) {
   block.firstChild.append(picture('Before', generation.before, generation.before_score, false, true),
     picture('Result', generation.after, generation.score, generation.not_kept, true))
   block.append(make('div', 'mt-2 break-words text-sm text-ivory', generation.username),
-    make('div', 'text-xs text-muted', [generation.at.slice(0, 10), generation.model, generation.not_kept ? 'Not kept' : null].filter(Boolean).join(' / ')))
+    make('div', 'text-xs text-muted', [generation.at.slice(0, 10), generation.model, generation.not_kept ? 'Earlier version retained' : null].filter(Boolean).join(' / ')))
   if (generation.details) {
     const detail = make('details', 'mt-2')
     detail.append(make('summary', 'cursor-pointer text-sm text-amber', 'Helper response'),
