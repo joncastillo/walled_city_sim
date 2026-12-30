@@ -464,12 +464,7 @@ function tabs() {
   const requested = location.hash.slice(1)
   const showing = TABS.includes(requested) ? requested : TABS[0]
   const changed = $('tabs').querySelector('[aria-selected="true"]')?.dataset.show !== showing
-  if (changed) {
-    const helper = $('helper')
-    if (showing === 'tasks') tasks.after(helper)
-    else $('stats-panel').before(helper)
-  }
-  $('helper').hidden = showing !== 'helper' && showing !== 'tasks'
+  $('helper').hidden = showing !== 'helper'
   for (const panel of document.querySelectorAll('[data-tab]')) panel.hidden = panel.dataset.tab !== showing
   showTasks(showing)
   selectTab(showing)
