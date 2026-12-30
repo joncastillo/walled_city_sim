@@ -57,11 +57,17 @@ const helperStatus = Object.assign(make('a', 'site-header-helper-status'), {
 helperStatus.append(sign, meters)
 readings.append(helperStatus, controls)
 centre.append(readings)
+const pending = Object.assign(make('a', 'site-header-pending'), {
+  hidden: true, href: header.hasAttribute('data-contributors') ? '#tasks' : '/progress/contributions.html#tasks',
+})
+const queueLabel = make('span')
+pending.append(art('<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h6M8 17h4"/><circle cx="19" cy="5" r="3.5" fill="currentColor"/></svg>'), queueLabel)
+readings.prepend(pending)
 const account = make('div', 'site-header-account')
 const signIn = 'Sign up / Log in'
 const profile = Object.assign(make('a', 'site-header-profile link', signIn), { href: '/progress/contributions.html' })
 const balance = Object.assign(make('a', 'site-header-balance'), {
-  href: '/progress/shop.html',
+  href: header.hasAttribute('data-contributors') ? '#shop' : '/progress/shop.html',
   hidden: true,
 })
 const tokenIcon = art('<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#c89b59"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="#79522f"/><path d="M6 15c2-2 4 2 6 0s4 2 6 0m-11 3c2-1 3 1 5 0s3 1 5 0" stroke="#79522f" fill="none" stroke-linecap="round"/><circle cx="12" cy="9.5" r="2.3" fill="#151515"/></svg>', 'site-header-token-icon')
@@ -109,14 +115,49 @@ fitButtons()
 new ResizeObserver(fitButtons).observe(bar)
 new MutationObserver(fitButtons).observe(bar, { childList: true, subtree: true, attributeFilter: ['hidden', 'aria-expanded'] })
 
-let accountRevision = 0, queueOwner
+let accountRevision = 0, queueOwner, signedIn
+balance.setAttribute('aria-haspopup', 'dialog')
+balance.onclick = async event => {
+  if (!signedIn || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  const { openCredits } = await import('./credit-dialog.js')
+  if (signedIn) openCredits(signedIn, balance.href)
+}
+profile.onclick = async event => {
+  if (!signedIn || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  const { openProfile } = await import('./profile-dialog.js')
+  if (!signedIn) return
+  openProfile(signedIn, saved => {
+    showHeaderAccount(saved)
+    document.dispatchEvent(new CustomEvent('profile-saved', { detail: saved }))
+  })
+}
+
+export function showWaiting(total, available = true) {
+  const known = Number.isSafeInteger(total) && total >= 0 && Boolean(signedIn)
+  pending.hidden = !known || total === 0
+  const title = count(total) + (total === 1 ? ' task waiting' : ' tasks waiting')
+  pending.ariaLabel = pending.title = title
+  queueLabel.textContent = known ? count(total) : ''
+  if (waiting) {
+    waiting.hidden = !known
+    waiting.textContent = known ? 'Tasks waiting (' + count(total) + ')' : ''
+  }
+  const tasks = document.getElementById('tasks-tab')
+  if (tasks) {
+    const number = document.getElementById('task-count')
+    number.hidden = pending.hidden
+    number.textContent = known ? '(' + count(total) + ')' : ''
+    tasks.toggleAttribute('data-available', !pending.hidden && available)
+  }
+}
+
 export function showHeaderAccount(person) {
   accountRevision++
+  signedIn = person
+  if (!person || queueOwner !== person.name) showWaiting(null)
   if (workspace) workspace.hidden = !person
-  if (waiting && (!person || queueOwner !== person.name)) {
-    waiting.hidden = true
-    waiting.textContent = ''
-  }
   queueOwner = person?.name
   if (contribute) {
     contribute.href = person ? '/progress/contributions.html' : '#help'
@@ -128,20 +169,22 @@ export function showHeaderAccount(person) {
   if (!person) {
     profile.textContent = signIn
     profile.removeAttribute('aria-label')
+    profile.removeAttribute('aria-haspopup')
     helperStatus.hidden = sign.hidden = meters.hidden = controls.hidden = true
     return
   }
   const nickname = make('span', 'site-header-nickname', person.shown || person.name)
   nickname.title = nickname.textContent
   profile.replaceChildren(portrait(person.pic, 28), nickname)
-  profile.setAttribute('aria-label', nickname.textContent + '. Your contributions')
+  profile.setAttribute('aria-label', 'Edit profile for ' + nickname.textContent)
+  profile.setAttribute('aria-haspopup', 'dialog')
   const tokens = person.earned_tokens?.left, hasBalance = Number.isFinite(tokens)
   const compact = hasBalance && Math.abs(tokens) >= 1e6
   tokenCount.textContent = hasBalance ? count(tokens) : '-'
   compactTokenCount.textContent = compact ? formatCompactBalance.format(tokens) : ''
   balance.toggleAttribute('data-condensed', compact)
   const description = hasBalance ? tokenCount.textContent + (tokens === 1 ? ' Kowloon Credit' : ' Kowloon Credits') : 'Kowloon Credit balance unavailable'
-  balance.title = description + ". Visit Uncle Keung's Provision Shop."
+  balance.title = description + '. How to earn credits'
   balance.setAttribute('aria-label', balance.title)
 }
 
@@ -172,15 +215,12 @@ function drawMeters(helper) {
 async function refreshHelper(animate = false) {
   const revision = accountRevision
   const view = await call('queue').catch(error => {
-    if (waiting && revision === accountRevision) waiting.hidden = true
+    if (revision === accountRevision) showWaiting(null)
     throw error
   })
   const draw = () => {
     if (revision !== accountRevision || balance.hidden) return
-    if (waiting) {
-      waiting.hidden = !Number.isSafeInteger(view.waiting) || view.waiting < 0
-      waiting.textContent = waiting.hidden ? '' : 'Tasks waiting (' + count(view.waiting) + ')'
-    }
+    showWaiting(view.pending_reviews)
     showHeaderHelper({ ...view.helper, limit: view.limited?.find(one => one.yours) })
   }
   if (animate) await crossfade(draw)

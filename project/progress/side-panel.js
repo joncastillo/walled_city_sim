@@ -49,7 +49,7 @@ const panelBody = make('div', 'flex min-h-0 flex-1 flex-col items-stretch gap-3 
 const tab = make('button', 'plate plate-small header-sign news-toggle')
 const tabIcon = art('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
   'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H9l-6 4V4zM7 8h10M7 12h6" /></svg>')
-tab.style.setProperty('--paint', '#1f3f73')
+tab.style.setProperty('--paint', '#493322')
 tab.style.setProperty('--at', '350px')
 const tabMark = newMark()
 // Each part tells the newest thing it holds. Its "New" mark shows until the person has had that part open.
@@ -283,7 +283,7 @@ function nameButton(person, classes) {
 function workPart() {
   const activeCard = make('section', 'rounded-md border border-line bg-ink p-2')
   const updatesCard = make('section', 'rounded-md border border-line bg-ink p-2')
-  const headline = make('p', 'mt-0 max-w-none text-sm text-[#9fe0b0]'), online = make('ul', 'mt-1 flex flex-wrap gap-1'), list = make('ul', 'mt-2 max-h-72 space-y-1.5 overflow-y-auto pr-1')
+  const headline = make('p', 'mt-0 max-w-none text-sm text-orange-200'), online = make('ul', 'mt-1 flex flex-wrap gap-1'), list = make('ul', 'mt-2 max-h-72 space-y-1.5 overflow-y-auto pr-1')
   const empty = make('p', 'mt-1 max-w-none text-sm text-muted', 'No agent updates yet.')
   activeCard.append(make('h3', 'eyebrow mb-2', 'Agents at Work'), headline, online)
   updatesCard.append(make('h3', 'eyebrow', 'Agent Updates'), empty, list)

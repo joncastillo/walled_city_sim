@@ -1,5 +1,5 @@
 // Each section is a complete card. Inside it the browser owns ordinary scrolling.
-// At the edge, two deliberate wheel steps or one swipe bring in the next card.
+// At the edge, one wheel step or one swipe bring in the next card.
 const scrollPane = card => card.querySelector('[data-card-scroll]') || card
 const atEdge = (card, direction) => direction < 0 ? card.scrollTop <= 1
   : card.scrollHeight - card.clientHeight - card.scrollTop <= 1
@@ -59,7 +59,7 @@ export function sectionScroll(frame, destinations = {}) {
   frame.prepend(up)
   frame.append(more)
   const contentSize = new ResizeObserver(updateHint)
-  let active = -1, hinted = 0, settling = 0, touch, finish, resume = false
+  let active = -1, wheelDistance = 0, wheelAt = 0, settling = 0, touch, finish, resume = false
 
   function updateHint() {
     const card = scrollPane(cards[active])
@@ -71,7 +71,7 @@ export function sectionScroll(frame, destinations = {}) {
   }
 
   function reset() {
-    hinted = 0
+    wheelDistance = wheelAt = 0
   }
 
   function show(index, animate = true) {
@@ -165,13 +165,14 @@ export function sectionScroll(frame, destinations = {}) {
       }
       return
     }
-    if (!cards[active + direction] || deltaMode === 0 && Math.abs(deltaY) < 40) return reset()
+    if (!cards[active + direction]) return reset()
     event.preventDefault()
-    if (hinted === direction) turn(direction)
-    else {
-      reset()
-      hinted = direction
-    }
+    // A line/page wheel event is one step. Add up small pixel events from a trackpad.
+    const now = performance.now()
+    if (now - wheelAt > 150 || Math.sign(wheelDistance) !== direction) reset()
+    wheelAt = now
+    wheelDistance += deltaY
+    if (deltaMode || Math.abs(wheelDistance) >= 32) turn(direction)
   }, { passive: false })
 
   // Start a swipe at the edge. A swipe that just reaches the end should stop there.

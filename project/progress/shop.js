@@ -1,48 +1,34 @@
 import { $, art, call, count, make, post, signInBox, whoami } from './contributor.js'
 import { FACES, portrait, square, stored, tint, tinted } from './portrait.js'
 import { avatar, emblem, readLook } from './avatar.js'
-import { backdrop, profilePortrait } from './avatar-shop.js'
+import { backdrop } from './avatar-shop.js'
 import { applyChoice, preview, quote, stock } from './shop-stock.js'
+import { scrollPanel } from './scroll-panel.js'
 import { workspaceTabs } from './workspace-tabs.js'
 import { showHeaderAccount, watchHeaderAccount } from './site-header.js'
-import { API_TOKENS_PER_CONTRIBUTOR_TOKEN, ASTRA_TOKEN_MULTIPLIER, FABLE_TOKEN_MULTIPLIER, AVATAR_WELCOME_TOKENS } from '../tools/contribute/shop.js'
 
 const shelves = stock(FACES)
 const guest = { shown: 'Your name', pic: 'face:panda', look: { background: 'courtyard' } }
 const popup = $('shop-preview'), login = $('shop-login'), action = $('shop-action')
-const selectTab = workspaceTabs($('shop-tabs'), mode => { location.hash = mode })
+const embedded = Boolean($('shop-panel'))
+scrollPanel($('shop-content'))
+let shelf = 'avatars'
+const selectTab = workspaceTabs($('shop-tabs'), mode => {
+  if (embedded) {
+    shelf = mode
+    selectShelf()
+  } else location.hash = mode
+})
 function category() {
-  const requested = location.hash.slice(1)
-  if (['account', 'posters', 'welcome'].includes(requested)) return 'account'
+  const requested = embedded ? shelf : location.hash.slice(1)
+  if (requested === 'posters' || requested === 'requests') return 'requests'
   return Object.hasOwn(shelves, requested) ? requested : 'avatars'
 }
 const amount = (item, n) => count(n) + (item.slot ? (n === 1 ? ' coin' : ' coins') : (n === 1 ? ' credit' : ' credits'))
 let person, selected, saving = false, accountFailed = false
-let freeCount = 12, welcome = location.hash === '#welcome'
+let freeCount = 12
 
-$('shop-rates').textContent = 'Start with ' + count(AVATAR_WELCOME_TOKENS) + ' credits. Earn 1 credit per ' +
-  count(API_TOKENS_PER_CONTRIBUTOR_TOKEN) + ' AI tokens shared. Astra earns ' + ASTRA_TOKEN_MULTIPLIER +
-  ' times that rate and Fable earns ' + FABLE_TOKEN_MULTIPLIER + ' times. Fractions carry over.'
-
-function drawAccount() {
-  const wallet = person?.earned_tokens
-  $('current-look').hidden = !person
-  if (person) {
-    const name = make('span', '', person.shown)
-    $('current-look').replaceChildren(profilePortrait(person), name, art(emblem(readLook(person.look).emblem)))
-  } else $('current-look').replaceChildren()
-  $('shop-signin').hidden = Boolean(person)
-  $('shop-balance').textContent = wallet ? count(wallet.left) + ' available' : person ? 'Balance unavailable' : 'Free previews'
-  $('account-note').textContent = welcome && wallet?.welcome
-    ? 'Welcome! Your account includes ' + count(wallet.welcome) + ' Kowloon Credits.' : ''
-  const totals = $('token-breakdown')
-  totals.hidden = !wallet
-  totals.replaceChildren()
-  if (wallet) {
-    for (const [label, value] of [['Welcome bonus', wallet.welcome || 0], ['From shared AI tokens', wallet.earned - (wallet.welcome || 0) - (wallet.interactive || 0)], ['Interactive reviews', wallet.interactive || 0], ['Spent', wallet.spent]]) {
-      totals.append(make('dt', '', label), make('dd', '', count(value)))
-    }
-  }
+function drawUploadState() {
   const pending = person?.avatar_new
   $('own-state').replaceChildren(...(pending ? [portrait(pending, 36), 'Awaiting review. Your current picture stays visible until approval.']
     : stored(person?.pic) ? ['Your own photo is in use.'] : []))
@@ -85,9 +71,9 @@ function tile(item) {
 function drawShelves() {
   const tab = category(), coins = person?.coins
   selectTab(tab)
-  $('shop-counter').hidden = tab !== 'account'
-  $('shop-goods').hidden = tab === 'account'
-  if (tab === 'account') return
+  $('posters').hidden = tab !== 'requests'
+  $('shop-goods').hidden = !Object.hasOwn(shelves, tab)
+  if ($('shop-goods').hidden) return
   $('shop-goods').setAttribute('aria-labelledby', 'shop-' + tab + '-tab')
   const root = $('shop-items')
   root.dataset.category = tab
@@ -132,7 +118,7 @@ function drawPreview() {
   const panel = make('div', 'profile-preview')
   const label = make('div', 'preview-bubble'), name = make('b', '', next.shown)
   label.append(name, art(emblem(look.emblem, 23)))
-  if (item.kind === 'colour') label.append(make('span', '', 'See you on Kwong Ming Street!'))
+  if (item.kind === 'colour') label.append(make('span', '', 'See you at the shop!'))
   tinted(label, name, tint(next))
   panel.append(item.slot && item.slot !== 'emblem' ? art(avatar(look, 82)) : portrait(next.pic, 76), label)
   backdrop(panel, look.background, true)
@@ -155,7 +141,7 @@ function drawPreview() {
     : inUse ? 'Currently in use.' : owned ? 'Already yours. You can use it again for free.' : 'This is free to use.'
 }
 
-function refresh(personData) {
+export function refresh(personData) {
   if (saving) return
   const display = data => data && [data.name, data.shown, data.pic, data.look, data.colour, data.avatar_new, data.earned_tokens, data.coins]
   const changed = accountFailed || JSON.stringify(display(person)) !== JSON.stringify(display(personData))
@@ -163,19 +149,22 @@ function refresh(personData) {
   accountFailed = false
   showHeaderAccount(person)
   if (!changed) return
-  drawAccount()
+  drawUploadState()
   drawShelves()
   if (popup.open) drawPreview()
 }
 
 function signin() {
+  if (embedded) {
+    location.reload()
+    return
+  }
   const say = message => { $('signin-status').textContent = message }
   say('')
-  signInBox($('signin'), async created => {
+  signInBox($('signin'), async () => {
     try {
       const signedIn = await whoami()
       if (!signedIn) return say('Please sign in again.')
-      welcome = Boolean(created)
       refresh(signedIn)
       login.close()
     } catch (error) { say(error.message) }
@@ -200,12 +189,13 @@ action.onclick = async () => {
       bought = true
       person = next
       showHeaderAccount(next)
-      drawAccount()
+      drawUploadState()
       drawShelves()
     })
     saving = false
     popup.close()
     refresh(updated)
+    if (embedded) document.dispatchEvent(new CustomEvent('profile-saved', { detail: updated }))
     $('shop-status').textContent = item.name + (removing ? ' removed.' : ' is now in use.')
     document.querySelector('[data-item="' + item.id + '"]')?.focus({ preventScroll: true })
   } catch (error) {
@@ -216,13 +206,11 @@ action.onclick = async () => {
   }
 }
 popup.oncancel = event => { if (saving) event.preventDefault() }
-for (const box of [popup, login]) {
+for (const box of [popup, login].filter(Boolean)) {
   box.querySelector('[data-close]').onclick = () => { if (!saving) box.close() }
 }
 popup.onclose = () => $('preview-look').replaceChildren()
-$('compare-views').onclick = () => $('shop-views').showModal()
-$('shop-signin').onclick = signin
-document.querySelector('.site-header-profile').addEventListener('click', event => {
+if (!embedded) document.querySelector('.site-header-profile').addEventListener('click', event => {
   if (!person) { event.preventDefault(); signin() }
 })
 
@@ -238,7 +226,7 @@ $('own-picture').onchange = async event => {
     body.append('image', picture, 'picture')
     const result = await call('avatar', { method: 'POST', body })
     person = { ...person, avatar_new: result.avatar_new }
-    drawAccount()
+    drawUploadState()
   } catch (error) {
     $('own-state').textContent = error.message || 'That file could not be read as a picture.'
   } finally {
@@ -248,17 +236,18 @@ $('own-picture').onchange = async event => {
   }
 }
 
+$('compare-views').onclick = () => $('shop-views').showModal()
+
 function selectShelf() {
   $('shop-status').textContent = ''
   drawShelves()
   $('shop-content').scrollTop = 0
-  if (location.hash === '#posters') $('posters').scrollIntoView({ block: 'nearest' })
 }
-addEventListener('hashchange', selectShelf)
-selectShelf()
-watchHeaderAccount(refresh, () => {
+document.addEventListener('profile-saved', event => refresh(event.detail))
+if (!embedded) addEventListener('hashchange', selectShelf)
+if (!embedded) selectShelf()
+if (!embedded) watchHeaderAccount(refresh, () => {
   accountFailed = true
-  $('shop-balance').textContent = 'Balance unavailable'
-  $('account-note').textContent = 'You can still preview items. We will check again shortly.'
+  $('shop-status').textContent = 'You can still preview items. We will check again shortly.'
   if (popup.open) drawPreview()
 })

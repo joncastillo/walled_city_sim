@@ -1,0 +1,37 @@
+.stats-days {
+  display: flex; height: 9rem; gap: clamp(.2rem, .65vw, .5rem);
+  background: repeating-linear-gradient(#ffffff18 0 1px, transparent 1px 25%);
+  border-bottom: 1px solid #ffffff40;
+}
+.stats-days button { display: flex; min-width: 0; flex: 1; align-items: end; justify-content: center; }
+.stats-days button span { display: block; width: 100%; border-radius: .25rem .25rem 0 0; background: #ffcc907a; }
+.stats-days button[aria-pressed=true] { background: #ffe2bb10; }
+.stats-days button[aria-pressed=true] span { background: #ffcb8f; }
+
+#stats-dialog { block-size: min(40rem, 94dvh); }
+#stats-panel { min-height: 0; padding: 0 .85rem .85rem; }
+#personal-stats { min-height: 0; overflow-y: auto; }
+.stats-totals { margin-block: 1rem; }
+#leaderboard .leader-filters { margin-top: 0; }
+#stats-totals .tab-stack { min-height: 0; }
+#stats-totals th, #stats-totals td { padding-inline: .6rem; }
+#stats-totals th:first-child, #stats-totals td:first-child {
+  position: sticky;
+  left: 0;
+  background: #1b1a18;
+}
+@media (max-width: 48rem) {
+  #personal-stats { padding: .6rem; }
+  #stats-panel { padding: 0 .55rem .55rem; }
+  #charts > div:first-child { gap: .25rem; }
+  #charts > div:first-child button { padding-inline: .52rem; font-size: .8rem; }
+  .stats-days { height: clamp(3rem, 100dvh - 31.5rem, 12rem); }
+  .stats-totals { margin-block: .65rem; }
+  .stats-totals > div { padding: .55rem; }
+}
+@media (max-height: 42rem) and (max-width: 48rem) {
+  .stats-totals { margin-block: .45rem; gap: .34rem; }
+  .stats-totals > div { padding: .27rem .5rem; line-height: 1.12; }
+  .stats-totals > div > div:nth-child(2) { font-size: 1.19rem; margin-top: .1rem; }
+  .stats-history output { padding-block: .25rem; font-size: .82rem; }
+}

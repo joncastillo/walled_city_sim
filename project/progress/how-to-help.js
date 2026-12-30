@@ -1,9 +1,22 @@
 // The scenes in how-to-help.html use Mei's recorded lines as the clock for their cues.
 import { $, make } from './contributor.js'
 import { helperArt } from './helper-sign.js'
+import './site-header.css'
 import SCENES from './how-to-help.json'
 
+// The workspace supplies its own header and close button.
+const within = window.parent !== window && new URLSearchParams(location.search).get('inside') === 'workspace'
+if (within) {
+  document.body.classList.add('guide-embedded')
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') window.parent.document.getElementById('guide-dialog')?.close()
+  })
+} else {
+  void import('./site-header.js').then(() => import('./side-panel.js'))
+}
+
 const GAP_MS = 700
+let endAt = 0, remaining = 0, ended = false
 const film = $('film'), voice = new Audio(), parts = Object.fromEntries([...film.children].map(part => [part.dataset.scene, part]))
 const requested = Number(new URLSearchParams(location.search).get('scene'))
 const opening = Number.isInteger(requested) && requested >= 1 && requested <= SCENES.length ? requested - 1 : 0
@@ -12,15 +25,22 @@ $('film-hammer').append(helperArt({ online: true, doing: true }, 48))
 
 function draw() {
   const last = at + 1 === SCENES.length
-  $('play').textContent = playing ? 'Pause' : !started ? 'Play' : failed || voice.ended ? last ? 'Replay' : 'Next' : 'Resume'
+  $('play').textContent = playing ? 'Pause' : !started ? 'Play' : failed || ended ? last ? 'Replay' : 'Next' : 'Resume'
   film.classList.toggle('silent', failed)
-  film.classList.toggle('paused', started && (!playing || voice.paused || voice.readyState < 3))
+  film.classList.toggle('paused', started && (!playing || (!SCENES[at].seconds && (voice.paused || voice.readyState < 3))))
   for (const [index, dot] of [...$('dots').children].entries()) dot.setAttribute('aria-current', String(index === at))
 }
 
 function play() {
   const current = ++attempt
   playing = true
+  // Use timed captions for revised scenes until the narration is recorded again.
+  if (SCENES[at].seconds) {
+    endAt = performance.now() + remaining
+    waiting = setTimeout(finish, remaining)
+    draw()
+    return
+  }
   voice.play().catch(error => {
     if (current !== attempt) return
     playing = false
@@ -33,6 +53,8 @@ function play() {
 
 function show(index) {
   clearTimeout(waiting)
+  voice.pause()
+  ended = false
   at = index
   started = true
   failed = false
@@ -40,7 +62,8 @@ function show(index) {
   for (const [id, part] of Object.entries(parts)) part.classList.toggle('on', id === scene.id)
   for (const moving of parts[scene.id].getAnimations({ subtree: true })) moving.currentTime = 0
   $('caption').textContent = scene.say
-  voice.src = '/help-film/' + scene.id + '.mp3?v=' + (scene.id === 'bonus' ? '20261229b' : '20261229')
+  remaining = scene.seconds * 1000
+  if (!scene.seconds) voice.src = '/help-film/' + scene.id + '.mp3?v=' + (scene.id === 'bonus' ? '20261229b' : '20261229')
   play()
 }
 
@@ -51,17 +74,20 @@ voice.onplaying = () => {
   for (const moving of parts[SCENES[at].id].getAnimations({ subtree: true })) moving.currentTime = voice.currentTime * 1000
   draw()
 }
-voice.onended = () => {
-  if (!playing || !voice.ended) return
+voice.onended = () => { if (voice.ended && !SCENES[at].seconds) finish() }
+function finish() {
+  if (!playing) return
+  ended = true
   if (at + 1 < SCENES.length) waiting = setTimeout(() => show(at + 1), GAP_MS)
   else { playing = false; draw() }
 }
 
 $('play').onclick = () => {
   if (!started) return show(opening)
-  if (!playing && (failed || voice.ended)) return show((at + 1) % SCENES.length)
+  if (!playing && (failed || ended)) return show((at + 1) % SCENES.length)
   if (!playing) return play()
   playing = false
+  if (SCENES[at].seconds) remaining = Math.max(0, endAt - performance.now())
   attempt++
   voice.pause()
   clearTimeout(waiting)

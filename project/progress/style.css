@@ -173,22 +173,6 @@
 #viewer img { cursor:zoom-in; }
 #viewer img.actual { max-height:none; max-width:none; width:auto; cursor:zoom-out; }
 
-.construction-stamp {
-  display: inline-block;
-  margin: .38rem 0 0 .2rem;
-  padding: .46em .75em;
-  color: #ffdf84;
-  border: 1px dashed currentColor;
-  border-radius: .2em;
-  background: #3b210f;
-  box-shadow: inset 0 0 0 2px #1c120d, inset 0 0 0 3px #f7d9a653;
-  font-size: .75rem;
-  font-weight: 750;
-  line-height: 1.3;
-  letter-spacing: .085em;
-  text-transform: uppercase;
-  transform: rotate(-2deg);
-}
 #tabs:not(.contributions-tabs) { @apply max-sm:grid max-sm:grid-cols-4 max-sm:text-center max-sm:gap-x-1 max-sm:text-xs; }
 #score-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #score-totals div { @apply max-sm:p-2; }
@@ -209,4 +193,42 @@ progress::-moz-progress-bar { background: var(--color-amber); }
 
 [aria-pressed="true"] > .usage-meter > span {
   background: var(--color-amber);
+}
+
+/* Shared editor surface, including the profile reached from every signed-in header. */
+dialog.settings-pane {
+  color-scheme: dark;
+  color: #f2ede6;
+  max-height: min(94dvh, 64rem);
+  max-width: 96vw;
+  padding: 0;
+  border: 1px solid #fff0d947;
+  border-radius: 1.15rem;
+  background: linear-gradient(140deg, #393935a8, #111415c9 52%, #121414cb);
+  -webkit-backdrop-filter: blur(26px) saturate(145%);
+  backdrop-filter: blur(26px) saturate(145%);
+  box-shadow: inset 0 1px #fff3, 0 24px 85px #000a, 0 4px 18px #0005;
+}
+dialog.settings-pane::backdrop { background: #03050661; }
+dialog.settings-pane > form { max-height: calc(min(94dvh, 64rem) - 2px); }
+.settings-footer { @apply shrink-0 space-y-1 border-t border-white/15 bg-black/15 px-4 py-3 sm:px-6; }
+.settings-pane .ghost { @apply min-h-11 rounded-lg border-white/25 px-4 text-stone-100 hover:bg-white/10; }
+.settings-pane .action { @apply justify-center rounded-lg border-orange-200 bg-orange-200 text-stone-950 hover:bg-orange-100; background-image: none; }
+@media (prefers-reduced-transparency: reduce) {
+  dialog.settings-pane { background: #1c1d1d; backdrop-filter: none; }
+}
+
+body.guide-embedded { background: transparent; }
+.guide-embedded :is(header, main > h1, main a[href*="contributions"]) { display: none; }
+.guide-embedded main.site-panel { width: 100%; padding: 0 1rem 1rem; margin: 0; border: 0; background: transparent; box-shadow: none; }
+.guide-embedded .film { margin: 0 auto; width: min(100%, 123vh); }
+.guide-embedded #caption { font-size: .95rem; margin-top: .5rem; line-height: 1.4; }
+#guide-dialog { overflow: hidden; }
+
+dialog.info-popup[open] { display: flex; flex-direction: column; overflow: hidden; }
+.popup-heading { @apply flex shrink-0 items-center gap-3 p-3 sm:px-5 sm:py-4; }
+.popup-heading + * { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.reset-action { @apply mr-auto min-h-10 text-sm text-orange-200 underline-offset-4 hover:underline; }
+@media (max-width: 365px) {
+  .reset-action { width: 100%; text-align: left; }
 }

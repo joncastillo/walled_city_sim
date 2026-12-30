@@ -2,6 +2,8 @@
 // See docs/contributors.md.
 import { $, call, count, make, post } from './contributor.js'
 import { limitWords, usageTools } from './helper-sign.js'
+import { modeButtons } from './helper-scene.js'
+import { bindSettings } from './helper-settings.js'
 import { showHeaderHelper } from './site-header.js'
 import { helperFeedback } from './helper-feedback.js'
 import { drawMotions } from './motion-queue.js'
@@ -24,76 +26,9 @@ const KINDS = [['rendering', 'Rendering', 'Pictures and 3D models of the things 
 // The groups the person opened or closed by hand stay that way when the list is read again.
 const groupOpen = {}
 
-// A big button that is one of several choices. The chosen one is lit.
-function choice(title, words, chosen, act) {
-  const button = make('button', 'min-w-0 rounded border-2 p-2.5 text-left sm:p-3 ' +
-    (chosen ? 'border-amber bg-panel' : 'border-line hover:border-muted'))
-  Object.assign(button, { type: 'button', ariaPressed: String(chosen), onclick: act })
-  button.append(make('span', 'block font-display text-base sm:text-lg ' + (chosen ? 'text-amber' : ''), title),
-    make('span', 'mt-1 block text-xs text-muted sm:text-sm', words))
-  return button
-}
-
 const change = (path, body, animate = false) => post(path, body).then(() => refresh(animate), error => say(error.message))
 
-// A row of small buttons where one is chosen. A choice that cannot work yet is dimmed and cannot be pressed.
-function pills(label, options, chosen, act) {
-  const row = make('div', 'flex flex-wrap items-center gap-2')
-  row.append(make('span', 'w-full text-sm text-muted sm:w-44', label))
-  for (const [value, words, off] of options) {
-    const pill = make('button', 'min-h-9 rounded-full border px-3 text-sm ' + (value === chosen ? 'border-amber bg-amber font-semibold text-ink' : 'border-line hover:bg-panel') + (off ? ' cursor-not-allowed opacity-40' : ''), words)
-    Object.assign(pill, { type: 'button', disabled: Boolean(off), ariaPressed: String(value === chosen), onclick: () => act(value) })
-    row.append(pill)
-  }
-  return row
-}
-
-// The helper's part of the settings card: which AI works, with which Claude model, the weekly limit, and how much
-// of the person's own allowance stays untouched. The helper reads these before each task, so a change needs no restart.
 const AI_NAMES = { claude: 'Claude Code', codex: 'Codex' }
-function helperSettings(helper) {
-  // Drawn again only after a change, so a number being typed is not wiped by the next reading.
-  const state = JSON.stringify([helper.selected_models, helper.reserve, helper.weekly_cap, helper.weekly_usd, helper.ready, helper.beyond_weekly])
-  if ($('helper-settings').dataset.state === state) return
-  $('helper-settings').dataset.state = state
-  const set = body => change('helper', body)
-  const selected = helper.selected_models || []
-  const models = make('div', 'flex flex-wrap items-center gap-2')
-  models.append(make('span', 'w-full text-sm text-muted sm:w-44', 'Which AI to use'))
-  for (const [model, label, tool] of [['sonnet', 'Claude Sonnet', 'claude'], ['claude-fable-5-2', 'Claude Fable', 'claude'], ['codex', 'Codex (GPT Astra)', 'codex']]) {
-    const on = selected.includes(model), unavailable = Array.isArray(helper.ready) && !helper.ready.includes(tool)
-    const reason = unavailable ? AI_NAMES[tool] + ' was not found or signed in on your helper computer.' : ''
-    const wrap = Object.assign(make('span'), { title: reason })
-    const style = on ? 'border-amber bg-amber font-semibold text-ink' : 'border-line hover:bg-panel'
-    const button = make('button', 'min-h-9 rounded-full border px-3 text-sm ' + style + (unavailable ? ' opacity-40' : ''), label)
-    Object.assign(button, { type: 'button', disabled: unavailable, ariaPressed: String(on), ariaLabel: reason ? label + '. ' + reason : label,
-      onclick: () => set({ selected_models: on ? selected.filter(item => item !== model) : [...selected, model] }) })
-    wrap.append(button)
-    models.append(wrap)
-  }
-  const limit = helper.weekly_cap ? 'tokens' : helper.weekly_usd ? 'usd' : 'none'
-  const limits = pills('Weekly limit', [['none', 'No limit'], ['tokens', 'AI tokens'], ['usd', 'Equivalent US$']], limit, kind =>
-    set({ weekly_cap: kind === 'tokens' ? helper.weekly_cap || 1000000 : 0, weekly_usd: kind === 'usd' ? helper.weekly_usd || 5 : 0 }))
-  if (limit !== 'none') {
-    const amount = Object.assign(make('input', 'min-h-9 w-32 rounded border border-line bg-ink px-2 text-sm'), { type: 'number', min: 1, value: limit === 'tokens' ? helper.weekly_cap : helper.weekly_usd, ariaLabel: limit === 'tokens' ? 'Tokens each week' : 'US dollars each week' })
-    const save = Object.assign(make('button', 'ghost min-h-9', 'Save'), { type: 'button', onclick: () => set(limit === 'tokens' ? { weekly_cap: amount.value, weekly_usd: 0 } : { weekly_cap: 0, weekly_usd: amount.value }) })
-    limits.append(amount, save, make('span', 'text-sm text-muted', 'a week'))
-  }
-  $('helper-settings').replaceChildren(
-    models,
-    limits,
-    pills('Keep for yourself', helper.reserves.map(share => [share, share ? share + '%' : 'Share all for this week']), helper.reserve, reserve => set({ reserve })),
-    beyondWeekly(helper, set),
-    make('p', 'mt-0 max-w-none text-sm', 'The helper rests when your AI has less than that share of its own allowance left. Changes apply from the next task.'))
-}
-
-// What happens at the weekly limit of the person's AI. A 5-hour limit is waited out when it resets within the hour.
-function beyondWeekly(helper, set) {
-  const box = Object.assign(make('input'), { type: 'checkbox', checked: helper.beyond_weekly, onchange: () => set({ beyond_weekly: box.checked }) })
-  const label = make('label', 'flex items-start gap-2 text-sm')
-  label.append(box, make('span', '', 'Use beyond weekly limits (wait to reset). The helper sits idle until Claude or Codex answers again. Unticked, it stops and hands its task back, and a rented machine is destroyed.'))
-  return label
-}
 
 // A dial with a needle: how much of the person's own AI allowance is left. Red is nearly empty, green is plenty.
 const WINDOWS = { five_hour: 'in this 5-hour window', seven_day: 'this week' }
@@ -146,39 +81,23 @@ function helperCard(helper) {
     : stopped ? 'Stopped. Launch the helper to start a new run.'
     : own ? limitWords(own) : lost ? 'Lost its connection. "' + doing.title + '" is kept for ' + helper.keeps + ' more minutes. Check the internet on that computer.'
     : doing ? 'Working on: ' + doing.title + (doing.step ? ' (' + doing.step + ')' : '')
-    : !online ? 'Not running. Start it with the steps below.'
+    : !online ? 'Not running.'
     : paused ? 'Paused.'
     : helper.shortfall ? 'Waiting for a task that fits. ' + helper.shortfall + '.'
     : mode === 'manual' ? 'Running. Waiting for a task from your list.' : 'Running, waiting for a task.'
   const pause = $('helper-pause')
   pause.textContent = bindHelperControls(helper, $('helper-controls'), pause, $('helper-stop'), change)
-  $('helper-mode').replaceChildren(
-    choice('Automated', 'Picks are optional. Your helper tries them in order, then follows the project queue.', mode === 'auto',
-      () => change('helper', { mode: 'auto' }, true)),
-    choice('Interactive', 'Your helper only takes tasks you pick. It waits when your list runs out.', mode === 'manual',
-      () => change('helper', { mode: 'manual' }, true)))
-  // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
-  // The steps to start one show while none runs, or when the person asks for them.
-  helperSettings(helper)
-  const rule = $('refine-rule')
-  const floor = helper.refine_min || 3
-  const limit = Math.max(floor, helper.refine_limit || 3)
-  if (rule.dataset.value !== floor + '/' + limit) {
-    rule.dataset.value = floor + '/' + limit
-    const options = Array.from({ length: 8 }, (_, i) => [i + 3, String(i + 3), i + 3 < floor])
-    rule.replaceChildren(pills('Checks without improvement', options, limit, n => change('helper', { refine_limit: n })),
-      make('span', 'block mt-2', 'Keep the best version after this many consecutive ties or losses. ' +
-        (helper.project_rule ? 'This sets the project default, including Vast.' :
-          'For shared objects the highest requested limit applies.')))
-    rule.hidden = false
+  if (changedMode) {
+    const buttons = modeButtons(mode, next => change('helper', { mode: next }, true))
+    $('helper-mode').replaceChildren(...buttons)
   }
+  // While a helper runs, the card shows it at work, how long this run has lasted and what it has given so far.
+  $('open-settings').disabled = false
   drawEvidence(online || lost ? doing : null)
   drawRenders(helper.renders || [], online && doing)
   $('helper-live').hidden = !online || stopping
-  $('show-steps-line').hidden = !online
+  $('show-steps').textContent = online ? 'View setup instructions' : 'Start the helper on a computer'
   if (stopping || !online) began = null
-  $('keep').hidden = online && !$('keep').dataset.wanted
-  if (!online && !$('keep').dataset.touched) $('keep').open = mode !== 'manual'
   if (changedMode) card.dispatchEvent(new Event('helper-mode'))
   if (!online || stopping) return
   began = helper.since ? Date.now() - (helper.ran || 0) * 1000 : null
@@ -240,6 +159,7 @@ function guidePick(view, tasks) {
   guide.hidden = view.helper.mode !== 'manual'
   if (guide.hidden) return
   const picks = view.picks || []
+  $('browse-tasks').textContent = picks.length ? 'Choose tasks (' + picks.length + ' picked)' : 'Choose tasks'
   const current = picks.find(task => task.by === 'you')
   const available = tasks.find(task => task.fits && task.yours !== false && !task.picked)
   const sample = $('pick-example')
@@ -438,13 +358,9 @@ function shotCard(shot, item) {
 export function dashboard(report) {
   say = report
   helperFeedback(report)
-  $('keep').addEventListener('toggle', event => { if (event.isTrusted) $('keep').dataset.touched = '1' })
-  $('show-steps').onclick = () => { Object.assign($('keep'), { hidden: false, open: true }).dataset.wanted = '1'; $('keep').scrollIntoView({ block: 'nearest' }) }
+  bindSettings(() => seen?.helper, refresh)
   setInterval(clock, 1000)
-  $('browse-tasks').onclick = () => {
-    $('queue-filter').focus({ preventScroll: true })
-    $('queue-filter').scrollIntoView({ block: 'center' })
-  }
+  $('browse-tasks').onclick = () => $('task-picker').showModal()
   $('queue-filter').oninput = () => seen && drawQueue(seen)
   $('queue-model').onchange = () => seen && drawQueue(seen)
   flags()

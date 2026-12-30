@@ -1,20 +1,22 @@
 // The signed-in person's own page: what they sent, pictures of the improvement, and tokens by UTC day.
 // See docs/contributors.md.
-import { emblem, readLook } from './avatar.js'
-import { $, afterGoogle, art, call, count, make, money, post, row, signInBox, signOut } from './contributor.js'
+import { $, afterGoogle, call, count, make, money, post, signInBox } from './contributor.js'
 import { stored } from './portrait.js'
-import { profilePortrait } from './avatar-shop.js'
+import { drawCharts } from './stats.js'
 import { dashboard, referenceCard, zoom } from './dashboard.js'
 import { showHeaderAccount } from './site-header.js'
+import { scrollPanel } from './scroll-panel.js'
+import { preparePopup } from './popup.js'
 import { workspaceTabs } from './workspace-tabs.js'
 import { crossfade } from './view-transition.js'
 import { wholeRating } from '../../tools/workflow/rating.js'
 
-// Messages show at the top of the page, and inside the settings card while it is open.
-const say = text => { $('status').textContent = $('settings-status').textContent = text }
+for (const dialog of document.querySelectorAll('dialog[data-title]')) preparePopup(dialog)
+for (const panel of document.querySelectorAll('[data-scroll-panel]')) scrollPanel(panel)
+
+const say = text => { $('status').textContent = text }
 const dollars = usd => 'US$' + Number(usd).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const STATES = { pending: ['Waiting for review', 'text-amber'], accepted: ['Accepted', 'text-ivory'], rejected: ['Not used', 'text-muted'] }
-const PERIODS = [['day', 'Today'], ['month', 'This month'], ['year', 'This year'], ['all', 'All time']]
 
 const frame = 'aspect-[8/5] w-full rounded border border-line bg-panel'
 const hoverPreview = make('div', 'pointer-events-none fixed inset-auto m-0 overflow-hidden rounded border border-line bg-panel shadow-lg')
@@ -80,7 +82,7 @@ function card(item) {
   const box = Object.assign(make('details'), { id: 'sent-' + item.id })
   const [state, tone] = item.no_update ? ['No update kept', 'text-[#ff8a80]'] : STATES[item.state] || [item.state, 'text-muted']
   const note = { moment: 'Scene idea for ', narration: 'Narration for ' }[item.category] || 'Report on '
-  const what = { token: item.title || 'Agent task', photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? '' : ', faces may be used for the scene'),
+  const what = { decision: 'Reviewed ' + (item.title || 'a draft'), token: item.title || 'Agent task', photo: (item.private ? 'Private reference photo' : 'Reference photo') + (item.anonymize ? '' : ', faces may be used for the scene'),
     comment: 'Comment on ' + item.place, note: note + item.place, money: money(item.cents) + ' toward servers' }[item.kind]
   const head = make('summary', 'cursor-pointer px-4 py-2 text-amber hover:bg-panel', item.at.slice(0, 10) + ' - ' + what)
   head.append(make('span', 'ml-3 text-sm ' + tone, state))
@@ -162,7 +164,11 @@ async function loadWork(reset) {
     const { work, more } = await call('mine/work?from=' + (reset ? 0 : workOffset))
     if (profile?.name !== name) return
     const list = $('work')
-    if (reset) { list.replaceChildren(); workOffset = 0 }
+    if (reset) {
+      list.replaceChildren()
+      $('work-scroll').scrollTop = 0
+      workOffset = 0
+    }
     list.append(...work.filter(item => !$('sent-' + item.id)).map(card))
     workOffset += work.length
     workLoaded = true
@@ -183,7 +189,7 @@ const communityFilter = $('community-filter')
 let communityRequest, communityLoaded = false, communityOffset = 0, communityParams = new URLSearchParams()
 
 function communityGeneration(generation) {
-  const block = make('article', 'w-[min(23rem,86vw)] shrink-0 rounded border border-line bg-ink p-2')
+  const block = make('article', 'w-[min(23rem,100%)] shrink-0 rounded border border-line bg-ink p-2')
   block.append(make('div', 'grid grid-cols-2 gap-2'))
   block.firstChild.append(picture('Before', generation.before, generation.before_score, false, true),
     picture('Result', generation.after, generation.score, generation.not_kept, true))
@@ -258,7 +264,10 @@ async function loadCommunity(reset) {
   const params = new URLSearchParams(communityParams)
   params.set('from', String(communityOffset))
   moreButton.disabled = true
-  if (reset) list.replaceChildren()
+  if (reset) {
+    list.replaceChildren()
+    $('community-scroll').scrollTop = 0
+  }
   status.textContent = 'Loading reviewed contributions...'
   try {
     const { rows, more, limit } = await call('community?' + params, { signal: request.signal })
@@ -282,35 +291,10 @@ $('community-more').onclick = () => loadCommunity(false)
 function draw(data) {
   showHeaderAccount(data)
   profile = data
-  const identity = make('div', 'min-w-0'), name = make('div', 'flex flex-wrap items-center gap-2')
-  name.append(make('span', 'font-display text-xl break-words sm:text-2xl', data.shown), art(emblem(readLook(data.look).emblem, 20)))
-  const session = make('div', 'mt-1 flex flex-wrap items-center gap-x-3 gap-y-1')
-  session.append(make('span', 'text-xs text-muted', 'Signed in as ' + data.name))
-  identity.append(name, session)
-  $('who').replaceChildren(profilePortrait(data), identity)
-
-  if (document.activeElement !== $('nick')) $('nick').value = data.nick
 }
 
 function drawStats(data) {
-  $('sums').replaceChildren(...PERIODS.map(([name, label]) => {
-    const sum = data.sums[name], tile = make('div', 'rounded border border-line p-3')
-    tile.append(make('div', 'eyebrow', label), make('div', 'mt-1 font-display text-3xl tabular-nums', count(sum.tokens)),
-      make('div', 'mt-1 text-sm text-muted', count(sum.accepted) + ' accepted'),
-      make('div', 'text-sm text-muted', dollars(sum.usd) + ' equivalent API costs'),
-      make('div', 'text-sm text-muted', count(sum.tasks) + (sum.tasks === 1 ? ' task' : ' tasks')))
-    return tile
-  }))
-
-  // The same figures for each AI model. A token of one model is not worth a token of another, so they are not added up.
-  $('models').replaceChildren()
-  if (data.models.length) row($('models'), ['Model', 'AI tokens', 'Accepted', 'Equivalent API cost', 'Tasks'], 'th')
-  for (const one of data.models) row($('models'), [one.model, count(one.tokens), count(one.accepted), dollars(one.usd), count(one.tasks)])
-  $('days').replaceChildren()
-  if (data.days.length) row($('days'), ['Day (UTC)', 'Model', 'AI tokens', 'Accepted', 'Equivalent API cost', 'Tasks'], 'th')
-  for (const day of data.days) row($('days'), [day.day, day.model, count(day.tokens), count(day.accepted), dollars(day.usd), count(day.tasks)])
-  if (!data.days.length) row($('days'), ['No AI tokens shared yet. Start the helper with the steps above.'])
-
+  drawCharts($('charts'), data)
   const has = data.hardware
   $('computer').textContent = has.os ? has.os + ', ' + has.cores + ' cores, ' + has.ram + ' GB memory, ' + (has.gpu ? has.gpu + ' with ' + has.vram + ' GB' : 'no NVIDIA graphics card') +
     ', ' + has.disk + ' GB free disk. Programs: ' + (has.programs.join(', ') || 'none') + '. Tasks that need more are not handed to you.'
@@ -329,7 +313,10 @@ async function loadStats() {
   } finally { statsReading = false }
 }
 
-$('computer-details').ontoggle = () => { if ($('computer-details').open) loadStats() }
+$('open-info').onclick = () => {
+  $('computer-details').showModal()
+  loadStats()
+}
 
 let started = false
 // Old bookmarks still open the shop, including when signed out.
@@ -373,10 +360,10 @@ async function load(newAccount = false) {
   if (profile?.name !== data?.name) {
     workLoaded = statsReady = false
     workOffset = 0
-    for (const id of ['work', 'sums', 'models', 'days', 'computer', 'work-hint']) $(id).replaceChildren()
+    for (const id of ['work', 'charts', 'computer', 'work-hint']) $(id).replaceChildren()
     $('work-more').hidden = true
     $('work-filter').value = ''
-    $('computer-details').open = false
+    $('computer-details').close()
     communityRequest?.abort()
     communityRequest = undefined
     communityLoaded = false
@@ -405,73 +392,122 @@ async function load(newAccount = false) {
   // The dashboard starts once, the first time the person is known to be signed in.
   if (data && !started) {
     started = true
-    // The card and the sticky header reach their full height after the first reading.
-    dashboard(say)
+    await dashboard(say)
   }
-  // A link that ends in #settings opens the card once.
-  if (data && location.hash === '#settings') {
-    history.replaceState(null, '', location.pathname)
-    $('settings').showModal()
-  }
-  else if (data) tabs()
-  else if (!data && !afterGoogle($('signin'), load, say)) signInBox($('signin'), load, say)
+  if (data) tabs()
+  else if (!afterGoogle($('signin'), load, say)) signInBox($('signin'), load, say)
 }
 
-$('open-settings').onclick = () => { say(''); $('settings').showModal() }
-$('log-out').onclick = () => signOut().then(load, error => say(error.message))
-$('close-settings').onclick = () => $('settings').close()
-$('profile').onsubmit = async event => {
-  event.preventDefault()
-  try {
-    const saved = await post('profile', { nick: $('nick').value })
-    say(saved.nick ? 'Saved. Others now see you as ' + saved.nick + '.' : 'Saved. Others now see your username.')
-    load()
-  } catch (error) { say(error.message) }
-}
+document.addEventListener('profile-saved', event => { profile = event.detail })
+
 // The steps differ by computer. Windows has a starter to double-click: it fetches the newest helper and asks for the
 // key, so the page shows the key alone and nobody types a command. A Mac or Linux takes one line in Terminal that
 // fetches the newest helper into the folder kowloon-helper and starts it with the key.
-let windows = /win/i.test(navigator.platform || navigator.userAgent), key = ''
+const platform = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent
+let system = /win/i.test(platform) ? 'win' : /linux/i.test(platform) ? 'linux' : 'mac', key = ''
+const selectSystem = workspaceTabs($('setup-tabs'), mode => { system = mode; steps() })
 function steps() {
-  for (const part of document.querySelectorAll('[data-os]')) part.hidden = (part.dataset.os === 'win') !== windows
-  $('other-os').textContent = windows ? 'Steps for a Mac or Linux' : 'Steps for Windows'
-  // On a Mac or Linux the whole line, ready to paste, so nobody has to put the pieces together.
+  selectSystem(system)
+  $('setup-steps').setAttribute('aria-labelledby', system + '-tab')
+  for (const part of document.querySelectorAll('[data-os]')) {
+    const inactive = !part.dataset.os.split(' ').includes(system)
+    if (part.closest('.setup-copy')) part.inert = inactive
+    else part.hidden = inactive
+  }
   const line = 'mkdir -p ~/kowloon-helper && cd ~/kowloon-helper && curl -fsSL ' + location.origin + '/contribute.py -o contribute.py && python3 contribute.py start --key '
-  if (key) $('shown-key').value = windows ? key : line + key
+  if (key) $('shown-key').value = system === 'win' ? key : line + key
+  $('copy-key').textContent = 'Copy'
 }
-$('other-os').onclick = () => { windows = !windows; steps() }
 steps()
+const guide = $('guide-dialog'), movie = guide.querySelector('iframe')
+$('open-guide').onclick = () => {
+  movie.src = '/progress/how-to-help.html?inside=workspace'
+  guide.showModal()
+}
+guide.onclose = () => movie.removeAttribute('src')
+$('show-steps').onclick = () => $('setup-dialog').showModal()
 $('make-key').onclick = async () => {
+  $('make-key').disabled = true
+  $('key-status').textContent = ''
   try {
     const made = await post('key', {})
     key = made.key
     steps()
-    $('shown-key').hidden = $('copy-key').hidden = false
-    say(windows ? 'Copy the key now. The starter asks for it. It is not shown again.' : 'Copy the line now and paste it in Terminal. It is not shown again.')
-  } catch (error) { say(error.message) }
+    $('key-reminder').hidden = $('shown-key').hidden = $('copy-key').hidden = false
+  } catch (error) { $('key-status').textContent = error.message }
+  finally { $('make-key').disabled = false }
 }
-$('copy-key').onclick = () => navigator.clipboard.writeText($('shown-key').value).then(() => { $('copy-key').textContent = 'Copied' })
+$('copy-key').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('shown-key').value)
+    $('copy-key').textContent = 'Copied'
+    $('key-status').textContent = ''
+  } catch {
+    $('shown-key').select()
+    $('key-status').textContent = 'Copy the selected text using your device menu.'
+  }
+}
 
 // The address names the open tab so a link can open it and Back returns to the previous tab.
-const TABS = ['helper', 'stats', 'contributions', 'community', 'tasks']
-const tasks = document.querySelector('[data-tab="tasks"]')
+const TABS = ['helper', 'tasks', 'contributions', 'shop']
+const statsWindow = $('stats-dialog')
+const isStats = page => page === 'leaderboard' || page === 'stats'
+$('stats-tab').onclick = () => { location.hash = 'stats' }
+statsWindow.onclose = () => {
+  if (isStats(location.hash.slice(1))) history.replaceState(null, '', '#helper')
+}
+const selectStats = workspaceTabs($('stats-tabs'), mode => { location.hash = mode })
+const selectWork = workspaceTabs($('work-tabs'), mode => { location.hash = mode })
 const selectTab = workspaceTabs($('tabs'), mode => { location.hash = mode })
 function showTasks(showing) {
-  tasks.hidden = showing !== 'tasks' && (showing !== 'helper' || $('helper').dataset.mode !== 'manual')
+  const access = showing === 'helper' && $('helper').dataset.mode === 'manual'
+  $('browse-tasks').hidden = !access
+  if (!access && $('task-picker').open) $('task-picker').close()
+}
+
+async function loadShop() {
+  try {
+    const shop = await import('./workspace-shop.js')
+    await shop.openShop(profile)
+  } catch {
+    const message = make('p', '', 'The shop could not load.')
+    const retry = Object.assign(make('button', 'ghost', 'Try again'), { type: 'button', onclick: loadShop })
+    $('shop-panel').replaceChildren(message, retry)
+  }
 }
 
 function tabs() {
   const requested = location.hash.slice(1)
-  const showing = TABS.includes(requested) ? requested : TABS[0]
-  const changed = $('tabs').querySelector('[aria-selected="true"]')?.dataset.show !== showing
+  if (requested === 'settings' && profile && !$('open-settings').disabled) {
+    history.replaceState(null, '', '#helper')
+    $('open-settings').click()
+  }
+  const active = requested === 'community' ? 'contributions' : requested
+  const showing = TABS.includes(active) ? active : TABS[0]
   $('helper').hidden = showing !== 'helper'
   for (const panel of document.querySelectorAll('[data-tab]')) panel.hidden = panel.dataset.tab !== showing
   showTasks(showing)
   selectTab(showing)
-  if (changed) $('workspace-content').scrollTop = 0
-  if (showing === 'contributions' && !workLoaded) loadWork(true)
-  if (showing === 'community' && !communityLoaded && !communityRequest) loadCommunity(true)
-  if (showing === 'stats') loadStats()
+  const stats = requested === 'leaderboard' ? 'leaderboard' : 'stats'
+  if (profile && isStats(requested)) {
+    if (!statsWindow.open) statsWindow.showModal()
+  } else if (statsWindow.open) statsWindow.close()
+  const work = requested === 'community' ? 'community' : 'contributions'
+  selectStats(stats)
+  selectWork(work)
+  $('leaderboard').hidden = stats !== 'leaderboard'
+  $('personal-stats').hidden = stats === 'leaderboard'
+  $('community-panel').hidden = work !== 'community'
+  $('contributions-panel').hidden = work === 'community'
+  const pane = $('workspace-content')
+  if (pane.dataset.current !== requested) pane.scrollTop = 0
+  pane.dataset.current = requested
+  if (!profile) return
+  if (showing === 'shop') loadShop()
+  if (requested === 'leaderboard') import('./leaderboard.js').catch(() => { $('leader-status').textContent = 'Rankings could not be loaded.' })
+  if (requested === 'contributions' && !workLoaded) loadWork(true)
+  if (requested === 'community' && !communityLoaded && !communityRequest) loadCommunity(true)
+  if (requested === 'stats') loadStats()
 }
 $('helper').addEventListener('helper-mode', () => showTasks($('tabs').querySelector('[aria-selected="true"]')?.dataset.show))
 addEventListener('hashchange', () => { if (!openAvatarLink()) crossfade(tabs) })

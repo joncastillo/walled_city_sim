@@ -23,34 +23,13 @@
   font-size: clamp(1.35rem, 3.4vw, 2.7rem); line-height: 1; text-wrap: balance;
 }
 .shop-front p { font-size: .96rem; color: #e3d8c6; text-wrap: pretty; }
-.shop-front .street-name {
-  display: flex; align-items: center; gap: .6rem; color: var(--gold);
-  font-weight: 700; font-size: .7rem; line-height: 1.4; letter-spacing: .18em; text-transform: uppercase;
-  margin: 0 0 .8rem;
-}
-.street-name::before { content: ''; width: 1.65rem; height: 2px; background: #dc6650; }
 
-.shop-counter {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: .8rem;
-  min-width: 0;
-}
-.shop-account { padding: 1.2rem; border-radius: .75rem; background: #15120fda; border: 1px solid var(--seam); }
-#current-look { display: flex; align-items: center; gap: .65rem; border-bottom: 1px solid var(--seam); padding-bottom: 1rem; margin-bottom: 1rem; font-weight: 650; overflow-wrap: anywhere; }
-#current-look > :last-child:empty, #account-note:empty, #shop-status:empty, #item-error:empty { display: none; }
-.balance-line, .poster-title { display: flex; align-items: center; gap: .75rem; }
-.balance-line svg, .poster-title svg { color: var(--gold); flex: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
-.balance-line h2 { color: var(--gold); font-size: .84rem; letter-spacing: .015em; }
-#shop-balance { font-weight: 670; color: var(--cream); font-size: 1.07rem; line-height: 1.32; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.provision-shop :is(.shop-fine, details p, .shop-posters p, #shop-upload p), #item-terms {
+#shop-status:empty, #item-error:empty { display: none; }
+.poster-title { display: flex; align-items: center; gap: .75rem; }
+.poster-title svg { color: var(--gold); flex: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+.provision-shop :is(.shop-posters p, #shop-upload p), #item-terms {
   font-size: .87rem; line-height: 1.55; color: var(--paper); margin: .45rem 0 0;
 }
-.shop-account details { margin: .75rem 0; overflow: visible; font-size: .87rem; }
-.shop-account summary { color: var(--gold); padding: .45rem 0; }
-#token-breakdown { display: grid; grid-template-columns: auto max-content; gap: .3rem; margin-top: .45rem; }
-#token-breakdown dd { text-align: right; font-variant-numeric: tabular-nums; }
 .shop-primary {
   display: block; width: 100%; border-radius: 1.5rem; padding: .68rem 1rem; min-height: 2.75rem;
   margin-top: 1rem; font-weight: 700; font-size: .93rem;
@@ -58,10 +37,6 @@
 }
 .shop-primary:hover:not(:disabled) { background: #fcdca7; }
 .shop-primary:disabled { opacity: .55; cursor: default; }
-.shop-share, .shop-return { color: #f7c684; display: block; font-weight: 650; font-size: .94rem; padding-top: .85rem; border-top: 1px solid var(--seam); }
-.shop-return { grid-column: 1 / -1; padding-bottom: .25rem; width: auto; }
-.shop-share:hover, .shop-return:hover { text-decoration: underline; text-underline-offset: .22rem; }
-.shop-share span, .shop-return span { margin-left: .35rem; }
 .shop-posters { padding: 1.2rem; border-radius: .75rem; background: #15120fda; border: 1px solid var(--seam); }
 .poster-title { justify-content: space-between; }
 .progress-label { display: inline-flex; gap: .4rem; align-items: center; color: #a4d9c6; font-size: .75rem; font-weight: 650; }
@@ -79,7 +54,15 @@
 .shop-item .sample { display: grid; place-items: center; width: 100%; min-height: 4.3rem; margin-bottom: .26rem; filter: drop-shadow(0 3px 5px #0006); }
 .shop-item b { font-weight: 600; font-size: .9rem; line-height: 1.32; text-wrap: balance; }
 .shop-item small { color: var(--gold); font-size: .8rem; line-height: 1.4; margin-top: auto; }
-.shop-item[data-owned] small { color: #a5e4c4; }
+.shop-item[data-owned] small {
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #a5e4c4; border: 1px solid currentColor; border-radius: .18rem;
+  box-shadow: inset 0 0 0 2px #181c19, inset 0 0 0 3px #a5e4c455;
+  padding: .28rem .6rem; line-height: 1; transform: rotate(-5deg);
+  text-transform: uppercase; letter-spacing: .1em; font-size: .67rem; font-weight: 750;
+}
+.shop-item[data-owned=active] small { color: #ffcf8a; background: #473321; }
+.shop-item[data-owned=active] { border-color: #e7b37877; }
 .shop-item[data-owned=active] .sample > span { outline: 2px solid #84d4ab; outline-offset: 3px; }
 .shop-item:is(:hover,:focus-visible) { border-color: var(--gold); }
 .shop-item:is(:hover,:focus-visible) b { text-decoration: underline; text-underline-offset: .21rem; }
@@ -102,14 +85,10 @@
 }
 #shop-preview::backdrop, #shop-login::backdrop, #shop-views::backdrop { background: #000c; }
 .compare-views {
-  position: absolute; inset: auto 0 0 auto; display: flex; justify-content: flex-end;
-  align-items: center; gap: .6rem; min-height: 2.75rem; padding: .65rem 1rem;
-  font-size: .72rem; line-height: 1.25; text-shadow: 0 1px 4px #000; background: linear-gradient(90deg, transparent, #0c0a08dc 19%);
-  padding-inline-start: 3.6rem;
+  display: inline-flex; gap: .45rem; min-height: 2.5rem; align-items: center;
+  color: #ffe1ae; font-size: .85rem; font-weight: 550; text-underline-offset: .25em;
 }
-.compare-views b { color: #ffe1ae; font-weight: 600; }
-.compare-views:is(:hover,:focus-visible) b { text-decoration: underline; text-underline-offset: .2rem; }
-.compare-views:focus-visible { outline-offset: -3px; }
+.compare-views:is(:hover, :focus-visible) { text-decoration: underline; }
 #shop-views { width: min(62rem, 94vw); }
 .storefronts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .storefronts img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
@@ -132,7 +111,9 @@
   .goods-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
 }
 @media (max-width: 790px) {
-  .shop-counter { grid-template-columns: 1fr; }
+  .storefronts { grid-template-columns: 1fr; }
+  .storefronts img { max-height: 25dvh; }
+  .compare-views { font-size: .77rem; }
   .shop-account {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
     gap: .4rem .75rem; padding: .8rem .85rem .35rem;
@@ -145,39 +126,26 @@
   .shop-account summary, .shop-share { padding-block: .75rem; min-height: 2.75rem; }
   .shop-share { border: none; font-size: .85rem; text-align: right; }
   .shop-account details[open] + .shop-share { grid-column: 1 / -1; text-align: left; }
-  .storefronts { grid-template-columns: 1fr; }
   .shop-front > div { max-width: 56%; }
   .shop-front::before { inset-inline-start: 47%; mask-image: linear-gradient(90deg, transparent, #000 52%); }
   .shop-front p { font-size: .88rem; }
   .goods-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
 }
 @media (max-width: 580px) {
-  .shop-front { padding: .55rem .6rem .65rem; }
-  .shop-front > div { max-width: 66%; }
+  .shop-front { padding: .6rem .7rem .1rem; }
+  .shop-front > div { max-width: 61%; }
   .shop-front h1 { font-size: clamp(1.1rem, 5vw, 1.8rem); }
   .shop-front p { margin-top: .35rem; font-size: .74rem; line-height: 1.3; }
-  .shop-front .street-name { font-size: .61rem; margin-bottom: .35rem; }
-  .compare-views { gap: .2rem; min-height: 2.2rem; padding: .25rem .4rem .25rem .7rem; }
-  .compare-views > span, #shop-signin span { display: none; }
-  #shop-backgrounds-tab, #shop-accessories-tab { font-size: clamp(.59rem, 2.6vw, .72rem); }
   #shelf-info { margin-top: .7rem; font-size: .84rem; }
   #shop-items > section { margin-top: .8rem; }
-  #shop-balance { font-size: .94rem; }
   .goods-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem .65rem; }
   .shop-item b { font-size: .86rem; }
   .profile-preview { flex-direction: column; padding: .9rem; }
   .shop-item .sample { min-height: 0; }
   #shop-preview, #shop-login, #shop-views { padding: 1rem; }
 }
-@media (max-width: 365px) {
-  .balance-line svg { display: none; }
-  .shop-account { padding-inline: .6rem; gap: .25rem; }
-  .shop-account .shop-primary { padding-inline: .75rem; }
-}
-
 @media (max-height: 33rem) {
   .shop-front { padding-block: .36rem; }
   .shop-front h1 { font-size: clamp(1.1rem, 3.4vw, 1.6rem); }
   .shop-front p { font-size: .72rem; margin-block: .22rem; }
-  .shop-front .street-name { margin-bottom: .2rem; }
 }

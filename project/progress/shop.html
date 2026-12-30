@@ -18,14 +18,15 @@
       <div class="workspace-shell">
       <div class="workspace-toolbar shop-front">
         <div>
-          <p class="street-name">Kwong Ming Street</p>
           <h1>Uncle Keung's <span>Provision Shop</span></h1>
           <p>In one of the first scenes we built, Mei comes here to buy soy sauce for her mum's birthday supper.</p>
+          <button type="button" id="compare-views" class="compare-views" aria-haspopup="dialog" aria-controls="shop-views">
+            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M10 1v18M8 4H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h5m4-12h5a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-5"/>
+            </svg>
+            Compare views
+          </button>
         </div>
-        <button type="button" id="compare-views" class="compare-views" aria-haspopup="dialog" aria-controls="shop-views">
-          <span>AI reconstruction</span>
-          <b>Compare views <span aria-hidden="true">&#8599;</span></b>
-        </button>
       </div>
 
       <div id="shop-tabs" class="workspace-tabs" role="tablist" aria-label="Shop categories">
@@ -33,49 +34,23 @@
         <button id="shop-backgrounds-tab" type="button" role="tab" data-show="backgrounds" aria-controls="shop-goods">Backgrounds</button>
         <button id="shop-colours-tab" type="button" role="tab" data-show="colours" aria-controls="shop-goods" aria-label="Speech colours">Colours</button>
         <button id="shop-accessories-tab" type="button" role="tab" data-show="accessories" aria-controls="shop-goods">Accessories</button>
-        <button id="shop-account-tab" type="button" role="tab" data-show="account" aria-controls="shop-counter">Account</button>
+        <button id="shop-requests-tab" type="button" role="tab" data-show="requests" aria-controls="posters">In-game requests</button>
       </div>
-      <div id="shop-content" class="workspace-content" role="region" aria-label="Shop content" tabindex="0">
-        <div id="shop-counter" class="shop-counter" role="tabpanel" aria-labelledby="shop-account-tab" hidden>
-          <section class="shop-account" aria-labelledby="token-title">
-            <div id="current-look" hidden></div>
-            <div class="balance-line">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <ellipse cx="12" cy="6" rx="8" ry="3"/>
-                <path d="M4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/>
-              </svg>
-              <div>
-                <h2 id="token-title">Kowloon Credits</h2>
-                <div id="shop-balance" aria-live="polite">Checking balance...</div>
-              </div>
+      <div id="shop-content" class="workspace-content shop-scroll" role="region" aria-label="Shop content" tabindex="0">
+        <section id="posters" class="shop-posters" role="tabpanel" aria-labelledby="shop-requests-tab" hidden>
+          <div class="poster-title">
+            <div>
+              <span class="progress-label">In progress</span>
+              <h2 id="poster-title">City posters</h2>
             </div>
-            <button type="button" class="shop-primary" id="shop-signin" hidden>Sign in<span> to spend credits</span></button>
-            <p id="account-note" class="shop-fine" role="status"></p>
-            <details id="token-details">
-              <summary>How to earn credits</summary>
-              <dl id="token-breakdown" hidden></dl>
-              <p id="shop-rates"></p>
-              <p>Items you redeem stay in your collection. Switching back to one you own is free.</p>
-            </details>
-            <a class="shop-share" href="/progress/contributions.html#helper">Share AI tokens <span aria-hidden="true">&#8594;</span></a>
-            <p class="shop-fine share-detail">Your helper uses AI tokens from ChatGPT or Claude. You earn Kowloon Credits to spend here.</p>
-          </section>
-          <section id="posters" class="shop-posters" aria-labelledby="poster-title">
-            <div class="poster-title">
-              <div>
-                <span class="progress-label">In progress</span>
-                <h2 id="poster-title">City posters</h2>
-              </div>
-              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect x="5" y="3" width="14" height="18" rx="1"/>
-                <circle cx="10" cy="9" r="1.5"/><path d="m5 17 4-4 3 3 4-5 3 4M9 18h6"/>
-              </svg>
-            </div>
-            <p>We're working on a way to turn a photo of you or your pet into a poster.
-              Visitors will be able to spot it on a wall in the city for one week.</p>
-          </section>
-          <a class="shop-return" href="/progress/contributions.html#contributions">Your contributions <span aria-hidden="true">&#8594;</span></a>
-        </div>
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="5" y="3" width="14" height="18" rx="1"/>
+              <circle cx="10" cy="9" r="1.5"/><path d="m5 17 4-4 3 3 4-5 3 4M9 18h6"/>
+            </svg>
+          </div>
+          <p>We're working on a way to turn a photo of you or your pet into a poster.
+            Visitors will be able to spot it on a wall in the city for one week.</p>
+        </section>
 
         <section id="shop-goods" class="shop-goods" role="tabpanel" aria-labelledby="shop-avatars-tab">
           <p id="shelf-info"></p>
@@ -105,7 +80,7 @@
       <div class="storefronts">
         <figure>
           <img src="/progress/textures/street-shops.webp" width="800" height="800" loading="lazy"
-            alt="The tiled Keung Store on Kwong Ming Street beside the barber shop in the simulation." />
+            alt="Uncle Keung's tiled storefront beside the barber shop in the game." />
           <figcaption>From the simulation</figcaption>
         </figure>
         <figure>
@@ -114,7 +89,7 @@
           <figcaption>AI reconstruction based on the simulation</figcaption>
         </figure>
       </div>
-      <p>The red shop sign, green shutter and tiled doorway come from our model of Kwong Ming Street. The AI reconstruction shows how this shop might have looked at dusk.</p>
+      <p>We used the tiled doorway, green shutter and red sign from the game to imagine how the shop might have looked at dusk.</p>
     </dialog>
 
     <dialog id="shop-preview" aria-labelledby="item-title" aria-describedby="item-terms">

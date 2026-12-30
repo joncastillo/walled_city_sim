@@ -14,7 +14,6 @@
        An element with class "cue" appears --at seconds into its scene. "glow" pulses from then on. -->
   <body class="banners bg-ink text-ivory antialiased">
     <header data-site-header></header>
-    <script type="module" src="./site-header.js"></script>
     <main class="site-panel max-w-[1100px] px-3 pt-6 pb-12 sm:px-8">
       <h1 class="text-2xl sm:text-4xl">How we rebuild Kowloon together</h1>
       <div id="film" class="film site-card mt-5" aria-label="The film">
@@ -72,17 +71,17 @@
           <div class="film-scene">
             <div class="cue flex items-center gap-3" style="--at:0.1"><span id="film-hammer"></span><h2>Your helper</h2></div>
             <div class="cue film-work" style="--at:1.1"><img src="/help-film/shelf-2.jpg" alt="A shop shelf in progress" /><span><b>Working now</b>Stock the shop shelf</span></div>
-            <span class="cue film-pick glow" style="--at:3.6">Tasks</span>
+            <span class="cue film-pick glow" style="--at:3.6">Your helper</span>
           </div>
         </section>
         <section data-scene="automated">
           <div class="film-scene">
             <div class="cue film-modes" style="--at:0.1"><strong>Automated</strong><span>Interactive</span></div>
-            <span class="cue film-pick glow" style="--at:1.7">Do this one next</span>
+            <h2 class="cue" style="--at:1.5">The AI decides</h2>
             <ol class="film-order">
-              <li class="cue" style="--at:4.1">Your available picks, in order</li>
-              <li class="cue" style="--at:7.2">Any task requested by your helper</li>
-              <li class="cue" style="--at:8.6"><span>Project priority, then category<small class="cue" style="--at:11.7">Oldest first within each group</small></span></li>
+              <li class="cue" style="--at:2.8">Choose a task that fits</li>
+              <li class="cue" style="--at:4.3">Work on the draft</li>
+              <li class="cue" style="--at:5.8">Send the result</li>
             </ol>
           </div>
         </section>
@@ -91,7 +90,7 @@
             <div class="cue film-modes" style="--at:0.1"><span>Automated</span><strong>Interactive</strong></div>
             <h2 class="cue" style="--at:0.8">Waiting for your picks</h2>
             <div class="cue film-work" style="--at:2.4"><img src="/help-film/shelf-1.jpg" alt="Shop shelf before refinement" /><span><b>Stock the shop shelf</b><span class="cue film-pick glow" style="--at:4">Do this one</span></span></div>
-            <p class="cue" style="--at:5.7">Review your picks in either mode.</p>
+            <p class="cue" style="--at:5.7">Open Tasks to review a draft.</p>
           </div>
         </section>
         <section data-scene="feedback">
@@ -103,15 +102,15 @@
               <span class="cue film-option" style="--at:5.7">Something else</span>
               <span class="cue film-option" style="--at:7.3">Keep current draft</span>
             </div>
-            <p class="cue" style="--at:8.9">Five minutes per question</p>
+            <p class="cue" style="--at:8.9">Six hours to review the draft</p>
           </div>
         </section>
         <section data-scene="bonus">
           <img src="./yamen-courtyard.webp" alt="" class="film-backdrop film-drift" />
           <div class="film-scene film-shade">
-            <p class="cue eyebrow" style="--at:0.1">Both answers sent</p>
+            <p class="cue eyebrow" style="--at:0.1">Each answer</p>
             <h2 class="cue" style="--at:1.6"><span class="film-amount">+10</span> Kowloon Credits</h2>
-            <p class="cue" style="--at:3.3">Once per task, when your helper submits it.</p>
+            <p class="cue" style="--at:3.3">Two answers earn 20 Kowloon Credits.</p>
           </div>
         </section>
         <section data-scene="stop">
@@ -145,6 +144,5 @@
       </div>
     </main>
     <script type="module" src="./how-to-help.js"></script>
-    <script type="module" src="./side-panel.js"></script>
   </body>
 </html>

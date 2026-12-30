@@ -215,20 +215,29 @@ In either mode, open Tasks and pick work by title or description. Automated
 takes eligible picks in order, then a task requested by the helper, then the
 project queue by priority, category and oldest first. Interactive waits for
 your picks. Another helper can finish a task before yours starts it.
-Picked tasks can ask for a draft review. Each of the two questions gives the
-contributor five minutes. The helper shows a screenshot, audio preview, or
-short summary and uses the answers to revise its working copy. It continues
-with its draft after a timeout. The same review works for models, characters,
-audio and other rework. Pause lets current work finish. Discard and cancel
-releases it without a submission.
+Select **Automated** to let AI choose tasks and make decisions. In
+**Interactive**, open **Choose tasks** to pick work. The current helper
+prepares drafts in turn. Up to ten can be held for one contributor across
+their helper slots. Open **Tasks** to review a picture, a recording or a
+short description. You can answer in any order.
 
-Answer both questions in time to earn 10 extra Kowloon Credits when the
-work is submitted. Keeping the draft counts. A signed-in person earns this
-once per task, even if the project keeps the original. The shop lists this
-separately from AI usage. The bonus does not change allowance or leaderboard
-counts. A timeout, cancelled draft or script-only rental earns no bonus.
-Apply `2026-12-29-interactive-bonus.sql` before deploying these account pages.
-The database records the bonus on submission before private answers are deleted.
+- **Looks accurate** sends approval without a comment.
+- **Not sure** asks what makes you unsure so the helper can recheck it.
+- **Needs a correction** asks what needs fixing. Choose a suggested change,
+  describe one or keep the original when the helper offers alternatives.
+
+Each draft has six hours from the first question. A follow-up uses the same
+deadline. An unfinished task becomes available to another contributor when
+time runs out. They start with a fresh copy. Your private comments stay
+with your review. Closing the helper and starting it again on the same
+computer resumes saved drafts in `.kowloon-contribute/reviews/`.
+
+Each answer earns a signed-in person 10 Kowloon Credits immediately.
+A correction with a follow-up can earn 20 in total. Replaying an answer
+or redoing the same task does not earn it twice. A receipt records the
+amount without the answer. The bonus does not affect the leaderboard,
+AI allowance or script-only rentals. The service uses the existing
+`2026-12-29-interactive-bonus.sql` tables.
 
 The helper download skips large binary files. From the helper's own copy,
 run `python project/tools/contribute/render_assets.py` with the exact missing
@@ -310,7 +319,8 @@ For an existing contributor database, apply the three migrations named
 - **Tasks waiting.** The open tasks in groups by kind: rendering, characters, motion, checks, narration, visitor reports, reviews, new places, lists and other. A group opens on a click, and each task has its words behind another click. "Do this one" puts it on the list of picked tasks. In manual mode the helper does only picked tasks. In automatic mode the picked tasks go first, in the order picked, then rendering before the other kinds, the oldest first. A pick does not keep a task from other people: two people may pick the same task, and whoever's helper takes it first does it. The list scrolls inside its own frame.
 - **Being worked on now.** Who holds which task and the step their computer is on.
 - **Work board.** Two halves, each a list that scrolls inside its own frame. "Your contributions" opens first: one line for each thing the person sent, and a click opens it. Both lists show the newest fifty rows, and "Load next 50" below a list reads the fifty after them, so the page never fetches a whole list. "All contributors" is every object the project's own agents make, in three lists: being made, waiting and done. Each list is sorted by date, the newest first. For a finished object that is the date its kept picture was made. A click opens an object and shows a small picture of each try, from the game before any change to the one that was kept, each with its score, time and what the checker found. "Mark as bad" lets a person flag a try. The owner sees the marks in `owner.py feedback`. "All contributors" is greyed out until the board has been published. See [the work board](#the-work-board).
-- Choose the number of consecutive checks without improvement under Your helper.
+- Under **Your helper**, set the **AI retry limit**. Each new best score restarts the count.
+  **Reset to default** follows the project minimum. For a project administrator it restores the project default of three.
 - Your settings: a nickname and a picture, in a card that opens from the gear button or from a link ending in `#settings`.
 
 **Feedback in the web simulation.** Select the target icon (Inspect objects), then a detail in the scene. Flag for inaccuracy opens Inaccurate scene with that point selected. Describe what should change and give the years you remember or your sources. Report a bug opens the technical report for the same point. Feedback and bugs also offers Inaccurate dialog. Use Point at it or Point again to choose a different target. The report carries the point (`tx`, `ty`, `tz`) and the name (`target`), along with the place and where Mei stood.

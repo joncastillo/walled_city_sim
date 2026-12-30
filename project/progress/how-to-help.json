@@ -27,27 +27,32 @@
   {
     "id": "watch",
     "expression": "warm and curious",
-    "say": "Click the hammer to see what your helper is working on. Open Tasks to choose what comes next."
+    "say": "Select the hammer in the header to see what your helper is working on.",
+    "seconds": 6
   },
   {
     "id": "automated",
     "expression": "friendly and clear",
-    "say": "In Automated mode, choose Do this one next. Your available picks come first, in order. Then your helper follows project priority and category, oldest first within each group."
+    "say": "Select Automated to let the AI choose a task, make decisions and send the result.",
+    "seconds": 8
   },
   {
     "id": "pick",
     "expression": "friendly and clear",
-    "say": "Interactive mode waits for your picks. Choose a task and press Do this one. You can review drafts for tasks you pick in either mode."
+    "say": "In Interactive mode, pick a task under Your helper. When the draft is ready, open Tasks to review it.",
+    "seconds": 9
   },
   {
     "id": "feedback",
     "expression": "warm and curious",
-    "say": "Does the draft look accurate? Then, what would you change? Pick a suggestion, write your own, or keep the draft. You have five minutes for each question."
+    "say": "Does the draft look accurate? What should change? You have six hours to answer before the task goes back to the queue.",
+    "seconds": 12
   },
   {
     "id": "bonus",
     "expression": "warm and encouraging",
-    "say": "Answer both questions and you'll earn ten extra Kowloon Credits when your helper submits the task."
+    "say": "Each answer earns ten extra Kowloon Credits. Both answers earn twenty.",
+    "seconds": 6
   },
   {
     "id": "stop",

@@ -1,0 +1,121 @@
+.helper-modes {
+  --cycle: 6s;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  grid-auto-rows: 1fr;
+  gap: .65rem;
+}
+.helper-mode {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  gap: .3rem .6rem;
+  min-width: 0;
+  padding: clamp(.5rem, 1.2vw, 1.1rem);
+  text-align: left;
+  container-type: inline-size;
+  border: 1px solid #fbe1ac40;
+  border-radius: .8rem;
+  background: linear-gradient(135deg, #fff1d90e, #13121270);
+  color: #ded5c6;
+}
+.helper-mode:hover { border-color: #f1c887a6; }
+.helper-mode[aria-pressed=true] {
+  border-color: #e5b579;
+  background: linear-gradient(135deg, #51392775, #241b1466);
+  box-shadow: inset 0 1px #ffecc31a;
+}
+.helper-mode .font-display {
+  display: flex; align-items: center; gap: .5rem;
+  font-size: clamp(.94rem, 4.7cqi, 1.2rem); font-weight: 560;
+}
+.helper-mode .font-display::before {
+  content: "";
+  width: .85rem; height: .85rem;
+  border-radius: 50%; border: 1px solid #968c80;
+}
+.helper-mode[aria-pressed=true] .font-display { color: #ffd49e; }
+.helper-mode[aria-pressed=true] .font-display::before {
+  border-color: #f3c081; background: #f3c081; box-shadow: inset 0 0 0 2.5px #372920;
+}
+.helper-mode .text-muted { color: #c8c3b9; font-size: clamp(.8rem, 3.8cqi, .94rem); line-height: 1.35; }
+.mode-scene, .helper-person { display: block; width: 100%; pointer-events: none; }
+.helper-person { grid-area: 1 / 2 / 4 / 3; justify-self: center; max-width: 15rem; }
+.mode-scene svg, .helper-person svg { display: block; width: 100%; }
+.mode-scene svg { max-height: 5.5rem; }
+.click-rays { opacity: 0; }
+@media (max-width: 40rem) and (max-height: 45rem) {
+  .helper-modes { gap: .34rem; }
+  .helper-mode { gap: .15rem .4rem; padding: .4rem; }
+  .helper-mode .text-muted { font-size: .77rem; line-height: 1.22; }
+  .helper-mode .font-display { font-size: .91rem; }
+  .mode-scene svg { max-height: 2.6rem; }
+  .helper-person svg { max-height: 6rem; }
+}
+@media (max-width: 40rem) and (max-height: 38rem) {
+  .helper-mode { grid-template: auto 1fr / minmax(0, 1.6fr) minmax(0, 1fr); }
+  .helper-mode .text-muted { grid-area: 2 / 1; font-size: .74rem; }
+  .mode-scene { grid-area: 1 / 2; }
+  .mode-scene svg { max-height: 1.35rem; }
+  .helper-person { grid-area: 2 / 2; }
+  .helper-person svg { max-height: 3.6rem; }
+}
+.mode-scene .fit-scan { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .mode-scene .fit-awning { transform-origin: 114px 41px; animation: fit-canopy var(--cycle) ease infinite; }
+  .mode-scene .fit-lamp { animation: lamp-on var(--cycle) ease infinite; }
+  .with-person .fit-pointer { animation: choose-awning var(--cycle) ease-in-out infinite; transform-origin: 240px 57px; }
+  /* In both drawings the hand clicks at 39%, then the awning opens at 42%. */
+  .review-arm { animation: select-change var(--cycle) ease-in-out infinite; transform-origin: 56px 90px; }
+  .screen-click { animation: screen-click var(--cycle) ease-in-out infinite; transform-origin: 141px 70px; }
+  .click-rays { animation: click-rays var(--cycle) ease-out infinite; }
+  .review-head { animation: lean-in var(--cycle) ease-in-out infinite; transform-origin: 52px 75px; }
+  .review-eye { animation: blink var(--cycle) ease infinite; transform-origin: 78px 51px; }
+  .sleep-letters { animation: sleep-drift var(--cycle) ease-in-out infinite; }
+  .sleep-head, .sleep-quilt { animation: breathe var(--cycle) ease-in-out infinite; }
+  .helper-mode .fit-picked { animation: choose-highlight var(--cycle) ease infinite; }
+  .automatic .fit-stock { animation: fill-shelf var(--cycle) ease infinite; }
+  .automatic .fit-scan { animation: draw-facade var(--cycle) ease-in-out infinite; }
+  .automatic .fit-check { animation: lamp-on var(--cycle) ease infinite; }
+}
+@keyframes fit-canopy {
+  0%, 42%, 100% { transform: scaleY(.05); opacity: 0; }
+  57%, 89% { transform: scaleY(1); opacity: 1; }
+}
+@keyframes lamp-on { 0%, 59%, 100% { opacity: 0; } 66%, 90% { opacity: 1; } }
+@keyframes fill-shelf { 0%, 19%, 100% { opacity: 0; } 30%, 89% { opacity: 1; } }
+@keyframes choose-awning {
+  0%, 13% { transform: translate(14px,-24px); }
+  33%, 44% { transform: translate(0,0); }
+  39% { transform: scale(.72); }
+  65%, 89% { transform: translate(12px,9px); }
+  100% { transform: translate(14px,-24px); }
+}
+@keyframes choose-highlight { 0%, 35%, 100% { opacity: .22; } 39%, 89% { opacity: 1; } }
+@keyframes draw-facade {
+  0%, 6% { transform: translateX(29px); opacity: 0; }
+  10%, 55% { opacity: 1; }
+  64%, 100% { transform: translateX(205px); opacity: 0; }
+}
+
+@keyframes select-change {
+  0%, 15%, 64%, 100% { transform: rotate(-3deg); }
+  32%, 46% { transform: rotate(-1deg); }
+  39% { transform: rotate(1.5deg); }
+}
+@keyframes screen-click {
+  0%, 13%, 100% { transform: translate(6px, -16px); }
+  33%, 44% { transform: translate(0, 0); }
+  39% { transform: scale(.68); }
+  65%, 89% { transform: translate(6px, 5px); }
+}
+@keyframes click-rays { 0%, 37%, 49%, 100% { opacity: 0; } 39% { opacity: 1; } }
+@keyframes lean-in { 0%, 75%, 100% { transform: rotate(-2deg); } 31%, 45% { transform: rotate(7deg); } }
+@keyframes blink { 0%, 19%, 24%, 78%, 83%, 100% { transform: scaleY(1); } 21%, 80% { transform: scaleY(.05); } }
+@keyframes sleep-drift {
+  0%, 100% { opacity: 0; transform: translate(-4px, 8px); }
+  20%, 61% { opacity: 1; }
+  85% { opacity: 0; transform: translate(7px, -10px); }
+}
+@keyframes breathe { 0%, 50%, 100% { transform: translateY(1px); } 24%, 74% { transform: translateY(-2px); } }

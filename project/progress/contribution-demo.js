@@ -1,3 +1,4 @@
+import { tabbedViews } from './workspace-tabs.js'
 import { count, make } from './contributor.js'
 import { contributorPill } from './contributor-pill'
 import original from './contribution-images/bunk-before.webp'
@@ -60,21 +61,20 @@ function target(open) {
 aim.onclick = () => target(card.hidden)
 close.onclick = () => target(false)
 card.onkeydown = event => {
-  if (event.key === 'Escape') target(false)
+  if (event.key === 'Escape') { event.preventDefault(); target(false) }
 }
 
-const switches = demo.querySelectorAll('[data-demo-view]')
-for (const button of switches) {
-  button.onclick = () => {
-    for (const option of switches) {
-      const selected = option === button
-      option.setAttribute('aria-pressed', String(selected))
-      document.getElementById(option.dataset.demoView).hidden = !selected
-    }
-  }
+tabbedViews(demo.querySelector('.demo-nav'), demo.querySelector('.demo-views'))
+
+function openDemo() {
+  document.getElementById('live-rankings').hidden = document.getElementById('mine').hidden
+  demo.showModal()
 }
+document.getElementById('open-demo').onclick = openDemo
+document.getElementById('guest-demo').onclick = openDemo
+document.getElementById('live-rankings').onclick = () => demo.close()
 function revealDemo() {
-  if (location.hash === '#contribution-demo') demo.open = true
+  if (location.hash === '#contribution-demo' && !demo.open) openDemo()
 }
 revealDemo()
 window.addEventListener('hashchange', revealDemo)
