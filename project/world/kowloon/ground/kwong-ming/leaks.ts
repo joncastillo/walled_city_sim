@@ -3,12 +3,15 @@ import * as T from 'three'
 import { rainLight } from '../../../../components/weather/rain'
 import { wire, random } from '../../../../../engine/objects'
 import { dropGeometry, splash, waterFilm, wetLip } from '../../../../components/weather/drip'
+import { waterCurtain } from '../../../../components/weather/drip/curtain'
 import { canvasMap } from '../../../../materials/surfaces'
 import { waterRuns } from './end-runs'
 import { seep } from './seep'
 import { couplingAt } from '../../../../components/plumbing/pipe'
 import { runoffEdge } from './wiring'
 import { lightGraphics } from '../../../../../engine/quality'
+
+type Drip = { bead: 'pipe' | 'wall' | 'runoff' | 'thread', every: number, lasting?: boolean }
 
 export function leaks(scene: T.Scene) {
   const r = random(730)
@@ -72,9 +75,10 @@ export function leaks(scene: T.Scene) {
     mesh.geometry.computeBoundingSphere()
   }
   // Export each outlet as a zero-width rain area. The actual water moves every frame.
-  function outlet(x: number, y: number, z: number, count = 1) {
+  // 'drip' tells how it runs: which bead it lets go and the seconds between two of them.
+  function outlet(x: number, y: number, z: number, count: number, drip: Drip) {
     const emitter = new T.Object3D()
-    emitter.userData.chunkRain = { west: x, east: x, north: z, south: z, count, sheltered: true, height: y }
+    emitter.userData.chunkRain = { west: x, east: x, north: z, south: z, count, sheltered: true, height: y, drip }
     scene.add(emitter)
   }
   function movingWater(mesh: T.Mesh) {
@@ -102,7 +106,7 @@ export function leaks(scene: T.Scene) {
     ripple.position.set(x, 0.01, z)
     puddle.position.set(x, 0.007, z)
     scene.add(movingWater(drop), movingWater(ripple))
-    outlet(x, y, z)
+    outlet(x, y, z, 1, { bead: wall ? 'wall' : heavy ? 'runoff' : 'pipe', every: interval, ...(lasting ? { lasting } : {}) })
     // Run-off shares one long patch; a patch for each drop would pile up black.
     if (heavy) drop.scale.x = drop.scale.z = .55
     else {
@@ -162,7 +166,7 @@ export function leaks(scene: T.Scene) {
   // Where the corrugations empty fastest the water comes down as a broken thread.
   const threads = [.18, .52, .83].map(f => dripEdge[Math.floor(f * (dripEdge.length - 1))]).filter(Boolean)
   for (const [x, y, z] of threads) {
-    outlet(x, y - .012, z, 6)
+    outlet(x, y - .012, z, 6, { bead: 'thread', every: 0 })
     const fall = Math.sqrt(2 * y / 9.81)
     const count = lightGraphics ? 6 : 16
     const beads = Array.from({ length: count }, (_, i) => {
@@ -197,6 +201,17 @@ export function leaks(scene: T.Scene) {
     scene.add(tag(wet, 'lane-damp-patch'))
     drape(wet, .005)
     updates.push((_dt, _rain, dry) => { wet.visible = !dry })
+  }
+  // In heavy rain the whole edge pours.
+  if (dripEdge.length > 1) {
+    const pour = waterCurtain(dripEdge, bead, runoff, random(732), lightGraphics ? 24 : 60, () => !!scene.userData.nativeWebGPU), emitter = new T.Object3D()
+    for (const mesh of pour.meshes) {
+      mesh.userData.movedInDraw = true
+      scene.add(tag(mesh, 'lane-waterfall'))
+    }
+    emitter.userData.chunkRain = { west: 0, east: 0, north: 0, south: 0, count: 0, sheltered: true, height: 0, curtain: dripEdge }
+    scene.add(emitter)
+    updates.push((dt, rain) => pour.update(dt, rain, runoff.color))
   }
   const tint = glass.color.clone()
   return (dt: number, rain: number) => {

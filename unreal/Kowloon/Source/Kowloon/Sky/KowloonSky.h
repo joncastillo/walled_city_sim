@@ -8,8 +8,8 @@
 struct FChunkList;
 class UAudioComponent;
 class UDirectionalLightComponent;
+class UFallingWater;
 class USkyAtmosphereComponent;
-class ULineBatchComponent;
 class UPointLightComponent;
 class UPostProcessComponent;
 class URectLightComponent;
@@ -85,16 +85,19 @@ private:
 	FStreetExposure StreetExposure;
 	struct FRainDrop
 	{
-		FVector Ground, Drift;
+		// Where it lands without wind, and the two sides of its strip of open sky.
+		FVector Ground, EastRun, SouthRun;
 		FLinearColor TopLight, MiddleLight, GroundLight;
-		float Height, Fall, Offset;
+		// Its place across the strip, from 0 to 1.
+		float East, South;
+		float Height, Fall, Offset, Angle, Streak, Glint, Pace;
 		bool bSheltered;
 	};
 	TArray<FRainDrop> RainDrops;
 	double RainClock = 0.0;
 
 	UPROPERTY()
-	TObjectPtr<ULineBatchComponent> RainLines;
+	TObjectPtr<UFallingWater> Water;
 
 	UPROPERTY()
 	TObjectPtr<UAudioComponent> RainAudio;

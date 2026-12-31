@@ -2,6 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
+#include "Sky/FallingWater.h"
 #include "World/ChunkMesh.h"
 #include "World/GlbFile.h"
 
@@ -35,6 +36,27 @@ bool FKowloonObjectTest::RunTest(const FString&)
 	FChunkList Old;
 	TestTrue(TEXT("Legacy chunk"), ReadChunkList(TEXT(R"({"chunks":[)") + Chunk + TEXT("}]}"), Old)
 		&& Old.Chunks.Num() == 1 && Old.Chunks[0].SubjectAt(0) == INDEX_NONE);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FKowloonRainTest, "Kowloon.Streaming.FallingWater",
+	EAutomationTestFlags::ClientContext | EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FKowloonRainTest::RunTest(const FString&)
+{
+	const FString Here = TEXT(R"("at":[1,0,2],"east":[1,0,2],"south":[1,0,2],"height":2,"sheltered":true)");
+	FChunkList World;
+	if (!TestTrue(TEXT("Read rain"), ReadChunkList(TEXT(R"({"chunks":[{"id":"test","file":"test.glb","box":[[0,0,0],[1,1,1]],"triangles":8}],"rain":[)")
+		TEXT(R"({"at":[0,0,0],"east":[3,0,0],"south":[0,0,4],"height":9,"count":50},)")
+		TEXT("{") + Here + TEXT(R"(,"count":1,"drip":{"bead":"pipe","every":5}},{)") + Here + TEXT(R"(,"count":3},{)")
+		+ Here + TEXT(R"(,"count":0,"curtain":[[0,3,0],[0,3,1]]}]})"), World)) || !TestEqual(TEXT("Areas"), World.Rain.Num(), 4)) return false;
+	TestFalse(TEXT("Open sky stays rain"), UFallingWater::Owns(World.Rain[0]));
+	TestTrue(TEXT("A leak drips"), UFallingWater::Owns(World.Rain[1]) && World.Rain[1].Bead == EWaterBead::Pipe && World.Rain[1].Every == 5.f);
+	TestTrue(TEXT("An old scene keeps its threads"), World.Rain[2].Bead == EWaterBead::Thread);
+	TestTrue(TEXT("The pouring edge is in Unreal's units"), UFallingWater::Owns(World.Rain[3]) && World.Rain[3].Curtain.Num() == 2
+		&& FMath::IsNearlyEqual(World.Rain[3].Curtain[0].Z, 300.0, .01));
+	TestTrue(TEXT("Light rain has no waterfall"), UFallingWater::CurtainFlow(.29f).IsNearlyZero());
+	TestTrue(TEXT("A storm has all of it"), UFallingWater::CurtainFlow(1.f).Equals(FVector2f(1.f, 1.f)));
 	return true;
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FKowloonBoundaryTest, "Kowloon.Streaming.WalkBoundary",

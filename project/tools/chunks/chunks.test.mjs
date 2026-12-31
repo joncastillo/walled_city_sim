@@ -234,6 +234,29 @@ test('rain areas keep their world placement while the web weather is clear', () 
   scene.add(roof)
   assert.deepEqual(rainOf(scene), [{ at: [8, 5, 21], east: [8, 5, 19], south: [11, 5, 21], height: 10, count: 12, sheltered: false }])
 })
+test('a leak keeps its timing, and the edge of a waterfall its place in the world', () => {
+  const lane = new T.Group(), leak = new T.Object3D(), pour = new T.Object3D()
+  lane.position.set(2, 0, 1)
+  leak.userData.chunkRain = { west: 1, east: 1, north: 0, south: 0, height: 2, count: 1, sheltered: true, drip: { bead: 'pipe', every: 5 } }
+  pour.userData.chunkRain = { west: 0, east: 0, north: 0, south: 0, height: 0, count: 0, sheltered: true, curtain: [[0, 2, 0], [0, 2, 1]] }
+  const [drip, edge] = rainOf(lane.add(leak, pour))
+  assert.deepEqual(drip.drip, { bead: 'pipe', every: 5 })
+  assert.deepEqual(edge.curtain, [[2, 2, 1], [2, 2, 2]])
+})
+test('water off a sheet falls as fast as gravity pulls it, and only in heavy rain', async () => {
+  const { curtainFlow, curtainPixels, curtainShape, curtain } = await import('../../components/weather/drip/curtain.ts')
+  const { position, uv } = curtainShape([[0, 2, 0], [0, 2, .5], [0, 2, 1]]).attributes
+  for (let i = 0; i < position.count; i++) {
+    const t = -uv.getY(i) * curtain.tall
+    assert.ok(Math.abs(position.getY(i) - (2 - 4.905 * t * t)) < 1e-5)
+    assert.ok(position.getX(i) <= 0, 'it leaves the sheet, not under it')
+  }
+  assert.deepEqual(curtainFlow(.29), { threads: 0, sheet: 0 })
+  assert.ok(curtainFlow(.45).threads > .5 && curtainFlow(.45).sheet < .1)
+  assert.deepEqual(curtainFlow(1), { threads: 1, sheet: 1 })
+  const share = cover => curtainPixels(cover).reduce((sum, v) => sum + v, 0) / 255 / 256 ** 2
+  assert.ok(share(.4) > .08 && share(.4) < .5 && share(.58) > share(.4))
+})
 test('baked light keeps its own coordinates and strength', () => {
   const map = new T.Texture(), wall = new T.PlaneGeometry(1, 1)
   map.channel = 1

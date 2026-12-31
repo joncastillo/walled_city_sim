@@ -1,7 +1,9 @@
 import * as T from 'three'
 
 type RainArea = {
-  at: number[], east: number[], south: number[], height: number, count: number, sheltered: boolean
+  at: number[], east: number[], south: number[], height: number, count: number, sheltered: boolean,
+  // How a leak drips, and the edge that water pours from in heavy rain (kwong-ming/leaks.ts).
+  drip?: object, curtain?: number[][],
 }
 
 // These are the same outdoor surfaces the Unreal client receives, including sloping lanes
@@ -14,7 +16,8 @@ export function rainOf(root: T.Object3D) {
     if (!area) return
     const at = (x: number, z: number) => node.localToWorld(point.set(x, 0, z)).toArray().map(round)
     rain.push({ at: at(area.west, area.north), east: at(area.east, area.north), south: at(area.west, area.south),
-      height: area.height, count: area.count, sheltered: area.sheltered })
+      height: area.height, count: area.count, sheltered: area.sheltered, ...(area.drip ? { drip: area.drip } : {}),
+      ...(area.curtain ? { curtain: area.curtain.map((p: [number, number, number]) => node.localToWorld(point.set(...p)).toArray().map(round)) } : {}) })
   })
   return rain
 }

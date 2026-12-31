@@ -54,12 +54,20 @@ struct FChunkLamp
 	bool LightsGlass(const FVector& Spot, double Tolerance = 50.) const;
 };
 
+// The drops a leak lets go: from a pipe, from a wet wall, off the edge of a sheet, or a broken thread of them.
+enum class EWaterBead : uint8 { Pipe, Wall, Runoff, Thread };
+
 struct FChunkRain
 {
 	FVector At, East, South;
 	int32 Count = 0;
 	float Height = 0.f;
 	bool bSheltered = false;
+	EWaterBead Bead = EWaterBead::Runoff;
+	// Seconds between two drops of a leak.
+	float Every = .2f;
+	// The edge that water pours from in heavy rain.
+	TArray<FVector> Curtain;
 };
 
 struct FChunkList

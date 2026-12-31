@@ -175,6 +175,19 @@ bool ReadChunkList(const FString& Json, FChunkList& Out)
 		Strip.Count = FMath::Clamp((int32)From->GetNumberField(TEXT("count")), 0, 10000);
 		Strip.Height = From->GetNumberField(TEXT("height")) * 100.f;
 		From->TryGetBoolField(TEXT("sheltered"), Strip.bSheltered);
+		// Scenes exported before 2027 do not say how a leak drips. Several drops there stood for a thread.
+		if (Strip.Count > 1) Strip.Bead = EWaterBead::Thread;
+		const TSharedPtr<FJsonObject>* Drip = nullptr;
+		if (From->TryGetObjectField(TEXT("drip"), Drip))
+		{
+			const FString Bead = (*Drip)->GetStringField(TEXT("bead"));
+			Strip.Bead = Bead == TEXT("pipe") ? EWaterBead::Pipe : Bead == TEXT("wall") ? EWaterBead::Wall
+				: Bead == TEXT("thread") ? EWaterBead::Thread : EWaterBead::Runoff;
+			Strip.Every = FMath::Clamp((float)(*Drip)->GetNumberField(TEXT("every")), 0.f, 60.f);
+		}
+		const TArray<TSharedPtr<FJsonValue>>* Curtain = nullptr;
+		if (From->TryGetArrayField(TEXT("curtain"), Curtain)) for (const TSharedPtr<FJsonValue>& Point : *Curtain)
+			Strip.Curtain.Add(Place(Point->AsArray()));
 	}
 	const TSharedPtr<FJsonObject>* Sun = nullptr, * Start = nullptr;
 	if (Root->TryGetObjectField(TEXT("sun"), Sun))
