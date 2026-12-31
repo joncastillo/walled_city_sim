@@ -238,6 +238,22 @@ The old reference index is a file whose digest is in the `archive` row for
 are in `historical_task_events`. The source already marked
 `public/references/section-1.jpg` missing.
 
+## Where each object comes from
+
+`sources` lists the pictures, plans, films, models and rules we work from. `object_sources` joins every object to
+them. `tells` is what the source gave: `place`, `height`, `look` or `colour`. `basis` says how far to trust it:
+
+- `read`: read off this source for this very object.
+- `example`: the same sort of thing, seen elsewhere.
+- `rule`: our own estimate. `rule/unrecorded` means nobody noted the reference.
+
+    python project/tools/city/references.py            count, and stop if a city object has no source
+    python project/tools/city/references.py --publish  replace the records
+    python project/tools/city/references.py ID         the sources of one object
+
+A picture's ID is its ID in `library`, `photos` or `cutouts`. When you add a kind of object, add it to `KINDS` in
+the script and publish again.
+
 ## Task statuses
 
 A task is `open`, `working`, `blocked`, `stalled`, `review`, `done` or `superseded`. The database refuses any

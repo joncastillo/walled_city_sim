@@ -15,6 +15,8 @@ Write in plain English. Use ASCII. Keep steps short and check claims against the
   and `project/engine/`, and private work under `.local/`.
 - `project/world/kowloon/ground/tung-tau-tsuen/fable-zone/` is a [Fable-only zone](project/docs/fable-zone.md). Only
   Claude Fable edits, scores or reviews it.
+- Use a script for hard or repeated work whenever possible, to save tokens. Print a short
+  summary, not the whole result.
 - Check the working tree, use a separate branch and preserve unrelated edits.
   Use parallel agents only when requested.
 - Test the affected behaviour, review the diff and commit each finished step.

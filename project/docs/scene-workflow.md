@@ -122,6 +122,10 @@ toilet has a stop valve before it. Record new fittings in the
 [services tables](scene-database.md#services-power-water-and-drains) and mark a
 switch or valve that is not drawn yet as estimated.
 
+Link each new object to the picture, plan or rule it comes from in the
+[source tables](scene-database.md#where-each-object-comes-from). Say if it was read off that source, copied
+from an example, or estimated.
+
 ## Choose the surface
 
 | Surface | Make it with |
