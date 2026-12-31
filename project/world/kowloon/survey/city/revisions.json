@@ -1,5 +1,5 @@
 {
-  "current": 5,
+  "current": 6,
   "revisions": [
     {
       "map": 1,
@@ -32,9 +32,16 @@
     {
       "map": 5,
       "date": "2026-12-31",
-      "commit": null,
+      "commit": "c8be04dad",
       "title": "Roofs brought level",
       "adds": "Estimated roof heights drawn level with their neighbours, with steps from knee to waist height"
+    },
+    {
+      "map": 6,
+      "date": "2026-12-31",
+      "commit": null,
+      "title": "Lived-in roofs",
+      "adds": "Stair heads, raised slabs, huts, washing, castoffs and weeds, with twice the aerials"
     }
   ]
 }

@@ -9,7 +9,7 @@ export function cityIds(table) {
   }
   for (const { id, top } of data('finishes')) if (top.length) ids.add(id)
   for (const { id } of data('fixtures')) ids.add(id)
-  for (const name of ['drains', 'runs', 'pipes', 'meters', 'party', 'aerials', 'leads', 'crossings']) for (const { id } of data(name)) ids.add(id)
+  for (const name of ['drains', 'runs', 'pipes', 'meters', 'party', 'aerials', 'leads', 'crossings', 'roof-life']) for (const { id } of data(name)) ids.add(id)
   for (const { id } of data('pipes')) for (const part of ['water-', 'gutter-', 'rain-', 'vent-', 'tank-']) ids.add(id.replace('soil-', part))
   for (const { id, levels } of data('balconies')) for (const level of levels) ids.add(id + '-' + level)
   for (const { id, serves } of data('meters')) {

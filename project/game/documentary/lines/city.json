@@ -262,6 +262,154 @@
   ]
  },
  {
+  "id": "city-roof-stair-head",
+  "title": "Top of the stairs",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A concrete box with a hole in the top. The stairs of the building come up inside it.",
+    "yue": "一個石屎箱，頂頭有個窿。大廈條樓梯就喺入面上嚟。",
+    "tl": "Kahong semento na may butas sa ibabaw. Diyan sa loob umaakyat ang hagdan ng gusali.",
+    "hi": "कंक्रीट का एक डिब्बा, ऊपर से खुला। इमारत की सीढ़ियाँ इसी के अंदर से ऊपर आती हैं।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The raised edge keeps rainwater on the roof from running down the stairs.",
+    "yue": "個邊起高咗，天台啲雨水就唔會流落樓梯。",
+    "tl": "Dahil nakataas ang gilid, hindi umaagos sa hagdan ang tubig-ulan sa bubong.",
+    "hi": "किनारा ऊँचा है, इसलिए छत का बारिश का पानी सीढ़ियों में नहीं जाता।",
+    "source": "reasoning; a raised edge round an opening keeps water out"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I climb out into the sun with my homework, and the heat hits me like a steamer lid coming off.",
+    "yue": "我攞住功課爬出天台，陣熱氣即刻撲埋嚟，好似揭開個蒸籠蓋咁。",
+    "tl": "Lumalabas ako sa araw dala ang homework ko, at sinasalubong ako ng init na parang binuksan ang takip ng pasingawan.",
+    "hi": "मैं होमवर्क लेकर धूप में निकलती हूँ, और गरमी ऐसे लगती है जैसे किसी ने भाप वाले बर्तन का ढक्कन खोल दिया हो।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-raised",
+  "title": "Raised slab",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A concrete block on the roof, about as high as a bench or a table.",
+    "yue": "天台上面一嚿石屎，差唔多同張凳或者張枱咁高。",
+    "tl": "Isang bloke ng semento sa bubong, halos kasintaas ng bangko o mesa.",
+    "hi": "छत पर कंक्रीट का एक चबूतरा, लगभग बेंच या मेज़ जितना ऊँचा।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Today it is a stage, and yesterday it was a ship. My little cousin is always the captain, because he cries if he is not.",
+    "yue": "今日佢係個舞台，尋日佢係隻船。船長實係我細表弟，因為唔畀佢做佢就喊。",
+    "tl": "Ngayon, entablado ito. Kahapon, barko. Laging kapitan ang maliit kong pinsan, kasi umiiyak siya kapag hindi siya ang kapitan.",
+    "hi": "आज यह मंच है, कल यह जहाज़ था। कप्तान हमेशा मेरा छोटा ममेरा भाई बनता है, नहीं तो वह रोने लगता है।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-hut",
+  "title": "Rooftop hut",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small hut of metal sheets and wooden posts, with blocks on top to hold the roof down.",
+    "yue": "一間用鐵皮同木柱搭嘅細屋仔，頂頭壓住幾嚿磚，等個頂唔會飛走。",
+    "tl": "Maliit na kubo na yari sa yero at mga posteng kahoy. May mga bloke sa ibabaw para hindi liparin ang bubong.",
+    "hi": "टीन की चादरों और लकड़ी के खंभों की छोटी सी झोपड़ी। ऊपर ईंटें रखी हैं, ताकि छत उड़ न जाए।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "When rain falls on the tin, nobody inside can hear anybody. The old men go on playing chess in there and just point.",
+    "yue": "啲雨打落鐵皮度，入面邊個講嘢都聽唔到。啲阿伯照樣喺度捉棋，用手指指吓就得。",
+    "tl": "Kapag bumubuhos ang ulan sa yero, walang nagkakarinigan sa loob. Tuloy pa rin sa chess ang mga lolo, senyas-senyas na lang.",
+    "hi": "टीन पर बारिश गिरती है तो अंदर किसी की आवाज़ सुनाई नहीं देती। बूढ़े बाबा फिर भी शतरंज खेलते रहते हैं, बस इशारे करते हैं।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-washing",
+  "title": "Washing on the roof",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Washing on a line between two poles, up where the wind is.",
+    "yue": "兩條竹之間拉條繩晾衫，上面夠風。",
+    "tl": "Sampayan sa pagitan ng dalawang poste, dito sa taas kung saan mahangin.",
+    "hi": "दो बाँसों के बीच रस्सी पर कपड़े, ऊपर जहाँ हवा चलती है।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "If it looks like rain, whoever is up here shouts down the stairs, and ten aunties come running for their sheets.",
+    "yue": "個天一黑埋想落雨，邊個喺上面就向樓梯大嗌，跟住十個師奶衝上嚟收被單。",
+    "tl": "Kapag mukhang uulan, sisigaw sa hagdan ang kung sinong nandito, at sampung ale ang tatakbo paakyat para sa mga kumot nila.",
+    "hi": "बारिश के बादल दिखते ही जो भी ऊपर हो, वह सीढ़ियों में आवाज़ लगाता है, और दस आंटियाँ अपनी चादरें लेने दौड़ी आती हैं।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-castoffs",
+  "title": "Things left on the roof",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Old boards, bits of metal and broken blocks, left in a heap on the roof.",
+    "yue": "舊木板、爛鐵皮同碎磚，一堆咁擺咗喺天台。",
+    "tl": "Mga lumang tabla, pira-pirasong yero at basag na bloke, nakatambak sa bubong.",
+    "hi": "पुराने तख़्ते, टीन के टुकड़े और टूटी ईंटें, छत पर ढेर लगाकर छोड़ी हुई।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Children play among all this. Somebody once took a photo of them climbing over a heap as wide as a room.",
+    "yue": "啲細路就喺呢啲嘢中間玩。有人影過張相，影到佢哋爬過一堆雜物，成間房咁闊。",
+    "tl": "Dito naglalaro ang mga bata. Minsan, may kumuha ng litrato nila habang inaakyat ang tambak na kasinlapad ng isang kuwarto.",
+    "hi": "बच्चे इसी सब के बीच खेलते हैं। एक बार किसी ने उनकी फ़ोटो खींची थी, जब वे कमरे जितने चौड़े ढेर पर चढ़ रहे थे।",
+    "source": "City of Darkness (Girard and Lambot, 1993), p. 205"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Dad looks through it before he buys anything. Our shelf came from up here, and so did the smell of our shelf.",
+    "yue": "爸爸買嘢之前實會嚟呢度執吓先。我哋個層架就係喺度執返嚟嘅，連埋嗰陣味都係。",
+    "tl": "Tinitingnan muna ito ni Papa bago siya bumili ng kahit ano. Dito galing ang estante namin, pati ang amoy nito.",
+    "hi": "पापा कुछ भी ख़रीदने से पहले यहाँ ढूँढ़ते हैं। हमारी शेल्फ़ यहीं से आई, और उसकी बदबू भी।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-weeds",
+  "title": "Weeds on the roof",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Weeds along the foot of the wall, growing in the dirt that has blown there.",
+    "yue": "牆腳啲野草，喺風吹埋嚟嘅泥塵度生出嚟。",
+    "tl": "Mga damo sa paanan ng pader, tumutubo sa alikabok na inipon ng hangin.",
+    "hi": "दीवार के नीचे घास-फूस, हवा से जमा हुई मिट्टी में उगी हुई।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Nobody planted them and nobody waters them. Grandma says that makes them real Walled City people.",
+    "yue": "冇人種佢哋，亦冇人淋水。嫲嫲話，咁先係真正嘅城寨人。",
+    "tl": "Walang nagtanim at walang nagdidilig sa kanila. Sabi ni Lola, kaya tunay silang taga-Walled City.",
+    "hi": "किसी ने इन्हें लगाया नहीं, कोई पानी भी नहीं देता। दादी कहती हैं, यही तो असली वॉल्ड सिटी वाले हैं।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
   "id": "city-roof-room",
   "title": "Room on the roof",
   "lines": [

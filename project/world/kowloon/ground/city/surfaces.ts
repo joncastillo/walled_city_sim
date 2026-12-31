@@ -86,6 +86,15 @@ export class Surface {
     this.indices.push(n,n+1,n+2, n,n+2,n+3, n,n+2,n+1, n,n+3,n+2)
   }
 
+  // One piece of cloth or sheet with four free corners, in order round its edge.
+  sheet(a: T.Vector3, b: T.Vector3, c: T.Vector3, d: T.Vector3, color = white, shade = 1,
+    normal = b.clone().sub(a).cross(d.clone().sub(a)).normalize()) {
+    const n = this.positions.length/3
+    for (const [p,u,v] of [[a,0,1],[b,1,1],[c,1,0],[d,0,0]] as [T.Vector3,number,number][])
+      this.point(p.x,p.y,p.z,normal.x,normal.y,normal.z,u,v,color,shade)
+    this.indices.push(n,n+1,n+2, n,n+2,n+3)
+  }
+
   // A wall that ends under a sloping roof.
   gable(ax: number, az: number, atop: number, bx: number, bz: number, btop: number, y: number, color = white, width = 3) {
     const length = Math.hypot(bx-ax,bz-az)

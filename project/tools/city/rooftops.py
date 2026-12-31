@@ -16,7 +16,8 @@ from services import front, levels, rows_of, solids
 from shells import MODEL_ROOFS, pieces
 
 BAY = 2.9             # usual width of one balcony
-FOREST = 24           # square metres of roof for each aerial pole
+FOREST = 14           # square metres of roof for each aerial pole
+MOST = 20             # aerials on one roof
 CLOSED = RESTRICTED.buffer(1)
 
 
@@ -66,22 +67,22 @@ def hatch_shapes(key):
     return sh.union_all([sh.Polygon(i["xz"]).buffer(.5) for i in MODEL_ROOFS["lots"].get(key,[])])
 
 
-def aerials(m):
+def aerials(m, taken={}):
     for key,b,roof,dice in lots(m):
-        room = roof.buffer(-.45).difference(sh.union_all([hatch_shapes(key),CLOSED]))
+        room = roof.buffer(-.45).difference(sh.union_all([hatch_shapes(key),CLOSED,taken.get(key,sh.Point())]))
         if room.is_empty:
             continue
         x0,z0,x1,z1 = room.bounds
         found = []
         for _ in range(400):
-            if len(found) >= min(14,max(1,round(roof.area/FOREST))):
+            if len(found) >= min(MOST,max(1,round(roof.area/FOREST))):
                 break
             x,z = dice.uniform(x0,x1),dice.uniform(z0,z1)
-            if room.covers(Point(x,z)) and all(math.dist((x,z),p) > 1.7 for p in found):
+            if room.covers(Point(x,z)) and all(math.dist((x,z),p) > 1.1 for p in found):
                 found.append((x,z))
                 # Most aerials point the same way, toward the transmitter.
                 yield dict(id=f"building/{key}/roof/aerial-{len(found)}",lot=key,at=[x,z],y=b.h,
-                           h=dice.uniform(2.6,7),turn=-.6+dice.gauss(0,.25),heads=dice.choice([1,2,2,3,3]))
+                           h=dice.uniform(2.6,6.6),lean=[dice.gauss(0,.22),dice.gauss(0,.22)],bend=dice.gauss(0,.12),turn=-.6+dice.gauss(0,.25),heads=dice.choice([1,2,2,3,3]))
 
 
 def leads(m, faces, poles, cages):

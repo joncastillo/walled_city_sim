@@ -18,6 +18,7 @@ from fixtures import fixtures
 from paths import JOINS, paving, public_ground
 from plan import WORLD, entrances, lots, local
 from finishes import finishes
+import roof_life
 import rooftops
 import services
 from yards import yards
@@ -96,10 +97,14 @@ def encode(m, walk):
                                 for f in slabs])
     output["finishes"] = compact(list(finishes({f["lot"]:f["rows"] for f in slabs if not f["lot"].startswith("over-")})))
     hatches = {f["lot"]:f["shaft"] for f in slabs if f["hatch"]}
+    ways = list(rooftops.crossings(m))
+    life = list(roof_life.life(m,slabs,ways,pipes))
+    hatches |= {r["lot"]:box(*r["hole"]) for r in life if r["kind"] == "head"}
+    output["roof-life"] = compact([{k:rounded(v) for k,v in r.items()} for r in life])
     for index,((key,kind,y,h,p),(side,top,base)) in enumerate(zip(plates,skin,strict=True)):
         if not side and not top and not base:
             continue
-        # Leave the street doors open, and the roof open under a traced hatch.
+        # Leave the street doors open, and the roof open under a hatch or stair head.
         b = m.buildings.get(key)
         if y==0 and b:
             side = [s for s in side if not any(doorway(s,item) for item in b.panels)]
@@ -134,9 +139,9 @@ def encode(m, walk):
     for key in ("lane","earth"):
         surfaced[key] = surfaced[key].difference(sunk)
     output["drains"] = compact([dict(id=k,shape=rings(p)) for k,p in channels])
-    cages,poles = list(rooftops.balconies(m)),list(rooftops.aerials(m))
+    cages,poles = list(rooftops.balconies(m)),list(rooftops.aerials(m,roof_life.taken(life)))
     for name,rows in (("balconies",cages),("aerials",poles),("leads",rooftops.leads(m,faces,poles,cages)),
-                      ("crossings",rooftops.crossings(m))):
+                      ("crossings",ways)):
         output[name] = compact([{k:rounded(v) for k,v in r.items()} for r in rows])
     output["compound"] = compact([{k:rounded(v) for k,v in r.items()} for r in compound.roofs(m)])
     output["greenery"] = compact([{k:rounded(v) for k,v in r.items()} for r in greenery.greenery(m,walk)])

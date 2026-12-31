@@ -12,6 +12,7 @@ const cement = ['#d4c8af','#b9b3a2','#a8ada6','#bdba9c','#b4aaa0','#c6b9a8'].map
 const shutters = ['#417170','#684d41','#376469','#596153','#454f55','#83644b'].map(tint)
 // Bare decks are provisional. Reserve sheet metal for short covered spans.
 const decks = ['#d9deeb','#e1dddf','#c6cbd3','#cbd6dc','#d5d4d7','#dadfdd'].map(tint)
+const edge = ['#c3c1ba','#aaaba6','#cbc5b7','#b5b6ae'].map(tint)
 const band = tint('#777469')
 const rim = tint('#847969'), white = tint('#ffffff')
 
@@ -47,17 +48,19 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
     const building = 'building/'+lot.id
     const feature = lot.feature ?? 'parapet'
     const part = sheet ? 'overhead/'+lot.id : parapet ? building+'/roof/'+feature : building+'/walls'
-    const top = out.at(sheet ? 'sheet' : 'roof',ring)
+    const top = out.at(sheet ? 'sheet' : lot.kind === 'wall' ? 'deck' : parapet ? 'ledge' : 'roof',ring)
     const deck = sheet ? white : decks[n%decks.length]
     for (const shape of lot.base) top.cap(shape,lot.y,3.6,band,true)
     top.mark(part,ring,lot.y)
     // A tiled roof covers the old yamen houses.
-    if (!old.has(lot.id)) for (const shape of lot.top) top.cap(shape,lot.h,sheet ? 3.6 : 2.6,deck)
+    if (!old.has(lot.id)) for (const shape of lot.top) top.cap(shape,lot.h,sheet ? 3.6 : lot.kind === 'wall' ? 5.5 : 2.6,deck)
     const roofFace = lot.kind === 'estate' || (lot.kind === 'wall' && lot.h === decksAt.get(lot.id))
     top.mark(roofFace ? building+'/roof' : part,ring,lot.h)
     const foot = out.at('wall',ring)
     const color = estate ? white : old.has(lot.id) ? plaster : cement[n%cement.length]
     const face = estate ? 'estate' : 'facade'+n%4
+    // Ledges are bare weathered concrete, unlike the painted walls below.
+    const rough = parapet ? out.at('ledge',ring) : foot
     const high = lot.h > 3.25 ? out.at(face,ring) : undefined
     const wall = coats.get(lot.like ?? lot.id)
     const painted = { old:wall && !estate ? shade(wall.base) : white, added:wall && !estate ? wall.top : [] }
@@ -69,7 +72,7 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
       const width = Math.hypot(bx-ax,bz-az)
       if (width < .0001) continue
       if (parapet) {
-        foot.side(ax,az,bx,bz,y,h,cement[n%cement.length],3.25,0,(h-y)/3.25,.78,1)
+        rough.side(ax,az,bx,bz,y,h,edge[n%edge.length],2.6,0,(h-y)/2.6,.7,1)
         continue
       }
       // The bottom at street level carries the mapped doors, not the
@@ -114,6 +117,7 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
     }
     newer?.mark(building+'/added-storeys',ring,lot.h-extra*1.37)
     foot.mark(part,ring,(lot.y+lot.h)/2)
+    if (parapet) rough.mark(part,ring,(lot.y+lot.h)/2)
     high?.mark(part,ring,(lot.y+lot.h)/2)
   }
 }

@@ -58,23 +58,27 @@ function balcony(out: Blocks, { id, h, rows, levels: at, open, tint: paint, at: 
 }
 
 // One bamboo or metal pole with up to three combs of rods.
-function aerial(batch: Surface, { at: [x,z], y, h, turn, heads }: typeof aerials[number], fine: boolean) {
-  const top = new T.Vector3(x,y+h,z)
-  batch.tube([new T.Vector3(x,y,z),top],.024,pole,4)
+function aerial(batch: Surface, { at: [x,z], y, h, turn, heads, lean: [lx,lz], bend }: typeof aerials[number], fine: boolean) {
+  // Most poles are bamboo, tied on in lengths, so they lean and bend.
+  const top = new T.Vector3(x+lx,y+h,z+lz), knee = new T.Vector3(x+lx*.35+bend,y+h*.52,z+lz*.35-bend*.6)
+  batch.tube([new T.Vector3(x,y,z),knee,top],.024,pole,4)
   for (let i=0; i<(fine ? heads : 1); i++) {
     const angle = turn+i*.35, along = new T.Vector3(Math.cos(angle),0,Math.sin(angle)), across = new T.Vector3(-along.z,0,along.x)
     const middle = top.clone().addScaledVector(up,-.12-i*.7), size = 1.7-i*.25
     const strip = (a: T.Vector3, b: T.Vector3) => batch.side(a.x,a.z,b.x,b.z,a.y-.009,a.y+.009,rod)
     strip(middle.clone().addScaledVector(along,-size/2),middle.clone().addScaledVector(along,size/2))
     for (let k=0; k<9; k++) {
+      // Typhoons take a rod here and there.
+      if ((k*7+i*3+Math.floor(h*100))%11 < 2) continue
       const spot = middle.clone().addScaledVector(along,(k/8-.5)*size), half = .4-k*.024
       strip(spot.clone().addScaledVector(across,-half),spot.clone().addScaledVector(across,half))
     }
   }
   // Two thin stays and the cable taped down the pole.
   if (fine) {
-    for (const a of [turn+1.9,turn+4.2]) batch.tube([new T.Vector3(x,y+h*.7,z),new T.Vector3(x+Math.cos(a)*.42,y+.02,z+Math.sin(a)*.42)],.004,rod,3)
-    batch.tube([top.clone().add(new T.Vector3(.03,-.15,0)),new T.Vector3(x+.03,y+.04,z)],.006,wire,3)
+    for (const a of [turn+1.9,turn+4.2]) batch.tube([knee,new T.Vector3(x+Math.cos(a)*.42,y+.02,z+Math.sin(a)*.42)],.004,rod,3)
+    const beside = knee.clone().add(new T.Vector3(.03,0,0))
+    batch.tube([top.clone().add(new T.Vector3(.03,-.15,0)),beside,new T.Vector3(x+.03,y+.04,z)],.006,wire,3)
   }
   return top
 }
