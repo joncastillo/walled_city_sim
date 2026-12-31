@@ -20,6 +20,7 @@
 {"id":"building/lung-chun-152-150/roof/covered-room/west-vent-middle","lot":"lung-chun-152-150","type":"panel","name":"provisional dark vent panel near the middle","axis":[-0.00297,1.0],"beams":[["dark",-145.31614,32.205,22.04679,-145.318,32.205,22.67337,0.25,0.024]]},
 {"id":"building/lung-chun-152-150/roof/covered-room/south-opening-west","lot":"lung-chun-152-150","type":"panel","name":"provisional tall dark panel nearest the corner","axis":[0.99426,0.10701],"beams":[["dark",-144.14229,31.93,25.94192,-143.57734,31.93,26.00273,0.94,0.024]]},
 {"id":"building/lung-chun-152-150/roof/covered-room/south-opening-east","lot":"lung-chun-152-150","type":"panel","name":"provisional tall dark panel farther along the return","axis":[0.99426,0.10701],"beams":[["dark",-142.82408,32.0,26.0838,-142.21205,32.0,26.14967,0.96,0.024]]},
+{"id":"building/back-56/roof/hatch-box-lid","lot":"back-56","type":"lid","name":"Roof hatch lid","axis":[1.0,0.0],"beams":[["sheet",-143.94,27.695,-24.55,-142.82,27.695,-24.55,0.06,1.82]]},
 {"id":"building/nb-10/roof/hatch-lid","lot":"nb-10","type":"lid","name":"Roof hatch lid","axis":[1.0,0.0],"beams":[["sheet",-65.21,30.085,-77.675,-64.49,30.085,-77.675,0.06,0.77]]},
 {"id":"building/nb-10/roof/hatch-2-lid","lot":"nb-10","type":"lid","name":"Roof hatch lid","axis":[1.0,0.0],"beams":[["sheet",-66.71,30.085,-69.175,-65.54,30.085,-69.175,0.06,1.17]]},
 {"id":"building/nb-14/roof/hatch-box-lid","lot":"nb-14","type":"lid","name":"Roof hatch lid","axis":[1.0,0.0],"beams":[["sheet",-74.95,30.285,-91.3,-74.2717,30.285,-91.3,0.06,0.92]]},
@@ -32,5 +33,7 @@
 {"id":"building/ttt-33/roof/hatch-box-lid","lot":"ttt-33","type":"lid","name":"Roof hatch lid","axis":[1.0,0.0],"beams":[["sheet",-148.67,23.775,-90.7,-147.85,23.775,-90.7,0.06,1.52]]},
 {"id":"building/ttt-36/roof/hatch-box-lid","lot":"ttt-36","type":"lid","name":"Roof hatch lid","axis":[1.0,0.0],"beams":[["sheet",-159.1,29.715,-92.15,-157.68,29.715,-92.15,0.06,2.02]]},
 {"id":"building/ttt-38-37/roof/hatch-box-lid","lot":"ttt-38-37","type":"lid","name":"Roof hatch lid","axis":[1.0,0.0],"beams":[["sheet",-167.6,32.835,-95.87185,-166.13,32.835,-95.87185,0.06,1.0637]]},
-{"id":"building/west-16/roof/hatch-lid","lot":"west-16","type":"lid","name":"Roof hatch lid","axis":[1.0,0.0],"beams":[["sheet",-140.51,30.685,-79.4,-139.64,30.685,-79.4,0.06,1.52]]}
+{"id":"building/west-10b/roof/hatch-lid","lot":"west-10b","type":"lid","name":"Roof hatch lid","axis":[1.0,0.0],"beams":[["sheet",-147.21,30.785,-50.825,-146.14,30.785,-50.825,0.06,1.57]]},
+{"id":"building/west-16/roof/hatch-lid","lot":"west-16","type":"lid","name":"Roof hatch lid","axis":[1.0,0.0],"beams":[["sheet",-140.51,30.685,-79.4,-139.64,30.685,-79.4,0.06,1.52]]},
+{"id":"building/west-3c/roof/hatch-box-lid","lot":"west-3c","type":"lid","name":"Roof hatch lid","axis":[1.0,0.0],"beams":[["sheet",-155.58,27.635,-43.8,-154.26,27.635,-43.8,0.06,0.92]]}
 ]
