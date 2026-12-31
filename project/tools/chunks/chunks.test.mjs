@@ -360,3 +360,25 @@ test('the scene is sorted into cubes, by look, without people or view-dependent 
   assert.equal([...near.groups.values()][0].pieces.length, 3)
   assert.equal(near.triangles, 36)
 })
+
+test('the lane gets level pools in the hollows of its glaze, and none past the wet stretch', async () => {
+  const { laneFilm, poolOver } = await import('./lane-pools.ts')
+  // Half grey is no noise at all, so only the shape of the wet stretch is left.
+  const noise = { image: { data: new Uint8Array(16).fill(128), width: 4, height: 4 } }
+  assert.ok(laneFilm(noise, .12, -3) > .9)
+  assert.ok(laneFilm(noise, .12, 3) < .01)
+  assert.ok(laneFilm(noise, 1.5, -3) < .01)
+  const plane = new T.PlaneGeometry(1.9, 4.2, 95, 210).rotateX(-Math.PI / 2).translate(0, 0, -3.1), at = plane.attributes.position
+  for (let i = 0; i < at.count; i++) at.setY(i, .01 + .008 * Math.sin(at.getX(i) * 40))
+  const pool = poolOver(new T.Mesh(plane, new T.MeshStandardMaterial()), noise)
+  const { position, normal } = pool.geometry.attributes, box = new T.Box3().setFromObject(pool)
+  assert.ok(pool.geometry.index.count > 0)
+  assert.ok(box.max.y < .018, 'the humps stand out of the water')
+  for (let i = 0; i < position.count; i++) assert.equal(normal.getY(i), 1)
+  // Its triangles face up.
+  const [a, b, c] = [0, 1, 2].map(i => new T.Vector3().fromBufferAttribute(position, pool.geometry.index.getX(i)))
+  assert.ok(new T.Triangle(a, b, c).getNormal(new T.Vector3()).y > .5)
+  const look = lookOf(pool.material)
+  assert.equal(look.alpha, 'BLEND')
+  assert.equal(look.noCollision, true)
+})

@@ -10,11 +10,20 @@
 
 namespace
 {
+	// Standing water: dark, see-through and almost perfectly smooth. The engine dims the reflections of a see-through
+	// surface with its opacity, and water is nothing but reflections, so it gets a solid surface cut to the pool's shape.
+	bool IsWater(const FGlbLook& Look)
+	{
+		return Look.Blend == EGlbBlend::Blended && !Look.bLamp && !Look.bUnlit && Look.Roughness < .06f
+			&& FMath::Max3(Look.Colour.R, Look.Colour.G, Look.Colour.B) < .05f;
+	}
+
 	UMaterialInterface* Parent(const FGlbLook& Look)
 	{
 		const bool bBlended = Look.Blend == EGlbBlend::Blended, bCutOut = Look.Blend == EGlbBlend::CutOut;
 		const TCHAR* Blend = bBlended ? TEXT("Blended") : bCutOut ? TEXT("CutOut") : TEXT("Solid");
-		const FString Name = FString::Printf(TEXT("M_Chunk_%s%s"), Blend, Look.bTwoSided ? TEXT("_TwoSided") : TEXT(""));
+		const FString Name = IsWater(Look) ? FString(TEXT("M_Chunk_Water"))
+			: FString::Printf(TEXT("M_Chunk_%s%s"), Blend, Look.bTwoSided ? TEXT("_TwoSided") : TEXT(""));
 		UMaterialInterface* Found = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Surfaces/%s.%s"), *Name, *Name));
 		if (!Found) UE_LOG(LogKowloon, Error, TEXT("Surface %s is missing. Run Tools/make_surfaces.py."), *Name);
 		return Found ? Found : UMaterial::GetDefaultMaterial(MD_Surface);

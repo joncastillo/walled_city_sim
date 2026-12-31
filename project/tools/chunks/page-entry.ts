@@ -1,13 +1,16 @@
 import * as T from 'three'
 import { exportWorld } from './page.ts'
+import { lanePools } from './lane-pools.ts'
 import { lightsOf } from './lights.ts'
+import { wingLampList } from './wing-lamps.ts'
 
 export async function lighting() {
   const address = '/engine/lighting/area-light.ts'
   const { allAreaLight } = await import(/* @vite-ignore */ address)
   await allAreaLight(true)
   const root: T.Object3D = (window as Any).sceneEntities('scene').next().value.node
-  return lightsOf(root)
+  const { lamps, sun } = lightsOf(root)
+  return { lamps: [...lamps, ...wingLampList()], sun }
 }
 
 // Runs inside the game page that host.mjs keeps open. export.mjs sends this file there and calls 'run'.
@@ -43,6 +46,10 @@ export async function run({ cell, around, start, saveTo }: Request) {
   await allAreaLight(true)
   const documentary = '/game/documentary/index.ts'
   const { writtenNarrations } = await import(/* @vite-ignore */ documentary)
+  const noise = '/materials/patina.ts', { patina } = await import(/* @vite-ignore */ noise)
+  const pools = lanePools(root, patina)
+  root.add(pools)
   const world = await exportWorld(root, { cell, save, around, read: id => writtenNarrations(id, 'en'), note: line => notes.push(line) })
-  return { ...world, start: { at: [spot.x, groundAt(root, spot.x, spot.z), spot.z], yaw: spot.yaw ?? 0 } }
+    .finally(() => root.remove(pools))
+  return { ...world, lamps: [...world.lamps, ...wingLampList()], start: { at: [spot.x, groundAt(root, spot.x, spot.z), spot.z], yaw: spot.yaw ?? 0 } }
 }

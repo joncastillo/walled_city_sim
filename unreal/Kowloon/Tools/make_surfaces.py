@@ -1,4 +1,4 @@
-"""Makes the six parent materials that chunk surfaces are built on, in Content/Surfaces.
+"""Makes the seven parent materials that chunk surfaces are built on, in Content/Surfaces.
 
 Run it again after changing it; it replaces the old ones:
     UnrealEditor-Cmd.exe Kowloon.uproject -run=pythonscript -script=Tools/make_surfaces.py
@@ -16,6 +16,7 @@ import unreal
 FOLDER = '/Game/Surfaces'
 WHITE = '/Engine/EngineResources/WhiteSquareTexture'
 FLAT = '/Engine/EngineMaterials/DefaultNormal'
+DITHER = '/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA'
 graph = unreal.MaterialEditingLibrary
 P = unreal.MaterialProperty
 
@@ -31,7 +32,7 @@ def output(a, pin, to):
         raise RuntimeError('No wire from "%s" of %s to %s' % (pin, a.get_name(), to))
 
 
-def surface(name, blend, two_sided):
+def surface(name, blend, two_sided, water=False):
     path = FOLDER + '/' + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         unreal.EditorAssetLibrary.delete_asset(path)
@@ -128,7 +129,13 @@ def surface(name, blend, two_sided):
     if blend == unreal.BlendMode.BLEND_MASKED:
         # Unreal cuts at a third. Shifting the opacity moves the cut to the chunk's own number.
         shift = join(unreal.MaterialExpressionSubtract, constant(1.0 / 3), number('Cutoff', 0.5))
-        output(join(unreal.MaterialExpressionAdd, opacity, shift), '', P.MP_OPACITY_MASK)
+        mask = join(unreal.MaterialExpressionAdd, opacity, shift)
+        if water:
+            # The picture alone says where the water lies. Dither softens its shore, and the engine smooths the dither.
+            mask = node(unreal.MaterialExpressionMaterialFunctionCall)
+            mask.set_material_function(unreal.load_asset(DITHER))
+            wire(where_pictured(colour_picture, 'A', has_colour, one), '', mask, 'Alpha Threshold')
+        output(mask, '', P.MP_OPACITY_MASK)
 
     graph.recompile_material(material)
     unreal.EditorAssetLibrary.save_asset(path)
@@ -139,3 +146,4 @@ for blend_name, blend in (('Solid', unreal.BlendMode.BLEND_OPAQUE), ('CutOut', u
                           ('Blended', unreal.BlendMode.BLEND_TRANSLUCENT)):
     surface('M_Chunk_' + blend_name, blend, False)
     surface('M_Chunk_' + blend_name + '_TwoSided', blend, True)
+surface('M_Chunk_Water', unreal.BlendMode.BLEND_MASKED, False, water=True)
