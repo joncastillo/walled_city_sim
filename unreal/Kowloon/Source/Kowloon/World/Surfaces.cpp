@@ -70,7 +70,7 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 		const bool bDark = Look.bLamp && !bLampsOn;
 		// The web game gives painted and printed things a faint light of their own, to read in the dark. Under traced
 		// light that looks like glowing paint. Lamps and brighter things, such as screens, keep theirs.
-		const bool bReadingLight = !Look.bLamp && Look.Glow.GetMax() < .2f;
+		const bool bReadingLight = !Look.bLamp && FMath::Max3(Look.Glow.R, Look.Glow.G, Look.Glow.B) < .2f;
 		// A silvered mirror spreads no light. Any roughness makes the traced reflection blurred and noisy.
 		const bool bMirror = Look.Metalness >= .99f && Look.Roughness < .05f;
 		Surface->SetVectorParameterValue(TEXT("Glow"), bDark || bReadingLight ? FLinearColor::Black : Look.bLamp ? Look.Glow * LampGlow : Look.Glow);
