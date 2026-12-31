@@ -505,5 +505,81 @@
     "source": "story; Mei is fictional"
    }
   ]
+ },
+ {
+  "id": "credit-mei",
+  "title": "Sprayed name by Mei's door",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Sonnet. Sprayed in red, right beside our street door.",
+   "yue": "Sonnet。紅色噴漆，就噴喺我哋大門側邊。",
+   "tl": "Sonnet. Pulang pintura, sa tabi mismo ng pinto namin sa kalye.",
+   "hi": "सॉनेट। लाल रंग से, हमारे गली वाले दरवाज़े के ठीक बगल में।",
+   "source": "view; a modern credit for the model of this building, not a 1989 sign"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This name is not from my time. Sonnet is a computer program from a company called Anthropic, and it built this model of our building.",
+    "yue": "呢個名唔係我嗰個年代嘅。Sonnet係Anthropic公司嘅電腦程式，我哋呢座樓嘅模型就係佢砌嘅。",
+    "tl": "Hindi galing sa panahon ko ang pangalang ito. Ang Sonnet ay programa sa kompyuter ng kumpanyang Anthropic, at iyon ang gumawa ng modelong ito ng gusali namin.",
+    "hi": "यह नाम मेरे ज़माने का नहीं है। सॉनेट एंथ्रोपिक नाम की कंपनी का कंप्यूटर प्रोग्राम है, और हमारी इमारत का यह मॉडल उसी ने बनाया है।",
+    "source": "view; a modern credit for the model of this building, not a 1989 sign"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Kowloon has a famous wall writer, Tsang Tsou-choi. He paints big black characters in the street and says he is the King of Kowloon.",
+    "yue": "九龍有個出名喺牆度寫字嘅人，叫曾灶財。佢喺街度寫啲大大隻嘅黑字，話自己係九龍皇帝。",
+    "tl": "May sikat na manunulat sa pader ang Kowloon, si Tsang Tsou-choi. Nagpipinta siya ng malalaking itim na titik sa kalye at sinasabing siya ang Hari ng Kowloon.",
+    "hi": "काउलून में दीवारों पर लिखने वाला एक मशहूर आदमी है, चांग चाउ चोई। वह सड़कों पर बड़े-बड़े काले अक्षर लिखता है और कहता है कि वह काउलून का राजा है।",
+    "source": "Wikipedia, Tsang Tsou-choi"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Ma wanted to know who wrote on our wall. I said at least they left a name, so she knows who should scrub it off.",
+    "yue": "阿媽問邊個喺我哋幅牆度亂寫。我話好彩佢有留名，咁就知搵邊個嚟洗啦。",
+    "tl": "Gustong malaman ni Nanay kung sino ang sumulat sa pader namin. Sabi ko, buti nga nag-iwan ng pangalan, kaya alam niya kung sino ang magkukuskos.",
+    "hi": "माँ जानना चाहती थीं कि हमारी दीवार पर किसने लिखा। मैंने कहा, कम से कम नाम तो छोड़ गया, अब पता है कि रगड़कर साफ़ किससे करवाना है।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "credit-wing",
+  "title": "Sprayed name by Kwong Wing's door",
+  "read": {
+   "expression": "reading aloud, clear",
+   "en": "Astra. Sprayed in white, beside the door of Kwong Wing.",
+   "yue": "Astra。白色噴漆，噴喺光榮樓大門側邊。",
+   "tl": "Astra. Puting pintura, sa tabi ng pinto ng Kwong Wing.",
+   "hi": "एस्ट्रा। सफ़ेद रंग से, क्वोंग विंग के दरवाज़े के बगल में।",
+   "source": "view; a modern credit for the model of this building, not a 1989 sign"
+  },
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This one is not from my time either. Astra is a computer program from a company called OpenAI, and it built this model of Kwong Wing.",
+    "yue": "呢個都唔係我嗰個年代嘅。Astra係OpenAI公司嘅電腦程式，呢座樓嘅模型就係佢砌嘅。",
+    "tl": "Hindi rin ito galing sa panahon ko. Ang Astra ay programa sa kompyuter ng kumpanyang OpenAI, at iyon ang gumawa ng modelong ito ng Kwong Wing.",
+    "hi": "यह भी मेरे ज़माने का नहीं है। एस्ट्रा ओपन ए आई नाम की कंपनी का कंप्यूटर प्रोग्राम है, और क्वोंग विंग का यह मॉडल उसी ने बनाया है।",
+    "source": "view; a modern credit for the model of this building, not a 1989 sign"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "At Chinese New Year, we put lucky words by the door, on red paper. They are called fai chun. White is the colour for funerals, so nobody would pick it.",
+    "yue": "過農曆新年，我哋會喺門口貼啲寫咗吉利說話嘅紅紙，叫揮春。白色係辦喪事用嘅，冇人會揀。",
+    "tl": "Tuwing Bagong Taon ng mga Tsino, naglalagay kami ng masuwerteng salita sa may pinto, sa pulang papel. Fai chun ang tawag doon. Puti ang kulay ng lamay, kaya walang pipili niyon.",
+    "hi": "चीनी नए साल पर हम दरवाज़े के पास लाल काग़ज़ पर शुभ शब्द लगाते हैं। उन्हें फ़ाय चुन कहते हैं। सफ़ेद तो मातम का रंग है, इसलिए उसे कोई नहीं चुनता।",
+    "source": "Wikipedia, Fai chun; Wikipedia, Chinese funeral rituals"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Two buildings, two builders. I look for mistakes in both on my way to school. I am not telling you who is winning.",
+    "yue": "兩座樓，兩個起樓嘅。我返學嗰陣，兩邊都會搵吓有冇錯。邊個贏緊？我唔話你知。",
+    "tl": "Dalawang gusali, dalawang gumawa. Hinahanapan ko ng mali ang dalawa habang papasok sa paaralan. Hindi ko sasabihin kung sino ang nananalo.",
+    "hi": "दो इमारतें, दो बनाने वाले। स्कूल जाते हुए मैं दोनों में ग़लतियाँ ढूँढती हूँ। कौन जीत रहा है, यह नहीं बताऊँगी।",
+    "source": "story; Mei is fictional"
+   }
+  ]
  }
 ]
