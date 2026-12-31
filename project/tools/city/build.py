@@ -15,6 +15,7 @@ from fit import RESTRICTED
 from fixtures import fixtures
 from paths import JOINS, paving, public_ground
 from plan import WORLD, entrances, lots, local
+import services
 from shells import Model, clean, pieces
 
 OUT = WORLD/"ground/city/data"
@@ -96,7 +97,19 @@ def encode(m, walk):
     output["ground"] = compact([dict(x=x,z=z,shapes=[rings(p) for p in pieces(pads)])
                                for x,z,pads in tiles(cut,SKIRT) if pads.area])
     pavement = []
-    for key,shape in paving(m,walk).items():
+    surfaced = paving(m,walk)
+    channels = services.drains(m,surfaced["lane"],surfaced["earth"])
+    sunk = sh.union_all([p for _,p in channels])
+    for key in ("lane","earth"):
+        surfaced[key] = surfaced[key].difference(sunk)
+    output["drains"] = compact([dict(id=k,shape=rings(p)) for k,p in channels])
+    pipes = list(services.stacks(m,walk))
+    output["pipes"] = compact([{k:rounded(v) for k,v in p.items() if k not in ("toilet","side")}|dict(side=p["side"]) for p in pipes])
+    output["runs"] = compact([{k:rounded(v) for k,v in r.items()} for r in services.runs(m,surfaced["lane"])])
+    output["floors"] = compact([dict(id=f["id"],lot=f["lot"],h=rounded(f["h"]),count=f["count"],basis=f["basis"],
+                                     stair=f["stair"],shape=rings(f["shape"]),toilets=rounded(f["toilets"]))
+                                for f in services.floors(m,pipes)])
+    for key,shape in surfaced.items():
         # A cap can have several holes. Split wide polygons into small draw regions.
         for x,z,pads in tiles(clean(shape)):
             for p in pieces(pads):

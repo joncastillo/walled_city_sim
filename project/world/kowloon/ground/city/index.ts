@@ -6,6 +6,7 @@ import { estateTile } from '../../north-block/farside'
 import { tenement } from '../tung-tau-tsuen/shops/distance'
 import { Blocks } from './surfaces'
 import { shells } from './masonry'
+import { services } from './services'
 import { ground, taiChangPost } from './street'
 
 function finish(key: string) {
@@ -29,6 +30,7 @@ export function city() {
   const out = new Blocks()
   shells(out,undefined,tier !== 'low')
   ground(out)
+  services(out,tier !== 'low')
   const root = out.finish('Walled City survey',finish)
   root.add(taiChangPost())
   root.updateMatrixWorld()

@@ -79,6 +79,23 @@ export class Surface {
     }
   }
 
+  // A pipe or cable through several points, round enough to read from the lane.
+  tube(points: T.Vector3[], radius: number, color: T.Color, sides = 6, scale = .5) {
+    for (let i=1; i<points.length; i++) {
+      const a = points[i-1], b = points[i], along = b.clone().sub(a), length = along.length()
+      if (length < .001) continue
+      along.divideScalar(length)
+      const u = new T.Vector3(...(Math.abs(along.y) > .9 ? [1,0,0] : [0,1,0]) as [number,number,number]).cross(along).normalize()
+      const v = along.clone().cross(u), start = this.positions.length/3
+      for (let k=0; k<=sides; k++) {
+        const angle = k/sides*Math.PI*2, n = u.clone().multiplyScalar(Math.cos(angle)).addScaledVector(v,Math.sin(angle))
+        for (const [end,t] of [[a,0],[b,length]] as [T.Vector3,number][])
+          this.point(end.x+n.x*radius,end.y+n.y*radius,end.z+n.z*radius,n.x,n.y,n.z,k/sides*radius*6.3/scale,t/scale,color,1)
+        if (k < sides) this.indices.push(start+k*2,start+k*2+2,start+k*2+3,start+k*2,start+k*2+3,start+k*2+1)
+      }
+    }
+  }
+
   mark(id: string, ring: number[], height: number, name?: string) {
     const end = this.indices.length/3
     if (end === (this.parts.at(-1)?.[0] ?? 0)) return
