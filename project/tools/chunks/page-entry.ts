@@ -2,6 +2,7 @@ import * as T from 'three'
 import { exportWorld } from './page.ts'
 import { lanePools } from './lane-pools.ts'
 import { lightsOf } from './lights.ts'
+import { measureTones, tones } from './shader-tone.ts'
 import { wingLampList } from './wing-lamps.ts'
 
 export async function lighting() {
@@ -49,7 +50,10 @@ export async function run({ cell, around, start, saveTo }: Request) {
   const noise = '/materials/patina.ts', { patina } = await import(/* @vite-ignore */ noise)
   const pools = lanePools(root, patina)
   root.add(pools)
+  measureTones(root, page.kowloonView?.renderer, line => notes.push(line))
   const world = await exportWorld(root, { cell, save, around, read: id => writtenNarrations(id, 'en'), note: line => notes.push(line) })
     .finally(() => root.remove(pools))
+  // For a look at what was corrected: the finishes that would have come out furthest from their colour.
+  page.__chunkTones = [...tones].map(([m, tone]) => [m.name, ...tone])
   return { ...world, lamps: [...world.lamps, ...wingLampList()], start: { at: [spot.x, groundAt(root, spot.x, spot.z), spot.z], yaw: spot.yaw ?? 0 } }
 }

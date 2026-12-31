@@ -382,3 +382,19 @@ test('the lane gets level pools in the hollows of its glaze, and none past the w
   assert.equal(look.alpha, 'BLEND')
   assert.equal(look.noCollision, true)
 })
+
+test('a finish painted by a patched shader keeps its measured colour', async () => {
+  const { needsTone, toneBetween, tones } = await import('./shader-tone.ts')
+  // The tiled floor: a scan of mean .028 that the shader brings back to its colour.
+  const tone = toneBetween([.36, .18, .09, 1, 9, 9, 9, 0].concat(Array(20).fill([.36, .18, .09, 1]).flat()),
+    [.01, .01, .01, 1, 0, 0, 0, 1].concat(Array(20).fill([.01, .01, .01, 1]).flat()))
+  assert.deepEqual(tone.map(Math.round), [36, 18, 9])
+  assert.equal(toneBetween([1, 1, 1, 0], [1, 1, 1, 0]), undefined)
+  const plain = new T.MeshStandardMaterial({ color: '#808080' }), patched = plain.clone()
+  patched.onBeforeCompile = shader => { shader.fragmentShader += ' ' }
+  assert.equal(needsTone(plain), false)
+  assert.equal(needsTone(patched), true)
+  tones.set(patched, [2, 3, 4])
+  const [r, g, b] = lookOf(plain).color, look = lookOf(patched)
+  look.color.slice(0, 3).forEach((v, i) => assert.ok(Math.abs(v - [r * 2, g * 3, b * 4][i]) < .003))
+})

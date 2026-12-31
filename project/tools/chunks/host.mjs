@@ -7,8 +7,9 @@ import { chromium } from 'playwright'
 const [origin, port = '9333', time = 'night'] = process.argv.slice(2)
 const url = new URL('/', origin)
 if (!['localhost', '127.0.0.1'].includes(url.hostname)) throw Error('Use a local server')
-// The same full build the capture tools use: every picture painted, nothing left for later.
-url.search = new URLSearchParams({ time, textures: 'high', story: 'off', studyCapture: '1', area: 'lane' })
+// The same full build the capture tools use: every picture painted, nothing left for later. 'stats' hands the export
+// the renderer, to measure the colours of patched finishes.
+url.search = new URLSearchParams({ time, textures: 'high', story: 'off', studyCapture: '1', area: 'lane', stats: '1' })
 
 // Chrome draws on the processor unless told otherwise, and that slows every other program on this PC.
 const card = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist']
