@@ -88,6 +88,9 @@ a tenancy.
 - `sculpture-details.json` holds hatches, rooftop rooms, party walls and raised edges traced by eye from one flattened
   photograph of the model. Positions are good to about 1 m. The lids are typical, not recorded on that roof.
   `held` lots are drawn by the Kwong Ming modules and still need fitting there.
+- The 23 traced parts were compared by eye with the 1989 oblique and the 1982 vertical aerial. The party wall on `nb-09`
+  lines up with a dark join in 1982. The tin-roofed room on `km-42-rear` falls partly on a dark gap in 1982 and is in
+  doubt. The other 21 are too small, blurred or hidden to confirm or reject.
 
 ## Recheck
 
