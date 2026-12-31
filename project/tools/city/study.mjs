@@ -18,6 +18,9 @@ export const views = {
   tops:[[4.9,38,22],[-1,213,7],32],
   estate:[[-138,16,-133],[-30,220,248],248],
   westpair:[[-132,30,23],[-42,105,129],47],
+  // From the Tung Tau Tsuen Road side, as in the photographs of the park model.
+  northroofs:[[-90,24,-45],[-20,170,-215],210],
+  northwest:[[-155,28,-82],[-15,95,-110],62],
   laundry:[[-65,30,23.3],[-34,55,91],11.2],
 }
 

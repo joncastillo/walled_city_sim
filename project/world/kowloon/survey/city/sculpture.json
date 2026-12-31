@@ -1,0 +1,1195 @@
+{
+ "units": "metres above local street level",
+ "source": "Bronze model in Kowloon Walled City Park, measured from public photographs",
+ "rule": "height = model reading plus the weighted median of photo minus model at nearby lots. Photo readings win.",
+ "check": {
+  "lots": 16,
+  "medianMiss": 3.2,
+  "worstMiss": 11.4,
+  "method": "each lot with a photo height hidden in turn"
+ },
+ "lots": {
+  "back-10-8": {
+   "model": 33.1,
+   "seen": 0.71,
+   "level": 0.51,
+   "height": 29.21
+  },
+  "back-11-9": {
+   "model": 33.3,
+   "seen": 0.47,
+   "level": 0.99,
+   "height": 29.41
+  },
+  "back-13-inner": {
+   "model": 31.3,
+   "seen": 0.74,
+   "level": 0.97,
+   "height": 27.41
+  },
+  "back-14": {
+   "model": 32.8,
+   "seen": 0.76,
+   "level": 0.99,
+   "height": 28.91
+  },
+  "back-14-16": {
+   "model": 33.2,
+   "seen": 0.53,
+   "level": 0.97,
+   "height": 29.31
+  },
+  "back-15-17": {
+   "model": 22.7,
+   "seen": 0.29,
+   "level": 0.32,
+   "height": 16.9
+  },
+  "back-16a": {
+   "model": 31.9,
+   "seen": 0.69,
+   "level": 0.76,
+   "height": 28.01
+  },
+  "back-17": {
+   "model": 33.6,
+   "seen": 0.3,
+   "level": 1.0,
+   "height": 29.38
+  },
+  "back-18-6": {
+   "model": 33.2,
+   "seen": 0.64,
+   "level": 0.91,
+   "height": 28.98
+  },
+  "back-18a": {
+   "model": 30.7,
+   "seen": 0.46,
+   "level": 1.0,
+   "height": 26.81
+  },
+  "back-19-13": {
+   "model": 35.1,
+   "seen": 0.73,
+   "level": 1.0,
+   "height": 30.16
+  },
+  "back-19a": {
+   "model": 31.0,
+   "seen": 0.67,
+   "level": 0.86,
+   "height": 27.11
+  },
+  "back-2": {
+   "model": 33.1,
+   "seen": 0.55,
+   "level": 0.9,
+   "height": 28.16
+  },
+  "back-2-east": {
+   "model": 33.8,
+   "seen": 0.21,
+   "level": 1.0,
+   "height": 28.0
+  },
+  "back-23-21": {
+   "model": 34.4,
+   "seen": 0.77,
+   "level": 1.0,
+   "height": 30.18
+  },
+  "back-25": {
+   "model": 32.3,
+   "seen": 0.59,
+   "level": 0.98,
+   "height": 28.08
+  },
+  "back-26-20": {
+   "model": 37.1,
+   "seen": 0.61,
+   "level": 0.91,
+   "height": 32.88
+  },
+  "back-27": {
+   "model": 28.5,
+   "seen": 0.86,
+   "level": 0.84,
+   "height": 24.28
+  },
+  "back-27a": {
+   "model": 25.2,
+   "seen": 0.35,
+   "level": 1.0,
+   "height": 20.26
+  },
+  "back-29": {
+   "model": 25.7,
+   "seen": 0.88,
+   "level": 0.51,
+   "height": 21.48
+  },
+  "back-30": {
+   "model": 27.6,
+   "seen": 0.55,
+   "level": 1.0,
+   "height": 23.71
+  },
+  "back-31": {
+   "model": 32.1,
+   "seen": 0.83,
+   "level": 0.81,
+   "height": 28.21
+  },
+  "back-32": {
+   "model": 30.8,
+   "seen": 0.18,
+   "level": 1.0,
+   "height": 26.91
+  },
+  "back-37-35": {
+   "model": 30.6,
+   "seen": 0.8,
+   "level": 0.96,
+   "height": 26.71
+  },
+  "back-4": {
+   "model": 31.5,
+   "seen": 0.47,
+   "level": 1.0,
+   "height": 27.61
+  },
+  "back-42": {
+   "model": 31.9,
+   "seen": 0.66,
+   "level": 0.86,
+   "height": 28.01
+  },
+  "back-43-41": {
+   "model": 32.5,
+   "seen": 0.62,
+   "level": 0.83,
+   "height": 28.61
+  },
+  "back-44": {
+   "model": 31.8,
+   "seen": 0.7,
+   "level": 0.91,
+   "height": 27.91
+  },
+  "back-44a": {
+   "model": 31.8,
+   "seen": 0.95,
+   "level": 1.0,
+   "height": 27.91
+  },
+  "back-46": {
+   "model": 31.6,
+   "seen": 0.69,
+   "level": 0.88,
+   "height": 27.71
+  },
+  "back-47": {
+   "model": 30.6,
+   "seen": 0.8,
+   "level": 1.0,
+   "height": 26.71
+  },
+  "back-48": {
+   "model": 32.0,
+   "seen": 0.56,
+   "level": 0.98,
+   "height": 28.11
+  },
+  "back-50": {
+   "model": 30.1,
+   "seen": 0.92,
+   "level": 1.0,
+   "height": 26.21
+  },
+  "back-52": {
+   "model": 29.4,
+   "seen": 0.45,
+   "level": 1.0,
+   "height": 25.51
+  },
+  "back-53": {
+   "model": 30.8,
+   "seen": 0.36,
+   "level": 1.0,
+   "height": 26.91
+  },
+  "back-56": {
+   "model": 31.3,
+   "seen": 0.83,
+   "level": 1.0,
+   "height": 27.41
+  },
+  "back-57": {
+   "model": 31.4,
+   "seen": 0.66,
+   "level": 0.75,
+   "height": 27.51
+  },
+  "back-58": {
+   "model": 29.4,
+   "seen": 0.68,
+   "level": 1.0,
+   "height": 25.51
+  },
+  "back-60": {
+   "model": 29.5,
+   "seen": 0.69,
+   "level": 1.0,
+   "height": 25.61
+  },
+  "back-72": {
+   "model": 32.9,
+   "seen": 0.43,
+   "level": 0.63,
+   "height": 27.96
+  },
+  "back-inner-1": {
+   "model": 33.9,
+   "seen": 0.32,
+   "level": 1.0,
+   "height": 30.01
+  },
+  "km-10-16": {
+   "model": 34.8,
+   "seen": 0.64,
+   "level": 1.0,
+   "height": 32.38
+  },
+  "km-11-13": {
+   "model": 34.4,
+   "seen": 0.35,
+   "level": 1.0,
+   "height": 31.98
+  },
+  "km-12": {
+   "model": 37.9,
+   "seen": 0.61,
+   "level": 1.0,
+   "height": 35.48
+  },
+  "km-12A": {
+   "model": 37.5,
+   "seen": 0.67,
+   "level": 1.0,
+   "height": 35.08
+  },
+  "km-14-16": {
+   "model": 37.9,
+   "seen": 0.2,
+   "level": 1.0,
+   "height": 35.48
+  },
+  "km-17-21": {
+   "model": 32.4,
+   "seen": 0.69,
+   "level": 1.0,
+   "height": 29.98
+  },
+  "km-23": {
+   "model": 32.1,
+   "seen": 0.49,
+   "level": 1.0,
+   "height": 28.21
+  },
+  "km-24-26": {
+   "model": 35.3,
+   "seen": 0.17,
+   "level": 1.0,
+   "height": 32.88
+  },
+  "km-25": {
+   "model": 34.6,
+   "seen": 0.39,
+   "level": 0.94,
+   "height": 30.71
+  },
+  "km-27": {
+   "model": 33.3,
+   "seen": 0.66,
+   "level": 1.0,
+   "height": 29.41
+  },
+  "km-3": {
+   "model": 33.5,
+   "seen": 0.32,
+   "level": 0.98,
+   "height": 31.08
+  },
+  "km-3-4": {
+   "model": 32.0,
+   "seen": 0.37,
+   "level": 0.9,
+   "height": 28.11
+  },
+  "km-30": {
+   "model": 36.2,
+   "seen": 0.6,
+   "level": 1.0,
+   "height": 33.78
+  },
+  "km-31-29": {
+   "model": 32.5,
+   "seen": 0.66,
+   "level": 1.0,
+   "height": 28.61
+  },
+  "km-33-35": {
+   "model": 32.4,
+   "seen": 0.9,
+   "level": 1.0,
+   "height": 28.51
+  },
+  "km-34-32": {
+   "model": 34.3,
+   "seen": 0.81,
+   "level": 0.98,
+   "height": 31.88
+  },
+  "km-37": {
+   "model": 32.2,
+   "seen": 0.16,
+   "level": 0.95,
+   "height": 28.31
+  },
+  "km-38-36": {
+   "model": 31.5,
+   "seen": 0.37,
+   "level": 1.0,
+   "height": 27.61
+  },
+  "km-39": {
+   "model": 32.3,
+   "seen": 0.67,
+   "level": 1.0,
+   "height": 28.41
+  },
+  "km-40": {
+   "model": 32.3,
+   "seen": 0.3,
+   "level": 1.0,
+   "height": 28.41
+  },
+  "km-40-rear": {
+   "model": 33.1,
+   "seen": 0.22,
+   "level": 1.0,
+   "height": 30.68
+  },
+  "km-42": {
+   "model": 32.8,
+   "seen": 0.46,
+   "level": 1.0,
+   "height": 28.91
+  },
+  "km-42-rear": {
+   "model": 32.6,
+   "seen": 0.57,
+   "level": 1.0,
+   "height": 28.71
+  },
+  "km-46": {
+   "model": 32.1,
+   "seen": 0.66,
+   "level": 0.95,
+   "height": 28.21
+  },
+  "km-5": {
+   "model": 29.7,
+   "seen": 0.5,
+   "level": 1.0,
+   "height": 25.81
+  },
+  "km-52": {
+   "model": 31.9,
+   "seen": 0.57,
+   "level": 1.0,
+   "height": 28.01
+  },
+  "km-6-8": {
+   "model": 35.0,
+   "seen": 0.53,
+   "level": 0.97,
+   "height": 31.11
+  },
+  "km-8-6-2": {
+   "model": 38.0,
+   "seen": 0.27,
+   "level": 1.0,
+   "height": 35.58
+  },
+  "km-east-16": {
+   "model": 34.9,
+   "seen": 0.16,
+   "level": 1.0,
+   "height": 32.48
+  },
+  "lo-yan-6": {
+   "model": 33.3,
+   "seen": 0.16,
+   "level": 1.0,
+   "height": 28.36
+  },
+  "lo-yan-f8": {
+   "model": 32.2,
+   "seen": 0.72,
+   "level": 1.0,
+   "height": 27.98
+  },
+  "lung-chun-10": {
+   "model": 33.5,
+   "seen": 0.74,
+   "level": 0.96,
+   "height": 29.28
+  },
+  "lung-chun-106-104": {
+   "model": 36.4,
+   "seen": 0.39,
+   "level": 0.72,
+   "height": 32.18
+  },
+  "lung-chun-110": {
+   "model": 32.9,
+   "seen": 0.2,
+   "level": 1.0,
+   "height": 28.68
+  },
+  "lung-chun-11a": {
+   "model": 32.3,
+   "seen": 0.24,
+   "level": 0.96,
+   "height": 28.41
+  },
+  "lung-chun-126-124": {
+   "model": 35.3,
+   "seen": 0.64,
+   "level": 0.91,
+   "height": 31.08
+  },
+  "lung-chun-130-128": {
+   "model": 35.8,
+   "seen": 0.48,
+   "level": 0.76,
+   "height": 31.91
+  },
+  "lung-chun-132": {
+   "model": 34.3,
+   "seen": 0.73,
+   "level": 0.98,
+   "height": 30.41
+  },
+  "lung-chun-136": {
+   "model": 32.0,
+   "seen": 0.29,
+   "level": 1.0,
+   "height": 28.11
+  },
+  "lung-chun-138": {
+   "model": 35.5,
+   "seen": 0.73,
+   "level": 1.0,
+   "height": 31.61
+  },
+  "lung-chun-146-140": {
+   "model": 35.2,
+   "seen": 0.54,
+   "level": 0.99,
+   "height": 30.98
+  },
+  "lung-chun-152-150": {
+   "model": 35.4,
+   "seen": 0.41,
+   "level": 0.95,
+   "height": 33.5
+  },
+  "lung-chun-156-154": {
+   "model": 33.0,
+   "seen": 0.39,
+   "level": 0.98,
+   "height": 29.11
+  },
+  "lung-chun-158": {
+   "model": 33.6,
+   "seen": 0.18,
+   "level": 1.0,
+   "height": 29.71
+  },
+  "lung-chun-3": {
+   "model": 32.7,
+   "seen": 0.34,
+   "level": 1.0,
+   "height": 28.81
+  },
+  "lung-chun-76-74": {
+   "model": 38.5,
+   "seen": 0.23,
+   "level": 0.68,
+   "height": 38.35
+  },
+  "lung-chun-78": {
+   "model": 38.1,
+   "seen": 0.51,
+   "level": 0.94,
+   "height": 35.68
+  },
+  "lung-chun-86": {
+   "model": 36.7,
+   "seen": 0.28,
+   "level": 1.0,
+   "height": 34.28
+  },
+  "nb-01": {
+   "model": 33.0,
+   "seen": 0.62,
+   "level": 1.0,
+   "height": 29.11
+  },
+  "nb-02": {
+   "model": 35.4,
+   "seen": 0.67,
+   "level": 0.95,
+   "height": 31.51
+  },
+  "nb-04": {
+   "model": 32.6,
+   "seen": 0.18,
+   "level": 0.98,
+   "height": 28.71
+  },
+  "nb-05": {
+   "model": 31.8,
+   "seen": 0.23,
+   "level": 1.0,
+   "height": 27.91
+  },
+  "nb-07": {
+   "model": 31.8,
+   "seen": 0.54,
+   "level": 1.0,
+   "height": 27.91
+  },
+  "nb-08": {
+   "model": 33.6,
+   "seen": 0.41,
+   "level": 0.98,
+   "height": 29.71
+  },
+  "nb-09": {
+   "model": 34.9,
+   "seen": 0.56,
+   "level": 1.0,
+   "height": 31.01
+  },
+  "nb-10": {
+   "model": 33.7,
+   "seen": 0.22,
+   "level": 0.84,
+   "height": 29.81
+  },
+  "nb-12": {
+   "model": 33.5,
+   "seen": 0.6,
+   "level": 0.92,
+   "height": 29.61
+  },
+  "nb-14": {
+   "model": 33.6,
+   "seen": 0.56,
+   "level": 0.88,
+   "height": 29.71
+  },
+  "nb-15": {
+   "model": 33.1,
+   "seen": 0.32,
+   "level": 1.0,
+   "height": 29.21
+  },
+  "nb-17": {
+   "model": 35.6,
+   "seen": 0.83,
+   "level": 0.96,
+   "height": 31.71
+  },
+  "north-10a": {
+   "model": 32.4,
+   "seen": 0.46,
+   "level": 0.83,
+   "height": 28.51
+  },
+  "north-12": {
+   "model": 32.3,
+   "seen": 0.42,
+   "level": 0.84,
+   "height": 28.41
+  },
+  "north-14-13": {
+   "model": 33.1,
+   "seen": 0.51,
+   "level": 0.94,
+   "height": 29.21
+  },
+  "north-15": {
+   "model": 32.0,
+   "seen": 0.41,
+   "level": 1.0,
+   "height": 28.11
+  },
+  "north-16-14": {
+   "model": 32.6,
+   "seen": 0.39,
+   "level": 0.56,
+   "height": 28.71
+  },
+  "north-19": {
+   "model": 26.7,
+   "seen": 0.63,
+   "level": 0.94,
+   "height": 22.81
+  },
+  "north-2": {
+   "model": 31.5,
+   "seen": 0.24,
+   "level": 0.8,
+   "height": 27.61
+  },
+  "north-21": {
+   "model": 26.8,
+   "seen": 0.24,
+   "level": 1.0,
+   "height": 22.91
+  },
+  "north-22": {
+   "model": 36.0,
+   "seen": 0.82,
+   "level": 0.87,
+   "height": 32.11
+  },
+  "north-26-8": {
+   "model": 27.4,
+   "seen": 0.42,
+   "level": 0.5,
+   "height": 23.51
+  },
+  "north-27": {
+   "model": 33.5,
+   "seen": 0.66,
+   "level": 1.0,
+   "height": 29.61
+  },
+  "north-28": {
+   "model": 32.0,
+   "seen": 0.38,
+   "level": 0.56,
+   "height": 28.11
+  },
+  "north-32": {
+   "model": 31.7,
+   "seen": 0.16,
+   "level": 1.0,
+   "height": 27.81
+  },
+  "north-33": {
+   "model": 32.4,
+   "seen": 0.9,
+   "level": 1.0,
+   "height": 28.51
+  },
+  "north-35": {
+   "model": 31.9,
+   "seen": 0.72,
+   "level": 1.0,
+   "height": 28.01
+  },
+  "north-39": {
+   "model": 31.2,
+   "seen": 0.37,
+   "level": 0.46,
+   "height": 27.31
+  },
+  "north-9": {
+   "model": 32.4,
+   "seen": 0.76,
+   "level": 0.84,
+   "height": 28.51
+  },
+  "north-block-12": {
+   "model": 33.4,
+   "seen": 0.23,
+   "level": 0.86,
+   "height": 29.51
+  },
+  "sai-1": {
+   "model": 26.7,
+   "seen": 0.24,
+   "level": 1.0,
+   "height": 22.81
+  },
+  "sai-12a": {
+   "model": 27.8,
+   "seen": 0.59,
+   "level": 1.0,
+   "height": 23.91
+  },
+  "sai-3": {
+   "model": 31.1,
+   "seen": 0.52,
+   "level": 1.0,
+   "height": 27.21
+  },
+  "sai-3a-2": {
+   "model": 31.0,
+   "seen": 0.27,
+   "level": 0.94,
+   "height": 28.58
+  },
+  "sai-5": {
+   "model": 31.2,
+   "seen": 0.36,
+   "level": 1.0,
+   "height": 29.3
+  },
+  "sai-6-7": {
+   "model": 31.3,
+   "seen": 0.64,
+   "level": 1.0,
+   "height": 27.41
+  },
+  "sai-7a-7": {
+   "model": 30.1,
+   "seen": 0.79,
+   "level": 1.0,
+   "height": 26.21
+  },
+  "sai-8": {
+   "model": 31.8,
+   "seen": 0.91,
+   "level": 1.0,
+   "height": 27.91
+  },
+  "sai-inner-3": {
+   "model": 32.2,
+   "seen": 0.78,
+   "level": 1.0,
+   "height": 28.31
+  },
+  "tai-chang-10": {
+   "model": 31.3,
+   "seen": 0.89,
+   "level": 0.96,
+   "height": 27.41
+  },
+  "tai-chang-11-9": {
+   "model": 32.4,
+   "seen": 0.7,
+   "level": 0.78,
+   "height": 28.51
+  },
+  "tai-chang-12": {
+   "model": 31.9,
+   "seen": 0.48,
+   "level": 1.0,
+   "height": 28.01
+  },
+  "tai-chang-13": {
+   "model": 37.0,
+   "seen": 0.68,
+   "level": 0.52,
+   "height": 33.11
+  },
+  "tai-chang-24": {
+   "model": 29.7,
+   "seen": 0.47,
+   "level": 0.88,
+   "height": 25.81
+  },
+  "tai-chang-26-25": {
+   "model": 29.0,
+   "seen": 0.45,
+   "level": 1.0,
+   "height": 25.11
+  },
+  "tai-chang-2a": {
+   "model": 34.8,
+   "seen": 0.65,
+   "level": 1.0,
+   "height": 30.91
+  },
+  "tai-chang-7-5": {
+   "model": 32.6,
+   "seen": 0.41,
+   "level": 1.0,
+   "height": 28.71
+  },
+  "tai-chang-8": {
+   "model": 34.6,
+   "seen": 0.59,
+   "level": 0.85,
+   "height": 30.71
+  },
+  "tt-16-14": {
+   "model": 38.1,
+   "seen": 0.34,
+   "level": 1.0,
+   "height": 35.68
+  },
+  "tt-18": {
+   "model": 37.4,
+   "seen": 0.68,
+   "level": 0.87,
+   "height": 34.98
+  },
+  "tt-22-20": {
+   "model": 34.5,
+   "seen": 0.29,
+   "level": 0.66,
+   "height": 32.08
+  },
+  "tt-28": {
+   "model": 36.5,
+   "seen": 0.33,
+   "level": 1.0,
+   "height": 34.08
+  },
+  "tt-34-30": {
+   "model": 36.1,
+   "seen": 0.33,
+   "level": 0.98,
+   "height": 33.68
+  },
+  "tt-38-36": {
+   "model": 31.0,
+   "seen": 0.32,
+   "level": 0.9,
+   "height": 28.58
+  },
+  "ttt-24": {
+   "model": 33.9,
+   "seen": 0.31,
+   "level": 0.86,
+   "height": 30.01
+  },
+  "ttt-25": {
+   "model": 33.9,
+   "seen": 0.65,
+   "level": 0.74,
+   "height": 30.01
+  },
+  "ttt-26": {
+   "model": 24.7,
+   "seen": 0.89,
+   "level": 0.85,
+   "height": 20.81
+  },
+  "ttt-28": {
+   "model": 24.6,
+   "seen": 0.82,
+   "level": 0.86,
+   "height": 20.71
+  },
+  "ttt-29": {
+   "model": 24.6,
+   "seen": 0.71,
+   "level": 0.9,
+   "height": 20.71
+  },
+  "ttt-29-rear": {
+   "model": 29.3,
+   "seen": 0.18,
+   "level": 1.0,
+   "height": 25.41
+  },
+  "ttt-31-30": {
+   "model": 26.6,
+   "seen": 0.87,
+   "level": 0.97,
+   "height": 22.71
+  },
+  "ttt-31b-a": {
+   "model": 31.8,
+   "seen": 0.53,
+   "level": 0.53,
+   "height": 27.91
+  },
+  "ttt-31e-c": {
+   "model": 31.7,
+   "seen": 0.55,
+   "level": 0.99,
+   "height": 29.28
+  },
+  "ttt-32": {
+   "model": 30.2,
+   "seen": 0.96,
+   "level": 1.0,
+   "height": 27.78
+  },
+  "ttt-32a": {
+   "model": 31.6,
+   "seen": 0.68,
+   "level": 1.0,
+   "height": 29.18
+  },
+  "ttt-33": {
+   "model": 25.6,
+   "seen": 0.52,
+   "level": 0.6,
+   "height": 23.18
+  },
+  "ttt-35-34": {
+   "model": 29.9,
+   "seen": 0.88,
+   "level": 0.51,
+   "height": 28.0
+  },
+  "ttt-36": {
+   "model": 29.9,
+   "seen": 0.55,
+   "level": 1.0,
+   "height": 29.2
+  },
+  "ttt-38-37": {
+   "model": 32.4,
+   "seen": 0.64,
+   "level": 0.7,
+   "height": 32.08
+  },
+  "ttt-39": {
+   "model": 30.2,
+   "seen": 0.56,
+   "level": 0.88,
+   "height": 29.88
+  },
+  "ttt-40": {
+   "model": 14.0,
+   "seen": 0.71,
+   "level": 0.97,
+   "height": 12.1
+  },
+  "west-1-3": {
+   "model": 33.1,
+   "seen": 0.4,
+   "level": 0.68,
+   "height": 29.21
+  },
+  "west-10": {
+   "model": 35.2,
+   "seen": 0.8,
+   "level": 0.93,
+   "height": 31.31
+  },
+  "west-10-south": {
+   "model": 33.3,
+   "seen": 0.37,
+   "level": 0.94,
+   "height": 31.4
+  },
+  "west-10a": {
+   "model": 32.8,
+   "seen": 0.39,
+   "level": 0.88,
+   "height": 28.91
+  },
+  "west-10b": {
+   "model": 34.4,
+   "seen": 0.62,
+   "level": 1.0,
+   "height": 30.51
+  },
+  "west-10c": {
+   "model": 34.5,
+   "seen": 0.26,
+   "level": 0.73,
+   "height": 30.61
+  },
+  "west-11-7": {
+   "model": 36.5,
+   "seen": 0.79,
+   "level": 1.0,
+   "height": 32.61
+  },
+  "west-12": {
+   "model": 35.6,
+   "seen": 0.47,
+   "level": 1.0,
+   "height": 31.38
+  },
+  "west-14": {
+   "model": 31.8,
+   "seen": 0.23,
+   "level": 1.0,
+   "height": 27.91
+  },
+  "west-14a": {
+   "model": 30.7,
+   "seen": 0.67,
+   "level": 1.0,
+   "height": 26.81
+  },
+  "west-16": {
+   "model": 34.3,
+   "seen": 0.45,
+   "level": 0.74,
+   "height": 30.41
+  },
+  "west-19-17": {
+   "model": 29.2,
+   "seen": 0.48,
+   "level": 1.0,
+   "height": 24.98
+  },
+  "west-2": {
+   "model": 29.3,
+   "seen": 0.62,
+   "level": 1.0,
+   "height": 25.41
+  },
+  "west-22": {
+   "model": 30.1,
+   "seen": 0.4,
+   "level": 1.0,
+   "height": 26.21
+  },
+  "west-23-12": {
+   "model": 29.8,
+   "seen": 0.63,
+   "level": 0.98,
+   "height": 25.91
+  },
+  "west-26-rear": {
+   "model": 29.7,
+   "seen": 0.63,
+   "level": 0.92,
+   "height": 25.81
+  },
+  "west-27-26": {
+   "model": 31.6,
+   "seen": 0.77,
+   "level": 1.0,
+   "height": 27.71
+  },
+  "west-2a": {
+   "model": 32.7,
+   "seen": 0.41,
+   "level": 1.0,
+   "height": 28.81
+  },
+  "west-2a-east": {
+   "model": 30.3,
+   "seen": 0.16,
+   "level": 1.0,
+   "height": 26.41
+  },
+  "west-31-30": {
+   "model": 31.3,
+   "seen": 0.57,
+   "level": 1.0,
+   "height": 27.08
+  },
+  "west-31c": {
+   "model": 32.0,
+   "seen": 0.7,
+   "level": 0.99,
+   "height": 28.11
+  },
+  "west-32": {
+   "model": 31.4,
+   "seen": 0.43,
+   "level": 1.0,
+   "height": 27.18
+  },
+  "west-33-31": {
+   "model": 31.7,
+   "seen": 0.26,
+   "level": 1.0,
+   "height": 27.48
+  },
+  "west-34-33": {
+   "model": 32.0,
+   "seen": 0.21,
+   "level": 1.0,
+   "height": 30.1
+  },
+  "west-38-1": {
+   "model": 26.0,
+   "seen": 0.54,
+   "level": 0.87,
+   "height": 24.1
+  },
+  "west-38-36": {
+   "model": 31.6,
+   "seen": 0.25,
+   "level": 0.97,
+   "height": 27.38
+  },
+  "west-39": {
+   "model": 32.7,
+   "seen": 0.73,
+   "level": 1.0,
+   "height": 30.8
+  },
+  "west-3c": {
+   "model": 31.2,
+   "seen": 0.63,
+   "level": 1.0,
+   "height": 27.31
+  },
+  "west-41": {
+   "model": 31.4,
+   "seen": 0.79,
+   "level": 1.0,
+   "height": 31.08
+  },
+  "west-6-5": {
+   "model": 30.8,
+   "seen": 0.97,
+   "level": 1.0,
+   "height": 26.91
+  },
+  "west-iia": {
+   "model": 33.8,
+   "seen": 0.48,
+   "level": 0.78,
+   "height": 29.91
+  },
+  "west-inner-2": {
+   "model": 31.1,
+   "seen": 0.82,
+   "level": 0.98,
+   "height": 27.21
+  },
+  "west-inner-3": {
+   "model": 29.8,
+   "seen": 0.51,
+   "level": 1.0,
+   "height": 25.91
+  },
+  "yi-hok-west-1": {
+   "model": 28.5,
+   "seen": 0.15,
+   "level": 0.94,
+   "height": 24.61
+  },
+  "yi-hok-west-13": {
+   "model": 32.0,
+   "seen": 0.46,
+   "level": 0.62,
+   "height": 28.11
+  },
+  "yi-hok-west-13a": {
+   "model": 32.1,
+   "seen": 0.71,
+   "level": 1.0,
+   "height": 28.21
+  },
+  "yi-hok-west-40": {
+   "model": 32.2,
+   "seen": 0.44,
+   "level": 0.97,
+   "height": 28.31
+  }
+ }
+}

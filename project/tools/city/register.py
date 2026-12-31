@@ -162,6 +162,9 @@ def roof(model,key,b):
         additions = evidence["additions"] or None
     elif b.kind == "trace":
         src = ["world/kowloon/survey/trace.json"]
+    elif b.kind == "sculpture":
+        src = ["world/kowloon/survey/city/sculpture.json"]
+        outline = "estimate from the bronze park model"
     unresolved = elevation.open_items(key)
     if key in earlier.EDGES:
         compare=earlier.check(key,evidence["crown"])
@@ -228,6 +231,10 @@ def inventory(scene):
             uv = [pixel(x, z), pixel(u, v)]
             sources = row["sources"]
             status = "Provisional face placement on a closed enclosure."
+        elif row["type"] == "lid":
+            uv = [pixel(*p) for p in [*row["at"],row["at"][0]]]
+            sources = row["sources"]
+            status = "Traced from the park model. The lid is typical, not recorded here."
         else:
             item = elevation.FRONTS[lot]
             x1,_,x2,_ = row["at"]

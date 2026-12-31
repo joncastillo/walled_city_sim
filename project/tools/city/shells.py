@@ -14,6 +14,8 @@ from openings import HEIGHT, interior, recesses
 from plan import covers, entrances, local, lots, read, ring
 
 LEVEL = read("levels")
+SCULPTURE = read("sculpture")["lots"]
+MODEL_ROOFS = read("sculpture-details")
 # Never let a noise sliver in a polygon boolean produce walls or a zero-length edge.
 GRID = .0001
 SPACE = 2.45
@@ -39,17 +41,8 @@ def original(k):
     return prev[6:] if prev and prev.startswith("trace/") else None
 
 
-def height(k, plan):
-    # The fitted roof levels stay in sync with the detailed versions.
-    if original(k) in ORIGINAL:
-        h = ORIGINAL[original(k)]["floors"]*LEVEL["pitch"]
-        return "trace",h,max(2.4,h-5.48),h+5.48
-    if k in oblique.DATA["fronts"]:
-        observed = oblique.reading(k)
-        return "two views",observed["height"],*observed["limits"]
-    if k in elevation.FRONTS:
-        observed = elevation.reading(k)
-        return "street elevation",observed["height"],*observed["limits"]
+def class_height(k, plan):
+    """A default by position and size, for a lot with no reading of its own."""
     name = LEVEL["assign"].get(k)
     if not name:
         if lots[k]["area"] == "perimeter":
@@ -61,6 +54,26 @@ def height(k, plan):
         else:
             name = "tower"
     return name,*LEVEL["classes"][name]
+
+
+def height(k, plan):
+    # The fitted roof levels stay in sync with the detailed versions.
+    if original(k) in ORIGINAL:
+        h = ORIGINAL[original(k)]["floors"]*LEVEL["pitch"]
+        return "trace",h,max(2.4,h-5.48),h+5.48
+    if k in oblique.DATA["fronts"]:
+        observed = oblique.reading(k)
+        return "two views",observed["height"],*observed["limits"]
+    if k in elevation.FRONTS:
+        observed = elevation.reading(k)
+        return "street elevation",observed["height"],*observed["limits"]
+    name,h,lo,hi = class_height(k,plan)
+    if k in SCULPTURE and name in {"tower","edge","small"}:
+        # Estimated from the park model, stepped from nearby photo heights.
+        # Hidden in turn, the known lots miss by 3 m in the median.
+        h = SCULPTURE[k]["height"]
+        return "sculpture",h,min(lo,h),max(hi,h)
+    return name,h,lo,hi
 
 
 def passage_cuts(paths):
@@ -164,6 +177,8 @@ class Model:
         if not b.plates and b.inherited.is_empty:
             self.existing.setdefault(k,"retained ground and upper")
         self.roofs[k] = high if b.h>RETAINED_UPPER else street
+        if b.kind == "sculpture":
+            self.model_roof(b,high)
         if b.kind in ("two views","street elevation"):
             evidence = (elevation if b.kind=="street elevation" else oblique).reading(k)
             if b.kind=="street elevation":
@@ -181,6 +196,19 @@ class Model:
                 for item in evidence["additions"]:
                     head = safe.intersection(ring(item["uv"]))
                     b.add("enclosure",b.h,b.h+item["rise"],head,item["id"])
+
+    def model_roof(self,b,roof):
+        # Rooms, hatches and party walls traced from the bronze park model.
+        safe = roof.buffer(-.20,join_style="mitre")
+        for item in MODEL_ROOFS["lots"].get(b.key,[]):
+            whole = Polygon(item["xz"])
+            shape = whole.intersection(safe)
+            if shape.area < .7*whole.area:
+                raise ValueError("Traced part is off its roof "+b.key+"/"+item["id"])
+            b.add("enclosure",b.h,round(b.h+item["rise"],4),shape,item["id"])
+        rim = MODEL_ROOFS["rim"]
+        if b.key in rim["lots"]:
+            self.upstand(b,roof,b.h,rim["rise"])
 
     @staticmethod
     def upstand(b,roof,deck,rise):

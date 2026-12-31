@@ -83,6 +83,9 @@ class Register(unittest.TestCase):
                 self.assertEqual(row["source"], row["reading"]["sources"])
                 self.assertEqual(len(row["source"]), 2)
             else:
+                if row["type"] == "lid":
+                    self.assertIn("Bronze model",row["source"][0])
+                    continue
                 self.assertEqual(row["source"], ["library/blue0"])
 
     def test_old_overlay(self):

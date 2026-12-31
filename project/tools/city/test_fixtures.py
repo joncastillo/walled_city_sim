@@ -33,7 +33,7 @@ class Fittings(unittest.TestCase):
         for row,data in self.items:
             b=self.model.buildings[row["lot"]]
             count=Counter(a[0] for a in data["beams"])
-            if row["type"] == "panel":
+            if row["type"] in {"panel", "lid"}:
                 continue
             f=Fixture(row,b)
             if row["type"]=="canopy":

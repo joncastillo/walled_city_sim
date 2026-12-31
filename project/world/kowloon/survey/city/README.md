@@ -77,6 +77,18 @@ a tenancy.
   `back-south` margin above the player radius is only 33 mm, less than the
   uncertainty in the plan. Check all travel against the built walls.
 
+## Heights and roof details from the park model
+
+- `sculpture.json` holds one estimated height for each roof measured on the bronze model in the park. It is made by
+  [sculpture_fit.py](../../../../tools/city/sculpture_fit.py) from a private point cloud built from 33 public photographs.
+  It replaces a default height only. A height from period photographs always wins.
+- The model is an artist's copy. With each photo height hidden in turn, the estimate misses by 3.2 m in the median and
+  11.4 m at worst (16 lots). On 11 lots not used to choose the method, the median miss was 3.0 m against 6.4 m
+  for the old defaults. Treat every value as provisional.
+- `sculpture-details.json` holds hatches, rooftop rooms, party walls and raised edges traced by eye from one flattened
+  photograph of the model. Positions are good to about 1 m. The lids are typical, not recorded on that roof.
+  `held` lots are drawn by the Kwong Ming modules and still need fitting there.
+
 ## Recheck
 
 Run these from the repository root with Python 3.12, Shapely 2.1 and Pillow 11 or newer.

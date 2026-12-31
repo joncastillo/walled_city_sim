@@ -13,6 +13,7 @@ from oblique import DATA as OBLIQUE
 from plan import local, read
 
 SOURCE = read("south-details")
+MODEL_ROOFS = read("sculpture-details")
 
 
 def rounded(values):
@@ -222,3 +223,31 @@ def fixtures(model):
             raise ValueError("Duplicate " + panel["id"])
         seen.add(panel["id"])
         yield row, panel
+    for row in lids(model):
+        lid = hatch_lid(row, model.buildings[row["lot"]])
+        if lid["id"] in seen:
+            raise ValueError("Duplicate " + lid["id"])
+        seen.add(lid["id"])
+        yield row, lid
+
+
+def lids(model):
+    """One board or sheet cover for each hatch traced from the park model."""
+    for lot, items in MODEL_ROOFS["lots"].items():
+        for item in items:
+            if item["type"] in {"hatch", "hatch-box"}:
+                yield dict(id=item["id"]+"-lid", lot=lot, type="lid", support=item["id"], name="Roof hatch lid",
+                           at=item["xz"], sources=[MODEL_ROOFS["source"]],
+                           note="Lid seen on Walled City hatches in Greg Girard's roof photographs. Size follows the traced frame.")
+
+
+def hatch_lid(row, building):
+    index, = (i for i, owner in building.identities.items() if owner == row["support"])
+    _, _, top, shape = building.plates[index]
+    x0, z0, x1, z1 = shape.bounds
+    # Leave the concrete frame showing all round.
+    edge = min(.14, (x1-x0)/5, (z1-z0)/5)
+    y, z = top + .025, (z0+z1)/2
+    beam = ["sheet", *rounded((x0+edge, y, z)), *rounded((x1-edge, y, z)), .06, round(z1-z0-2*edge, 4)]
+    return dict(id=f'building/{building.key}/roof/{row["id"]}', lot=building.key, type="lid",
+                name=row["name"], axis=[1.0, 0.0], beams=[beam])
