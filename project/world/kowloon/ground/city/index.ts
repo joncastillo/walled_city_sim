@@ -8,9 +8,12 @@ import { estateTile } from '../../north-block/farside'
 import { tenement } from '../tung-tau-tsuen/shops/distance'
 import { Blocks } from './surfaces'
 import { shells } from './masonry'
+import { plants } from './greenery'
+import { yamen } from './compound'
 import { rooftops } from './rooftops'
 import { services } from './services'
 import { ground, taiChangPost } from './street'
+import settings from './data/settings.json'
 
 // Dark panes of each painted facade are holes, so the floors show behind them. tools/city/window_holes.py finds them.
 const masks = import.meta.glob<string>('../../../../materials/facades/openings/*.png', { eager: true, query: '?url', import: 'default' })
@@ -34,7 +37,37 @@ function barMap() {
   })
 }
 
+// A bunch of small leaves, or one palm frond, on a clear ground.
+function leafMap(frond: boolean) {
+  return canvasMap(128,128,c => {
+    c.clearRect(0,0,128,128)
+    let s = 11
+    const roll = () => (s = (s*16807)%2147483647)/2147483647
+    if (frond) {
+      c.strokeStyle = '#d8d8c0'
+      c.lineWidth = 3
+      for (let y=8; y<124; y+=6) for (const side of [-1,1]) {
+        c.beginPath()
+        c.moveTo(64,y+4)
+        c.lineTo(64+side*(16+44*Math.sin((y+10)/138*Math.PI)),y-10)
+        c.stroke()
+      }
+      c.fillStyle = '#c4b98c'
+      c.fillRect(62,0,4,128)
+      return
+    }
+    for (let i=0; i<190; i++) {
+      const turn = roll()*7, far = Math.sqrt(roll())*54, light = 150+Math.floor(roll()*105)
+      c.fillStyle = `rgb(${light},${light},${light-20})`
+      c.beginPath()
+      c.ellipse(64+Math.cos(turn)*far,64+Math.sin(turn)*far,7,3,roll()*3,0,7)
+      c.fill()
+    }
+  })
+}
+
 function finish(key: string) {
+  if (key === 'leaves' || key === 'frond') return new T.MeshLambertMaterial({ map:leafMap(key === 'frond'), alphaTest:.45, vertexColors:true })
   if (key === 'bars') return new T.MeshLambertMaterial({ map:barMap(), alphaTest:.4, vertexColors:true, side:T.DoubleSide })
   if (key === 'thin') return new T.MeshLambertMaterial({ vertexColors:true, side:T.DoubleSide })
   if (key.startsWith('facade')) {
@@ -62,9 +95,13 @@ export function city() {
   const out = new Blocks()
   shells(out,undefined,tier !== 'low')
   ground(out)
+  yamen(out,tier !== 'low')
+  plants(out,tier !== 'low')
   services(out,tier !== 'low')
   rooftops(out,tier !== 'low')
   const root = out.finish('Walled City survey',finish)
+  // Which edition of the map this is. survey/city/objects.json lists every object with the revision that added it.
+  root.userData.mapRevision = settings.map
   root.add(taiChangPost())
   root.updateMatrixWorld()
   root.traverse(part => { part.matrixAutoUpdate = false })

@@ -590,15 +590,121 @@
   ]
  },
  {
+  "id": "city-yamen",
+  "title": "Old yamen",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "These are the oldest houses here. The mandarin's office was in this yard, long before the tall blocks came.",
+    "yue": "呢度係最舊嘅屋。未起高樓之前，衙門就喺呢個院子。",
+    "tl": "Ito ang pinakamatandang mga bahay dito. Narito ang tanggapan ng mandarin bago pa dumating ang matataas na gusali.",
+    "hi": "ये यहाँ के सबसे पुराने घर हैं। ऊँची इमारतों से बहुत पहले मंदारिन का दफ़्तर इसी आँगन में था।",
+    "source": "history"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Now the old people come here to sing and drink tea. Grandma says it is the only place inside where you can see the sky.",
+    "yue": "而家啲老人家嚟呢度唱歌飲茶。嫲嫲話成個城寨，得呢度望到天。",
+    "tl": "Ngayon, dito kumakanta at umiinom ng tsaa ang matatanda. Sabi ni Lola, dito lang sa loob makikita ang langit.",
+    "hi": "अब बुज़ुर्ग यहाँ गाने और चाय पीने आते हैं। दादी कहती हैं कि अंदर बस यहीं से आसमान दिखता है।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-yamen-roof",
+  "title": "Tiled roof",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Real clay tiles, laid like fish scales. The rain runs down the rows and off the edge.",
+    "yue": "真係瓦片嚟㗎，好似魚鱗咁一塊疊一塊。雨水順住一行行流落嚟。",
+    "tl": "Tunay na tisang luwad, nakahanay na parang kaliskis ng isda. Dumadaloy ang ulan sa mga hanay hanggang gilid.",
+    "hi": "असली मिट्टी की खपरैल, मछली के शल्क जैसी बिछी हुई। बारिश कतारों से बहकर किनारे से गिरती है।",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "city-yamen-window",
+  "title": "Green window",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A little green window with a ledge on top, so the rain does not come in.",
+    "yue": "細細個綠色窗，上面有塊簷，落雨都唔會入水。",
+    "tl": "Maliit na berdeng bintana na may pasamano sa itaas, para hindi pumasok ang ulan.",
+    "hi": "छोटी हरी खिड़की, ऊपर छज्जा है ताकि बारिश अंदर न आए।",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "city-tree",
+  "title": "Tree",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A tree! There is hardly any room for one in here, so I always say hello.",
+    "yue": "有棵樹呀！城寨入面冇乜地方種樹，所以我見親都同佢打招呼。",
+    "tl": "May puno! Halos walang lugar para sa puno rito, kaya lagi ko itong binabati.",
+    "hi": "एक पेड़! यहाँ पेड़ के लिए जगह ही नहीं, इसलिए मैं हमेशा इसे नमस्ते कहती हूँ।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-palm",
+  "title": "Palm tree",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "These palms grow so tall because they are looking for the sun between the buildings.",
+    "yue": "啲棕櫚樹生到咁高，係因為要喺啲樓中間搵太陽。",
+    "tl": "Matangkad ang mga palmang ito dahil hinahanap nila ang araw sa pagitan ng mga gusali.",
+    "hi": "ये ताड़ इतने ऊँचे हैं क्योंकि वे इमारतों के बीच सूरज ढूँढ़ते हैं।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-hedge",
+  "title": "Hedge",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "On dry days people hang their washing all along here, between the bushes and the fence.",
+    "yue": "好天嗰陣，街坊會沿住啲矮樹同鐵絲網晾滿衫。",
+    "tl": "Kapag tuyo ang panahon, nagsasampay ang mga tao rito, sa pagitan ng mga halaman at bakod.",
+    "hi": "सूखे दिनों में लोग यहाँ झाड़ियों और बाड़ के बीच कपड़े सुखाते हैं।",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "city-plant-pot",
+  "title": "Plant pot",
+  "lines": [
+   {
+    "expression": "fond and playful",
+    "en": "The old people water these every morning. If a leaf turns yellow, everybody hears about it.",
+    "yue": "啲老人家朝朝都淋花。有塊葉黃咗，成個院都知。",
+    "tl": "Dinidiligan ito ng matatanda tuwing umaga. Kapag may dahong nanilaw, alam ng lahat.",
+    "hi": "बुज़ुर्ग हर सुबह इन्हें पानी देते हैं। एक पत्ता पीला पड़े तो सबको पता चल जाता है।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
   "id": "city-meters",
   "title": "Electric meters",
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "The main cable ends here, at the meters. One little box for each floor, all ticking away.",
-    "yue": "大電線嚟到呢度就駁落電錶。一層樓一個細箱，個個都喺度轉。",
-    "tl": "Dito nagtatapos ang pangunahing kable, sa mga metro. Isang maliit na kahon bawat palapag, umiikot lahat.",
-    "hi": "मुख्य तार यहाँ मीटरों पर ख़त्म होता है। हर मंज़िल के लिए एक छोटा डिब्बा, सब घूमते रहते हैं।",
+    "en": "The main cable ends here, at the meters. One little box for each home, all ticking away.",
+    "yue": "大電線嚟到呢度就駁落電錶。一戶人一個細箱，個個都喺度轉。",
+    "tl": "Dito nagtatapos ang pangunahing kable, sa mga metro. Isang maliit na kahon bawat bahay, umiikot lahat.",
+    "hi": "मुख्य तार यहाँ मीटरों पर ख़त्म होता है। हर घर के लिए एक छोटा डिब्बा, सब घूमते रहते हैं।",
     "source": "view"
    },
    {
@@ -617,10 +723,10 @@
   "lines": [
    {
     "expression": "warm and curious",
-    "en": "This cable climbs from the meters to the top floor. A thin wire goes off to each home.",
-    "yue": "呢條線由電錶爬到頂樓。每戶人家分一條幼線入去。",
-    "tl": "Umaakyat ang kableng ito mula sa mga metro hanggang tuktok. May manipis na kawad papunta sa bawat bahay.",
-    "hi": "यह तार मीटरों से सबसे ऊपर की मंज़िल तक चढ़ता है। हर घर को एक पतला तार जाता है।",
+    "en": "These cables climb from the meters to one floor. Each home there has its own.",
+    "yue": "呢束線由電錶爬到一層樓。嗰層每戶人家都有自己嗰條。",
+    "tl": "Umaakyat ang mga kableng ito mula sa mga metro papunta sa isang palapag. May sarili ang bawat bahay doon.",
+    "hi": "ये तार मीटरों से एक मंज़िल तक चढ़ते हैं। वहाँ हर घर का अपना तार है।",
     "source": "view"
    }
   ]

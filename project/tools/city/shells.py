@@ -1,5 +1,6 @@
 """Partition surveyed walls between retained scenery and new ground volumes."""
 from dataclasses import dataclass, field
+from random import Random
 
 import shapely as sh
 from shapely.geometry import LineString, Polygon, box
@@ -121,6 +122,10 @@ class Building:
         return sh.union_all([self.inherited] + [p for _,a,_,p in self.plates if a == 0])
 
 
+# Height of a roof ledge in metres, and how common it is. The shares are an estimate.
+LEDGES = [(.25,6),(.4,3),(.95,1)]
+
+
 class Model:
     def __init__(self):
         self.paths = traces()
@@ -129,6 +134,7 @@ class Model:
         self.sides = {k:v["access"] for k,v in entrances.items()}
         self.overrides = {}
         self.roofs = {}
+        self.ledge = {}
         self.covers = {}
         self.existing = {}
         self.cuts = passage_cuts(self.paths).union(box(-5.5,-20.57,-1.86,-19.02))
@@ -140,6 +146,7 @@ class Model:
         for k,p in self.plan.items():
             self.fit(k,p)
         self.background()
+        self.ledges()
         self.ground = sh.union_all([self.stops, *[b.footprint() for b in self.buildings.values()]])
         self.overhangs()
 
@@ -225,6 +232,32 @@ class Model:
             # Width is an estimate. Inset both returns at re-entrant corners.
             rim = roof.difference(roof.buffer(-.15,join_style="mitre"))
             b.add("parapet",deck,round(deck+rise,4),rim)
+
+    def ledges(self):
+        """A concrete ledge round every roof that has no edge of its own.
+
+        Book photographs (City of Darkness, pp. 202-207) show low ledges, a few waist-high walls and no railings.
+        Which roof had which is not known. A neighbour at the same height or higher leaves no open edge.
+        """
+        keys = [k for k,p in self.roofs.items() if k in self.buildings and not p.is_empty]
+        tree = sh.STRtree([self.roofs[k] for k in keys])
+        for k in keys:
+            b,roof = self.buildings[k],self.roofs[k]
+            traced = [h-b.h for kind,_,h,_ in b.plates if kind=="parapet"]
+            if traced:
+                self.ledge[k] = round(max(traced),4)
+            # A roof edge read from a photograph stays as it was read.
+            if traced or b.kind in ("estate","two views","street elevation") or b.h<5 or not any(kind=="wall" and h==b.h for kind,_,h,_ in b.plates):
+                continue
+            beside = [self.roofs[keys[i]].buffer(.2) for i in tree.query(roof,predicate="dwithin",distance=.2)
+                      if keys[i]!=k and self.buildings[keys[i]].h>b.h-.3]
+            rim = roof.difference(roof.buffer(-.15,join_style="mitre")).difference(sh.union_all(beside))
+            rim = sh.union_all([p for p in pieces(clean(rim)) if p.area>.05])
+            if rim.is_empty:
+                continue
+            rise = Random(k).choices(*zip(*LEDGES))[0]
+            self.ledge[k] = rise
+            b.add("parapet",b.h,round(b.h+rise,4),rim)
 
     def background(self):
         deck=max(h for key,h,p,joint in estate.lengths)

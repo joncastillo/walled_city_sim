@@ -53,6 +53,51 @@ export class Surface {
     }
   }
 
+  // One flat slope of a roof. Points are x, y, z in turn and all lie in one plane.
+  slope(points: number[], size: number, color = white) {
+    const start = this.positions.length/3, at = (i: number) => new T.Vector3(...points.slice(i*3,i*3+3) as [number,number,number])
+    const flat: T.Vector2[] = [], corners = Array.from({ length:points.length/3 },(_,i) => at(i))
+    for (const p of corners) flat.push(new T.Vector2(p.x,p.z))
+    const faces = T.ShapeUtils.triangulateShape(flat,[])
+    // The largest triangle gives the steadiest normal.
+    const normal = new T.Vector3()
+    for (const [a,b,c] of faces) {
+      const n = corners[b].clone().sub(corners[a]).cross(corners[c].clone().sub(corners[a]))
+      if (n.lengthSq() > normal.lengthSq()) normal.copy(n)
+    }
+    normal.normalize()
+    if (normal.y < 0) normal.negate()
+    for (const p of corners) this.point(p.x,p.y,p.z,normal.x,normal.y,normal.z,p.x/size,-p.z/size,color,1)
+    for (const [a,b,c] of faces) {
+      const up = corners[b].clone().sub(corners[a]).cross(corners[c].clone().sub(corners[a])).y > 0
+      this.indices.push(start+a,start+(up ? b : c),start+(up ? c : b))
+    }
+  }
+
+  // A flat picture, such as a bunch of leaves. u and v run from its middle to the right and to the top.
+  card(middle: T.Vector3, u: T.Vector3, v: T.Vector3, color = white) {
+    const n = this.positions.length/3
+    for (const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
+      const p = middle.clone().addScaledVector(u,a).addScaledVector(v,b)
+      // Leaves take the light from above, whichever way they turn.
+      this.point(p.x,p.y,p.z,0,1,0,(a+1)/2,(b+1)/2,color,.72+.28*(b+1)/2)
+    }
+    // Both sides are drawn, with the same light on each.
+    this.indices.push(n,n+1,n+2, n,n+2,n+3, n,n+2,n+1, n,n+3,n+2)
+  }
+
+  // A wall that ends under a sloping roof.
+  gable(ax: number, az: number, atop: number, bx: number, bz: number, btop: number, y: number, color = white, width = 3) {
+    const length = Math.hypot(bx-ax,bz-az)
+    if (length < .0001) return
+    const n = this.positions.length/3, nx = (bz-az)/length, nz = (ax-bx)/length
+    this.point(ax,y,az,nx,0,nz,0,y/width,color,1)
+    this.point(ax,atop,az,nx,0,nz,0,atop/width,color,1)
+    this.point(bx,btop,bz,nx,0,nz,length/width,btop/width,color,1)
+    this.point(bx,y,bz,nx,0,nz,length/width,y/width,color,1)
+    this.indices.push(n,n+1,n+2, n,n+2,n+3)
+  }
+
   // An oriented section for a frame, rail or pitched sheet. Use the same
   // material batches as the rest of the block, including per-face IDs.
   member(a: T.Vector3, b: T.Vector3, inward: T.Vector3, gauge: number, depth: number,

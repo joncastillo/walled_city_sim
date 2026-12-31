@@ -118,11 +118,19 @@ position is an estimate. Films from 1988 and 1990 and photographs from 1993 show
   Water pipes have a valve for each floor. Those with `tank` end at a roof tank.
 - `drains.json`: open channels on one side of a lane. `runs.json`: water mains and power cables, joined into one system
   each. A link may cross a building.
-- `meters.json`: one board per building, indoors on the ground floor. The main cable ends there at a fuse. Each flat has its own
-  meter, cable and fuse box.
+- `meters.json`: boards indoors on the ground floor. The main cable ends there at a fuse. Each home or shop has its own meter,
+  cable and fuse box. `FLAT` in services.py sets the floor area of a home so the total suits the 8,494 premises reported
+  before the clearance. Large buildings have more than one board.
 - [rooftops.py](../../../../tools/city/rooftops.py) places `balconies.json`, `aerials.json`, `leads.json` and
   `crossings.json`. Photographs show the barred balconies, the aerials and their loose cables over the roof edge.
   Written accounts mention planks and ladders between roofs. Corrugated sheets as crossings are our assumption.
+- Roof edges: photographs show low ledges, a few waist-high walls and no railings. `ledges` in shells.py adds one to each
+  roof without a reading. The mix of heights is an estimate.
+- `compound.json`: tiled roofs and windows of the old yamen houses, from [compound.py](../../../../tools/city/compound.py).
+- `greenery.json`: trees, hedge and pots from [trees.json](trees.json). The south row follows the 1989 panorama.
+- `revisions.json` lists the maps. `objects.json` lists every object under the map that first had it. Run
+  `node tools/city-objects.mjs` from `project/` after each build.
+- [Tunnels, map lines and levels](../../../../docs/research/entrances-and-levels.md) explains the map keys. The ground is still flat.
 - `party.json`: walls shared by neighbours. `faces.py` leaves them out of the shell.
 - Street doors are open. [window_holes.py](../../../../tools/city/window_holes.py) finds the dark window panes that are holes.
   The game still stops the player at the doors, because there are no rooms to walk in.

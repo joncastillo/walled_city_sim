@@ -1,0 +1,26 @@
+{
+  "current": 3,
+  "revisions": [
+    {
+      "map": 1,
+      "date": "2026-12-30",
+      "commit": "f2cb5a988",
+      "title": "Ground plan and blocks",
+      "adds": "Traced outlines, lanes, doors, covered passages and default heights"
+    },
+    {
+      "map": 2,
+      "date": "2026-12-31",
+      "commit": "0e3d7bcba",
+      "title": "Measured roofs",
+      "adds": "Roof heights from photographs, film and the park model, traced hatches, rooms and roof fittings"
+    },
+    {
+      "map": 3,
+      "date": "2026-12-31",
+      "commit": null,
+      "title": "Working buildings",
+      "adds": "Floors, stair holes, drains, sewage, water, power, a meter for each home, balconies, aerials, roof edges and crossings, pitched roofs on the old yamen, and trees"
+    }
+  ]
+}

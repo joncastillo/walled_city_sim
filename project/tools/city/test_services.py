@@ -22,7 +22,7 @@ class Services(unittest.TestCase):
         cls.drains = services.drains(m,cls.lane,surfaced["earth"])
         walls = Path(__file__).resolve().parents[2]/"world/kowloon/ground/city/data/walls.json"
         cls.pipes = list(services.stacks(m,cls.walk,services.facades(json.loads(walls.read_text()))))
-        cls.boards = list(services.meters(m))
+        cls.boards = list(services.meters(m,cls.pipes))
         cls.mains = list(services.supply(m,cls.lane,cls.pipes,cls.boards))
         cls.floors = list(services.floors(m,cls.pipes,cls.boards))
 
@@ -74,13 +74,38 @@ class Services(unittest.TestCase):
                 self.assertLess(self.model.roofs[k].distance(line),.03,w["id"])
                 self.assertLessEqual(w["h"],self.model.buildings[k].h)
 
+    def test_every_home_has_one_meter(self):
+        count = {}
+        for b in self.boards:
+            homes = sum(n for _,n in b["serves"])
+            self.assertLessEqual(homes,b["columns"]*services.STACK,b["id"])
+            for storey,n in b["serves"]:
+                count[b["lot"],storey] = count.get((b["lot"],storey),0)+n
+        for b in self.boards:
+            storeys = {s for lot,s in count if lot == b["lot"]}
+            self.assertEqual(storeys,set(range(b["rows"]+1)),b["id"])
+            self.assertEqual(len({count[b["lot"],s] for s in storeys}),1,b["id"])
+        # 8,494 premises were counted in the whole city. The closed zone and the detailed buildings are not here.
+        self.assertTrue(7600 < sum(count.values()) < 8500,sum(count.values()))
+
+    def test_boards_clear_doors_and_each_other(self):
+        doors = services.doorways(self.model,0,0)
+        spans = {}
+        for b in self.boards:
+            (x,z),(nx,nz),half = b["at"],b["out"],services.bank(b["columns"])/2
+            span = LineString([(x+nz*half,z-nx*half),(x-nz*half,z+nx*half)])
+            self.assertFalse(span.intersects(doors),b["id"])
+            for other in spans.get(b["lot"],[]):
+                self.assertFalse(span.intersects(other),b["id"])
+            spans.setdefault(b["lot"],[]).append(span)
+
     def test_mains_clear_the_sewage_pipes(self):
         for kind,(_,off) in services.RUNS.items():
             thick = dict(water=.024,power=.022)[kind]
             self.assertGreater(off-thick,services.OFF+services.SOIL,kind)
 
     def test_mains_reach_every_board_and_water_pipe(self):
-        for kind,taps in (("power",[(b["at"][0]+b["out"][0]*.15,b["at"][1]+b["out"][1]*.15) for b in self.boards]),
+        for kind,taps in (("power",[services.main_at(b) for b in self.boards]),
                           ("water",[services.tap(p) for p in self.pipes])):
             lines = sh.union_all([LineString(list(zip(r["at"][::2],r["at"][1::2]))) for r in self.mains if r["kind"]==kind])
             self.assertLess(max(lines.distance(Point(t)) for t in taps),.05)

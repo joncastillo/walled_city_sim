@@ -29,12 +29,17 @@ const pipes: Record<string, string> = {
 
 export function cityEntry(id: string) {
   if (!id.startsWith(CITY)) return
-  const [family, lot, part, ...rest] = id.slice(CITY.length).split('/')
+  const [family, lot, named, ...rest] = id.slice(CITY.length).split('/')
+  // A large building has several meter boards: meters, meters-2 and so on.
+  const part = named?.replace(/^(meters|main|house-cable)-\d+$/, '$1')
   if (family === 'overhead') return 'city-cover'
+  if (family === 'tree') return lot.includes('palm') ? 'city-palm' : 'city-tree'
+  if (family === 'shrub') return lot.includes('pot') ? 'city-plant-pot' : 'city-hedge'
   if (family === 'drain') return 'city-drain'
   if (family === 'water') return 'city-water-pipe'
   if (family === 'power') return 'city-power-main'
   if (family !== 'building') return
+  if (/^(yamen-|old-peoples)/.test(lot)) return part === 'roof' ? 'city-yamen-roof' : rest.length ? 'city-yamen-window' : 'city-yamen'
   if (part === 'walls') return rest.length ? 'city-door' : variant('city-wall', lot)
   if (part === 'pipes') return pipes[rest[0]?.replace(/-\d+$/, '') ?? '']
   if (part === 'aerial-lead') return 'city-aerial-lead'

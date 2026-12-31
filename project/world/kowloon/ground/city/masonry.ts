@@ -4,6 +4,7 @@ import floors from './data/floors.json'
 import doors from './data/doors.json'
 import { Blocks } from './surfaces'
 import { fittings } from './fittings'
+import { old, plaster } from './compound'
 
 const tint = (value: string) => new T.Color(value)
 const cement = ['#d4c8af','#b9b3a2','#a8ada6','#bdba9c','#b4aaa0','#c6b9a8'].map(tint)
@@ -41,11 +42,12 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
     const deck = sheet ? white : decks[n%decks.length]
     for (const shape of lot.base) top.cap(shape,lot.y,3.6,band,true)
     top.mark(part,ring,lot.y)
-    for (const shape of lot.top) top.cap(shape,lot.h,sheet ? 3.6 : 2.6,deck)
+    // A tiled roof covers the old yamen houses.
+    if (!old.has(lot.id)) for (const shape of lot.top) top.cap(shape,lot.h,sheet ? 3.6 : 2.6,deck)
     const roofFace = lot.kind === 'estate' || (lot.kind === 'wall' && lot.h === decksAt.get(lot.id))
     top.mark(roofFace ? building+'/roof' : part,ring,lot.h)
     const foot = out.at('wall',ring)
-    const color = estate ? white : cement[n%cement.length]
+    const color = estate ? white : old.has(lot.id) ? plaster : cement[n%cement.length]
     const face = estate ? 'estate' : 'facade'+n%4
     const high = lot.h > 3.25 ? out.at(face,ring) : undefined
     const sides = raisedScreen && lot.underScreen ? [...lot.side,...lot.underScreen] : lot.side

@@ -82,32 +82,50 @@ export function services(out: Blocks, fine = true) {
     }
   }
 
-  for (const { id, at: [x,z], out: [nx,nz], h, count, rows } of meters) {
+  for (const { id, at: [x,z], out: [nx,nz], h, columns, rows, serves } of meters) {
     const batch = out.at('metal',[x,z]), board = out.at('roof',[x,z]), wall = new T.Vector3(-nx,0,-nz)
     const spot = (y: number, a = 0, inward = 0) => new T.Vector3(x-nz*a-nx*inward,y,z+nx*a-nz*inward)
-    const foot = .95, high = foot+Math.ceil(count/4)*.27, top = high+.17
-    board.member(spot(foot-.03),spot(top),wall,.9,.02,wood,.8)
+    // From left to right: the main fuse, the meters, and the cables going up. tools/city/services.py uses the same widths.
+    const gap = .17, wide = .46+columns*gap, left = -wide/2, right = wide/2, fuseAt = left+.13
+    const count = serves.reduce((sum,[,n]) => sum+n,0), stack = Math.ceil(count/columns)
+    const foot = Math.max(.35,.95-(stack-3)*.15), high = foot+stack*.25, top = Math.max(high,1.75)+.06
+    board.member(spot(foot-.05),spot(top),wall,wide,.02,wood,.8)
     // The main enters low enough to pass under the slab. It ends at the main fuse, which feeds the meters.
-    batch.tube([spot(mains,-.34,-.24),spot(2.24,-.34,-.24),spot(2.24,-.34,.03),spot(high+.13,-.34,.03)],.02,rubber,5)
+    batch.tube([spot(mains,fuseAt,-.24),spot(2.24,fuseAt,-.24),spot(2.24,fuseAt,.03),spot(1.72,fuseAt,.03)],.02,rubber,5)
     batch.mark(id.replace('meters','main'),[x,z],mains)
-    board.member(spot(high+.01,-.34,.05),spot(high+.14,-.34,.05),wall,.16,.08,fuse,.8)
-    // One meter for the ground floor and one for each flat above, each with its own cable.
-    const at = (i: number): [number, number] => [-.3+(i%4)*.2,foot+Math.floor(i/4)*.27]
+    board.member(spot(1.58,fuseAt,.05),spot(1.72,fuseAt,.05),wall,.16,.08,fuse,.8)
+    board.mark(id,[x,z],1.6)
+    // One meter for each home or shop, named by storey and home.
+    const owners = serves.flatMap(([storey,homes]) => Array.from({ length:homes },(_,k) => storey+'-'+(k+1)))
     if (fine) for (let i=0; i<count; i++) {
-      const [a,y] = at(i)
-      board.member(spot(y,a,.055),spot(y+.19,a,.055),wall,.13,.09,dial,.8)
-      board.member(spot(y+.09,a,.103),spot(y+.16,a,.103),wall,.09,.006,glass,.8)
+      const a = left+.30+(i%columns+.5)*gap, y = foot+Math.floor(i/columns)*.25
+      board.member(spot(y,a,.055),spot(y+.18,a,.055),wall,.13,.09,dial,.8)
+      board.member(spot(y+.09,a,.103),spot(y+.15,a,.103),wall,.09,.006,glass,.8)
+      board.mark(id+'/'+owners[i],[x-nz*a,z+nx*a],y+.1)
+    }
+    // Behind each row the feed comes in from the fuse and the home cables go out to the right.
+    if (fine) for (let i=0; i<stack; i++) {
+      const y = foot+i*.25+.215
+      batch.tube([spot(1.58,fuseAt,.03),spot(y,fuseAt,.03),spot(y,right-.03,.03)],.012,rubber,4)
     }
     // The earth wire runs from the main fuse to the ground.
-    if (fine) board.tube([spot(high+.02,-.43,.03),spot(.03,-.43,.03)],.005,earth,3)
+    if (fine) board.tube([spot(1.6,fuseAt-.09,.03),spot(.03,fuseAt-.09,.03)],.005,earth,3)
     board.mark(id,[x,z],1.6)
-    levels(h,rows).forEach((y,i) => {
-      const a = .40-i*.024, [from,shelf] = at(Math.min(i+1,count-1))
-      if (fine) batch.tube([spot(shelf+.19,from,.03),spot(shelf+.225,from,.03),spot(shelf+.225,a,.02),spot(y+1.55,a,.02)],.007,rubber,3)
-      // It ends at a small fuse box on the wall of the flat.
-      board.member(spot(y+1.55,a,.03),spot(y+1.75,a,.03),wall,.15,.07,fuse,.8)
-      batch.mark(id.replace('meters','house-cable'),[x,z],y+1.5)
-      board.mark(id.replace('meters','house-cable'),[x,z],y+1.6)
+    const heights = levels(h,rows)
+    serves.forEach(([storey,homes],i) => {
+      if (!storey) return
+      // One bundle for each storey, a cable for each home, ending at a row of small fuse boxes.
+      const a = right-.03-(i/Math.max(1,serves.length-1))*.1, y = heights[storey-1]+1.55
+      batch.tube([spot(foot,a,.02),spot(y,a,.02)],.0065*Math.sqrt(homes),rubber,3)
+      const line = Math.max(1,Math.floor(wide/.11)), across = Math.min(homes,line), last = right-.02
+      if (fine) for (let k=0; k<homes; k++) {
+        const e = last-(k%line+.5)*.11, up = y+Math.floor(k/line)*.17
+        board.member(spot(up,e,.03),spot(up+.13,e,.03),wall,.09,.07,fuse,.8)
+      }
+      else board.member(spot(y,last-across*.055,.03),spot(y+.13,last-across*.055,.03),wall,across*.11,.07,fuse,.8)
+      const name = id.replace('meters','house-cable')+'/'+storey
+      batch.mark(name,[x,z],y)
+      board.mark(name,[x,z],y+.1)
     })
   }
 

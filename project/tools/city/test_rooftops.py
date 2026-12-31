@@ -3,6 +3,7 @@ import math
 import unittest
 from pathlib import Path
 
+import shapely as sh
 from shapely.geometry import LineString, Point
 
 import rooftops
@@ -46,6 +47,18 @@ class Rooftops(unittest.TestCase):
             self.assertLess(points[-1][1],points[0][1])
             self.assertGreater(points[-1][1],3)
 
+    def test_open_roof_edges_have_a_ledge(self):
+        m,bare = self.model,[]
+        for key,b in m.buildings.items():
+            roof = m.roofs.get(key)
+            if b.kind in ("estate","two views","street elevation") or b.h < 5 or roof is None or roof.is_empty or key in m.ledge:
+                continue
+            higher = [m.roofs[k].buffer(.25) for k,o in m.buildings.items()
+                      if k != key and k in m.roofs and o.h > b.h-.3 and m.roofs[k].distance(roof) < .25]
+            if roof.boundary.difference(sh.union_all(higher)).length > 2 and any(p[0] == "wall" and p[2] == b.h for p in b.plates):
+                bare.append(key)
+        self.assertEqual(bare,[])
+
     def test_crossings_are_short_and_walkable(self):
         for r in self.crossings:
             across,step = math.dist(r["at"][:2],r["at"][2:]),abs(r["y"][0]-r["y"][1])
@@ -53,6 +66,21 @@ class Rooftops(unittest.TestCase):
                 self.assertTrue(1 <= step <= 4.5,r["id"])
             else:
                 self.assertTrue(across < 3.2 and step <= 1,r["id"])
+
+    def test_most_roofs_join_a_walkable_group(self):
+        """Residents crossed much of the city by roof. Follow the ladders, planks and sheets."""
+        up = {k:k for k,b in self.model.buildings.items()}
+        def find(k):
+            while up[k] != k:
+                k = up[k]
+            return k
+        ends = set()
+        for r in self.crossings:
+            _,a,_,name = r["id"].split("/")
+            c = name.split("-",1)[1]
+            up[find(a)] = find(c)
+            ends |= {a,c}
+        self.assertGreater(len(ends),200)
 
     def test_balconies_stay_above_the_street_floor(self):
         for r in self.balconies:

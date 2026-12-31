@@ -111,7 +111,8 @@ def leads(m, faces, poles, cages):
         caged = any(LineString([c["at"][:2],c["at"][2:]]).distance(Point(x,z)) < .1 for c in cages if c["lot"] == key)
         off = .84 if caged else .05
         h,points = r["y"],[(*r["at"],r["y"]+.04)]
-        points += [(x-nx*.1,z-nz*.1,h+.03),(x+nx*off,z+nz*off,h-(.25 if caged else .05))]
+        # Over the ledge, then down.
+        points += [(x-nx*.1,z-nz*.1,h+m.ledge.get(key,0)+.03),(x+nx*off,z+nz*off,h-(.25 if caged else .05))]
         # Slack: the cable wanders a little on its way down.
         y = h-1.4
         while y > level+2:
@@ -127,7 +128,7 @@ def leads(m, faces, poles, cages):
 
 
 def crossings(m):
-    """A plank or sheet over each narrow gap, and a ladder at each climbable step."""
+    """A plank or sheet over each narrow gap, a sheet at each low step or joint, and a ladder at each climbable step."""
     rows = [(key,b,roof) for key,b,roof,_ in lots(m)]
     tree = sh.STRtree([r for *_,r in rows])
     for i,j in sorted(zip(*map(list,tree.query([r for *_,r in rows],predicate="dwithin",distance=2.2)))):
@@ -136,7 +137,9 @@ def crossings(m):
         (a,one,here),(c,two,there) = rows[i],rows[j]
         step,gap = abs(one.h-two.h),here.distance(there)
         dice = random.Random(a+c)
-        if gap > .15 and step > 1 or gap <= .15 and not 1 <= step <= 4.5:
+        if gap > .15 and max(m.ledge.get(a,0),m.ledge.get(c,0)) > .8:
+            continue    # Nobody lays a plank over a waist-high wall.
+        if gap > .15 and step > 1 or gap <= .15 and step > 4.5:
             continue
         # The middle of the stretch where the two roofs are closest.
         best = None
@@ -157,10 +160,22 @@ def crossings(m):
             if any(r.intersects(line) and b.h > max(one.h,two.h)+.1 for _,b,r in (rows[k] for k in tree.query(line))):
                 continue
             yield dict(id=f"building/{a}/roof/crossing-{c}",kind=dice.choice(["sheet","plank"]),
-                       at=[v for p in line.coords for v in p],y=[one.h,two.h])
+                       at=[v for p in line.coords for v in p],y=[one.h+m.ledge.get(a,0),two.h+m.ledge.get(c,0)])
+            continue
+        low,high = min(one.h,two.h),max(one.h,two.h)
+        side = 1 if one.h < two.h else -1
+        if step < .15:
+            # A sheet laid flat over the joint.
+            line = LineString([(x-nx*.5,z-nz*.5),(x+nx*(gap+.5),z+nz*(gap+.5))])
+            if sh.union_all([here,there]).buffer(.1).covers(line):
+                yield dict(id=f"building/{a}/roof/crossing-{c}",kind="sheet",at=[v for p in line.coords for v in p],y=[high,high])
+        elif step < 1:
+            # A sheet that leans on the edge of the higher roof.
+            reach = .5+step*1.4
+            foot = (x-nx*side*reach,z-nz*side*reach)
+            if (here if side == 1 else there).covers(Point(foot)):
+                yield dict(id=f"building/{a}/roof/crossing-{c}",kind="sheet",at=[*foot,x,z],y=[low,high])
         else:
-            low,high = min(one.h,two.h),max(one.h,two.h)
-            side = 1 if one.h < two.h else -1
             # Stand on the lower roof, a little off the wall.
             foot = Point(x-nx*side*.3,z-nz*side*.3)
             lower = here if side == 1 else there

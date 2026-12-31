@@ -26,6 +26,9 @@ WALL, SILL = 3.25, .8
 SPACING = 9           # one stack for each run of wall this long
 TOILET = .10          # radius of the hole in a floor
 LONGEST = 40          # metres, for one link between mains
+FLAT = 19.5           # square metres of floor for each home or shop, walls and stairs included
+METER = .17           # width of one meter on a board
+STACK, COLUMNS = 7,12 # most meters up and across on one board
 # Height and distance from the wall. The brackets hold both clear of the sewage pipes.
 RUNS = dict(water=(2.62,.175),power=(2.86,.19))
 
@@ -214,39 +217,76 @@ def runs(m, lane):
             yield dict(id=f"{kind}/{name}/{seen[name]}",kind=kind,y=y,indoor=False,at=[v for p in part.coords for v in p])
 
 
-def meters(m):
-    """One meter board per building, indoors on the ground floor beside its street door."""
+def flats(key, b, area):
+    """Homes and shops on each storey, ground first. FLAT makes the city total match the count of 1991."""
+    each = max(1,round(area/FLAT))
+    return [each]*(rows_of(key,b)+1)
+
+
+def bank(columns):
+    """Width of a meter board: the main fuse, the meters, then the cables going up."""
+    return .30+columns*METER+.16
+
+
+def meters(m, pipes):
+    """Meter boards on the ground floor, with one meter for each home or shop."""
     for key,b in sorted(m.buildings.items()):
         foot = sh.union_all([p for k,lo,_,p in b.plates if lo == 0])
+        roof = m.roofs.get(key)
         if b.kind == "estate" or foot.is_empty or not rows_of(key,b) or foot.intersects(RESTRICTED):
             continue
-        found = None
-        for _,x,z,u,v,w,d,_ in b.panels:
-            for side in (1,-1):
-                a = side*(w/2+.62)
-                spot = Point(x+u*a-v*.09,z+v*a+u*.09)
-                if foot.buffer(.02).covers(spot.buffer(.05)) and foot.boundary.distance(spot) < .12:
-                    found = found or (spot.x,spot.y,v,-u,"beside the street door")
-        if not found:
-            # No mapped door here. Use the wall nearest a lane.
-            lines = [LineString(p) for p in m.paths.values()]
+        # Room inside the outer wall, clear of the doors and the pipes.
+        whole = foot if roof is None or roof.is_empty else sh.union_all([foot,roof])
+        area = sum(p.area for p in pieces(whole.buffer(-.12,join_style="mitre")))
+        homes = flats(key,b,area)
+        busy = [LineString([(x-u*(w/2+.1),z-v*(w/2+.1)),(x+u*(w/2+.1),z+v*(w/2+.1))]).buffer(.45,cap_style="flat")
+                for _,x,z,u,v,w,*_ in b.panels]
+        busy += [Point(p["at"]).buffer(.2) for p in pipes if p["lot"] == key and p["inside"]]
+        busy += [Point(p["toilet"]).buffer(TOILET+.1) for p in pipes if p["lot"] == key]
+        doors = [Point(x,z) for _,x,z,*_ in b.panels]
+        lines = [LineString(p) for p in m.paths.values()]
+        walls = []
+        for part in pieces(whole):
+            c = list(sh.orient_polygons(part).exterior.coords)
+            walls += [(p,q,math.dist(p,q)) for p,q in zip(c,c[1:]) if math.dist(p,q) > .75]
+        wait = [i for i,n in enumerate(homes) for _ in range(n)]
+        number = 0
+        while wait:
             best = None
-            for part in pieces(foot):
-                c = list(sh.orient_polygons(part).exterior.coords)
-                for (ax,az),(bx,bz) in zip(c,c[1:]):
-                    run = math.hypot(bx-ax,bz-az)
-                    if run < 1.1:
-                        continue
-                    x,z = (ax+bx)/2,(az+bz)/2
-                    far = min(line.distance(Point(x,z)) for line in lines)
-                    if best is None or far < best[0]:
-                        nx,nz = (bz-az)/run,-(bx-ax)/run
-                        best = (far,x-nx*.09,z-nz*.09,nx,nz)
-            if best is None:
-                continue
-            found = (*best[1:],"wall nearest a lane")
-        x,z,nx,nz,why = found
-        yield dict(id=f"building/{key}/meters",lot=key,at=[x,z],out=[nx,nz],h=b.h,count=rows_of(key,b)+1,rows=rows_of(key,b),why=why)
+            for columns in range(min(COLUMNS,math.ceil(len(wait)/STACK)),0,-1):
+                width = bank(columns)
+                for (ax,az),(bx,bz),run in walls:
+                    ux,uz = (bx-ax)/run,(bz-az)/run
+                    nx,nz = uz,-ux
+                    for step in range(int((run-width-.1)/.3)+1 if run > width+.1 else 0):
+                        t = .05+width/2+step*.3
+                        x,z = ax+ux*t-nx*.09,az+uz*t-nz*.09
+                        room = LineString([(x-ux*width/2-nx*.05,z-uz*width/2-nz*.05),
+                                           (x+ux*width/2-nx*.05,z+uz*width/2-nz*.05)]).buffer(.03,cap_style="flat")
+                        if not whole.covers(room) or any(p.intersects(room) for p in busy):
+                            continue
+                        spot = Point(x,z)
+                        far = min(p.distance(spot) for p in doors or lines)
+                        if best is None or far < best[0]:
+                            best = (far,x,z,nx,nz,room,columns)
+                if best:
+                    break
+            if not best:
+                print(f"no wall for {len(wait)} meters in {key}")
+                break
+            _,x,z,nx,nz,room,columns = best
+            busy.append(room.buffer(.05))
+            mine,wait = wait[:columns*STACK],wait[columns*STACK:]
+            number += 1
+            yield dict(id=f"building/{key}/meters"+(f"-{number}" if number > 1 else ""),lot=key,at=[x,z],out=[nx,nz],h=b.h,
+                       columns=columns,rows=rows_of(key,b),serves=[[i,mine.count(i)] for i in sorted(set(mine))],
+                       why="near the street door" if doors else "wall nearest a lane")
+
+
+def main_at(p):
+    """Where the main cable meets a board: over the fuse, just outside the wall."""
+    (x,z),(nx,nz) = p["at"],p["out"]
+    return x+nx*.15,z+nz*.15
 
 
 def network(m, kind, lines, taps):
@@ -304,7 +344,7 @@ def supply(m, lane, pipes, boards):
     """All mains, with a link to each water pipe and each meter board."""
     rows = list(runs(m,lane))
     for kind,taps in (("water",[tap(p) for p in pipes]),
-                      ("power",[(p["at"][0]+p["out"][0]*.15,p["at"][1]+p["out"][1]*.15) for p in boards])):
+                      ("power",[main_at(p) for p in boards])):
         links,left = network(m,kind,[r for r in rows if r["kind"]==kind],taps)
         if left:
             print(f"{left} {kind} connections found no route outside the closed zone")
@@ -325,7 +365,9 @@ def floors(m, pipes, boards):
     slots = {}
     for b in boards:
         (x,z),(nx,nz) = b["at"],b["out"]
-        slots[b["lot"]] = LineString([(x-nz*a-nx*.02,z+nx*a-nz*.02) for a in (.05,.46)]).buffer(.05,cap_style="square")
+        end = bank(b["columns"])/2
+        slots.setdefault(b["lot"],[]).append(
+            LineString([(x-nz*a-nx*.02,z+nx*a-nz*.02) for a in (end-.13,end-.03)]).buffer(.05,cap_style="square"))
     for p in pipes:
         if p["inside"]:
             risers[p["lot"]] = Point(p["at"]).buffer(.09,quad_segs=3)
@@ -342,7 +384,7 @@ def floors(m, pipes, boards):
         slab = inside.difference(shaft) if shaft else inside
         slab = slab.difference(sh.union_all([Point(t).buffer(TOILET,quad_segs=3) for t in toilets.get(key,[])]))
         if key in slots:
-            slab = slab.difference(slots[key])
+            slab = slab.difference(sh.union_all(slots[key]))
         if key in risers:
             slab = slab.difference(risers[key])
         rail = []

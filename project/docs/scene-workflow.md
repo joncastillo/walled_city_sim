@@ -319,7 +319,11 @@ usable modules. Respect the existing Fable-only zone ownership.
    Save a full-plan overlay, footprint coverage, route results and
    unresolved IDs in the scene database. Resume unfinished modules before
    claiming that the whole map is walkable.
-6. Queue detailed rebuilds in order of historical photo coverage. Start
+6. [Build working placeholders](../../agentic_workflows/subtasks/_workflow_layout_working-placeholders.md).
+   In Kowloon, `python project/tools/city/build.py` makes them for every building.
+   Then run `node project/tools/city-objects.mjs` and `node --experimental-strip-types tools/check-city-lines.mjs` from `project/`.
+   The list of maps is in `project/world/kowloon/survey/city/revisions.json`.
+7. Queue detailed rebuilds in order of historical photo coverage. Start
    where a photograph can be matched to the actual location. Keep other
    areas at blockout detail until their evidence and rebuild pass are ready.
 

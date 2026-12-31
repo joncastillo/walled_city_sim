@@ -8,7 +8,9 @@ from pathlib import Path
 import shapely as sh
 from shapely.geometry import LineString, Point, box
 
+import compound
 import estate
+import greenery
 from cartography import chart
 from faces import exterior
 from fit import RESTRICTED
@@ -84,7 +86,7 @@ def encode(m, walk):
     skin = list(exterior(plates,estate.contact()))
     faces = services.facades(dict(id=k,kind=kind,side=side) for (k,kind,*_),(side,_,_) in zip(plates,skin,strict=True))
     pipes = list(services.stacks(m,walk,faces))
-    boards = list(services.meters(m))
+    boards = list(services.meters(m,pipes))
     slabs = list(services.floors(m,pipes,boards))
     output["floors"] = compact([dict(id=f["id"],lot=f["lot"],h=rounded(f["h"]),count=f["count"],rows=f["rows"],basis=f["basis"],
                                      stair=f["stair"],shape=rings(f["shape"]),rail=rounded(f["rail"]))
@@ -129,6 +131,8 @@ def encode(m, walk):
     for name,rows in (("balconies",cages),("aerials",poles),("leads",rooftops.leads(m,faces,poles,cages)),
                       ("crossings",rooftops.crossings(m))):
         output[name] = compact([{k:rounded(v) for k,v in r.items()} for r in rows])
+    output["compound"] = compact([{k:rounded(v) for k,v in r.items()} for r in compound.roofs(m)])
+    output["greenery"] = compact([{k:rounded(v) for k,v in r.items()} for r in greenery.greenery(m,walk)])
     output["party"] = compact([{k:rounded(v) for k,v in w.items()} for w in services.party(m)])
     output["meters"] = compact([{k:rounded(v) for k,v in b.items()} for b in boards])
     output["pipes"] = compact([{k:rounded(v) for k,v in p.items() if k != "toilet"} for p in pipes])
@@ -140,7 +144,7 @@ def encode(m, walk):
                 pavement.append(dict(kind=key,shape=rings(p)))
     output["paving"] = compact(pavement)
     lines = sorted({x for x,z in estate.near+estate.far})
-    settings = dict(size=TILE,overlap=SKIRT,tap=rounded(TAP),kerbs=rounded([
+    settings = dict(map=json.loads((WORLD/"survey/city/revisions.json").read_text())["current"],size=TILE,overlap=SKIRT,tap=rounded(TAP),kerbs=rounded([
         [x,estate.profile(estate.near,x),estate.profile(estate.far,x)] for x in lines]))
     output["settings"] = json.dumps(settings,separators=(",",":"))+"\n"
     output["chart"] = json.dumps(chart(m),separators=(",",":"))+"\n"
