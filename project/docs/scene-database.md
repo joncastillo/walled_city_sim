@@ -238,11 +238,18 @@ The old reference index is a file whose digest is in the `archive` row for
 are in `historical_task_events`. The source already marked
 `public/references/section-1.jpg` missing.
 
+## Task statuses
+
+A task is `open`, `working`, `blocked`, `stalled`, `review`, `done` or `superseded`. The database refuses any
+other word. Put notes in `blocker`.
+
 ## Placement checks
 
 `placement_checks` says which objects were seen to be placed correctly, and
 `placement_versions` numbers each object, room, building and map. A number goes
 up when something in it moves or changes, so an old check never covers a new layout.
+Only the latest check of each object is kept. Scene commands do not load this table;
+read it with `service.query`.
 
     node tools/placement_rooms.mjs .local/rooms.json
     node tools/placement_harvest.mjs http://localhost:5173 area=lane .local/lane.json

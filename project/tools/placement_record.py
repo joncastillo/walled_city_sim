@@ -170,6 +170,10 @@ def main():
                args.method or CLOSE_METHOD if unseen is not None else args.method or ROOM_METHOD if o['room'] in homes else OPEN_METHOD,
                args.checker, revision, json.dumps([round(v, 2) for v in o['box']]))
                for o in found if unseen is None or o['key'] not in unseen], 'ignore' if unseen is None else 'replace')
+    # Keep the latest check of each object. An object nobody could see this time keeps its older one.
+    service.query("""delete from placement_checks where rowid not in (select id from (select rowid as id,
+        row_number() over (partition by scene,object order by map_version desc,created desc,object_version desc,rowid desc)
+        as place from placement_checks) where place=1)""")
     count = service.query(f"select count(*) from placement_checks where scene='{args.scene}' "
                           f"and map_version={versions['map', args.scene]}")[0]['rows'][0][0]
     print('Map version', versions['map', args.scene], 'has', count, 'checked objects at', revision)

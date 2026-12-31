@@ -146,10 +146,14 @@ def load(db):
                         (f"{file}/{key}/{i}", item.get("score"), json.dumps(item)),
                     )
 
-    def task(name, key, label, status):
+    def task(name, key, label, word):
+        # Old lists used their own words. Keep an unusual one as a note.
+        same = {"queued": "open", "done": "done", "blocked": "blocked", "superseded": "superseded", "open": "open"}
+        status = same.get(word.lower(), "open" if word == "Working" else "review")
+        note = None if word.lower() in same else "Old status: " + word
         db.execute(
-            "insert or ignore into tasks(id,scene,workflow,description,status) values(?,?,'legacy',?,?)",
-            (name + "/ledger/" + key, name, label, status),
+            "insert or ignore into tasks(id,scene,workflow,description,status,blocker) values(?,?,'legacy',?,?,?)",
+            (name + "/ledger/" + key, name, label, status, note),
         )
 
     for path in sorted((progress / "editions").glob("*/checklist.json")):

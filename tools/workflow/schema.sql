@@ -270,6 +270,16 @@ CREATE INDEX submission_content ON submissions(cutout,hash);
 
 CREATE INDEX events_by_scene ON task_events(scene,created);
 
+CREATE TRIGGER task_status_added BEFORE INSERT ON tasks
+ WHEN new.status IS NULL OR new.status NOT IN ('open','working','blocked','stalled','review','done','superseded') BEGIN
+ SELECT RAISE(ABORT,'Task status must be open, working, blocked, stalled, review, done or superseded');
+END;
+
+CREATE TRIGGER task_status_changed BEFORE UPDATE OF status ON tasks
+ WHEN new.status IS NULL OR new.status NOT IN ('open','working','blocked','stalled','review','done','superseded') BEGIN
+ SELECT RAISE(ABORT,'Task status must be open, working, blocked, stalled, review, done or superseded');
+END;
+
 CREATE TRIGGER task_added AFTER INSERT ON tasks WHEN new.workflow!='legacy' BEGIN
  INSERT INTO task_events(task,scene,workflow,description,status,agent,blocker)
  VALUES(new.id,new.scene,new.workflow,new.description,new.status,new.agent,new.blocker);

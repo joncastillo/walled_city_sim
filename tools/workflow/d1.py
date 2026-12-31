@@ -11,7 +11,9 @@ import service
 
 HERE = Path(__file__).resolve().parent
 SCHEMA = (HERE / "schema.sql").read_text()
-TABLES = re.findall(r'^CREATE TABLE "?([a-z_]+)', SCHEMA, re.M)
+# Large tables that no scene command needs. Read them with service.query.
+SKIPPED = {"placement_checks"}
+TABLES = [t for t in re.findall(r'^CREATE TABLE "?([a-z_]+)', SCHEMA, re.M) if t not in SKIPPED]
 LOCK = threading.RLock()
 process = None
 current = None
@@ -142,6 +144,8 @@ class Connection:
             raise
 
     def execute(self, sql, params=()):
+        if any(t in sql for t in SKIPPED):
+            raise ValueError("Use service.query for " + ", ".join(sorted(SKIPPED)))
         self.start()
         op = sql.split()[0].lower()
         if op == "begin":
