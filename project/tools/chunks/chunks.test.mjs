@@ -384,7 +384,16 @@ test('the lane gets level pools in the hollows of its glaze, and none past the w
 })
 
 test('a finish painted by a patched shader keeps its measured colour', async () => {
-  const { needsTone, toneBetween, tones } = await import('./shader-tone.ts')
+  const { colourOnly, needsTone, toneBetween, tones } = await import('./shader-tone.ts')
+  // Moving water answers clone() with itself. Measuring it must neither change it nor call its patch for ever.
+  const water = new T.MeshStandardMaterial(), patch = shader => { shader.calls = (shader.calls || 0) + 1 }
+  water.onBeforeCompile = patch
+  water.clone = () => water
+  const probe = colourOnly(water, true), shader = { fragmentShader: '' }
+  probe.onBeforeCompile(shader)
+  assert.notEqual(probe, water)
+  assert.equal(water.onBeforeCompile, patch)
+  assert.equal(shader.calls, 1)
   // The tiled floor: a scan of mean .028 that the shader brings back to its colour.
   const tone = toneBetween([.36, .18, .09, 1, 9, 9, 9, 0].concat(Array(20).fill([.36, .18, .09, 1]).flat()),
     [.01, .01, .01, 1, 0, 0, 0, 1].concat(Array(20).fill([.01, .01, .01, 1]).flat()))

@@ -35,8 +35,9 @@ export function toneBetween(patched: ArrayLike<number>, plain: ArrayLike<number>
 }
 
 // The finish's own colour and nothing else: no light, fog or tone curve.
-function colourOnly(source: T.Material, patched: boolean) {
-  const copy = source.clone() as Any
+export function colourOnly(source: T.Material, patched: boolean) {
+  // Not clone(): moving water and steam answer that with themselves, and this must never change the original.
+  const copy = new (source.constructor as new () => T.Material)().copy(source) as Any
   Object.assign(copy, { transparent: false, opacity: 1, side: T.DoubleSide, depthWrite: true, depthTest: true, blending: T.NoBlending,
     polygonOffset: false, toneMapped: false, fog: false })
   copy.onBeforeCompile = (shader: Any, renderer: T.WebGLRenderer) => {
