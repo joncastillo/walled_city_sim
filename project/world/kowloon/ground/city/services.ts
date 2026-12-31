@@ -56,9 +56,9 @@ export function services(out: Blocks, fine = true) {
   }
 
   // Shared walls between neighbours, seen only through windows and doors.
-  for (const { id, h, at } of party) {
+  for (const { id, y, h, at } of party) {
     const batch = out.at('wall',at)
-    for (let i=2; i<at.length; i+=2) batch.side(at[i-2],at[i-1],at[i],at[i+1],0,h,plaster)
+    for (let i=2; i<at.length; i+=2) batch.side(at[i-2],at[i-1],at[i],at[i+1],y,h,plaster)
     batch.mark(id,at,h/2)
   }
 

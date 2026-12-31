@@ -75,6 +75,9 @@ def dimension(a,b):
 
 def footprint(key,b,scene):
     row = lots.get(key)
+    if b.kind == "bridge":
+        # Storeys over a lane take the traced outline of the covered passage.
+        row = dict(at=covers[key[5:]]["at"],area="over a lane",entrances=[],boundary="traced")
     plan = b.plan
     if key in DETAILED:
         actual = Polygon(occupied()[key]["footprint"])
@@ -314,7 +317,7 @@ def inventory(scene):
 
 def verify(data):
     counts=Counter(row["layer"] for row in data.values())
-    assert counts["building"]==counts["roof"]==len(lots)+2
+    assert counts["building"]==counts["roof"]==len(lots)+2+len(covers)
     assert counts["entrance"]==len(entrances)
     assert counts["stair"]==len(stairs)
     assert counts["walkway"]==len(approaches)

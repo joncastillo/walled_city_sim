@@ -21,7 +21,7 @@ class Register(unittest.TestCase):
 
     def test_all_layers(self):
         counts = verify(self.data)
-        self.assertEqual(counts["building"],331)
+        self.assertEqual(counts["building"],340)
         self.assertEqual(counts["entrance"],256)
         self.assertEqual(counts["exit"],16)
         self.assertEqual(counts["stair"],89)

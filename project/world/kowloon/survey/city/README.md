@@ -63,7 +63,9 @@ a tenancy.
 - `routes.json` holds the new ground readings. It includes preliminary
   exterior connectors at the sheet edge and the court paths. The older
   Kwong Ming spine, South Street and Tung Tau Tsuen Road use their live
-  alignments. `covers.json` shows overhead extents with unknown headroom.
+  alignments. `covers.json` shows overhead extents. `over` in `levels.json`
+  gives the roof height of the storeys built above each one, read from the park model where it can be seen.
+  The ceiling is under the first floor slab, at 2.33 m. Photographs show it just above head height.
   No roof or door height can be read off a plan arrow.
 - The first independent check found a missing No. 44 and gaps by No. 12A.
   The new boundaries meet. The split behind 12A and the return beside

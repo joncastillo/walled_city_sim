@@ -13,7 +13,7 @@ import elevation
 import oblique
 from fit import ORIGINAL, RESTRICTED
 from plan import local, ring
-from shells import LEVEL, MODEL_ROOFS, clean, original, photographed, pieces
+from shells import LEVEL, MODEL_ROOFS, SOFFIT, clean, original, photographed, pieces
 
 FILM = ["https://www.youtube.com/watch?v=m9PZ05NLDww","https://www.youtube.com/watch?v=TmqlxjTSc8w"]
 NOTE = "The kind of fitting is seen in films from 1988 and 1990. Its position is estimated."
@@ -151,7 +151,7 @@ def stacks(m, walk, faces):
     closed = sh.union_all([RESTRICTED.buffer(1),TAP.buffer(.7)])
     for key,b in sorted(m.buildings.items()):
         roof = m.roofs.get(key)
-        if b.h < 5 or b.kind == "estate" or roof is None or not any(k=="wall" and hi==b.h for k,_,hi,_ in b.plates):
+        if b.h < 5 or b.kind in ("estate","bridge") or roof is None or not any(k=="wall" and hi==b.h for k,_,hi,_ in b.plates):
             continue
         inner = roof.buffer(-.30)
         spots,length = [],0
@@ -380,7 +380,7 @@ def floors(m, pipes, boards):
         inside = max(pieces(roof.buffer(-.12,join_style="mitre")),key=lambda p:p.area,default=None)
         if not rows_of(key,b) or inside is None:
             continue
-        shaft,why = stair(key,b,inside,toilets.get(key,[]))
+        shaft,why = (None,"entered from next door") if b.kind == "bridge" else stair(key,b,inside,toilets.get(key,[]))
         slab = inside.difference(shaft) if shaft else inside
         slab = slab.difference(sh.union_all([Point(t).buffer(TOILET,quad_segs=3) for t in toilets.get(key,[])]))
         if key in slots:
@@ -411,7 +411,8 @@ def party(m):
         lines = [g for g in sh.get_parts(line) if g.geom_type == "LineString"]
         merged = sh.get_parts(sh.line_merge(sh.union_all(lines))) if lines else []
         for n,part in enumerate((g.simplify(.01) for g in merged if g.length > .3),1):
-            yield dict(id=f"building/{keys[i]}/party/{keys[j]}-{n}",h=min(m.buildings[keys[i]].h,m.buildings[keys[j]].h),
+            over = "bridge" in (m.buildings[keys[i]].kind,m.buildings[keys[j]].kind)
+            yield dict(id=f"building/{keys[i]}/party/{keys[j]}-{n}",y=SOFFIT if over else 0,h=min(m.buildings[keys[i]].h,m.buildings[keys[j]].h),
                        at=[v for p in part.coords for v in p])
 
 

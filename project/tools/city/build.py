@@ -81,7 +81,8 @@ def encode(m, walk):
             gates.append(dict(id=item[0],lot=b.key,at=rounded(item[1:])))
     for key,(head,_,_,shape) in m.covers.items():
         for p in pieces(shape):
-            plates.append((key,"cover",head,head+.22,p))
+            if "over-"+key not in m.buildings:
+                plates.append((key,"cover",head,head+.22,p))
             lintels.append(dict(id=key,y=head,h=rounded(head+.22),shape=rings(p)))
     skin = list(exterior(plates,estate.contact()))
     faces = services.facades(dict(id=k,kind=kind,side=side) for (k,kind,*_),(side,_,_) in zip(plates,skin,strict=True))

@@ -22,6 +22,7 @@ FILM = read("film")["lots"]
 GRID = .0001
 SPACE = 2.45
 WALL = 3.25
+SOFFIT = SPACE-.12     # underside of the first floor slab, the ceiling of a covered lane
 RETAINED_UPPER = 3.47
 
 
@@ -39,7 +40,7 @@ def clean(shape):
 
 
 def original(k):
-    prev = lots[k]["previous"]
+    prev = lots[k]["previous"] if k in lots else None
     return prev[6:] if prev and prev.startswith("trace/") else None
 
 
@@ -146,9 +147,9 @@ class Model:
         for k,p in self.plan.items():
             self.fit(k,p)
         self.background()
-        self.ledges()
         self.ground = sh.union_all([self.stops, *[b.footprint() for b in self.buildings.values()]])
         self.overhangs()
+        self.ledges()
 
     def fit(self,k,plan):
         b = self.buildings[k] = Building(k, plan, *height(k,plan))
@@ -284,3 +285,20 @@ class Model:
             raw = ring(row["at"])
             shape = clean(raw.difference(occupied))
             self.covers[key] = (head,lo,hi,shape)
+            self.bridge(key,shape)
+
+    def bridge(self,key,shape):
+        """Storeys built over a lane. The rooms are entered from the building beside it.
+
+        Both plans mark these lanes as covered. The bronze park model has roofs there at the height of the
+        neighbours, and photographs show a low concrete ceiling. Heights come from the model, so allow 3 m.
+        """
+        if key not in LEVEL["over"]:
+            return
+        h,basis = LEVEL["over"][key]
+        name = "over-"+key
+        b = self.buildings[name] = Building(name,shape,"bridge",h,h-3,h+3)
+        b.add("wall",SOFFIT,h,shape)
+        self.existing[name] = basis
+        self.roofs[name] = shape
+        self.covers[key] = (SOFFIT,SOFFIT,SOFFIT,shape)

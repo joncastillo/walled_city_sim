@@ -28,6 +28,10 @@ building entrance, a brown line leads to its stairs and a blue arrow is a way in
 Upper floors were built out over the lanes. The 1987 sheet draws the crossed box on many lanes. `covers.json` has nine.
 Trace the rest from the sheet.
 
+The bronze park model has roofs over five of the nine at 21 to 29 m, level with their neighbours. On the other four few
+points were measured, and those seen are high too. Photographs show a low, dark concrete ceiling with pipes along it. So
+each covered lane now has storeys above it. Their heights can be 3 m out, and two are estimated from few or no points.
+
 ## Levels
 
 | Place | Metres above datum | Sheet |

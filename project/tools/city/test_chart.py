@@ -15,7 +15,7 @@ class WalkingMap(unittest.TestCase):
 
     def test_traces(self):
         atlas = self.drawing
-        self.assertEqual(set(atlas["lots"]),set(self.model.buildings))
+        self.assertEqual(set(atlas["lots"]),{k for k,b in self.model.buildings.items() if b.kind!="bridge"})
         for k,lot in lots.items():
             self.assertEqual(atlas["lots"][k],[v for p in lot["at"] for v in p])
         self.assertEqual(atlas["entries"],[r["arrow"]+r["tip"] for r in entrances.values()])

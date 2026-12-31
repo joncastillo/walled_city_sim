@@ -22,5 +22,16 @@
   "cover": {
     "default": [2.6, 2.15, 4.8],
     "ttt-26-passage": [2.45, 2.1, 4.2]
+  },
+  "over": {
+    "north-27": [29.4, "park model, west half seen"],
+    "north-12": [25.4, "estimated from the neighbour"],
+    "lo-yan-north-cover": [23.0, "park model, a fifth seen"],
+    "lo-yan-water-cover": [21.4, "park model"],
+    "km-west-cover": [27.7, "park model, a few points"],
+    "ttt-26-passage": [23.0, "park model"],
+    "west-11-cover": [29.2, "park model"],
+    "west-sai-cover": [26.7, "park model"],
+    "west-31-cover": [29.2, "park model"]
   }
 }
