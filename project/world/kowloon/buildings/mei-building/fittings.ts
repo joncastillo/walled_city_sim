@@ -41,6 +41,8 @@ export function lampFitting(g: T.Object3D, lamp: Lamp, own?: T.MeshBasicMaterial
         if (!glass.map) { glass.map = fine(lamp.kind === 'tube' ? 'tube' : 'glass'); glass.needsUpdate = true }
         // Toilet bulbs with a glass of their own, or on 2/F and 3/F, are seen close.
         if (lamp.kind === 'bulb' && lamp.place === 'washroom' && (own || y > floorY(2) && y < floorY(4))) roundBulb(glass, lamp.at)
+        // Tells the Unreal export that this is a lamp. The day switch must not take it, so it is not 'lamp'.
+        glass.userData.chunkLamp = true
         o.material = glass
       }
     })

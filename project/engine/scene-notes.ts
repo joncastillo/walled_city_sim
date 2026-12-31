@@ -9,8 +9,8 @@ declare module '../../engine/scene-notes' {
   interface SceneNotes {
     // The app sets this for native WebGPU. Road traffic chooses how to fade its vehicles.
     nativeWebGPU?: boolean
-    // apps/weather.ts sets the outdoor gain. apps/main.ts applies it on paths without the lens.
-    outdoorExposure?: number
+    // apps/weather.ts sets the gain for night and the open air. apps/main.ts applies it on paths without the lens.
+    rendererGain?: number
     // Steps of brightness chosen in the guide panel. Each step doubles or halves the light.
     exposureStops?: number
     // apps/weather.ts writes true in hot, dry weather. The lane's leaks read it and stop dripping.

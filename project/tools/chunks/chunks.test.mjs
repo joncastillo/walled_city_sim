@@ -362,12 +362,12 @@ test('the scene is sorted into cubes, by look, without people or view-dependent 
 })
 
 test('the lane gets one level sheet of water, and none past the wet stretch', async () => {
-  const { laneFilm, lanePools, poolOver } = await import('./lane-pools.ts')
+  const { lanePools, laneWater, poolOver } = await import('./lane-pools.ts')
   // Half grey is no noise at all, so only the shape of the wet stretch is left.
   const noise = { image: { data: new Uint8Array(16).fill(128), width: 4, height: 4 } }
-  assert.ok(laneFilm(noise, .12, -3) > .9)
-  assert.ok(laneFilm(noise, .12, 3) < .01)
-  assert.ok(laneFilm(noise, 1.5, -3) < .01)
+  assert.ok(laneWater(noise, .12, -3).film > .9)
+  assert.ok(laneWater(noise, .12, 3).soak < .01)
+  assert.ok(laneWater(noise, 1.5, -3).soak < .01)
   const plane = new T.PlaneGeometry(1.9, 4.2, 95, 210).rotateX(-Math.PI / 2).translate(0, 0, -3.1), at = plane.attributes.position
   for (let i = 0; i < at.count; i++) at.setY(i, .01 + .008 * Math.sin(at.getX(i) * 40))
   const pool = poolOver([new T.Mesh(plane, new T.MeshStandardMaterial())], noise)
@@ -425,4 +425,14 @@ test('a finish painted by a patched shader keeps its measured colour', async () 
   tones.set(patched, [2, 3, 4])
   const [r, g, b] = lookOf(plain).color, look = lookOf(patched)
   look.color.slice(0, 3).forEach((v, i) => assert.ok(Math.abs(v - [r * 2, g * 3, b * 4][i]) < .003))
+})
+
+test('a room lamp that is switched off is exported lit, and as a lamp', () => {
+  const glass = new T.MeshBasicMaterial({ color: '#4c524c' })
+  glass.userData.chunkLamp = true
+  glass.userData.chunkColour = new T.Color('#eef4e4')
+  const look = lookOf(glass)
+  assert.equal(look.lamp, true)
+  assert.ok(Math.min(...look.color.slice(0, 3)) > .7)
+  assert.equal(lookOf(new T.MeshBasicMaterial()).lamp, false)
 })

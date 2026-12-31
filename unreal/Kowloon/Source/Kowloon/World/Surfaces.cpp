@@ -66,8 +66,10 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 	{
 		UMaterialInstanceDynamic* Surface = UMaterialInstanceDynamic::Create(Parent(Look), Owner);
 		Wait->Made.Emplace(Surface);
-		Surface->SetVectorParameterValue(TEXT("Tint"), Look.Colour);
 		const bool bDark = Look.bLamp && !bLampsOn;
+		// Lamp glass drawn in its own colour has no glow of its own, so its colour carries the lamp's strength.
+		const float Shine = Look.bUnlit && Look.bLamp && bLampsOn ? LampGlow : 1.f;
+		Surface->SetVectorParameterValue(TEXT("Tint"), FLinearColor(Look.Colour.R * Shine, Look.Colour.G * Shine, Look.Colour.B * Shine, Look.Colour.A));
 		// The web game gives painted and printed things a faint light of their own, to read in the dark. Under traced
 		// light that looks like glowing paint. Lamps and brighter things, such as screens, keep theirs.
 		const bool bReadingLight = !Look.bLamp && FMath::Max3(Look.Glow.R, Look.Glow.G, Look.Glow.B) < .2f;

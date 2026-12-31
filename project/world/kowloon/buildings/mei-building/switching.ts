@@ -55,6 +55,8 @@ const lamps = fittedLamps().map(lamp => {
     colour: new T.Color(bulb ? '#ffdfa6' : low ? '#a9b09c' : '#eef4e4'), dead: new T.Color(bulb ? '#4a453b' : '#4c524c'),
   }
   state.glass.color.copy(state.zone ? state.dead : state.colour)
+  // The Unreal export runs with nobody in the rooms, but its lamps are always on.
+  state.glass.userData.chunkColour = state.colour
   return state
 })
 const find = (lamp: Lamp) => lamps.find(one => one.lamp.at.join() === lamp.at.join())!

@@ -4,14 +4,14 @@ import * as T from 'three'
 import { daySources } from '../../engine/lighting/day-sources.ts'
 import { lampSwitch } from '../../engine/lighting/lamps.ts'
 import { streetFixtures, buildingFixtures } from '../engine/fixture-lights.ts'
-import { exposureGain, look, viewExposure } from '../engine/lighting/look.ts'
+import { exposureGain, look, nightLift, viewExposure } from '../engine/lighting/look.ts'
 
-test('camera exposure stays 1.8 stops lower in covered and open areas, day and night', () => {
+test('the camera takes in twice the light at night, in covered and open areas', () => {
   const original = { ...look }
-  assert.ok(Math.abs(Math.log2(exposureGain) + 1.8) < 1e-10)
+  assert.ok(Math.abs(Math.log2(exposureGain) + .8) < 1e-10)
   for (const open of [0, .25, .5, .75, 1]) {
     const day = T.MathUtils.lerp(2.3, .95 * original.dayExposure, open)
-    const night = T.MathUtils.lerp(3.15, 2.15, open) * original.nightExposure
+    const night = T.MathUtils.lerp(3.15, 1.6, open) * original.nightExposure * nightLift
     assert.ok(Math.abs(viewExposure(false, open) - day * exposureGain) < 1e-10)
     assert.ok(Math.abs(viewExposure(true, open) - night * exposureGain) < 1e-10)
   }

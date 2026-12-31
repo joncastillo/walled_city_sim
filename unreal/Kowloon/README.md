@@ -65,7 +65,7 @@ Streaming the full cast into packaged clients is still pending. Ubuntu 22.04 is 
 | `-LampsOff` | Switches every lamp and sign off |
 | `-LampLight=CANDELA` | Sets the spill from fixtures without an authored light (10 if left out) |
 | `-LampGlow=TIMES` | Sets how bright the lamp glass appears (3 if left out) |
-| `-Exposure=STOPS` | Uses a fixed bias in stops. Without this option the camera eases from -1.65 indoors to -2.65 on the street. The in-app control adjusts either by up to two stops. |
+| `-Exposure=STOPS` | Uses a fixed bias in stops. Without this option the camera eases from +0.35 indoors to +0.9 on the street by day and +1.9 at night. The in-app control adjusts either by up to two stops. |
 | `-Turn=DEGREES` | Faces another way at the start |
 | `-Walk=X,Z;X,Z` | Walks her along these points, logs the frame times, then quits |
 | `-Shot=FILE -ShotAfter=SECONDS` | Saves a picture after arriving, then quits |

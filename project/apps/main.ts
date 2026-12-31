@@ -289,9 +289,10 @@ export async function start() {
     // Few lamps reach indoors there, so what they miss would be black.
     scene.add(new T.AmbientLight('#b9b2a4', Number(query.get('fill') ?? .18)))
   } else if (played && !safe && !native && !cinematic && !matchedDraw) {
-    // The direct WebGL path has no lens to apply the camera gain.
+    // The direct WebGL path has no lens to apply the camera gain. Twice the gain stands in for the level the lens reads
+    // from the scene (viewExposure), so that this path is about as bright.
     renderer.toneMapping = T.LinearToneMapping
-    renderer.toneMappingExposure = exposureGain
+    renderer.toneMappingExposure = 2 * exposureGain
   }
   const direct = matchedDraw ? (await import('./native-renderer')).directDraw(activeRenderer, camera) : null
   const makeLens = native && !matchedDraw ? await import('../../engine/webgpu-lens') : undefined
@@ -305,11 +306,11 @@ export async function start() {
           shadersReady(renderer, world, camera, null, told, wanted, pauseMobile), target: null }
   const renderScene = gpuLens?.draw ?? webglDraw
   // The lens and the comparison renderer already read scene.userData.exposure.
-  // Direct WebGL and the phone curve need the same outdoor change on the renderer.
+  // Direct WebGL and the phone curve need the same night and outdoor change on the renderer.
   const useRendererExposure = played && !matchedDraw && (safe ? !query.has('bright') : !native && !cinematic)
   const baseGain = activeRenderer.toneMappingExposure
   const draw = useRendererExposure ? (world: T.Scene) => {
-    activeRenderer.toneMappingExposure = baseGain * (world.userData.outdoorExposure ?? 1)
+    activeRenderer.toneMappingExposure = baseGain * (world.userData.rendererGain ?? 1)
     renderScene(world)
   } : renderScene
   // A computer on High or Mid skips what walls hide. ?occlusion=off draws everything in view, to compare.

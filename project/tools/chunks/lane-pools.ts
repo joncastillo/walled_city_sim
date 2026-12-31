@@ -6,8 +6,9 @@ import { tag } from '../../../engine/tag.ts'
 // gives it soft edges, and the tallest lumps stand out of it.
 type Noise = { image: { data: ArrayLike<number>, width: number, height: number } }
 
-// How much water lies at a point of the lane, 0 to 1: laneFilm in lane-water.ts, worked out here for one point.
-export function laneFilm(noise: Noise, x: number, z: number) {
+// How much water lies at a point of the lane and how soaked the concrete is, 0 to 1: laneFilm and soak in
+// lane-water.ts, worked out here for one point.
+export function laneWater(noise: Noise, x: number, z: number) {
   const { data, width, height } = noise.image, { smoothstep, lerp, euclideanModulo } = T.MathUtils
   const read = (u: number, v: number) => {
     const a = euclideanModulo(u, 1) * width - .5, b = euclideanModulo(v, 1) * height - .5
@@ -20,13 +21,16 @@ export function laneFilm(noise: Noise, x: number, z: number) {
   const reach = (1 - smoothstep(Math.abs(x) + grit * 1.1 + fine * .5, .45, 1.3))
     * smoothstep(z + broad * 3 + grit, -6.9, -4.6) * (1 - smoothstep(z + broad * 2 + grit * 2, -1.3, 1.1))
   const high = broad * .8 + grit * .6 + fine * .7 + speck * .4 - lerp(-.07, .09, 1 - smoothstep(Math.abs(x - .12), .15, .75))
-  return (1 - smoothstep(high, -.05, .11)) * reach
+  const film = (1 - smoothstep(high, -.05, .11)) * reach
+  return { film, soak: Math.max((1 - smoothstep(high, 0, .32)) * reach, film) }
 }
 
 // The stretch of lane that can be wet, in metres, the sheet's grid and the size of its picture in points a metre.
 const wet = { west: -1.45, east: 1.45, north: -7.2, south: 1.4 }, step = .05, points = 160
 // How far the water stands over the ground that carries it.
 const lift = .003
+// How much of the water's shine the soaked concrete round a pool has.
+const damp = .5
 
 // The height the water stands at in each square of the grid: most of the ground there is under it. Smoothed, so that
 // it is as good as level and dips only where the road does.
@@ -70,8 +74,8 @@ export function poolOver(ground: T.Mesh[], noise: Noise) {
   const w = Math.round(wide * points), h = Math.round(long * points), pixels = new Uint8Array(w * h * 4).fill(255)
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     // Where the browser has a thin film, traced light would show next to nothing, so the pools run fuller here.
-    const film = laneFilm(noise, wet.west + (x + .5) / points, wet.north + (y + .5) / points)
-    pixels[(y * w + x) * 4 + 3] = Math.round(255 * T.MathUtils.smoothstep(film, .02, .45))
+    const { film, soak } = laneWater(noise, wet.west + (x + .5) / points, wet.north + (y + .5) / points)
+    pixels[(y * w + x) * 4 + 3] = Math.round(255 * Math.max(T.MathUtils.smoothstep(film, .02, .45), damp * soak))
   }
   const picture = new T.DataTexture(pixels, w, h)
   picture.colorSpace = T.SRGBColorSpace

@@ -11,11 +11,12 @@ export const look = {
 export const poolGain = liveUniform('pool-gain', .15)
 
 // Apply camera gain to linear light once, before tone mapping.
-export const exposureGain = 2 ** -1.8
-const nightExposureGain = 2 ** -.8
+// Every way of drawing uses these two, so WebGPU, WebGL and phones stay equally bright.
+export const exposureGain = 2 ** -.8
+export const nightLift = 2
 
 export function viewExposure(night: boolean, open: number) {
   const inside = night ? 3.15 * look.nightExposure : 2.3
   const outside = night ? 1.6 * look.nightExposure : .95 * look.dayExposure
-  return (night ? nightExposureGain : exposureGain) * (inside + (outside - inside) * open)
+  return exposureGain * (night ? nightLift : 1) * (inside + (outside - inside) * open)
 }
