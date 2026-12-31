@@ -72,6 +72,7 @@ export function walkingMap() {
   })
   return {
     get open(){return panel.open},
+    show:expand,
     update(x:number,z:number,y:number,yaw:number,place:string,now:number) {
       if (panel.open) return
       const [u,v]=planPixel(x,z)

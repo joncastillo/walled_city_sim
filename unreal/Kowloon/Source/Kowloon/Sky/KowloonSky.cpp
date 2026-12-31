@@ -2,6 +2,7 @@
 #include "Kowloon.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "World/ChunkList.h"
+#include "Components/AudioComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/LineBatchComponent.h"
 #include "Components/PointLightComponent.h"
@@ -13,6 +14,8 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
+#include "Sound/SoundWave.h"
+#include "UObject/ConstructorHelpers.h"
 
 AKowloonSky::AKowloonSky()
 {
@@ -29,20 +32,29 @@ AKowloonSky::AKowloonSky()
 	Grade = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Grade"));
 	Grade->SetupAttachment(RootComponent);
 	Grade->bUnbound = true;
+	Grade->Settings.bOverride_ColorGammaShadows = true;
+	Grade->Settings.ColorGammaShadows = FVector4(1.f, 1.f, 1.f, 1.12f);
 	Grade->Settings.bOverride_LumenFrontLayerTranslucencyReflections = true;
 	Grade->Settings.LumenFrontLayerTranslucencyReflections = true;
 	RainLines = CreateDefaultSubobject<ULineBatchComponent>(TEXT("Rain"));
 	RainLines->SetupAttachment(RootComponent);
+	RainAudio = CreateDefaultSubobject<UAudioComponent>(TEXT("RainAudio"));
+	RainAudio->SetupAttachment(RootComponent);
+	RainAudio->bAutoActivate = false;
+	RainAudio->bAllowSpatialization = false;
+	RainAudio->SetVolumeMultiplier(0.f);
+	RainAudio->SetLowPassFilterEnabled(true);
+	static ConstructorHelpers::FObjectFinder<USoundWave> RainSound(TEXT("/Game/Audio/KowloonRain.KowloonRain"));
+	if (RainSound.Succeeded()) RainAudio->SetSound(RainSound.Object);
 }
 
 void AKowloonSky::Light(const FChunkList& List, bool bNight)
 {
 	BaseExposure = ExposureBias;
 	// A fixed exposure is useful when comparing captures of the same view.
-	StreetExposure = FStreetExposure();
-	if (!FParse::Value(FCommandLine::Get(), TEXT("Exposure="), BaseExposure))
-		StreetExposure.SetAreas(List.Rain);
-	AlleyStops = -StreetExposure.StopsAt(List.Start) * AlleyExposureLift;
+	bFixedExposure = FParse::Value(FCommandLine::Get(), TEXT("Exposure="), BaseExposure);
+	StreetExposure.SetAreas(List.Rain);
+	AlleyStops = bFixedExposure ? 0.f : -StreetExposure.StopsAt(List.Start) * AlleyExposureLift;
 	SetExposureOffset(0.f);
 	float Rain = FParse::Param(FCommandLine::Get(), TEXT("Rain")) ? .6f : 0.f;
 	FParse::Value(FCommandLine::Get(), TEXT("Rain="), Rain);
@@ -232,7 +244,13 @@ void AKowloonSky::SetRain(const FChunkList& List, float Amount)
 				Strip.Height, Fall, Random.GetFraction(), Strip.bSheltered });
 		}
 	}
-	SetActorTickEnabled(!StreetExposure.IsEmpty() || !RainDrops.IsEmpty());
+	if (!RainDrops.IsEmpty() && RainAudio->Sound && !RainAudio->IsPlaying())
+	{
+		RainVolume = .01f;
+		RainAudio->SetVolumeMultiplier(RainVolume);
+		RainAudio->Play();
+	}
+	SetActorTickEnabled(!StreetExposure.IsEmpty() || !RainDrops.IsEmpty() || RainAudio->IsPlaying());
 }
 
 void AKowloonSky::Tick(float Seconds)
@@ -244,11 +262,27 @@ void AKowloonSky::Tick(float Seconds)
 	// Follow the walker in third person, so turning the camera cannot change a room's light.
 	const APawn* Pawn = Player->GetPawn();
 	const FVector MeterPosition = Pawn && Pawn == Player->GetViewTarget() ? Pawn->GetActorLocation() : Eye;
-	const float Stops = -StreetExposure.StopsAt(MeterPosition) * AlleyExposureLift;
+	const float Openness = -StreetExposure.StopsAt(MeterPosition);
+	const float Stops = bFixedExposure ? 0.f : Openness * AlleyExposureLift;
 	if (Stops != AlleyStops)
 	{
 		AlleyStops = Stops;
 		SetExposureOffset(ExposureOffset);
+	}
+	if (RainAudio->IsPlaying())
+	{
+		RainOpenness = FMath::FInterpTo(RainOpenness, Openness, Seconds, 2.f);
+		// Walls soften the high end and lower the sound as Mei steps inside.
+		const float Target = RainDrops.IsEmpty() ? 0.f : RainAmount * FMath::Lerp(.12f, .34f, RainOpenness);
+		RainVolume = FMath::FInterpTo(RainVolume, Target, Seconds, 3.f);
+		RainAudio->SetVolumeMultiplier(RainVolume);
+		RainAudio->SetLowPassFilterFrequency(FMath::Lerp(1250.f, 5500.f, RainOpenness));
+		if (Target == 0.f && RainVolume < .001f)
+		{
+			RainAudio->Stop();
+			RainVolume = 0.f;
+			SetActorTickEnabled(!StreetExposure.IsEmpty() || !RainDrops.IsEmpty());
+		}
 	}
 	if (RainDrops.IsEmpty()) return;
 	RainClock += Seconds;

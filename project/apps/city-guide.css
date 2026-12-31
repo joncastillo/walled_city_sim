@@ -1,0 +1,92 @@
+/* Colours and sizes follow the Unreal game's panel (Play/CityGuide.cpp). */
+#city-guide {
+  --ink: #1e282cf5; --gold: #ffd390; --tile: #35474b; --chosen: #a4502b;
+  position: absolute;
+  z-index: 8;
+  top: 18px;
+  right: 18px;
+  width: min(390px, calc(100% - 36px));
+  max-height: calc(100% - 36px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #fff;
+  font: 14px/1.4 system-ui, sans-serif;
+  text-shadow: none;
+  pointer-events: none;
+}
+#city-guide > * { pointer-events: auto }
+#city-guide [hidden] { display: none }
+#city-guide nav { display: flex; gap: 4px; padding: 5px; background: var(--ink) }
+#city-guide :is(button, .guide-foot a) {
+  position: static;
+  transform: none;
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--tile);
+  color: #fff;
+  font: bold 14px/1.3 system-ui, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+#city-guide :is(button, .guide-foot a):hover:not(:disabled) { background: #46606a }
+#city-guide :is(button, a, select, input):focus-visible { outline: 2px solid #fff1c8; outline-offset: 1px }
+#city-guide button:disabled { opacity: .45; cursor: default }
+#city-guide nav button { flex: 1; padding: 8px 4px }
+#city-guide nav svg { display: none }
+#city-guide nav button[aria-expanded=true] { background: var(--chosen) }
+#guide-panel { display: flex; flex-direction: column; gap: 8px; min-height: 0; box-sizing: border-box; padding: 16px; background: var(--ink) }
+#city-guide :is(h2, h3) { margin: 0; color: var(--gold); font: bold 19px/1.3 system-ui, sans-serif; overflow-wrap: anywhere }
+#city-guide h3 { margin: 14px 0 4px; font-size: 14px }
+#city-guide p { max-width: none; margin: 0 0 8px; padding: 0; border: 0; overflow-wrap: anywhere }
+#city-guide ul { margin: 0; padding-left: 17px }
+#city-guide li + li { margin-top: 5px }
+.guide-scroll { min-height: 0; max-height: 440px; overflow-y: auto; overscroll-behavior: contain; padding-right: 8px }
+.guide-rows { display: grid; gap: 8px }
+.guide-rows div { display: flex; align-items: center; gap: 4px }
+.guide-rows output { flex: 1; font-weight: bold; white-space: pre-wrap }
+#city-guide .guide-rows > button { margin-top: 6px }
+#city-guide .guide-keys { margin-top: 14px }
+[data-work] { color: var(--gold) }
+#city-guide [data-object-body] button { min-height: 0; padding: 2px 8px; font-size: 13px }
+.guide-foot { display: flex; flex-wrap: wrap; gap: 6px; flex-shrink: 0 }
+#city-guide .guide-foot > :is(button, a) { flex: 1 1 100px }
+#city-guide [data-object-id] { flex: 1 0 100%; margin: 0; color: var(--gold) }
+#city-guide [data-return] { flex-shrink: 0 }
+[data-return] span { margin-left: 12px; opacity: .75 }
+
+/* The rest of the settings. The rows above drive the first three menus, so those stay out of sight. */
+#panel { position: static; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 0; border: 0; background: none }
+#panel :is(#time, #camera-view, #amount) { display: none }
+#panel select { box-sizing: border-box; width: 100%; min-height: 34px; padding: 4px 26px 4px 8px; border-radius: 4px; background: var(--tile); color: #fff; text-overflow: ellipsis }
+#panel a { color: var(--gold) }
+
+/* The gold cross that marks what F looks at. */
+#guide-marker { position: absolute; left: 50%; top: 50%; pointer-events: none }
+#guide-marker::before, #guide-marker::after {
+  content: ''; position: absolute; translate: -50% -50%; width: 22px; height: 2px; background: #ffd390; outline: 1px solid #000;
+}
+#guide-marker::after { width: 2px; height: 22px }
+#guide-marker::before { z-index: 1; clip-path: inset(0) }
+#guide-marker[hidden] { display: none }
+
+/* On a phone the tabs are icons, and the open panel takes the width of the screen. */
+@media (max-width: 600px), (pointer: coarse) {
+  #city-guide {
+    top: var(--top); right: var(--right); bottom: var(--bottom); left: var(--left);
+    width: auto; max-height: none; align-items: flex-end;
+  }
+  #city-guide nav { gap: 8px; padding: 0; background: none }
+  #city-guide nav button { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; }
+  #city-guide nav svg { display: block }
+  #city-guide nav span, #city-guide #map-toggle, [data-return] span, #guide-panel .guide-keys { display: none }
+  #guide-panel { width: min(390px, 100%); padding: 12px }
+  .guide-scroll { max-height: none }
+  #city-guide :is(#guide-panel button, .guide-foot a), #panel select { min-height: 42px }
+  #panel select { font-size: 16px }
+  main:has(#guide-panel:not([hidden])) :is(#inspect, #photo-tray, #pad, #walk-map) { visibility: hidden }
+}

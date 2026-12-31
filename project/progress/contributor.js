@@ -51,8 +51,7 @@ export function signInBox(box, done, say) {
   const off = ['cursor-not-allowed', 'opacity-40'], google = make('a', 'ghost inline-flex items-center', 'Sign in with Google')
   google.classList.add(...off)
   google.ariaDisabled = 'true'
-  form.append(make('h2', 'w-full font-display text-xl sm:w-auto sm:pr-2', 'Sign in to contribute'), login, password, make('button', 'action', 'Sign in'), create, google,
-    make('p', 'mt-0 w-full text-sm', "One account works here and on the owner's other sites, such as Anzan and MidSentence. A new account needs a username of 3 to 20 letters, digits, - or _ and a password of at least 8 characters."))
+  form.append(make('h2', 'w-full font-display text-xl sm:w-auto sm:pr-2', 'Help rebuild Kowloon'), login, password, make('button', 'action', 'Sign in'), create, google)
   const send = async (path, body, words) => {
     if (!form.reportValidity()) return
     try {

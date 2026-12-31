@@ -85,6 +85,7 @@ import { passingPose } from '../components/characters/mei/passing'
 import { nearbyPeople } from '../components/characters/people/passing'
 import { passingStep, personClear } from '../../engine/passing'
 import { objectTap } from '../../apps/object-tap'
+import { cityGuide } from './city-guide'
 import { objectInspect } from './object-inspect'
 import { objectMetadata } from './object-metadata'
 import { controls } from '../../apps/controls'
@@ -411,7 +412,7 @@ export async function explore(
   const firstPerson = walkingView(matchSigns)
   const walkLens = camera.fov
   const input = controls(canvas, start.yaw, startPitch, firstPerson)
-  const map = survey && !params.has('sweep') && params.get('map')!=='off'
+  const map = !making && !params.has('studyCapture') && !params.has('sweep') && params.get('map')!=='off'
     ? (await import('./walking-map')).walkingMap() : null
   const route = document.querySelector<HTMLElement>('#directions')!
   const label = document.querySelector('header h1')!
@@ -446,13 +447,15 @@ export async function explore(
   const firstLamp = scene.children.length
   const stutter = stairTubes(scene)
   const alignLamps = buildingFixtures(scene.children.slice(firstLamp), building.contains)
-  const inspector = objectMetadata(canvas, camera, scene, objects.surface, objects.title, reportObject, objects.replay)
+  // The guide listens for Escape last, after whatever else that key may close.
+  objectInspect(canvas, camera, scene, objects.title, at => placeAt(at.x, at.z, at.y))
+  const panel = cityGuide(scene, camera, input.view, map?.show)
+  const inspector = objectMetadata(canvas, camera, scene, objects.surface, objects.title, reportObject, panel, objects.replay)
   objectTap(canvas, camera, ray => {
     if (inspector.active) return inspector.pick(ray)
     if (objects.busy) return
     return objects.pick(ray)
   })
-  objectInspect(canvas, camera, scene, objects.title, at => placeAt(at.x, at.z, at.y))
   const scurry = vermin(scene, low)
 
   const shadow = new T.Mesh(
@@ -593,7 +596,7 @@ export async function explore(
     const yaw = heading + (sample?.offset ?? 0)
     // She waits at the edge of an area that does not stand yet.
     let absent = ahead.missing({ x: pos.x + direction.x, z: pos.z + direction.z, y: pos.y })
-    if (objects.busy || card.open || map?.open || arriving || absent) direction.set(0,0,0)
+    if (objects.busy || card.open || map?.open || panel.page || arriving || absent) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
     const climbing = isClimbing(pos.x, pos.z)
     const step = move(direction, dt, running && !guide, climbing)

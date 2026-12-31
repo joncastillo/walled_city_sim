@@ -276,134 +276,166 @@
         <div id="working" aria-live="off" hidden></div>
         <div id="directions" hidden></div>
       </header>
-      <button type="button" id="controls-toggle" class="hud-icon" aria-controls="panel" aria-expanded="false" aria-label="Settings" title="Settings">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 .1-1 7.6 7.6 0 0 0-.1-1l2.1-1.7a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.5.4L9.1 5a7.3 7.3 0 0 0-1.7 1L5 5a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0-.1 1 7.6 7.6 0 0 0 .1 1l-2.1 1.700a.5.5 0 0 0-.1.6l2 3.500a.5.5 0 0 0 .6.2l2.500-1a7.3 7.3 0 0 0 1.700 1l.4 2.600a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.600a7.3 7.3 0 0 0 1.700-1l2.500 1a.5.5 0 0 0 .6-.2l2-3.500a.5.5 0 0 0-.1-.6zM12 15.500A3.500 3.500 0 1 1 12 8.500a3.500 3.500 0 0 1 0 7z"/></svg>
-      </button>
-      <aside id="panel">
-        <a id="graphics-setup-link" href="?graphics=setup">Graphics setup</a>
-        <div id="gpu-memory-status" aria-label="Graphics memory">
-          <span>GPU ceiling: unavailable in this browser</span>
-          <span data-tested-memory hidden></span>
-          <output data-streaming-memory hidden></output>
-        </div>
-        <select hidden id="camera-view" aria-label="Camera view" aria-keyshortcuts="V" title="Camera view (V)">
-          <option value="third">Third person</option>
-          <option value="first">First person</option>
-        </select>
-        <select hidden id="resolution" aria-label="Render resolution">
-          <option value="auto">Auto resolution</option>
-          <option value="sharp">Sharper view</option>
-        </select>
-        <select id="frames" aria-label="Frame rate">
-          <option value="auto">Auto frame rate</option>
-          <option value="cool">30 frames a second (cooler)</option>
-          <option value="screen">Every screen refresh</option>
-        </select>
-        <select id="draw-distance" aria-label="Draw distance">
-          <option value="auto">Draw distance (default 70 m)</option>
-          <option value="30">Draw distance (30 m)</option>
-          <option value="50">Draw distance (50 m)</option>
-          <option value="70">Draw distance (70 m)</option>
-          <option value="100">Draw distance (100 m)</option>
-        </select>
-        <select hidden id="box-distance" aria-label="Box distance">
-          <option value="auto">Box distance (default)</option>
-          <option value="off">Boxes off</option>
-          <option value="3">Box distance (3 m)</option>
-          <option value="6">Box distance (6 m)</option>
-          <option value="12">Box distance (12 m)</option>
-          <option value="20">Box distance (20 m)</option>
-          <option value="30">Box distance (30 m)</option>
-        </select>
-        <select hidden id="detail-radius" aria-label="Detail radius"
-          title="Keep loaded scenery around Mei, including above and below, while memory allows.">
-          <option value="auto">Detail radius (default 5 m)</option>
-          <option value="3">Detail radius (3 m)</option>
-          <option value="5">Detail radius (5 m)</option>
-          <option value="10">Detail radius (10 m)</option>
-          <option value="15">Detail radius (15 m)</option>
-          <option value="20">Detail radius (20 m)</option>
-          <option value="30">Detail radius (30 m)</option>
-        </select>
-        <button type="button" id="reset-distances">Reset distances</button>
-        <select hidden id="memory-use" aria-label="Memory use">
-          <option value="auto">Auto memory use</option>
-          <option value="safer">Safer memory use</option>
-        </select>
-        <select id="time" aria-label="Time of day">
-          <option value="night">Night</option>
-          <option value="day">Day</option>
-        </select>
-        <select id="weather" aria-label="Weather">
-          <option>Rain</option>
-          <option>Storm</option>
-          <option>Fog</option>
-          <option>Hot summer</option>
-        </select>
-        <input type="range" aria-label="Intensity" id="amount" value="65" />
-        <select id="textures" aria-label="Texture quality">
-          <option value="auto">Auto textures</option>
-          <option value="low">Low textures</option>
-          <option value="mid">Mid textures</option>
-          <option value="high">Ultra textures</option>
-        </select>
-        <select hidden id="nearby-textures" aria-label="Load nearby textures">
-          <option value="">Load nearby textures</option>
-          <option value="mid">Load nearby Mid textures</option>
-          <option value="high">Load nearby Ultra textures</option>
-        </select>
-        <output hidden id="nearby-texture-status" aria-live="polite"></output>
-        <select id="tongue" aria-label="Spoken language">
-          <option value="yue">Cantonese voices</option>
-          <option value="en" selected>English voices</option>
-          <option value="tl">Tagalog voices</option>
-          <option value="hi">Hindi voices</option>
-          <option value="off">Voices off</option>
-        </select>
-        <select id="subtitles" aria-label="Subtitles">
-          <option value="off">Subtitles off</option>
-          <option value="on">Subtitles on</option>
-        </select>
-        <select hidden id="photo-setting" aria-label="Nearby photos">
-          <option value="on">Nearby photos on</option>
-          <option value="off">Nearby photos off</option>
-        </select>
-        <button type="button" id="feedback-open">Feedback and bugs</button>
-        <button type="button" id="locations-open">Locations</button>
-        <select id="walking-map-setting" hidden aria-label="Walking map">
-          <option value="follow">Map turns with view</option>
-          <option value="fixed">Map stays upright</option>
-          <option value="off">Walking map off</option>
-        </select>
-        <button type="button" id="downloads-open" hidden>Downloads</button>
-        <button type="button" id="city-version" hidden>Enter Experimental City</button>
-      </aside>
-      <a class="hud-icon" id="help-city" href="/#help" target="_blank" rel="noopener" aria-label="Help build the city" title="Help build the city">
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 6h18v12H3zM3 12h18M10 6v6m5 0v6"/>
-        </svg>
-      </a>
-      <button id="object-metadata-toggle" class="hud-icon" type="button" title="Inspect objects" aria-label="Inspect objects"
-        aria-pressed="false" aria-controls="object-metadata-card">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <div id="guide-marker" aria-hidden="true" hidden></div>
+      <div id="city-guide">
+        <nav aria-label="City guide">
+          <button type="button" id="object-metadata-toggle" aria-label="Inspect" title="Look closer (F)" aria-keyshortcuts="F"
+            aria-controls="guide-panel" aria-expanded="false">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
           <circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.2"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>
         </svg>
-      </button>
-      <p id="object-metadata-hint" hidden></p>
-      <section id="object-metadata-card" aria-labelledby="object-metadata-title" hidden>
-        <div>
-          <h2 id="object-metadata-title">Object details</h2>
-          <button type="button" aria-label="Close object details" title="Close object details">&times;</button>
-        </div>
-        <div data-object-body aria-live="polite"></div>
-        <div class="object-reports">
-          <button type="button" data-object-accuracy>Flag for inaccuracy</button>
-          <button type="button" data-object-report>Report a bug</button>
-        </div>
-      </section>
+            <span>Inspect</span>
+          </button>
+          <button type="button" id="controls-toggle" aria-label="Settings" title="Camera and controls (Tab)"
+            aria-controls="guide-panel" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 .1-1 7.6 7.6 0 0 0-.1-1l2.1-1.7a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.5.4L9.1 5a7.3 7.3 0 0 0-1.7 1L5 5a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0-.1 1 7.6 7.6 0 0 0 .1 1l-2.1 1.700a.5.5 0 0 0-.1.6l2 3.500a.5.5 0 0 0 .6.2l2.500-1a7.3 7.3 0 0 0 1.700 1l.4 2.600a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.600a7.3 7.3 0 0 0 1.700-1l2.500 1a.5.5 0 0 0 .6-.2l2-3.500a.5.5 0 0 0-.1-.6zM12 15.500A3.500 3.500 0 1 1 12 8.500a3.500 3.500 0 0 1 0 7z"/></svg>
+            <span>Settings</span>
+          </button>
+          <button type="button" id="news-toggle" aria-label="News" title="Project updates and recent work (N)" aria-keyshortcuts="N"
+            aria-controls="guide-panel" aria-expanded="false">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 12h7M7 15h4"/></svg>
+            <span>News</span>
+          </button>
+          <button type="button" id="map-toggle" aria-label="Map" title="Open city map (M)" aria-keyshortcuts="M" aria-haspopup="dialog" hidden>
+            <span>Map</span>
+          </button>
+        </nav>
+        <section id="guide-panel" aria-labelledby="guide-heading" hidden>
+          <h2 id="guide-heading"></h2>
+          <div class="guide-scroll">
+            <div data-page="inspect" data-object-body aria-live="polite"></div>
+            <div data-page="settings">
+              <div class="guide-rows">
+                <div><output data-value="time"></output><button type="button" data-do="time">Change time</button></div>
+                <div><output data-value="rain"></output><button type="button" data-do="rain">Change rain</button></div>
+                <div><output data-value="exposure"></output><button type="button" data-do="darker" aria-label="Darker">-</button><button type="button" data-do="brighter" aria-label="Brighter">+</button></div>
+                <div><output data-value="view"></output><button type="button" data-do="view" aria-keyshortcuts="V">Switch view</button></div>
+                <div><output data-value="lens"></output><button type="button" data-do="narrow" aria-label="Narrower view">-</button><button type="button" data-do="wide" aria-label="Wider view">+</button></div>
+                <div><output data-value="look"></output><button type="button" data-do="slow" aria-label="Slower look">-</button><button type="button" data-do="fast" aria-label="Faster look">+</button></div>
+                <button type="button" data-do="reset">Reset camera</button>
+              </div>
+              <p class="guide-keys">Walk with WASD and run with Shift. Drag to look around. Press V to switch views.
+
+Click to interact. Press F to look closer. Press N for news and M for the map.</p>
+              <h3>More settings</h3>
+            <aside id="panel" aria-label="More settings">
+              <a id="graphics-setup-link" href="?graphics=setup">Graphics setup</a>
+              <div id="gpu-memory-status" aria-label="Graphics memory">
+                <span>GPU ceiling: unavailable in this browser</span>
+                <span data-tested-memory hidden></span>
+                <output data-streaming-memory hidden></output>
+              </div>
+              <select hidden id="camera-view" aria-label="Camera view" aria-keyshortcuts="V" title="Camera view (V)">
+                <option value="third">Third person</option>
+                <option value="first">First person</option>
+              </select>
+              <select hidden id="resolution" aria-label="Render resolution">
+                <option value="auto">Auto resolution</option>
+                <option value="sharp">Sharper view</option>
+              </select>
+              <select id="frames" aria-label="Frame rate">
+                <option value="auto">Auto frame rate</option>
+                <option value="cool">30 frames a second (cooler)</option>
+                <option value="screen">Every screen refresh</option>
+              </select>
+              <select id="draw-distance" aria-label="Draw distance">
+                <option value="auto">Draw distance (default 70 m)</option>
+                <option value="30">Draw distance (30 m)</option>
+                <option value="50">Draw distance (50 m)</option>
+                <option value="70">Draw distance (70 m)</option>
+                <option value="100">Draw distance (100 m)</option>
+              </select>
+              <select hidden id="box-distance" aria-label="Box distance">
+                <option value="auto">Box distance (default)</option>
+                <option value="off">Boxes off</option>
+                <option value="3">Box distance (3 m)</option>
+                <option value="6">Box distance (6 m)</option>
+                <option value="12">Box distance (12 m)</option>
+                <option value="20">Box distance (20 m)</option>
+                <option value="30">Box distance (30 m)</option>
+              </select>
+              <select hidden id="detail-radius" aria-label="Detail radius"
+                title="Keep loaded scenery around Mei, including above and below, while memory allows.">
+                <option value="auto">Detail radius (default 5 m)</option>
+                <option value="3">Detail radius (3 m)</option>
+                <option value="5">Detail radius (5 m)</option>
+                <option value="10">Detail radius (10 m)</option>
+                <option value="15">Detail radius (15 m)</option>
+                <option value="20">Detail radius (20 m)</option>
+                <option value="30">Detail radius (30 m)</option>
+              </select>
+              <button type="button" id="reset-distances">Reset distances</button>
+              <select hidden id="memory-use" aria-label="Memory use">
+                <option value="auto">Auto memory use</option>
+                <option value="safer">Safer memory use</option>
+              </select>
+              <select id="time" aria-label="Time of day">
+                <option value="night">Night</option>
+                <option value="day">Day</option>
+              </select>
+              <select id="weather" aria-label="Weather">
+                <option>Rain</option>
+                <option>Storm</option>
+                <option>Fog</option>
+                <option>Hot summer</option>
+              </select>
+              <input type="range" aria-label="Intensity" id="amount" value="65" />
+              <select id="textures" aria-label="Texture quality">
+                <option value="auto">Auto textures</option>
+                <option value="low">Low textures</option>
+                <option value="mid">Mid textures</option>
+                <option value="high">Ultra textures</option>
+              </select>
+              <select hidden id="nearby-textures" aria-label="Load nearby textures">
+                <option value="">Load nearby textures</option>
+                <option value="mid">Load nearby Mid textures</option>
+                <option value="high">Load nearby Ultra textures</option>
+              </select>
+              <output hidden id="nearby-texture-status" aria-live="polite"></output>
+              <select id="tongue" aria-label="Spoken language">
+                <option value="yue">Cantonese voices</option>
+                <option value="en" selected>English voices</option>
+                <option value="tl">Tagalog voices</option>
+                <option value="hi">Hindi voices</option>
+                <option value="off">Voices off</option>
+              </select>
+              <select id="subtitles" aria-label="Subtitles">
+                <option value="off">Subtitles off</option>
+                <option value="on">Subtitles on</option>
+              </select>
+              <select hidden id="photo-setting" aria-label="Nearby photos">
+                <option value="on">Nearby photos on</option>
+                <option value="off">Nearby photos off</option>
+              </select>
+              <button type="button" id="feedback-open">Feedback and bugs</button>
+              <button type="button" id="locations-open">Locations</button>
+              <select id="walking-map-setting" hidden aria-label="Walking map">
+                <option value="follow">Map turns with view</option>
+                <option value="fixed">Map stays upright</option>
+                <option value="off">Walking map off</option>
+              </select>
+              <button type="button" id="downloads-open" hidden>Downloads</button>
+              <button type="button" id="city-version" hidden>Enter Experimental City</button>
+            </aside>
+            </div>
+            <div data-page="news"><div data-news></div><div data-work></div></div>
+          </div>
+          <div class="guide-foot object-reports" data-page="inspect">
+            <p data-object-id></p>
+            <button type="button" data-object-accuracy>Flag for inaccuracy</button>
+            <button type="button" data-object-report>Report a bug</button>
+          </div>
+          <div class="guide-foot" data-page="news">
+            <button type="button" data-news-refresh>Refresh</button>
+            <a href="/" target="_blank" rel="noopener">Project website</a>
+            <a id="help-city" href="/#help" target="_blank" rel="noopener">Help build the city</a>
+          </div>
+          <button type="button" data-return>Return to the city <span>Esc</span></button>
+        </section>
+      </div>
       <div id="pad"></div>
       <nav id="photo-tray" hidden aria-label="Nearby reference photos"></nav>
-      <footer>Left click to interact &nbsp; / &nbsp; WASD &nbsp; Walk &nbsp; / &nbsp; Shift Run &nbsp; / &nbsp; Drag Look &nbsp; / &nbsp; Q E or Del PgDn Turn &nbsp; / &nbsp; Version __BUILD_VERSION__<br>Now: __WHATS_NEW__</footer>
+      <footer>Click Interact &nbsp; / &nbsp; WASD Walk &nbsp; / &nbsp; Shift Run &nbsp; / &nbsp; Drag Look &nbsp; / &nbsp; F Inspect &nbsp; / &nbsp; M Map &nbsp; / &nbsp; N News &nbsp; / &nbsp; Tab Settings &nbsp; / &nbsp; Version __BUILD_VERSION__<br>Now: __WHATS_NEW__</footer>
     </main>
     <div id="locations" inert></div>
     <dialog id="feedback" aria-labelledby="feedback-title">

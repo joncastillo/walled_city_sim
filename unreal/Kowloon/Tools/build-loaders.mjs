@@ -40,9 +40,17 @@ function build() {
   const targets = builds.get(command)
   const dryRun = options.includes('--dry-run')
   const withCast = options.includes('--with-cast')
-  if (!targets || options.some(option => option !== '--dry-run' && option !== '--with-cast')) {
-    throw Error(`Choose one of ${[...builds.keys()].join(', ')}. Use --dry-run to print the plan or --with-cast to package an imported cast.`)
+  const release = options.includes('--release')
+  if (!targets || options.some(option => !['--dry-run', '--release', '--with-cast'].includes(option)) ||
+      (release && command !== 'windows')) {
+    throw Error('Choose windows, windows-x64, linux-x64 or mac-arm. Use --release with windows. Add --dry-run to print the plan.')
   }
+  if (release && !dryRun && spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).stdout?.trim() !== '') {
+    throw Error('Build release archives from a clean checkout.')
+  }
+  const version = release ? spawnSync('git', ['rev-parse', '--short=9', 'HEAD'], { encoding: 'utf8' }).stdout?.trim() : ''
+  if (release && !/^[a-f0-9]{9,40}$/.test(version ?? '')) throw Error('Could not identify the release commit.')
+  const releaseDirectory = resolve('.local', 'builds', 'unreal', version)
 
   const { host } = targets[0]
   const engineRoot = process.env.UE_ROOT || engineDefaults[host]
@@ -67,7 +75,7 @@ function build() {
   }
 
   for (const target of targets) {
-    const output = resolve('.local', 'builds', 'unreal', target.name)
+    const output = join(releaseDirectory, target.name)
     const args = [
       'BuildCookRun', `-project=${uproject}`, '-target=Kowloon', `-targetplatform=${target.platform}`,
       `-clientarchitecture=${target.architecture}`, '-clientconfig=Development',
@@ -76,6 +84,16 @@ function build() {
     ]
     if (dryRun) console.log(JSON.stringify([uat, ...args]))
     else runUat(uat, args, host)
+  }
+
+  if (release) {
+    const args = [join(project, 'Tools', 'archive-loaders.py'), releaseDirectory, version]
+    if (dryRun) console.log(JSON.stringify(['python', ...args]))
+    else {
+      const result = spawnSync('python', args, { stdio: 'inherit' })
+      if (result.error) throw result.error
+      if (result.status !== 0) throw Error('Could not create the release archives.')
+    }
   }
 }
 

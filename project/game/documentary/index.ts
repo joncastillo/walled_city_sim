@@ -111,7 +111,7 @@ export function documentary(parent:HTMLElement) {
     return false
   }
   tongue.addEventListener('change', () => { if (current) play(current.id, current.index) })
-  return { inspect, approach, stop,
+  return { inspect, approach, stop, get speaking() { return !!current },
     replay(id: string, cue: number | string) {
       if (current && tongue.value !== 'off') return
       if (find(id)) play(id, cue)

@@ -16,6 +16,11 @@ void SCityGuide::CheckShortcuts()
 	if (Pressed(EKeys::Tab) || Pressed(EKeys::Escape) || Pressed(EKeys::Gamepad_Special_Right)) Show(EPage::Settings);
 	else if (Pressed(EKeys::N) || Pressed(EKeys::Gamepad_Special_Left)) Show(EPage::News);
 	else if (Pressed(EKeys::F) || Pressed(EKeys::Gamepad_RightTrigger)) Show(EPage::Inspect);
+	else if (Pressed(EKeys::LeftMouseButton) || Pressed(EKeys::Gamepad_FaceButton_Bottom))
+	{
+		++Request;
+		Interact();
+	}
 }
 
 FReply SCityGuide::OnMouseButtonDown(const FGeometry&, const FPointerEvent& Event)
@@ -97,7 +102,7 @@ FReply SCityGuide::Show(EPage Target)
 		UpdateSettings();
 		Article(TEXT("Settings"),
 			TEXT("Walk with WASD, run with Shift and jump with Space. Press V to switch views.\n\n")
-			TEXT("Aim at an object and press F or use the right trigger to look closer. Press N for news."));
+			TEXT("Click to interact. Press F or the right trigger to look closer. Press N for news."));
 	}
 	FInputModeUIOnly Menu;
 	Menu.SetWidgetToFocus(Resume).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);

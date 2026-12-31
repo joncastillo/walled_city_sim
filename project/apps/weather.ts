@@ -133,7 +133,8 @@ export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
     fill.intensity = (hot && !night ? 0.24 * k * (1 - lane) : lightning * 0.14 * (1-lane)) + open * ((night ? look.nightFill * (1 - lane) : 1.35) + lightning * 2)
     const level = viewExposure(night, open)
     exposure = exposure ? T.MathUtils.damp(exposure, level, 1.4, Math.max(0, time-previous)) : level
-    const outside = streetGain(pos)
+    // The panel's exposure steps (city-guide.ts) scale both ways of setting the camera.
+    const outside = streetGain(pos) * 2 ** (scene.userData.exposureStops ?? 0)
     scene.userData.outdoorExposure = outside
     scene.userData.exposure = exposure * outside
     rainLight.value = night ? T.MathUtils.lerp(.035, .085, open) + lightning * .35 : T.MathUtils.lerp(.11, .58, open)

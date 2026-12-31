@@ -40,6 +40,7 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch
     pad.removeAttribute('style')
   }
   // Use CSS coordinates. Some touch browsers report zero movementX/Y.
+  const view = { sensitivity: 1 }
   let lookId = -1, lastX = 0, lastY = 0
   canvas.onpointerdown = (e) => {
     if (canvas.hasAttribute('data-orbit')) return
@@ -50,8 +51,8 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch
   }
   canvas.onpointermove = (e) => {
     if (e.pointerId !== lookId || canvas.hasAttribute('data-orbit') || !canvas.hasPointerCapture(e.pointerId)) return
-    yaw -= (e.clientX - lastX) * .012
-    pitch = T.MathUtils.clamp(pitch + (e.clientY - lastY) * .008, -1.18, firstPerson() ? 1.35 : .49)
+    yaw -= (e.clientX - lastX) * .012 * view.sensitivity
+    pitch = T.MathUtils.clamp(pitch + (e.clientY - lastY) * .008 * view.sensitivity, -1.18, firstPerson() ? 1.35 : .49)
     lastX = e.clientX
     lastY = e.clientY
   }
@@ -72,7 +73,7 @@ export function controls(canvas: HTMLCanvasElement, initialYaw = 0, initialPitch
     return { direction, yaw: turn, pitch: tilt, running }
   }
   // Faces a new way at once, for a jump to another place.
-  return Object.assign(read, { face(toYaw: number, toPitch = .21) {
+  return Object.assign(read, { view, face(toYaw: number, toPitch = .21) {
     yaw = turn = toYaw
     pitch = tilt = toPitch
   } })

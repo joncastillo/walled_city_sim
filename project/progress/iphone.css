@@ -1,0 +1,22 @@
+/* On an iPhone the faded background picture is the first layer, with no outer card on it.
+   The sections (layer two) and the cards inside them (layer three) are drawn straight on it.
+   Only iPhone and iPad browsers know -webkit-touch-callout. The device size leaves out the iPad. */
+@supports (-webkit-touch-callout: none) {
+  @media (max-device-width: 500px), (max-device-height: 500px) {
+    /* The outer cards. Their inner spacing goes too, so the sections use the full width. */
+    body.banners :is(main.site-panel, .log-panel, .home-frame, .workspace-frame.site-panel) {
+      border: 0;
+      border-radius: 0;
+      /* The home page sets its glass through a rule with an id in it, which only this outranks. */
+      background: none !important;
+      box-shadow: none !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
+    body.banners .home-layout { padding-inline: .5rem; }
+    body.banners :is(.home-frame, .workspace-frame.site-panel) { padding-inline: 0; }
+    body.banners :is(main.site-panel, .log-panel) { width: 100%; margin-top: 0; }
+    body.banners main.site-panel:not(.workspace-page) { padding-inline: .5rem; }
+    body.banners .log-panel > main { padding-inline: .5rem; }
+  }
+}

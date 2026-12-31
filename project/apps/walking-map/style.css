@@ -42,7 +42,6 @@
   font: 650 10px/1.15 system-ui;
   letter-spacing: .04em;
 }
-main:has(#object-metadata-toggle[aria-pressed=true]) #walk-map,
 body:has(#feedback-aim:not([hidden]), #locations.open) #walk-map { visibility: hidden }
 @media (pointer:coarse), (max-width:600px) {
   #walk-map {
@@ -50,7 +49,6 @@ body:has(#feedback-aim:not([hidden]), #locations.open) #walk-map { visibility: h
     left: var(--left);
     bottom: calc(var(--bottom) + 22px);
   }
-  main:has(#controls-toggle[aria-expanded=true]) #walk-map { visibility:hidden }
 }
 @media (pointer:coarse) {
   #walk-map { bottom: calc(var(--bottom) + 124px) }

@@ -62,5 +62,4 @@
   }
   #photo-tray button { min-width: 0 }
   #photo-tray img { width: clamp(38px, 14vw, 58px); max-width: 100%; height: 40px }
-  main:has(#controls-toggle[aria-expanded="true"]) #photo-tray { display: none }
 }

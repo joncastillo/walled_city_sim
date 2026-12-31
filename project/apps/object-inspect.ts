@@ -57,5 +57,5 @@ export function objectInspect(canvas: HTMLCanvasElement, camera: T.Camera, scene
   }, true)
   canvas.addEventListener('pointerup', e => { if (wanted(e)) e.stopImmediatePropagation() }, true)
   canvas.addEventListener('contextmenu', e => { if (e.ctrlKey) e.preventDefault() })
-  window.addEventListener('keydown', e => { if (e.code === 'Escape') panel.hidden = true })
+  window.addEventListener('keydown', e => { if (e.code === 'Escape' && !panel.hidden) { panel.hidden = true; e.preventDefault() } })
 }

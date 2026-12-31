@@ -70,3 +70,37 @@ main.site-panel, .log-panel {
   overscroll-behavior: contain;
   padding: clamp(0.75rem, 2vw, 1.5rem);
 }
+
+/* On a computer the outer card is a mat under the whole page. It fills the window below the header, or beside News when
+   that is docked, with the same small gap on every side, and it follows the window's size. Long pages make it longer. */
+@media screen and (hover: hover) and (pointer: fine) and (min-width: 48rem) {
+  .with-side body.banners { --side-space: calc(var(--news-panel-width) - var(--news-card-gap)); }
+  body.banners:not(.guide-embedded) :is(main.site-panel, .log-panel) {
+    width: auto;
+    max-width: none;
+    min-block-size: calc(100dvh - var(--site-header-height) - 2 * var(--news-card-gap));
+    margin: var(--news-card-gap);
+  }
+  /* These tabs scroll inside the mat, so it keeps to the window. */
+  [data-log-section]:not([data-log-section=timeline]) body.banners .log-panel {
+    height: calc(100dvh - var(--site-header-height) - 2 * var(--news-card-gap));
+  }
+  /* The sections on the mat keep the width they had before, in the middle of it. */
+  body.banners:not(.guide-embedded) { --sections: 1480px; }
+  body.banners:not(.guide-embedded):has(main.max-w-\[1100px\]) { --sections: 1100px; }
+  body.banners:has(main.provision-shop) { --sections: 1120px; }
+  body.banners:has(> .home-layout) { --sections: 56rem; }
+  body.banners .log-panel {
+    padding-inline: max(0px, calc((100% - var(--sections)) / 2));
+  }
+  body.banners:not(.guide-embedded) main.site-panel:not(.workspace-page, .log-panel, .material-panel) {
+    padding-inline: calc(max(0px, (100% - var(--sections)) / 2) + 2rem);
+  }
+  body.banners main.workspace-page:not(:has(.workspace-frame:not([hidden]))) {
+    padding-inline: calc(max(0px, (100% - var(--sections)) / 2) + 1.5rem);
+  }
+  body.banners :is(.workspace-frame.site-panel, .home-frame) {
+    padding-inline: calc(max(0px, (100% - var(--sections)) / 2) + .75rem);
+  }
+  body.banners .home-layout { max-width: none; padding-inline: var(--news-card-gap); }
+}
