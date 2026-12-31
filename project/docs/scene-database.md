@@ -264,6 +264,39 @@ new and moved objects and report new wall intersections. An intersection made
 from mesh bounds is a candidate for visual review. New intersections between
 boxes fail the comparison.
 
+## Services: power, water and drains
+
+Three tables say what supplies what, from the street to each lamp and tap (`tools/workflow/021.sql`).
+
+- `service_parts` has one row per cable, fuse, meter, switch, valve, pipe, tank, lamp and appliance. `action` is `cut` for
+  a fuse, meter or valve, `flip` for a light switch and `none` for the rest. `basis` is `drawn` or `estimated`.
+- `service_feeds` says which part supplies which, and with what: power, water, sewage, rain, gas or signal.
+- `service_flips` links a lamp to its switches.
+
+A part works when it is on and each service it needs arrives from at least one source. That one rule covers these cases:
+
+| Case | Result |
+| --- | --- |
+| Valves or fuses in series | Closing any one stops everything after it |
+| A meter switched off | Everything in that home stops |
+| Two switches on one lamp | Either one changes it |
+| Power cut | The pump stops. Taps run until the roof tank is empty |
+| Blocked sewage pipe | The toilets above the block stop, the ones below do not |
+
+Ask what an action would do:
+
+    python tools/workflow/service_links.py off lane-20261220/meis-building/family-home/meter
+    python tools/workflow/service_links.py cuts lane-20261220/meis-building/family-home/5f-main/ceiling-lamp
+
+Rebuild after moving pipes, cables, meters or appliances. The build fails if a part has no supply, a lamp has no switch or
+an appliance has no meter.
+
+    python project/tools/city/connections.py --publish
+
+Limits: the game does not read these tables yet. Homes on the mapped city plan stop at the fuse box, because their rooms
+are not furnished. Shops outside Mei's building and Kwong Wing hang from one street board. Mains pressure reaching four
+storeys is an estimate. The Fable zone is left out.
+
 ## Tries and finished objects
 
 Contributor submissions store before_score and result_score in the contributor database on receipt.

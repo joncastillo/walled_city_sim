@@ -1,0 +1,96 @@
+"""Follow power, water, gas and drains from the street to each lamp and tap.
+
+    python tools/workflow/service_links.py off PART [PART ...]   what stops when these are switched off
+    python tools/workflow/service_links.py cuts PART             every switch or valve that stops this part
+
+A part works when it is on and each service it needs arrives from at least one source.
+So fuses and valves in series each stop everything after them, and a second source keeps things going.
+A drain runs the other way: a toilet needs a clear pipe below it.
+"""
+from collections import Counter, defaultdict, deque
+import json
+import sys
+
+COLUMNS = ("id","kind","home","action","state","stores","basis")
+
+
+class Links:
+    def __init__(self, parts, feeds, flips=()):
+        self.parts = {p["id"]:p for p in parts}
+        self.needs = defaultdict(lambda:defaultdict(set))     # part -> service -> sources
+        self.after = defaultdict(set)                         # source -> (part, service)
+        self.switches = defaultdict(set)                      # lamp -> switches
+        for part,service,source in feeds:
+            self.needs[part][service].add(source)
+            self.after[source].add((part,service))
+        for lamp,switch in flips:
+            self.switches[lamp].add(switch)
+        known = set(self.parts)
+        used = {*self.needs,*self.after,*self.switches,*(s for row in self.switches.values() for s in row)}
+        if used-known:
+            raise ValueError("Unknown parts: "+", ".join(sorted(used-known)[:5]))
+
+    def working(self, off=(), flipped=(), stored=True):
+        """IDs that work. With stored=False the roof tanks have run dry."""
+        off,flipped = set(off),set(flipped)
+        for name in off|flipped:
+            if name not in self.parts:
+                raise ValueError("Unknown part: "+name)
+        waiting = {p:set(n) for p,n in self.needs.items()}
+        on = {p for p,row in self.parts.items() if (row["state"] or row["action"] == "flip") and p not in off}
+        for lamp,switches in self.switches.items():
+            up = sum(self.parts[s]["state"]^(s in flipped) for s in switches)
+            if up%2 == 0:
+                on.discard(lamp)
+        # Start at the sources and move outwards, so a loop of pipes cannot feed itself.
+        ready = deque(p for p in on if not waiting.get(p) or stored and self.parts[p]["stores"])
+        live = set(ready)
+        while ready:
+            for part,service in self.after.get(ready.popleft(),()):
+                waiting[part].discard(service)
+                if part in on and part not in live and not waiting[part]:
+                    live.add(part)
+                    ready.append(part)
+        return live
+
+    def stops(self, *off, stored=True):
+        """What stops working, without the parts that were switched off."""
+        return self.working(stored=stored)-self.working(off,stored=stored)-set(off)
+
+    def cuts(self, part):
+        """Every switch, fuse or valve before this part that stops it alone, nearest first."""
+        seen,queue,found = {part},deque([part]),[]
+        while queue:
+            for sources in self.needs.get(queue.popleft(),{}).values():
+                for source in sorted(sources-seen):
+                    seen.add(source)
+                    queue.append(source)
+                    if self.parts[source]["action"] == "cut":
+                        found.append(source)
+        return [s for s in found if part in self.stops(s,stored=False)]
+
+
+def read(service):
+    parts,feeds,flips = service.query(f"select {','.join(COLUMNS)} from service_parts;"
+        "select part,service,source from service_feeds;select lamp,switch from service_flips")
+    return Links([dict(zip(COLUMNS,row)) for row in parts["rows"]],feeds["rows"],flips["rows"])
+
+
+def main():
+    import service
+
+    if len(sys.argv) < 3 or sys.argv[1] not in ("off","cuts"):
+        raise SystemExit(__doc__)
+    links,names = read(service),sys.argv[2:]
+    if sys.argv[1] == "cuts":
+        print(json.dumps(links.cuts(names[0]),indent=1))
+        return
+    now,later = links.stops(*names),links.stops(*names,stored=False)
+    kinds = lambda rows:dict(Counter(links.parts[p]["kind"] for p in rows).most_common())
+    print(json.dumps(dict(stops_now=kinds(now),stops_when_tanks_are_empty=kinds(later),
+                          homes=len({links.parts[p]["home"] for p in later if links.parts[p]["home"]}),
+                          examples=sorted(later)[:12]),indent=1))
+
+
+if __name__ == "__main__":
+    main()

@@ -157,6 +157,7 @@ Use [scene.py](../tools/workflow/scene.py) for runs, scores, asset dependencies 
 | --- | --- |
 | Check for overlapping box faces | `npm run check:seams`. The [browser check](../tools/check-scene-seams.mjs) reads the count from the [scene detector](../engine/check-seams.ts). |
 | Index cutouts, caption them or find an existing model | [Reference search guide](../tools/reference-search/README.md). `search.py` handles all commands, including loading images, encoding crops and searching captions. Results come from one set at a time: the place itself, comparisons, AI pictures or our own renders. See `reference_sets.py`. |
+| Find what a switch, fuse, meter or valve turns off | [service_links.py](../tools/workflow/service_links.py). It handles parts in series, two sources and several switches on one lamp. |
 | Compare a render with a reference side by side | [compare.py](../tools/realism/compare.py) takes a reference, a render and an output image path. |
 | Plan modular ground, buildings and rooms | [Layout guide](03_LAYOUT_how_to_run.txt) and [plan tracing](../agentic_workflows/subtasks/_workflow_layout_plan-tracing.md). |
 | Capture static studies | [Batch capture](CAPTURE_how_to_run.txt) reuses the same camera across cutouts. |

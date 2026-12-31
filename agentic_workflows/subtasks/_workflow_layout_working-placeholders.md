@@ -28,6 +28,7 @@ Finish and check each step before the next.
 - A sewage pipe stands in the plain wall between windows. It never crosses a window or door.
 - A sewage pipe goes underground and has an open vent above the roof.
 - Rain, sewage and water never share a pipe.
+- Each lane main and each riser starts with a stop valve. Valves in series each cut everything after them.
 - Each floor has a water branch with a valve. A roof tank has a pipe to it.
 - Pipes do not pass through each other, a wall corner or a floor without a hole.
 
@@ -38,6 +39,9 @@ Finish and check each step before the next.
 - One home has one meter and one cable. Share the count over the floors.
 - Each board has a main fuse and an earth wire.
 - Cables sag. Keep them above head height and away from water pipes.
+- Each lamp has a switch by the door. A stair lamp has one on the floor below and one on the floor above.
+- Each appliance is on a home meter. The stair lamps and the water pump share a meter of their own.
+- Record the links as data and test them: switch off one part and check what stops.
 - Aerial leads go over the roof edge and in at a window of the flat they serve.
 
 ## Estimates

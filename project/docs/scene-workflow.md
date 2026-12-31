@@ -116,6 +116,12 @@ For informal building extensions, follow the evidence for loose, exposed or
 irregular cable runs. Keep the circuit connected and working even where the
 visible installation is untidy or improvised.
 
+Every lamp has at least one switch. A stair or passage lamp has one at each end,
+and either one changes it. Every appliance hangs from a meter. Every tap and
+toilet has a stop valve before it. Record new fittings in the
+[services tables](scene-database.md#services-power-water-and-drains) and mark a
+switch or valve that is not drawn yet as estimated.
+
 ## Choose the surface
 
 | Surface | Make it with |
