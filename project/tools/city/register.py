@@ -223,15 +223,23 @@ def inventory(scene):
         add("roof",k,**roof(model,k,b))
     for row,part in fixtures.fixtures(model):
         lot = row["lot"]
-        item = elevation.FRONTS[lot]
-        x1,_,x2,_ = row["at"]
-        uv = [elevation.position(item,x,d) for x in (x1,x2) for d in row["depth"]]
-        uv = [uv[0],uv[1],uv[3],uv[2],uv[0]] if uv[0]!=uv[1] else [uv[0],uv[2]]
+        if row["type"] == "panel":
+            _, x, _, z, u, _, v, _, _ = part["beams"][0]
+            uv = [pixel(x, z), pixel(u, v)]
+            sources = row["sources"]
+            status = "Provisional face placement on a closed enclosure."
+        else:
+            item = elevation.FRONTS[lot]
+            x1,_,x2,_ = row["at"]
+            uv = [elevation.position(item,x,d) for x in (x1,x2) for d in row["depth"]]
+            uv = [uv[0],uv[1],uv[3],uv[2],uv[0]] if uv[0]!=uv[1] else [uv[0],uv[2]]
+            sources = [fixtures.SOURCE["source"]]
+            status = fixtures.SOURCE["status"]
         node = scene+"/resident/"+part["id"]
         add("fixture",lot+"/"+row["id"],object=node,owner=node.rpartition("/")[0],
             name=part["name"],building=lot,type=row["type"],uv=uv,xz=xyz(uv),
-            grid=points(geodesy.hk(p) for p in uv),source=[fixtures.SOURCE["source"]],
-            status=fixtures.SOURCE["status"],reading=row,geometry=part)
+            grid=points(geodesy.hk(p) for p in uv),source=sources,
+            status=status,reading=row,geometry=part)
     add("link","workshop",**occupied()["crossing"])
     for key,r in entrances.items():
         anchor = r["at"]
@@ -330,7 +338,7 @@ def verify(data):
             assert row["object"].startswith(row["owner"]+"/")
             assert row["geometry"]["lot"]==row["building"]
             assert "roof/"+row["building"] in data
-            assert row["geometry"]["beams"] and row["reading"]["at"]
+            assert row["geometry"]["beams"] and (row["reading"].get("at") or row["reading"].get("span"))
         if kind=="link":
             ends = row["ends"]
             assert len(ends)==2 and ends[0]["building"]!=ends[1]["building"]

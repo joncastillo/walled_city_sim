@@ -9,6 +9,7 @@ import math
 from shapely.geometry import Point
 
 from elevation import D, FRONTS, SCALE, frontage, position, reading
+from oblique import DATA as OBLIQUE
 from plan import local, read
 
 SOURCE = read("south-details")
@@ -125,6 +126,16 @@ class Fixture:
         for y in (lo+.025,hi):
             self.beam("steel",p(a,y),p(b,y),.048,.138)
 
+    def eave(self):
+        top, bottom = self.height(self.top), self.height(self.bottom)
+        if self.item["support"] in {"deck","parapet"} or self.near >= self.far or top > self.base:
+            raise ValueError("Check eave support "+self.id)
+        mid = (self.near+self.far)/2
+        for x in (self.left,self.right):
+            self.contact(x,top,self.far)
+        self.beam("trim",self.metres(self.left,(top+bottom)/2,mid),
+                  self.metres(self.right,(top+bottom)/2,mid),top-bottom,self.far-self.near)
+
     def canopy(self):
         a,b=self.left,self.right
         ridge=self.item["ridge"]
@@ -157,10 +168,42 @@ class Fixture:
             self.sign()
         elif kind=="canopy":
             self.canopy()
+        elif kind=="eave":
+            self.eave()
         else:
             raise ValueError("Unknown feature "+kind)
         return dict(id=self.id,lot=self.item["lot"],type=kind,name=self.item["name"],
                     axis=rounded(self.axis),beams=self.beams)
+
+
+def enclosure_panel(item, building):
+    """Place a shallow visual panel on a supported face of an oblique roof room."""
+    support = item["support"]
+    index, = (i for i, owner in building.identities.items() if owner == support)
+    _, base, top, shape = building.plates[index]
+    ring = list(shape.exterior.coords)
+    axis, outside_edge = {"west": (0, min), "south": (1, max)}[item["wall"]]
+    a, b = outside_edge(zip(ring, ring[1:]), key=lambda edge: (edge[0][axis] + edge[1][axis]) / 2)
+    a, b = sorted((a, b), key=lambda point: point[1 - axis])
+    length = math.dist(a, b)
+    ux, uz = ((end - start) / length for start, end in zip(a, b))
+    left, right = item["span"]
+    lower, upper = item["rise"]
+    direction = (uz, ux)[axis]
+    if not (0 < left < right < 1 and 0 < lower < upper < top - base and direction > .5):
+        raise ValueError("Check enclosure panel " + item["id"])
+
+    depth = .024
+    centre = base + (lower + upper) / 2
+    offset = depth / 2 - .003
+
+    def position_at(fraction):
+        return a[0] + length * fraction * ux - offset * uz, centre, a[1] + length * fraction * uz + offset * ux
+
+    start, end = (position_at(fraction) for fraction in (left, right))
+    key = f'building/{building.key}/roof/{support}/{item["id"]}'
+    beam = ["dark", *rounded(start), *rounded(end), round(upper - lower, 4), depth]
+    return dict(id=key, lot=building.key, type="panel", name=item["name"], axis=rounded((ux, uz)), beams=[beam])
 
 
 def fixtures(model):
@@ -173,3 +216,9 @@ def fixtures(model):
             raise ValueError("Duplicate "+f.id)
         seen.add(f.id)
         yield row,f.make()
+    for row in OBLIQUE.get("enclosurePanels", []):
+        panel = enclosure_panel(row, model.buildings[row["lot"]])
+        if panel["id"] in seen:
+            raise ValueError("Duplicate " + panel["id"])
+        seen.add(panel["id"])
+        yield row, panel

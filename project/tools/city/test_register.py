@@ -79,7 +79,11 @@ class Register(unittest.TestCase):
         self.assertGreaterEqual(len(refs),11)
         for row in refs:
             self.assertEqual(row["object"],"lane-20261220/resident/"+row["geometry"]["id"])
-            self.assertEqual(row["source"],["library/blue0"])
+            if row["type"] == "panel":
+                self.assertEqual(row["source"], row["reading"]["sources"])
+                self.assertEqual(len(row["source"]), 2)
+            else:
+                self.assertEqual(row["source"], ["library/blue0"])
 
     def test_old_overlay(self):
         old = {"sheet/resident":self.data["sheet/resident"]}

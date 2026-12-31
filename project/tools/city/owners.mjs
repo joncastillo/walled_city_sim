@@ -49,9 +49,9 @@ export function owners(scene) {
     add(buildings + '/' + lot + '/walls', id, 'fixture',
       words(lot) + ' entrance ' + id + ', provisional shutter', 'masonry.ts', 'prop')
   }
-  for (const { id, lot, name, support } of data('survey/city/south-details').items) {
-    const roof = buildings + '/' + lot + '/roof'
-    add(support === 'deck' ? roof : roof + '/' + support, id, 'fixture',
+  for (const { id, lot, name } of table('fixtures')) {
+    const split = id.lastIndexOf('/')
+    add(area + '/' + id.slice(0, split), id.slice(split + 1), 'fixture',
       words(lot) + ' ' + name, 'fittings.ts', 'prop')
   }
   const listed = new Set([scene])
