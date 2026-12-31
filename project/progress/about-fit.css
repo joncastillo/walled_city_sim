@@ -520,8 +520,14 @@
   max-height: 27cqh;
   object-fit: contain;
 }
-@container about (max-width: 28rem) and (min-height: 41rem) {
-  .intro-example { grid-template-columns: 1fr; gap: .3rem; }
+/* On phones the text keeps its size and the two drawings share the height that is left. */
+@container about (max-width: 40rem) {
+  #about .intro-example p { font-size: clamp(.8rem, min(2.35cqh, 4.3cqi), 1rem); }
+}
+@container about (max-width: 28rem) and (min-height: 37.01rem) {
+  #about .about-story .project-intro:not([inert]) { display: flex; }
+  .intro-example { display: contents; }
+  .intro-example canvas { flex: 1 1 0; height: 0; min-height: 2.5rem; max-height: none; }
 }
 @container about (max-height: 37rem) {
   #about .about-story .project-intro:not([inert]) { gap: .35rem; padding-top: .15rem; }
@@ -533,6 +539,14 @@
   #about .about-story:has(.project-intro:not([inert])) { padding-block: .32rem; }
   .intro-example { grid-template-columns: minmax(0, 1fr) minmax(0, .95fr); }
   .intro-example canvas { max-height: 15cqh; }
+}
+@container about (max-width: 20rem) and (max-height: 37rem) {
+  #about .intro-example p { font-size: .75rem; line-height: 1.16; }
+}
+/* A very short phone window has room for the words alone. */
+@container about (max-width: 26rem) and (max-height: 27rem) {
+  .intro-example { grid-template-columns: 1fr; }
+  .intro-example canvas { display: none; }
 }
 
 /* On short screens leave room for the lane and its slider. */
