@@ -1,0 +1,41 @@
+{
+ "about": "Wall colours read from photographs, by building. \"base\" is the older wall. \"top\" lists the storeys added later, from the roof down: how many, and their colour. Windows, cages and washing hide much of a wall, so allow one storey and a shade either way.",
+ "photos": {
+  "south": "library/blue0, 1989",
+  "west": "library/blue1, undated, warm evening light removed by eye",
+  "air": "library/1da03187b8c73ee706ab4af3, about 1989. Small in the picture, so only plain differences are read."
+ },
+ "lots":{
+  "lung-chun-118":["south", "#c4ab72", [[2, "#b5aca0"]]],
+  "lung-chun-114-112":["south", "#b3b59c", [[1, "#8f867a"]]],
+  "lung-chun-110":["south", "#cfc8b8", [[1, "#4fae97"], [1, "#a39d92"]]],
+  "lung-chun-108":["south", "#cfc6ae", [[3, "#8c8378"]]],
+  "lung-chun-106-104":["south", "#c9b98e", [[1, "#d6cfc0"], [2, "#9d9488"]]],
+  "lung-chun-102a":["south", "#c4b69c", [[1, "#ddd2a4"]]],
+  "lung-chun-100":["south", "#c2b69e", [[1, "#a89f93"]]],
+  "lung-chun-98":["south", "#b9ad98", [[3, "#d8d0c0"]]],
+  "back-13":["south", "#cfb566", [[3, "#a39a8b"]]],
+  "lung-chun-94-92":["south", "#c6bfae", [[1, "#a89d8d"]]],
+  "lung-chun-90":["south", "#cdbb8c", [[2, "#8b7f72"]]],
+  "lung-chun-88":["south", "#bdb096", [[3, "#80766c"]]],
+  "lung-chun-86":["south", "#b99f8c", [[2, "#877b70"]]],
+  "lung-chun-84":["south", "#c0b592", [[2, "#ddd0a2"]]],
+  "lung-chun-82":["south", "#d6c386", [[2, "#d9d6cc"]]],
+  "lung-chun-80":["south", "#d6b0a9", []],
+  "lung-chun-78":["south", "#a89b8a", [[1, "#8b8178"]]],
+  "lung-chun-76-74":["south", "#bcb3a4", [[2, "#9c948b"]]],
+  "lung-chun-72":["south", "#cdc8c0", [[2, "#a19a90"]]],
+  "west-12-11":["west", "#cbb98f", [[2, "#94897b"]]],
+  "west-13-14":["west", "#c2b28c", [[2, "#8d8071"]]],
+  "west-19-17":["west", "#c7b793", [[2, "#a0978a"]]],
+  "west-10-south":["air", "#e0ddd6", []],
+  "west-38-36":["air", "#d6d0c2", []],
+  "west-34-33":["air", "#d2ccbc", [[1, "#a8a396"]]],
+  "west-27-26":["air", "#c4b999", [[1, "#a09b90"]]],
+  "west-22-20":["air", "#cfc7b2", []],
+  "sai-9-5":["air", "#b5ab93", [[1, "#918b7f"]]],
+  "lung-chun-160":["air", "#aaa290", []],
+  "lung-chun-158":["air", "#cdbd84", []],
+  "lung-chun-152-150":["air", "#a39c8c", [[1, "#cdc4ac"]]]
+ }
+}

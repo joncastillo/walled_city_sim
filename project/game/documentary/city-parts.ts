@@ -50,6 +50,7 @@ export function cityEntry(id: string) {
   if (part === 'aerial-lead') return 'city-aerial-lead'
   if (part === 'balcony') return 'city-balcony'
   if (part === 'stair-rail') return 'city-stair-rail'
+  if (part === 'added-storeys') return 'city-added-storeys'
   if (part === 'party') return variant('city-wall', lot)
   if (part === 'floors') return 'city-floor'
   if (part === 'meters') return 'city-meters'

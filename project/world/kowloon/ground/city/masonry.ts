@@ -2,7 +2,8 @@ import * as T from 'three'
 import walls from './data/walls.json'
 import floors from './data/floors.json'
 import doors from './data/doors.json'
-import { Blocks } from './surfaces'
+import finishes from './data/finishes.json'
+import { Blocks, type Surface } from './surfaces'
 import { fittings } from './fittings'
 import { old, plaster } from './compound'
 
@@ -13,6 +14,14 @@ const shutters = ['#417170','#684d41','#376469','#596153','#454f55','#83644b'].m
 const decks = ['#d9deeb','#e1dddf','#c6cbd3','#cbd6dc','#d5d4d7','#dadfdd'].map(tint)
 const band = tint('#777469')
 const rim = tint('#847969'), white = tint('#ffffff')
+
+// The wall pictures already have the colour of an ordinary old wall. A coat is measured against that.
+const ordinary = tint('#bcb29a'), coats = new Map(finishes.map(one => [one.lot,one]))
+function shade(color: string) {
+  const paint = tint(color)
+  for (const part of ['r','g','b'] as const) paint[part] = Math.min(1.5,paint[part]/ordinary[part])
+  return paint
+}
 
 // Storeys counted on photographs or in the survey set the window rows of their building.
 const counted = new Map(floors.filter(one => one.basis !== 'height').map(one => [one.lot,one]))
@@ -50,6 +59,11 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
     const color = estate ? white : old.has(lot.id) ? plaster : cement[n%cement.length]
     const face = estate ? 'estate' : 'facade'+n%4
     const high = lot.h > 3.25 ? out.at(face,ring) : undefined
+    const wall = coats.get(lot.like ?? lot.id)
+    const painted = { old:wall && !estate ? shade(wall.base) : white, added:wall && !estate ? wall.top : [] }
+    const extra = painted.added.reduce((sum,[storeys]) => sum+Number(storeys),0)
+    // Later storeys were built by other people, so they have other windows.
+    const newer = extra && high ? out.at('facade'+(n+1)%4,ring) : undefined
     const sides = raisedScreen && lot.underScreen ? [...lot.side,...lot.underScreen] : lot.side
     for (const [ax,az,bx,bz,y,h] of sides) {
       const width = Math.hypot(bx-ax,bz-az)
@@ -76,17 +90,29 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
       const known = counted.get(lot.id)
       const count = known?.h === h && base === 3.25 ? known.rows : Math.max(1,Math.round((h-base)/pitch)), size = (h-base)/count
       const rows = estate ? 4 : 6
-      for (let j=0; j<count; j+=rows) {
-        const part = Math.min(rows,count-j)
-        const lo = base+size*j, hi = lo+size*part
-        for (let k=0; k<columns; k++) {
-          const dx=(bx-ax)/columns,dz=(bz-az)/columns
-          const start = estate ? 0 : .154
-          high.side(ax+dx*k,az+dz*k,ax+dx*(k+1),az+dz*(k+1),lo,hi,white,
-            width/columns,start,start+part*(estate ? .25 : .123),.64+.36*lo/h,.64+.36*hi/h)
+      const run = (surface: Surface, from: number, to: number, paint: T.Color) => {
+        for (let j=from; j<to; j+=rows) {
+          const part = Math.min(rows,to-j)
+          const lo = base+size*j, hi = lo+size*part
+          for (let k=0; k<columns; k++) {
+            const dx=(bx-ax)/columns,dz=(bz-az)/columns
+            const start = estate ? 0 : .154
+            surface.side(ax+dx*k,az+dz*k,ax+dx*(k+1),az+dz*(k+1),lo,hi,paint,
+              width/columns,start,start+part*(estate ? .25 : .123),.64+.36*lo/h,.64+.36*hi/h)
+          }
         }
       }
+      // Only walls that reach the roof carry the added storeys.
+      const old = newer && h === lot.h ? Math.max(0,count-extra) : count
+      run(high,0,old,painted.old)
+      let level = count
+      if (newer && old < count) for (const [storeys,color] of painted.added) {
+        const from = Math.max(old,level-Number(storeys))
+        run(newer,from,level,shade(String(color)))
+        level = from
+      }
     }
+    newer?.mark(building+'/added-storeys',ring,lot.h-extra*1.37)
     foot.mark(part,ring,(lot.y+lot.h)/2)
     high?.mark(part,ring,(lot.y+lot.h)/2)
   }

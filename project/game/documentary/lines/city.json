@@ -90,6 +90,28 @@
   ]
  },
  {
+  "id": "city-added-storeys",
+  "title": "Storeys added later",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "See the top floors? The cement is a different colour. Somebody built more on top of the old building.",
+    "yue": "見唔見到最上面嗰幾層？啲石屎唔同色㗎。有人喺舊樓上面再加建。",
+    "tl": "Kita mo ba ang mga palapag sa itaas? Iba ang kulay ng semento. May nagtayo pa sa ibabaw ng lumang gusali.",
+    "hi": "ऊपर वाली मंज़िलें दिख रही हैं? सीमेंट का रंग अलग है। किसी ने पुरानी इमारत के ऊपर और मंज़िलें बना दीं।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Dad says a building here is like a birthday cake. Every few years, somebody added another layer.",
+    "yue": "阿爸話呢度啲樓好似生日蛋糕咁，以前過幾年就有人加多一層。",
+    "tl": "Sabi ni Papa, parang birthday cake ang mga gusali rito. Dati, kada ilang taon, may nagdadagdag ng isa pang patong.",
+    "hi": "पापा कहते हैं कि यहाँ की इमारतें जन्मदिन के केक जैसी हैं। पहले हर कुछ साल में कोई एक परत और चढ़ा देता था।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
   "id": "city-roof-1",
   "title": "Rooftop",
   "lines": [

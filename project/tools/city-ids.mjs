@@ -7,6 +7,7 @@ export function cityIds(table) {
     if (kind === 'parapet' || kind === 'enclosure') ids.add('building/' + id + '/roof/' + (feature ?? 'parapet'))
     else for (const part of ['/walls', '/roof']) ids.add('building/' + id + part)
   }
+  for (const { id, top } of data('finishes')) if (top.length) ids.add(id)
   for (const { id } of data('fixtures')) ids.add(id)
   for (const name of ['drains', 'runs', 'pipes', 'meters', 'party', 'aerials', 'leads', 'crossings']) for (const { id } of data(name)) ids.add(id)
   for (const { id } of data('pipes')) for (const part of ['water-', 'gutter-', 'rain-', 'vent-', 'tank-']) ids.add(id.replace('soil-', part))

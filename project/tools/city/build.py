@@ -17,6 +17,7 @@ from fit import RESTRICTED
 from fixtures import fixtures
 from paths import JOINS, paving, public_ground
 from plan import WORLD, entrances, lots, local
+from finishes import finishes
 import rooftops
 import services
 from shells import Model, clean, pieces
@@ -92,6 +93,7 @@ def encode(m, walk):
     output["floors"] = compact([dict(id=f["id"],lot=f["lot"],h=rounded(f["h"]),count=f["count"],rows=f["rows"],basis=f["basis"],
                                      stair=f["stair"],shape=rings(f["shape"]),rail=rounded(f["rail"]))
                                 for f in slabs])
+    output["finishes"] = compact(list(finishes({f["lot"]:f["rows"] for f in slabs if not f["lot"].startswith("over-")})))
     hatches = {f["lot"]:f["shaft"] for f in slabs if f["hatch"]}
     for index,((key,kind,y,h,p),(side,top,base)) in enumerate(zip(plates,skin,strict=True)):
         if not side and not top and not base:
