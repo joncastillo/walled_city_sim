@@ -21,7 +21,8 @@ class Services(unittest.TestCase):
         cls.lane = surfaced["lane"]
         cls.drains = services.drains(m,cls.lane,surfaced["earth"])
         walls = Path(__file__).resolve().parents[2]/"world/kowloon/ground/city/data/walls.json"
-        cls.pipes = list(services.stacks(m,cls.walk,services.facades(json.loads(walls.read_text()))))
+        cls.faces = services.facades(json.loads(walls.read_text()))
+        cls.pipes = list(services.stacks(m,cls.walk,cls.faces))
         cls.boards = list(services.meters(m,cls.pipes))
         cls.mains = list(services.supply(m,cls.lane,cls.pipes,cls.boards))
         cls.floors = list(services.floors(m,cls.pipes,cls.boards))
@@ -64,6 +65,27 @@ class Services(unittest.TestCase):
             self.assertFalse(services.front(solid,*r["at"],*r["out"]),r["id"]+" on an open front")
             at = Point(r["at"]).buffer(services.SOIL)
             self.assertFalse(at.intersects(solid) or at.intersects(doors),r["id"])
+
+    def test_pipes_stand_between_windows(self):
+        # Photographs of the outer walls show no thick pipe across a window.
+        walls = self.faces
+        for p in self.pipes:
+            if p["inside"]:
+                continue
+            x,z = p["at"]
+            runs = []
+            for ax,az,bx,bz in walls[p["lot"]]:
+                run = math.hypot(bx-ax,bz-az)
+                ux,uz = (bx-ax)/run,(bz-az)/run
+                t,off = (x-ax)*ux+(z-az)*uz,abs((x-ax)*uz-(z-az)*ux)
+                if 0 < t < run:
+                    runs.append((off,t,run))
+            _,t,run = min(runs)
+            pitch = run/max(1,round(run/2.5))
+            left = t/pitch%1*pitch
+            # The window takes 5.9% to 90.9% of the pitch. The water and rain pipes stand 0.13 m either side.
+            self.assertGreaterEqual(left-.13,.909*pitch-.01,p["id"])
+            self.assertLessEqual(left+.13,1.059*pitch+.01,p["id"])
 
     def test_every_toilet_has_a_hole_and_a_near_pipe(self):
         floors = {f["lot"]:f for f in self.floors}

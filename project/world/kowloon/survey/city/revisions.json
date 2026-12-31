@@ -1,5 +1,5 @@
 {
-  "current": 6,
+  "current": 7,
   "revisions": [
     {
       "map": 1,
@@ -39,9 +39,16 @@
     {
       "map": 6,
       "date": "2026-12-31",
-      "commit": null,
+      "commit": "5a1a2e9cf",
       "title": "Lived-in roofs",
       "adds": "Stair heads, raised slabs, huts, washing, castoffs and weeds, with twice the aerials"
+    },
+    {
+      "map": 7,
+      "date": "2027-01-01",
+      "commit": null,
+      "title": "Pipes clear of windows",
+      "adds": "Fewer and wider windows on narrow walls, and sewage, water and rain pipes that stand only on the plain wall between them, as photographs show"
     }
   ]
 }

@@ -129,10 +129,11 @@ def indoors(roof, inner, solid):
 
 
 def strips(run):
-    """Where a wall is plain between two painted windows. masonry.ts repeats four windows about every 10 m."""
-    tiles = max(1,round(run/10))
-    wide = run/tiles
-    return [wide*(t+.246+.25*k) for t in range(tiles) for k in range(4) if .12 < wide*(t+.246+.25*k) < run-.12]
+    """Where a wall is plain between two painted windows. masonry.ts paints a window about every 2.5 m."""
+    windows = max(1,round(run/2.5))
+    pitch = run/windows
+    # Room for a sewage, a water and a rain pipe. The plain strip is 15% of the pitch.
+    return [pitch*(k+.984) for k in range(windows-1)] if pitch*.15 > .27 else []
 
 
 def facades(walls):

@@ -85,7 +85,9 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
         foot.side(ax,az,bx,bz,y,end,color,3.25,y/3.25,end/3.25,lift(y),lift(end))
       }
       if (!high || h <= floor) continue
-      const columns = Math.max(1, Math.round(width/(estate ? 11.5 : 10)))
+      // Each picture shows four windows. A narrow wall gets fewer, not thinner ones, which leaves room for pipes between
+      // them. Photographs show no thick pipe across a window. services.py places pipes on the same spacing.
+      const shown = estate ? 1 : 4, units = Math.max(1, Math.round(width/(estate ? 11.5 : 2.5)))
       // Sample the upper six storeys repeatedly without wrapping a ground
       // shop up the facade. Align each run to the estimated floor pitch.
       const pitch = estate ? 2.75 : 2.74
@@ -97,11 +99,11 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
         for (let j=from; j<to; j+=rows) {
           const part = Math.min(rows,to-j)
           const lo = base+size*j, hi = lo+size*part
-          for (let k=0; k<columns; k++) {
-            const dx=(bx-ax)/columns,dz=(bz-az)/columns
+          for (let k=0; k<units; k+=shown) {
+            const dx = (bx-ax)/units, dz = (bz-az)/units, end = Math.min(units,k+shown)
             const start = estate ? 0 : .154
-            surface.side(ax+dx*k,az+dz*k,ax+dx*(k+1),az+dz*(k+1),lo,hi,paint,
-              width/columns,start,start+part*(estate ? .25 : .123),.64+.36*lo/h,.64+.36*hi/h)
+            surface.side(ax+dx*k,az+dz*k,ax+dx*end,az+dz*end,lo,hi,paint,
+              width/units*shown,start,start+part*(estate ? .25 : .123),.64+.36*lo/h,.64+.36*hi/h)
           }
         }
       }
