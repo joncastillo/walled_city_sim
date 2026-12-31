@@ -24,7 +24,8 @@ export function cityIds(table) {
     ids.add(id)
     windows.forEach((_, i) => ids.add('building/' + lot + '/walls/window-' + (i + 1)))
   }
-  for (const { id } of data('greenery')) ids.add(id)
+  for (const name of ['greenery', 'paving']) for (const { id } of data(name)) if (id) ids.add(id)
+  data('settings').kerbs?.forEach((_, i) => { if (i) ids.add('ground/marks/' + i) })
   for (const door of data('doors')) ids.add('building/' + door.lot + '/walls/' + door.id)
   return ids
 }

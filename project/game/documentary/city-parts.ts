@@ -27,11 +27,16 @@ const pipes: Record<string, string> = {
   soil: 'city-sewage-pipe', water: 'city-water-pipe', tank: 'city-roof-tank', gutter: 'city-gutter', rain: 'city-gutter', vent: 'city-vent',
 }
 
+const grounds: Record<string, string> = {
+  lane: 'city-lane', asphalt: 'city-road', marks: 'city-road', paving: 'city-pavement', earth: 'city-earth', yard: 'city-yard', garden: 'city-garden',
+}
+
 export function cityEntry(id: string) {
   if (!id.startsWith(CITY)) return
   const [family, lot, named, ...rest] = id.slice(CITY.length).split('/')
   // A large building has several meter boards: meters, meters-2 and so on.
   const part = named?.replace(/^(meters|main|house-cable)-\d+$/, '$1')
+  if (family === 'ground') return grounds[lot]
   if (family === 'overhead') return 'city-cover'
   if (family === 'tree') return lot.includes('palm') ? 'city-palm' : 'city-tree'
   if (family === 'shrub') return lot.includes('pot') ? 'city-plant-pot' : 'city-hedge'

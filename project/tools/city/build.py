@@ -141,7 +141,7 @@ def encode(m, walk):
         # A cap can have several holes. Split wide polygons into small draw regions.
         for x,z,pads in tiles(clean(shape)):
             for p in pieces(pads):
-                pavement.append(dict(kind=key,shape=rings(p)))
+                pavement.append(dict(id=f"ground/{key}/{x}_{z}",kind=key,shape=rings(p)))
     output["paving"] = compact(pavement)
     lines = sorted({x for x,z in estate.near+estate.far})
     settings = dict(map=json.loads((WORLD/"survey/city/revisions.json").read_text())["current"],size=TILE,overlap=SKIRT,tap=rounded(TAP),kerbs=rounded([

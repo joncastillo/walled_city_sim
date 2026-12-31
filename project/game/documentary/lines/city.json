@@ -622,6 +622,14 @@
     "tl": "Tunay na tisang luwad, nakahanay na parang kaliskis ng isda. Dumadaloy ang ulan sa mga hanay hanggang gilid.",
     "hi": "असली मिट्टी की खपरैल, मछली के शल्क जैसी बिछी हुई। बारिश कतारों से बहकर किनारे से गिरती है।",
     "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "A shuttlecock that lands up there belongs to the roof. We say it is a present for the mandarin.",
+    "yue": "毽子飛咗上去就係瓦頂嘅。我哋話嗰個係送畀官老爺嘅禮物。",
+    "tl": "Ang shuttlecock na mapunta riyan ay sa bubong na. Sabi namin, regalo iyon sa mandarin.",
+    "hi": "जो शटलकॉक वहाँ जा गिरे, वह छत का हो गया। हम कहते हैं कि वह मंदारिन साहब का तोहफ़ा है।",
+    "source": "story; Mei is fictional"
    }
   ]
  },
@@ -636,6 +644,14 @@
     "tl": "Maliit na berdeng bintana na may pasamano sa itaas, para hindi pumasok ang ulan.",
     "hi": "छोटी हरी खिड़की, ऊपर छज्जा है ताकि बारिश अंदर न आए।",
     "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "On singing days I stand under it and listen to the Cantonese opera for free. My humming is also free.",
+    "yue": "有人唱曲嗰日，我企喺窗下面免費聽粵曲。我跟住哼，都係免費。",
+    "tl": "Kapag may kantahan, tumatayo ako sa ilalim nito at libreng nakikinig ng Cantonese opera. Libre rin ang paghimig ko.",
+    "hi": "गाने वाले दिन मैं इसके नीचे खड़ी होकर मुफ़्त में कैंटोनीज़ ओपेरा सुनती हूँ। मेरा गुनगुनाना भी मुफ़्त है।",
+    "source": "story; Mei is fictional"
    }
   ]
  },
@@ -643,6 +659,14 @@
   "id": "city-tree",
   "title": "Tree",
   "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small street tree, with a thin trunk and a round top.",
+    "yue": "一棵細細嘅街樹，樹幹幼幼，樹頂圓碌碌。",
+    "tl": "Maliit na puno sa tabi ng kalye, payat ang katawan at bilog ang tuktok.",
+    "hi": "सड़क किनारे एक छोटा पेड़, पतला तना और गोल सिर।",
+    "source": "view"
+   },
    {
     "expression": "warm and curious",
     "en": "A tree! There is hardly any room for one in here, so I always say hello.",
@@ -657,6 +681,14 @@
   "id": "city-palm",
   "title": "Palm tree",
   "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A tall palm with a bare trunk. All its leaves are at the top.",
+    "yue": "一棵高高嘅棕櫚樹，樹幹光脫脫，啲葉全部喺頂。",
+    "tl": "Mataas na palma na hubad ang katawan. Nasa tuktok lahat ng dahon.",
+    "hi": "एक ऊँचा ताड़, तना खाली। सारे पत्ते सबसे ऊपर हैं।",
+    "source": "view"
+   },
    {
     "expression": "warm and curious",
     "en": "These palms grow so tall because they are looking for the sun between the buildings.",
@@ -678,6 +710,14 @@
     "tl": "Kapag tuyo ang panahon, nagsasampay ang mga tao rito, sa pagitan ng mga halaman at bakod.",
     "hi": "सूखे दिनों में लोग यहाँ झाड़ियों और बाड़ के बीच कपड़े सुखाते हैं।",
     "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "At Mid-Autumn we hide our lanterns behind it and jump out at my brother. He screams every year.",
+    "yue": "中秋節我哋攞住燈籠匿喺後面，跳出嚟嚇我細佬。佢年年都嗌。",
+    "tl": "Tuwing Mid-Autumn, nagtatago kami rito na may parol at ginugulat ang kapatid kong lalaki. Taon-taon siyang sumisigaw.",
+    "hi": "मध्य-शरद उत्सव पर हम लालटेन लेकर इसके पीछे छिपते हैं और मेरे भाई को डराते हैं। वह हर साल चिल्लाता है।",
+    "source": "story; Mei is fictional"
    }
   ]
  },
@@ -685,6 +725,14 @@
   "id": "city-plant-pot",
   "title": "Plant pot",
   "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A clay pot with a green bush in it, set out in the yard.",
+    "yue": "一個瓦盆，種住棵綠色小樹，擺喺院仔度。",
+    "tl": "Pasong luwad na may berdeng halaman, nakapuwesto sa bakuran.",
+    "hi": "मिट्टी का गमला, उसमें हरी झाड़ी, आँगन में रखा हुआ।",
+    "source": "view"
+   },
    {
     "expression": "fond and playful",
     "en": "The old people water these every morning. If a leaf turns yellow, everybody hears about it.",
@@ -728,6 +776,14 @@
     "tl": "Umaakyat ang mga kableng ito mula sa mga metro papunta sa isang palapag. May sarili ang bawat bahay doon.",
     "hi": "ये तार मीटरों से एक मंज़िल तक चढ़ते हैं। वहाँ हर घर का अपना तार है।",
     "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Ours is the one with a red string on it. I tied it there, so I can say good morning to our electricity.",
+    "yue": "有條紅繩嗰條係我哋屋企嘅。係我綁㗎，等我可以同我哋啲電講早晨。",
+    "tl": "Sa amin iyong may pulang tali. Ako ang nagtali, para makabati ako ng magandang umaga sa kuryente namin.",
+    "hi": "लाल धागे वाला हमारा है। मैंने बाँधा है, ताकि अपनी बिजली को सुप्रभात कह सकूँ।",
+    "source": "story; Mei is fictional"
    }
   ]
  },
@@ -780,6 +836,14 @@
   "title": "Stair rail",
   "lines": [
    {
+    "expression": "warm and curious",
+    "en": "A metal rail round the stair hole, on every floor.",
+    "yue": "樓梯口圍住嘅鐵欄杆，每層都有。",
+    "tl": "Bakal na barandilya sa paligid ng butas ng hagdan, sa bawat palapag.",
+    "hi": "सीढ़ी की खुली जगह के चारों ओर लोहे की रेलिंग, हर मंज़िल पर।",
+    "source": "view"
+   },
+   {
     "expression": "fond and playful",
     "en": "Hold the rail. The light goes out a lot, and the stairs do not tell you when they end.",
     "yue": "扶住欄杆呀。盞燈成日熄，條樓梯又唔會話你知幾時行完。",
@@ -822,6 +886,14 @@
     "tl": "Maliit na singawan sa itaas ng pader. Diyan mo malalaman na may kubeta sa likod.",
     "hi": "दीवार पर ऊपर एक छोटा रोशनदान। इसी से पता चलता है कि पीछे शौचालय है।",
     "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "When the wind blows the wrong way, everybody shuts the window at once. Bang, bang, bang, all the way up.",
+    "yue": "一吹錯風，家家戶戶即刻閂窗。砰、砰、砰，一路閂到上頂樓。",
+    "tl": "Kapag mali ang ihip ng hangin, sabay-sabay nagsasara ng bintana ang lahat. Blag, blag, blag, hanggang itaas.",
+    "hi": "जब हवा उलटी चलती है, सब एक साथ खिड़की बंद करते हैं। धड़, धड़, धड़, ऊपर तक।",
+    "source": "story; Mei is fictional"
    }
   ]
  },
@@ -858,6 +930,14 @@
     "tl": "Bakal na hagdan paakyat sa katabing bubong. Iba-iba ang taas kung saan tumigil ang bawat gusali.",
     "hi": "अगली छत तक लोहे की सीढ़ी। हर इमारत अलग-अलग ऊँचाई पर रुक गई।",
     "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Go up facing the ladder and come down facing it too. Grandpa tested the other way once, and he only tells half of that story.",
+    "yue": "上去要面向住把梯，落嚟都要。爺爺試過一次掉轉身，嗰件事佢淨係肯講一半。",
+    "tl": "Humarap sa hagdan paakyat at humarap din pababa. Sinubukan ni Lolo ang kabaligtaran minsan, at kalahati lang ng kuwento ang sinasabi niya.",
+    "hi": "चढ़ते समय सीढ़ी की ओर मुँह रखो, उतरते समय भी। दादाजी ने एक बार उलटा करके देखा था, वह किस्सा वे आधा ही सुनाते हैं।",
+    "source": "story; Mei is fictional"
    }
   ]
  },
@@ -901,6 +981,160 @@
     "yue": "個畫面一矇，就一個上天台扭天線，其他人喺窗口嗌。左啲！唔係，另一邊左啊！",
     "tl": "Kapag lumabo ang palabas, may aakyat para ipihit ang antena at sisigaw ang iba sa bintana. Kaliwa! Hindi, sa kabilang kaliwa!",
     "hi": "तस्वीर धुँधली हो जाए तो एक ऊपर जाकर एंटीना घुमाता है और बाक़ी खिड़की से चिल्लाते हैं। बाएँ! नहीं, दूसरा वाला बायाँ!",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-lane",
+  "title": "Lane floor",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A narrow cement floor between two buildings. It is patched all over, and it is never quite dry.",
+    "yue": "兩棟樓中間一條窄窄嘅石屎地。周圍都係補過嘅痕，成日都唔會乾晒。",
+    "tl": "Makitid na semento sa pagitan ng dalawang gusali. Puno ng tapal at hindi kailanman lubos na tuyo.",
+    "hi": "दो इमारतों के बीच सीमेंट की तंग ज़मीन। जगह-जगह मरम्मत है और यह कभी पूरी सूखती नहीं।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I know every lane by its smell. Fish balls, then glue, then roast pork, and I am home.",
+    "yue": "每條巷我聞味就認得。魚蛋、膠水、燒肉，跟住就到屋企。",
+    "tl": "Kilala ko ang bawat eskinita sa amoy. Fish balls, tapos pandikit, tapos litson, at nasa bahay na ako.",
+    "hi": "मैं हर गली को उसकी महक से पहचानती हूँ। पहले फ़िश बॉल, फिर गोंद, फिर भुना पोर्क, और मैं घर।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-road",
+  "title": "Road",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A real road, black and wide, with yellow lines along the edge.",
+    "yue": "真正嘅馬路，黑色，好闊，路邊有黃線。",
+    "tl": "Totoong kalsada, itim at malapad, may dilaw na guhit sa gilid.",
+    "hi": "असली सड़क, काली और चौड़ी, किनारे पर पीली लकीरें।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Mum holds my wrist here, not my hand. She says a hand can wriggle out.",
+    "yue": "過呢條路，媽媽捉手腕，唔拖手。佢話拖手會畀我甩身。",
+    "tl": "Dito, pulso ko ang hawak ni Mama, hindi kamay. Nakakawala raw kasi ang kamay.",
+    "hi": "यहाँ माँ मेरा हाथ नहीं, कलाई पकड़ती हैं। कहती हैं हाथ छूट जाता है।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-pavement",
+  "title": "Pavement",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Square paving slabs beside the road, for people on foot.",
+    "yue": "馬路邊一格格嘅階磚，畀人行路用。",
+    "tl": "Parisukat na bato sa tabi ng kalsada, para sa mga naglalakad.",
+    "hi": "सड़क के किनारे चौकोर पत्थर, पैदल चलने वालों के लिए।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "No stepping on the lines. If you do, you owe me one White Rabbit sweet.",
+    "yue": "唔准踩線。踩親要賠我一粒大白兔糖。",
+    "tl": "Bawal tumapak sa guhit. Kung tatapak ka, may utang ka sa aking isang White Rabbit na kendi.",
+    "hi": "लकीर पर पैर मत रखना। रखा तो मुझे एक व्हाइट रैबिट टॉफ़ी देनी होगी।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-earth",
+  "title": "Dirt path",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Bare brown earth along the edge of the City. It is dust when it is dry and soup when it rains.",
+    "yue": "城寨邊一條泥路。天晴係塵，落雨就變湯。",
+    "tl": "Hubad na lupang kayumanggi sa gilid ng City. Alikabok kapag tuyo, sabaw kapag umulan.",
+    "hi": "शहर के किनारे भूरी मिट्टी। सूखे में धूल, बारिश में शोरबा।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Best place for marbles. Cement is too fast, but dirt lets you think.",
+    "yue": "玩波子最好就係呢度。石屎地碌得太快，泥地先有得諗。",
+    "tl": "Pinakamagandang lugar para sa holen. Masyadong mabilis ang semento, pero sa lupa, makakapag-isip ka.",
+    "hi": "कंचे खेलने की सबसे अच्छी जगह। सीमेंट पर बहुत तेज़ भागते हैं, मिट्टी सोचने का समय देती है।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-yard",
+  "title": "Courtyard ground",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Pale open ground in the middle of the City, with tall buildings on every side.",
+    "yue": "城寨中間一塊淺色空地，四面都係高樓。",
+    "tl": "Maputlang bukas na lupa sa gitna ng City, matataas na gusali sa bawat panig.",
+    "hi": "शहर के बीच हल्के रंग की खुली ज़मीन, चारों ओर ऊँची इमारतें।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "In the morning the old people do tai chi here. I join the back row and am always one move behind.",
+    "yue": "朝早啲老人家喺度耍太極。我企喺最後一排，永遠慢一式。",
+    "tl": "Sa umaga, nagta-tai chi rito ang matatanda. Sumasali ako sa likod at laging huli ng isang galaw.",
+    "hi": "सुबह बुज़ुर्ग यहाँ ताई ची करते हैं। मैं पीछे की क़तार में रहती हूँ और हमेशा एक चाल पीछे।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-garden",
+  "title": "Garden ground",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A patch of grass and soil. There is not much green round here, so everybody notices it.",
+    "yue": "一小幅草地同泥。呢頭冇乜綠色，所以個個都會留意到。",
+    "tl": "Kapirasong damo at lupa. Kaunti lang ang berde rito, kaya napapansin ito ng lahat.",
+    "hi": "घास और मिट्टी का एक टुकड़ा। यहाँ हरियाली कम है, इसलिए सबकी नज़र जाती है।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The uncles bring their bird cages and hang them in the shade. The birds gossip more than the uncles.",
+    "yue": "啲阿伯攞雀籠嚟掛喺樹蔭。啲雀仔仲多是非過阿伯。",
+    "tl": "Dinadala ng mga tiyo ang hawla ng ibon at isinasabit sa lilim. Mas tsismoso pa ang mga ibon kaysa sa kanila.",
+    "hi": "चाचा लोग चिड़ियों के पिंजरे लाकर छाँव में टाँगते हैं। चिड़ियाँ उनसे भी ज़्यादा गपशप करती हैं।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-steps",
+  "title": "Lane steps",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Cement steps, because the City stands on a hill. The road is at the top and the old gate side is at the bottom.",
+    "yue": "石屎樓梯。城寨起喺斜坡度，馬路喺上面，舊城門嗰邊喺下面。",
+    "tl": "Hagdang semento, dahil nasa gulod ang City. Nasa itaas ang kalsada at nasa ibaba ang gilid ng lumang tarangkahan.",
+    "hi": "सीमेंट की सीढ़ियाँ, क्योंकि शहर ढलान पर है। सड़क ऊपर है और पुराने फाटक वाला हिस्सा नीचे।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I count them in Cantonese going down and in English going up. English is slower, so I get a rest.",
+    "yue": "落樓梯我用廣東話數，上樓梯用英文數。英文數得慢啲，可以抖吓。",
+    "tl": "Cantonese ang bilang ko pababa at Ingles paakyat. Mas mabagal ang Ingles, kaya nakakapahinga ako.",
+    "hi": "उतरते हुए मैं कैंटोनीज़ में गिनती हूँ और चढ़ते हुए अंग्रेज़ी में। अंग्रेज़ी धीमी है, तो आराम मिल जाता है।",
     "source": "story; Mei is fictional"
    }
   ]

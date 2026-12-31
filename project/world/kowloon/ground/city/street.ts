@@ -18,6 +18,7 @@ export function ground(out: Blocks) {
     const {kind,shape} = piece, [width,color] = finish[kind]
     const flat = out.at(kind,shape[0])
     flat.cap(shape,-.005,width,color)
+    flat.mark(piece.id,shape[0],0)
   }
   // Continue the two gutter lines and three lane dividers around the bend.
   const kerbs = settings.kerbs
@@ -37,6 +38,7 @@ export function ground(out: Blocks) {
     stripe(s,s1,.15,stone)
     stripe(n-.15,n1-.15,.15,stone)
     for (const f of [.25,.5,.75]) stripe(n+f*(s-n),n1+f*(s1-n1),.075,line,true)
+    out.at('marks',[x,s]).mark('ground/marks/'+i,[x,s],0)
   }
 }
 
