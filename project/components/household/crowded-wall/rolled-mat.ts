@@ -62,7 +62,16 @@ function tie(radius: number, x: number) {
 
 // The rush itself, the cloth tape bound along both edges (seen as a spiral at each end) and along the loose end,
 // and the two ties.
-export function rolledMat(radius: number, length: number) {
+// Rolling one is slow and rooms use the same few sizes, so each size is made once and handed out as copies.
+type Mat = Record<'rush', T.BufferGeometry> & Record<'binding' | 'string', T.BufferGeometry[]>
+const made = new Map<string, Mat>()
+export function rolledMat(radius: number, length: number): Mat {
+  const key = radius + ' ' + length, mat = made.get(key) ?? roll(radius, length), copy = (part: T.BufferGeometry) => part.clone()
+  made.set(key, mat)
+  return { rush: copy(mat.rush), binding: mat.binding.map(copy), string: mat.string.map(copy) }
+}
+
+function roll(radius: number, length: number): Mat {
   const tape = .007, half = length / 2, tilt = loose - Math.PI
   const edge = new T.BoxGeometry(length, .0075, .003).rotateX(tilt)
   edge.translate(0, -Math.sin(tilt) * (radius - .0008), Math.cos(tilt) * (radius - .0008))
