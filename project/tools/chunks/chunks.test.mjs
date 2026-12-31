@@ -361,8 +361,8 @@ test('the scene is sorted into cubes, by look, without people or view-dependent 
   assert.equal(near.triangles, 36)
 })
 
-test('the lane gets level pools in the hollows of its glaze, and none past the wet stretch', async () => {
-  const { laneFilm, poolOver } = await import('./lane-pools.ts')
+test('the lane gets one level sheet of water, and none past the wet stretch', async () => {
+  const { laneFilm, lanePools, poolOver } = await import('./lane-pools.ts')
   // Half grey is no noise at all, so only the shape of the wet stretch is left.
   const noise = { image: { data: new Uint8Array(16).fill(128), width: 4, height: 4 } }
   assert.ok(laneFilm(noise, .12, -3) > .9)
@@ -370,9 +370,14 @@ test('the lane gets level pools in the hollows of its glaze, and none past the w
   assert.ok(laneFilm(noise, 1.5, -3) < .01)
   const plane = new T.PlaneGeometry(1.9, 4.2, 95, 210).rotateX(-Math.PI / 2).translate(0, 0, -3.1), at = plane.attributes.position
   for (let i = 0; i < at.count; i++) at.setY(i, .01 + .008 * Math.sin(at.getX(i) * 40))
-  const pool = poolOver(new T.Mesh(plane, new T.MeshStandardMaterial()), noise)
+  const pool = poolOver([new T.Mesh(plane, new T.MeshStandardMaterial())], noise)
   const { position, normal } = pool.geometry.attributes, box = new T.Box3().setFromObject(pool)
   assert.ok(pool.geometry.index.count > 0)
+  // The ground is found by its finish, as merging drops the marks of a mesh. An export without it must not pass.
+  const wet = new T.MeshStandardMaterial()
+  wet.userData.chunkDull = true
+  assert.equal(lanePools(new T.Group().add(new T.Mesh(plane, wet)), noise).children.length, 1)
+  assert.throws(() => lanePools(new T.Group(), noise))
   assert.ok(box.max.y < .018, 'the humps stand out of the water')
   for (let i = 0; i < position.count; i++) assert.equal(normal.getY(i), 1)
   // Its triangles face up.
@@ -381,6 +386,11 @@ test('the lane gets level pools in the hollows of its glaze, and none past the w
   const look = lookOf(pool.material)
   assert.equal(look.alpha, 'BLEND')
   assert.equal(look.noCollision, true)
+  // Dark and smooth enough for the client to take it for water.
+  assert.ok(Math.max(...look.color.slice(0, 3)) < .05 && look.roughness < .06)
+  const { data, width } = look.maps.color.image, wetAt = (x, z) => data[(Math.floor((z + 7.2) * 160) * width + Math.floor((x + 1.45) * 160)) * 4 + 3]
+  assert.ok(wetAt(.12, -3) > 230)
+  assert.ok(wetAt(.12, 1.3) < 5)
 })
 
 test('a finish painted by a patched shader keeps its measured colour', async () => {
@@ -394,6 +404,15 @@ test('a finish painted by a patched shader keeps its measured colour', async () 
   assert.notEqual(probe, water)
   assert.equal(water.onBeforeCompile, patch)
   assert.equal(shader.calls, 1)
+  // A scan used only for its brightness is stored grey once its colour is measured. The lane's concrete is left dull.
+  const scan = new T.MeshStandardMaterial({ map: new T.Texture(), roughnessMap: new T.Texture(), roughness: .5 })
+  scan.userData.chunkGrey = true
+  assert.equal(lookOf(scan).grey, undefined)
+  tones.set(scan, [2, 2, 2])
+  assert.equal(lookOf(scan).grey, true)
+  scan.userData.chunkDull = true
+  assert.equal(lookOf(scan).roughness, .6)
+  assert.equal(lookOf(scan).maps.rough, undefined)
   // The tiled floor: a scan of mean .028 that the shader brings back to its colour.
   const tone = toneBetween([.36, .18, .09, 1, 9, 9, 9, 0].concat(Array(20).fill([.36, .18, .09, 1]).flat()),
     [.01, .01, .01, 1, 0, 0, 0, 1].concat(Array(20).fill([.01, .01, .01, 1]).flat()))

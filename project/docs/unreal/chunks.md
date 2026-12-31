@@ -52,6 +52,8 @@ A surface with an authored lightmap has `extras.light` with the texture index an
 The main alley reflector exports its original basin mask as the opacity of a thin, reflective water surface.
 `extras.noCollision` keeps that surface out of walking collision. The manifest also records rain areas for Unreal's
 `-Rain` mode, which animates falling streaks in those areas.
+The film that the paving's shader draws there becomes one smooth sheet with a picture of its pools (`lane-pools.ts`).
+The concrete under it is exported dull (`chunkDull`). Scans used only for their brightness are stored grey (`chunkGrey`).
 
 `manifest.json`:
 

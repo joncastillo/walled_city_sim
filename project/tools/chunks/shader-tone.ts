@@ -31,7 +31,7 @@ export function toneBetween(patched: ArrayLike<number>, plain: ArrayLike<number>
     }
   }
   if (seen < 12) return
-  return a.map((v, k) => b[k] / seen < 1e-5 ? 1 : Math.min(60, Math.max(.05, v / b[k]))) as Tone
+  return a.map((v, k) => b[k] / seen < 1e-5 ? 1 : Math.min(250, Math.max(.05, v / b[k]))) as Tone
 }
 
 // The finish's own colour and nothing else: no light, fog or tone curve.
@@ -42,12 +42,15 @@ export function colourOnly(source: T.Material, patched: boolean) {
     polygonOffset: false, toneMapped: false, fog: false })
   copy.onBeforeCompile = (shader: Any, renderer: T.WebGLRenderer) => {
     if (patched) source.onBeforeCompile.call(copy as T.Material, shader as never, renderer)
+    // The export stores such a scan in grey (pictures.ts), so it is the grey picture that has to be made up for.
+    else if (source.userData.chunkGrey) shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n#ifdef USE_MAP\ndiffuseColor.rgb = diffuse * dot(sampledDiffuseColor.rgb, vec3(.31, .57, .12));\n#endif')
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <opaque_fragment>', 'gl_FragColor = vec4(diffuseColor.rgb, 1.);')
       .replace(/#include <(tonemapping|colorspace|fog|premultiplied_alpha|dithering)_fragment>/g, '')
   }
   const key = patched ? source.customProgramCacheKey() : ''
-  copy.customProgramCacheKey = () => key + '-colour-only-' + patched
+  copy.customProgramCacheKey = () => key + '-colour-only-' + patched + !!source.userData.chunkGrey
   return copy as T.Material
 }
 
