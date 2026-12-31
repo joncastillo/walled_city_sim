@@ -1,12 +1,8 @@
-/* On an iPhone the page itself is the first layer: plain black, with no picture and no outer card.
+/* On an iPhone the faded background picture is the first layer, with no outer card on it.
    The sections (layer two) and the cards inside them (layer three) are drawn straight on it.
    Only iPhone and iPad browsers know -webkit-touch-callout. The device size leaves out the iPad. */
 @supports (-webkit-touch-callout: none) {
   @media (max-device-width: 500px), (max-device-height: 500px) {
-    :root { --iphone-section: #151517; --iphone-card: #202024; }
-    html, body.banners { background: #000 !important; }
-    body.banners::before, .page-backdrops { display: none; }
-
     /* The outer cards. Their inner spacing goes too, so the sections use the full width. */
     body.banners :is(main.site-panel, .log-panel, .home-frame, .workspace-frame.site-panel) {
       border: 0;
@@ -22,18 +18,5 @@
     body.banners :is(main.site-panel, .log-panel) { width: 100%; margin-top: 0; }
     body.banners main.site-panel:not(.workspace-page) { padding-inline: .5rem; }
     body.banners .log-panel > main { padding-inline: .5rem; }
-
-    /* The header and the News reader cover the page, so they are solid. */
-    body.banners :is(.site-header.site-glass, #news-and-chat-panel) {
-      background: #000;
-      box-shadow: none;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-
-    body.banners { --glass-section: var(--iphone-section); --glass-card: var(--iphone-card); }
-    body.banners .site-card, body.banners #shop-panel #shop-content.shop-scroll { background: var(--iphone-section); }
-    body.banners .workspace-content .site-card { background: var(--iphone-section); }
-    body.banners .site-card .site-card { background: var(--iphone-card); }
   }
 }

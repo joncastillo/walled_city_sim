@@ -141,11 +141,3 @@ details h3 { margin: 12px 0 8px }
   .answer p { font-size: 15px }
   h2 { font-size: 25px }
 }
-
-/* Plain black on an iPhone, like the other pages (progress/iphone.css). */
-@supports (-webkit-touch-callout: none) {
-  @media (max-device-width: 500px), (max-device-height: 500px) {
-    :root { --ink: #000; }
-    html, body { background: #000; }
-  }
-}
