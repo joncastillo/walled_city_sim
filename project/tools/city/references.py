@@ -66,6 +66,15 @@ KINDS = [
     (r"^ground/",[],"paths"),
 ]
 
+# Single objects that a picture shows, or very likely shows.
+LANE = "library/yt/kLJoN37UmYI/t00261"
+SEEN = [
+    ("building/back-23-21/walls/e140",LANE+"/street-number","look","example"),
+    ("building/back-23-21/walls",LANE,"look","example"),
+    ("yard/west-awning-1","library/yt/CtI9Ehu_hQA/t00014/sheet-awning","look","example"),
+    ("yard/west-awning-2","library/yt/CtI9Ehu_hQA/t00014/sheet-awning","look","example"),
+]
+
 
 def load(path):
     return json.loads(path.read_text(encoding="utf8"))
@@ -85,7 +94,7 @@ def city():
     marks = load(SURVEY/"yards.json")
     fixture = {r["object"].partition("/resident/")[2]:r for r in book.values() if r["layer"] == "fixture"}
     fit = {r["id"]:r for r in load(DATA/"walls.json") if r["kind"] not in ("parapet","enclosure")}
-    out = set()
+    out = set(SEEN)
 
     def add(name, source, tells, basis):
         out.add((name,source,tells,basis))

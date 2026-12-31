@@ -23,6 +23,7 @@ as a whole number from 0 to 100. Show missing ratings as Unscored. See the
 ## Shop placement
 
 Consult the [research map](research/shop-map.html) and [address register](research/shop-addresses.md).
+See [films shot in the City](research/films.md) for moving pictures.
 Use 1987-1990 evidence for occupancy around 1989. Keep later material studies
 separate. Fit confirmed nearby tenants into the correct frontage and floor.
 For distant examples keep a compact illustrative placement and label it.
