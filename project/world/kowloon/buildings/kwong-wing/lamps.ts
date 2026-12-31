@@ -1,12 +1,24 @@
 import * as T from 'three'
 import { light } from '../../../../../engine/objects'
-import { bays, firstFloorLampZ, floorY, inWing, middle, top } from './plan'
+import { bays, corridor, firstFloorLampZ, floorY, inWing, middle, top } from './plan'
 export function wingLamps(scene: T.Scene) {
   // Kwong Wing has two: the corridor's and the nearest room's.
   const room = light(scene, [-4.8, 2.3, middle(0)], '#e6eee4', 3, 6)
   // This light also supplies bounced daylight on moving objects. Manage its
   // daytime state here so the street lamp switch cannot turn it off in 1/F.
   room.userData.daylight = true
+  // Those two follow the viewer. The export lists every tube that is drawn (build.ts) at its own place instead.
+  const fixed = new T.Object3D()
+  fixed.userData.fixedLamps = Array.from({ length: top - 1 }, (_, i) => i + 1).flatMap(n => {
+    const y = floorY(n + 1) - .23, one = (x: number, z: number, strength: number) =>
+      ({ at: [x, y, z], color: room.color.toArray(), strength, reach: 5, lit: true, fill: false, room: true })
+    // The rooftop addition has a bare bulb in each room (annex.ts).
+    if (n === top - 1) return [...bays.map(([north], bay) => ({ ...one(corridor + 3.87, north + 1.33, 1.4),
+      at: [corridor + 3.87, y - .43, north + 1.33], color: new T.Color('#ffddb1').toArray() })),
+      ...[-15, -11.5, -7.6].map(z => one(-8.62, z, .6))]
+    return [...bays.map((_, bay) => one(-5.8, (n === 1 ? firstFloorLampZ : middle)(bay), 1.4)), ...[-15, -11.5, -7.6].map(z => one(-8.62, z, .6))]
+  })
+  scene.add(fixed)
   const corridorLamp = light(scene, [-2.3, 2.3, -10], '#d6e2d6', 1.8, 6)
   return (pos: T.Vector3, night: boolean) => {
     room.color.set(0xe6eee4)

@@ -267,6 +267,14 @@ test('a viewer-following lamp exports its fixed fittings instead of its current 
   assert.deepEqual(lightsOf(root).lamps, [mainRoom, attic])
 })
 
+test('lamps that the web game only bakes are listed for the native client', () => {
+  const root = new T.Scene(), rooms = new T.Object3D()
+  const lamp = { at: [1, 14, 2], color: [1, 1, 1], strength: 1.4, reach: 4, lit: true, fill: false, room: true }
+  rooms.userData.fixedLamps = [lamp]
+  root.add(rooms)
+  assert.deepEqual(lightsOf(root).lamps, [lamp])
+})
+
 test('the two fluorescent lights follow their glass in world metres without extra bulbs', () => {
   const scene = new T.Scene(), shop = { x: 20, z: 20, width: 4 }
   const counter = new T.PointLight(0xffffff, 3.2, 3.6), door = new T.PointLight(0xffffff, 1.5, 3.5)

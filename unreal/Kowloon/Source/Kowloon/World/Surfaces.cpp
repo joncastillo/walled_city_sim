@@ -59,8 +59,13 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 		Wait->Made.Emplace(Surface);
 		Surface->SetVectorParameterValue(TEXT("Tint"), Look.Colour);
 		const bool bDark = Look.bLamp && !bLampsOn;
-		Surface->SetVectorParameterValue(TEXT("Glow"), bDark ? FLinearColor::Black : Look.bLamp ? Look.Glow * LampGlow : Look.Glow);
-		Surface->SetScalarParameterValue(TEXT("Roughness"), Look.Roughness);
+		// The web game gives painted and printed things a faint light of their own, to read in the dark. Under traced
+		// light that looks like glowing paint. Lamps and brighter things, such as screens, keep theirs.
+		const bool bReadingLight = !Look.bLamp && Look.Glow.GetMax() < .2f;
+		// A silvered mirror spreads no light. Any roughness makes the traced reflection blurred and noisy.
+		const bool bMirror = Look.Metalness >= .99f && Look.Roughness < .05f;
+		Surface->SetVectorParameterValue(TEXT("Glow"), bDark || bReadingLight ? FLinearColor::Black : Look.bLamp ? Look.Glow * LampGlow : Look.Glow);
+		Surface->SetScalarParameterValue(TEXT("Roughness"), bMirror ? 0.f : Look.Roughness);
 		Surface->SetScalarParameterValue(TEXT("Metalness"), Look.Metalness);
 		Surface->SetVectorParameterValue(TEXT("NormalScale"), FLinearColor(Look.NormalScale.X, Look.NormalScale.Y, 1.f));
 		Surface->SetScalarParameterValue(TEXT("Cutoff"), Look.Cutoff);

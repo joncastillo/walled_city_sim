@@ -10,6 +10,8 @@ export function lightsOf(root: T.Object3D) {
   const lamps: object[] = [], at = new T.Vector3(), to = new T.Vector3()
   let sun: object | undefined
   root.traverse(node => {
+    // Rooms the web game lights from baked maps. It keeps no live light there, so the building lists their lamps.
+    if (node.userData.fixedLamps) lamps.push(...node.userData.fixedLamps)
     const light = node as T.Light & Any
     if (!light.isLight || light.userData.trafficHeadlight) return
     // Some lights move between fittings as the viewer walks. Export their fixed locations instead.

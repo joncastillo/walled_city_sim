@@ -1,6 +1,6 @@
 import { meiStarts } from './addresses'
 // Mei's building as one module. The game uses only what is exported here; see README.md.
-import type * as T from 'three'
+import * as T from 'three'
 import { light } from '../../../../../engine/objects'
 import { meiBuilding } from './build'
 import { floorY, inLot, lot, top, inner } from './plan'
@@ -14,6 +14,7 @@ export { eighthFittings } from './eighth-fittings'
 // Study captures light the room under the camera.
 export { lightRooms, switchRooms } from './switching'
 import { lamps, lampGlass } from './lamps'
+import { bakedLamps } from './baked-lamps'
 import { fittedLamps } from './lights'
 import { lampPower, lightRooms, switchRooms } from './switching'
 import { landingLamp, tenthLamps } from './tenth-lamps'
@@ -98,6 +99,15 @@ export const building = {
       one.userData.daylight = true
       one.userData.power = one.intensity
       fixed.push({ one, power: one.intensity })
+    }
+    // The floors above 3/F have baked light here. Unreal has none, so list their lamps for the export alone.
+    if (fitted.rooms) {
+      const upstairs = new T.Object3D()
+      upstairs.userData.fixedLamps = bakedLamps().map(({ at, kind }) => ({
+        at: [...at], color: new T.Color(kind === 'bulb' ? '#ffd9a8' : '#e2ecdc').toArray(),
+        strength: kind === 'bulb' ? 1 : 1.4, reach: kind === 'bulb' ? 3 : 4, lit: true, fill: false, room: true,
+      }))
+      scene.add(upstairs)
     }
     const rest: [number, number, number] = [-4.5, 2.3, 0]
     const lamp = light(scene, rest, '#d9d6c4', 2.2, 7)
