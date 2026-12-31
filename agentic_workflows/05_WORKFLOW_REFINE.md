@@ -30,6 +30,7 @@ in the room. Check shared components for unintended changes elsewhere.
   [Index](subtasks/_workflow_shared_indexing.md) extra web evidence as refine
   for the target object. It does not expand scope or saturation.
   [Improve the object](subtasks/_workflow_refine_object-and-material-pass.md),
+  [save the viewer pair](subtasks/_workflow_shared_object-review.md),
   [match the camera](subtasks/_workflow_shared_photo-matching.md) and
   [capture affected views](../docs/CAPTURE_how_to_run.txt). Submit with the commit.
 - **Check.** An independent checker [scores](../docs/SCORING_how_to_review.txt)
@@ -60,5 +61,6 @@ and reopen regressions. Pause after a scoped assignment if the wider scene remai
 
 | Check | Evidence to record |
 | --- | --- |
+| Object detail | Inspect both models in the same light. Compare the saved diagnostic photos with the actual play views. |
 | Matched comparison | Check the same camera and target against the reference and the retained best version. Apply the project rating criteria. |
 | Score and stop rule | Save every attempt and its 0-100 score. Check the retained best, reset on improvement and consecutive tie or loss count. |

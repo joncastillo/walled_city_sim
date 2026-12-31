@@ -3,6 +3,8 @@
 ## Before you start
 
 Keep project details outside shared code. Reuse an existing factory when it fits.
+[Record the current design](_workflow_shared_object-review.md) before
+generating a replacement. Compare it to the exported candidate at the same scale.
 
 ## Steps
 

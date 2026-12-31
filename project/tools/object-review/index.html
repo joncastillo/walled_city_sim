@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Object review | Kowloon</title>
+  <link rel="stylesheet" href="./review.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/progress/#scoring" title="Private progress"><i data-icon="cube"></i><span>Kowloon</span></a>
+  <h1>Object review</h1>
+  <span id="privacy">Private</span>
+  <div class="spacer"></div>
+  <button id="history"><i data-icon="history"></i>History</button>
+  <button id="export" title="Download models, images and settings" aria-label="Download review file"><i data-icon="download"></i></button>
+  <button class="accent" id="record"><i data-icon="camera"></i>Save record</button>
+</header>
+<main>
+  <section class="desk">
+    <div class="toolbar">
+      <div class="chooser">
+        <i data-icon="layers"></i>
+        <select id="subject" aria-label="Project study"></select>
+      </div>
+      <div class="switch" id="modes" aria-label="Comparison mode">
+        <button data-mode="pair" title="Side by side"><i data-icon="pair"></i><span>Pair</span></button>
+        <button data-mode="wipe" title="Drag a comparison line"><i data-icon="wipe"></i><span>Wipe</span></button>
+        <button data-mode="before">Before</button><button data-mode="after">After</button>
+      </div>
+    </div>
+    <div id="stage" class="stage" data-mode="pair">
+      <canvas aria-label="3D comparison. Drag to orbit, right drag to pan and scroll to zoom."></canvas>
+      <div class="labels">
+        <div class="badge left"><b>A</b><span>Before</span></div>
+        <div class="badge right"><b>B</b><span>After</span></div>
+      </div>
+      <div class="divider" aria-hidden="true"></div>
+      <input type="range" min="1" max="99" value="50" id="wipe" aria-label="Wipe position">
+      <div class="scale" id="grid-text"></div>
+      <div id="busy" role="status">Opening study...</div>
+    </div>
+    <div id="versions">
+      <div data-side="before">
+        <button title="Load before model" class="file" aria-label="Load before model"><i data-icon="upload"></i></button>
+        <div><small>Before</small><strong id="before-title">Choose GLB</strong><span id="before-size"></span></div>
+        <button id="remove" title="Remove baseline" aria-label="Remove baseline"><i data-icon="close"></i></button>
+      </div>
+      <div data-side="after">
+        <button title="Load after model" class="file" aria-label="Load after model"><i data-icon="upload"></i></button>
+        <div><small>After</small><strong id="after-title">Choose GLB</strong><span id="after-size"></span></div>
+      </div>
+    </div>
+    <div id="evidence" hidden>
+      <button id="close-evidence" aria-label="Hide evidence"><i data-icon="close"></i></button>
+      <div id="pictures"></div>
+    </div>
+    <div class="foot">
+      <button class="subtle" id="source"><i data-icon="image"></i><span>Attach reference</span></button>
+      <a href="/tools/references/" target="_blank" rel="noopener">Reference library &#8599;</a>
+      <span class="spacer"></span><span class="hint">Drag to orbit &nbsp; / &nbsp; Right drag to pan &nbsp; / &nbsp; Scroll to zoom</span>
+    </div>
+  </section>
+  <aside>
+    <section>
+      <h2><i data-icon="sun"></i>Lighting<button class="subtle" id="reset-lights">Reset</button></h2>
+      <div class="switch wide" id="presets">
+        <button data-preset="neutral">Studio</button><button data-preset="grazing">Grazing</button><button data-preset="edge">Rim</button>
+      </div>
+      <div class="lights">
+        <label><i></i>Key light<input data-light="key" type="checkbox"></label>
+        <label><i></i>Soft fill<input data-light="fill" type="checkbox"></label>
+        <label><i></i>Rim light<input data-light="edge" type="checkbox"></label>
+        <label><i></i>Ambient<input data-light="sky" type="checkbox"></label>
+      </div>
+      <div id="sliders"></div>
+    </section>
+    <section>
+      <h2><i data-icon="focus"></i>Camera<button class="subtle" id="fit">Fit both</button></h2>
+      <div class="views">
+        <button data-view="hero">3/4</button><button data-view="front">Front</button><button data-view="side">Side</button>
+        <button data-view="top">Top</button><button data-view="close">Detail</button>
+      </div>
+      <label class="grid-option">Scale grid<input type="checkbox" id="grid"></label>
+    </section>
+    <section>
+      <h2><i data-icon="book"></i>Evidence</h2>
+      <div id="summary">No linked photo</div>
+      <button id="links" class="outline">Reference &amp; in-game views</button>
+      <button id="import" class="subtle">Open saved ZIP</button>
+    </section>
+  </aside>
+</main>
+<dialog id="settings">
+  <form id="details">
+    <div class="dialog-title"><h2>Review record</h2>
+      <button type="button" data-close aria-label="Close"><i data-icon="close"></i></button></div>
+    <label>Title<input id="title" required maxlength="180"></label>
+    <div class="two"><label>Stage<select id="workflow">
+        <option value="cutouts">Object generation</option>
+        <option value="refine">Refinement</option><option value="layout">Layout</option></select></label>
+      <label>Build or version<input id="version" required maxlength="120"></label></div>
+    <label>Object or study ID<input id="object" list="objects" maxlength="220" required autocomplete="off"></label>
+    <datalist id="objects"></datalist>
+    <label>Matched cutout<select id="cutout"><option value="">No cutout</option></select></label>
+    <label>Photo, library or cutout ID<input id="reference" maxlength="220" placeholder="Optional for a new study"></label>
+    <label>Observations<textarea id="note" rows="3" maxlength="2000"
+      placeholder="Which details changed? Which remain uncertain?"></textarea></label>
+    <p id="record-info">Includes GLB files and 1920 x 1080 images in current, neutral and grazing light. Scores stay unchanged.</p>
+    <div class="actions"><button id="attach" type="button" class="outline">Show evidence</button>
+      <button class="accent" id="confirm"><i data-icon="camera"></i>Save record</button></div>
+    <output id="form-error" role="alert"></output>
+  </form>
+</dialog>
+<dialog id="past">
+  <div class="dialog-title"><h2>Record history</h2><button data-close aria-label="Close"><i data-icon="close"></i></button></div>
+  <input id="filter" type="search" aria-label="Search captures" placeholder="Search by name, ID or version">
+  <div id="records"></div>
+</dialog>
+<dialog id="lightbox">
+  <div class="dialog-title"><h2 id="shot-title"></h2><button data-close aria-label="Close image"><i data-icon="close"></i></button></div>
+  <img alt="Full comparison image">
+</dialog>
+<input type="file" id="files" hidden accept=".glb">
+<output id="message" role="status" hidden></output>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

@@ -17,6 +17,10 @@ through object_references. Assign each object and wide room view an
 agent with inventory. Link wall crops to the wall ID under its room.
 Keep mounted items as separate child objects. Separate people from props and record likeness
 before modelling. See the run guide for commands. Search for [components](subtasks/_workflow_shared_reusable-components.md).
+[Compare the current object and the generated draft](subtasks/_workflow_shared_object-review.md).
+Record the first fitted draft for a new object. Link new sightings of
+the same item to its existing ID. Keep the playable version in place
+until the replacement passes the checks below.
 Replace proxies with supported draft objects and place characters.
 [Resolve obstructions](subtasks/_workflow_shared_layout.md#5-resolve-conflicts-and-verify-the-assembled-route)
 before accepting a placement. Keep the same measurements for collision.
@@ -38,4 +42,5 @@ limits. Apply the stop rules there and save the next action.
 | Check | Evidence to record |
 | --- | --- |
 | Reference coverage | Compare extracted items against each source image and flag missed or duplicate cutouts. |
+| Draft | Check the saved model and light comparisons, physical ID, source links and any other instances that share the design. |
 | Placement and access | Verify scale, contact, openings and clearance in the assembled scene. Record blocked and unsupported placements. |

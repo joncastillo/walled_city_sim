@@ -19,7 +19,8 @@ result. For a focused test, change only what the brief permits.
 
 1. **Set the target.** Name the object, reference views, normal viewing
    distance and performance budget if known. Save the initial render.
-   Use a neutral close-up if needed to isolate details and a fixed view in the scene
+   Use the [object viewer](_workflow_shared_object-review.md) for each
+   changed model. Save the neutral and grazing close-ups. Use a fixed view in the scene
    to judge whether they matter. Reuse the scene owner's
    [Blender comparison](_workflow_shared_blender-reference.md) when available. Model
    complex parts in Blender and check the exported result in place.

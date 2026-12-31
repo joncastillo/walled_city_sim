@@ -20,6 +20,23 @@ import { prepareStudyArchive, renderScoring } from './scoring'
 import reviews from './reviews.json'
 
 const get = id => document.getElementById(id)
+// Show local review tools only after the private, same-origin middleware responds.
+if (import.meta.env.DEV && ['127.0.0.1','localhost'].includes(location.hostname)) {
+  void fetch('/__scene/objects/version').then(response=>{
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return
+    const tools=document.createElement('nav')
+    tools.className='my-3 flex flex-wrap gap-4 text-sm'
+    tools.setAttribute('aria-label','Private review tools')
+    for (const [folder,title] of [['object-review','Object review'],['references','Reference library']]) {
+      const link=document.createElement('a')
+      link.className='link'
+      link.href='/tools/'+folder+'/'
+      link.textContent=title
+      tools.append(link)
+    }
+    get('daily-scoring')?.before(tools)
+  }).catch(()=>{})
+}
 const editionLists = import.meta.glob('./editions/*/checklist.json', { eager: true, import: 'default' })
 const checklist = edition
   ? [...new Map(editionLists['./editions/' + edition.id + '/checklist.json'].map(row => [row.key, row])).values()].reverse()

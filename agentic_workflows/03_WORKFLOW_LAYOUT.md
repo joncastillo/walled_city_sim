@@ -30,6 +30,8 @@ Start with the brief, maps, elevation evidence, floor plans, room photos
 and any existing cutouts. Request missing evidence from [research](02_WORKFLOW_RESEARCH.md).
 Use the [layout procedure](subtasks/_workflow_shared_layout.md) in order.
 For an existing scene, verify and reuse sound modules. Fix only the gaps.
+For a changed shell, shop or fitting, [save the before and after models](subtasks/_workflow_shared_object-review.md)
+and record the comparison alongside the route and plan checks.
 
 Give each interior wall a stable object ID under its room. Check that
 each placement has one parent and shared walls have one structure.

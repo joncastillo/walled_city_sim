@@ -29,6 +29,31 @@ For distant examples keep a compact illustrative placement and label it.
 Reuse walls, passage widths and door openings. Never infer a business address
 from a generated study.
 
+## Private object viewer
+
+1. From the repository root run `npm run review:objects` with the scene
+   login in the environment. Open [Object review](http://127.0.0.1:5217/tools/object-review/)
+   or use Scoring in the private progress page. The [reference library](http://127.0.0.1:5217/tools/references/)
+   can open a study with a linked photo. Keep the port on loopback.
+2. Follow the [comparison steps](../../agentic_workflows/subtasks/_workflow_shared_object-review.md).
+   Choose a project study or load a self-contained GLB. Use **After**
+   for the first draft. Check the registered object ID before saving.
+   A named study has no score. A sample finish is an example.
+3. In **Save record**, enter the build, stage, source ID and observations.
+   Select the matched cutout where available. **Show evidence** displays
+   the source and any saved game captures with matching camera and crop.
+   Save to the private scene database. The download button instead writes
+   a local ZIP. Keep it under `.local/` and reopen it if needed.
+4. For the next pass load the same object and choose **History** then
+   **Use as before**. This uses the saved After file and camera. Keep
+   both models at actual scale. Inspect with **Pair** and **Wipe**.
+   Save the comparison. Each side gets three 1920 x 1080 files for the
+   current view, studio light and a closer grazing light view.
+5. Link the review ID to the attempt. Check the original game material
+   and the route with the replacement. A GLB can lose shader effects,
+   moving parts or the surrounding shadows. Only the normal independent
+   play check can change a score. Keep the first version and its grades.
+
 ## One object at a time
 
 Each agent works on one object at a time. Several agents may work at once
@@ -53,7 +78,8 @@ look. Fix placeholder shapes and flat surfaces first.
 3. Fit the UVs. Pick the surface from [the table](#choose-the-surface).
    For P-H3-Image in ComfyUI, preserve edges and scale. Save the input ID, mask, workflow, model, prompt and seed. Keep generated textures separate
    from historical photos. Test roughness, normals and seams in the game.
-4. Change one defect, recapture the same view and submit it for independent
+4. Change one defect. [Save the comparison](#private-object-viewer),
+   recapture the same view and submit it for independent
    grading. Check the wider scene and another angle. Save each result
    and its images to the scene database. Use the streak above. Record unresolved
    defects even when progress stops. Check lighting separately from the
