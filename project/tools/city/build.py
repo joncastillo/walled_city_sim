@@ -57,6 +57,13 @@ def compact(rows):
     return "[\n" + ",\n".join(json.dumps(row,separators=(",",":")) for row in rows) + "\n]\n"
 
 
+def doorway(side, panel):
+    """Whether a wall face is the closed back of a street door."""
+    _,x,z,u,v,w,depth,_ = panel
+    return all(abs(-(a-x)*v+(c-z)*u-depth) < .02 and abs((a-x)*u+(c-z)*v) < w/2+.02
+               for a,c in (side[:2],side[2:4]))
+
+
 def encode(m, walk):
     output = {}
     cut = walk.difference(Point(TAP).buffer(.16,quad_segs=4))
@@ -73,10 +80,22 @@ def encode(m, walk):
         for p in pieces(shape):
             plates.append((key,"cover",head,head+.22,p))
             lintels.append(dict(id=key,y=head,h=rounded(head+.22),shape=rings(p)))
+    pipes = list(services.stacks(m,walk))
+    slabs = list(services.floors(m,pipes))
+    output["floors"] = compact([dict(id=f["id"],lot=f["lot"],h=rounded(f["h"]),count=f["count"],rows=f["rows"],basis=f["basis"],
+                                     stair=f["stair"],shape=rings(f["shape"]),toilets=rounded(f["toilets"]))
+                                for f in slabs])
+    hatches = {f["lot"]:f["shaft"] for f in slabs if f["hatch"]}
     skin = exterior(plates,estate.contact())
     for index,((key,kind,y,h,p),(side,top,base)) in enumerate(zip(plates,skin,strict=True)):
         if not side and not top and not base:
             continue
+        # Leave the street doors open, and the roof open under a traced hatch.
+        b = m.buildings.get(key)
+        if y==0 and b:
+            side = [s for s in side if not any(doorway(s,item) for item in b.panels)]
+        if key in hatches and kind=="wall" and h==b.h:
+            top = [q for p in top for q in pieces(p.difference(hatches[key]))]
         identity = dict(feature=owners[index]) if index in owners else {}
         # Only the detailed stair screen has a raised foot. The flush Low
         # box fills the strip along that joint from podium level.
@@ -103,12 +122,11 @@ def encode(m, walk):
     for key in ("lane","earth"):
         surfaced[key] = surfaced[key].difference(sunk)
     output["drains"] = compact([dict(id=k,shape=rings(p)) for k,p in channels])
-    pipes = list(services.stacks(m,walk))
+    boards = list(services.meters(m))
+    output["party"] = compact([{k:rounded(v) for k,v in w.items()} for w in services.party(m)])
+    output["meters"] = compact([{k:rounded(v) for k,v in b.items()} for b in boards])
     output["pipes"] = compact([{k:rounded(v) for k,v in p.items() if k not in ("toilet","side")}|dict(side=p["side"]) for p in pipes])
-    output["runs"] = compact([{k:rounded(v) for k,v in r.items()} for r in services.runs(m,surfaced["lane"])])
-    output["floors"] = compact([dict(id=f["id"],lot=f["lot"],h=rounded(f["h"]),count=f["count"],basis=f["basis"],
-                                     stair=f["stair"],shape=rings(f["shape"]),toilets=rounded(f["toilets"]))
-                                for f in services.floors(m,pipes)])
+    output["runs"] = compact([{k:rounded(v) for k,v in r.items()} for r in services.supply(m,surfaced["lane"],pipes,boards)])
     for key,shape in surfaced.items():
         # A cap can have several holes. Split wide polygons into small draw regions.
         for x,z,pads in tiles(clean(shape)):

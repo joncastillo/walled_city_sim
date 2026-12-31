@@ -1,5 +1,6 @@
 import * as T from 'three'
 import walls from './data/walls.json'
+import floors from './data/floors.json'
 import doors from './data/doors.json'
 import { Blocks } from './surfaces'
 import { fittings } from './fittings'
@@ -9,8 +10,11 @@ const cement = ['#d4c8af','#b9b3a2','#a8ada6','#bdba9c','#b4aaa0','#c6b9a8'].map
 const shutters = ['#417170','#684d41','#376469','#596153','#454f55','#83644b'].map(tint)
 // Bare decks are provisional. Reserve sheet metal for short covered spans.
 const decks = ['#d9deeb','#e1dddf','#c6cbd3','#cbd6dc','#d5d4d7','#dadfdd'].map(tint)
-const band = tint('#777469'), rebate = tint('#312e29')
-const rim = tint('#847969'), latch = tint('#c3af82'), white = tint('#ffffff')
+const band = tint('#777469')
+const rim = tint('#847969'), white = tint('#ffffff')
+
+// Storeys counted on photographs or in the survey set the window rows of their building.
+const counted = new Map(floors.filter(one => one.basis !== 'height').map(one => [one.lot,one]))
 
 function seed(key: string) {
   let s = 17
@@ -66,7 +70,8 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
       // shop up the facade. Align each run to the estimated floor pitch.
       const pitch = estate ? 2.75 : 2.74
       const base = Math.max(y,floor)
-      const count = Math.max(1,Math.round((h-base)/pitch)), size = (h-base)/count
+      const known = counted.get(lot.id)
+      const count = known?.h === h && base === 3.25 ? known.rows : Math.max(1,Math.round((h-base)/pitch)), size = (h-base)/count
       const rows = estate ? 4 : 6
       for (let j=0; j<count; j+=rows) {
         const part = Math.min(rows,count-j)
@@ -95,13 +100,14 @@ function doorsAtStreet(out: Blocks, include?: (key: string) => boolean) {
         lo,hi,paint,1.4,lo/1.4,hi/1.4,.62,.96)
     }
     const l = -w/2, r = w/2
-    face(l,r,.02,head,depth-.009,rebate)
-    face(l+.045,r-.045,.06,head-.08,depth-.015,color)
-    for (let j=.16; j<head-.12; j+=.16) face(l+.045,r-.045,j,j+.014,depth-.019,rebate)
+    // The doorway is open. Its leaf stands inside, turned back from the frame.
+    const turn = 1.35, reach = (w-.09)/2, cos = Math.cos(turn), sin = Math.sin(turn)
+    const swing = new T.Vector3(u*cos-v*sin,0,v*cos+u*sin)
+    const leaf = new T.Vector3(x+(l+.045)*u-v*(depth+.03),0,z+(l+.045)*v+u*(depth+.03)).addScaledVector(swing,reach)
+    surface.member(leaf.clone().setY(.06),leaf.clone().setY(head-.08),swing,.035,reach*2,color,1.4)
     face(l,l+.044,0,head,depth-.022,rim)
     face(r-.044,r,0,head,depth-.022,rim)
     face(l,r,head-.06,head,depth-.022,rim)
-    face(-.115,.115,.77,.80,depth-.026,latch)
     face(l,r,0,.054,depth-.026,band)
     surface.mark('building/'+door.lot+'/walls/'+door.id,[x,z],head/2,door.lot+' entrance '+door.id)
   }

@@ -500,5 +500,151 @@
     "source": "story; Mei is fictional"
    }
   ]
+ },
+ {
+  "id": "city-drain",
+  "title": "Lane drain",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "An open drain, right along the foot of the wall. Everything that drips in the lane ends up in here.",
+    "yue": "一條明渠，貼住牆腳行。條巷滴落嚟嘅嘢，最後都流晒入去。",
+    "tl": "Bukas na kanal sa paanan ng pader. Lahat ng tumutulo sa eskinita, dito napupunta.",
+    "hi": "दीवार के पैर से सटी खुली नाली। गली में जो भी टपकता है, आख़िर यहीं आता है।",
+    "source": "YouTube, films of the Walled City, 1988 and 1990"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I dropped a five-cent coin in there once. I looked at it. It looked at me. I let it go.",
+    "yue": "有次我跌咗個五仙落去。我望住佢，佢望住我，算啦，唔要喇。",
+    "tl": "Nahulugan ko 'yan ng singko minsan. Tiningnan ko. Tiningnan ako. Hinayaan ko na.",
+    "hi": "एक बार मेरा पाँच सेंट का सिक्का इसमें गिर गया। मैंने उसे देखा, उसने मुझे देखा। मैंने जाने दिया।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-sewage-pipe",
+  "title": "Sewage pipe",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The fat pipe is for the toilets. It runs from the roof to the drain, with a branch at every floor.",
+    "yue": "最粗嗰條係廁所渠。由天台落到坑渠，每層樓都有條分支駁入去。",
+    "tl": "Ang matabang tubo ay para sa mga kubeta. Mula bubong hanggang kanal, may sanga sa bawat palapag.",
+    "hi": "मोटा पाइप शौचालयों का है। छत से नाली तक जाता है, हर मंज़िल पर एक शाखा के साथ।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "You can hear it from our stairs. Grandpa says it is the only neighbour who is never late.",
+    "yue": "喺我哋樓梯都聽到佢響。爺爺話，成棟樓淨係呢個街坊永遠唔會遲到。",
+    "tl": "Rinig 'yan mula sa hagdan namin. Sabi ni Lolo, siya lang ang kapitbahay na hindi nahuhuli.",
+    "hi": "हमारी सीढ़ियों से भी इसकी आवाज़ आती है। दादाजी कहते हैं, यही एक पड़ोसी है जो कभी देर नहीं करता।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-water-pipe",
+  "title": "Water pipe",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Water pipes. They go along the lane, then up the wall, one after another.",
+    "yue": "水喉嚟㗎。沿住條巷行，再一條一條爬上牆。",
+    "tl": "Mga tubo ng tubig. Tumatakbo sa eskinita, tapos paakyat sa pader, sunod-sunod.",
+    "hi": "पानी के पाइप। गली के साथ चलते हैं, फिर एक के बाद एक दीवार पर चढ़ते हैं।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The city gave us only a few standpipes. So people dug wells and pumped the water up to tanks on the roofs.",
+    "yue": "政府淨係俾得幾個街喉我哋。所以啲人自己掘井，再泵水上天台嘅水缸。",
+    "tl": "Iilan lang ang gripong bigay ng gobyerno. Kaya naghukay ng balon ang mga tao at binomba ang tubig sa mga tangke sa bubong.",
+    "hi": "सरकार ने हमें बस गिने-चुने नल दिए। तो लोगों ने कुएँ खोदे और पानी को छत की टंकियों तक पंप किया।",
+    "source": "Wikipedia, Kowloon Walled City"
+   }
+  ]
+ },
+ {
+  "id": "city-power-main",
+  "title": "Main power cable",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The black ones are electric. The big cables run along the lane and drop into each building.",
+    "yue": "黑色嗰啲係電線。大條嘅沿住條巷行，再入去每棟樓。",
+    "tl": "Kuryente ang mga itim. Tumatakbo ang malalaking kable sa eskinita at pumapasok sa bawat gusali.",
+    "hi": "काले वाले बिजली के हैं। बड़े तार गली के साथ चलते हैं और हर इमारत में उतरते हैं।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Never hang your umbrella on one. I know a boy who did. His hair is fine, but his mother is still shouting.",
+    "yue": "千祈唔好掛把遮上去。我識個男仔試過。佢啲頭髮冇事，不過佢阿媽鬧到而家都未停。",
+    "tl": "Huwag kang magsasabit ng payong diyan. May kilala akong gumawa. Ayos ang buhok niya, pero sumisigaw pa rin ang nanay niya.",
+    "hi": "इस पर कभी छाता मत टाँगना। एक लड़के ने टाँगा था। उसके बाल ठीक हैं, पर उसकी माँ अब तक चिल्ला रही है।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-meters",
+  "title": "Electric meters",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The main cable ends here, at the meters. One little box for each floor, all ticking away.",
+    "yue": "大電線嚟到呢度就駁落電錶。一層樓一個細箱，個個都喺度轉。",
+    "tl": "Dito nagtatapos ang pangunahing kable, sa mga metro. Isang maliit na kahon bawat palapag, umiikot lahat.",
+    "hi": "मुख्य तार यहाँ मीटरों पर ख़त्म होता है। हर मंज़िल के लिए एक छोटा डिब्बा, सब घूमते रहते हैं।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "In summer you can tell who bought a fan. Their wheel spins like a top.",
+    "yue": "一到夏天就知邊個買咗風扇。佢個錶轉到成個陀螺咁。",
+    "tl": "Kapag tag-init, alam mo kung sino ang bumili ng bentilador. Parang trumpo ang ikot ng metro nila.",
+    "hi": "गर्मियों में पता चल जाता है किसने पंखा ख़रीदा। उनका मीटर लट्टू की तरह घूमता है।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-house-cable",
+  "title": "House cable",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "This cable climbs from the meters to the top floor. A thin wire goes off to each home.",
+    "yue": "呢條線由電錶爬到頂樓。每戶人家分一條幼線入去。",
+    "tl": "Umaakyat ang kableng ito mula sa mga metro hanggang tuktok. May manipis na kawad papunta sa bawat bahay.",
+    "hi": "यह तार मीटरों से सबसे ऊपर की मंज़िल तक चढ़ता है। हर घर को एक पतला तार जाता है।",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "city-floor",
+  "title": "Building floor",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Another floor, another family. The hole in the middle is for the stairs, and the small one is for the toilet.",
+    "yue": "一層樓，一戶人。中間個窿係樓梯，細嗰個係廁所。",
+    "tl": "Isa pang palapag, isa pang pamilya. Para sa hagdan ang butas sa gitna, at para sa kubeta ang maliit.",
+    "hi": "एक और मंज़िल, एक और परिवार। बीच का छेद सीढ़ियों का है, और छोटा वाला शौचालय का।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Our ceiling is somebody's floor. When the aunty upstairs plays mahjong, we hear every tile.",
+    "yue": "我哋個天花板就係人哋嘅地板。樓上阿姨打麻雀，隻隻牌我哋都聽到。",
+    "tl": "Ang kisame namin ay sahig ng iba. Kapag nagma-mahjong ang tiyahin sa itaas, rinig namin ang bawat pitsa.",
+    "hi": "हमारी छत किसी और का फ़र्श है। ऊपर वाली आंटी माहजोंग खेलती हैं तो हमें हर गोटी सुनाई देती है।",
+    "source": "story; Mei is fictional"
+   }
+  ]
  }
 ]

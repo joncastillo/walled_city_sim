@@ -103,6 +103,23 @@ a tenancy.
   on their roofs and 33 m on the tall row behind. Sheds with few points take the median of the row.
 - The Yi Hok Building was a 13.7 m guess. The film reads 25 m and the park model about 23 m, from a small visible part.
 
+## Floors, drains, pipes and power
+
+[services.py](../../../../tools/city/services.py) places these. No drawing of the real routes is known, so every
+position is an estimate. Films from 1988 and 1990 and photographs from 1993 show the kinds of fitting.
+
+- `floors.json`: one slab outline per building, repeated at each storey. 52 buildings use a recorded floor count
+  (`basis` says photo or earlier survey). The rest use the height. Slabs sit 0.8 m below the painted window rows.
+- Each slab has a stair hole. It is under the traced hatch on 14 lots, above the street door on 79 and a guess on 191.
+  Only a traced hatch opens the roof. Four small lots have no stair hole.
+- `pipes.json`: sewage pipes on lane walls, clear of doors. Each has a toilet hole within 0.9 m on every slab.
+- `drains.json`: open channels on one side of a lane. `runs.json`: water mains and power cables, joined into one system
+  each. A link may cross a building.
+- `meters.json`: one board per building, indoors on the ground floor. The main cable ends there and a house cable climbs.
+- `party.json`: walls shared by neighbours. `faces.py` leaves them out of the shell.
+- Street doors are open. [window_holes.py](../../../../tools/city/window_holes.py) finds the dark window panes that are holes.
+  The game still stops the player at the doors, because there are no rooms to walk in.
+
 ## Recheck
 
 Run these from the repository root with Python 3.12, Shapely 2.1 and Pillow 11 or newer.

@@ -5,6 +5,7 @@ known, so every position here is an estimate fitted to the walls and lanes.
 """
 import math
 
+import numpy as np
 import shapely as sh
 from shapely.geometry import LineString, Point, Polygon
 
@@ -21,8 +22,10 @@ TAP = Point(local(287,549))
 DRAIN = (.05,.24)     # near and far edge of the channel, from the wall
 SOIL = .055           # pipe radius
 OFF = .085            # pipe centre, from the wall
+WALL, SILL = 3.25, .8
 SPACING = 9           # one stack for each run of wall this long
 TOILET = .10          # radius of the hole in a floor
+LONGEST = 40          # metres, for one link between mains
 RUNS = dict(water=(2.62,.045),power=(2.86,.06))     # height and distance from the wall
 
 
@@ -35,6 +38,20 @@ def storeys(key, b):
     if original(key) in ORIGINAL:
         return ORIGINAL[original(key)]["floors"],"earlier survey"
     return max(1,round(b.h/PITCH)),"height"
+
+
+def rows_of(key, b):
+    """Window rows above the street storey. A recorded count wins over the height."""
+    if b.h < 5:
+        return 0
+    count,basis = storeys(key,b)
+    return max(1,count-1 if basis != "height" else int((b.h-WALL)/PITCH+.5))
+
+
+def levels(h, rows):
+    """Slab heights. The painted window rows start at WALL and repeat every storey,
+    so a slab sits SILL below each row. masonry.ts uses the same spacing."""
+    return [WALL-SILL+(h-WALL)/rows*i for i in range(rows)]
 
 
 def section(m, y):
@@ -112,10 +129,9 @@ def stacks(m, walk):
                 break
             if all(math.dist(spot[1:3],c[1:3]) > 4 for c in chosen):
                 chosen.append(spot)
-        count,_ = storeys(key,b)
         for n,(_,x,z,nx,nz,side,tx,tz) in enumerate(chosen,1):
             yield dict(id=f"building/{key}/pipes/soil-{n}",lot=key,at=[x,z],out=[nx,nz],side=side,
-                       h=b.h,floors=count,toilet=[tx,tz])
+                       h=b.h,rows=rows_of(key,b),toilet=[tx,tz])
 
 
 def runs(m, lane):
@@ -135,6 +151,106 @@ def runs(m, lane):
             yield dict(id=f"{kind}/{name}/{seen[name]}",kind=kind,y=y,at=[v for p in part.coords for v in p])
 
 
+def meters(m):
+    """One meter board per building, indoors on the ground floor beside its street door."""
+    for key,b in sorted(m.buildings.items()):
+        foot = sh.union_all([p for k,lo,_,p in b.plates if lo == 0])
+        if b.kind == "estate" or foot.is_empty or not rows_of(key,b) or foot.intersects(RESTRICTED):
+            continue
+        found = None
+        for _,x,z,u,v,w,d,_ in b.panels:
+            for side in (1,-1):
+                a = side*(w/2+.62)
+                spot = Point(x+u*a-v*.09,z+v*a+u*.09)
+                if foot.buffer(.02).covers(spot.buffer(.05)) and foot.boundary.distance(spot) < .12:
+                    found = found or (spot.x,spot.y,v,-u,"beside the street door")
+        if not found:
+            # No mapped door here. Use the wall nearest a lane.
+            lines = [LineString(p) for p in m.paths.values()]
+            best = None
+            for part in pieces(foot):
+                c = list(sh.orient_polygons(part).exterior.coords)
+                for (ax,az),(bx,bz) in zip(c,c[1:]):
+                    run = math.hypot(bx-ax,bz-az)
+                    if run < 1.1:
+                        continue
+                    x,z = (ax+bx)/2,(az+bz)/2
+                    far = min(line.distance(Point(x,z)) for line in lines)
+                    if best is None or far < best[0]:
+                        nx,nz = (bz-az)/run,-(bx-ax)/run
+                        best = (far,x-nx*.09,z-nz*.09,nx,nz)
+            if best is None:
+                continue
+            found = (*best[1:],"wall nearest a lane")
+        x,z,nx,nz,why = found
+        yield dict(id=f"building/{key}/meters",lot=key,at=[x,z],out=[nx,nz],h=b.h,count=rows_of(key,b)+1,rows=rows_of(key,b),why=why)
+
+
+def network(m, kind, lines, taps):
+    """Join every main and every tap with the shortest links. A link that crosses
+    a building runs through its rooms, as the shared walls there allowed."""
+    # Compare each link with the few buildings near it, not with the whole city.
+    y = RUNS[kind][0]
+    walls = sh.STRtree([p for b in m.buildings.values() for _,lo,hi,p in b.plates if lo <= y < hi])
+    closed = RESTRICTED.buffer(0)
+    sh.prepare(closed)
+    loose = [("main",LineString(list(zip(r["at"][::2],r["at"][1::2])))) for r in lines]
+    loose += [("tap",Point(p)) for p in taps]
+    # The supply comes from the main road in the north. Start there.
+    loose.sort(key=lambda g:(g[0]!="main",g[1].bounds[1]))
+    joined,links = loose.pop(0)[1],[]
+
+    def reach(geoms, target):
+        """Cost and line from each shape to the target, all in one step."""
+        lines = sh.shortest_line(geoms,target)
+        inside = np.zeros(len(lines))
+        i,j = walls.query(lines,predicate="intersects")
+        np.add.at(inside,i,sh.length(sh.intersection(walls.geometries[j],lines[i])))
+        # Prefer the open lane to a route through someone's home.
+        cost = sh.length(lines)+2*inside
+        cost[sh.intersects(closed,lines)] = math.inf
+        return cost,lines
+
+    kinds,geoms = np.array([k for k,_ in loose]),np.array([g for _,g in loose],dtype=object)
+    cost,lines = np.full(len(geoms),math.inf),np.full(len(geoms),None,dtype=object)
+    fresh = joined
+    waiting = np.ones(len(geoms),bool)
+    while waiting.any():
+        # A longer link is never the best one, so do not weigh it.
+        near = np.flatnonzero(waiting & (sh.distance(geoms,fresh) < np.minimum(cost,LONGEST)))
+        if len(near):
+            c,l = reach(geoms[near],fresh)
+            better = c < cost[near]
+            cost[near[better]],lines[near[better]] = c[better],l[better]
+        i = int(np.argmin(np.where(waiting,cost,math.inf)))
+        if not waiting[i] or math.isinf(cost[i]):
+            break
+        waiting[i] = False
+        if lines[i].length > .01:
+            links.append((kinds[i],lines[i]))
+        fresh = sh.union_all([geoms[i],lines[i]])
+    return [dict(id=f"{kind}/link/{n}",kind=kind,y=RUNS[kind][0],at=[v for p in line.coords for v in p])
+            for n,(_,line) in enumerate(links,1)],int(waiting.sum())
+
+
+def supply(m, lane, pipes, boards):
+    """All mains, with a link to each water pipe and each meter board."""
+    rows = list(runs(m,lane))
+    for kind,taps in (("water",[tap(p) for p in pipes]),
+                      ("power",[(p["at"][0]+p["out"][0]*.15,p["at"][1]+p["out"][1]*.15) for p in boards])):
+        links,left = network(m,kind,[r for r in rows if r["kind"]==kind],taps)
+        if left:
+            print(f"{left} {kind} connections found no route outside the closed zone")
+        yield from (r for r in rows if r["kind"]==kind)
+        yield from links
+
+
+def tap(p):
+    """Where the water pipe stands beside a sewage pipe."""
+    (x,z),(nx,nz) = p["at"],p["out"]
+    return x+nz*p["side"]*.13-nx*.055, z-nx*p["side"]*.13-nz*.055
+
+
 def floors(m, pipes):
     """One slab outline per building, with a stair hole and a hole for each toilet."""
     toilets = {}
@@ -146,13 +262,30 @@ def floors(m, pipes):
             continue
         count,basis = storeys(key,b)
         inside = max(pieces(roof.buffer(-.12,join_style="mitre")),key=lambda p:p.area,default=None)
-        if count < 2 or inside is None:
+        if not rows_of(key,b) or inside is None:
             continue
         shaft,why = stair(key,b,inside,toilets.get(key,[]))
         slab = inside.difference(shaft) if shaft else inside
         slab = slab.difference(sh.union_all([Point(t).buffer(TOILET,quad_segs=3) for t in toilets.get(key,[])]))
-        yield dict(id=f"building/{key}/floors",lot=key,h=b.h,count=count,basis=basis,stair=why,
-                   shape=max(pieces(slab),key=lambda p:p.area),shaft=shaft,toilets=toilets.get(key,[]))
+        yield dict(id=f"building/{key}/floors",lot=key,h=b.h,count=count,rows=rows_of(key,b),basis=basis,stair=why,
+                   shape=max(pieces(slab),key=lambda p:p.area),
+                   # Only a traced hatch opens the roof.
+                   hatch=why.startswith("under"),shaft=shaft,toilets=toilets.get(key,[]))
+
+
+def party(m):
+    """Walls shared by two neighbours, up to the lower roof. faces.py leaves them out of the shell."""
+    keys = [k for k in sorted(m.roofs) if k in m.buildings and m.buildings[k].h >= 5 and not m.roofs[k].is_empty]
+    shapes = [m.roofs[k] for k in keys]
+    for i,j in sorted(zip(*map(list,sh.STRtree(shapes).query(shapes,predicate="dwithin",distance=.02)))):
+        if i >= j:
+            continue
+        line = shapes[i].boundary.intersection(shapes[j].boundary.buffer(.02,cap_style="flat"))
+        lines = [g for g in sh.get_parts(line) if g.geom_type == "LineString"]
+        merged = sh.get_parts(sh.line_merge(sh.union_all(lines))) if lines else []
+        for n,part in enumerate((g.simplify(.01) for g in merged if g.length > .3),1):
+            yield dict(id=f"building/{keys[i]}/party/{keys[j]}-{n}",h=min(m.buildings[keys[i]].h,m.buildings[keys[j]].h),
+                       at=[v for p in part.coords for v in p])
 
 
 def stair(key, b, inside, toilets):

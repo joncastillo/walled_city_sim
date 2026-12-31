@@ -1,0 +1,81 @@
+import math
+import unittest
+
+import shapely as sh
+from shapely.geometry import LineString, Point, Polygon
+
+import services
+from fit import RESTRICTED
+from paths import paving, public_ground
+from shells import Model
+
+
+class Services(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = m = Model()
+        cls.walk = public_ground(m)
+        surfaced = paving(m,cls.walk)
+        cls.lane = surfaced["lane"]
+        cls.drains = services.drains(m,cls.lane,surfaced["earth"])
+        cls.pipes = list(services.stacks(m,cls.walk))
+        cls.boards = list(services.meters(m))
+        cls.mains = list(services.supply(m,cls.lane,cls.pipes,cls.boards))
+        cls.floors = list(services.floors(m,cls.pipes))
+
+    def test_ids_are_unique(self):
+        ids = [k for k,_ in self.drains]+[r["id"] for r in [*self.pipes,*self.boards,*self.mains,*self.floors]]
+        self.assertEqual(len(ids),len(set(ids)))
+
+    def test_closed_zone_stays_empty(self):
+        for _,p in self.drains:
+            self.assertFalse(p.intersects(RESTRICTED))
+        for r in self.mains:
+            self.assertFalse(LineString(list(zip(r["at"][::2],r["at"][1::2]))).intersects(RESTRICTED),r["id"])
+        for r in [*self.pipes,*self.boards]:
+            self.assertFalse(Point(r["at"]).intersects(RESTRICTED),r["id"])
+
+    def test_pipes_clear_walls_and_doors(self):
+        solid = sh.union_all([p for b in self.model.buildings.values() for *_,p in b.plates])
+        doors = services.doorways(self.model,.3)
+        for r in self.pipes:
+            at = Point(r["at"]).buffer(services.SOIL)
+            self.assertFalse(at.intersects(solid) or at.intersects(doors),r["id"])
+
+    def test_every_toilet_has_a_hole_and_a_near_pipe(self):
+        floors = {f["lot"]:f for f in self.floors}
+        for r in self.pipes:
+            self.assertLess(math.dist(r["at"],r["toilet"]),.9)
+            self.assertFalse(floors[r["lot"]]["shape"].contains(Point(r["toilet"])),r["id"])
+
+    def test_slabs_leave_the_stairwell_open(self):
+        for f in self.floors:
+            if f["shaft"]:
+                self.assertLess(f["shape"].intersection(f["shaft"]).area,.001,f["id"])
+            levels = services.levels(f["h"],f["rows"])
+            self.assertEqual(levels,sorted(levels))
+            self.assertLess(levels[-1]+1.9,f["h"],f["id"])
+            if f["basis"] != "height":
+                self.assertEqual(f["rows"]+1,f["count"])
+
+    def test_shared_walls_stand_between_two_lots(self):
+        walls = list(services.party(self.model))
+        self.assertGreater(len(walls),200)
+        for w in walls:
+            line = LineString(list(zip(w["at"][::2],w["at"][1::2])))
+            _,one,_,other = w["id"].split("/")
+            for k in (one,other.rsplit("-",1)[0]):
+                self.assertLess(self.model.roofs[k].distance(line),.03,w["id"])
+                self.assertLessEqual(w["h"],self.model.buildings[k].h)
+
+    def test_mains_reach_every_board_and_water_pipe(self):
+        for kind,taps in (("power",[(b["at"][0]+b["out"][0]*.15,b["at"][1]+b["out"][1]*.15) for b in self.boards]),
+                          ("water",[services.tap(p) for p in self.pipes])):
+            lines = sh.union_all([LineString(list(zip(r["at"][::2],r["at"][1::2]))) for r in self.mains if r["kind"]==kind])
+            self.assertLess(max(lines.distance(Point(t)) for t in taps),.05)
+            # Everything hangs on one connected system.
+            self.assertEqual(getattr(lines.buffer(.02),"geom_type"),"Polygon")
+
+
+if __name__ == "__main__":
+    unittest.main()

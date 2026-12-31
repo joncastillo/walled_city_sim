@@ -1,4 +1,4 @@
-// Every wall, roof, roof part, fitting, cover and door of the mapped city must find words from Mei.
+// Every wall, roof, roof part, fitting, cover, door, floor, drain, pipe and cable of the mapped city must find words from Mei.
 // node --experimental-strip-types tools/check-city-lines.mjs
 import { readdirSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -15,6 +15,10 @@ for (const { id, kind, feature } of data('walls')) {
   else for (const part of ['/walls', '/roof']) ids.add('building/' + id + part)
 }
 for (const { id } of data('fixtures')) ids.add(id)
+for (const name of ['drains', 'runs', 'pipes', 'meters', 'party']) for (const { id } of data(name)) ids.add(id)
+for (const { id } of data('pipes')) ids.add(id.replace('soil-', 'water-'))
+for (const { id } of data('meters')) for (const part of ['main', 'house-cable']) ids.add(id.replace('meters', part))
+for (const { id, rows } of data('floors')) for (let i = 0; i <= rows; i++) ids.add(id + '/' + i)
 for (const door of data('doors')) ids.add('building/' + door.lot + '/walls/' + door.id)
 
 const used = {}

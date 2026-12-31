@@ -25,8 +25,17 @@ export function cityEntry(id: string) {
   if (!id.startsWith(CITY)) return
   const [family, lot, part, ...rest] = id.slice(CITY.length).split('/')
   if (family === 'overhead') return 'city-cover'
+  if (family === 'drain') return 'city-drain'
+  if (family === 'water') return 'city-water-pipe'
+  if (family === 'power') return 'city-power-main'
   if (family !== 'building') return
   if (part === 'walls') return rest.length ? 'city-door' : variant('city-wall', lot)
+  if (part === 'pipes') return rest[0]?.startsWith('soil') ? 'city-sewage-pipe' : 'city-water-pipe'
+  if (part === 'party') return variant('city-wall', lot)
+  if (part === 'floors') return 'city-floor'
+  if (part === 'meters') return 'city-meters'
+  if (part === 'main') return 'city-power-main'
+  if (part === 'house-cable') return 'city-house-cable'
   if (part !== 'roof') return
   if (!rest.length) return variant('city-roof', lot)
   const name = rest.join('/')
