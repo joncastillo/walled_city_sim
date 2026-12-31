@@ -10,10 +10,12 @@ const strip = {
 test('the street keeps a modest highlight reduction even where strips overlap', () => {
   const drip = { ...strip, at: [2.2, 0, -4], east: [3.8, 0, -4], south: [2.2, 0, 0], sheltered: true }
   const meter = outdoorExposure([strip, strip, drip])
-  const at = (x, y, z) => meter(new T.Vector3(x, y, z))
+  const at = (x, y, z, night = false) => meter(new T.Vector3(x, y, z), night)
   assert.equal(at(0, 1.3, -1), 2 ** -.55)
   assert.equal(at(0, 1.3, 2), 2 ** -.55)
   assert.equal(at(3, 1.3, -1), 1)
+  assert.equal(at(0, 1.3, -1, true), 2 ** .45, 'the lane is lifted at night')
+  assert.equal(at(3, 1.3, -1, true), 1)
   assert.equal(at(0, 3, -1), 1)
   assert.ok(Math.abs(at(1.15, 1.3, -1) - 2 ** -.275) < 1e-10)
   let last = 2 ** -.55

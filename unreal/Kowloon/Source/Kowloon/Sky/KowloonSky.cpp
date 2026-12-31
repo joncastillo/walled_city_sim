@@ -54,7 +54,7 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 	// A fixed exposure is useful when comparing captures of the same view.
 	bFixedExposure = FParse::Value(FCommandLine::Get(), TEXT("Exposure="), BaseExposure);
 	StreetExposure.SetAreas(List.Rain);
-	AlleyStops = bFixedExposure ? 0.f : -StreetExposure.StopsAt(List.Start) * AlleyExposureLift;
+	AlleyStops = bFixedExposure ? 0.f : -StreetExposure.StopsAt(List.Start) * (bNight ? NightAlleyExposureLift : AlleyExposureLift);
 	SetExposureOffset(0.f);
 	// Start in the same light rain as the web game. The drips under the pipes run only while it rains.
 	float Rain = FParse::Param(FCommandLine::Get(), TEXT("Rain")) ? .6f : .29f;
@@ -266,7 +266,7 @@ void AKowloonSky::Tick(float Seconds)
 	const APawn* Pawn = Player->GetPawn();
 	const FVector MeterPosition = Pawn && Pawn == Player->GetViewTarget() ? Pawn->GetActorLocation() : Eye;
 	const float Openness = -StreetExposure.StopsAt(MeterPosition);
-	const float Stops = bFixedExposure ? 0.f : Openness * AlleyExposureLift;
+	const float Stops = bFixedExposure ? 0.f : Openness * (bNightTime ? NightAlleyExposureLift : AlleyExposureLift);
 	if (Stops != AlleyStops)
 	{
 		AlleyStops = Stops;

@@ -1,6 +1,6 @@
 import { rainLight } from '../components/weather/rain'
 import { surfaceWater } from '../components/weather/rain/surface-water'
-import { look, viewExposure } from '../engine/lighting/look'
+import { look, nightLift, viewExposure } from '../engine/lighting/look'
 import { outdoorExposure, rainOf } from '../engine/lighting/outdoor'
 import { lampLevel, lampLights } from '../components/street/lamp-post'
 import { rainFilm } from '../materials/pools'
@@ -134,8 +134,8 @@ export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
     const level = viewExposure(night, open)
     exposure = exposure ? T.MathUtils.damp(exposure, level, 1.4, Math.max(0, time-previous)) : level
     // The panel's exposure steps (city-guide.ts) scale both ways of setting the camera.
-    const outside = streetGain(pos) * 2 ** (scene.userData.exposureStops ?? 0)
-    scene.userData.outdoorExposure = outside
+    const outside = streetGain(pos, night) * 2 ** (scene.userData.exposureStops ?? 0)
+    scene.userData.rendererGain = outside * (night ? nightLift : 1)
     scene.userData.exposure = exposure * outside
     rainLight.value = night ? T.MathUtils.lerp(.035, .085, open) + lightning * .35 : T.MathUtils.lerp(.11, .58, open)
     water?.(previous < 0 ? 0 : T.MathUtils.clamp(time - previous, 0, .1), rain * k, pos)

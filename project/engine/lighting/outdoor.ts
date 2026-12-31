@@ -19,9 +19,10 @@ export function rainOf(root: T.Object3D) {
   return rain
 }
 
-// A modest reduction outdoors keeps the street highlights from clipping. Read the weather groups once.
+// Stops added outdoors. By day a modest reduction keeps the street highlights from clipping. At night few lamps
+// reach the lane, so the camera opens up there. Read the weather groups once.
 // Keep the same distances as FStreetExposure in Unreal (metres here, centimetres there).
-const streetStops = .55
+export const streetStops = { day: -.55, night: .45 }
 
 export function outdoorExposure(areas: readonly RainArea[]) {
   const strips: {
@@ -41,16 +42,17 @@ export function outdoorExposure(areas: readonly RainArea[]) {
     strips.push({ x: at[0], y: at[1], z: at[2], top: Math.min(2.6, height), width, depth, reach,
       ux: sz * width / det, uz: -sx * width / det, vx: -ez * depth / det, vz: ex * depth / det })
   }
-  return (pos: T.Vector3) => {
+  return (pos: T.Vector3, night: boolean) => {
+    const stops = night ? streetStops.night : streetStops.day
     let edge = .7
     for (const s of strips) {
       if (pos.y < s.y - .5 || pos.y > s.y + s.top) continue
       const x = pos.x - s.x, z = pos.z - s.z
       const u = x * s.ux + z * s.uz, v = x * s.vx + z * s.vz
       edge = Math.min(edge, Math.max(-u, u - s.width, -v - s.reach, v - s.depth - s.reach))
-      if (edge <= 0) return 2 ** -streetStops
+      if (edge <= 0) return 2 ** stops
     }
     // Blend over the threshold. Overlaps use the closest street just once.
-    return 2 ** ((T.MathUtils.smoothstep(edge, 0, .7) - 1) * streetStops)
+    return 2 ** ((1 - T.MathUtils.smoothstep(edge, 0, .7)) * stops)
   }
 }
