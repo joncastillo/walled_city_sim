@@ -65,7 +65,7 @@ class IndexQueue(unittest.TestCase):
         data = run("report", "demo")
         self.assertEqual(data["photos"][1]["vision_description"], "Red panels")
         self.assertEqual(data["photos"][0]["description"], "Door")
-        self.assertIn("Red panels", self.index("labels", "panels")[0]["description"])
+        self.assertIn("Red panels", self.index("labels", "panels", None, 10, "unsorted")[0]["description"])
         self.assertEqual(self.index("status")["vision"]["ready"], 1)
         self.photo("a", "new")
         self.assertEqual(self.index("status")["vision"]["pending"], 1)

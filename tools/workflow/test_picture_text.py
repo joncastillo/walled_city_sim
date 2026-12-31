@@ -74,7 +74,7 @@ class PictureText(unittest.TestCase):
             self.assertEqual({k[1] for k,_ in queue}, {r["text"] for r in rows})
             index_worker.complete(db, token, queue, [b"text-vector"] * len(queue))
         self.assertEqual(self.index("status")["text"]["ready"], 2)
-        self.assertEqual(len(self.index("labels", "school")), 1)
+        self.assertEqual(len(self.index("labels", "school", None, 10, "unsorted")), 1)
         photo = run("report", "test")["photos"][0]
         self.assertIn("school", photo["picture_text"])
         self.assertEqual(photo["vision_description"], "Drawing in red")

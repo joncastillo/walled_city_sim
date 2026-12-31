@@ -425,8 +425,9 @@ class Workflow(unittest.TestCase):
             run("patch", "photos", "p", '{"description":"open door"}')
             self.assertEqual(run("index", "demo", "build"), {"text": 1, "image": 0})
             self.assertEqual(
-                run("index", "demo", "search", "door", "test")[0]["id"], "p"
+                run("index", "demo", "search", "door", "test", 10, "unsorted")[0]["id"], "p"
             )
+            self.assertEqual(run("index", "demo", "search", "door", "test"), [])
 
 
 if __name__ == "__main__":

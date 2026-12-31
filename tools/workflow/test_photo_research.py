@@ -32,7 +32,8 @@ class PhotoResearch(unittest.TestCase):
         self.assertEqual(result["photo"]["status"], "added")
         self.assertEqual(result["crops"][0]["status"], "added")
         self.assertEqual(self.batch(row)["crops"][0]["status"], "existing")
-        hit = run("research", "find", "diagonal brace")["matches"][0]
+        self.assertEqual(run("research", "find", "diagonal brace")["matches"], [])
+        hit = run("research", "period", "find", "diagonal brace")["matches"][0]
         self.assertEqual(hit["hits"], 2)
         self.assertEqual(hit["year"], 1987)
         with storage.connect() as db:

@@ -37,7 +37,8 @@ period and neighbourhood. These images cannot establish an address.
 
 Replace SCENE and TASK_ID with the actual identifiers. Use a research
 lease for claims. The selected track restricts results to labeled library
-records. Use research find without a track to check unclassified material.
+records. Without a track, find returns pictures of the place
+itself and nothing else. Run `reference_sets.py` to list unsorted material.
 Use research pending SCENE for all outstanding photo requests.
 
 The `find` command returns catalog matches and a web search link. Open the relevant

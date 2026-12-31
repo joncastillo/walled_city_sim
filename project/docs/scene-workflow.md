@@ -453,7 +453,8 @@ This PC has a failing CPU core and one 24 GB graphics card.
 
 Before the first cutout score, look for [Hong Kong period comparisons](research/hong-kong-period.md)
 when a detail is missing. Use the [secondary reference weights](../../agentic_workflows/subtasks/visual-references.md)
-only for supported criteria. Keep established baselines unchanged.
+only for supported criteria. Keep established baselines unchanged. An empty room with no photographs follows
+[blank scenes and variations](../../agentic_workflows/subtasks/visual-references.md#blank-scenes-and-variations).
 
 For static cutouts, [batch the saved cameras](../../docs/CAPTURE_how_to_run.txt).
 Share a wide lane or room capture across each group.

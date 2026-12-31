@@ -15,7 +15,25 @@ Pillow, torch, torchvision and transformers. Cache the relevant model.
     python tools/workflow/scene.py index lane-20261220 search "" .local/render.jpg
     python tools/workflow/scene.py index lane-20261220 search "pipes" .local/render.jpg
 
-The scene selects model settings. Search spans the shared library, both
+### One set at a time
+
+A search returns pictures of the place itself and nothing else. Ask for another set by name after the result limit.
+[The rules](../../project/docs/research/reference-sets.json) sort every record.
+
+| Set | Shows | Use it for |
+| --- | --- | --- |
+| `primary` (default) | The place being rebuilt | What stood there, and where |
+| `comparison` | Another place, a museum piece or another year | Other designs of the same thing |
+| `generated` | A picture made by an AI model | Filling a gap or varying a design, at a low weight |
+| `ours` | Our renders and game views | Finding a component to reuse |
+
+    python tools/workflow/scene.py index lane-20261220 search "light switch" "" 10 comparison
+    python tools/workflow/reference_sets.py
+
+The second command counts each set and lists unsorted records. An unsorted record stays out of the other sets.
+Add a rule or a `site` or `period` label to sort it.
+
+The scene selects model settings. The index spans the shared library, both
 photo origins, cutouts and object renders. Use index SCENE build to fill gaps or
 choose text for the text encoder alone. With pictures, an image build also
 fills missing text vectors. Use rebuild to recompute current vectors.

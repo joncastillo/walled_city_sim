@@ -1,5 +1,17 @@
 # Period variations for reusable objects
 
+## Keep the sets apart
+
+- **Primary** pictures show the place being rebuilt. Only they can prove what stood there, where it stood or how it looked.
+- **Comparison** pictures show anything else: another street, a museum piece, a catalogue, a film set or another year.
+  They can only suggest another design.
+- Search one set at a time. Label each import `site` or `period`. Never put both sets on one evidence sheet, and never
+  score a likeness against a comparison picture.
+- **AI pictures** are a third set, used last. Follow [blank scenes and variations](visual-references.md#blank-scenes-and-variations).
+- Record on each design which set it came from. When a primary picture turns up, it replaces the comparison.
+
+## Steps
+
 Use this during Research and Refine. A study records a design that could have
 been available. Only local evidence can establish placement in a room.
 
@@ -28,5 +40,8 @@ been available. Only local evidence can establish placement in a room.
    unknowns, material and camera tests. Follow the normal independent
    [refinement review](../05_WORKFLOW_REFINE.md) before accepting a version.
    Keep scene placement separate. Test the route and sightlines after placement.
+7. Place variants by rule. Use the primary designs first and most often. Put older designs in older buildings and
+   keep one home to one design. Mix condition freely: dirt, fading, repairs and tape. Five designs in four
+   conditions give twenty looks. Mark a design from a comparison picture as inferred.
 
 [Hong Kong examples and commands](../../project/docs/period-variants.md)

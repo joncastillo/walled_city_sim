@@ -1,6 +1,7 @@
 """Join current records to immutable, content-addressed vectors."""
 
 import re
+import reference_sets
 import vectors
 import captions
 import encoder
@@ -12,7 +13,10 @@ def words(text):
     return set(re.findall(r"\w+", text.casefold()))
 
 
-def index(db, config, mode, text="", image=None, limit=10):
+def index(db, config, mode, text="", image=None, limit=10, which="primary"):
+    # One set for each search, so a comparison picture never sits among pictures of the place itself.
+    if which not in reference_sets.SETS:
+        raise ValueError("Search one of " + ", ".join(reference_sets.SETS))
     scans = {}
     if mode in ("build", "rebuild", "image", "text"):
         import index_worker
@@ -20,6 +24,9 @@ def index(db, config, mode, text="", image=None, limit=10):
         scans = index_worker.scan_before_build(db, config)
     rows = list(vectors.entries(db, config))
     limit = int(limit)
+    if mode in ("labels", "search"):
+        sets = reference_sets.catalogue(db.execute(reference_sets.QUERY))
+        rows = [row for row in rows if sets.get(row["id"], "unsorted") == which]
     for row in rows:
         row["matches"] = []
         if text:
@@ -94,6 +101,7 @@ def index(db, config, mode, text="", image=None, limit=10):
     hits = [
         dict(
             id=r["id"],
+            set=which,
             description=r["description"],
             asset=r["asset"],
             score=sum(r["matches"]) / len(r["matches"]),

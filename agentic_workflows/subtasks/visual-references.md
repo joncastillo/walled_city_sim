@@ -25,6 +25,31 @@ separate from plausible details borrowed from elsewhere.
    Record the defect, evidence used and remaining uncertainty. Apply the
    host project's lighting exclusions. Never score a guide as the output.
 
+## Blank scenes and variations
+
+An AI picture may fill a scene that has no photographs, or vary a design we
+already have. It comes last, after primary pictures and period comparisons.
+
+1. Search the primary set, then the comparison set. Write down what is missing.
+2. Start from our own render of the empty room, so the walls, doors, windows and
+   camera stay fixed. Describe the household, trade and year in the prompt.
+   Use primary and comparison pictures to describe materials.
+3. Make three to five pictures. Keep the objects that a primary or comparison
+   picture also shows. Drop anything newer than the scene.
+4. Treat the result as a list of ideas. Build each object from its own evidence.
+   For a variation, change wear, colour, contents or arrangement. Keep the size
+   and construction of the evidenced design.
+5. Register the picture as `generated` with its model, prompt, seed and inputs.
+   Mark every object placed from it as inferred. It never enters the primary or
+   comparison set.
+6. When a real picture turns up, it replaces the AI picture and the object is
+   reviewed again.
+
+A room filled this way gets no likeness score, because there is nothing real to
+compare it with. Score its construction, materials and fit. The weights below
+apply where direct evidence exists. A resident's recollection drawn by AI counts
+0.35 against 1.0 for a photograph, because a person who was there checked it.
+
 ## Weights per criterion
 
 | Evidence available | Direct review | Period comparison | Generated guide |

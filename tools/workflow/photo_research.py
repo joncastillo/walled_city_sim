@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from urllib.parse import quote_plus
 
+import reference_sets
 from visual_reference import FIRST_YEAR, LAST_YEAR
 
 
@@ -36,11 +37,15 @@ def search(db, terms, track=None):
         f"""select c.id,c.asset,c.description,{rank} as hits,l.metadata
         from catalog c join assets a on a.id=c.asset left join library l on l.id=c.id
         where a.status='ready' and hits>0 and c.id not like '%fable-zone%' {scope}
-        order by hits desc,c.id limit 30""", words,
+        order by hits desc,c.id""", words,
     )
+    sets = None if track else reference_sets.catalogue(db.execute(reference_sets.QUERY))
     results = []
     for row in rows:
         item = dict(row)
+        # Without a track, show only pictures of the place itself. Ask for the period track to compare.
+        if sets and sets.get(item["id"]) != "primary":
+            continue
         try:
             info = json.loads(item.pop("metadata") or "{}")
         except ValueError:
