@@ -4,6 +4,9 @@ How a lamp, a television or a tap gets its supply, and what stops when something
 The records are in the [scene database](scene-database.md#services-power-water-and-drains). The drawings are in
 `project/world/kowloon/ground/city/`.
 
+[A film of one building cut open](Building_The_Walled_City/media/cutaway.mp4) follows these lines. Its rooms, switches and
+pump are examples.
+
 ## Power
 
 ```text
