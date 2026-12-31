@@ -87,6 +87,11 @@ a tenancy.
 - The model is an artist's copy. With each photo height hidden in turn, the estimate misses by 3.2 m in the median and
   11.4 m at worst (16 lots). On 11 lots not used to choose the method, the median miss was 3.0 m against 6.4 m
   for the old defaults. Treat every value as provisional.
+- `roof-levels.json` holds the height each estimated roof is built at, and the reading it had before. It is made by
+  [roof_levels.py](../../../../tools/city/roof_levels.py), which brings neighbours level where our readings are too weak
+  to prove a step. With each photo height hidden in turn, the median miss falls from 3.1 to 2.9 m on lots the model
+  shows, and from 5.7 to 3.3 m on lots with a guess. Three choices are assumptions: roofs across a narrow lane pull on
+  each other, small steps are 0 to 0.9 m, and no roof moves over 6.4 m. Photo heights, huts and sheds do not move.
 - `sculpture-details.json` holds hatches, rooftop rooms, party walls and raised edges traced by eye from one flattened
   photograph of the model. Positions are good to about 1 m. The lids are typical, not recorded on that roof.
   `held` lots are drawn by the Kwong Ming modules and still need fitting there.

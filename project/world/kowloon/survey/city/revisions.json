@@ -1,5 +1,5 @@
 {
-  "current": 4,
+  "current": 5,
   "revisions": [
     {
       "map": 1,
@@ -25,9 +25,16 @@
     {
       "map": 4,
       "date": "2026-12-31",
-      "commit": null,
+      "commit": "fdf424215",
       "title": "Storeys over the lanes and later storeys",
       "adds": "Homes above the nine covered lanes, and the wall colours of older and added storeys"
+    },
+    {
+      "map": 5,
+      "date": "2026-12-31",
+      "commit": null,
+      "title": "Roofs brought level",
+      "adds": "Estimated roof heights drawn level with their neighbours, with steps from knee to waist height"
     }
   ]
 }

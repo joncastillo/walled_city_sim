@@ -139,7 +139,9 @@ def crossings(m):
         dice = random.Random(a+c)
         if gap > .15 and max(m.ledge.get(a,0),m.ledge.get(c,0)) > .8:
             continue    # Nobody lays a plank over a waist-high wall.
-        if gap > .15 and step > 1 or gap <= .15 and step > 4.5:
+        # A plank rests on the raised edges, so its slope counts them too.
+        slope = abs(one.h+m.ledge.get(a,0)-two.h-m.ledge.get(c,0))
+        if gap > .15 and max(step,slope) > 1 or gap <= .15 and step > 4.5:
             continue
         # The middle of the stretch where the two roofs are closest.
         best = None

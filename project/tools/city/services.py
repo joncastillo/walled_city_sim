@@ -26,7 +26,7 @@ WALL, SILL = 3.25, .8
 SPACING = 9           # one stack for each run of wall this long
 TOILET = .10          # radius of the hole in a floor
 LONGEST = 40          # metres, for one link between mains
-FLAT = 19.5           # square metres of floor for each home or shop, walls and stairs included
+FLAT = 19.8           # square metres of floor for each home or shop, walls and stairs included
 METER = .17           # width of one meter on a board
 STACK, COLUMNS = 7,12 # most meters up and across on one board
 # Height and distance from the wall. The brackets hold both clear of the sewage pipes.

@@ -18,6 +18,7 @@ LEVEL = read("levels")
 SCULPTURE = read("sculpture")["lots"]
 MODEL_ROOFS = read("sculpture-details")
 FILM = read("film")["lots"]
+ROOFLINE = read("roof-levels")["lots"]
 # Never let a noise sliver in a polygon boolean produce walls or a zero-length edge.
 GRID = .0001
 SPACE = 2.45
@@ -64,6 +65,14 @@ def class_height(k, plan):
 
 
 def height(k, plan):
+    """The height to build: an estimated roof is drawn level with its neighbours by roof_levels.py."""
+    kind,h,lo,hi = reading(k,plan)
+    if k in ROOFLINE:
+        h = ROOFLINE[k]["height"]
+    return kind,h,lo,hi
+
+
+def reading(k, plan):
     # The fitted roof levels stay in sync with the detailed versions.
     if original(k) in ORIGINAL:
         h = ORIGINAL[original(k)]["floors"]*LEVEL["pitch"]

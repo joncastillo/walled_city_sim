@@ -6,7 +6,7 @@
 {"id":"building/back-13-inner/walls","lot":"back-13-inner","basis":"estimate","base":"#b99f8c","top":[]},
 {"id":"building/back-14/added-storeys","lot":"back-14","basis":"estimate","base":"#c9b98e","top":[[3,"#d8d0c0"]]},
 {"id":"building/back-14-16/added-storeys","lot":"back-14-16","basis":"estimate","base":"#c6bfae","top":[[2,"#ddd0a2"]]},
-{"id":"building/back-15-17/walls","lot":"back-15-17","basis":"estimate","base":"#c2b69e","top":[]},
+{"id":"building/back-15-17/added-storeys","lot":"back-15-17","basis":"estimate","base":"#c2b69e","top":[[2,"#9c948b"]]},
 {"id":"building/back-16a/added-storeys","lot":"back-16a","basis":"estimate","base":"#b5ab93","top":[[2,"#8b7f72"]]},
 {"id":"building/back-17/added-storeys","lot":"back-17","basis":"estimate","base":"#d2ccbc","top":[[3,"#a39a8b"]]},
 {"id":"building/back-17a/added-storeys","lot":"back-17a","basis":"estimate","base":"#bcb3a4","top":[[1,"#a89f93"]]},

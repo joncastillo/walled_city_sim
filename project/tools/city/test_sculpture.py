@@ -7,7 +7,7 @@ import oblique
 from fit import RESTRICTED
 from fixtures import fixtures
 from plan import lots
-from shells import LEVEL, MODEL_ROOFS, SCULPTURE, Model
+from shells import LEVEL, MODEL_ROOFS, ROOFLINE, SCULPTURE, Model
 
 
 class ParkModel(unittest.TestCase):
@@ -20,7 +20,8 @@ class ParkModel(unittest.TestCase):
             if key in oblique.DATA["fronts"] or key in elevation.FRONTS:
                 self.assertNotEqual(b.kind,"sculpture",key)
             if b.kind == "sculpture":
-                self.assertEqual(b.h,SCULPTURE[key]["height"])
+                self.assertEqual(ROOFLINE[key]["was"],round(SCULPTURE[key]["height"],2))
+                self.assertEqual(b.h,ROOFLINE[key]["height"])
                 self.assertTrue(b.lo <= b.h <= b.hi)
                 self.assertNotIn(key,LEVEL["assign"])
                 self.assertFalse(b.plan.intersects(RESTRICTED))

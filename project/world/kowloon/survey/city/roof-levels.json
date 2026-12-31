@@ -1,0 +1,927 @@
+{
+ "units": "metres above local street level",
+ "status": "estimated",
+ "rule": "Estimated roofs drawn level with their neighbours, then small steps. Photographed heights do not move.",
+ "check": {
+  "park model": {
+   "lots": 16,
+   "medianBefore": 3.11,
+   "medianAfter": 2.9,
+   "meanBefore": 4.01,
+   "meanAfter": 3.32
+  },
+  "guess": {
+   "lots": 20,
+   "medianBefore": 5.67,
+   "medianAfter": 3.3,
+   "meanBefore": 5.69,
+   "meanAfter": 4.46
+  }
+ },
+ "lots": {
+  "back-10-19": {
+   "was": 26.0,
+   "height": 26.12
+  },
+  "back-10-8": {
+   "was": 29.21,
+   "height": 30.77
+  },
+  "back-11-9": {
+   "was": 29.41,
+   "height": 30.32
+  },
+  "back-13-inner": {
+   "was": 27.41,
+   "height": 28.31
+  },
+  "back-14": {
+   "was": 28.91,
+   "height": 27.78
+  },
+  "back-14-16": {
+   "was": 29.31,
+   "height": 30.77
+  },
+  "back-15-17": {
+   "was": 16.9,
+   "height": 19.05
+  },
+  "back-16a": {
+   "was": 28.01,
+   "height": 27.72
+  },
+  "back-17": {
+   "was": 29.38,
+   "height": 28.04
+  },
+  "back-17a": {
+   "was": 32.88,
+   "height": 28.32
+  },
+  "back-18-6": {
+   "was": 28.98,
+   "height": 30.77
+  },
+  "back-18a": {
+   "was": 26.81,
+   "height": 27.71
+  },
+  "back-19-13": {
+   "was": 30.16,
+   "height": 29.5
+  },
+  "back-19a": {
+   "was": 27.11,
+   "height": 28.61
+  },
+  "back-2": {
+   "was": 28.16,
+   "height": 27.08
+  },
+  "back-2-east": {
+   "was": 28.0,
+   "height": 26.43
+  },
+  "back-23-21": {
+   "was": 30.18,
+   "height": 30.09
+  },
+  "back-25": {
+   "was": 28.08,
+   "height": 30.33
+  },
+  "back-26-20": {
+   "was": 32.88,
+   "height": 30.32
+  },
+  "back-27": {
+   "was": 24.28,
+   "height": 24.83
+  },
+  "back-27a": {
+   "was": 20.26,
+   "height": 19.73
+  },
+  "back-29": {
+   "was": 21.48,
+   "height": 25.27
+  },
+  "back-30": {
+   "was": 23.71,
+   "height": 25.57
+  },
+  "back-31": {
+   "was": 28.21,
+   "height": 28.23
+  },
+  "back-32": {
+   "was": 26.91,
+   "height": 27.61
+  },
+  "back-37-35": {
+   "was": 26.71,
+   "height": 27.78
+  },
+  "back-38-42": {
+   "was": 32.88,
+   "height": 28.21
+  },
+  "back-4": {
+   "was": 27.61,
+   "height": 27.61
+  },
+  "back-42": {
+   "was": 28.01,
+   "height": 28.22
+  },
+  "back-43-41": {
+   "was": 28.61,
+   "height": 27.78
+  },
+  "back-44": {
+   "was": 27.91,
+   "height": 28.07
+  },
+  "back-44a": {
+   "was": 27.91,
+   "height": 28.22
+  },
+  "back-46": {
+   "was": 27.71,
+   "height": 26.57
+  },
+  "back-47": {
+   "was": 26.71,
+   "height": 28.35
+  },
+  "back-48": {
+   "was": 28.11,
+   "height": 27.72
+  },
+  "back-50": {
+   "was": 26.21,
+   "height": 27.01
+  },
+  "back-52": {
+   "was": 25.51,
+   "height": 26.56
+  },
+  "back-53": {
+   "was": 26.91,
+   "height": 27.37
+  },
+  "back-56": {
+   "was": 27.41,
+   "height": 27.17
+  },
+  "back-57": {
+   "was": 27.51,
+   "height": 27.17
+  },
+  "back-58": {
+   "was": 25.51,
+   "height": 27.14
+  },
+  "back-6": {
+   "was": 32.88,
+   "height": 31.22
+  },
+  "back-60": {
+   "was": 25.61,
+   "height": 26.84
+  },
+  "back-61-59": {
+   "was": 27.4,
+   "height": 25.95
+  },
+  "back-72": {
+   "was": 27.96,
+   "height": 29.8
+  },
+  "back-inner-1": {
+   "was": 30.01,
+   "height": 30.77
+  },
+  "km-40-rear": {
+   "was": 30.68,
+   "height": 30.12
+  },
+  "km-42-rear": {
+   "was": 28.71,
+   "height": 30.12
+  },
+  "km-46-rear": {
+   "was": 32.88,
+   "height": 36.06
+  },
+  "lo-yan-6": {
+   "was": 28.36,
+   "height": 28.57
+  },
+  "lo-yan-f8": {
+   "was": 27.98,
+   "height": 27.0
+  },
+  "lung-chun-10": {
+   "was": 29.28,
+   "height": 30.02
+  },
+  "lung-chun-11a": {
+   "was": 28.41,
+   "height": 28.87
+  },
+  "lung-chun-122-120": {
+   "was": 27.5,
+   "height": 29.03
+  },
+  "lung-chun-126-124": {
+   "was": 31.08,
+   "height": 30.75
+  },
+  "lung-chun-130-128": {
+   "was": 31.91,
+   "height": 30.75
+  },
+  "lung-chun-132": {
+   "was": 30.41,
+   "height": 30.44
+  },
+  "lung-chun-134a": {
+   "was": 27.4,
+   "height": 28.27
+  },
+  "lung-chun-136": {
+   "was": 28.11,
+   "height": 28.27
+  },
+  "lung-chun-138": {
+   "was": 31.61,
+   "height": 31.31
+  },
+  "lung-chun-138a": {
+   "was": 27.4,
+   "height": 29.17
+  },
+  "lung-chun-3": {
+   "was": 28.81,
+   "height": 28.87
+  },
+  "lung-chun-86": {
+   "was": 34.28,
+   "height": 34.32
+  },
+  "nb-01": {
+   "was": 29.11,
+   "height": 27.84
+  },
+  "nb-02": {
+   "was": 31.51,
+   "height": 31.75
+  },
+  "nb-03": {
+   "was": 22.9,
+   "height": 24.0
+  },
+  "nb-04": {
+   "was": 28.71,
+   "height": 28.39
+  },
+  "nb-05": {
+   "was": 27.91,
+   "height": 28.13
+  },
+  "nb-07": {
+   "was": 27.91,
+   "height": 27.83
+  },
+  "nb-08": {
+   "was": 29.71,
+   "height": 29.47
+  },
+  "nb-09": {
+   "was": 31.01,
+   "height": 31.2
+  },
+  "nb-10": {
+   "was": 29.81,
+   "height": 29.48
+  },
+  "nb-12": {
+   "was": 29.61,
+   "height": 29.66
+  },
+  "nb-13": {
+   "was": 25.6,
+   "height": 26.16
+  },
+  "nb-14": {
+   "was": 29.71,
+   "height": 30.07
+  },
+  "nb-15": {
+   "was": 29.21,
+   "height": 29.46
+  },
+  "nb-16": {
+   "was": 25.6,
+   "height": 26.02
+  },
+  "nb-17": {
+   "was": 31.71,
+   "height": 31.5
+  },
+  "north-10a": {
+   "was": 28.51,
+   "height": 29.98
+  },
+  "north-12": {
+   "was": 28.41,
+   "height": 29.39
+  },
+  "north-14-13": {
+   "was": 29.21,
+   "height": 28.14
+  },
+  "north-15": {
+   "was": 28.11,
+   "height": 26.9
+  },
+  "north-16-14": {
+   "was": 28.71,
+   "height": 29.72
+  },
+  "north-17-inner": {
+   "was": 32.88,
+   "height": 29.12
+  },
+  "north-19": {
+   "was": 22.81,
+   "height": 25.38
+  },
+  "north-2": {
+   "was": 27.61,
+   "height": 26.9
+  },
+  "north-20": {
+   "was": 27.9,
+   "height": 29.41
+  },
+  "north-21": {
+   "was": 22.91,
+   "height": 25.38
+  },
+  "north-22": {
+   "was": 32.11,
+   "height": 30.3
+  },
+  "north-26-8": {
+   "was": 23.51,
+   "height": 27.49
+  },
+  "north-27": {
+   "was": 29.61,
+   "height": 31.96
+  },
+  "north-27b": {
+   "was": 23.7,
+   "height": 24.0
+  },
+  "north-28": {
+   "was": 28.11,
+   "height": 30.02
+  },
+  "north-32": {
+   "was": 27.81,
+   "height": 26.9
+  },
+  "north-33": {
+   "was": 28.51,
+   "height": 31.71
+  },
+  "north-34": {
+   "was": 26.9,
+   "height": 27.2
+  },
+  "north-35": {
+   "was": 28.01,
+   "height": 32.01
+  },
+  "north-39": {
+   "was": 27.31,
+   "height": 26.9
+  },
+  "north-44": {
+   "was": 25.0,
+   "height": 28.28
+  },
+  "north-49-rear": {
+   "was": 27.4,
+   "height": 32.55
+  },
+  "north-9": {
+   "was": 28.51,
+   "height": 32.35
+  },
+  "north-9-rear": {
+   "was": 26.2,
+   "height": 27.83
+  },
+  "north-block-12": {
+   "was": 29.51,
+   "height": 29.46
+  },
+  "sai-1": {
+   "was": 22.81,
+   "height": 26.35
+  },
+  "sai-12a": {
+   "was": 23.91,
+   "height": 25.45
+  },
+  "sai-2-4": {
+   "was": 27.4,
+   "height": 25.53
+  },
+  "sai-3": {
+   "was": 27.21,
+   "height": 28.17
+  },
+  "sai-3a-2": {
+   "was": 28.58,
+   "height": 28.32
+  },
+  "sai-5": {
+   "was": 29.3,
+   "height": 28.71
+  },
+  "sai-6-7": {
+   "was": 27.41,
+   "height": 28.26
+  },
+  "sai-7a-7": {
+   "was": 26.21,
+   "height": 28.32
+  },
+  "sai-8": {
+   "was": 27.91,
+   "height": 28.79
+  },
+  "sai-inner-3": {
+   "was": 28.31,
+   "height": 28.46
+  },
+  "tai-chang-10": {
+   "was": 27.41,
+   "height": 27.78
+  },
+  "tai-chang-11-9": {
+   "was": 28.51,
+   "height": 28.01
+  },
+  "tai-chang-12": {
+   "was": 28.01,
+   "height": 28.38
+  },
+  "tai-chang-13": {
+   "was": 33.11,
+   "height": 28.92
+  },
+  "tai-chang-24": {
+   "was": 25.81,
+   "height": 26.57
+  },
+  "tai-chang-26-25": {
+   "was": 25.11,
+   "height": 26.57
+  },
+  "tai-chang-2a": {
+   "was": 30.91,
+   "height": 31.58
+  },
+  "tai-chang-7-5": {
+   "was": 28.71,
+   "height": 28.01
+  },
+  "tai-chang-8": {
+   "was": 30.71,
+   "height": 30.98
+  },
+  "tt-12-10": {
+   "was": 36.1,
+   "height": 35.16
+  },
+  "tt-13": {
+   "was": 32.88,
+   "height": 32.88
+  },
+  "tt-15": {
+   "was": 10.9,
+   "height": 10.3
+  },
+  "tt-16-14": {
+   "was": 35.68,
+   "height": 33.53
+  },
+  "tt-17": {
+   "was": 9.7,
+   "height": 10.9
+  },
+  "tt-18": {
+   "was": 34.98,
+   "height": 33.83
+  },
+  "tt-19": {
+   "was": 7.4,
+   "height": 7.31
+  },
+  "tt-2": {
+   "was": 29.9,
+   "height": 30.23
+  },
+  "tt-21": {
+   "was": 7.2,
+   "height": 7.56
+  },
+  "tt-22-20": {
+   "was": 32.08,
+   "height": 33.33
+  },
+  "tt-23": {
+   "was": 7.3,
+   "height": 7.86
+  },
+  "tt-25": {
+   "was": 7.2,
+   "height": 7.26
+  },
+  "tt-27": {
+   "was": 7.2,
+   "height": 8.05
+  },
+  "tt-28": {
+   "was": 34.08,
+   "height": 33.18
+  },
+  "tt-29": {
+   "was": 8.4,
+   "height": 7.6
+  },
+  "tt-2c": {
+   "was": 29.2,
+   "height": 30.24
+  },
+  "tt-31": {
+   "was": 7.2,
+   "height": 8.2
+  },
+  "tt-33": {
+   "was": 7.2,
+   "height": 7.2
+  },
+  "tt-34-30": {
+   "was": 33.68,
+   "height": 33.78
+  },
+  "tt-35": {
+   "was": 7.2,
+   "height": 7.5
+  },
+  "tt-37": {
+   "was": 7.2,
+   "height": 8.1
+  },
+  "tt-38-36": {
+   "was": 28.58,
+   "height": 31.78
+  },
+  "tt-39": {
+   "was": 7.2,
+   "height": 7.5
+  },
+  "tt-4": {
+   "was": 29.2,
+   "height": 30.69
+  },
+  "tt-41": {
+   "was": 7.2,
+   "height": 7.2
+  },
+  "tt-42": {
+   "was": 24.9,
+   "height": 30.12
+  },
+  "tt-43": {
+   "was": 7.2,
+   "height": 7.8
+  },
+  "tt-45": {
+   "was": 7.2,
+   "height": 7.65
+  },
+  "tt-46": {
+   "was": 24.6,
+   "height": 30.56
+  },
+  "tt-47": {
+   "was": 7.2,
+   "height": 7.2
+  },
+  "tt-53": {
+   "was": 9.6,
+   "height": 12.1
+  },
+  "tt-55": {
+   "was": 12.8,
+   "height": 13.11
+  },
+  "tt-57": {
+   "was": 32.88,
+   "height": 29.1
+  },
+  "tt-6": {
+   "was": 31.2,
+   "height": 31.14
+  },
+  "tt-65-58": {
+   "was": 32.88,
+   "height": 29.71
+  },
+  "tt-8": {
+   "was": 37.1,
+   "height": 35.46
+  },
+  "ttt-24": {
+   "was": 30.01,
+   "height": 30.06
+  },
+  "ttt-24-rear": {
+   "was": 32.88,
+   "height": 29.46
+  },
+  "ttt-25": {
+   "was": 30.01,
+   "height": 29.45
+  },
+  "ttt-26": {
+   "was": 20.81,
+   "height": 21.24
+  },
+  "ttt-28": {
+   "was": 20.71,
+   "height": 21.24
+  },
+  "ttt-29": {
+   "was": 20.71,
+   "height": 22.15
+  },
+  "ttt-29-rear": {
+   "was": 25.41,
+   "height": 25.86
+  },
+  "ttt-31-30": {
+   "was": 22.71,
+   "height": 23.77
+  },
+  "ttt-31b-a": {
+   "was": 27.91,
+   "height": 27.75
+  },
+  "ttt-31e-c": {
+   "was": 29.28,
+   "height": 28.22
+  },
+  "ttt-32": {
+   "was": 27.78,
+   "height": 27.77
+  },
+  "ttt-32a": {
+   "was": 29.18,
+   "height": 28.22
+  },
+  "ttt-33": {
+   "was": 23.18,
+   "height": 27.76
+  },
+  "ttt-35-34": {
+   "was": 28.0,
+   "height": 29.1
+  },
+  "ttt-36": {
+   "was": 29.2,
+   "height": 28.58
+  },
+  "ttt-38-37": {
+   "was": 32.08,
+   "height": 29.46
+  },
+  "ttt-39": {
+   "was": 29.88,
+   "height": 30.4
+  },
+  "ttt-60": {
+   "was": 32.88,
+   "height": 35.61
+  },
+  "west-1-2": {
+   "was": 27.4,
+   "height": 28.02
+  },
+  "west-1-3": {
+   "was": 29.21,
+   "height": 29.87
+  },
+  "west-10": {
+   "was": 31.31,
+   "height": 30.33
+  },
+  "west-10a": {
+   "was": 28.91,
+   "height": 30.44
+  },
+  "west-10b": {
+   "was": 30.51,
+   "height": 30.14
+  },
+  "west-10c": {
+   "was": 30.61,
+   "height": 29.85
+  },
+  "west-11-7": {
+   "was": 32.61,
+   "height": 30.46
+  },
+  "west-11a": {
+   "was": 27.4,
+   "height": 30.14
+  },
+  "west-12": {
+   "was": 31.38,
+   "height": 29.87
+  },
+  "west-120a": {
+   "was": 27.4,
+   "height": 26.55
+  },
+  "west-13-12": {
+   "was": 27.4,
+   "height": 27.68
+  },
+  "west-14": {
+   "was": 27.91,
+   "height": 29.85
+  },
+  "west-14a": {
+   "was": 26.81,
+   "height": 27.43
+  },
+  "west-15": {
+   "was": 27.4,
+   "height": 30.77
+  },
+  "west-15-14": {
+   "was": 27.4,
+   "height": 27.66
+  },
+  "west-16": {
+   "was": 30.41,
+   "height": 30.16
+  },
+  "west-19": {
+   "was": 27.4,
+   "height": 28.1
+  },
+  "west-2": {
+   "was": 25.41,
+   "height": 26.48
+  },
+  "west-22": {
+   "was": 26.21,
+   "height": 27.41
+  },
+  "west-23-12": {
+   "was": 25.91,
+   "height": 26.56
+  },
+  "west-23-25": {
+   "was": 32.88,
+   "height": 30.71
+  },
+  "west-26-rear": {
+   "was": 25.81,
+   "height": 28.03
+  },
+  "west-2a": {
+   "was": 28.81,
+   "height": 27.45
+  },
+  "west-2a-east": {
+   "was": 26.41,
+   "height": 28.15
+  },
+  "west-2b": {
+   "was": 32.88,
+   "height": 27.46
+  },
+  "west-31c": {
+   "was": 28.11,
+   "height": 28.71
+  },
+  "west-32": {
+   "was": 27.18,
+   "height": 28.94
+  },
+  "west-33-31": {
+   "was": 27.48,
+   "height": 28.63
+  },
+  "west-39": {
+   "was": 30.8,
+   "height": 31.02
+  },
+  "west-3c": {
+   "was": 27.31,
+   "height": 27.8
+  },
+  "west-4": {
+   "was": 27.4,
+   "height": 29.83
+  },
+  "west-4-2": {
+   "was": 32.88,
+   "height": 27.71
+  },
+  "west-41": {
+   "was": 31.08,
+   "height": 31.0
+  },
+  "west-49-43": {
+   "was": 27.4,
+   "height": 28.51
+  },
+  "west-5-7": {
+   "was": 27.4,
+   "height": 27.8
+  },
+  "west-6": {
+   "was": 32.88,
+   "height": 30.14
+  },
+  "west-6-5": {
+   "was": 26.91,
+   "height": 26.56
+  },
+  "west-60": {
+   "was": 27.4,
+   "height": 26.55
+  },
+  "west-6a": {
+   "was": 32.88,
+   "height": 30.43
+  },
+  "west-6a-south": {
+   "was": 27.4,
+   "height": 30.44
+  },
+  "west-72": {
+   "was": 27.4,
+   "height": 26.55
+  },
+  "west-ii": {
+   "was": 32.88,
+   "height": 31.38
+  },
+  "west-iia": {
+   "was": 29.91,
+   "height": 30.71
+  },
+  "west-inner-2": {
+   "was": 27.21,
+   "height": 26.78
+  },
+  "west-inner-3": {
+   "was": 25.91,
+   "height": 26.18
+  },
+  "yi-hok": {
+   "was": 25.0,
+   "height": 27.6
+  },
+  "yi-hok-west-1": {
+   "was": 24.61,
+   "height": 24.91
+  },
+  "yi-hok-west-13": {
+   "was": 28.11,
+   "height": 27.61
+  },
+  "yi-hok-west-13a": {
+   "was": 28.21,
+   "height": 28.21
+  },
+  "yi-hok-west-40": {
+   "was": 28.31,
+   "height": 27.91
+  }
+ }
+}
