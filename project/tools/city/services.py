@@ -229,7 +229,19 @@ def bank(columns):
 
 
 def meters(m, pipes):
-    """Meter boards on the ground floor, with one meter for each home or shop."""
+    """Meter boards on the ground floor, with one meter for each home or shop.
+    A building with no ground floor of its own has its meters on the board next door."""
+    def ground(b):
+        return sh.union_all([p for _,lo,_,p in b.plates if lo == 0])
+    upstairs = {k for k,b in m.buildings.items() if b.kind != "estate" and k in m.roofs and not m.roofs[k].is_empty and rows_of(k,b)
+                and (ground(b).is_empty or ground(b).intersects(RESTRICTED))}
+    # A neighbour can only take them in if it has a board of its own.
+    full = upstairs|{k for k,b in m.buildings.items() if b.kind == "estate" or not rows_of(k,b)}
+    guests = {}
+    for k in sorted(upstairs):
+        # The board needs wall space, so a small building cannot take in a larger one.
+        small = {o for o,p in m.roofs.items() if p.area < m.roofs[k].area}
+        guests.setdefault(m.beside(k,full|small),[]).append(k)
     for key,b in sorted(m.buildings.items()):
         foot = sh.union_all([p for k,lo,_,p in b.plates if lo == 0])
         roof = m.roofs.get(key)
@@ -239,6 +251,10 @@ def meters(m, pipes):
         whole = foot if roof is None or roof.is_empty else sh.union_all([foot,roof])
         area = sum(p.area for p in pieces(whole.buffer(-.12,join_style="mitre")))
         homes = flats(key,b,area)
+        for guest in guests.get(key,[]):
+            up = flats(guest,m.buildings[guest],m.roofs[guest].area)
+            for storey,n in enumerate(up[1:],1):
+                homes[min(storey,len(homes)-1)] += n
         busy = [LineString([(x-u*(w/2+.1),z-v*(w/2+.1)),(x+u*(w/2+.1),z+v*(w/2+.1))]).buffer(.45,cap_style="flat")
                 for _,x,z,u,v,w,*_ in b.panels]
         busy += [Point(p["at"]).buffer(.2) for p in pipes if p["lot"] == key and p["inside"]]
@@ -280,6 +296,7 @@ def meters(m, pipes):
             number += 1
             yield dict(id=f"building/{key}/meters"+(f"-{number}" if number > 1 else ""),lot=key,at=[x,z],out=[nx,nz],h=b.h,
                        columns=columns,rows=rows_of(key,b),serves=[[i,mine.count(i)] for i in sorted(set(mine))],
+                       also=guests.get(key,[]) if number == 1 else [],
                        why="near the street door" if doors else "wall nearest a lane")
 
 

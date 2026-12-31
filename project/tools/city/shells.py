@@ -287,10 +287,10 @@ class Model:
             self.covers[key] = (head,lo,hi,shape)
             self.bridge(key,shape)
 
-    def beside(self, name):
+    def beside(self, name, without=()):
         """The building that shares the longest wall with these storeys. They look like part of it."""
         edge = self.roofs[name].boundary.buffer(.12)
-        return max((k for k in self.roofs if not k.startswith("over-")),key=lambda k:edge.intersection(self.roofs[k].boundary).length)
+        return max((k for k in self.roofs if k != name and k not in without and not k.startswith("over-")),key=lambda k:edge.intersection(self.roofs[k].boundary).length)
 
     def bridge(self,key,shape):
         """Storeys built over a lane. The rooms are entered from the building beside it.

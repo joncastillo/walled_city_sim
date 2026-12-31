@@ -2,6 +2,7 @@
 
     python tools/workflow/service_links.py off PART [PART ...]   what stops when these are switched off
     python tools/workflow/service_links.py cuts PART             every switch or valve that stops this part
+    python tools/workflow/service_links.py tree PART [DEPTH]     everything after this part, as a tree
 
 A part works when it is on and each service it needs arrives from at least one source.
 So fuses and valves in series each stop everything after them, and a second source keeps things going.
@@ -69,6 +70,31 @@ class Links:
                         found.append(source)
         return [s for s in found if part in self.stops(s,stored=False)]
 
+    def tree(self, top, depth=6, most=8):
+        """Lines of text: what this part supplies, and what that supplies. A lamp hangs from its switches."""
+        lines,seen = [],set()
+        def children(name):
+            lamps = {lamp for lamp,switches in self.switches.items() if name in switches}
+            direct = {p for p,_ in self.after.get(name,()) if p not in self.switches}
+            return sorted(lamps|direct,key=lambda p:(self.parts[p]["kind"],p))
+        def walk(name, level):
+            again = name in seen
+            seen.add(name)
+            row = self.parts[name]
+            note = " (estimated)" if row["basis"] == "estimated" else ""
+            lines.append("  "*level+f"{row['kind']}: {name}{note}"+(" (see above)" if again and children(name) else ""))
+            if again or level >= depth:
+                return
+            below = children(name)
+            for child in below[:most]:
+                walk(child,level+1)
+            if len(below) > most:
+                lines.append("  "*(level+1)+f"and {len(below)-most} more")
+        if top not in self.parts:
+            raise ValueError("Unknown part: "+top)
+        walk(top,0)
+        return lines
+
 
 def read(service):
     parts,feeds,flips = service.query(f"select {','.join(COLUMNS)} from service_parts;"
@@ -79,9 +105,12 @@ def read(service):
 def main():
     import service
 
-    if len(sys.argv) < 3 or sys.argv[1] not in ("off","cuts"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("off","cuts","tree"):
         raise SystemExit(__doc__)
     links,names = read(service),sys.argv[2:]
+    if sys.argv[1] == "tree":
+        print("\n".join(links.tree(names[0],int(names[1]) if len(names) > 1 else 6)))
+        return
     if sys.argv[1] == "cuts":
         print(json.dumps(links.cuts(names[0]),indent=1))
         return

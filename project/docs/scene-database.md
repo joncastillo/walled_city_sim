@@ -266,6 +266,8 @@ boxes fail the comparison.
 
 ## Services: power, water and drains
 
+[Wiring, water and drains](services.md) draws the trees.
+
 Three tables say what supplies what, from the street to each lamp and tap (`tools/workflow/021.sql`).
 
 - `service_parts` has one row per cable, fuse, meter, switch, valve, pipe, tank, lamp and appliance. `action` is `cut` for

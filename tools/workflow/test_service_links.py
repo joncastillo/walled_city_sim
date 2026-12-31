@@ -49,6 +49,11 @@ class ServiceLinks(unittest.TestCase):
                       [("a","water","street"),("a","water","b"),("b","water","a")])
         self.assertEqual(links.stops("street"),{"a","b"})
 
+    def test_tree_puts_a_lamp_under_its_switch(self):
+        links = Links([part("meter","cut"),part("switch-1","flip"),part("lamp")],
+                      [("switch-1","power","meter"),("lamp","power","meter")],[("lamp","switch-1")])
+        self.assertEqual(links.tree("meter"),["meter: meter","  switch: switch-1","    lamp: lamp"])
+
     def test_unknown_part(self):
         with self.assertRaises(ValueError):
             Links([part("a")],[("a","water","nowhere")])

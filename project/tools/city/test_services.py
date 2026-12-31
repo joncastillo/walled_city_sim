@@ -30,6 +30,23 @@ class Services(unittest.TestCase):
         ids = [k for k,_ in self.drains]+[r["id"] for r in [*self.pipes,*self.boards,*self.mains,*self.floors]]
         self.assertEqual(len(ids),len(set(ids)))
 
+    def test_every_floor_has_enough_meters(self):
+        """One meter for each home, on every storey. Storeys with no ground floor are on the board next door."""
+        meters,hosts = {},{}
+        for b in self.boards:
+            for storey,n in b["serves"]:
+                meters[b["lot"],storey] = meters.get((b["lot"],storey),0)+n
+            hosts.update({guest:b["lot"] for guest in b["also"]})
+        need = {}
+        for f in self.floors:
+            lot = hosts.get(f["lot"],f["lot"])
+            top = max(s for l,s in meters if l == lot)
+            for storey in range(1 if f["lot"] in hosts else 0,f["rows"]+1):
+                key = lot,min(storey,top)
+                need[key] = need.get(key,0)+max(1,round(f["shape"].area/services.FLAT))
+        short = {k:(n,meters.get(k,0)) for k,n in need.items() if meters.get(k,0) < n}
+        self.assertFalse(short)
+
     def test_closed_zone_stays_empty(self):
         for _,p in self.drains:
             self.assertFalse(p.intersects(RESTRICTED))
@@ -84,7 +101,8 @@ class Services(unittest.TestCase):
         for b in self.boards:
             storeys = {s for lot,s in count if lot == b["lot"]}
             self.assertEqual(storeys,set(range(b["rows"]+1)),b["id"])
-            self.assertEqual(len({count[b["lot"],s] for s in storeys}),1,b["id"])
+            if not any(o["also"] for o in self.boards if o["lot"] == b["lot"]):
+                self.assertEqual(len({count[b["lot"],s] for s in storeys}),1,b["id"])
         # 8,494 premises were counted in the whole city. The closed zone and the detailed buildings are not here.
         self.assertTrue(7600 < sum(count.values()) < 8500,sum(count.values()))
 

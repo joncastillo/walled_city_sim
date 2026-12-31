@@ -46,21 +46,28 @@ APPLIANCES = [
 
 class Net:
     def __init__(self, drawn):
-        self.parts,self.feeds,self.flips,self.drawn = {},set(),set(),drawn
+        self.parts,self.feeds,self.flips,self.drawn,self.latest = {},set(),set(),drawn,[]
 
     def add(self, name, kind, home=None, action="none", stores=0, state=1, basis=None, **sources):
         """sources: the service, then one ID or a list of IDs that can each supply it."""
         self.parts.setdefault(name,dict(id=name,kind=kind,home=home,action=action,state=state,stores=stores,
                                         basis=basis or ("drawn" if name in self.drawn else "estimated")))
+        # The feeds of the last part added, so a switch can join the circuit of its lamp.
+        self.latest = [(name,service,source) for service,rows in sources.items()
+                       for source in ([rows] if isinstance(rows,str) else rows)]
         for service,rows in sources.items():
             for source in [rows] if isinstance(rows,str) else rows:
                 self.feeds.add((name,service,source))
         return name
 
+    def feeds_of(self, name):
+        return [f for f in self.latest if f[0] == name]
+
     def switch(self, lamp, *switches):
         """Wire the switches so the lamp starts on. One of any number is up."""
+        supply = [source for part,service,source in self.feeds_of(lamp) if service == "power"]
         for n,name in enumerate(switches):
-            self.add(name,"switch",self.parts[lamp]["home"],"flip",state=int(n == 0))
+            self.add(name,"switch",self.parts[lamp]["home"],"flip",state=int(n == 0),power=supply)
             self.flips.add((lamp,name))
 
 
@@ -206,6 +213,10 @@ def rooms(net, nodes, cable, pipe):
         if "gas" in services:
             bottle = net.add(home+"/gas-bottle","gas bottle",home)
             sources["gas"] = net.add(home+"/gas-valve","valve",home,"cut",gas=bottle)
+        ceiling = what == "lamp" or what == "fan" and "ceiling" in leaf
+        if "power" in services and not ceiling:
+            # A wall socket in Hong Kong has a switch of its own.
+            sources["power"] = net.add(name+"/socket","socket",home,"cut",power=sources["power"])
         net.add(name,what,home,**sources)
         if what == "lamp":
             # A stair or passage lamp answers to a switch at each end.
@@ -248,6 +259,10 @@ def check(net):
     # With every meter off, nothing that uses power inside a home may run.
     off = links.working([p for p,row in net.parts.items() if row["kind"] == "meter"])
     wild = [p for p in off if "power" in links.needs.get(p,{}) and net.parts[p]["home"]]
+    circuit = {"switch","socket"}
+    bare = [p for p,row in net.parts.items() if row["kind"] in ("lamp","fan","television","fridge","machine") and p not in switched
+            and not any(links.parts[s]["kind"] in circuit for s in links.needs[p]["power"])]
+    assert not bare,f"{len(bare)} lamps or appliances have no switch: {bare[:5]}"
     assert not wild,f"{len(wild)} appliances have no meter: {wild[:5]}"
     return links
 
