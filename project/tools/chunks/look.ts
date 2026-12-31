@@ -81,7 +81,7 @@ export function lookOf(material: Material): Look | undefined {
   const bumpScale = m.side === 1 ? -m.bumpScale : m.bumpScale
   return {
     // A picture holds nothing above one, so a shade is stored darker and the colour makes up for it.
-    color: [...m.color.toArray().map(tint), m.transparent ? m.opacity : 1].map(round),
+    color: [...(m.userData.chunkColour ?? m.color).toArray().map(tint), m.transparent ? m.opacity : 1].map(round),
     shade, cement, gauze, ...(grey ? { grey } : {}), ...(multiply ? { multiply: true } : {}),
     noCollision: multiply || !!m.userData.chunkNoCollision,
     alphaOnly: !m.map && !!m.alphaMap,
@@ -96,7 +96,7 @@ export function lookOf(material: Material): Look | undefined {
     doubleSided: m.side !== 0,
     unlit: !!m.isMeshBasicMaterial,
     vertexColors: !!m.vertexColors,
-    lamp: !!m.userData.lamp,
+    lamp: !!(m.userData.lamp || m.userData.chunkLamp),
     maps: { color, normal: m.normalMap || undefined, bump, rough: dull ? undefined : m.roughnessMap || undefined,
       metal: m.metalnessMap || undefined, emissive: m.emissiveMap || undefined, light: m.lightMap || undefined },
     lightGain: m.lightMap ? round(m.lightMapIntensity ?? 1) : 0,
