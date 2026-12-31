@@ -50,7 +50,9 @@ export async function run({ cell, around, start, saveTo }: Request) {
   const noise = '/materials/patina.ts', { patina } = await import(/* @vite-ignore */ noise)
   const pools = lanePools(root, patina)
   root.add(pools)
-  measureTones(root, page.kowloonView?.renderer, line => notes.push(line))
+  // Nobody watches this page, and each frame the game draws would take memory that the export needs.
+  await page.kowloonView?.renderer?.setAnimationLoop(null)
+  await measureTones(root, page.kowloonView?.renderer, line => notes.push(line), around)
   const world = await exportWorld(root, { cell, save, around, read: id => writtenNarrations(id, 'en'), note: line => notes.push(line) })
     .finally(() => root.remove(pools))
   // For a look at what was corrected: the finishes that would have come out furthest from their colour.

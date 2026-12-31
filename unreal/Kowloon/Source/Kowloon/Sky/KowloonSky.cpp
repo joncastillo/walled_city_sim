@@ -137,7 +137,9 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 		const float Gain = bTube ? TubeGain : (From.bRoom ? RoomGain : LampGain);
 		Lamp->SetIntensity(From.Strength * Gain);
 		Lamp->SetLightColor(From.Colour);
-		Lamp->SetAttenuationRadius(From.Reach > 0.f ? From.Reach : 400.f);
+		// The web game cuts its room lamps short, as baked light fills the rest of the room. Here the lamp is all there is.
+		const float Reach = From.Reach > 0.f ? From.Reach : 400.f;
+		Lamp->SetAttenuationRadius(From.bRoom ? FMath::Max(Reach, RoomReach) : Reach);
 		// Unreal stretches a point light along its local Z axis.
 		Lamp->SetSourceRadius(bTube ? From.TubeRadius : 3.f);
 		if (bTube)

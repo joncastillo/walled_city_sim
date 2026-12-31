@@ -34,6 +34,8 @@ const film = `
 // lane's silt and dust still lie dull on top. `sky` is what the water throws back.
 export function wetRoad(material: T.MeshStandardMaterial, sky: T.Texture) {
   const prepare = material.onBeforeCompile, key = material.customProgramCacheKey()
+  // For the Unreal export: the water there is a level sheet of its own (lane-pools.ts), so the concrete is left dull.
+  material.userData.chunkDull = true
   material.customProgramCacheKey = () => key + '-wet-road'
   material.onBeforeCompile = (shader, renderer) => {
     prepare.call(material, shader, renderer)

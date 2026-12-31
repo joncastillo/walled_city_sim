@@ -111,6 +111,9 @@ def surface(name, blend, two_sided, water=False):
     metalness = join(unreal.MaterialExpressionMultiply, number('Metalness', 0.0), where_pictured(rough_picture, 'B', has_rough, one))
     output(roughness, '', P.MP_ROUGHNESS)
     output(metalness, '', P.MP_METALLIC)
+    if water:
+        # Twice the usual reflection. Real pools carry a film of oil and dust, and a lane this dark shows little else.
+        output(constant(1.0), '', P.MP_SPECULAR)
 
     normal_picture = picture('NormalPicture', FLAT, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
     flat = node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(0, 0, 1, 1))

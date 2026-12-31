@@ -24,6 +24,8 @@ export type Look = {
   lamp: boolean
   // The colour picture is no colour: its red holds the shade, with one stored as mid grey (b1-parts/materials.ts).
   shade: boolean
+  // The shader takes only the brightness of the scan and mixes the colour itself, so the picture is stored grey.
+  grey?: boolean
   multiply?: boolean
   // For a puddle, the red basin map supplies the opacity of a native reflective surface.
   waterTiles?: number
@@ -70,6 +72,8 @@ export function lookOf(material: Material): Look | undefined {
   const multiply = m.blending === MultiplyBlending && !!m.map && m.isMeshBasicMaterial
   const gauze = !!m.userData.chunkGauze && !!m.alphaMap && !m.map
   const tone = tones.get(material)
+  const dull = !!m.userData.chunkDull
+  const grey = !!m.userData.chunkGrey && !!m.map && !!tone
   const tint = (v: number, i: number) => gauze ? Math.min(1, 1.12 * v) : v * (shade ? brightest : cement?.gain ?? tone?.[i] ?? 1)
   const lead = color || m.roughnessMap || m.metalnessMap || m.emissiveMap
   // A supplied normal map takes precedence in Three as well. Cement generates new world-space UVs.
@@ -78,11 +82,12 @@ export function lookOf(material: Material): Look | undefined {
   return {
     // A picture holds nothing above one, so a shade is stored darker and the colour makes up for it.
     color: [...m.color.toArray().map(tint), m.transparent ? m.opacity : 1].map(round),
-    shade, cement, gauze, ...(multiply ? { multiply: true } : {}),
+    shade, cement, gauze, ...(grey ? { grey } : {}), ...(multiply ? { multiply: true } : {}),
     noCollision: multiply || !!m.userData.chunkNoCollision,
     alphaOnly: !m.map && !!m.alphaMap,
     emissive: m.emissive ? m.emissive.toArray().map((v: number) => round(v * strength)) : [0, 0, 0],
-    roughness: round(m.isMeshStandardMaterial ? m.roughness : m.isMeshPhongMaterial ? fromShine(m.shininess) : 1),
+    // Concrete under a separate sheet of water. The browser never shows a lamp's glint on it, so it gets none here.
+    roughness: dull ? .6 : round(m.isMeshStandardMaterial ? m.roughness : m.isMeshPhongMaterial ? fromShine(m.shininess) : 1),
     metalness: round(m.isMeshStandardMaterial ? m.metalness : 0),
     normalScale: m.normalMap && m.normalScale ? [m.normalScale.x, m.normalScale.y] : bump ? [bumpScale, bumpScale] : undefined,
     // Non-shadowing gauze needs fractional coverage and filtered mip levels. Other cutouts keep traced shadows.
@@ -92,7 +97,7 @@ export function lookOf(material: Material): Look | undefined {
     unlit: !!m.isMeshBasicMaterial,
     vertexColors: !!m.vertexColors,
     lamp: !!m.userData.lamp,
-    maps: { color, normal: m.normalMap || undefined, bump, rough: m.roughnessMap || undefined,
+    maps: { color, normal: m.normalMap || undefined, bump, rough: dull ? undefined : m.roughnessMap || undefined,
       metal: m.metalnessMap || undefined, emissive: m.emissiveMap || undefined, light: m.lightMap || undefined },
     lightGain: m.lightMap ? round(m.lightMapIntensity ?? 1) : 0,
   }

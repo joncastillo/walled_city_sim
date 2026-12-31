@@ -67,6 +67,8 @@ export function scanned(name: string, look: Look, floor = 2, key = 'sh2', tint =
   const m = new T.MeshStandardMaterial({ ...scan(look.scan, look.picture ? painted(look.picture) : undefined), color: look.color, roughness: rough, side: name.endsWith('wall') ? T.DoubleSide : T.FrontSide,
     normalScale: new T.Vector2(relief, relief) })
   m.name = key + '-' + name
+  // For the Unreal export: only the brightness of the scan shows (`tone` below).
+  m.userData.chunkGrey = true
   m.onBeforeCompile = shader => {
     shader.vertexShader = 'varying float roomHeight; varying vec2 roomPlan;\n' + shader.vertexShader.replace('#include <project_vertex>',
       `#include <project_vertex>

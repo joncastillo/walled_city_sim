@@ -46,6 +46,10 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Sky")
 	float RoomGain = 14.5f;
 
+	// The least distance the light of such a lamp carries, in centimetres.
+	UPROPERTY(EditAnywhere, Category = "Sky")
+	float RoomReach = 700.f;
+
 	// The browser bakes fluorescent spill into the walls. In the streamed world the
 	// tube itself lights the room. Keep its reflection separate from the bounced light.
 	UPROPERTY(EditAnywhere, Category = "Sky")
