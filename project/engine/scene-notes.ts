@@ -11,6 +11,8 @@ declare module '../../engine/scene-notes' {
     nativeWebGPU?: boolean
     // apps/weather.ts sets the outdoor gain. apps/main.ts applies it on paths without the lens.
     outdoorExposure?: number
+    // Steps of brightness chosen in the guide panel. Each step doubles or halves the light.
+    exposureStops?: number
     // apps/weather.ts writes true in hot, dry weather. The lane's leaks read it and stop dripping.
     dry?: boolean
     // world/kowloon/ground/kwong-ming/keung writes this while developing. Capture tools ask what he is doing.

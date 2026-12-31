@@ -24,7 +24,7 @@ main #inspect {
   white-space: pre-line;
 }
 @media (pointer:fine) {
-  #inspect::before {content: 'F  /  '; color:#f9ab5c}
+  #inspect::before {content: 'Click  /  '; color:#f9ab5c}
 }
 @media (max-width:600px),(pointer:coarse) {
   main #inspect {bottom:var(--bottom);right:var(--right);max-width:52vw}

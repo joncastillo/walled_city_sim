@@ -111,8 +111,13 @@ export function exploreObjects(scene:T.Scene,camera:T.PerspectiveCamera,mei:T.Ob
   button.onclick = interact
   window.addEventListener('keydown',e=>{
     if (e.repeat || e.target !== document.body) return
-    if (e.code==='KeyF') interact()
-    if (e.code==='Escape') { if (active?.read) close(); narration.stop() }
+    // F looks closer (city-guide.ts). A click uses things, and Enter does so for whoever has no mouse.
+    if (e.code==='Enter') interact()
+    if (e.code==='Escape' && (active?.read || narration.speaking)) {
+      if (active?.read) close()
+      narration.stop()
+      e.preventDefault()
+    }
   })
   function allowed(item:Interest,room:string) {
     if (item.room && item.room!==room) return false

@@ -197,12 +197,6 @@ if (safe) memorySetting(document.querySelector<HTMLSelectElement>('#memory-use')
 // How long the page's script worked on the last frame. Tells the automatic resolution whether pixels are the limit.
 let scriptMs = 0
 
-function setupControlsPanel() {
-  const toggle=document.querySelector<HTMLButtonElement>('#controls-toggle')!
-  toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'))
-}
-setupControlsPanel()
-
 // Where the player is and what the frame costs, for the notes of the "Send debug info" button.
 function playState() {
   const { render, memory, programs } = renderer.info, at = camera.position

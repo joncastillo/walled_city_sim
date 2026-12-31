@@ -11,41 +11,7 @@ canvas, main {
   height: 100vh;
   height: 100dvh;
 }
-.hud-icon {
-  position: absolute;
-  top: 5%;
-  right: calc(4% + var(--icon-offset, 0px));
-  left: auto;
-  bottom: auto;
-  transform: none;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border-radius: 50%;
-  background: #101818ec;
-  color: #ffcf93;
-  border: 1px solid #ffe9cc48;
-  box-sizing: border-box;
-  pointer-events: auto;
-}
-.hud-icon:focus-visible { outline: 2px solid #fff1c8; outline-offset: 3px }
-#controls-toggle svg { transition: rotate .35s }
-#controls-toggle[aria-expanded="true"] svg { rotate: 90deg }
-/* The settings crossfade in and out below the gear and the red button. */
-#controls-toggle + aside { transition: opacity .35s, visibility .35s }
-#controls-toggle[aria-expanded="false"] + aside {
-  opacity: 0;
-  visibility: hidden;
-}
-#panel { top: calc(5% + 50px) }
-#help-city { --icon-offset: 50px }
-#object-metadata-toggle { --icon-offset: 100px }
-@media (prefers-reduced-motion: reduce) {
-  #controls-toggle + aside, #controls-toggle svg { transition: none }
-}
-aside > * {
+#panel > * {
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
@@ -109,7 +75,6 @@ main {
   user-select: none;
 }
 header,
-aside,
 footer,
 #pad,
 button {
@@ -144,21 +109,9 @@ p {
   font-size: 13px;
   font-weight: 600;
 }
-aside,
 #pad,
 button {
   pointer-events: auto;
-}
-aside {
-  top: 5%;
-  right: 4%;
-  background: #101818be;
-  padding: 9px 13px;
-  border: 1px solid #ffe9cc48;
-  border-radius: 6px;
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-  gap: 5px;
 }
 select {
   font: inherit;
@@ -278,20 +231,6 @@ input {
   #working { font-size: 11px; margin-top: 8px }
   .bubble .face { width: 28px; height: 28px }
 }
-aside button {
-  position: static;
-  transform: none;
-  padding: 7px 10px;
-  font: bold 13px system-ui;
-}
-aside a {
-  font-size: 13px;
-  color: #ffcf93;
-  text-decoration: none;
-  padding: 5px 0;
-  text-align: center;
-  border-top: 1px solid #ffe9cc33;
-}
 button {
   left: 50%;
   bottom: 20%;
@@ -394,48 +333,9 @@ footer {
     left: auto;
     transform: none;
   }
-  main > .hud-icon {
-    top: var(--top);
-    right: calc(var(--right) + var(--icon-offset, 0px));
-    bottom: auto;
-  }
-  aside {
-    box-sizing: border-box;
-    top: calc(var(--top) + 114px);
-    right: var(--right);
-    width: 136px;
-    max-height: calc(100% - var(--top) - var(--bottom) - 172px);
-    padding: 8px;
-    overflow: auto;
-    overscroll-behavior: contain;
-    background: #101818ee;
-    grid-auto-rows: max-content;
-  }
-  aside select, aside input, aside button, aside a {
-    width: 100%;
-    min-height: 34px;
-    align-content: center;
-  }
-  aside select {
-    font-size: 16px;
-  }
 }
 .no-subtitles #caption, .no-subtitles #talk, .no-subtitles #chat, .no-subtitles #thought, .no-subtitles #broadcast span,
 #caption span:empty { display:none }
-#panel { max-height:calc(95dvh - 5% - 50px); overflow-y:auto }
-/* On a phone the settings open right below the gear, wide enough for their words, and what lies there makes way. */
-@media (max-width:600px),(pointer:coarse) {
-  #panel {
-    top: calc(var(--top) + 50px);
-    width: min(230px, calc(100% - var(--left) - var(--right)));
-    max-height: calc(100% - var(--top) - var(--bottom) - 50px);
-  }
-  #panel select { padding-right: 26px; text-overflow: ellipsis }
-  main:has(#controls-toggle[aria-expanded="true"]) :is(#inspect, #photo-tray) { visibility: hidden }
-}
-@media (pointer:coarse) and (max-height:500px) {
-  #panel { width: min(440px, calc(100% - var(--left) - var(--right))); grid-template-columns: 1fr 1fr }
-}
 /* A storm's driven rain across the view (apps/weather.ts sets how strongly). */
 #storm-veil {
   position: fixed; inset: -10% -20%; pointer-events: none; opacity: 0; transition: opacity .8s;

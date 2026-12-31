@@ -4,6 +4,7 @@ import { docParts, subjectAt } from '../../engine/tag'
 import { language } from '../game/dialogue/language'
 import { writtenNarrations } from '../game/documentary'
 import { contributorPill } from '../progress/contributor-pill'
+import type { CityGuide } from './city-guide'
 import type { ReportObject } from './feedback'
 import './object-metadata.css'
 
@@ -98,19 +99,18 @@ function showMetadata(body: HTMLElement, data: Metadata, bundled: ReturnType<typ
 
 export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scene: T.Scene,
   surface: (ray: T.Raycaster) => Hit | undefined, title: (id: string) => string | undefined,
-  reportObject: ReportObject,
+  reportObject: ReportObject, guide: CityGuide,
   replay: (id: string, cue: number | string) => void) {
-  const toggle = document.querySelector<HTMLButtonElement>('#object-metadata-toggle')!
-  const card = document.querySelector<HTMLElement>('#object-metadata-card')!
-  const heading = card.querySelector('h2')!, body = card.querySelector<HTMLElement>('[data-object-body]')!
-  const close = card.querySelector('button')!
+  const card = document.querySelector<HTMLElement>('#guide-panel')!, scroll = card.querySelector('.guide-scroll')!
+  const heading = guide.heading, body = card.querySelector<HTMLElement>('[data-object-body]')!
+  const name = card.querySelector<HTMLElement>('[data-object-id]')!
   const accuracy = card.querySelector<HTMLButtonElement>('[data-object-accuracy]')!
   const bug = card.querySelector<HTMLButtonElement>('[data-object-report]')!
   if (anonymous) {
     accuracy.remove()
     bug.remove()
   }
-  const hint = document.querySelector<HTMLElement>('#object-metadata-hint')!
+  const distance = element('p')
   const ray = new T.Raycaster(), cursor = new T.Vector2(), box = new T.Box3()
   const outline = new T.Box3Helper(box, 0xffcf93)
   outline.visible = false
@@ -128,24 +128,32 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
       lastTransform.copy(target.root.matrixWorld)
     }
     outline.visible = Boolean(target && !box.isEmpty())
-    if (active) hint.textContent = target?.name || 'Point at an object to inspect it'
   }
 
-  function dismiss(focus = false) {
+  // With nothing chosen, the panel says how to choose.
+  function clear() {
     request?.abort()
     selected = undefined
-    card.hidden = true
+    heading.textContent = 'Look closer'
+    body.replaceChildren(element('p', 'Click an object to see its details. Press F to return to the city.'))
+    name.textContent = 'Click an object to inspect it.'
+    accuracy.disabled = bug.disabled = true
     highlight(hover)
-    if (focus) toggle.focus({ preventScroll: true })
   }
 
+  // Opening the page looks at whatever is in the middle of the view, as in the Unreal game.
   function activate(enabled: boolean) {
+    if (active === enabled) return
     active = enabled
-    toggle.setAttribute('aria-pressed', String(enabled))
     canvas.toggleAttribute('data-object-target', enabled)
-    hint.hidden = !enabled
-    if (!enabled) { hover = undefined; over = false; dismiss() }
-    else hint.textContent = 'Point at an object to inspect it'
+    hover = undefined
+    over = false
+    clear()
+    if (!enabled) return
+    camera.updateMatrixWorld()
+    ray.setFromCamera(cursor.set(0, 0), camera)
+    const ahead = target(ray)
+    if (ahead) void open(ahead)
   }
 
   async function open(target: Target) {
@@ -154,11 +162,12 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
     highlight(target)
     selected = target
     heading.textContent = target.name
-    card.hidden = false
-    body.scrollTop = 0
-    body.textContent = 'Loading object details...'
-    close.focus({ preventScroll: true })
-    if (!target.key) { body.textContent = 'No metadata is recorded for this object.'; return }
+    name.textContent = target.key ? 'Object ID: ' + target.key : 'This object has no ID.'
+    accuracy.disabled = bug.disabled = false
+    scroll.scrollTop = 0
+    distance.textContent = target.hit.distance.toFixed(1) + ' m from the camera'
+    body.replaceChildren(distance, element('p', 'Looking up details...'))
+    if (!target.key) { body.replaceChildren(distance, element('p', 'This part of the scene has no recorded details yet.')); return }
     const bundled = writtenNarrations(target.key, language())
     const play = (cue: number | string) => replay(target.key!, cue)
     try {
@@ -170,11 +179,13 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
       if (loading.signal.aborted) return
       heading.textContent = data.title || bundled?.title || target.name
       showMetadata(body, data, bundled, play)
+      body.prepend(distance)
     } catch {
       if (loading.signal.aborted) return
-      if (!bundled) { body.textContent = 'Object details are temporarily unavailable.'; return }
+      if (!bundled) { body.replaceChildren(distance, element('p', 'Object details are temporarily unavailable.')); return }
       heading.textContent = bundled.title
       showMetadata(body, { ...bundled, description: null, contributors: [] }, bundled, play, true)
+      body.prepend(distance)
     }
   }
 
@@ -183,22 +194,15 @@ export function objectMetadata(canvas: HTMLCanvasElement, camera: T.Camera, scen
     return hit ? describe(hit, title) : undefined
   }
 
-  toggle.onclick = () => activate(!active)
-  close.onclick = () => dismiss(true)
+  guide.onPage(page => activate(page === 'inspect'))
   function report(category: 'scene' | 'bug') {
     if (!selected) return
     const { key, hit } = selected, name = heading.textContent || selected.name
-    activate(false)
+    guide.show()
     reportObject(name, key, hit.point, category)
   }
   accuracy.onclick = () => report('scene')
   bug.onclick = () => report('bug')
-  document.querySelector('#controls-toggle')?.addEventListener('click', () => { if (active) activate(false) })
-  window.addEventListener('keydown', event => {
-    if (event.code !== 'Escape' || !active) return
-    if (!card.hidden) dismiss(true)
-    else { activate(false); toggle.focus({ preventScroll: true }) }
-  })
   canvas.addEventListener('pointermove', event => {
     if (!active) return
     const rect = canvas.getBoundingClientRect()
