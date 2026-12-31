@@ -1,5 +1,6 @@
 import { fetchVoice, silence, speak, voiceTurn } from '../../../engine/voice'
 import { language, subtitles, type Tongue } from '../dialogue/language'
+import { cityEntry } from './city-parts'
 
 type Line = { en:string, yue?:string, tl?:string, hi?:string, de?:string, fr?:string, es?:string, expression?:string, source?:string, by?:string }
 // lines answer a tap. near is the only speech that starts by itself, as Mei comes close: a saying, belief or
@@ -10,7 +11,7 @@ const names:Record<string,string> = { keeper:'Uncle Keung', barber:'Barber', cus
 const memory = 'culture-heard'
 const files = import.meta.glob<Entry[]>('./lines/*.json', { eager:true, import:'default' })
 const entries = new Map(Object.values(files).flat().map(entry => [entry.id, entry]))
-const find = (id: string) => entries.get(id.startsWith('can-') ? 'can' : id)
+const find = (id: string) => entries.get(id.startsWith('can-') ? 'can' : id) ?? entries.get(cityEntry(id) ?? '')
 
 export function writtenNarrations(id: string, tongue: Tongue) {
   const entry = find(id)

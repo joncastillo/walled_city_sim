@@ -1,0 +1,504 @@
+[
+ {
+  "id": "city-wall-1",
+  "title": "Walled City building",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Bare cement from the lane to the roof. The next building leans in so close that some windows only look at more wall.",
+    "yue": "由巷仔到天台都係光脫脫嘅石屎。隔籬棟貼到咁近，有啲窗望出去淨係見到牆。",
+    "tl": "Hubad na semento mula eskinita hanggang bubong. Ang lapit ng katabing gusali, pader lang ang tanaw ng ibang bintana.",
+    "hi": "गली से छत तक नंगा सीमेंट। बग़ल की इमारत इतनी पास है कि कुछ खिड़कियों से बस दीवार दिखती है।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Buildings in here went up without architects or engineers. People just started building, and then built some more.",
+    "yue": "呢度啲樓冇則師，又冇工程師。啲人就咁起，起完又再起。",
+    "tl": "Walang arkitekto o inhinyero ang mga gusali rito. Basta nagtayo ang mga tao, tapos nagtayo pa.",
+    "hi": "यहाँ की इमारतें बिना वास्तुकार या इंजीनियर के बनीं। लोगों ने बनाना शुरू किया, फिर और बनाते गए।",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "I count floors by dinner. Salted fish on two, soup on five, and somebody always burns the rice on seven.",
+    "yue": "我靠晚飯數樓層。二樓鹹魚，五樓煲湯，七樓成日有人煲燶飯。",
+    "tl": "Sa hapunan ako nagbibilang ng palapag. Tuyo sa ikalawa, sabaw sa ikalima, at laging may sunog na kanin sa ikapito.",
+    "hi": "मैं मंज़िलें रात के खाने से गिनती हूँ। दूसरी पर नमकीन मछली, पाँचवीं पर सूप, और सातवीं पर कोई न कोई चावल जला देता है।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-wall-2",
+  "title": "Walled City building",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Grey walls, stained where the water runs down. Look how it stands shoulder to shoulder with next door.",
+    "yue": "灰色嘅牆，水流過嘅地方留低晒漬。你睇，同隔籬棟膊頭貼膊頭。",
+    "tl": "Kulay-abong pader, may mantsa kung saan dumadaloy ang tubig. Tingnan mo, balikat sa balikat sila ng katabi.",
+    "hi": "स्लेटी दीवारें, जहाँ पानी बहता है वहाँ दाग़। देखो, बग़ल वाली से कंधे से कंधा मिलाकर खड़ी है।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Most buildings here have ten to fourteen floors, and only two in the whole City have a lift. Postmen carry letters all the way up.",
+    "yue": "呢度啲樓多數有十到十四層，成個城寨得兩棟有𨋢。郵差要一路行上去派信。",
+    "tl": "Karamihan ng gusali rito ay sampu hanggang labing-apat na palapag, at dalawa lang sa buong Siyudad ang may elevator. Inaakyat ng kartero ang mga sulat.",
+    "hi": "यहाँ ज़्यादातर इमारतें दस से चौदह मंज़िल की हैं, और पूरे शहर में लिफ़्ट सिर्फ़ दो में है। डाकिया चिट्ठियाँ ऊपर तक ले जाता है।",
+    "source": "Wikipedia, Kowloon Walled City; City of Darkness (Girard and Lambot, 1993), p. 48"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "At New Year I run up with oranges for the neighbours. By the top floor I have eaten two of them.",
+    "yue": "過年我拎住桔仔跑上樓派畀街坊。去到頂樓，我已經食咗兩個。",
+    "tl": "Tuwing Bagong Taon, tumatakbo akong paakyat na may dalang dalandan para sa mga kapitbahay. Pagdating sa itaas, dalawa na ang nakain ko.",
+    "hi": "नए साल पर मैं पड़ोसियों के लिए संतरे लेकर ऊपर दौड़ती हूँ। सबसे ऊपर पहुँचने तक दो मैं खा चुकी होती हूँ।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-wall-3",
+  "title": "Walled City building",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "One big block from outside, but it is a stack of homes. Every window is somebody's kitchen or bed.",
+    "yue": "出面睇係一嚿大石屎，其實係一層層嘅屋企。每隻窗都係人哋嘅廚房或者張床。",
+    "tl": "Isang malaking bloke sa labas, pero patong-patong na tahanan ito. Bawat bintana ay kusina o kama ng isang tao.",
+    "hi": "बाहर से एक बड़ा टुकड़ा, पर यह घरों का ढेर है। हर खिड़की किसी की रसोई या बिस्तर है।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Some people cross from block to block by the stairs and passages, and never come down to the street at all.",
+    "yue": "有啲人行樓梯同通道，由一棟去第二棟，完全唔使落街。",
+    "tl": "May mga taong lumilipat ng gusali sa mga hagdan at daanan, at hindi na bumababa sa kalye.",
+    "hi": "कुछ लोग सीढ़ियों और गलियारों से एक इमारत से दूसरी में चले जाते हैं, और सड़क पर उतरते ही नहीं।",
+    "source": "City of Darkness (Girard and Lambot, 1993), p. 48"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Granny says good neighbours are better than far cousins. Here the neighbour is one wall away, so you had better be good.",
+    "yue": "婆婆話遠親不如近鄰。呢度隔籬屋得一幅牆咁近，你最好乖啲。",
+    "tl": "Sabi ni Lola, mas mabuti ang malapit na kapitbahay kaysa malayong pinsan. Isang pader lang ang pagitan dito, kaya magpakabait ka.",
+    "hi": "दादी कहती हैं, दूर के रिश्तेदार से पास का पड़ोसी भला। यहाँ पड़ोसी बस एक दीवार दूर है, तो अच्छे से रहना।",
+    "source": "Cantonese saying; story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-1",
+  "title": "Rooftop",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A flat cement roof. All the sky we do not get downstairs is up here.",
+    "yue": "平平哋嘅石屎天台。樓下冇嘅天，全部喺呢度。",
+    "tl": "Patag na bubong na semento. Nandito lahat ng langit na wala sa ibaba.",
+    "hi": "सपाट सीमेंट की छत। नीचे जो आसमान नहीं मिलता, सब यहाँ है।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "After school the roofs fill up with children. Some run about and some do homework.",
+    "yue": "放學之後，天台好多細路。有啲跑嚟跑去，有啲做功課。",
+    "tl": "Pagkatapos ng klase, puno ng bata ang mga bubong. May tumatakbo, may gumagawa ng takdang-aralin.",
+    "hi": "स्कूल के बाद छतें बच्चों से भर जाती हैं। कुछ दौड़ते हैं, कुछ होमवर्क करते हैं।",
+    "source": "City of Darkness (Girard and Lambot, 1993), p. 206"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "At Mid-Autumn we bring lanterns up and share one mooncake in eight. I always ask for the bit with the yolk.",
+    "yue": "中秋我哋拎燈籠上嚟，一個月餅切八份。我次次都要有蛋黃嗰份。",
+    "tl": "Tuwing Mid-Autumn, nagdadala kami ng parol dito at hinahati sa walo ang isang mooncake. Lagi kong hinihingi ang may pula ng itlog.",
+    "hi": "मध्य-शरद पर्व पर हम लालटेन लेकर ऊपर आते हैं और एक मूनकेक के आठ टुकड़े करते हैं। मैं हमेशा ज़र्दी वाला माँगती हूँ।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-2",
+  "title": "Rooftop",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "See how this roof sits higher or lower than the next one. Nobody agreed on a height.",
+    "yue": "你睇，呢個天台同隔籬嗰個高低唔同。冇人夾過要起幾高。",
+    "tl": "Tingnan mo, iba ang taas ng bubong na ito sa katabi. Walang nagkasundo sa taas.",
+    "hi": "देखो, यह छत बग़ल वाली से ऊँची या नीची है। ऊँचाई पर किसी ने बात नहीं की।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "You can step from one building's roof to the next, if you know which gaps to mind.",
+    "yue": "你可以由一棟嘅天台行去第二棟，不過要識得避開啲罅。",
+    "tl": "Puwede kang humakbang mula sa isang bubong papunta sa kabila, kung alam mo kung aling puwang ang iiwasan.",
+    "hi": "एक इमारत की छत से दूसरी पर जा सकते हो, अगर पता हो कि किन दरारों से बचना है।",
+    "source": "City of Darkness (Girard and Lambot, 1993), p. 177"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "My rule is no jumping, even for a shuttlecock. We have lost eleven shuttlecocks and no children.",
+    "yue": "我嘅規矩係唔准跳，執毽都唔得。我哋唔見咗十一個毽，但係一個細路都冇少。",
+    "tl": "Bawal tumalon ang patakaran ko, kahit para sa sipa. Labing-isang sipa na ang nawala, pero walang batang nawala.",
+    "hi": "मेरा नियम है, कूदना मना, शटलकॉक के लिए भी नहीं। ग्यारह शटलकॉक खो गए, पर बच्चा एक भी नहीं।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-3",
+  "title": "Rooftop",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Open roof, warm underfoot when the sun has been on it.",
+    "yue": "空曠嘅天台，曬過太陽，踩落去暖笠笠。",
+    "tl": "Bukas na bubong, mainit sa paa kapag nasikatan ng araw.",
+    "hi": "खुली छत, धूप पड़ने के बाद पैरों तले गरम।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "No building here goes above fourteen floors. That is the height cap for planes coming in to Kai Tak airport.",
+    "yue": "呢度冇樓高過十四層。因為飛機要降落啟德，所以有高度限制。",
+    "tl": "Walang gusali rito na lampas labing-apat na palapag. Iyon ang limitasyon para sa mga eroplanong lumalapag sa Kai Tak.",
+    "hi": "यहाँ कोई इमारत चौदह मंज़िल से ऊँची नहीं। काई ताक हवाई अड्डे पर उतरते विमानों के लिए यही सीमा है।",
+    "source": "South China Morning Post cutaway, City of anarchy"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "When a plane comes over we all stop talking, then carry on in the middle of the same word.",
+    "yue": "飛機飛過，我哋全部收聲，跟住喺同一個字中間繼續講。",
+    "tl": "Kapag may dumaang eroplano, tumitigil kaming lahat sa pagsasalita, tapos itinutuloy sa gitna ng parehong salita.",
+    "hi": "विमान ऊपर से गुज़रता है तो हम सब चुप हो जाते हैं, फिर उसी शब्द के बीच से बात आगे बढ़ाते हैं।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-edge",
+  "title": "Low wall round the roof",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A low wall round the edge. It is not very high, so keep your feet on this side of it.",
+    "yue": "天台邊有幅矮牆。佢唔係好高，你對腳要留喺呢邊。",
+    "tl": "Mababang pader sa gilid ng bubong. Hindi ito gaanong mataas, kaya dito ka lang sa loob.",
+    "hi": "छत के किनारे नीची दीवार। ज़्यादा ऊँची नहीं है, इसलिए पैर इसी तरफ़ रखना।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Planes pass so near that people on the roofs wave to the windows.",
+    "yue": "飛機飛得好近，天台啲人會同機窗揮手。",
+    "tl": "Ang lapit ng dumaraang eroplano, kumakaway ang mga tao sa bubong sa mga bintana nito.",
+    "hi": "विमान इतने पास से जाते हैं कि छत पर लोग खिड़कियों की ओर हाथ हिलाते हैं।",
+    "source": "Zolima CityMag, Greg Girard on the Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Mum lets me lean on it only if she is holding my shirt.",
+    "yue": "阿媽要揸住我件衫，先至畀我挨住佢。",
+    "tl": "Pinapayagan lang ako ni Mama na sumandal dito kung hawak niya ang damit ko.",
+    "hi": "माँ मुझे इस पर तभी टिकने देती हैं जब मेरी क़मीज़ उनके हाथ में हो।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-hatch",
+  "title": "Roof hatch",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A hatch in the roof, with a cover over it. Lift it and you are looking down into the building.",
+    "yue": "天台上面有個窿口，有個蓋冚住。揭開佢，就望到落棟樓入面。",
+    "tl": "Butas sa bubong na may takip. Iangat mo at makikita mo ang loob ng gusali.",
+    "hi": "छत में एक झरोखा, ऊपर ढक्कन। उठाओ तो इमारत के अंदर नीचे दिखता है।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "With roofs joined together like ours, a way up is also a way across. Some people go straight to another building from here.",
+    "yue": "我哋啲天台連埋一齊，有路上嚟即係有路過去。有啲人就由上面直接去第二棟。",
+    "tl": "Dahil magkakadugtong ang mga bubong, ang daan paakyat ay daan din patawid. May dumidiretso sa ibang gusali mula rito.",
+    "hi": "हमारी छतें जुड़ी हुई हैं, तो ऊपर का रास्ता पार जाने का रास्ता भी है। कुछ लोग यहीं से सीधे दूसरी इमारत में जाते हैं।",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Knock before you lift it. Once I popped up beside an uncle doing his tai chi, and we both screamed.",
+    "yue": "揭之前敲下先。有次我喺個阿伯耍緊太極嗰陣彈出嚟，我哋兩個一齊尖叫。",
+    "tl": "Kumatok bago iangat. Minsan bigla akong lumitaw sa tabi ng tiyong nagta-tai chi, at pareho kaming napasigaw.",
+    "hi": "उठाने से पहले खटखटाना। एक बार मैं ताई ची करते एक अंकल के बग़ल में निकल आई, और हम दोनों चीख पड़े।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-room",
+  "title": "Room on the roof",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A small room standing on top of the roof, higher than everything round it.",
+    "yue": "天台上面企住間細屋，高過周圍所有嘢。",
+    "tl": "Maliit na silid sa ibabaw ng bubong, mas mataas sa lahat ng nasa paligid.",
+    "hi": "छत के ऊपर खड़ा एक छोटा कमरा, आसपास की हर चीज़ से ऊँचा।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Flats here are so small that people build outwards and upwards, with cages on the windows and rooms on the roof.",
+    "yue": "呢度啲屋細到要向外同向上搭，窗口搭籠，天台搭屋。",
+    "tl": "Napakaliit ng mga bahay rito kaya nagtatayo ang mga tao palabas at pataas, may hawla sa bintana at silid sa bubong.",
+    "hi": "यहाँ घर इतने छोटे हैं कि लोग बाहर और ऊपर की ओर बनाते हैं, खिड़कियों पर पिंजरे और छत पर कमरे।",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "If I had it I would keep one chair, one radio and no brother.",
+    "yue": "如果係我嘅，我淨係擺一張凳、一部收音機，唔准我兄弟入嚟。",
+    "tl": "Kung akin ito, isang upuan, isang radyo, at walang kapatid.",
+    "hi": "यह मेरा होता तो एक कुर्सी, एक रेडियो रखती, और भाई बिल्कुल नहीं।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-sheet-room",
+  "title": "Tin-roofed room",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A rooftop room with a ribbed metal roof.",
+    "yue": "天台屋，屋頂係一坑坑嘅鐵皮。",
+    "tl": "Silid sa bubong na may kurugadong yero.",
+    "hi": "छत पर बना कमरा, ऊपर नालीदार टीन।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Zinc and boards are what City repairs and roof huts are made of.",
+    "yue": "城寨入面執漏同搭天台屋，都係用鋅鐵同木板。",
+    "tl": "Yero at tabla ang gamit sa mga kumpuni at kubo sa bubong dito sa Siyudad.",
+    "hi": "यहाँ की मरम्मत और छत की झोपड़ियाँ जस्ते की चादर और तख़्तों से ही बनती हैं।",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "In typhoon season the uncles tie everything down with rope and tell the tin to behave.",
+    "yue": "打風嗰陣，啲阿叔用繩綁實晒啲嘢，仲叫塊鐵皮乖啲。",
+    "tl": "Kapag panahon ng bagyo, tinatalian ng mga tiyo ang lahat at pinagsasabihan ang yero na magpakabait.",
+    "hi": "तूफ़ान के मौसम में अंकल लोग सब कुछ रस्सी से बाँधते हैं और टीन से कहते हैं कि तमीज़ से रहे।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-divider",
+  "title": "Wall across the roof",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A low wall straight across the roof, so one roof becomes two.",
+    "yue": "一幅矮牆打橫隔開個天台，一個變兩個。",
+    "tl": "Mababang pader sa gitna ng bubong, kaya nagiging dalawa ang isa.",
+    "hi": "छत के आर-पार नीची दीवार, तो एक छत दो बन गई।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Hundreds of owners built this place, one bit at a time. The lines between them show best from up here.",
+    "yue": "呢個地方係幾百個業主逐少逐少起出嚟。喺上面望，界線最清楚。",
+    "tl": "Daan-daang may-ari ang nagtayo ng lugar na ito, paunti-unti. Mula rito pinakamalinaw ang mga hangganan nila.",
+    "hi": "सैकड़ों मालिकों ने यह जगह थोड़ा-थोड़ा करके बनाई। उनके बीच की रेखाएँ यहाँ ऊपर से सबसे साफ़ दिखती हैं।",
+    "source": "Wikipedia, Kowloon Walled City; view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "We play chess across it. My side, your side, and the wall keeps score in chalk.",
+    "yue": "我哋隔住佢捉棋。一邊係我，一邊係你，用粉筆喺牆上面記分。",
+    "tl": "Naglalaro kami ng chess sa magkabilang panig. Akin dito, sa iyo riyan, at nakasulat ang iskor sa pader gamit ang tisa.",
+    "hi": "हम इसके आर-पार शतरंज खेलते हैं। इधर मैं, उधर तुम, और दीवार पर चॉक से अंक लिखते हैं।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-lines",
+  "title": "Clothes lines on the roof",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Poles and lines set up on the roof, to catch the wind.",
+    "yue": "天台上面搭咗架同繩，等啲風吹到。",
+    "tl": "Mga poste at sampayan sa bubong, para masalo ang hangin.",
+    "hi": "छत पर खंभे और रस्सियाँ, ताकि हवा लगे।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Down below nothing dries, so people climb all these floors with wet sheets.",
+    "yue": "樓下乜都晾唔乾，所以啲人拎住濕床單行咁多層樓上嚟。",
+    "tl": "Walang natutuyo sa ibaba, kaya inaakyat ng mga tao ang basang kumot.",
+    "hi": "नीचे कुछ सूखता नहीं, इसलिए लोग गीली चादरें लेकर इतनी मंज़िलें चढ़ते हैं।",
+    "source": "Zolima CityMag, Greg Girard on the Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Never hang your best blouse under the flight path. It will smell of Tokyo.",
+    "yue": "最靚嗰件衫千祈唔好晾喺飛機底下，會有陣東京味。",
+    "tl": "Huwag isampay ang pinakamagandang blusa sa ilalim ng daanan ng eroplano. Mag-aamoy Tokyo iyon.",
+    "hi": "अपना सबसे अच्छा ब्लाउज़ कभी विमान के रास्ते के नीचे मत सुखाना। उसमें टोक्यो की गंध आएगी।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-window",
+  "title": "Opening in a rooftop room",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A dark opening in the wall of a rooftop room.",
+    "yue": "天台屋嘅牆上面有個黑媽媽嘅窿口。",
+    "tl": "Madilim na bukasan sa pader ng silid sa bubong.",
+    "hi": "छत वाले कमरे की दीवार में एक अँधेरा खुला हिस्सा।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Higher floors are wanted for the air and light. Nobody has more of both than up here.",
+    "yue": "個個都想住高啲，有風有光。論風同光，冇人多過上面。",
+    "tl": "Gusto ng mga tao ang mataas na palapag dahil sa hangin at liwanag. Dito sa itaas ang pinakamarami.",
+    "hi": "ऊपर की मंज़िलें हवा और रोशनी के लिए पसंद की जाती हैं। यहाँ से ज़्यादा ये किसी के पास नहीं।",
+    "source": "khnjn.wordpress.com, Life in the Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Whoever sits behind it hears the planes first and the gossip last.",
+    "yue": "坐喺後面嗰個，飛機聲佢最先聽到，是非佢最後先知。",
+    "tl": "Ang nakaupo sa likod nito ang unang nakaririnig ng eroplano at huli sa tsismis.",
+    "hi": "जो इसके पीछे बैठता है, उसे विमान सबसे पहले और गपशप सबसे आख़िर में सुनाई देती है।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-sign",
+  "title": "Rooftop sign",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The back of a big sign, standing on the corner of the roof.",
+    "yue": "天台角企住塊大招牌，呢邊係佢背面。",
+    "tl": "Likod ng malaking karatula sa kanto ng bubong.",
+    "hi": "छत के कोने पर खड़े बड़े साइनबोर्ड का पिछला हिस्सा।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "From the road it looks grand. From here it is mostly poles and pigeon droppings.",
+    "yue": "喺馬路望就好威，喺呢度望，多數係鐵架同白鴿屎。",
+    "tl": "Mula sa kalsada, engrande ito. Mula rito, puro poste at ipot ng kalapati.",
+    "hi": "सड़क से यह शानदार लगता है। यहाँ से ज़्यादातर खंभे और कबूतर की बीट है।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-shelter",
+  "title": "Shelter on the roof",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A bit of roof on top of the roof, for shade and for rain.",
+    "yue": "天台上面再搭個頂，遮太陽又擋雨。",
+    "tl": "Bubong sa ibabaw ng bubong, para sa lilim at ulan.",
+    "hi": "छत के ऊपर एक और छोटी छत, धूप और बारिश के लिए।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "People come up here to exercise, to sit in the air or to race pigeons.",
+    "yue": "啲人上嚟做運動、吹下風，或者賽白鴿。",
+    "tl": "Umaakyat ang mga tao rito para mag-ehersisyo, magpahangin, o magpalipad ng kalapating pangkarera.",
+    "hi": "लोग यहाँ कसरत करने, हवा में बैठने या कबूतर दौड़ाने आते हैं।",
+    "source": "South China Morning Post cutaway, City of anarchy"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "The best seat for a summer storm. You count from the flash to the bang, and somebody's granny counts louder.",
+    "yue": "落雷雨坐呢度最正。見到閃電就開始數，數到行雷，總有個婆婆數得大聲過你。",
+    "tl": "Pinakamagandang upuan kapag may bagyo sa tag-init. Bibilang ka mula kidlat hanggang kulog, at may lolang mas malakas magbilang.",
+    "hi": "गर्मी की आँधी देखने की सबसे अच्छी जगह। बिजली चमकने से गरजने तक गिनो, और किसी की दादी तुमसे ज़ोर से गिनेंगी।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-cover",
+  "title": "Cover over the lane",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Sheets fixed over the lane, so the lane has a ceiling.",
+    "yue": "巷仔上面搭咗啲板，條巷就好似有天花咁。",
+    "tl": "Mga yerong nakakabit sa itaas ng eskinita, kaya may kisame ito.",
+    "hi": "गली के ऊपर लगी चादरें, तो गली की भी छत हो गई।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Things fall from ledges and windows, so some neighbours put netting and tin roofs over the lanes.",
+    "yue": "窗台同窗口成日跌嘢落嚟，所以有啲街坊喺巷仔上面搭網同鐵皮。",
+    "tl": "May nahuhulog mula sa mga pasamano at bintana, kaya naglalagay ang ibang kapitbahay ng lambat at yero sa itaas ng eskinita.",
+    "hi": "छज्जों और खिड़कियों से चीज़ें गिरती हैं, इसलिए कुछ पड़ोसी गलियों के ऊपर जाल और टीन लगाते हैं।",
+    "source": "khnjn.wordpress.com, Life in the Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "In here even a sunny day needs an umbrella.",
+    "yue": "喺呢度，好天都要擔遮。",
+    "tl": "Dito, kahit maaraw ay kailangan ng payong.",
+    "hi": "यहाँ धूप वाले दिन भी छाता चाहिए।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-door",
+  "title": "Door into a building",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A shut door at the bottom of the building.",
+    "yue": "樓下有道閂咗嘅門。",
+    "tl": "Nakasarang pinto sa ibaba ng gusali.",
+    "hi": "इमारत के नीचे एक बंद दरवाज़ा।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "A street door is not the only way in here. Some people use the stairs, passages and roofs to go from one building to another.",
+    "yue": "街門唔係唯一嘅入口。有啲人行樓梯、通道同天台，由一棟去第二棟。",
+    "tl": "Hindi lang pinto sa kalye ang daan papasok. May mga gumagamit ng hagdan, daanan at bubong para lumipat ng gusali.",
+    "hi": "सड़क का दरवाज़ा ही अंदर आने का अकेला रास्ता नहीं। कुछ लोग सीढ़ियों, गलियारों और छतों से एक इमारत से दूसरी में जाते हैं।",
+    "source": "City of Darkness (Girard and Lambot, 1993), pp. 48 and 49"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Mum says call out before you go up, so nobody thinks you are the rent man.",
+    "yue": "阿媽話上樓之前嗌聲先，費事人哋以為你係收租佬。",
+    "tl": "Sabi ni Mama, tumawag muna bago umakyat, para hindi ka mapagkamalang maniningil ng upa.",
+    "hi": "माँ कहती हैं ऊपर जाने से पहले आवाज़ दो, ताकि कोई तुम्हें किराया वसूलने वाला न समझे।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ }
+]

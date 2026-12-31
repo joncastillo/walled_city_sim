@@ -1,0 +1,34 @@
+// The mapped city has hundreds of walls and roofs with their own ids. Things of one kind share Mei's words here,
+// so an id such as lane-20261220/resident/building/nb-10/roof/hatch finds the entry city-roof-hatch.
+const CITY = 'lane-20261220/resident/'
+
+// Neighbouring buildings get different words for their walls and roofs.
+function variant(kind: string, lot: string) {
+  let sum = 0
+  for (const letter of lot) sum = (sum * 31 + letter.charCodeAt(0)) >>> 0
+  return kind + '-' + (1 + sum % 3)
+}
+
+const fittings: [RegExp, string][] = [
+  [/aerial/, 'road-roof-aerial'],
+  [/lines$|wire-frame$/, 'city-roof-lines'],
+  [/window|vent|opening/, 'city-roof-window'],
+  [/sign$/, 'city-roof-sign'],
+  [/shelter$|eave$/, 'city-roof-shelter'],
+  [/^hatch/, 'city-roof-hatch'],
+  [/^sheet-room/, 'city-roof-sheet-room'],
+  [/^divider/, 'city-roof-divider'],
+  [/^parapet/, 'city-roof-edge'],
+]
+
+export function cityEntry(id: string) {
+  if (!id.startsWith(CITY)) return
+  const [family, lot, part, ...rest] = id.slice(CITY.length).split('/')
+  if (family === 'overhead') return 'city-cover'
+  if (family !== 'building') return
+  if (part === 'walls') return rest.length ? 'city-door' : variant('city-wall', lot)
+  if (part !== 'roof') return
+  if (!rest.length) return variant('city-roof', lot)
+  const name = rest.join('/')
+  return fittings.find(([words]) => words.test(name))?.[1] ?? 'city-roof-room'
+}
