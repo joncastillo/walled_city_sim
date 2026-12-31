@@ -45,6 +45,24 @@ in dependency order. See tools/reference-search/README.md for indexing.
 The task_events table records transitions. Link photos with task_photos.
 See PROGRESS_how_to_report.txt for daily views and public exports.
 
+Who asked for it
+
+Add requested_by to put or patch when a person reported the bug or asked
+for the work. Give their contributor name. Leave it out for work an AI
+placed by itself, and the database records "system". Visitor reports carry
+their sender's name by themselves. The requests table keeps each record,
+the person, the time and the row as it was before a change.
+
+  patch objects door '{"description":"Green door","requested_by":"ming"}'
+  requested ming
+  reverse ming
+
+Reverse puts back the records that person changed and drops their open
+tasks. It lists what others changed later, records the person added and
+work already done, to check by hand. For patches and photos sent through
+the website, contributions.contributor holds the sender and commit_sha
+the commit to revert.
+
 Ownership tree
 
 The nodes table records building > apartment > room > wall > part. Load it

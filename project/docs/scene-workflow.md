@@ -397,6 +397,8 @@ The [feedback stage](../../agentic_workflows/12_WORKFLOW_FEEDBACK.md) works on t
 1. Run pull at the start of a feedback run. Each new report becomes a
    task named `feedback-` and part of its ID, in the scene set by
    FEEDBACK_SCENE. The lane scene is the default.
+   The task records its sender. When a report leads to other tasks or
+   changes, pass the same name in requested_by so they can be reversed.
 2. Read a report with show. It prints the place, where Mei stood, the
    thing the visitor pointed at and their words.
 3. Close it with a verdict and a note. The visitor reads the note on

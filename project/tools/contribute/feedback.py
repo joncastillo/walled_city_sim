@@ -42,7 +42,8 @@ def pull():
         if report['category'] in ('moment', 'narration'):
             continue
         task = 'feedback-' + report['id'][:12]
-        if scene('put', 'tasks', json.dumps({'id': task, 'scene': SCENE, 'workflow': 'feedback', 'description': described(report)})) is None:
+        if scene('put', 'tasks', json.dumps({'id': task, 'scene': SCENE, 'workflow': 'feedback', 'description': described(report),
+                                                 'requested_by': report['name']})) is None:
             continue
         call('POST', 'filing', {'id': report['id'], 'task': task})
         print('Filed %s: %s' % (task, report['place']))

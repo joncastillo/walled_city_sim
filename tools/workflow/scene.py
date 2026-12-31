@@ -7,6 +7,7 @@ import d1
 from pathlib import Path
 from contextlib import closing
 import jobs
+import requested
 import storage
 import importer
 import report
@@ -16,6 +17,16 @@ from storage import ROOT
 
 
 def record(db, table, data):
+    """Save one record. An extra field, requested_by, names the person who asked for it."""
+    data = dict(data)
+    person = data.pop("requested_by", None) or requested.SYSTEM
+    before = db.execute("select * from " + table + " where id=?", (data["id"],)).fetchone() if table in requested.KINDS and "id" in data else None
+    result = save(db, table, data)
+    requested.note(db, table, data.get("id"), person, before)
+    return result
+
+
+def save(db, table, data):
     if (
         table
         not in "photos cutouts objects object_references characters motions audio lighting dependencies reviews tasks task_photos".split()
@@ -310,6 +321,10 @@ def execute(db, cmd, *args, lease=None):
         return storage.asset(db, args[0])
     if cmd == "put":
         return record(db, args[0], json.loads(args[1]))
+    if cmd == "requested":
+        return requested.of(db, args[0])
+    if cmd == "reverse":
+        return requested.reverse(db, args[0])
     if cmd == "patch":
         table, key, raw = args
         if table not in (
