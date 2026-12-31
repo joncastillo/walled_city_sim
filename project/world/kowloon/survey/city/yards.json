@@ -1,0 +1,7 @@
+{
+ "wall": {"source": "library/1da03187b8c73ee706ab4af3", "note": "Pale top line of the boundary wall in the 1989 aerial, from north to south, in picture pixels. The height is an estimate.",
+  "top": [[242,1048],[330,1088],[440,1147],[494,1176],[602,1233],[713,1283],[745,1272]], "height": 1.5},
+ "sheds": {"source": "library/1da03187b8c73ee706ab4af3", "note": "The only ground-level shelters that can be seen on the west side in 1989. Middle of each roof, in picture pixels. Sizes are read by eye, and what they held is not known.",
+  "awning": [[483,1150],[470,1144]], "shed": [[501,1163],[517,1175]], "colors": ["#b9a5a0","#4f7a5b","#8d8f8c","#7f7a70"]},
+ "wells": [{"id": "tai-chang", "sheet": [2601.5,3966], "source": "Lands Department sheet 11-NE-11A-11, 1987, symbol W", "look": "library/city-1993/037-P0/well"}]
+}

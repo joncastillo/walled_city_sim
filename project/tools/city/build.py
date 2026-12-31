@@ -20,6 +20,7 @@ from plan import WORLD, entrances, lots, local
 from finishes import finishes
 import rooftops
 import services
+from yards import yards
 from shells import Model, clean, pieces
 
 OUT = WORLD/"ground/city/data"
@@ -118,6 +119,7 @@ def encode(m, walk):
                            at=flatten([p.centroid.coords[0]]),side=rounded(side),
                            top=[rings(poly) for poly in top],base=[rings(poly) for poly in base]))
     output["walls"] = compact(blocks)
+    output["yards"] = compact([{k:rounded(v) for k,v in y.items()} for y in yards(m)])
     output["fixtures"] = compact([part for _,part in fixtures(m)])
     output["covers"] = compact(lintels)
     output["doors"] = compact(gates)

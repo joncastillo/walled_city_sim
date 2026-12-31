@@ -9,6 +9,7 @@ import { tenement } from '../tung-tau-tsuen/shops/distance'
 import { Blocks } from './surfaces'
 import { shells } from './masonry'
 import { plants } from './greenery'
+import { lanesides } from './yards'
 import { yamen } from './compound'
 import { rooftops } from './rooftops'
 import { services } from './services'
@@ -97,6 +98,7 @@ export function city() {
   ground(out)
   yamen(out,tier !== 'low')
   plants(out,tier !== 'low')
+  lanesides(out,tier !== 'low')
   services(out,tier !== 'low')
   rooftops(out,tier !== 'low')
   const root = out.finish('Walled City survey',finish)

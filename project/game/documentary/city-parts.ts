@@ -40,6 +40,8 @@ export function cityEntry(id: string) {
   if (family === 'overhead') return 'city-cover'
   if (family === 'tree') return lot.includes('palm') ? 'city-palm' : 'city-tree'
   if (family === 'shrub') return lot.includes('pot') ? 'city-plant-pot' : 'city-hedge'
+  if (family === 'well') return 'city-well'
+  if (family === 'yard') return lot.includes('wall') ? 'city-boundary-wall' : lot.includes('awning') ? 'city-awning' : 'city-shed'
   if (family === 'drain') return 'city-drain'
   if (family === 'water') return 'city-water-pipe'
   if (family === 'power') return 'city-power-main'

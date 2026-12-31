@@ -1160,5 +1160,101 @@
     "source": "story; Mei is fictional"
    }
   ]
+ },
+ {
+  "id": "city-well",
+  "title": "Well",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A round cement well with a black pipe going down. The water gets pumped up through it.",
+    "yue": "一個圓形嘅石屎井，有條黑色喉管落去。啲水就係咁抽上嚟。",
+    "tl": "Bilog na balong semento na may itim na tubong pababa. Doon hinihigop paitaas ang tubig.",
+    "hi": "सीमेंट का गोल कुआँ, जिसमें एक काला पाइप नीचे जाता है। उसी से पानी ऊपर खींचा जाता है।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "We wash with well water, but we never drink it. We carry our drinking water from the public tap at the edge of the City.",
+    "yue": "我哋用井水洗嘢，但係唔會飲。飲嘅水要去城寨邊嘅街喉度擔返嚟。",
+    "tl": "Panghugas namin ang tubig ng balon, pero hindi namin iniinom. Sa pampublikong gripo sa gilid ng Walled City kami umiigib ng inumin.",
+    "hi": "कुएँ के पानी से हम धुलाई करते हैं, पर उसे पीते कभी नहीं। पीने का पानी हम बस्ती के किनारे वाले सरकारी नल से भरकर लाते हैं।",
+    "source": "City of Darkness (Girard and Lambot, 1993), pp. 36 to 39"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "I dropped a slipper in once. Grandma said the well needed it more than I did.",
+    "yue": "有次我跌咗隻拖鞋落去。嫲嫲話，個井需要隻鞋多過我。",
+    "tl": "Minsan, nahulog ko riyan ang isang tsinelas ko. Sabi ni Lola, mas kailangan daw iyon ng balon kaysa sa akin.",
+    "hi": "एक बार मेरी एक चप्पल इसमें गिर गई। दादी बोलीं, कुएँ को उसकी मुझसे ज़्यादा ज़रूरत थी।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-boundary-wall",
+  "title": "Boundary wall",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A low cement wall along the west side. We are on this side, and the open ground is on the other.",
+    "yue": "西邊一幅矮石屎牆。我哋喺呢邊，空地喺嗰邊。",
+    "tl": "Mababang pader na semento sa gawing kanluran. Nasa panig na ito kami, at nasa kabila ang bakanteng lupa.",
+    "hi": "पश्चिम की तरफ़ सीमेंट की नीची दीवार। हम इस तरफ़ हैं, खुला मैदान उस तरफ़।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "My brother walks along the top with his arms out. He says I am not allowed to tell Mum.",
+    "yue": "細佬成日伸開手喺上面行。佢唔准我話畀阿媽知。",
+    "tl": "Naglalakad sa ibabaw nito ang kapatid kong lalaki, nakadipa ang mga braso. Bawal ko raw isumbong kay Mama.",
+    "hi": "मेरा भाई बाँहें फैलाकर इसके ऊपर चलता है। कहता है, माँ को मत बताना।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-awning",
+  "title": "Awning",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A tin sheet over the lane on two thin poles, so people can sit out of the sun and the rain.",
+    "yue": "兩條幼柱撐住塊鐵皮篷，遮住條巷，等人坐喺度唔使曬又唔使淋雨。",
+    "tl": "Bubong na yero sa ibabaw ng eskinita, nakapatong sa dalawang payat na poste, para makaupo ang mga tao nang hindi naiinitan o nauulanan.",
+    "hi": "दो पतले खंभों पर गली के ऊपर टिकी टीन की चादर, ताकि लोग धूप और बारिश से बचकर बैठ सकें।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "The uncles play Chinese chess under here. If you give advice, you have to buy the tea.",
+    "yue": "啲阿伯喺下面捉棋。邊個多嘴，邊個請飲茶。",
+    "tl": "Dito naglalaro ng chess ang mga manong. Kung sino ang sumabat, siya ang bibili ng tsaa.",
+    "hi": "यहाँ चाचा लोग शतरंज खेलते हैं। जो बीच में सलाह दे, चाय वही पिलाए।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-shed",
+  "title": "Shed",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A little tin shed leaning on the wall, with a gap for a door.",
+    "yue": "一間挨住幅牆嘅鐵皮屋仔，留個窿做門口。",
+    "tl": "Maliit na kubol na yero, nakasandal sa pader, may puwang na nagsisilbing pinto.",
+    "hi": "दीवार से सटा टीन का छोटा-सा शेड, जिसमें दरवाज़े की जगह बस एक खुला हिस्सा है।",
+    "source": "view"
+   },
+   {
+    "expression": "warm and curious",
+    "en": "Somebody keeps old cardboard in it to sell. After rain, the whole lane smells like wet boxes.",
+    "yue": "有人喺入面儲紙皮賣。落完雨，成條巷都係濕紙皮味。",
+    "tl": "May nag-iipon dito ng lumang karton para ibenta. Pagkatapos ng ulan, amoy basang kahon ang buong eskinita.",
+    "hi": "कोई इसमें बेचने के लिए पुराना गत्ता रखता है। बारिश के बाद पूरी गली में भीगे डिब्बों की गंध आती है।",
+    "source": "story; Mei is fictional"
+   }
+  ]
  }
 ]
