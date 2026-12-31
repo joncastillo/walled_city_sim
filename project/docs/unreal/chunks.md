@@ -106,7 +106,8 @@ standing. See [the Unreal notes](../../../unreal/Kowloon/README.md) to build and
 Unreal checks the server's manifest when entering the map. It stores downloaded GLBs and pictures in
 `Saved/ChunkCache`. New exports declare `immutableAssetNames` and reuse unchanged files by their content-named
 URLs across world revisions. Editing a chunk or its texture changes the URL and the client downloads the new file
-when it needs that area. Publish the files before the manifest and give any edited file a new content name.
+when it needs that area. Set the `KOWLOON_DOWNLOADS` environment variable to a full folder path to keep these
+files there instead, so several builds can share them. Publish the files before the manifest and give any edited file a new content name.
 Older manifests use a separate cache per revision. Unreal still builds render and collision data when it loads a chunk.
 
 ## Publish the native scene
