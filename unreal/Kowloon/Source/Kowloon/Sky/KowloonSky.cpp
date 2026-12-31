@@ -56,7 +56,8 @@ void AKowloonSky::Light(const FChunkList& List, bool bNight)
 	StreetExposure.SetAreas(List.Rain);
 	AlleyStops = bFixedExposure ? 0.f : -StreetExposure.StopsAt(List.Start) * AlleyExposureLift;
 	SetExposureOffset(0.f);
-	float Rain = FParse::Param(FCommandLine::Get(), TEXT("Rain")) ? .6f : 0.f;
+	// Start in the same light rain as the web game. The drips under the pipes run only while it rains.
+	float Rain = FParse::Param(FCommandLine::Get(), TEXT("Rain")) ? .6f : .29f;
 	FParse::Value(FCommandLine::Get(), TEXT("Rain="), Rain);
 	SetRain(List, Rain);
 	// An afternoon sun from the south-west until the list names one.

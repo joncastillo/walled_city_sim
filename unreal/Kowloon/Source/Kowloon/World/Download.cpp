@@ -2,6 +2,7 @@
 #include "Algo/AllOf.h"
 #include "Async/Async.h"
 #include "HAL/FileManager.h"
+#include "HAL/PlatformMisc.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
@@ -54,13 +55,26 @@ namespace
 		if (Extension != TEXT("glb") || Name.Len() <= 65 || Name[Name.Len() - 65] != TEXT('-')) return false;
 		return Algo::AllOf(Name.Right(64), [](TCHAR Ch) { return FChar::IsHexDigit(Ch); });
 	}
+	// Set KOWLOON_DOWNLOADS to a full folder path to share downloaded city files between builds.
+	const FString& CacheFolder()
+	{
+		static const FString Folder = []
+		{
+			FString Chosen = FPlatformMisc::GetEnvironmentVariable(TEXT("KOWLOON_DOWNLOADS")).TrimStartAndEnd();
+			FPaths::NormalizeDirectoryName(Chosen);
+			if (Chosen.IsEmpty() || FPaths::IsRelative(Chosen)) Chosen = FPaths::ProjectSavedDir() / TEXT("ChunkCache");
+			UE_LOG(LogTemp, Display, TEXT("City files are kept in %s"), *Chosen);
+			return Chosen;
+		}();
+		return Folder;
+	}
 	FString CachePath(const FString& Address, const FString& Revision, bool bImmutableAssetNames)
 	{
 		const bool bReuseAcrossRevisions = bImmutableAssetNames && HasContentHash(Address);
 		// Older manifests and mutable names can only reuse files within one revision.
 		if (!bReuseAcrossRevisions && (Revision.Len() != 64 || !Algo::AllOf(Revision, [](TCHAR Ch) { return FChar::IsHexDigit(Ch); }))) return {};
 		const FString Bucket = bReuseAcrossRevisions ? TEXT("content") : Revision;
-		return FPaths::ProjectSavedDir() / TEXT("ChunkCache") / Bucket / FSHA1::HashBuffer(*Address, Address.Len() * sizeof(TCHAR)).ToString();
+		return CacheFolder() / Bucket / FSHA1::HashBuffer(*Address, Address.Len() * sizeof(TCHAR)).ToString();
 	}
 }
 

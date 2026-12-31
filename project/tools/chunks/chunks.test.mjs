@@ -267,6 +267,14 @@ test('a viewer-following lamp exports its fixed fittings instead of its current 
   assert.deepEqual(lightsOf(root).lamps, [mainRoom, attic])
 })
 
+test('lamps that the web game only bakes are listed for the native client', () => {
+  const root = new T.Scene(), rooms = new T.Object3D()
+  const lamp = { at: [1, 14, 2], color: [1, 1, 1], strength: 1.4, reach: 4, lit: true, fill: false, room: true }
+  rooms.userData.fixedLamps = [lamp]
+  root.add(rooms)
+  assert.deepEqual(lightsOf(root).lamps, [lamp])
+})
+
 test('the two fluorescent lights follow their glass in world metres without extra bulbs', () => {
   const scene = new T.Scene(), shop = { x: 20, z: 20, width: 4 }
   const counter = new T.PointLight(0xffffff, 3.2, 3.6), door = new T.PointLight(0xffffff, 1.5, 3.5)
@@ -351,4 +359,42 @@ test('the scene is sorted into cubes, by look, without people or view-dependent 
   assert.equal(near.groups.size, 1)
   assert.equal([...near.groups.values()][0].pieces.length, 3)
   assert.equal(near.triangles, 36)
+})
+
+test('the lane gets level pools in the hollows of its glaze, and none past the wet stretch', async () => {
+  const { laneFilm, poolOver } = await import('./lane-pools.ts')
+  // Half grey is no noise at all, so only the shape of the wet stretch is left.
+  const noise = { image: { data: new Uint8Array(16).fill(128), width: 4, height: 4 } }
+  assert.ok(laneFilm(noise, .12, -3) > .9)
+  assert.ok(laneFilm(noise, .12, 3) < .01)
+  assert.ok(laneFilm(noise, 1.5, -3) < .01)
+  const plane = new T.PlaneGeometry(1.9, 4.2, 95, 210).rotateX(-Math.PI / 2).translate(0, 0, -3.1), at = plane.attributes.position
+  for (let i = 0; i < at.count; i++) at.setY(i, .01 + .008 * Math.sin(at.getX(i) * 40))
+  const pool = poolOver(new T.Mesh(plane, new T.MeshStandardMaterial()), noise)
+  const { position, normal } = pool.geometry.attributes, box = new T.Box3().setFromObject(pool)
+  assert.ok(pool.geometry.index.count > 0)
+  assert.ok(box.max.y < .018, 'the humps stand out of the water')
+  for (let i = 0; i < position.count; i++) assert.equal(normal.getY(i), 1)
+  // Its triangles face up.
+  const [a, b, c] = [0, 1, 2].map(i => new T.Vector3().fromBufferAttribute(position, pool.geometry.index.getX(i)))
+  assert.ok(new T.Triangle(a, b, c).getNormal(new T.Vector3()).y > .5)
+  const look = lookOf(pool.material)
+  assert.equal(look.alpha, 'BLEND')
+  assert.equal(look.noCollision, true)
+})
+
+test('a finish painted by a patched shader keeps its measured colour', async () => {
+  const { needsTone, toneBetween, tones } = await import('./shader-tone.ts')
+  // The tiled floor: a scan of mean .028 that the shader brings back to its colour.
+  const tone = toneBetween([.36, .18, .09, 1, 9, 9, 9, 0].concat(Array(20).fill([.36, .18, .09, 1]).flat()),
+    [.01, .01, .01, 1, 0, 0, 0, 1].concat(Array(20).fill([.01, .01, .01, 1]).flat()))
+  assert.deepEqual(tone.map(Math.round), [36, 18, 9])
+  assert.equal(toneBetween([1, 1, 1, 0], [1, 1, 1, 0]), undefined)
+  const plain = new T.MeshStandardMaterial({ color: '#808080' }), patched = plain.clone()
+  patched.onBeforeCompile = shader => { shader.fragmentShader += ' ' }
+  assert.equal(needsTone(plain), false)
+  assert.equal(needsTone(patched), true)
+  tones.set(patched, [2, 3, 4])
+  const [r, g, b] = lookOf(plain).color, look = lookOf(patched)
+  look.color.slice(0, 3).forEach((v, i) => assert.ok(Math.abs(v - [r * 2, g * 3, b * 4][i]) < .003))
 })

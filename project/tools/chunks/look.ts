@@ -1,8 +1,10 @@
 import { MultiplyBlending, type Material, type Texture } from 'three'
 import { alignedHeight } from './height.ts'
+import { tones } from './shader-tone.ts'
 
 // What a surface looks like, in the words of a glTF material. Surfaces with the same look share one material in a
-// chunk. Most wear painted by a patched shader and the web reflection camera are left out.
+// chunk. A patched shader gives its average colour (shader-tone.ts), but most wear it paints is left out, and so is the
+// web reflection camera.
 // See docs/unreal/chunks.md.
 export type Look = {
   // Linear red, green, blue, then opacity.
@@ -67,7 +69,8 @@ export function lookOf(material: Material): Look | undefined {
   const color = m.map || m.alphaMap || undefined
   const multiply = m.blending === MultiplyBlending && !!m.map && m.isMeshBasicMaterial
   const gauze = !!m.userData.chunkGauze && !!m.alphaMap && !m.map
-  const tint = (v: number) => gauze ? Math.min(1, 1.12 * v) : v * (shade ? brightest : cement?.gain ?? 1)
+  const tone = tones.get(material)
+  const tint = (v: number, i: number) => gauze ? Math.min(1, 1.12 * v) : v * (shade ? brightest : cement?.gain ?? tone?.[i] ?? 1)
   const lead = color || m.roughnessMap || m.metalnessMap || m.emissiveMap
   // A supplied normal map takes precedence in Three as well. Cement generates new world-space UVs.
   const bump = !m.normalMap && !cement && m.bumpMap && m.bumpScale && alignedHeight(m.bumpMap, lead) ? m.bumpMap : undefined

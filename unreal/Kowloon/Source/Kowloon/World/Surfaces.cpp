@@ -10,11 +10,20 @@
 
 namespace
 {
+	// Standing water: dark, see-through and almost perfectly smooth. The engine dims the reflections of a see-through
+	// surface with its opacity, and water is nothing but reflections, so it gets a solid surface cut to the pool's shape.
+	bool IsWater(const FGlbLook& Look)
+	{
+		return Look.Blend == EGlbBlend::Blended && !Look.bLamp && !Look.bUnlit && Look.Roughness < .06f
+			&& FMath::Max3(Look.Colour.R, Look.Colour.G, Look.Colour.B) < .05f;
+	}
+
 	UMaterialInterface* Parent(const FGlbLook& Look)
 	{
 		const bool bBlended = Look.Blend == EGlbBlend::Blended, bCutOut = Look.Blend == EGlbBlend::CutOut;
 		const TCHAR* Blend = bBlended ? TEXT("Blended") : bCutOut ? TEXT("CutOut") : TEXT("Solid");
-		const FString Name = FString::Printf(TEXT("M_Chunk_%s%s"), Blend, Look.bTwoSided ? TEXT("_TwoSided") : TEXT(""));
+		const FString Name = IsWater(Look) ? FString(TEXT("M_Chunk_Water"))
+			: FString::Printf(TEXT("M_Chunk_%s%s"), Blend, Look.bTwoSided ? TEXT("_TwoSided") : TEXT(""));
 		UMaterialInterface* Found = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Surfaces/%s.%s"), *Name, *Name));
 		if (!Found) UE_LOG(LogKowloon, Error, TEXT("Surface %s is missing. Run Tools/make_surfaces.py."), *Name);
 		return Found ? Found : UMaterial::GetDefaultMaterial(MD_Surface);
@@ -59,8 +68,13 @@ void Surfaces::Make(UObject* Owner, const TSharedRef<const FGlbFile>& File, UPic
 		Wait->Made.Emplace(Surface);
 		Surface->SetVectorParameterValue(TEXT("Tint"), Look.Colour);
 		const bool bDark = Look.bLamp && !bLampsOn;
-		Surface->SetVectorParameterValue(TEXT("Glow"), bDark ? FLinearColor::Black : Look.bLamp ? Look.Glow * LampGlow : Look.Glow);
-		Surface->SetScalarParameterValue(TEXT("Roughness"), Look.Roughness);
+		// The web game gives painted and printed things a faint light of their own, to read in the dark. Under traced
+		// light that looks like glowing paint. Lamps and brighter things, such as screens, keep theirs.
+		const bool bReadingLight = !Look.bLamp && FMath::Max3(Look.Glow.R, Look.Glow.G, Look.Glow.B) < .2f;
+		// A silvered mirror spreads no light. Any roughness makes the traced reflection blurred and noisy.
+		const bool bMirror = Look.Metalness >= .99f && Look.Roughness < .05f;
+		Surface->SetVectorParameterValue(TEXT("Glow"), bDark || bReadingLight ? FLinearColor::Black : Look.bLamp ? Look.Glow * LampGlow : Look.Glow);
+		Surface->SetScalarParameterValue(TEXT("Roughness"), bMirror ? 0.f : Look.Roughness);
 		Surface->SetScalarParameterValue(TEXT("Metalness"), Look.Metalness);
 		Surface->SetVectorParameterValue(TEXT("NormalScale"), FLinearColor(Look.NormalScale.X, Look.NormalScale.Y, 1.f));
 		Surface->SetScalarParameterValue(TEXT("Cutoff"), Look.Cutoff);

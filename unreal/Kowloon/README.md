@@ -51,7 +51,7 @@ Streaming the full cast into packaged clients is still pending. Ubuntu 22.04 is 
 | Option | Does |
 | --- | --- |
 | `-Night` | Starts at night with the lamps lit |
-| `-Rain` or `-Rain=0.6` | Shows rain in the exported areas. The number sets intensity from 0 to 1 |
+| `-Rain` or `-Rain=0.6` | Sets the rain in the exported areas, from 0 to 1. Without it, light rain (0.29) falls as in the web game. `-Rain=0` starts dry |
 | `-NoTextureMips` | Uses only full-size pictures to compare distant texture shimmer |
 | `-WebBakes` | Shows the original web lightmaps where exported, including any baked sky fill |
 | `-NoCast` | Omits the imported cast level, if present |
