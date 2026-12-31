@@ -10,6 +10,7 @@ Unreal Engine 5.8 is expected at `D:/dev/tools/UE_5.8`, with Visual Studio 2022 
 1. Build: `Engine/Build/BatchFiles/Build.bat KowloonEditor Win64 Development -project=PATH/Kowloon.uproject`.
 2. Make the parent materials once, and again after changing the script:
    `UnrealEditor-Cmd.exe PATH/Kowloon.uproject -run=pythonscript -script=PATH/Tools/make_surfaces.py`.
+   `Tools/make_water.py` makes the two materials of the falling water in the same way.
 3. From `project/`, export the original map from the full-quality web scene. Start the host with
    `node tools/chunks/host.mjs http://127.0.0.1:5396` and wait for `ready`.
    Then run `node tools/chunks/export.mjs --out=.local/chunks/unreal-original`.

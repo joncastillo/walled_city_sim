@@ -36,11 +36,19 @@ try {
     const heights = moving.map(o => o.position.y)
     tick(.04, 1)
     const falling = moving.filter((o,i) => o.position.y < heights[i] - .001).length
+    const pours = scene.children.filter(o => o.userData.doc === 'lane-waterfall')
+    const shownAt = rain => { tick(.01, rain); return pours.filter(o => o.visible).length }
+    const poured = [0, .29, .45, 1].map(shownAt), edges = scene.children.filter(o => o.userData.chunkRain?.curtain).length
     scene.userData.dry = true
     tick(.01, 0)
-    return { streams: streams.length, falling, remaining: moving.filter(o => o.visible).length }
+    return { poured, edges, streams: streams.length, falling, remaining: moving.filter(o => o.visible).length }
   })
   assert.equal(result.streams, 3)
+  // Dry and light rain have no waterfall. Rain brings the threads, and a storm the whole sheet.
+  assert.equal(result.poured[0] + result.poured[1], 0)
+  assert.ok(result.poured[2] >= 2)
+  assert.equal(result.poured[3], 3)
+  assert.equal(result.edges, 1)
   assert.ok(result.falling > 10)
   assert.equal(result.remaining, 0)
   console.log('Prebuilt runoff passed', result)

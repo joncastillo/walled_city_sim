@@ -51,7 +51,10 @@ A surface with an authored lightmap has `extras.light` with the texture index an
 `TEXCOORD_1`. Unreal uses the scene fixtures by default. `-WebBakes` displays the exported diffuse lightmaps for comparison.
 The main alley reflector exports its original basin mask as the opacity of a thin, reflective water surface.
 `extras.noCollision` keeps that surface out of walking collision. The manifest also records rain areas for Unreal's
-`-Rain` mode, which animates falling streaks in those areas.
+`-Rain` mode, which animates falling streaks in those areas. A sheltered area of no size is a leak: `drip` names its
+bead (`pipe`, `wall`, `runoff` or `thread`) and the seconds between drops. `curtain` lists the edge of a sheet that
+pours in heavy rain. `Sky/FallingWater.cpp` draws both, with the numbers of `leaks.ts` and `drip/curtain.ts`. A scene
+exported before these fields existed shows plain drops and no waterfall.
 The film that the paving's shader draws there becomes one smooth sheet with a picture of its pools (`lane-pools.ts`).
 The concrete under it is exported dull (`chunkDull`). Scans used only for their brightness are stored grey (`chunkGrey`).
 

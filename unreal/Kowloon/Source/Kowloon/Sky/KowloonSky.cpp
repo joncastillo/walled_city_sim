@@ -1,10 +1,10 @@
 #include "Sky/KowloonSky.h"
 #include "Kowloon.h"
+#include "Sky/FallingWater.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "World/ChunkList.h"
 #include "Components/AudioComponent.h"
 #include "Components/DirectionalLightComponent.h"
-#include "Components/LineBatchComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/RectLightComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -36,8 +36,8 @@ AKowloonSky::AKowloonSky()
 	Grade->Settings.ColorGammaShadows = FVector4(1.f, 1.f, 1.f, 1.12f);
 	Grade->Settings.bOverride_LumenFrontLayerTranslucencyReflections = true;
 	Grade->Settings.LumenFrontLayerTranslucencyReflections = true;
-	RainLines = CreateDefaultSubobject<ULineBatchComponent>(TEXT("Rain"));
-	RainLines->SetupAttachment(RootComponent);
+	Water = CreateDefaultSubobject<UFallingWater>(TEXT("Water"));
+	Water->SetupAttachment(RootComponent);
 	RainAudio = CreateDefaultSubobject<UAudioComponent>(TEXT("RainAudio"));
 	RainAudio->SetupAttachment(RootComponent);
 	RainAudio->bAutoActivate = false;
@@ -204,7 +204,7 @@ void AKowloonSky::SetStreamingEdge(float Range)
 void AKowloonSky::SetRain(const FChunkList& List, float Amount)
 {
 	RainDrops.Reset();
-	RainLines->Flush();
+	Water->DrawStreaks({}, FVector::ZeroVector);
 	Amount = FMath::Clamp(Amount, 0.f, 1.f);
 	RainAmount = Amount;
 	FRandomStream Random(5489);
@@ -226,25 +226,43 @@ void AKowloonSky::SetRain(const FChunkList& List, float Amount)
 		}
 		return FLinearColor(FMath::Min(Light.R, .09f), FMath::Min(Light.G, .09f), FMath::Min(Light.B, .09f));
 	};
+	// Thick drops gather light from all round, so they are brighter than the rain and take less of one lamp's colour.
+	Water->Place(List, [&RainLightAt](const FVector& At)
+	{
+		const FLinearColor Light = RainLightAt(At);
+		const float Level = .05f + 3.6f * Light.GetLuminance();
+		return FMath::Lerp(Light * 3.6f, FLinearColor(1.f, .98f, .91f) * Level, .75f);
+	});
+	// A storm pours far more water, and its wind swings round every second or two.
+	const float Gale = FMath::SmoothStep(.38f, .62f, Amount);
 	for (const FChunkRain& Strip : List.Rain)
 	{
-		const int32 Count = FMath::CeilToInt(Amount * Strip.Count);
-		if (Strip.Height <= 0.f) continue;
+		if (Strip.Height <= 0.f || UFallingWater::Owns(Strip)) continue;
+		const int32 Count = Amount > 0.f ? FMath::CeilToInt(Strip.Count * FMath::Min(3.4f, Amount * (1.f + 3.6f * Gale))) : 0;
+		const float Pace = Strip.bSheltered ? .045f : 1.f;
 		for (int32 Index = 0; Index < Count; ++Index)
 		{
-			const double East = Strip.bSheltered ? .24 : Random.GetFraction();
-			const double South = Strip.bSheltered ? .995 : Random.GetFraction();
-			const float Fall = Strip.bSheltered ? FMath::Sqrt(2.f * Strip.Height / 981.f) : Strip.Height / Random.FRandRange(670.f, 980.f);
-			const FVector Drift = Strip.East.GetSafeNormal() * FMath::Min(Strip.East.Length() * (1.0 - East), (65 + 230 * Amount) * Fall)
-				* (Strip.bSheltered ? .045 : 1.0);
-			const FVector Ground = Strip.At + East * Strip.East + South * Strip.South;
+			FRainDrop& Drop = RainDrops.AddDefaulted_GetRef();
+			Drop.East = Strip.bSheltered ? .24f : Random.GetFraction();
+			Drop.South = Strip.bSheltered ? .995f : Random.GetFraction();
+			Drop.EastRun = Strip.East;
+			Drop.SouthRun = Strip.South;
+			Drop.Ground = Strip.At + Drop.East * Strip.East + Drop.South * Strip.South;
+			Drop.Height = Strip.Height;
+			Drop.Fall = Strip.bSheltered ? FMath::Sqrt(2.f * Strip.Height / 981.f) : Strip.Height / (Random.FRandRange(670.f, 980.f) * (1.f + .35f * Gale));
+			Drop.Offset = Random.GetFraction();
+			Drop.Angle = Random.GetFraction() * UE_TWO_PI;
+			Drop.Streak = (.004f + Random.GetFraction() * .008f) * (Strip.bSheltered ? .85f : 1.f + 1.2f * Gale);
+			Drop.Glint = .4f + Random.GetFraction() * .6f;
+			Drop.Pace = Pace;
+			Drop.bSheltered = Strip.bSheltered;
 			// Sample the light along the path once. Each draw only blends between these samples.
 			const FVector Up(0, 0, Strip.Height);
 			const FLinearColor RoofLight = !Strip.bSheltered && Strip.At.Z >= 1200.f
 				? FLinearColor(.026f, .034f, .048f, 0.f) : FLinearColor::Black;
-			RainDrops.Add({ Ground, Drift, RainLightAt(Ground + Up) + RoofLight,
-				RainLightAt(Ground + .5 * (Up + Drift)) + RoofLight, RainLightAt(Ground + Drift) + RoofLight,
-				Strip.Height, Fall, Random.GetFraction(), Strip.bSheltered });
+			Drop.TopLight = RainLightAt(Drop.Ground + Up) + RoofLight;
+			Drop.MiddleLight = RainLightAt(Drop.Ground + .5 * Up) + RoofLight;
+			Drop.GroundLight = RainLightAt(Drop.Ground) + RoofLight;
 		}
 	}
 	if (!RainDrops.IsEmpty() && RainAudio->Sound && !RainAudio->IsPlaying())
@@ -253,7 +271,7 @@ void AKowloonSky::SetRain(const FChunkList& List, float Amount)
 		RainAudio->SetVolumeMultiplier(RainVolume);
 		RainAudio->Play();
 	}
-	SetActorTickEnabled(!StreetExposure.IsEmpty() || !RainDrops.IsEmpty() || RainAudio->IsPlaying());
+	SetActorTickEnabled(!StreetExposure.IsEmpty() || !Water->IsEmpty() || !RainDrops.IsEmpty() || RainAudio->IsPlaying());
 }
 
 void AKowloonSky::Tick(float Seconds)
@@ -284,31 +302,71 @@ void AKowloonSky::Tick(float Seconds)
 		{
 			RainAudio->Stop();
 			RainVolume = 0.f;
-			SetActorTickEnabled(!StreetExposure.IsEmpty() || !RainDrops.IsEmpty());
+			SetActorTickEnabled(!StreetExposure.IsEmpty() || !Water->IsEmpty() || !RainDrops.IsEmpty());
 		}
 	}
+	Water->Advance(Seconds, RainAmount, Eye);
 	if (RainDrops.IsEmpty()) return;
 	RainClock += Seconds;
-	TArray<FBatchedLine> Streaks;
+	// The fall and splash of components/weather/rain/index.ts.
+	constexpr double SplashTime = .075;
+	const double Gale = FMath::SmoothStep(.38, .62, (double)RainAmount);
+	TArray<FWaterStreak> Streaks;
+	const float Solid = .22f + .18f * RainAmount + .2f * Gale;
+	const auto Streak = [&Streaks, Solid](const FVector& From, const FVector& To, const FLinearColor& Light, float Fade)
+	{
+		Streaks.Add({ From, To, FLinearColor(Light.R, Light.G, Light.B, Solid * Fade) });
+	};
 	for (const FRainDrop& Drop : RainDrops)
 	{
 		if (FVector::DistSquaredXY(Eye, Drop.Ground) > FMath::Square(1600.0)) continue;
-		const double Period = Drop.Fall + .13 + (Drop.bSheltered ? .5 : 0.0);
+		const double Period = Drop.Fall + SplashTime + (Drop.bSheltered ? .5 : 0.0);
 		const double Age = FMath::Fmod(RainClock + Period * Drop.Offset, Period);
-		if (Age >= Drop.Fall) continue;
-		const auto At = [&Drop](double Progress)
+		if (Age >= Drop.Fall + SplashTime) continue;
+		// Take the gust at the moment of release, so the hit stays where it is during the splash.
+		const double T = RainClock - Age;
+		const double Gust = .5 + .5 * FMath::Sin(T * 2.7 + 1.9 * FMath::Sin(T * 1.13));
+		const double Wind = (.65 + RainAmount * 2.3) * (.83 + .31 * FMath::Sin(T * 1.91)) * (1 + 1.1 * Gale * Gust + 1.3 * Gale);
+		const double Bearing = .74 * FMath::Sin(T * .57) + Gale * (2.1 * FMath::Sin(T * 1.7) + 1.2 * FMath::Sin(T * 3.9 + .8));
+		const double EastWind = Wind * FMath::Cos(Bearing) * Drop.Pace;
+		const double SouthWind = Wind * (FMath::Sin(T * .81) * (1 - Gale) + (.8 + .5 * FMath::Sin(Bearing)) * Gale) * (Drop.bSheltered ? .055 : .53 + .3 * Gale);
+		// The wind carries a drop no further than the edge of its strip.
+		const auto Carried = [&Drop](const FVector& Run, double Place, double Speed, double Spare)
 		{
-			const double Height = Drop.Height * (1.0 - (Drop.bSheltered ? FMath::Square(Progress) : Progress));
-			return Drop.Ground + Progress * Drop.Drift + FVector(0, 0, Height);
+			const double Length = Run.Length(), Far = 100 * FMath::Abs(Speed) * Drop.Fall, Room = Length * (Speed > 0 ? 1 - Place : Place);
+			return Run.GetSafeNormal() * 100 * Speed * Drop.Fall * FMath::Min(1.0, Room / (Far + 100 * Spare));
 		};
-		const double Tail = FMath::Max(0.0, Age - (.004 + Drop.Offset * .008));
-		const double Progress = Age / Drop.Fall;
-		const double Fell = Drop.bSheltered ? FMath::Square(Progress) : Progress;
-		const FLinearColor Colour = Fell < .5
-			? FMath::Lerp(Drop.TopLight, Drop.MiddleLight, static_cast<float>(2 * Fell))
-			: FMath::Lerp(Drop.MiddleLight, Drop.GroundLight, static_cast<float>(2 * Fell - 1));
-		Streaks.Emplace(At(Progress), At(Tail / Drop.Fall), Colour, -1.f, 0.f, SDPG_World);
+		const FVector Drift = Carried(Drop.EastRun, Drop.East, EastWind, .14) + Carried(Drop.SouthRun, Drop.South, SouthWind, .06);
+		if (Age < Drop.Fall)
+		{
+			const double Veer = Drop.bSheltered ? 0.0 : 34 * Gale * FMath::Sin(T * 4.3 + Drop.Offset * 2);
+			const FVector Side = Drop.EastRun.GetSafeNormal();
+			const auto At = [&](double When)
+			{
+				// Squalls bend a drop on its way down.
+				const double U = When / Drop.Fall, Bend = Veer * FMath::Sin(UE_PI * U) * FMath::Sin(U * 5);
+				return Drop.Ground + U * Drift + Bend * Side + FVector(0, 0, Drop.Height * (1.0 - (Drop.bSheltered ? U * U : U)));
+			};
+			const double Progress = Age / Drop.Fall, Fell = Drop.bSheltered ? Progress * Progress : Progress;
+			const FLinearColor Colour = 10.f * Drop.Glint * (Fell < .5
+				? FMath::Lerp(Drop.TopLight, Drop.MiddleLight, static_cast<float>(2 * Fell))
+				: FMath::Lerp(Drop.MiddleLight, Drop.GroundLight, static_cast<float>(2 * Fell - 1)));
+			Streak(At(Age), At(FMath::Max(0.0, Age - Drop.Streak)), Colour, 1.f);
+			continue;
+		}
+		// Two sparks fly up where it lands.
+		const double Since = Age - Drop.Fall;
+		const FLinearColor Colour = Drop.GroundLight * (10.f * Drop.Glint);
+		const float Fade = .45f * static_cast<float>(1 - Since / SplashTime);
+		for (const double Way : { -1.0, 1.0 })
+		{
+			const auto At = [&](double When)
+			{
+				const double Out = 42 * When * Way;
+				return Drop.Ground + Drift + FVector(Out * FMath::Cos(Drop.Angle), Out * FMath::Sin(Drop.Angle), .3 + 100 * FMath::Max(0.0, When * (.35 - 4.905 * When)));
+			};
+			Streak(At(Since), At(FMath::Max(0.0, Since - .009)), Colour, Fade);
+		}
 	}
-	RainLines->Flush();
-	RainLines->DrawLines(Streaks);
+	Water->DrawStreaks(Streaks, Eye);
 }

@@ -1858,6 +1858,34 @@
   ]
  },
  {
+  "id": "lane-waterfall",
+  "title": "Water off the iron sheet",
+  "lines": [
+   {
+    "expression": "bright and amused",
+    "en": "When it really pours, the edge of that iron sheet turns into a waterfall. Our very own, right above the lane.",
+    "yue": "落大雨嗰陣，塊鐵皮邊就變成一條瀑布。我哋自己嘅瀑布，就喺條巷上面。",
+    "tl": "Kapag malakas talaga ang ulan, nagiging talon ang gilid ng yerong iyon. Sarili naming talon, sa ibabaw mismo ng eskinita.",
+    "de": "Wenn es richtig gießt, wird die Kante dieses Blechs zum Wasserfall. Unser eigener, direkt über der Gasse.",
+    "fr": "Quand il pleut vraiment fort, le bord de cette tôle devient une cascade. La nôtre, juste au-dessus de la ruelle.",
+    "es": "Cuando llueve de verdad, el borde de esa chapa se vuelve una cascada. La nuestra, justo encima del callejón.",
+    "hi": "जब सचमुच ज़ोर की बारिश होती है, तो उस टीन की चादर का किनारा झरना बन जाता है। हमारा अपना झरना, ठीक गली के ऊपर।",
+    "source": "view"
+   },
+   {
+    "expression": "quick and practical",
+    "en": "The trick is to wait, count to three, and run. You still get wet, but you feel clever.",
+    "yue": "秘訣係等一等，數三聲，跟住跑過去。一樣會濕身，不過會覺得自己好叻。",
+    "tl": "Ang sikreto: maghintay, magbilang ng tatlo, saka tumakbo. Mababasa ka pa rin, pero pakiramdam mo ang galing mo.",
+    "de": "Der Trick ist: warten, bis drei zählen und losrennen. Nass wird man trotzdem, aber man kommt sich schlau vor.",
+    "fr": "L'astuce, c'est d'attendre, de compter jusqu'à trois et de courir. On est mouillé quand même, mais on se sent malin.",
+    "es": "El truco es esperar, contar hasta tres y correr. Te mojas igual, pero te sientes listo.",
+    "hi": "तरकीब यह है कि रुको, तीन तक गिनो और दौड़ पड़ो। भीगते तो फिर भी हो, पर खुद को होशियार समझते हो।",
+    "source": "view"
+   }
+  ]
+ },
+ {
   "id": "lane-damp-patch",
   "title": "Wet patch",
   "lines": [
