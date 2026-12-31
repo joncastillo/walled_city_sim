@@ -53,7 +53,11 @@ export function colourOnly(source: T.Material, patched: boolean) {
 
 const size = 128
 
-export function measureTones(root: T.Object3D, renderer: T.WebGLRenderer, note: (line: string) => void = () => {}) {
+type Area = { x: number, z: number, radius: number }
+
+// With 'around', only finishes that touch that part of the city are measured. Drawing one sends its pictures and shape
+// to the graphics card, so both are taken off again: the whole city's at once do not fit in this PC's memory.
+export async function measureTones(root: T.Object3D, renderer: T.WebGLRenderer, note: (line: string) => void = () => {}, around?: Area) {
   if (!(renderer as Any)?.isWebGLRenderer) throw Error('The colours of patched finishes are measured with WebGL.')
   // The mesh that shows the most of each finish.
   const shown = new Map<T.Material, { mesh: T.Mesh, slot: number, area: number }>(), box = new T.Box3(), span = new T.Vector3()
@@ -63,7 +67,12 @@ export function measureTones(root: T.Object3D, renderer: T.WebGLRenderer, note: 
     if (!mesh.isMesh || mesh.isSkinnedMesh || !mesh.geometry?.attributes.position) return
     for (const [slot, material] of [mesh.material].flat().entries()) {
       if (!material || !needsTone(material)) continue
-      box.setFromObject(mesh).getSize(span)
+      box.setFromObject(mesh)
+      if (around) {
+        const { x, z, radius } = around, dx = Math.max(box.min.x - x, 0, x - box.max.x), dz = Math.max(box.min.z - z, 0, z - box.max.z)
+        if (Math.hypot(dx, dz) > radius) continue
+      }
+      box.getSize(span)
       const area = span.x * span.y + span.y * span.z + span.x * span.z
       if (!(area > (shown.get(material)?.area ?? 0))) continue
       shown.set(material, { mesh, slot, area })
@@ -106,17 +115,25 @@ export function measureTones(root: T.Object3D, renderer: T.WebGLRenderer, note: 
       all.set(part, i * part.length)
     }
     scene.remove(probe)
+    if (probe instanceof T.InstancedMesh) probe.dispose()
     material.dispose()
     return all
   }
+  // Pictures and shapes that the game itself had already sent stay where they are.
+  const sent = (texture: T.Texture) => !!((renderer.properties as Any).get(texture) as Any).__webglTexture
+  const pause = () => new Promise(done => setTimeout(done))
   try {
     for (const [material, { mesh, slot }] of shown) {
       box.setFromObject(mesh).getSize(span)
       box.getCenter(centre)
+      const fresh = Object.values(material).filter((one): one is T.Texture => one instanceof T.Texture && !sent(one))
       const tone = toneBetween(draw(mesh, slot, colourOnly(material, true)), draw(mesh, slot, colourOnly(material, false)))
       if (tone) tones.set(material, tone)
       else failed++
-      if (++done % 100 === 0) note('measured ' + done + '/' + shown.size + ' finishes')
+      for (const texture of fresh) texture.dispose()
+      mesh.geometry.dispose()
+      if (++done % 10 === 0) await pause()
+      if (done % 50 === 0) note('measured ' + done + '/' + shown.size + ' finishes')
     }
   } finally {
     target.dispose()
