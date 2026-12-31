@@ -92,6 +92,17 @@ a tenancy.
   lines up with a dark join in 1982. The tin-roofed room on `km-42-rear` falls partly on a dark gap in 1982 and is in
   doubt. The other 21 are too small, blurred or hidden to confirm or reject.
 
+## Heights from the 1988 film
+
+- `film.json` holds 39 roof heights measured from the opening flight in a 1988 documentary (link in the file). It is made
+  by [film_fit.py](../../../../tools/city/film_fit.py) from private 3D readings of the film. It replaces a guess only.
+  Heights from photographs and the park model win.
+- With each neighbourhood hidden in turn, the film misses 18 known roofs by 3.5 m in the median and 6.4 m at worst.
+  The old defaults miss the same roofs by 5.1 m. The film does not cover the west side.
+- The odd-numbered sheds on the east road (`tt-15` to `tt-55`) were 33 m by default. Drawn back on the film, 7 m lands
+  on their roofs and 33 m on the tall row behind. Sheds with few points take the median of the row.
+- The Yi Hok Building was a 13.7 m guess. The film reads 25 m and the park model about 23 m, from a small visible part.
+
 ## Recheck
 
 Run these from the repository root with Python 3.12, Shapely 2.1 and Pillow 11 or newer.

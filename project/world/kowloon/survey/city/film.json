@@ -1,0 +1,208 @@
+{
+ "units": "metres above local street level",
+ "source": "Kowloon - The Walled City, documentary, 1988, 0:00 to 0:20, https://www.youtube.com/watch?v=m9PZ05NLDww",
+ "rule": "Used only where the height was a guess. Two readings must agree within 5 m. Photo and park model heights win.",
+ "check": {
+  "lots": 18,
+  "medianMiss": 3.5,
+  "worstMiss": 6.4,
+  "method": "lots with photo heights, each hidden with its neighbours within 20 m"
+ },
+ "lots": {
+  "back-10-19": {
+   "height": 26.0,
+   "points": 104,
+   "basis": "own"
+  },
+  "lung-chun-122-120": {
+   "height": 27.5,
+   "points": 24,
+   "basis": "own"
+  },
+  "nb-03": {
+   "height": 22.9,
+   "points": 35,
+   "basis": "own"
+  },
+  "nb-13": {
+   "height": 25.6,
+   "points": 26,
+   "basis": "own"
+  },
+  "nb-16": {
+   "height": 25.6,
+   "points": 22,
+   "basis": "own"
+  },
+  "north-20": {
+   "height": 27.9,
+   "points": 50,
+   "basis": "own"
+  },
+  "north-27b": {
+   "height": 23.7,
+   "points": 18,
+   "basis": "own"
+  },
+  "north-34": {
+   "height": 26.9,
+   "points": 61,
+   "basis": "own"
+  },
+  "north-44": {
+   "height": 25.0,
+   "points": 16,
+   "basis": "own"
+  },
+  "north-49-rear": {
+   "height": 27.4,
+   "points": 71,
+   "basis": "own"
+  },
+  "north-9-rear": {
+   "height": 26.2,
+   "points": 33,
+   "basis": "own"
+  },
+  "tt-12-10": {
+   "height": 36.1,
+   "points": 27,
+   "basis": "own"
+  },
+  "tt-15": {
+   "height": 10.9,
+   "points": 23,
+   "basis": "own"
+  },
+  "tt-17": {
+   "height": 9.7,
+   "points": 15,
+   "basis": "own"
+  },
+  "tt-19": {
+   "height": 7.4,
+   "points": 12,
+   "basis": "own"
+  },
+  "tt-2": {
+   "height": 29.9,
+   "points": 32,
+   "basis": "own"
+  },
+  "tt-21": {
+   "height": 7.2,
+   "points": 8,
+   "basis": "row"
+  },
+  "tt-23": {
+   "height": 7.3,
+   "points": 16,
+   "basis": "own"
+  },
+  "tt-25": {
+   "height": 7.2,
+   "points": 4,
+   "basis": "row"
+  },
+  "tt-27": {
+   "height": 7.2,
+   "points": 9,
+   "basis": "row"
+  },
+  "tt-29": {
+   "height": 8.4,
+   "points": 14,
+   "basis": "own"
+  },
+  "tt-2c": {
+   "height": 29.2,
+   "points": 51,
+   "basis": "own"
+  },
+  "tt-31": {
+   "height": 7.2,
+   "points": 14,
+   "basis": "own"
+  },
+  "tt-33": {
+   "height": 7.2,
+   "points": 6,
+   "basis": "row"
+  },
+  "tt-35": {
+   "height": 7.2,
+   "points": 4,
+   "basis": "row"
+  },
+  "tt-37": {
+   "height": 7.2,
+   "points": 5,
+   "basis": "row"
+  },
+  "tt-39": {
+   "height": 7.2,
+   "points": 5,
+   "basis": "row"
+  },
+  "tt-4": {
+   "height": 29.2,
+   "points": 25,
+   "basis": "own"
+  },
+  "tt-41": {
+   "height": 7.2,
+   "points": 6,
+   "basis": "row"
+  },
+  "tt-42": {
+   "height": 24.9,
+   "points": 131,
+   "basis": "own"
+  },
+  "tt-43": {
+   "height": 7.2,
+   "points": 8,
+   "basis": "row"
+  },
+  "tt-45": {
+   "height": 7.2,
+   "points": 5,
+   "basis": "row"
+  },
+  "tt-46": {
+   "height": 24.6,
+   "points": 39,
+   "basis": "own"
+  },
+  "tt-47": {
+   "height": 7.2,
+   "points": 4,
+   "basis": "row"
+  },
+  "tt-53": {
+   "height": 9.6,
+   "points": 22,
+   "basis": "own"
+  },
+  "tt-55": {
+   "height": 12.8,
+   "points": 20,
+   "basis": "own"
+  },
+  "tt-6": {
+   "height": 31.2,
+   "points": 69,
+   "basis": "own"
+  },
+  "tt-8": {
+   "height": 37.1,
+   "points": 49,
+   "basis": "own"
+  },
+  "yi-hok": {
+   "height": 25.0,
+   "points": 493,
+   "basis": "own"
+  }
+ }
+}

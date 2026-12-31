@@ -16,6 +16,7 @@ from plan import covers, entrances, local, lots, read, ring
 LEVEL = read("levels")
 SCULPTURE = read("sculpture")["lots"]
 MODEL_ROOFS = read("sculpture-details")
+FILM = read("film")["lots"]
 # Never let a noise sliver in a polygon boolean produce walls or a zero-length edge.
 GRID = .0001
 SPACE = 2.45
@@ -39,6 +40,10 @@ def clean(shape):
 def original(k):
     prev = lots[k]["previous"]
     return prev[6:] if prev and prev.startswith("trace/") else None
+
+
+def photographed(k):
+    return k in oblique.DATA["fronts"] or k in elevation.FRONTS
 
 
 def class_height(k, plan):
@@ -73,6 +78,10 @@ def height(k, plan):
         # Hidden in turn, the known lots miss by 3 m in the median.
         h = SCULPTURE[k]["height"]
         return "sculpture",h,min(lo,h),max(hi,h)
+    if k in FILM:
+        # Measured from the 1988 aerial film. The worst known miss is 6.4 m.
+        h = FILM[k]["height"]
+        return "film",h,max(2.4,round(h-6.4,2)),round(h+6.4,2)
     return name,h,lo,hi
 
 

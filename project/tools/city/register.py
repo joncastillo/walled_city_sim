@@ -165,6 +165,9 @@ def roof(model,key,b):
     elif b.kind == "sculpture":
         src = ["world/kowloon/survey/city/sculpture.json"]
         outline = "estimate from the bronze park model"
+    elif b.kind == "film":
+        src = ["world/kowloon/survey/city/film.json"]
+        outline = "estimate from the 1988 aerial film"
     unresolved = elevation.open_items(key)
     if key in earlier.EDGES:
         compare=earlier.check(key,evidence["crown"])
