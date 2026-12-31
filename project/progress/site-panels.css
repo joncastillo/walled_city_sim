@@ -70,3 +70,24 @@ main.site-panel, .log-panel {
   overscroll-behavior: contain;
   padding: clamp(0.75rem, 2vw, 1.5rem);
 }
+
+/* On a computer the outer card is a mat under the whole page. It fills the window below the header, or beside News when
+   that is docked, with the same small gap on every side, and it follows the window's size. Long pages make it longer. */
+@media screen and (hover: hover) and (pointer: fine) and (min-width: 48rem) {
+  .with-side body.banners { --side-space: calc(var(--news-panel-width) - var(--news-card-gap)); }
+  body.banners:not(.guide-embedded) :is(main.site-panel, .log-panel) {
+    width: auto;
+    max-width: none;
+    min-block-size: calc(100dvh - var(--site-header-height) - 2 * var(--news-card-gap));
+    margin: var(--news-card-gap);
+  }
+  /* These tabs scroll inside the mat, so it keeps to the window. */
+  [data-log-section]:not([data-log-section=timeline]) body.banners .log-panel {
+    height: calc(100dvh - var(--site-header-height) - 2 * var(--news-card-gap));
+  }
+  /* The mat is wide, but lines of reading text keep their old width in the middle of it. */
+  body.banners:not(.guide-embedded) main.site-panel.max-w-\[1100px\]:not(:has(.workspace-frame:not([hidden]))) {
+    padding-inline: max(2rem, calc((100% - 1100px) / 2));
+  }
+  body.banners .home-layout { max-width: none; padding-inline: var(--news-card-gap); }
+}
