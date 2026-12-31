@@ -65,6 +65,8 @@ export function services(out: Blocks, fine = true) {
   for (const { id, lot, shape, h, rows, rail } of floors) {
     const batch = out.at('roof',shape[0])
     for (const [i,y] of [.03,...levels(h,rows)].entries()) {
+      // Storeys over a lane have no floor at street level. The lane runs there.
+      if (!i && lot.startsWith('over-')) continue
       batch.cap(shape,y,2.6,slab)
       if (fine && i) {
         batch.cap(shape,y-.12,2.6,slab,true)

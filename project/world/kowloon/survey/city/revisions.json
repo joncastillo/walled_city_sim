@@ -1,5 +1,5 @@
 {
-  "current": 3,
+  "current": 4,
   "revisions": [
     {
       "map": 1,
@@ -18,9 +18,16 @@
     {
       "map": 3,
       "date": "2026-12-31",
-      "commit": null,
+      "commit": "877b950aa",
       "title": "Working buildings",
       "adds": "Floors, stair holes, drains, sewage, water, power, a meter for each home, balconies, aerials, roof edges and crossings, pitched roofs on the old yamen, and trees"
+    },
+    {
+      "map": 4,
+      "date": "2026-12-31",
+      "commit": null,
+      "title": "Storeys over the lanes",
+      "adds": "Homes above the nine covered lanes, with a low concrete ceiling below them"
     }
   ]
 }

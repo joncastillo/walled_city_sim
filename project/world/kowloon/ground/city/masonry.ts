@@ -31,7 +31,7 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
   }
   for (const lot of walls) {
     if (include && !include(lot.id)) continue
-    const ring = lot.at, n = seed(lot.id)
+    const ring = lot.at, n = seed(lot.like ?? lot.id)
     const estate = lot.kind === 'estate' || lot.kind === 'podium'
     const parapet = lot.kind === 'parapet' || lot.kind === 'enclosure'
     const sheet = lot.kind === 'cover'
@@ -60,7 +60,8 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
       }
       // The bottom at street level carries the mapped doors, not the
       // painted shops on the first storey of the distant facade texture.
-      const floor = h < 5 || width < 1.75 ? h : 3.25
+      // Storeys over a lane carry on the windows of the building beside them.
+      const floor = h < 5 || width < (lot.like ? 1 : 1.75) ? h : 3.25
       if (y < floor) {
         const end = Math.min(floor,h)
         const lift = (v: number) => .54 + .36*Math.min(1,v/2.4)

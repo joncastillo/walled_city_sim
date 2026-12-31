@@ -16,7 +16,7 @@ export function cityIds(table) {
     for (const [storey, homes] of serves) for (let k = 1; k <= homes; k++) ids.add(id + '/' + storey + '-' + k)
     for (const [storey] of serves) if (storey) ids.add(id.replace('meters', 'house-cable') + '/' + storey)
   }
-  for (const { id, rows, lot, rail } of data('floors')) for (let i = 0; i <= rows; i++) {
+  for (const { id, rows, lot, rail } of data('floors')) for (let i = lot.startsWith('over-') ? 1 : 0; i <= rows; i++) {
     ids.add(id + '/' + i)
     if (i && rail.length) ids.add('building/' + lot + '/stair-rail/' + i)
   }

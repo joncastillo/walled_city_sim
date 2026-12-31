@@ -103,6 +103,8 @@ def encode(m, walk):
         if key in hatches and kind=="wall" and h==b.h:
             top = [q for p in top for q in pieces(p.difference(hatches[key]))]
         identity = dict(feature=owners[index]) if index in owners else {}
+        if b and b.kind == "bridge":
+            identity["like"] = m.beside(key)
         # Only the detailed stair screen has a raised foot. The flush Low
         # box fills the strip along that joint from podium level.
         if key=="mei-tung-house" and kind=="estate":
