@@ -11,6 +11,8 @@ function variant(kind: string, lot: string) {
 
 const fittings: [RegExp, string][] = [
   [/aerial/, 'road-roof-aerial'],
+  [/^crossing/, 'city-roof-crossing'],
+  [/^ladder/, 'city-roof-ladder'],
   [/lines$|wire-frame$/, 'city-roof-lines'],
   [/window|vent|opening/, 'city-roof-window'],
   [/sign$/, 'city-roof-sign'],
@@ -21,6 +23,10 @@ const fittings: [RegExp, string][] = [
   [/^parapet/, 'city-roof-edge'],
 ]
 
+const pipes: Record<string, string> = {
+  soil: 'city-sewage-pipe', water: 'city-water-pipe', tank: 'city-roof-tank', gutter: 'city-gutter', rain: 'city-gutter', vent: 'city-vent',
+}
+
 export function cityEntry(id: string) {
   if (!id.startsWith(CITY)) return
   const [family, lot, part, ...rest] = id.slice(CITY.length).split('/')
@@ -30,7 +36,10 @@ export function cityEntry(id: string) {
   if (family === 'power') return 'city-power-main'
   if (family !== 'building') return
   if (part === 'walls') return rest.length ? 'city-door' : variant('city-wall', lot)
-  if (part === 'pipes') return rest[0]?.startsWith('soil') ? 'city-sewage-pipe' : 'city-water-pipe'
+  if (part === 'pipes') return pipes[rest[0]?.replace(/-\d+$/, '') ?? '']
+  if (part === 'aerial-lead') return 'city-aerial-lead'
+  if (part === 'balcony') return 'city-balcony'
+  if (part === 'stair-rail') return 'city-stair-rail'
   if (part === 'party') return variant('city-wall', lot)
   if (part === 'floors') return 'city-floor'
   if (part === 'meters') return 'city-meters'

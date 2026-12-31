@@ -15,6 +15,7 @@ from fit import RESTRICTED
 from fixtures import fixtures
 from paths import JOINS, paving, public_ground
 from plan import WORLD, entrances, lots, local
+import rooftops
 import services
 from shells import Model, clean, pieces
 
@@ -80,13 +81,15 @@ def encode(m, walk):
         for p in pieces(shape):
             plates.append((key,"cover",head,head+.22,p))
             lintels.append(dict(id=key,y=head,h=rounded(head+.22),shape=rings(p)))
-    pipes = list(services.stacks(m,walk))
-    slabs = list(services.floors(m,pipes))
+    skin = list(exterior(plates,estate.contact()))
+    faces = services.facades(dict(id=k,kind=kind,side=side) for (k,kind,*_),(side,_,_) in zip(plates,skin,strict=True))
+    pipes = list(services.stacks(m,walk,faces))
+    boards = list(services.meters(m))
+    slabs = list(services.floors(m,pipes,boards))
     output["floors"] = compact([dict(id=f["id"],lot=f["lot"],h=rounded(f["h"]),count=f["count"],rows=f["rows"],basis=f["basis"],
-                                     stair=f["stair"],shape=rings(f["shape"]),toilets=rounded(f["toilets"]))
+                                     stair=f["stair"],shape=rings(f["shape"]),rail=rounded(f["rail"]))
                                 for f in slabs])
     hatches = {f["lot"]:f["shaft"] for f in slabs if f["hatch"]}
-    skin = exterior(plates,estate.contact())
     for index,((key,kind,y,h,p),(side,top,base)) in enumerate(zip(plates,skin,strict=True)):
         if not side and not top and not base:
             continue
@@ -122,10 +125,13 @@ def encode(m, walk):
     for key in ("lane","earth"):
         surfaced[key] = surfaced[key].difference(sunk)
     output["drains"] = compact([dict(id=k,shape=rings(p)) for k,p in channels])
-    boards = list(services.meters(m))
+    cages,poles = list(rooftops.balconies(m)),list(rooftops.aerials(m))
+    for name,rows in (("balconies",cages),("aerials",poles),("leads",rooftops.leads(m,faces,poles,cages)),
+                      ("crossings",rooftops.crossings(m))):
+        output[name] = compact([{k:rounded(v) for k,v in r.items()} for r in rows])
     output["party"] = compact([{k:rounded(v) for k,v in w.items()} for w in services.party(m)])
     output["meters"] = compact([{k:rounded(v) for k,v in b.items()} for b in boards])
-    output["pipes"] = compact([{k:rounded(v) for k,v in p.items() if k not in ("toilet","side")}|dict(side=p["side"]) for p in pipes])
+    output["pipes"] = compact([{k:rounded(v) for k,v in p.items() if k != "toilet"} for p in pipes])
     output["runs"] = compact([{k:rounded(v) for k,v in r.items()} for r in services.supply(m,surfaced["lane"],pipes,boards)])
     for key,shape in surfaced.items():
         # A cap can have several holes. Split wide polygons into small draw regions.

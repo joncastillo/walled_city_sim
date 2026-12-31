@@ -26,7 +26,8 @@ WALL, SILL = 3.25, .8
 SPACING = 9           # one stack for each run of wall this long
 TOILET = .10          # radius of the hole in a floor
 LONGEST = 40          # metres, for one link between mains
-RUNS = dict(water=(2.62,.045),power=(2.86,.06))     # height and distance from the wall
+# Height and distance from the wall. The brackets hold both clear of the sewage pipes.
+RUNS = dict(water=(2.62,.175),power=(2.86,.19))
 
 
 def storeys(key, b):
@@ -89,10 +90,60 @@ def drains(m, lane, earth):
     return out
 
 
-def stacks(m, walk):
-    """Sewage pipes on the outer walls that face a public lane."""
+def solids(m):
     solid = sh.union_all([p for b in m.buildings.values() for *_,p in b.plates])
     sh.prepare(solid)
+    return solid
+
+
+def front(solid, x, z, nx, nz):
+    """Whether a wall looks over open ground. Photographs show no thick pipes on these."""
+    return not solid.intersects(LineString([(x+nx*.1,z+nz*.1),(x+nx*7,z+nz*7)]))
+
+
+def indoors(roof, inner, solid):
+    """A corner for the pipe inside a building that has open ground on every free side."""
+    fronts,spots = [],[]
+    for part in pieces(roof):
+        c = list(sh.orient_polygons(part).exterior.coords)
+        for (ax,az),(bx,bz) in zip(c,c[1:]):
+            run = math.hypot(bx-ax,bz-az)
+            if run < 1.2:
+                continue
+            ux,uz = (bx-ax)/run,(bz-az)/run
+            nx,nz = uz,-ux
+            if front(solid,(ax+bx)/2,(az+bz)/2,nx,nz):
+                fronts.append(LineString([(ax,az),(bx,bz)]))
+            for d,side in ((.45,1),(run-.45,-1)):
+                x,z = ax+ux*d-nx*.22, az+uz*d-nz*.22
+                tx,tz = x-nx*(OFF+.62)+ux*side*.30, z-nz*(OFF+.62)+uz*side*.30
+                if inner.covers(Point(tx,tz)) and roof.buffer(-.15).covers(Point(x,z)):
+                    spots.append((x,z,nx,nz,side,tx,tz))
+    if not spots:
+        return None
+    # As far as possible from the street windows.
+    return max(spots,key=lambda s:min([f.distance(Point(s[:2])) for f in fronts],default=0))
+
+
+def strips(run):
+    """Where a wall is plain between two painted windows. masonry.ts repeats four windows about every 10 m."""
+    tiles = max(1,round(run/10))
+    wide = run/tiles
+    return [wide*(t+.246+.25*k) for t in range(tiles) for k in range(4) if .12 < wide*(t+.246+.25*k) < run-.12]
+
+
+def facades(walls):
+    """Upper wall faces of each lot, as drawn. Takes rows of walls.json."""
+    out = {}
+    for w in walls:
+        if w["kind"] == "wall":
+            out.setdefault(w["id"],[]).extend(s[:4] for s in w["side"] if s[5] > 5 and s[4] < 4)
+    return out
+
+
+def stacks(m, walk, faces):
+    """Sewage pipes on walls that face a lane or a gap, never on an open front."""
+    solid = solids(m)
     doors = doorways(m,.3,.42)     # room for the meter and cable beside a pipe
     closed = sh.union_all([RESTRICTED.buffer(1),TAP.buffer(.7)])
     for key,b in sorted(m.buildings.items()):
@@ -101,37 +152,49 @@ def stacks(m, walk):
             continue
         inner = roof.buffer(-.30)
         spots,length = [],0
-        for part in pieces(roof):
-            corners = list(sh.orient_polygons(part).exterior.coords)
-            for (ax,az),(bx,bz) in zip(corners,corners[1:]):
+        for ax,az,bx,bz in faces.get(key,[]):
                 run = math.hypot(bx-ax,bz-az)
-                if run < .9:
+                if run < 1.75:
                     continue
                 ux,uz = (bx-ax)/run,(bz-az)/run
                 nx,nz = uz,-ux
-                for i in range(int((run-.7)/.3)+1):
-                    d = .35+i*.3
+                for d in strips(run):
                     x,z = ax+ux*d+nx*OFF, az+uz*d+nz*OFF
                     at = Point(x,z)
                     if (solid.intersects(at.buffer(.07)) or not walk.covers(Point(x+nx*.35,z+nz*.35))
                             or doors.intersects(at) or closed.intersects(at)
                             or solid.intersects(LineString([(x+nx*.1,z+nz*.1),(x+nx*.7,z+nz*.7)]))):
                         continue
-                    length += .3
+                    if front(solid,ax+ux*d,az+uz*d,nx,nz):
+                        continue
+                    length += run/len(strips(run))
                     side = 1 if d < run/2 else -1
                     tx,tz = x-nx*(OFF+.62)+ux*side*.30, z-nz*(OFF+.62)+uz*side*.30
                     if inner.covers(Point(tx,tz)):
                         # Pipes keep near the end of a wall, away from its windows.
-                        spots.append((round(abs(min(d,run-d)-.65),3),x,z,nx,nz,side,tx,tz))
+                        spots.append((round(min(d,run-d),3),x,z,nx,nz,side,tx,tz,[ax+nx*.07,az+nz*.07,bx+nx*.07,bz+nz*.07]))
         chosen = []
         for spot in sorted(spots):
             if len(chosen) >= max(1,min(4,round(length/SPACING))):
                 break
             if all(math.dist(spot[1:3],c[1:3]) > 4 for c in chosen):
                 chosen.append(spot)
-        for n,(_,x,z,nx,nz,side,tx,tz) in enumerate(chosen,1):
+        inside = not chosen
+        if inside:
+            spot = None if roof.intersects(RESTRICTED) else indoors(roof,inner,solid)
+            if spot is None:
+                continue
+            chosen = [(0,*spot,[])]
+        used = []
+        for n,(_,x,z,nx,nz,side,tx,tz,eave) in enumerate(chosen,1):
+            # One gutter for each wall, even when it has two pipes.
+            if eave in used:
+                eave = []
+            used.append(eave)
             yield dict(id=f"building/{key}/pipes/soil-{n}",lot=key,at=[x,z],out=[nx,nz],side=side,
-                       h=b.h,rows=rows_of(key,b),toilet=[tx,tz])
+                       h=b.h,rows=rows_of(key,b),inside=inside,eave=eave,toilet=[tx,tz],
+                       # One roof tank for each building, a step in from the edge.
+                       tank=n == 1 and roof.covers(Point(x-nx*1.15,z-nz*1.15).buffer(.62)))
 
 
 def runs(m, lane):
@@ -148,7 +211,7 @@ def runs(m, lane):
                 continue
             name = nearest(m,part.interpolate(.5,normalized=True))
             seen[name] = seen.get(name,0)+1
-            yield dict(id=f"{kind}/{name}/{seen[name]}",kind=kind,y=y,at=[v for p in part.coords for v in p])
+            yield dict(id=f"{kind}/{name}/{seen[name]}",kind=kind,y=y,indoor=False,at=[v for p in part.coords for v in p])
 
 
 def meters(m):
@@ -229,7 +292,11 @@ def network(m, kind, lines, taps):
         if lines[i].length > .01:
             links.append((kinds[i],lines[i]))
         fresh = sh.union_all([geoms[i],lines[i]])
-    return [dict(id=f"{kind}/link/{n}",kind=kind,y=RUNS[kind][0],at=[v for p in line.coords for v in p])
+    def inside(line):
+        return any(line.intersection(walls.geometries[i]).length > .3 for i in walls.query(line,predicate="intersects"))
+
+    # A link through a building drops under its ground floor ceiling.
+    return [dict(id=f"{kind}/link/{n}",kind=kind,y=RUNS[kind][0],indoor=inside(line),at=[v for p in line.coords for v in p])
             for n,(_,line) in enumerate(links,1)],int(waiting.sum())
 
 
@@ -248,13 +315,20 @@ def supply(m, lane, pipes, boards):
 def tap(p):
     """Where the water pipe stands beside a sewage pipe."""
     (x,z),(nx,nz) = p["at"],p["out"]
-    return x+nz*p["side"]*.13-nx*.055, z-nx*p["side"]*.13-nz*.055
+    return x+nz*p["side"]*.09-nx*.055, z-nx*p["side"]*.09-nz*.055
 
 
-def floors(m, pipes):
+def floors(m, pipes, boards):
     """One slab outline per building, with a stair hole and a hole for each toilet."""
-    toilets = {}
+    toilets,risers = {},{}
+    # The flat cables rise in a slot beside the wall above their meters.
+    slots = {}
+    for b in boards:
+        (x,z),(nx,nz) = b["at"],b["out"]
+        slots[b["lot"]] = LineString([(x-nz*a-nx*.02,z+nx*a-nz*.02) for a in (.05,.46)]).buffer(.05,cap_style="square")
     for p in pipes:
+        if p["inside"]:
+            risers[p["lot"]] = Point(p["at"]).buffer(.09,quad_segs=3)
         toilets.setdefault(p["lot"],[]).append(p["toilet"])
     for key,b in sorted(m.buildings.items()):
         roof = m.roofs.get(key)
@@ -267,10 +341,21 @@ def floors(m, pipes):
         shaft,why = stair(key,b,inside,toilets.get(key,[]))
         slab = inside.difference(shaft) if shaft else inside
         slab = slab.difference(sh.union_all([Point(t).buffer(TOILET,quad_segs=3) for t in toilets.get(key,[])]))
+        if key in slots:
+            slab = slab.difference(slots[key])
+        if key in risers:
+            slab = slab.difference(risers[key])
+        rail = []
+        if shaft:
+            c = list(shaft.exterior.coords)
+            # Leave one short side open for the way in.
+            i = min((k for k in range(len(c)-1) if math.dist(c[k],c[k+1]) > .6),
+                    key=lambda k:math.dist(c[k],c[k+1]),default=0)
+            rail = [v for p in c[i+1:-1]+c[:i+1] for v in p]
         yield dict(id=f"building/{key}/floors",lot=key,h=b.h,count=count,rows=rows_of(key,b),basis=basis,stair=why,
                    shape=max(pieces(slab),key=lambda p:p.area),
                    # Only a traced hatch opens the roof.
-                   hatch=why.startswith("under"),shaft=shaft,toilets=toilets.get(key,[]))
+                   rail=rail,hatch=why.startswith("under"),shaft=shaft,toilets=toilets.get(key,[]))
 
 
 def party(m):

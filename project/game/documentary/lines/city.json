@@ -646,5 +646,157 @@
     "source": "story; Mei is fictional"
    }
   ]
+ },
+ {
+  "id": "city-balcony",
+  "title": "Barred balcony",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "Bars all the way round. It keeps thieves out, and it keeps the washing in.",
+    "yue": "四面都圍晒鐵枝。賊入唔到嚟，啲衫又飛唔走。",
+    "tl": "May rehas sa buong paligid. Hindi makapasok ang magnanakaw, at hindi makalipad ang sampay.",
+    "hi": "चारों तरफ़ सलाखें। चोर अंदर नहीं आ सकते, और कपड़े उड़कर बाहर नहीं जा सकते।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "It is our garden, our cupboard and our clothes line. Grandpa keeps his plants there and talks to them more than to us.",
+    "yue": "呢度係我哋嘅花園、儲物櫃同晾衫竹。爺爺啲花就擺喺度，佢同啲花傾偈仲多過同我哋。",
+    "tl": "Hardin, aparador at sampayan na namin 'yan. Naroon ang mga halaman ni Lolo, at mas kinakausap niya pa ang mga iyon kaysa sa amin.",
+    "hi": "यही हमारा बग़ीचा है, अलमारी है और कपड़े सुखाने की जगह भी। दादाजी के पौधे वहीं हैं, वे हमसे ज़्यादा उनसे बातें करते हैं।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-stair-rail",
+  "title": "Stair rail",
+  "lines": [
+   {
+    "expression": "fond and playful",
+    "en": "Hold the rail. The light goes out a lot, and the stairs do not tell you when they end.",
+    "yue": "扶住欄杆呀。盞燈成日熄，條樓梯又唔會話你知幾時行完。",
+    "tl": "Humawak ka sa barandilya. Madalas mamatay ang ilaw, at hindi sasabihin ng hagdan kung kailan ito matatapos.",
+    "hi": "रेलिंग पकड़ना। बत्ती अक्सर चली जाती है, और सीढ़ियाँ बताती नहीं कि कब ख़त्म होंगी।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-gutter",
+  "title": "Rain gutter",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "When it rains, the water runs along the gutter and down this pipe to the lane.",
+    "yue": "落雨嗰陣，啲水沿住條坑流，再經呢條渠落到條巷。",
+    "tl": "Kapag umuulan, dumadaloy ang tubig sa alulod at pababa sa tubong ito papunta sa eskinita.",
+    "hi": "बारिश में पानी इस नाली से बहता है और इस पाइप से गली में उतरता है।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "In a typhoon it sounds like a drum. I count the beats until I fall asleep.",
+    "yue": "打風嗰陣，佢嘈到成個鼓咁。我數住啲鼓聲瞓著覺。",
+    "tl": "Kapag may bagyo, parang tambol ang tunog. Binibilang ko ang palo hanggang makatulog ako.",
+    "hi": "तूफ़ान में यह ढोल जैसा बजता है। मैं थाप गिनते-गिनते सो जाती हूँ।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-vent",
+  "title": "Toilet vent",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A little vent, high on the wall. That is how you know there is a toilet behind it.",
+    "yue": "牆上面高高有個細通風口。一見到佢，就知後面係廁所。",
+    "tl": "Maliit na singawan sa itaas ng pader. Diyan mo malalaman na may kubeta sa likod.",
+    "hi": "दीवार पर ऊपर एक छोटा रोशनदान। इसी से पता चलता है कि पीछे शौचालय है।",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-crossing",
+  "title": "Roof crossing",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A way across to the next roof. Step in the middle, and do not look down.",
+    "yue": "行過隔籬天台嘅路。踩正中間，唔好望落去。",
+    "tl": "Daanan papunta sa katabing bubong. Sa gitna ka tumapak, at huwag kang titingin sa ibaba.",
+    "hi": "अगली छत पर जाने का रास्ता। बीच में पैर रखना, और नीचे मत देखना।",
+    "source": "view"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Mum says never run on it. So I walk very, very fast.",
+    "yue": "阿媽話千祈唔好喺上面跑。所以我行得好快好快囉。",
+    "tl": "Sabi ni Mama, huwag na huwag tatakbo riyan. Kaya naglalakad ako nang napakabilis.",
+    "hi": "माँ कहती हैं इस पर कभी मत दौड़ना। तो मैं बहुत, बहुत तेज़ चलती हूँ।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-ladder",
+  "title": "Roof ladder",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A metal ladder up to the next roof. Every building stopped growing at a different height.",
+    "yue": "一把鐵梯，爬上隔籬個天台。棟棟樓起到嘅高度都唔同。",
+    "tl": "Bakal na hagdan paakyat sa katabing bubong. Iba-iba ang taas kung saan tumigil ang bawat gusali.",
+    "hi": "अगली छत तक लोहे की सीढ़ी। हर इमारत अलग-अलग ऊँचाई पर रुक गई।",
+    "source": "view"
+   }
+  ]
+ },
+ {
+  "id": "city-roof-tank",
+  "title": "Roof water tank",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "The pump pushes our water up here first. Then it runs down to every home by itself.",
+    "yue": "水泵先將啲水泵上嚟呢度，然後啲水就自己流落每一戶。",
+    "tl": "Itinutulak muna ng bomba ang tubig dito sa itaas. Tapos kusa na itong bumababa sa bawat bahay.",
+    "hi": "पंप पहले पानी यहाँ ऊपर भेजता है। फिर वह अपने आप हर घर में उतरता है।",
+    "source": "Wikipedia, Kowloon Walled City"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "Knock on the side. If it goes bong, nobody is having a bath tonight.",
+    "yue": "敲下個水缸邊。如果「咚」一聲，今晚冇人有得沖涼。",
+    "tl": "Katukin mo ang gilid. Kapag tumunog nang bong, walang maliligo ngayong gabi.",
+    "hi": "बग़ल में खटखटाओ। अगर 'बोंग' बजे, तो आज रात कोई नहीं नहाएगा।",
+    "source": "story; Mei is fictional"
+   }
+  ]
+ },
+ {
+  "id": "city-aerial-lead",
+  "title": "Aerial cable",
+  "lines": [
+   {
+    "expression": "warm and curious",
+    "en": "A television cable. It comes off the roof, hangs down the outside, and goes in at somebody's window.",
+    "yue": "電視線嚟㗎。由天台吊落嚟，喺外牆垂住，再由人哋個窗入屋。",
+    "tl": "Kable ng telebisyon. Galing sa bubong, nakalaylay sa labas, at pumapasok sa bintana ng kung sino.",
+    "hi": "टीवी का तार। छत से आता है, बाहर लटकता है, और किसी की खिड़की से अंदर जाता है।",
+    "source": "City of Darkness, 1993, p. 35, photograph"
+   },
+   {
+    "expression": "fond and playful",
+    "en": "When the picture goes fuzzy, one of us goes up to turn the aerial and the rest shout from the window. Left! No, your other left!",
+    "yue": "個畫面一矇，就一個上天台扭天線，其他人喺窗口嗌。左啲！唔係，另一邊左啊！",
+    "tl": "Kapag lumabo ang palabas, may aakyat para ipihit ang antena at sisigaw ang iba sa bintana. Kaliwa! Hindi, sa kabilang kaliwa!",
+    "hi": "तस्वीर धुँधली हो जाए तो एक ऊपर जाकर एंटीना घुमाता है और बाक़ी खिड़की से चिल्लाते हैं। बाएँ! नहीं, दूसरा वाला बायाँ!",
+    "source": "story; Mei is fictional"
+   }
+  ]
  }
 ]

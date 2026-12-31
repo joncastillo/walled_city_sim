@@ -15,10 +15,14 @@ for (const { id, kind, feature } of data('walls')) {
   else for (const part of ['/walls', '/roof']) ids.add('building/' + id + part)
 }
 for (const { id } of data('fixtures')) ids.add(id)
-for (const name of ['drains', 'runs', 'pipes', 'meters', 'party']) for (const { id } of data(name)) ids.add(id)
-for (const { id } of data('pipes')) ids.add(id.replace('soil-', 'water-'))
+for (const name of ['drains', 'runs', 'pipes', 'meters', 'party', 'aerials', 'leads', 'crossings']) for (const { id } of data(name)) ids.add(id)
+for (const { id } of data('pipes')) for (const part of ['water-', 'gutter-', 'rain-', 'vent-', 'tank-']) ids.add(id.replace('soil-', part))
+for (const { id, levels } of data('balconies')) for (const level of levels) ids.add(id + '-' + level)
 for (const { id } of data('meters')) for (const part of ['main', 'house-cable']) ids.add(id.replace('meters', part))
-for (const { id, rows } of data('floors')) for (let i = 0; i <= rows; i++) ids.add(id + '/' + i)
+for (const { id, rows, lot, rail } of data('floors')) for (let i = 0; i <= rows; i++) {
+  ids.add(id + '/' + i)
+  if (i && rail.length) ids.add('building/' + lot + '/stair-rail/' + i)
+}
 for (const door of data('doors')) ids.add('building/' + door.lot + '/walls/' + door.id)
 
 const used = {}

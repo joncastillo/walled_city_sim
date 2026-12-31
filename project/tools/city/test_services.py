@@ -1,5 +1,7 @@
+import json
 import math
 import unittest
+from pathlib import Path
 
 import shapely as sh
 from shapely.geometry import LineString, Point, Polygon
@@ -18,10 +20,11 @@ class Services(unittest.TestCase):
         surfaced = paving(m,cls.walk)
         cls.lane = surfaced["lane"]
         cls.drains = services.drains(m,cls.lane,surfaced["earth"])
-        cls.pipes = list(services.stacks(m,cls.walk))
+        walls = Path(__file__).resolve().parents[2]/"world/kowloon/ground/city/data/walls.json"
+        cls.pipes = list(services.stacks(m,cls.walk,services.facades(json.loads(walls.read_text()))))
         cls.boards = list(services.meters(m))
         cls.mains = list(services.supply(m,cls.lane,cls.pipes,cls.boards))
-        cls.floors = list(services.floors(m,cls.pipes))
+        cls.floors = list(services.floors(m,cls.pipes,cls.boards))
 
     def test_ids_are_unique(self):
         ids = [k for k,_ in self.drains]+[r["id"] for r in [*self.pipes,*self.boards,*self.mains,*self.floors]]
@@ -39,6 +42,9 @@ class Services(unittest.TestCase):
         solid = sh.union_all([p for b in self.model.buildings.values() for *_,p in b.plates])
         doors = services.doorways(self.model,.3)
         for r in self.pipes:
+            if r["inside"]:
+                continue
+            self.assertFalse(services.front(solid,*r["at"],*r["out"]),r["id"]+" on an open front")
             at = Point(r["at"]).buffer(services.SOIL)
             self.assertFalse(at.intersects(solid) or at.intersects(doors),r["id"])
 
@@ -67,6 +73,11 @@ class Services(unittest.TestCase):
             for k in (one,other.rsplit("-",1)[0]):
                 self.assertLess(self.model.roofs[k].distance(line),.03,w["id"])
                 self.assertLessEqual(w["h"],self.model.buildings[k].h)
+
+    def test_mains_clear_the_sewage_pipes(self):
+        for kind,(_,off) in services.RUNS.items():
+            thick = dict(water=.024,power=.022)[kind]
+            self.assertGreater(off-thick,services.OFF+services.SOIL,kind)
 
     def test_mains_reach_every_board_and_water_pipe(self):
         for kind,taps in (("power",[(b["at"][0]+b["out"][0]*.15,b["at"][1]+b["out"][1]*.15) for b in self.boards]),

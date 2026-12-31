@@ -12,8 +12,9 @@ import { Blocks, edges } from './surfaces'
 const tint = (color: string) => new T.Color(color)
 const mud = tint('#4d5148'), cement = tint('#8d897c')
 const iron = ['#8f8b80','#6f6a60','#8a7a68','#7b8278'].map(tint)
-const zinc = tint('#b9bcb6'), rubber = tint('#26262a'), wood = tint('#8a6a45'), dial = tint('#6f7576'), glass = tint('#e9e6d6'), slab = tint('#b9b4a8'), plaster = tint('#a9a698')
-const sink = -.11, mains = 2.86
+const zinc = tint('#b9bcb6'), rubber = tint('#26262a'), green = tint('#5f8a78'), vent = tint('#3d3a34'), wood = tint('#8a6a45'), dial = tint('#6f7576'), glass = tint('#e9e6d6'), slab = tint('#b9b4a8'), plaster = tint('#a9a698')
+const fuse = tint('#4a4640'), earth = tint('#6f8a3c'), brass = tint('#a8904e'), steel = tint('#a3a8a4'), bracket = tint('#77736a')
+const sink = -.11, mains = 2.86, up = new T.Vector3(0,1,0)
 
 export function services(out: Blocks, fine = true) {
   for (const { id, shape } of drains) {
@@ -24,16 +25,32 @@ export function services(out: Blocks, fine = true) {
     channel.mark(id,shape[0],sink)
   }
 
-  for (const { id, kind, y, at } of runs) {
-    const batch = out.at('metal',at), points: T.Vector3[] = []
+  for (const { id, kind, y, indoor, at } of runs) {
+    const batch = out.at('metal',at), points: T.Vector3[] = [], water = kind === 'water'
     for (let i=0; i<at.length; i+=2) points.push(new T.Vector3(at[i],y,at[i+1]))
-    const lift = (dy: number) => points.map(p => p.clone().setY(p.y+dy))
-    if (kind === 'water') {
+    if (indoor) {
+      // Under the ground floor ceiling, power above water.
+      const low = points.map(p => p.clone().setY(water ? 2.17 : 2.26))
+      const path = [points[0],...low,points.at(-1)!]
+      batch.tube(path,water ? .02 : .018,water ? zinc : rubber,5)
+      batch.mark(id,at,y)
+      continue
+    }
+    const link = id.includes('/link/')
+    if (water) {
       batch.tube(points,.024,zinc)
-      if (fine) batch.tube(lift(-.075),.017,zinc,5)
-    } else {
-      batch.tube(points,.030,rubber)
-      if (fine) for (const [dy,r] of [[.055,.018],[-.05,.014]]) batch.tube(lift(dy),r,rubber,4)
+      if (fine && !link) batch.tube(points.map(p => p.clone().setY(y-.075)),.017,zinc,5)
+    } else for (const [dy,r,slack] of fine ? [[0,.022,.015],[.05,.014,.022],[-.045,.012,.035],[-.02,.007,.06]] : [[0,.022,.02]])
+      batch.tube(hang(points.map(p => p.clone().setY(y+dy)),link ? slack*2 : r < .01 ? slack : 0),r,rubber,r > .02 ? 5 : 3)
+    if (fine && !link) for (let i=1; i<points.length; i++) {
+      // A flat steel bracket back to the wall about every metre and a half. The wall is on the right of the run.
+      const p = points[i-1], q = points[i], run = p.distanceTo(q), along = q.clone().sub(p).divideScalar(run || 1)
+      const reach = water ? .175 : .19
+      for (let d=Math.min(.4,run/2); d<run; d+=1.5) {
+        const face = p.clone().addScaledVector(along,d)
+        const back = face.clone().addScaledVector(new T.Vector3(-along.z,0,along.x),reach)
+        batch.tube([face.setY(y-.03),back.setY(y-.03)],.008,bracket,3)
+      }
     }
     batch.mark(id,at,y)
   }
@@ -45,7 +62,7 @@ export function services(out: Blocks, fine = true) {
     batch.mark(id,at,h/2)
   }
 
-  for (const { id, shape, h, rows } of floors) {
+  for (const { id, lot, shape, h, rows, rail } of floors) {
     const batch = out.at('roof',shape[0])
     for (const [i,y] of [.03,...levels(h,rows)].entries()) {
       batch.cap(shape,y,2.6,slab)
@@ -56,44 +73,111 @@ export function services(out: Blocks, fine = true) {
       }
       batch.mark(id+'/'+i,shape[0],y)
     }
+    if (fine && rail.length > 3) {
+      const bars = out.at('bars',shape[0])
+      levels(h,rows).forEach((y,i) => {
+        for (let k=2; k<rail.length; k+=2) bars.side(rail[k-2],rail[k-1],rail[k],rail[k+1],y,y+.95,green,.5,0,1)
+        bars.mark('building/'+lot+'/stair-rail/'+(i+1),shape[0],y+.5)
+      })
+    }
   }
 
   for (const { id, at: [x,z], out: [nx,nz], h, count, rows } of meters) {
     const batch = out.at('metal',[x,z]), board = out.at('roof',[x,z]), wall = new T.Vector3(-nx,0,-nz)
     const spot = (y: number, a = 0, inward = 0) => new T.Vector3(x-nz*a-nx*inward,y,z+nx*a-nz*inward)
-    const high = Math.ceil(count/4)*.27
-    board.member(spot(1.2),spot(1.25+high),wall,.86,.025,wood,.8)
-    // One meter for each floor. The main comes in through the wall above them.
-    if (fine) for (let i=0; i<count; i++) {
-      const a = -.3+(i%4)*.2, y = 1.27+Math.floor(i/4)*.27
-      board.member(spot(y,a,.06),spot(y+.19,a,.06),wall,.13,.1,dial,.8)
-      board.member(spot(y+.09,a,.112),spot(y+.16,a,.112),wall,.09,.006,glass,.8)
-    }
-    board.mark(id,[x,z],1.6)
-    batch.tube([spot(mains,0,-.15),spot(mains,0,.03),spot(1.25+high,0,.03)],.026,rubber,5)
+    const foot = .95, high = foot+Math.ceil(count/4)*.27, top = high+.17
+    board.member(spot(foot-.03),spot(top),wall,.9,.02,wood,.8)
+    // The main enters low enough to pass under the slab. It ends at the main fuse, which feeds the meters.
+    batch.tube([spot(mains,-.34,-.24),spot(2.24,-.34,-.24),spot(2.24,-.34,.03),spot(high+.13,-.34,.03)],.02,rubber,5)
     batch.mark(id.replace('meters','main'),[x,z],mains)
-    // The house cable climbs between the wall and the slabs, with a branch to each floor.
-    const tops = levels(h,rows)
-    batch.tube([spot(1.25+high,.36,.02),spot(tops.at(-1)!+1.7,.36,.02)],.02,rubber,5)
-    if (fine) for (const y of tops) batch.tube([spot(y+1.7,.36,.02),spot(y+1.7,.36,.9)],.009,rubber,3)
-    batch.mark(id.replace('meters','house-cable'),[x,z],h/2)
+    board.member(spot(high+.01,-.34,.05),spot(high+.14,-.34,.05),wall,.16,.08,fuse,.8)
+    // One meter for the ground floor and one for each flat above, each with its own cable.
+    const at = (i: number): [number, number] => [-.3+(i%4)*.2,foot+Math.floor(i/4)*.27]
+    if (fine) for (let i=0; i<count; i++) {
+      const [a,y] = at(i)
+      board.member(spot(y,a,.055),spot(y+.19,a,.055),wall,.13,.09,dial,.8)
+      board.member(spot(y+.09,a,.103),spot(y+.16,a,.103),wall,.09,.006,glass,.8)
+    }
+    // The earth wire runs from the main fuse to the ground.
+    if (fine) board.tube([spot(high+.02,-.43,.03),spot(.03,-.43,.03)],.005,earth,3)
+    board.mark(id,[x,z],1.6)
+    levels(h,rows).forEach((y,i) => {
+      const a = .40-i*.024, [from,shelf] = at(Math.min(i+1,count-1))
+      if (fine) batch.tube([spot(shelf+.19,from,.03),spot(shelf+.225,from,.03),spot(shelf+.225,a,.02),spot(y+1.55,a,.02)],.007,rubber,3)
+      // It ends at a small fuse box on the wall of the flat.
+      board.member(spot(y+1.55,a,.03),spot(y+1.75,a,.03),wall,.15,.07,fuse,.8)
+      batch.mark(id.replace('meters','house-cable'),[x,z],y+1.5)
+      board.mark(id.replace('meters','house-cable'),[x,z],y+1.6)
+    })
   }
 
-  pipes.forEach(({ id, at: [x,z], out: [nx,nz], side, h, rows }, index) => {
-    const batch = out.at('metal',[x,z]), along = new T.Vector3(-nz*side,0,nx*side)
+  pipes.forEach(({ id, at: [x,z], out: [nx,nz], side, h, rows, inside, eave, tank }, index) => {
+    const batch = out.at('metal',[x,z]), along = new T.Vector3(-nz*side,0,nx*side), wall = new T.Vector3(-nx,0,-nz)
     // One wall carries the sewage pipe and a water pipe. Offsets run along the wall and out from it.
     const spot = (y: number, a = 0, o = 0) => new T.Vector3(x+nx*o,y,z+nz*o).addScaledVector(along,a)
     const color = iron[index%iron.length], name = id.replace(/soil-\d+$/,''), n = id.match(/\d+$/)![0]
-    batch.tube([spot(-.1),spot(h+.9)],.055,color,8)
-    if (fine) for (const y of levels(h,rows)) {
-      batch.tube([spot(y+.9),spot(y+1)],.07,color,8)
-      // From the toilet hole in the slab, under the floor, to the main pipe.
-      batch.tube([spot(y-.4),spot(y-.28,.3,-.705),spot(y+.02,.3,-.705)],.05,color,6)
+    // The sewage pipe goes underground. A cap near its foot is for clearing blocks.
+    batch.tube([spot(-.2),spot(h+.95)],.055,color,8)
+    if (fine) {
+      batch.tube([spot(.42),spot(.42,0,inside ? -.12 : .1)],.045,color,6)
+      batch.tube([spot(h+.95),spot(h+1.03)],.075,color,6)
+      for (const y of levels(h,rows)) {
+        batch.tube([spot(y+.9),spot(y+1)],.07,color,8)
+        // Down from the pan, round the water trap, then a gentle fall to an angled joint.
+        batch.tube([spot(y,.3,-.705),spot(y-.36,.3,-.705),spot(y-.4,.3,-.64),spot(y-.36,.3,-.57),spot(y-.24,.3,-.53),
+          spot(y-.235,.3,-.46),spot(y-.26,.1,-.12),spot(y-.42)],.045,color,5)
+      }
     }
     batch.mark(id,[x,z],h/2)
-    batch.tube([spot(2.62,-.13,-.055),spot(h+.5,-.13,-.055)],.018,zinc,5)
+    // The water pipe has a tee and a valve for each floor and ends at the roof tank.
+    const flats = levels(h,rows), rise = tank ? [spot(h+1.12,-.09,-.055),spot(h+1.12,-.09,-1.0)] : [spot(flats.at(-1)!+.6,-.09,-.055)]
+    batch.tube([spot(2.62,-.09,.09),spot(2.62,-.09,-.055),...rise],.018,zinc,5)
+    if (fine) for (const y of flats) {
+      batch.tube([spot(y+.6,-.09,-.055),spot(y+.6,-.09,-.35)],.012,zinc,3)
+      batch.tube([spot(y+.57,-.09,-.3),spot(y+.67,-.09,-.3)],.016,brass,4)
+    }
     batch.mark(name+'water-'+n,[x,z],h/2)
+    if (tank) {
+      const base = spot(h+.18,0,-1.15), out1 = out.at('sheet',[x,z])
+      for (const s of [-.32,.32]) out1.member(spot(h+.09,-.5,-1.15+s),spot(h+.09,.5,-1.15+s),up,.1,.18,cement,1.4)
+      out1.member(base,base.clone().setY(h+1.2),wall,1,1,steel,1.4)
+      out1.mark(name+'tank-'+n,[x,z],h+.7)
+    }
+    if (eave.length) {
+      // Rain runs along the gutter under the roof edge and down its own pipe to the drain.
+      const [ax,az,bx,bz] = eave
+      batch.member(new T.Vector3(ax,h-.1,az),new T.Vector3(bx,h-.1,bz),wall,.09,.13,zinc,.8)
+      batch.mark(name+'gutter-'+n,[x,z],h)
+      batch.tube([spot(h-.12,.1,-.01),spot(.16,.1,-.01),spot(.07,.1,.07)],.034,zinc,5)
+      batch.mark(name+'rain-'+n,[x,z],h/2)
+    }
+    if (fine && !inside) {
+      const thin = out.at('thin',[x,z])
+      // A small vent for each toilet, in the plain band above the windows.
+      for (const y of levels(h,rows)) {
+        const a = spot(y+2.38,.17,-.075), b = spot(y+2.38,.43,-.075), [p,q] = side > 0 ? [a,b] : [b,a]
+        thin.side(p.x,p.z,q.x,q.z,y+2.38,y+2.6,vent)
+        for (const lift of [.05,.11,.17]) thin.side(p.x+nx*.01,p.z+nz*.01,q.x+nx*.01,q.z+nz*.01,y+2.38+lift,y+2.4+lift,zinc)
+      }
+      thin.mark(name+'vent-'+n,[x,z],h/2)
+    }
   })
+}
+
+// Sag each long stretch of cable by a share of its length.
+function hang(points: T.Vector3[], slack: number) {
+  if (!slack) return points
+  const out = [points[0]]
+  for (let i=1; i<points.length; i++) {
+    const a = points[i-1], b = points[i], run = a.distanceTo(b)
+    for (const t of run > 1 ? [.2,.4,.6,.8] : []) {
+      const p = a.clone().lerp(b,t)
+      p.y -= 4*t*(1-t)*run*slack
+      out.push(p)
+    }
+    out.push(b)
+  }
+  return out
 }
 
 // Slabs stand just below the painted window rows. services.py places the same levels.
