@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { lightGraphics } from '../../../../engine/quality'
 import { drips, vehicle } from '../kit'
 import { finishFor, loadArt } from './finishes'
+import { dressWheel } from './wheels'
 import fullUrl from './minibus.glb?url'
 import phoneUrl from './minibus-phone.glb?url'
 
@@ -12,7 +13,7 @@ import phoneUrl from './minibus-phone.glb?url'
 
 // Loading starts with this file, long before the street is built, so minibus() can stay synchronous for its callers:
 // each bus gets its shell as soon as the model is in. (A top-level await is beyond the build's browser target.)
-type Piece = { name: string, geometry: T.BufferGeometry }
+type Piece = { name: string, geometry: T.BufferGeometry, wheel?: T.Material }
 const loaded = Promise.all([new GLTFLoader().loadAsync(lightGraphics ? phoneUrl : fullUrl), loadArt()]).then(([model, art]) => {
   const pieces: Piece[] = []
   model.scene.updateMatrixWorld()
@@ -34,7 +35,14 @@ export function minibus(green = false, number = 'CF 8261') {
   })
   // The geometry is shared between buses; only the meshes are new.
   loaded.then(({ pieces, art }) => {
-    for (const { name, geometry } of pieces) bus.add(new T.Mesh(geometry, finishFor(name, art, green, number)))
+    for (const piece of pieces) {
+      const { name, geometry } = piece
+      const base = finishFor(name, art, green, number)
+      if ((name === 'rim' || name === 'tyre') && base instanceof T.MeshStandardMaterial) {
+        piece.wheel ??= dressWheel(geometry, base, name === 'rim')
+      }
+      bus.add(new T.Mesh(geometry, piece.wheel ?? base))
+    }
     // The scene may already have stopped placing things that stand still.
     bus.updateMatrixWorld(true)
   }).catch(error => console.error('The light bus did not load', error))
