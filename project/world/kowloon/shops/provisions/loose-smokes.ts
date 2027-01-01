@@ -30,20 +30,49 @@ function cigarette() {
       c.globalAlpha = y < 64 ? .42 : y > 328 ? .32 : .055
       c.fillRect(r() * 128, y, 1 + r() * 3, 1 + r())
     }
+    // Short curled strands in the cut end, darker under the edge of the paper.
+    c.globalAlpha = 1
+    for (let i = 0; i < 260; i++) {
+      const x = 32 + r() * 64, y = r() * 64
+      c.strokeStyle = ['#351b0e', '#a1602b', '#d49752', '#592711'][i % 4]
+      c.lineWidth = .6 + r() * 1.5
+      c.beginPath()
+      c.moveTo(x, y)
+      c.quadraticCurveTo(x + r() * 10 - 5, y - 5, x + r() * 14 - 7, y + r() * 10 - 5)
+      c.stroke()
+    }
+    const edge = c.createRadialGradient(64, 32, 19, 64, 32, 30)
+    edge.addColorStop(0, '#23140500')
+    edge.addColorStop(1, '#231405cc')
+    c.fillStyle = edge
+    c.fillRect(0, 0, 128, 64)
+    c.fillStyle = '#fff7e6'
+    for (let y = 70; y < 327; y += 4) c.fillRect(0, y, 128, .48)
     c.globalAlpha = .28
     c.fillStyle = '#795937'
     c.fillRect(6, 66, 2, 262)
     c.fillRect(0, 327, 128, 2)
   })
-  const geometry = new T.CylinderGeometry(.004, .004, .084, 12)
+  const segments = 16
+  const geometry = new T.CylinderGeometry(.004, .004, .084, segments, 3)
   const { position, normal, uv } = geometry.attributes
+  // Fold the upper two bands back inside the wrapper to meet the recessed tobacco.
   for (let i = 0; i < uv.count; i++) {
     const end = normal.getY(i)
-    if (end === 0) uv.setY(i, (64 + 380 * uv.getY(i)) / 512)
-    else {
+    const x = position.getX(i), z = position.getZ(i)
+    if (end === 0) {
+      const row = Math.floor(i / (segments + 1))
+      const inset = row < 2 ? .96 : 1
+      const rise = .0001 * Math.sin(5 * Math.atan2(x, z))
+      position.setXYZ(i, x * inset, [.04155, .042 + rise, .042 + rise, -.042][row], z * inset)
+      if (row === 0) normal.setXYZ(i, -x / .004, 0, -z / .004)
+      if (row === 1) normal.setXYZ(i, 0, 1, 0)
+      uv.setY(i, [420, 440, 444, 64][row] / 512)
+    } else {
+      if (end > 0) position.setXYZ(i, x * .96, .04155, z * .96)
       const centre = end > 0 ? 32 : 484
       const scale = end > 0 ? 30 : 25
-      uv.setXY(i, .5 + position.getX(i) * scale / .512, 1 - (centre + position.getZ(i) * scale / .004) / 512)
+      uv.setXY(i, .5 + x * scale / .512, 1 - (centre + z * scale / .004) / 512)
     }
   }
   return new T.Mesh(geometry, new T.MeshStandardMaterial({ map, roughness: .89 }))
@@ -59,6 +88,8 @@ function sticks(parent: T.Group) {
     for (let i = 0; i < count; i++) {
       const angle = (i + .18 * count + .09 * r()) * 2 * Math.PI / count
       const lean = spread * (.7 + .3 * r()) / .084
+      // Leave two gaps where singles have been taken.
+      if (count === 13 && (i === 1 || i === 6)) continue
       const radial = new T.Vector3(Math.cos(angle), 0, Math.sin(angle))
       const axis = radial.clone().multiplyScalar(lean)
       axis.y = Math.sqrt(1 - lean * lean)
@@ -72,13 +103,38 @@ function sticks(parent: T.Group) {
     }
   }
   // A heavy heel and rolled lip. The outer row clears the inner rim even at full lean.
-  const profile = [[0, 0], [.032, 0], [.0345, .001], [.036, .004], [.0363, .008], [.0375, .054],
-    [.0373, .0555], [.0365, .0562], [.0356, .0559], [.0352, .055], [.0338, .009], [.033, .007],
-    [.03, .0062], [0, .0062]]
-  const glass = new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 36)
-  cup.add(new T.Mesh(glass, new T.MeshPhongMaterial({
-    color: '#c7dfd6', transparent: true, opacity: .29, depthWrite: false, shininess: 100, specular: '#b6c6c2',
-  })))
+  cup.add(tumbler())
+}
+
+function tumbler() {
+  // Radius, height, pressed relief and opacity. The ribs stop below the smooth lip.
+  const profile = [
+    [0, 0, 0, .36], [.032, 0, 0, .68], [.0345, .001, 0, .64],
+    [.036, .004, .0003, .46], [.0363, .008, .0008, .19],
+    [.0373, .046, .0008, .1], [.0375, .052, 0, .12],
+    [.0375, .054, 0, .42], [.0373, .0555, 0, .62], [.0365, .0562, 0, .72],
+    [.0356, .0559, 0, .55], [.0352, .055, 0, .36], [.0351, .052, 0, .1],
+    [.0338, .009, 0, .12], [.033, .007, 0, .42], [.03, .0062, 0, .32], [0, .0062, 0, .24],
+  ]
+  const glass = new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 72)
+  const { position } = glass.attributes
+  const colour = []
+  for (let i = 0; i < position.count; i++) {
+    const [radius, height, relief, opacity] = profile[i % profile.length]
+    const rib = Math.floor(i / profile.length) % 4
+    if (relief) {
+      const scale = 1 + relief * [0, .8, 1, .8][rib] / radius
+      position.setX(i, position.getX(i) * scale)
+      position.setZ(i, position.getZ(i) * scale)
+    }
+    const shade = height < .008 ? .32 : height === .054 ? .45 : 1
+    colour.push(.69 * shade, .9 * shade, .85 * shade, opacity)
+  }
+  glass.setAttribute('color', new T.Float32BufferAttribute(colour, 4))
+  glass.computeVertexNormals()
+  return new T.Mesh(glass, new T.MeshPhongMaterial({
+    vertexColors: true, transparent: true, depthWrite: false, shininess: 75, specular: '#ebfffb',
+  }))
 }
 
 function matches(parent: T.Group) {
