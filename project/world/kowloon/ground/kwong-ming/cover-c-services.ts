@@ -9,7 +9,7 @@ import { wallPatch } from '../../../../components/plumbing/made-good'
 import { aged } from '../../../../materials/oxidation'
 import { cableSheath, limePlaster, pipePaint, sawnTimber, settleDust, waterMark } from '../../../../materials/service-finishes'
 import { stain } from '../../../../materials/stains'
-import { boundJoint } from './cover-c-joint'
+import { boundJoint, splashScale } from './cover-c-joint'
 import { projections } from './plan'
 
 type Insulator = (g: T.Object3D, x: number, y: number, z: number, out: number) => void
@@ -265,18 +265,6 @@ export function coverCServices(g: T.Object3D, insulator: Insulator) {
   const valve = gateValve({ radius: main.radius, turn: -Math.PI / 2 - .45, wheel: '#8c2a1e', dry: true, seed: 71 })
   valve.position.set(x, tap, 4.99)
   g.add(valve)
-  g.add(boundJoint(x, leak, 5.52, main.radius))
-  // Where the drip lands on the smaller line it has furred it with lime and turned the paint green.
-  const splash = smallY(5.5), furred = off(west, stand + small.radius), r = random(96)
-  const salt = limePlaster('#b9b59c'), green = limePlaster('#66745a'), grain = new T.SphereGeometry(1, 8, 6)
-  for (let i = 0; i < 34; i++) {
-    const a = (r() - .35) * 1.6, size = .0016 + r() ** 2 * .0032
-    const bead = new T.Mesh(grain, i % 4 ? salt : green)
-    bead.position.set(furred + Math.sin(a) * small.radius, splash + Math.cos(a) * small.radius, 5.499 + (r() - .5) * .05 * r())
-    bead.scale.set(size, size * .5, size * 1.2)
-    bead.rotation.z = -a
-    g.add(bead)
-  }
   // Wet, lime and green on the wall under the joint. They stop above the lettering.
   waterMark(g, 'wet', [off(west, .0016), 2.5, 5.51], .26, .22, west.out)
   waterMark(g, 'moss', [off(west, .0021), 2.47, 5.535], .12, .19, west.out)
@@ -307,4 +295,7 @@ export function coverCServices(g: T.Object3D, insulator: Insulator) {
   bundle(g, insulator, 4.76, .095, 46)
   bundle(g, insulator, 5.62, .11, 57)
   settleDust(g)
+  // The deposits carry their own wet and dry colours. Add them after the dust pass.
+  const repair = boundJoint(x, leak, 5.52, main.radius)
+  g.add(repair.group, splashScale(repair.drip, off(west, stand + small.radius), smallY, small.radius))
 }

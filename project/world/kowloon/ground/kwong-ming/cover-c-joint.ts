@@ -3,7 +3,7 @@ import * as T from 'three'
 import { random } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
-import { limePlaster, pipePaint } from '../../../../materials/service-finishes'
+import { limePlaster, pipePaint, settleDust } from '../../../../materials/service-finishes'
 
 function sacking() {
   const map = canvasMap(128, 128, c => {
@@ -93,30 +93,77 @@ function binding(g: T.Group, radius: number) {
   g.add(new T.Mesh(tail, soaked), new T.Mesh(fringe, soaked))
 }
 
-// A continuous ridge of scale. The longest tooth and its bead share one tip.
-function seep(g: T.Group, barrel: number) {
-  const crust = new T.PlaneGeometry(1, 1, 28, 24), r = random(80)
-  const { position, uv } = crust.attributes
-  const tip = new T.Vector3()
+// Mineral deposits grow in ridges along the wet channels. Keep the colour and
+// relief on one surface so the thin margins cannot peel away from the crust.
+function deposit(columns: number, rows: number, seed: number,
+  sample: (u: number, v: number, grit: number) => { point: T.Vector3, wet: number, iron: number }) {
+  const geometry = new T.PlaneGeometry(1, 1, columns, rows)
+  const { position, uv } = geometry.attributes
+  const colours = new T.BufferAttribute(new Float32Array(position.count * 3), 3)
+  const chalk = new T.Color('#d5cba9'), oxide = new T.Color('#97542a'), damp = new T.Color('#52634c')
+  const r = random(seed)
   for (let i = 0; i < position.count; i++) {
-    const u = uv.getX(i) * 2 - 1, v = uv.getY(i) * 2 - 1
-    const a = u * (.72 + .17 * Math.sin(5 * v + 1) + .06 * Math.sin(13 * v) + .08 * r())
-    const z = .018 * v + .0014 * Math.sin(9 * u) + .0006 * Math.sin(17 * u)
-    const edge = (1 - u * u) * (1 - v * v)
-    const tooth = (centre: number) => Math.exp(-115 * Math.abs(u) ** 1.6 - 260 * (v - centre) ** 2)
-    const reach = barrel + .00055 + edge * (.002 + .003 * r() + .033 * tooth(-2 / 3) + .008 * tooth(.25))
-    const x = reach * Math.sin(a), y = -reach * Math.cos(a)
-    position.setXYZ(i, x, y, z)
-    if (y < tip.y) tip.set(x, y, z)
+    const u = 2 * uv.getX(i) - 1, v = 2 * uv.getY(i) - 1
+    const grit = r()
+    const { point, wet, iron } = sample(u, v, grit)
+    position.setXYZ(i, point.x, point.y, point.z)
+    const tint = chalk.clone().lerp(oxide, iron).lerp(damp, wet).multiplyScalar(.65 + .45 * grit)
+    colours.setXYZ(i, tint.r, tint.g, tint.b)
+    uv.setXY(i, u * .36, v * .36)
   }
-  crust.computeVertexNormals()
-  g.add(new T.Mesh(crust, limePlaster('#b9b59c')))
-  const water = new T.MeshStandardMaterial({ color: '#adc7be', roughness: .06, transparent: true, opacity: .72 })
-  const profile = [[0, -.009], [.002, -.0085], [.0033, -.007], [.0036, -.005], [.003, -.0035], [.0013, -.001], [0, 0]]
-  const drop = new T.Mesh(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 14), water)
+  geometry.setAttribute('color', colours)
+  geometry.computeVertexNormals()
+  const finish = limePlaster('#eee8d9').clone()
+  finish.vertexColors = true
+  finish.bumpScale = .48
+  finish.roughness = .78
+  return new T.Mesh(geometry, finish)
+}
+
+const ridge = (distance: number) => 1 / (1 + distance ** 2)
+
+function seep(g: T.Group, barrel: number) {
+  const tip = new T.Vector3()
+  const crust = deposit(48, 48, 80, (u, v, grit) => {
+    // Stay between the rolled lips. Fall vertically below the curved underside.
+    const a = u * (.94 + .12 * Math.sin(8 * v) + .06 * Math.cos(21 * v) + .06 * grit)
+    const z = .019 * v + .0004 * Math.sin(9 * u) + .0002 * Math.sin(19 * u)
+    const edge = (1 - u * u) * (1 - v ** 6)
+    const reach = barrel + .00032 + edge * (.0012 + .0008 * grit)
+    const run = ridge((v + .54) * 6) * ridge(u * 7)
+    const side = ridge((v - .26) * 9) * ridge((u - .13) * 9)
+    const flutes = .0012 * Math.cos(32 * v + Math.sin(a * 7)) + .0007 * Math.sin(53 * v + a * 3)
+    const depth = edge * (.0023 + flutes + .001 * grit + .019 * run + .01 * side)
+    const point = new T.Vector3(reach * Math.sin(a), -reach * Math.cos(a) - depth, z)
+    if (point.y < tip.y) tip.copy(point)
+    return { point, wet: .5 * run, iron: .8 * (1 - edge) + .15 * grit }
+  })
+  g.add(crust)
+  const water = new T.MeshPhysicalMaterial({
+    color: '#c2ddd3', roughness: .09, transparent: true, opacity: .42, depthWrite: false, clearcoat: 1,
+  })
+  const profile = [[0, -.007], [.0014, -.0067], [.00235, -.006], [.0028, -.005], [.0028, -.0042],
+    [.0024, -.0032], [.0015, -.0019], [.00085, -.0008], [0, 0]]
+  const drop = new T.Mesh(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 24), water)
   drop.position.copy(tip)
   drop.userData.excludeFromBake = true
   g.add(drop)
+  return tip
+}
+
+// The water lands off centre, then tracks around the lane side of the smaller pipe.
+export function splashScale(drip: T.Vector3, x: number, height: (z: number) => number, radius: number) {
+  const impact = Math.asin((drip.x - x) / radius)
+  return deposit(40, 32, 96, (u, v, grit) => {
+    const a = impact + .64 - 1.43 * u + .09 * Math.sin(11 * v) + .04 * grit
+    const spread = .007 + .016 * ridge((a - impact) * 2.6) + .0012 * Math.sin(17 * a) + .0008 * Math.cos(29 * a)
+    const z = drip.z + spread * v + .001 * Math.sin(4 * (a - impact))
+    const channel = ridge(5 * v + .55 * Math.sin(7 * a))
+    const edge = (1 - u ** 4) * (1 - v * v)
+    const reach = radius + .00032 + edge * (.0003 + .00065 * grit + .00085 * channel + .00022 * Math.cos(24 * v + a))
+    const point = new T.Vector3(x + Math.sin(a) * reach, height(z) + Math.cos(a) * reach, z)
+    return { point, wet: edge * (.26 + .69 * channel), iron: .65 * (1 - edge) }
+  })
 }
 
 export function boundJoint(x: number, y: number, z: number, radius: number) {
@@ -129,9 +176,13 @@ export function boundJoint(x: number, y: number, z: number, radius: number) {
   ]
   const socket = new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 40)
   socket.rotateX(Math.PI / 2)
-  g.add(new T.Mesh(socket, pipePaint('#745039')))
+  const sleeve = pipePaint('#67432e').clone()
+  sleeve.roughness = .72
+  const mesh = new T.Mesh(socket, sleeve)
+  g.add(mesh)
   binding(g, radius)
-  seep(g, barrel)
+  settleDust(g)
+  const drip = seep(g, barrel)
   g.position.set(x, y, z)
-  return g
+  return { group: g, drip: drip.add(g.position) }
 }
