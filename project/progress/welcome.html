@@ -432,6 +432,39 @@
         </div>
       </form>
     </dialog>
+    <dialog id="review-scene" class="pop" aria-labelledby="review-title">
+      <div class="flex items-center gap-3">
+        <h2 id="review-title" class="flex-1 font-display text-2xl">Review a Scene</h2>
+        <button type="button" class="ghost min-h-9" data-close>Close</button>
+      </div>
+      <div class="scene-layout">
+        <div>
+          <select id="review-picture" aria-label="Choose a screenshot"></select>
+          <button type="button" id="review-image" aria-label="Mark a detail" aria-describedby="review-directions">
+            <img alt="" /><span hidden></span>
+          </button>
+          <p id="review-directions">Click or tap a detail to mark it. Use the arrow keys to fine-tune the pin.</p>
+        </div>
+        <form id="scene-note">
+          <strong id="review-point" aria-live="polite">Choose a spot in the picture</strong>
+          <label>What do you remember differently?
+            <textarea name="text" required minlength="20" maxlength="2000" rows="4"
+              placeholder="Describe the detail and how it looked. Use at least 20 characters."></textarea>
+          </label>
+          <label>How do you know?
+            <select name="basis">
+              <option value="lived">I lived there</option>
+              <option value="visited">I visited</option>
+              <option value="researched">I researched it</option>
+            </select>
+          </label>
+          <label><span>Years you were there (optional)</span><input name="source" maxlength="500" /></label>
+          <p data-signin><a class="link underline" href="/progress/contributions.html" target="_blank" rel="noopener">Sign in to send feedback</a>. Your draft stays here.</p>
+          <p role="status" class="text-amber"></p>
+          <button type="submit" class="city-entry" disabled>Send feedback</button>
+        </form>
+      </div>
+    </dialog>
     <dialog id="report" class="pop" aria-labelledby="report-title">
       <form id="note" class="flex flex-col gap-2">
         <div class="flex items-start gap-3"><h2 id="report-title" class="flex-1 font-display text-2xl">Report an inaccuracy</h2><button type="button" class="ghost min-h-9 shrink-0" data-close>Close</button></div>

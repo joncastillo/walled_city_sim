@@ -8,6 +8,7 @@ import { buildGuide } from './build-guide.js'
 import { signExample } from './sign-example.js'
 import { projectIntro } from './project-intro.js'
 import { laundry } from './laundry.js'
+import { sceneReview } from './scene-review.js'
 import { laneWalk } from './lane-walk.js'
 
 // The film remembers its own release, including visits made on the film domain.
@@ -56,6 +57,11 @@ if (navigator.gpu) {
     if (event.origin !== origin || event.source !== scene.contentWindow) return
     if (event.data === 'kowloon-ready') scene.classList.add('ready')
     if (event.data === 'kowloon-intro') present(true)
+    if (event.data === 'kowloon-review') {
+      retained = true
+      present(false)
+      review.open()
+    }
     if (event.data === 'kowloon-apartment') {
       retained = true
       present(false)
@@ -76,7 +82,7 @@ if (navigator.gpu) {
     scene.remove()
     load('intro&apartment')
   })
-  if (motion) load(location.hash || location.search ? 'background' : 'intro')
+  if (motion && !location.hash.startsWith('#review-scene')) load(location.hash || location.search ? 'background' : 'intro')
 }
 
 let me = null, methods = null
@@ -255,9 +261,10 @@ idea.onsubmit = async event => {
   }
 }
 window.addEventListener('focus', () => {
-  if (!me && document.querySelector(':is(#idea, #report, #give)[open]')) void account()
+  if (!me && document.querySelector(':is(#idea, #report, #review-scene, #give)[open]')) void account()
 })
 
+const review = sceneReview(send)
 const note = $('note'), reports = new Map()
 let reportType
 function writingReport(writing) {
@@ -353,12 +360,14 @@ async function account() {
   for (const line of document.querySelectorAll('[data-signin]')) line.hidden = Boolean(me)
   shareMemory.disabled = !me || memory.hasAttribute('aria-busy')
   submitIdea.disabled = !me || sendingIdea
+  review.signedIn(Boolean(me))
   note.querySelector('[type=submit]').disabled = !me || note.hasAttribute('aria-busy')
   give()
 }
 
 // Old links to the "Ways to help" page, which this page replaced, land here with the name of one of its parts.
 function oldLink() {
+  if (location.hash.split('/')[0] === '#review-scene') return review.open(location.hash)
   const popup = dialogs[location.hash]
   if (['#tokens', '#account'].includes(location.hash)) location.replace('/progress/contributions.html')
   else if (popup && !document.querySelector('[data-opens=' + popup + ']')?.disabled) {
