@@ -105,7 +105,9 @@ export function cityView(review) {
   }
   low.onclick = () => choose(false)
   high.onclick = () => choose(true)
-  high.disabled = !navigator.gpu
+  // The film also serves an inline video on phones without WebGPU.
+  const phone = matchMedia('(pointer: coarse) and (max-width: 700px), (pointer: coarse) and (max-height: 500px)')
+  high.disabled = !navigator.gpu && !phone.matches
   if (high.disabled) high.title = 'Live 3D needs WebGPU'
   picker.hidden = false
   back.onclick = () => {
