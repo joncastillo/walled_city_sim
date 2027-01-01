@@ -3,23 +3,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
-// Stalks on the heaped apples and a few leaves the grower left on. No photograph records them: they are inferred.
-
-// Height of the stalk pit of one apple, in its own unscaled space. Rays beside the axis miss a scanned stalk.
-function pit(geometry: T.BufferGeometry) {
-  const probe = new T.Mesh(geometry, new T.MeshBasicMaterial({ side: T.DoubleSide }))
-  const ray = new T.Raycaster(), from = new T.Vector3(), down = new T.Vector3(0, -1, 0)
-  const hits = [[.004, 0], [-.004, 0], [0, .004], [0, -.004]].flatMap(([x, z]) => {
-    ray.set(from.set(x, .3, z), down)
-    const hit = ray.intersectObject(probe)[0]
-    return hit ? [hit.point.y] : []
-  })
-  probe.material.dispose()
-  if (hits.length) return Math.min(...hits)
-  geometry.computeBoundingBox()
-  return geometry.boundingBox!.max.y
-}
-
 let wood: T.MeshStandardMaterial | undefined
 function bark() {
   return wood ??= new T.MeshStandardMaterial({ color: '#5c4224', roughness: .9 })
@@ -38,9 +21,9 @@ function leafFinish() {
       }
       // Midrib, then side veins that curve towards the point.
       c.strokeStyle = under ? '#c2c692' : '#98a65c'
-      c.lineWidth = 3.5
+      c.lineWidth = 2.2
       c.beginPath(); c.moveTo(0, 64); c.lineTo(252, 64); c.stroke()
-      c.lineWidth = 1.4
+      c.lineWidth = .85
       for (let x = 20; x < 210; x += 28) for (const s of [-1, 1]) {
         c.beginPath(); c.moveTo(x, 64); c.quadraticCurveTo(x + 28, 64 + s * 22, x + 52, 64 + s * 56); c.stroke()
       }
@@ -63,73 +46,44 @@ function leafFinish() {
   }))
 }
 
-// `fruit` are the apples as they finally lie. The tray's floor is centred at `at`.
-export function appleStalks(g: T.Group, fruit: T.Object3D[], [x, floor, z]: [number, number, number]) {
-  const apples = fruit.filter((piece): piece is T.Mesh => piece instanceof T.Mesh)
-  if (!apples.length) return
-  const r = random(5413), twigs: T.BufferGeometry[] = []
-  // A tube through the points, for a stalk or a leaf stem.
-  const stem = (points: T.Vector3[], radius: number) =>
-    twigs.push(new T.TubeGeometry(new T.CatmullRomCurve3(points), 6, radius, 5))
-  // Each apple as a ball, for leaves to lie on.
-  const balls = apples.map(piece => {
-    piece.geometry.computeBoundingBox()
-    const size = piece.geometry.boundingBox!.getSize(new T.Vector3()).multiply(piece.scale)
-    return { at: new T.Vector3(0, size.y / 2, 0).applyQuaternion(piece.quaternion).add(piece.position), radius: (size.x + size.z) / 4 }
-  })
-  const under = (px: number, pz: number) => balls.reduce((high, { at, radius }) => {
-    const d = (px - at.x) ** 2 + (pz - at.z) ** 2
-    return d < radius * radius ? Math.max(high, at.y + Math.sqrt(radius * radius - d)) : high
-  }, floor)
-
-  const crowns = apples.map(piece => {
-    const foot = pit(piece.geometry)
-    const place = (dx: number, up: number, dz: number) =>
-      new T.Vector3(dx, foot * piece.scale.y + up, dz).applyQuaternion(piece.quaternion).add(piece.position)
-    const long = .012 + r() * .008, way = r() * 6.28, lean = .002 + r() * .005
-    const dx = Math.cos(way), dz = Math.sin(way)
-    const points = [place(0, -.002, 0), place(dx * lean * .3, long * .55, dz * lean * .3), place(dx * lean, long, dz * lean)]
-    stem(points, .0011)
-    // The swollen end where it parted from the spur.
-    const knob = new T.SphereGeometry(.0017, 6, 4)
-    knob.translate(points[2].x, points[2].y, points[2].z)
-    twigs.push(knob)
-    return { crown: points[1], height: piece.position.y }
-  })
-
-  // Leaves only on the apples on top, where the grower's spur would not be crushed.
-  const lowest = Math.min(...apples.map(piece => piece.position.y))
-  const top = crowns.filter(c => c.height > lowest + .012)
-  top.filter((_, i) => i % 2 === 0).slice(0, 3).forEach(({ crown }, n) => {
-    for (let k = 0; k < (n === 1 ? 1 : 2); k++) {
-      // Spread towards the front of the tray, where the buyer stands.
-      const way = -Math.PI / 2 + (k ? 1.25 : -.55) + (r() - .5) * .9
-      const long = .046 + r() * .016, wide = long * .29, curl = (r() - .5) * .9
-      const ax = Math.cos(way), az = Math.sin(way), start = .009
-      const surface = (along: number, side: number): T.Vector3 => {
-        const px = T.MathUtils.clamp(crown.x + ax * along + az * side, x - .178, x + .178)
-        const pz = T.MathUtils.clamp(crown.z + az * along - ax * side, z - .14, z + .14)
-        // Past the fruit's shoulder the blade holds itself up rather than dropping into the gap.
-        return new T.Vector3(px, Math.max(under(px, pz) + .0025, crown.y - .022), pz)
-      }
-      const leaf = new T.PlaneGeometry(1, 1, 18, 6), p = leaf.attributes.position
-      for (let i = 0; i < p.count; i++) {
-        const u = p.getX(i) + .5, v = p.getY(i) * 2
-        // Broad below the middle, drawn out to a point, with a saw-toothed margin.
-        const tooth = Math.abs(v) > .9 && Math.round(u * 18) % 2 ? .87 : 1
-        const half = wide * Math.sin(Math.PI * Math.min(1, u * .93 + .02) ** .8) * tooth
-        const at = surface(start + u * long, v * half)
-        // Folded along the midrib, one edge rolled further than the other, the point lifting.
-        at.y += Math.abs(v) * half * .32 + v * half * curl * u + u ** 4 * .006
-        p.setXYZ(i, at.x, at.y, at.z)
-      }
-      leaf.computeVertexNormals()
-      for (const face of leafFinish()[(n + k) % 3 === 2 ? 1 : 0]) g.add(new T.Mesh(leaf, face))
-      const join = surface(start, 0)
-      stem([crown, crown.clone().lerp(join, .5).setY(Math.max(crown.y, join.y) + .002), join], .0007)
+// The highest vertex of food_apple_01 is the cut end of its existing stalk.
+// Keep the inferred leaves on the exposed layer, clear of the tilted shoulders.
+export function appleStalks(g: T.Group, fruit: T.Object3D[], floor: number) {
+  const stems: T.BufferGeometry[] = []
+  const top = fruit.filter((piece): piece is T.Mesh => piece instanceof T.Mesh && piece.position.y > floor + .035)
+  top.filter((_, i) => i === 1 || i === 2 || i === 4).forEach((piece, n) => {
+    const p = piece.geometry.attributes.position, point = new T.Vector3()
+    let tip = 0, high = -Infinity
+    piece.updateMatrix()
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) > p.getY(tip)) tip = i
+      high = Math.max(high, point.fromBufferAttribute(p, i).applyMatrix4(piece.matrix).y)
     }
+    const crown = point.fromBufferAttribute(p, tip).applyMatrix4(piece.matrix)
+    const way = [.7, -.38, -1.2][n], dx = Math.cos(way), dz = Math.sin(way)
+    const length = [.041, .036, .045][n], twist = [.31, -.42, .18][n]
+    const blade = new T.PlaneGeometry(1, 1, 32, 8), pos = blade.attributes.position
+    const join = new T.Vector3(crown.x + dx * .008, high + .003, crown.z + dz * .008)
+    const bend = crown.clone().lerp(join, .5)
+    bend.y += .0015
+    const stem = new T.TubeGeometry(new T.QuadraticBezierCurve3(crown, bend, join), 6, .00056, 6)
+    // Taper to a point at the scanned tip so the tube cannot bury its rim in the stalk.
+    const root = stem.attributes.position
+    for (let i = 0; i <= 6; i++) root.setXYZ(i, crown.x, crown.y, crown.z)
+    stems.push(stem)
+    for (let i = 0; i < pos.count; i++) {
+      const u = pos.getX(i) + .5, v = pos.getY(i) * 2
+      const tooth = Math.abs(v) > .95 && Math.round(u * 32) % 2 ? .93 : 1
+      const span = .00055 * (1 - u) + length * .265 * Math.sin(Math.PI * u ** .81)
+      const across = span * v * tooth, along = length * u
+      const side = across + .003 * Math.sin(u * Math.PI)
+      const fold = Math.abs(across) * .31 + across * twist * u
+      const lift = .003 * Math.sin(Math.PI * u) - .004 * u ** 3 + fold + .0006 * v * Math.sin(u * 15)
+      pos.setXYZ(i, join.x + dx * along + dz * side, join.y + lift, join.z + dz * along - dx * side)
+    }
+    blade.computeVertexNormals()
+    for (const face of leafFinish()[n % 2]) g.add(new T.Mesh(blade, face))
   })
-
-  g.add(new T.Mesh(mergeGeometries(twigs), bark()))
-  twigs.forEach(twig => twig.dispose())
+  if (stems.length) g.add(new T.Mesh(mergeGeometries(stems), bark()))
+  stems.forEach(stem => stem.dispose())
 }
