@@ -24,11 +24,7 @@ function seedCoat() {
   })
 }
 
-// Local metres around the sack. Keep the spill inside the space left by shrimpSpill in provisions.ts.
-export function mungSpill() {
-  const group = new T.Group()
-  const r = random(5209)
-  const sides = 16, rows = 10
+export function mungSeeds(count: number, sides: number, rows: number) {
   const shape = new T.SphereGeometry(1, sides, rows)
   const p = shape.attributes.position
   const colors = []
@@ -53,7 +49,15 @@ export function mungSpill() {
   }
   shape.rotateZ(Math.PI / 2)
   const material = new T.MeshStandardMaterial({ map: seedCoat(), vertexColors: true, roughness: .51 })
-  const seeds = new T.InstancedMesh(shape, material, 62)
+  return new T.InstancedMesh(shape, material, count)
+}
+
+// Local metres around the sack. Keep the spill inside the space left by shrimpSpill in provisions.ts.
+export function mungSpill() {
+  const group = new T.Group()
+  const r = random(5209)
+  const seeds = mungSeeds(62, 16, 10)
+  const p = seeds.geometry.attributes.position
   const piece = new T.Object3D()
   const spots: { x: number, z: number, radius: number, angle: number }[] = []
   const tones = ['#eeeece', '#bfceaf', '#ffffed', '#cabe83', '#f4daaf']
