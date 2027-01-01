@@ -236,49 +236,88 @@ export function grilleIron(o: T.Object3D, seed: number) {
   o.add(new T.LineSegments(webs, new T.LineBasicMaterial({ color: '#77737c', transparent: true, opacity: .24, depthWrite: false })))
 }
 
-// A chain looped round the upright and the bar beside it, its slack sagging in front under the weight of a brass
-// padlock.
+// A link is bent from constant gauge wire. Shift the two half circles apart
+// instead of stretching the wire at the ends.
+function chainLink() {
+  const link = new T.TorusGeometry(.008, .00185, 10, 32)
+  link.rotateZ(Math.PI / 32)
+  const { position } = link.attributes
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i)
+    position.setX(i, x + (x < 0 ? -.0052 : .0052))
+  }
+  return link
+}
+
 function chain(o: T.Object3D, r: () => number) {
-  const loop = new T.CatmullRomCurve3([[-.047, 1.096, 0], [-.039, 1.072, .022], [-.008, 1.012, .025], [.022, .986, .026], [.056, 1.012, .025],
-    [.086, 1.066, .022], [.098, 1.088, 0], [.086, 1.093, -.022], [.025, 1.07, -.024], [-.038, 1.096, -.022]].map(p => new T.Vector3(...p as [number, number, number])), true)
-  const worn = tarnish('#6a625a', 31), brown = tarnish('#63402c', 32)
-  const steel = new T.MeshStandardMaterial({ map: worn, bumpMap: worn, bumpScale: .6, metalness: .7, roughness: .42 })
-  const rusty = new T.MeshStandardMaterial({ map: brown, bumpMap: brown, bumpScale: 1, metalness: .4, roughness: .7 })
-  // Links are oval rings, turned a quarter turn from one to the next so each passes through its neighbours.
-  const link = new T.TorusGeometry(.0095, .0027, 6, 14).scale(1.5, 1, 1)
-  // An even number, or the last link would not pass through the first.
-  const count = 2 * Math.round(loop.getLength() / .043)
-  const points = Array.from({ length: count }, (_, i) => loop.getPointAt(i / count))
-  let low = 0
-  points.forEach((p, i) => { if (p.z > 0 && (points[low].z <= 0 || p.y < points[low].y)) low = i })
+  const loop = new T.CatmullRomCurve3([
+    [.023, .986, .029], [.057, 1.011, .028], [.087, 1.064, .023], [.096, 1.084, 0],
+    [.079, 1.091, -.021], [.025, 1.07, -.024], [-.025, 1.096, -.023], [-.056, 1.093, 0],
+    [-.046, 1.069, .024], [-.009, 1.011, .028]
+  ].map(([x, y, z]) => new T.Vector3(x, y, z)), true)
+  const count = 22
+  // Span each pair of joints with a straight link, even at the tight turns around the bars.
+  const joints = Array.from({ length: count }, (_, i) => loop.getPointAt((i + .5) / count))
   const up = new T.Vector3(0, 1, 0)
-  points.forEach((p, i) => {
-    const along = loop.getTangentAt(i / count), out = new T.Vector3().crossVectors(along, up).normalize()
-    const upright = new T.Vector3().crossVectors(out, along).normalize()
-    const across = (i - low) % 2 ? out : upright
+  const link = chainLink()
+  const worn = tarnish('#796f63', 31), brown = tarnish('#63402c', 32)
+  const steel = new T.MeshStandardMaterial({ map: worn, bumpMap: worn, bumpScale: .28, metalness: .63, roughness: .38 })
+  const rusty = new T.MeshStandardMaterial({ map: brown, bumpMap: brown, bumpScale: .7, metalness: .4, roughness: .7 })
+  joints.forEach((end, i) => {
+    const start = joints[(i + count - 1) % count]
+    const along = end.clone().sub(start).normalize()
+    const out = new T.Vector3().crossVectors(along, up).normalize()
+    const across = i % 2 ? out : new T.Vector3().crossVectors(out, along)
     const mesh = new T.Mesh(link, r() < .3 ? rusty : steel)
     mesh.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(along, across, new T.Vector3().crossVectors(along, across)))
-    mesh.position.copy(p)
+    mesh.position.lerpVectors(start, end, .5)
     o.add(mesh)
+    if (!i) padlock(o, mesh.position, steel)
   })
+}
 
-  // The padlock hangs by its shackle from the lowest link, twisted so its face half shows.
+function padlock(o: T.Object3D, centre: T.Vector3, steel: T.Material) {
   const lock = new T.Group()
-  lock.position.copy(points[low])
-  lock.rotation.y = .92
+  lock.position.copy(centre)
+  lock.rotation.y = 1.04
   o.add(lock)
   const part = (geometry: T.BufferGeometry, material: T.Material) => lock.add(new T.Mesh(geometry, material))
-  part(new T.TorusGeometry(.011, .0028, 8, 16, Math.PI).translate(0, -.0155, 0), steel)
-  for (const x of [-.011, .011]) part(new T.CylinderGeometry(.0028, .0028, .01, 8, 1, true).translate(x, -.0205, 0), steel)
+  // The crown rests inside the bottom link. Stop the legs just above the bevelled case.
+  part(new T.TorusGeometry(.011, .0026, 12, 24, Math.PI).translate(0, -.01425, 0), steel)
+  for (const x of [-.011, .011]) {
+    part(new T.CylinderGeometry(.0026, .0026, .0076, 12, 1, true).translate(x, -.01805, 0), steel)
+  }
   const shape = new T.Shape()
-  shape.moveTo(-.017, -.0245); shape.lineTo(.017, -.0245); shape.lineTo(.017, -.05)
-  shape.quadraticCurveTo(.015, -.062, 0, -.063); shape.quadraticCurveTo(-.015, -.062, -.017, -.05)
-  // The extruded body is mapped in metres: one sheet covers 4 cm.
-  const skin = tarnish('#96793f', 33)
+  shape.moveTo(-.017, -.0245)
+  shape.lineTo(.017, -.0245)
+  shape.lineTo(.017, -.05)
+  shape.quadraticCurveTo(.015, -.062, 0, -.063)
+  shape.quadraticCurveTo(-.015, -.062, -.017, -.05)
+  const skin = tarnish('#ac8949', 33)
   skin.repeat.set(25, 25)
-  const brass = new T.MeshStandardMaterial({ map: skin, bumpMap: skin, bumpScale: .5, metalness: .75, roughness: .4 })
-  part(new T.ExtrudeGeometry(shape, { depth: .013, bevelThickness: .0025, bevelSize: .0025, bevelSegments: 2 }).translate(0, 0, -.0065), brass)
-  const dark = new T.MeshStandardMaterial({ color: '#171210', roughness: .7 })
-  part(new T.CircleGeometry(.0034, 10).translate(0, -.045, .0093), dark)
-  part(new T.PlaneGeometry(.0022, .007).translate(0, -.0522, .0093), dark)
+  const brass = new T.MeshStandardMaterial({ map: skin, bumpMap: skin, bumpScale: .24, metalness: .6, roughness: .44 })
+  const body = new T.ExtrudeGeometry(shape, { depth: .013, bevelThickness: .0025, bevelSize: .0025, bevelSegments: 4 })
+  part(body.translate(0, 0, -.0065), brass)
+
+  // A worn brass key plate with a stepped slot cut through to a dark backing.
+  const plate = new T.Shape()
+  plate.absarc(0, 0, .008, 0, Math.PI * 2, false)
+  const slot = new T.Path()
+  slot.moveTo(-.0012, .005)
+  slot.lineTo(.0014, .005)
+  slot.lineTo(.0014, .0008)
+  slot.lineTo(.0006, .0008)
+  slot.lineTo(.0006, -.0049)
+  slot.lineTo(-.0017, -.0049)
+  slot.lineTo(-.0017, -.0008)
+  slot.lineTo(-.0012, -.0008)
+  slot.closePath()
+  plate.holes.push(slot)
+  const rubbed = tarnish('#cfa967', 34)
+  rubbed.repeat.set(46, 46)
+  const lip = new T.MeshStandardMaterial({ map: rubbed, bumpMap: rubbed, bumpScale: .15, metalness: .68, roughness: .31 })
+  const plug = new T.ExtrudeGeometry(plate, { depth: .0017, bevelThickness: .00024, bevelSize: .00024, bevelSegments: 2 })
+  part(plug.translate(0, -.045, .00954), lip)
+  const dark = new T.MeshStandardMaterial({ color: '#171210', roughness: .85 })
+  part(new T.CircleGeometry(.0079, 32).translate(0, -.045, .00915), dark)
 }

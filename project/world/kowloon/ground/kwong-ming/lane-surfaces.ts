@@ -767,7 +767,13 @@ function grilleBay(o: T.Group) {
   const { w, h } = grilleOpening
   // The well sinks into dark toward the foot of the stair.
   const fall = canvasMap(64, 256, c => { const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(14,8,20,.35)'); g.addColorStop(.18, 'rgba(14,8,20,0)'); g.addColorStop(.52, 'rgba(14,8,20,.06)'); g.addColorStop(.78, 'rgba(14,8,20,.28)'); g.addColorStop(1, 'rgba(14,8,20,.72)'); c.fillStyle = g; c.fillRect(0, 0, 64, 256) })
-  const veil = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: fall, transparent: true, depthWrite: false }))
+  // Leave space behind the chain without moving the shade through the chest below.
+  const shade = new T.PlaneGeometry(w, h, 1, 20)
+  const vertices = shade.attributes.position
+  for (let i = 0; i < vertices.count; i++) {
+    if (Math.abs(vertices.getY(i) - .05) < .14) vertices.setZ(i, -.029)
+  }
+  const veil = new T.Mesh(shade, new T.MeshBasicMaterial({ map: fall, transparent: true, depthWrite: false }))
   veil.position.set(0, h / 2, .137); o.add(veil)
   // Rags and torn wrappings, knotted to the head rail and left to rot.
   grilleRags(o, 245, -w * .34, w * .39, h - .034, plane + .019)
