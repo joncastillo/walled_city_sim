@@ -46,11 +46,27 @@ function vinyl() {
   })
   const seat = stoolCushion(height, radius, cover)
   const { position, uv } = seat.geometry.attributes
-  for (let i = 0; i < position.count; i++) {
-    const scale = 1 / (2.04 * radius)
-    uv.setXY(i, .5 + position.getX(i) * scale, .5 - position.getZ(i) * scale)
+  // Measure down the rolled edge as well as across the top. A flat projection
+  // stretches the grain on the vertical face and reverses it below the roll.
+  const rings = seat.geometry.parameters.points
+  const distance = rings.map(() => 0)
+  for (let j = rings.length - 2; j > 0; j--) {
+    distance[j] = distance[j + 1] + rings[j].distanceTo(rings[j + 1])
   }
-  seat.material.roughness = .58
+  for (let i = 0; i < position.count; i++) {
+    const dx = position.getX(i), dz = position.getZ(i)
+    const scale = distance[i % rings.length] / ((Math.hypot(dx, dz) || 1) * 2.65 * radius)
+    uv.setXY(i, .5 + dx * scale, .5 - dz * scale)
+  }
+  // Keep the shared leather scans at their original scale for other props.
+  const material = seat.material
+  if (material.normalMap && material.roughnessMap) {
+    material.normalMap = material.normalMap.clone()
+    material.roughnessMap = material.roughnessMap.clone()
+    material.normalMap.repeat.set(2, 2)
+    material.roughnessMap.repeat.set(2, 2)
+  }
+  seat.material.roughness = .68
   return seat
 }
 

@@ -5,7 +5,7 @@ import { aged } from '../../../../materials/oxidation'
 
 // Floor and foot centres agree with floor-scraps. All dimensions in metres.
 const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]]
-const floor = .005, sole = floor + .0015, legRadius = .019
+const floor = .005, sole = floor + .00072, legRadius = .019
 const sides = 24
 const tau = Math.PI * 2
 
@@ -24,8 +24,25 @@ function timber() {
       c.quadraticCurveTo(x + 4, y + 30, x + r() * 4, y + 40 + r() * 160)
       c.stroke()
     }
+    // Short abrasions cut across the grain where shoes knock the frame.
+    for (let i = 0; i < 145; i++) {
+      const x = r() * 256, y = r() * 512
+      c.strokeStyle = r() < .6 ? 'rgba(42,21,9,.42)' : 'rgba(232,183,117,.48)'
+      c.lineWidth = .4 + r()
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x + 2 + r() ** 3 * 18, y + r() * 6 - 3)
+      c.stroke()
+    }
   })
-  return new T.MeshStandardMaterial({ map, vertexColors: true, roughness: .6, bumpMap: map, bumpScale: .00035 })
+  const finish = canvasMap(256, 512, c => {
+    c.fillStyle = '#999999'
+    c.fillRect(0, 0, 256, 512)
+    c.globalAlpha = .35
+    c.drawImage(map.image, 0, 0, 256, 512)
+  })
+  finish.colorSpace = T.NoColorSpace
+  return new T.MeshStandardMaterial({ map, vertexColors: true, roughnessMap: finish, bumpMap: map, bumpScale: .035 })
 }
 
 let wood: T.MeshStandardMaterial | undefined
@@ -68,12 +85,18 @@ export function repairFrame(g: T.Group, height: number, radius: number) {
   }
 
   corners.forEach(([x, z], i) => {
-    const wet = .045 + i * .008
-    turned(g, [[sole, 0, .12], [sole, .014, .16], [.009, .016, .22], [.018, .017, .32],
-      [wet, .018, .67], [.09, legRadius, 1], [.36, legRadius, .92], [.378, .018, .85],
+    // Uneven tide line and a knocked edge on the outside of each foot.
+    const wet = .034 + i * .006, toe = Math.atan2(x, z) + .2 * Math.sin(i * 4)
+    turned(g, [[sole, 0, .09], [sole, .014, .14], [.008, .016, .35], [.012, .0167, .28],
+      [wet - .005, .0175, .43], [wet, .0177, .71], [wet + .009, .018, .8], [.09, legRadius, 1], [.36, legRadius, .92], [.378, .018, .85],
       [.382, .017, .55], [.385, .017, .55], [.389, .02, .95], [.397, .021, .77],
       [head, .021, .38], [head, 0, .3]], i * .23,
-    (y, u, v) => new T.Vector3(x * spread(y) + u, y, z * spread(y) + v))
+    (y, u, v) => {
+      const a = Math.atan2(u, v)
+      if (Math.abs(y - wet) <= .01) y += .004 * Math.sin(3 * a + toe) + .003 * Math.sin(7 * a - toe)
+      const chip = Math.max(0, Math.cos(a - toe) - .88) * (1 - T.MathUtils.smoothstep(y, sole, .012))
+      return new T.Vector3(x * spread(y) + u * (1 - chip), y, z * spread(y) + v * (1 - chip))
+    })
 
     // Cope each rail end around the inside of the leg. Shoes polish and thin the middle of the low rails.
     const low = i % 2 === 1, level = low ? .13 : .18, half = spread(level)
@@ -114,24 +137,34 @@ function legSplint(g: T.Group, spread: (y: number) => number) {
   }
 }
 
+// One sheet between the sweepings shadows and the loose scraps. Keep the dark
+// core as wide as the sole, then let the leg shade trail inward under the seat.
 let shade: T.Material | undefined
 function floorShade(g: T.Group, radius: number) {
-  shade ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasMap(128, 128, c => {
-    const soft = c.createRadialGradient(64, 64, 0, 64, 64, 64)
-    soft.addColorStop(0, 'rgba(8,7,5,.88)')
-    soft.addColorStop(.35, 'rgba(8,7,5,.65)')
-    soft.addColorStop(1, 'rgba(8,7,5,0)')
-    c.fillStyle = soft
-    c.fillRect(0, 0, 128, 128)
+  const width = radius * 3.5
+  shade ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasMap(512, 512, c => {
+    c.translate(256, 256)
+    c.scale(512 / width, -512 / width)
+    const pool = (size: number, stops: [number, number][]) => {
+      const soft = c.createRadialGradient(0, 0, 0, 0, 0, size)
+      for (const [distance, opacity] of stops) soft.addColorStop(distance, `rgba(14,10,6,${opacity})`)
+      c.fillStyle = soft
+      c.fillRect(-size, -size, size * 2, size * 2)
+    }
+    pool(width / 2, [[0, .36], [.56, .22], [1, 0]])
+    for (const [x, z] of corners) {
+      c.save()
+      c.translate(x * radius * .8, z * radius * .8)
+      pool(.037, [[0, .94], [.36, .86], [.44, .56], [.62, .17], [1, 0]])
+      c.rotate(Math.atan2(-z, -x))
+      c.translate(.041, 0)
+      c.scale(1, .48)
+      pool(.108, [[0, .3], [.57, .16], [1, 0]])
+      c.restore()
+    }
   }) })
-  const patch = (x: number, y: number, z: number, size: number, material: T.Material) => {
-    const mesh = new T.Mesh(new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2), material)
-    mesh.position.set(x, y, z)
-    mesh.userData.contact = true
-    g.add(mesh)
-  }
-  const broad = shade.clone()
-  broad.opacity = .47
-  patch(0, floor + .0008, 0, radius * 2.8, broad)
-  for (const [x, z] of corners) patch(x * radius * .8, floor + .0012, z * radius * .8, .088, shade)
+  const mesh = new T.Mesh(new T.PlaneGeometry(width, width).rotateX(-Math.PI / 2), shade)
+  mesh.position.y = floor + .00056
+  mesh.userData.contact = true
+  g.add(mesh)
 }
