@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, random } from '../../../../engine/objects'
+import { random } from '../../../../engine/objects'
 import { handleClips, hinges, wornSteel } from './fittings'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -10,6 +10,11 @@ const W = .27, D = .19, CORNER = .012, TALL = .11
 const BASE: [number, number][] = [[.0032, .004], [.0012, .0047], [0, .0065], [0, .066]]
 const LID: [number, number][] = [[.0018, .0645], [0, .0655], [0, .0674], [.0011, .0684], [.0006, .0952], [.0015, .0976], [.0034, .0991], [.0058, .0996]]
 const PANEL: [number, number][] = [[.0058, .0996], [.022, .0996], [.0236, .1009], [.0256, .1015], [.028, .1012]]
+// The press leaves a rolled shoulder around the folded handle and a flat seat for its clips.
+const WELL_W = .154, WELL_D = .09, WELL_Z = .006, SEAT = .0955
+const WELL = [[0, .1012], [.002, .1009], [.0036, .0995], [.006, .0968], [.0076, .0958], [.0095, SEAT], [.012, SEAT]]
+// A fingertip can lift the bar from the middle. Both ends still land on the seat.
+const SCOOP = [[0, SEAT], [.002, .0949], [.0035, .092], [.005, .085], [.007, .082], [.01, .081]]
 const HINGE = W * .3
 const LIP = .0022, ROUND = 8, LEG = 12
 const perimeter = (w: number, d: number) => 2 * (w + d - 4 * CORNER) + 2 * Math.PI * CORNER
@@ -45,20 +50,31 @@ function shell(w: number, d: number, profile: [number, number][], top: boolean, 
   const along = [0]
   for (let i = 1; i < full.length; i++) along.push(along[i - 1] + Math.hypot(full[i][0] - full[i - 1][0], full[i][1] - full[i - 1][1]))
   const n = full.length
-  for (const [inset, y] of profile) outline(w, d, inset).forEach(([x, z], i) => {
-    position.push(x, y, z)
-    uv.push(...top ? flat(x, z) : [along[i] / along[n - 1], y / TALL])
+  // Corresponding corners have the same vertex count, even where the lid narrows into the well.
+  const rings = profile.map(([inset, y]) => ({ points: outline(w, d, inset), y, offset: 0 }))
+  if (top) for (const [inset, y] of WELL) {
+    rings.push({ points: outline(WELL_W, WELL_D, inset), y, offset: WELL_Z })
+  }
+  if (top) for (const [inset, y] of SCOOP) {
+    rings.push({ points: outline(.063, .032, inset), y, offset: .021 })
+  }
+  for (const { points, y, offset } of rings) points.forEach(([x, z], i) => {
+    position.push(x, y, z + offset)
+    uv.push(...top ? flat(x, z + offset) : [along[i] / along[n - 1], y / TALL])
   })
-  for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < n - 1; i++) {
+  for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < n - 1; i++) {
     const a = j * n + i, b = a + 1, c = a + n, e = c + 1
     index.push(a, c, b, b, c, e)
   }
   if (cap) {
-    const [inset, y] = profile[cap === 'up' ? profile.length - 1 : 0]
+    const { points, y, offset } = rings[cap === 'up' ? rings.length - 1 : 0]
     const start = position.length / 3
-    for (const [x, z] of outline(w, d, inset)) { position.push(x, y, z); uv.push(...flat(x, z)) }
+    for (const [x, z] of points) {
+      position.push(x, y, z + offset)
+      uv.push(...flat(x, z + offset))
+    }
     const middle = position.length / 3
-    position.push(0, y, 0); uv.push(.5, .5)
+    position.push(0, y, offset); uv.push(...flat(0, offset))
     for (let i = 0; i < n - 1; i++) index.push(middle, ...cap === 'up' ? [start + i + 1, start + i] : [start + i, start + i + 1])
   }
   const geo = new T.BufferGeometry()
@@ -206,7 +222,48 @@ function topPaint(color: string) {
     s.c.beginPath()
     for (const [x, y] of place(.0215)) s.c.lineTo(x, y)
     s.c.stroke()
-    rubbed(s, w / 2, h * .57, w * .3, h * .3)
+    // Dirt in the bottom radius. The bail polishes the enamel where it lands.
+    const py = h / deep
+    for (const ctx of [s.c, s.rm]) {
+      ctx.save()
+      ctx.translate(w / 2, h / 2)
+      ctx.scale(px, py)
+      ctx.beginPath()
+      for (const [x, z] of outline(WELL_W, WELL_D, .008)) ctx.lineTo(x, z + WELL_Z)
+      ctx.closePath()
+      ctx.fillStyle = ctx === s.c ? 'rgba(28,23,10,.16)' : 'rgba(0,172,36,.32)'
+      ctx.fill()
+      ctx.strokeStyle = ctx === s.c ? 'rgba(32,22,9,.14)' : 'rgba(0,182,30,.2)'
+      for (const width of [.007, .004, .0016]) {
+        ctx.lineWidth = width
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
+    rubbed(s, w / 2, h / 2 + .022 * py, .049 * px, .009 * py)
+    const shade = s.c.createRadialGradient(w / 2, 0, 0, w / 2, 0, .032 * px)
+    shade.addColorStop(0, 'rgba(20,18,9,.5)')
+    shade.addColorStop(1, 'rgba(20,18,9,0)')
+    s.c.save()
+    s.c.translate(0, h / 2 + .021 * py)
+    s.c.scale(1, .5)
+    s.c.fillStyle = shade
+    s.c.fillRect(0, -.032 * px, w, .064 * px)
+    s.c.restore()
+    for (let i = 0; i < 14; i++) {
+      const x = (i % 2 ? 1 : -1) * (.033 + r() * .005)
+      const z = .022 - .03 * x + (r() - .5) * .002
+      chip(s, r, w / 2 + x * px, h / 2 + z * py, 1 + r() ** 2 * 9, .5 + r())
+    }
+    for (const x of [-.054, .054]) {
+      const cx = w / 2 + (x - .00012) * px, cy = h / 2 - (.008 + .03 * x) * py
+      s.c.save()
+      s.c.shadowColor = 'rgba(23,16,6,.85)'
+      s.c.shadowBlur = 9
+      s.c.fillStyle = 'rgba(29,20,9,.68)'
+      s.c.fillRect(cx - .0035 * px, cy - .0095 * py, .007 * px, .019 * py)
+      s.c.restore()
+    }
     for (let i = 0; i < 150; i++) scratch(s, r, r() * w, r() * h, 8 + r() ** 2 * 110, (r() - .5) * 26)
     for (const [inset, count, biggest] of [[.0045, 90, 6], [.0256, 34, 3.5]] as const) {
       const ring = place(inset)
@@ -268,7 +325,7 @@ export function cashBox(color = '#4f604c') {
   part(shell(lw, ld, LID, false), side)
   part(shell(lw, ld, PANEL, true, 'up'), top)
   // The folding handle, lying a little askew on the panel: one bent bar turned into two riveted clips.
-  const grip = new T.Group(), lie = .1047
+  const grip = new T.Group(), lie = SEAT + .00345
   grip.position.set(0, 0, -.004)
   grip.rotation.y = .03
   const bar = new T.CurvePath<T.Vector3>(), v = (x: number, z: number) => new T.Vector3(x, lie, z)
@@ -298,22 +355,25 @@ export function cashBox(color = '#4f604c') {
     part(new T.LatheGeometry(profile.map(([r, z]) => new T.Vector2(r, z)), 32), material, 0, high, front).rotation.x = Math.PI / 2
   ringed([[.0106, .0001], [.0104, .0018], [.009, .0032], [.0072, .0032], [.0068, .002]], steel)
   ringed([[.0068, .002], [.0064, .0042], [.0056, .0048], [0, .0048]], brass)
-  box(g, [0, high, front + .0049], [.0022, .0078, .0004], dark)
-  box(g, [0, high, front + .0105], [.0016, .0052, .0114], steel)
-  box(g, [0, high, front + .0155], [.0024, .0086, .0016], steel)
-  // The bow stands edge-on to the front, its ring threaded through the hole with a spare key hanging from it.
+  // Stamp the blade, shoulders and bow as a single piece. Leave clearance at the plug.
   const bowAt = front + .0236
   const head = new T.Shape()
-  head.absarc(0, 0, .0085, 0, Math.PI * 2, false)
+  const join = Math.acos(-.0075 / .0085)
+  head.absarc(0, 0, .0085, -join, join, false)
+  for (const side of [1, -1]) {
+    const shoulder = [[-.0086, .0043], [-.009, .004], [-.009, .0026], [-.01835, .0026]]
+    for (const [x, y] of side > 0 ? shoulder : shoulder.reverse()) head.lineTo(x, side * y)
+  }
+  head.closePath()
   const eye = new T.Path()
   eye.absarc(.0026, 0, .0027, 0, Math.PI * 2, true)
   head.holes.push(eye)
   const bow = part(stamped(head), steel, 0, high, bowAt)
   bow.rotation.y = -Math.PI / 2
-  const eyeAt = bowAt + .0026, ring = .0076
+  const eyeAt = bowAt + .0026, ring = .008
   part(new T.TorusGeometry(ring, .00075, 8, 32), steel, 0, high - ring, eyeAt)
   const spare = part(keyFlat(.0064), brass, 0, high - ring * 2, eyeAt)
-  spare.rotation.set(0, -.7, .12)
+  spare.rotation.set(.12, -Math.PI / 2, 0)
 
   for (const x of [-.11, .11]) for (const z of [-.07, .07]) part(new T.CylinderGeometry(.008, .009, .0034, 16), dark, x, .0021, z)
   return g

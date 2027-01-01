@@ -42,7 +42,7 @@ function fold(section: T.Shape, width: number) {
 // The lower strap steps out over the base. The upper one clears the rolled lid hem.
 function knuckle(upper: boolean) {
   const section = new T.Shape()
-  const face = upper ? 1.55 : .25
+  const face = upper ? 1.83 : .25
   section.moveTo(face, 6)
   section.lineTo(face + 1, 6)
   section.absarc(5.6, 0, 3, Math.atan2(2.4, -1.8), Math.PI, true)
@@ -90,7 +90,7 @@ export function hinges(g: T.Group, back: number, spacing: number, steel: T.Mater
       g.add(roll)
     }
     for (const side of [-1, 1]) {
-      const z = back - (side > 0 ? .00205 : .00075)
+      const z = back - (side > 0 ? .00236 : .00075)
       const strap = new T.Mesh(plate, steel)
       strap.rotation.z = side > 0 ? 0 : Math.PI
       strap.position.set(x, axis + side * .00625, z)
