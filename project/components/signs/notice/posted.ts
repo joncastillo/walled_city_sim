@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { box, wire, random } from '../../../../engine/objects'
+import { wire, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { wiredTin, tieInset } from './wired-tin'
 
 // Government and management sheets pasted straight onto a lane wall (posters-1 and 2, after P09). The sheet
 // faces +z with its back a few millimetres off z = 0. The first Plane child of the sheet's group is the paper, so a
@@ -42,10 +43,13 @@ function soft(c: CanvasRenderingContext2D, x: number, y: number, size: number, r
 // Painted blue-grey wall showing round a pasted notice.
 // With `tin` the paint is on a sheet of tin wired to whatever is behind, for a notice hung on a grille.
 function backing(o: T.Group, w: number, h: number, seed: number, tin = false) {
-  const map = canvasMap(256, 256, c => {
-    c.fillStyle = '#566176'; c.fillRect(0, 0, 256, 256)
-    speckle(c, 256, 256, 1500, seed, 'rgba(30,36,52,.3)')
-    speckle(c, 256, 256, 500, seed + 1, 'rgba(170,178,196,.2)')
+  const size = tin ? 768 : 256
+  const map = canvasMap(size, size, c => {
+    c.fillStyle = '#566176'; c.fillRect(0, 0, size, size)
+    const density = tin ? 9 : 1
+    speckle(c, size, size, 1500 * density, seed, 'rgba(30,36,52,.3)')
+    speckle(c, size, size, 500 * density, seed + 1, 'rgba(170,178,196,.2)')
+    c.scale(size / 256, size / 256)
     const r = random(seed + 2)
     // Damp tide and pale bare paste.
     c.filter = 'blur(3px)'
@@ -56,12 +60,28 @@ function backing(o: T.Group, w: number, h: number, seed: number, tin = false) {
       const x = i % 2 ? r() * 256 : r() < .5 ? 24 : 232, y = i % 2 ? (r() < .5 ? 22 : 234) : r() * 256
       for (let k = 0; k < 9; k++) blot(c, x + (r() - .5) * 34, y + (r() - .5) * 12, 1.5 + r() * r() * 9, r, 'rgba(' + (160 + r() * 30) + ',' + (158 + r() * 26) + ',150,' + (.2 + r() * .35) + ')')
     }
-    speckle(c, 256, 256, 700, seed + 3, 'rgba(70,62,48,.3)')
+    c.save()
+    c.resetTransform()
+    speckle(c, size, size, 700 * density, seed + 3, 'rgba(70,62,48,.3)')
+    c.restore()
     // Years of soot and damp over the paint, heaviest at the foot.
     const soot = c.createLinearGradient(0, 0, 0, 256)
     soot.addColorStop(0, 'rgba(32,28,20,.18)'); soot.addColorStop(1, 'rgba(32,28,20,.55)')
     c.fillStyle = soot; c.fillRect(0, 0, 256, 256)
     if (tin) {
+      // Water tracks down from the exposed metal inside each punched hole.
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        const x = 128 + sx * (128 - tieInset * 256 / w), y = 128 + sy * (128 - tieInset * 256 / h)
+        soft(c, x, y, 10, '61,29,13', .85)
+        for (let i = 0; i < 65; i++) {
+          const a = r() * Math.PI * 2, d = 2 + r() ** 2 * 4
+          blot(c, x + Math.cos(a) * d, y + Math.sin(a) * d, .25 + r(), r, i % 3 ? '#502b1999' : '#ba683655')
+        }
+        for (let i = 0; i < 18; i++) {
+          const drop = 4 + r() ** 2 * 26
+          soft(c, x + r() * 2 - 1, y + drop, 1 + r() * 2, '117,54,22', .19)
+        }
+      }
       // Rust creeps in from the cut edges.
       for (let i = 0; i < 300; i++) {
         const edge = r() * 256, inset = r() ** 3 * 16
@@ -76,17 +96,11 @@ function backing(o: T.Group, w: number, h: number, seed: number, tin = false) {
     blot(c, 256, 0, 66, r, '#000'); blot(c, 0, 256, 44, r, '#000')
     c.globalCompositeOperation = 'source-over'
   })
+  if (tin) return wiredTin(o, w, h, map)
   const paint = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({
     map, bumpMap: map, bumpScale: 1.2, roughness: .72, alphaTest: .4, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .04 }))
   paint.position.z = .0052 // the hang sits 4 mm inside the wall face
   o.add(paint)
-  if (!tin) return
-  box(o, [0, 0, .0025], [w, h, .005], '#4a4238')
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-    const x = sx * (w / 2 - .022), y = sy * (h / 2 - .022)
-    box(o, [x, y, .0062], [.011, .011, .002], '#1c1a17')
-    wire(o, [[x, y, .007], [x + sx * .02, y + sy * .012, .009], [x + sx * .036, y + sy * .03, -.004]], .0018, '#6b5a48')
-  }
 }
 
 // What the lane does to a pasted sheet: it yellows, takes damp from the foot, creases, rusts round the tacks
