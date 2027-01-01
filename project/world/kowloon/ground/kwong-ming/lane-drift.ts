@@ -12,6 +12,7 @@ import { snackWrapper } from '../../../../components/street/snack-wrapper'
 import { newsprint, wrapper } from '../../../../components/props/street-litter/paper'
 import { centerAt } from '../tung-tau-tsuen/approach/plan'
 import { gateHalfWidth } from '../tung-tau-tsuen/shops/plan'
+import { cloth, worn } from '../../../../components/household/cloth/print'
 import { litterScrap } from './litter-scrap'
 import { troddenNewspaper } from './trodden-newspaper'
 
@@ -113,21 +114,64 @@ function heap(g: T.Group, at: [number, number, number], r: () => number) {
     for (let x = 0; x < 128; x += 6) { c.fillStyle = '#0000002a'; c.fillRect(x, 0, 2, 128) }
     for (let i = 0; i < 500; i++) { c.fillStyle = r() < .6 ? '#15100a55' : '#c8b08830'; c.fillRect(r() * 128, r() * 128, 1 + r() * 14, 1 + r() * 5) }
   }) })
+  card.userData.grain = .24
+  let base = .002
   for (let i = 0; i < 6; i++) {
-    const slab = box(o, [-.02 - r() * .08, .04 + i * .038, (r() - .5) * .2], [.2 + r() * .12, .018 + r() * .02, .28 + r() * .22], card)
-    slab.rotation.set((r() - .5) * .3, (r() - .5) * .9, (r() - .5) * .4)
+    const x = -.02 - r() * .08, z = (r() - .5) * .2
+    const w = .2 + r() * .12, h = .018 + r() * .02, d = .28 + r() * .22
+    const slab = box(o, [x, base + h / 2, z], [w, h, d], card)
+    // Keep the turns, but lay each carton flat on the last. Vary where the paper grain starts.
+    const u = r()
+    slab.rotation.y = (r() - .5) * .9
+    const v = r(), uv = slab.geometry.attributes.uv
+    for (let j = 0; j < uv.count; j++) uv.setXY(j, u + uv.getX(j), v + uv.getY(j))
+    base += h + .001
+    if (i === 5) {
+      const rag = heapCloth(w, d)
+      rag.rotation.y = slab.rotation.y
+      rag.position.set(x, base, z)
+      o.add(rag)
+    }
   }
-  const shape = new T.PlaneGeometry(.34, .44, 14, 16), p = shape.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i)
-    p.setZ(i, -((x / .17) ** 2 * .09 + (y / .22) ** 2 * .1) + .018 * Math.sin(x * 47 + y * 13) + .012 * Math.sin(y * 61))
+  g.add(tag(o, 'lane-drift-heap'))
+}
+
+// In the top carton's frame, the loose end falls out over the projecting boards on the lane side.
+function heapCloth(width: number, depth: number) {
+  const fabric = cloth('lane-heap-red', 512, 512, (c, r) => {
+    const dye = c.createLinearGradient(0, 0, 512, 0)
+    dye.addColorStop(0, '#502a20')
+    dye.addColorStop(.19, '#792e22')
+    dye.addColorStop(1, '#88382b')
+    c.fillStyle = dye
+    c.fillRect(0, 0, 512, 512)
+    worn(c, r, 512, 512, 2)
+    c.strokeStyle = '#dda08047'
+    c.lineWidth = 2
+    c.strokeRect(6, 6, 500, 500)
+  }, .44)
+  const shape = new T.PlaneGeometry(1, 1, 48, 56)
+  const { position, uv } = shape.attributes
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i), v = 1 - uv.getY(i)
+    const z = (v - .5) * (depth - .042) + .028 * (u - .5) + .005 * Math.sin(16 * u + 3 * v)
+    const along = u - .375
+    const drop = Math.max(0, -along / .375)
+    const top = Math.max(0, along / .625)
+    const pleat = z + .052 * top + .012 * Math.sin(8 * u + v * 5)
+    const ridge = (at: number, span: number) => Math.exp(-(((pleat - at) / span) ** 2))
+    const folds = .038 * ridge(-.123, .022) + .022 * ridge(-.066, .012)
+      + .053 * ridge(.012, .031) + .031 * ridge(.126, .018)
+    const gather = .065 + .935 * Math.sin(Math.PI * (.23 + top * .75)) ** 2
+    const hem = .003 * Math.exp(-100 * Math.min(u, v, 1 - u, 1 - v))
+    const height = gather * folds + .004 * (1 + Math.sin(143 * pleat + u * 9)) + hem
+    const fall = drop * (.124 + .014 * Math.sin(21 * z) - .027 * v)
+    const overhang = .104 * Math.sin(Math.min(1, fall / .115) * Math.PI / 2)
+    const x = -width / 2 + top * (width - .048 + .026 * Math.sin(7 * v)) - overhang - drop * height
+    position.setXYZ(i, x, .002 + height * (1 - drop) - fall, z)
   }
   shape.computeVertexNormals()
-  const cloth = new T.Mesh(shape.rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#6b2c20', roughness: 1, side: T.DoubleSide }))
-  cloth.position.set(-.08, .31, 0)
-  cloth.rotation.z = .18
-  o.add(cloth)
-  g.add(tag(o, 'lane-drift-heap'))
+  return new T.Mesh(shape, fabric)
 }
 
 // A bulkhead lamp in a wire guard on its conduit, facing into the passage. It is the fitting only: it glows but lights
