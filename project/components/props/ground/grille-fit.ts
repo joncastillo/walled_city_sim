@@ -66,10 +66,9 @@ export function brokenEnds(long: number, thick: number, across: number, seed: nu
 }
 
 // Stiff things do not share a place. Each claim takes circles (x, z, radius) along its length, clear of those in
-// `taken` and of every earlier claim, at a spot where rubbish catches. Returns its place and turn, or null.
+// `claimed` and of every earlier claim, at a spot where rubbish catches. Returns its place and turn, or null.
 export function claims(wide: number, long: number, spot: () => readonly [number, number, number], r: () => number,
-  taken: [number, number, number][]) {
-  const claimed = [...taken]
+  claimed: [number, number, number][]) {
   return (length: number, across: number) => {
     for (let k = 0; k < 30; k++) {
       const [x, z] = spot(), turn = r() * 6.3, count = Math.max(1, Math.ceil(length / across / 1.4))

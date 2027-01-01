@@ -74,14 +74,18 @@ export function grilleWire(wide: number, long: number, seed: number, height: (x:
   metal.vertexColors = true
 
   // Hang scraps between rods, following the actual straight edge between two bends.
-  function tie(x: number, z: number) {
+  function segment(x: number, z: number) {
     const j = T.MathUtils.clamp(Math.round((z + long / 2) / pitch), 1, rows - 1)
     const row = grid[j % (rows / bays) === 0 ? j + (z < grid[j][0].z ? -1 : 1) : j]
     const i = T.MathUtils.clamp(Math.floor((x / wide + .5) * columns), 0, columns - 1)
-    const t = T.MathUtils.clamp((x - row[i].x) / (row[i + 1].x - row[i].x), .2, .8)
-    const point = row[i].clone().lerp(row[i + 1], t)
+    return [row[i], row[i + 1]] as const
+  }
+  function tie(x: number, z: number) {
+    const [a, b] = segment(x, z)
+    const t = T.MathUtils.clamp((x - a.x) / (b.x - a.x), .2, .8)
+    const point = a.clone().lerp(b, t)
     point.y += .0002
     return point
   }
-  return { mesh: new T.Mesh(geometry, metal), tie }
+  return { mesh: new T.Mesh(geometry, metal), tie, segment }
 }

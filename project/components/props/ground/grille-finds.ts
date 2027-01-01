@@ -1,3 +1,4 @@
+import type { Support } from './grille-folds'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { random } from '../../../../engine/objects'
@@ -21,15 +22,18 @@ function newsprint(seed: number) {
   })
 }
 
-// at(x, z) is the height of the sagging mesh; spot() picks a place where rubbish has caught; claim() picks one
+// at(x, z) is the height of the sagging mesh; support() reserves a wire; claim() picks one
 // that no other stiff thing has taken.
-export function grilleFinds(area: number, seed: number, at: (x: number, z: number) => number, spot: () => readonly [number, number, number],
+export function grilleFinds(area: number, seed: number, at: (x: number, z: number) => number, support: Support,
   claim: (length: number, across: number) => readonly [number, number, number] | null) {
   const g = new T.Group(), r = random(seed + 77)
-  // `up` is the gap above the floor of the mesh; the wires and the felt of rot take the first centimetre.
-  const put = (o: T.Object3D, up: number, tip = 0, turn = r() * 6.3) => {
-    const [x, z] = spot()
-    restOn(o, at, x, z, turn, tip, 0, up)
+  // Follow the actual strand under small pieces. Wider sheets bridge several wires.
+  const put = (o: T.Object3D, radius: number, tip = 0, turn = r() * 6.3) => {
+    const place = support(radius)
+    if (!place) return
+    const { a, b, x, z } = place
+    const wire = (px: number) => a.y + (px - a.x) * (b.y - a.y) / (b.x - a.x)
+    restOn(o, radius < .08 ? wire : at, x, z, turn, tip, 0, .0075)
     g.add(o)
   }
   const prints = [0, 1].map(i => new T.MeshStandardMaterial({ map: newsprint(seed + i), roughness: .85, side: T.DoubleSide, emissive: '#ffffff', emissiveMap: newsprint(seed + i), emissiveIntensity: .11 }))
@@ -41,11 +45,12 @@ export function grilleFinds(area: number, seed: number, at: (x: number, z: numbe
       p.setY(k, Math.abs(x) * .14 + Math.sin(x * 31 + i) * Math.sin(z * 27) * .012 + z * z * 1.4)
     }
     geo.computeVertexNormals()
-    put(new T.Mesh(geo, prints[i % 2]), .012 + r() * .025)
+    put(new T.Mesh(geo, prints[i % 2]), w * .62)
   }
   for (let i = 0; i < Math.round(area * 2); i++) {
     const clear = i % 3 !== 0
-    put(wad(.045 + r() * .045, ['#e4e6e2', '#c24a3a', '#d9d8d0', '#5f86b0'][i % 4], seed * 3 + i, clear), .012 + r() * .04)
+    const size = .045 + r() * .045
+    put(wad(size, ['#e4e6e2', '#c24a3a', '#d9d8d0', '#5f86b0'][i % 4], seed * 3 + i, clear), size * 1.8)
   }
   // Broken foam packing, the palest thing up there.
   const foam = new T.MeshStandardMaterial({ color: '#cfccc0', roughness: .95, emissive: '#302f2b', flatShading: true })
@@ -61,16 +66,21 @@ export function grilleFinds(area: number, seed: number, at: (x: number, z: numbe
   })
   for (let i = 0; i < Math.round(area * 6); i++) {
     const s = .01 + r() ** 2 * .03, bit = new T.Mesh(lumps[i % 4].clone().scale(s, s, s), foam)
-    put(bit, .012 + r() * .04, r() - .5)
+    put(bit, s * 2, r() - .5)
   }
   // Orange peel and rind, curled.
   const peel = new T.MeshStandardMaterial({ color: '#9c6226', roughness: .7, emissive: '#1e1004', side: T.DoubleSide })
   const rind = new T.SphereGeometry(.028, 10, 5, 0, Math.PI * 1.3, .2, 1)
-  const curls = mergeGeometries(Array.from({ length: Math.round(area * 4) }, () => {
-    const [x, z] = spot()
-    return rind.clone().rotateX(Math.PI + r() - .5).rotateY(r() * 6).translate(x, at(x, z) + .034, z)
-  }))
-  g.add(new T.Mesh(curls, peel))
+  const curls: T.BufferGeometry[] = []
+  for (let i = 0; i < Math.round(area * 4); i++) {
+    const place = support(.03)
+    if (!place) continue
+    const { a, b, x, z } = place
+    const curl = rind.clone().rotateX(Math.PI + r() * .4 - .2).rotateY(r() * 6)
+    curl.computeBoundingBox()
+    curls.push(curl.translate(x, (a.y + b.y) / 2 + .0075 - curl.boundingBox!.min.y, z))
+  }
+  if (curls.length) g.add(new T.Mesh(mergeGeometries(curls), peel))
   for (const [colour, side] of [['#40596a', 1], ['#6e4236', -1]] as const) {
     const place = claim(.28, .11)
     if (!place) continue

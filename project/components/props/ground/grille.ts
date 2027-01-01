@@ -5,6 +5,7 @@ import { oldTimber, rustIron, scrapSkin, type Scraps } from './grille-skins'
 import { grilleFinds } from './grille-finds'
 import { grilleCaught } from './grille-caught'
 import { brokenEnds, claims, metred, restOn } from './grille-fit'
+import { foldedLitter } from './grille-folds'
 import { grilleWire } from './grille-wire'
 
 const smooth = T.MathUtils.smoothstep
@@ -36,7 +37,7 @@ export function rubbishGrille(wide: number, long: number, high: number, seed: nu
     g.add(mesh)
   }
   const radius = .0034
-  const { mesh, tie } = grilleWire(wide, long, seed, yAt, iron)
+  const { mesh, tie, segment } = grilleWire(wide, long, seed, yAt, iron)
   g.add(mesh)
   // Angle-iron beams between two edge angles, and the struts that carry them off the walls.
   const flat = (at: [number, number, number], size: [number, number, number]) => {
@@ -88,20 +89,6 @@ export function rubbishGrille(wide: number, long: number, high: number, seed: nu
     cloth: ['#8a8374', '#6e5944', '#844a3e', '#56637a', '#57524a', '#8a7a4e'],
   }
   const skins: Record<Scraps, T.Material> = { paper: scrapSkin('paper', seed + 9), film: scrapSkin('film', seed + 10), cloth: scrapSkin('cloth', seed + 11) }
-  // Rests on its lowest point, so a placed piece does not hang down through the wires.
-  const crumple = (flat: number, s: number) => {
-    const geo = new T.PlaneGeometry(1, 1, 9, 9)
-    geo.rotateX(-Math.PI / 2)
-    const p = geo.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i)
-      p.setXYZ(i, x * (.75 + .5 * noise(x * 3 + s, z * 3)), (noise(x * 4 + s, z * 4) * .7 + noise(x * 11, z * 11 + s) * .3) * flat, z * (.75 + .5 * noise(x * 3, z * 3 + s)))
-    }
-    geo.computeBoundingBox()
-    geo.translate(0, -geo.boundingBox!.min.y, 0)
-    geo.computeVertexNormals()
-    return geo
-  }
   const spot = () => {
     let x = 0, z = 0, best = Infinity
     for (let k = 0; k < 32; k++) {
@@ -124,28 +111,6 @@ export function rubbishGrille(wide: number, long: number, high: number, seed: nu
   }
   if (!coverage) return g
   const area = wide * long * coverage / 100
-  // Under the fresh litter, what has rotted there for years: a dark felt of pulp and fluff matted on the wires.
-  const lie = (x: number, z: number, lift: number, turn: number, tip: number, roll: number) => {
-    restOn(at, yAt, x, z, turn, tip, roll)
-    at.position.y += lift
-  }
-  instanced(crumple(.09, 3), scrapSkin('mulch', seed + 12), Math.round(area * 34), (i, m) => {
-    const [x, z, heap] = spot(), s = .05 + r() * .09 * (.5 + heap)
-    at.scale.setScalar(s)
-    lie(x, z, radius * 2 + .001 + r() * .006, r() * 6.3, 0, 0)
-    m.setColorAt(i, new T.Color().setScalar(.55 + r() * .4))
-  })
-  const heaps: [Scraps, number, number, number, number][] = [
-    ['paper', .2, 11, .17, 1], ['paper', .55, 8, .12, 1.3], ['film', .4, 8, .14, 1.2], ['cloth', .3, 9, .16, .8], ['cloth', .7, 5, .11, 1.4]]
-  for (const [kind, flat, each, size, rise] of heaps) {
-    instanced(crumple(flat, flat * 37), skins[kind], Math.round(area * each), (i, m) => {
-      const [x, z, heap] = spot(), s = size * (.5 + r() * .9)
-      // Long narrow tears as often as squarish ones.
-      at.scale.set(s * (.6 + r() * .9), s * (.6 + r() * .7), s * (.5 + r() * .7))
-      lie(x, z, radius * 2 + .004 + r() * r() * .075 * heap * rise, r() * 6.3, (r() - .5) * .3, (r() - .5) * .3)
-      m.setColorAt(i, pick(kind))
-    })
-  }
   // Rags and torn film caught in the wires and hanging below, pinched where they are held.
   for (const kind of ['cloth', 'film'] as const) {
     const strip = new T.PlaneGeometry(1, 1, 4, 10)
@@ -172,7 +137,8 @@ export function rubbishGrille(wide: number, long: number, high: number, seed: nu
     })
   }
   // The bigger things: boards, tins, bottles. `taken` (x, z, radius) is what the location has already laid.
-  const claim = claims(wide, long, spot, r, taken)
+  const occupied = [...taken]
+  const claim = claims(wide, long, spot, r, occupied)
   const wood = oldTimber(seed + 5)
   for (let i = 0; i < Math.round(area * .7); i++) {
     const long = .25 + r() * .45, across = .05 + r() * .09, place = claim(long, across)
@@ -190,6 +156,17 @@ export function rubbishGrille(wide: number, long: number, high: number, seed: nu
     g.add(thing)
   }
   g.add(grilleCaught(wide, long, seed, tie, spot, span))
-  g.add(grilleFinds(area, seed, yAt, spot, claim))
+  // Small pieces need a wire under them, even when the surrounding cell is empty.
+  const support = (radius: number) => {
+    const [px, pz, heap] = spot()
+    const [a, b] = segment(px, pz)
+    const x = (a.x + b.x) / 2, z = (a.z + b.z) / 2
+    if (Math.abs(x) + radius > wide / 2 || Math.abs(z) + radius > long / 2 || clear(x, z) >= 1) return
+    if (occupied.some(([cx, cz, size]) => Math.hypot(x - cx, z - cz) < radius + size)) return
+    occupied.push([x, z, radius])
+    return { a, b, x, z, heap }
+  }
+  g.add(grilleFinds(area, seed, yAt, support, claim))
+  g.add(foldedLitter(area, seed, support, skins, pick))
   return g
 }
