@@ -39,10 +39,11 @@ Start the local Admin page from the repository root with the merge data.
 
     npm run admin
 
-Open http://127.0.0.1:8790 and check the folder and branch at the top.
+Open the address printed in the terminal and check the folder and branch at the top.
+Admin tries http://127.0.0.1:8790/ first. If that port is busy it uses a free one.
 Choose the tool server port and press
 **Start tool server**. Merge review, Vast fleet and Rented machines share that
-server. The Admin page itself accepts `--port` if 8790 is occupied.
+server. To require a specific Admin port, run `npm run admin '--' --port 8792`.
 
 The **Build** card runs the existing browser, scenery, website dry run or
 Unreal build scripts for this checkout. It shows the current job and the end

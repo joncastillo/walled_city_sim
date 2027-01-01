@@ -1,5 +1,6 @@
 """Start and find the local Kowloon tools without exposing them to the network."""
 import argparse
+import errno
 from html import escape
 import http.client
 import json
@@ -21,6 +22,7 @@ ROOT = TOOLS.parents[2]
 STATE = ROOT / '.local' / 'fable-fleet'
 TOKEN = secrets.token_urlsafe(24)
 DEFAULT = 8791
+ADMIN_PORT = 8790
 HOST = '127.0.0.1'
 started = {}
 lock = threading.Lock()
@@ -158,9 +160,33 @@ class Panel(BaseHTTPRequestHandler):
             return self.reply({'error': str(problem)}, 400)
 
 
+class AdminServer(ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR lets different checkouts share the same
+    # listener address. Their page and build requests use different tokens.
+    allow_reuse_address = os.name != 'nt'
+
+    def server_bind(self):
+        if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def open_panel(port=None):
+    requested = ADMIN_PORT if port is None else port
+    try:
+        return AdminServer((HOST, requested), Panel)
+    except OSError as error:
+        if error.errno != errno.EADDRINUSE and getattr(error, 'winerror', None) not in (10013, 10048):
+            raise
+        if port is not None:
+            raise SystemExit(f'Admin port {port} is unavailable. Omit --port to use a free port.') from error
+        # Let the OS reserve a free port atomically. Leave 8791 for the controller.
+        return AdminServer((HOST, 0), Panel)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--port', type=port_of, default=8790)
+    parser.add_argument('--port', type=port_of, help='require this port instead of choosing a free one')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--list-builds', action='store_true', help='list the build targets on this host')
     mode.add_argument('--build', choices=RECIPES, help='run a build in this terminal')
@@ -181,6 +207,6 @@ if __name__ == '__main__':
             sys.exit(f'Tool server port {args.start_tools} is {state}.')
         print(f'Tool server {state} at http://{HOST}:{args.start_tools}/review')
         sys.exit(0)
-    with ThreadingHTTPServer((HOST, args.port), Panel) as server:
-        print('Open http://%s:%s/' % (HOST, args.port), flush=True)
+    with open_panel(args.port) as server:
+        print('Open http://%s:%s/' % server.server_address, flush=True)
         server.serve_forever()
