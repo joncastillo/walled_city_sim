@@ -85,15 +85,19 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
     courses.push({ y, tall, long: long * end })
     y += tall
   }
-  const tones = ['#6a6458', '#575248', '#766c58', '#4c4a43'].map((tone, i) => stoneSkin(tone, 31 + i))
+  const tones = ['#6a6458', '#575248', '#766c58', '#4c4a43'].map((tone, i) => stoneSkin(tone, 31 + i, true))
   const set = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, m: T.Material, rough = .75) =>
     add(hewnStone(x1 - x0, y1 - y0, z1 - z0, r() * 97, rough), m, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+  // Rake the bed just behind the faces. Carry the same small tilt across both sides of each joint.
+  const seat = .074
+  const joint = (x: number, y: number) => (edge - x) * .11 * (noise(y * 8, 4, 13) - .5)
   for (const { y, tall, long } of courses) {
     const split = r() < .35 && long > .13 ? .4 + r() * .25 : 1
     for (const [from, to] of split < 1 ? [[0, split], [split, 1]] : [[0, 1]]) {
       const left = edge - to * long, right = edge - from * long - (from ? .011 : 0)
-      const stone = set(left, right, y + .003, y + tall - .003, .044, .09 + r() * .022, tones[Math.floor(r() * 4)], .68)
-      outOfSquare(stone.geometry, r() * 97)
+      const face = .094 + r() * .016
+      const stone = set(left, right, y + .002, y + tall - .002, seat, face, tones[Math.floor(r() * 4)], .54)
+      outOfSquare(stone, r() * 97, joint)
     }
   }
   // How far the stones reach at height y, eased between courses.
@@ -103,7 +107,7 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
     if (k <= 0) return mid[k ? mid.length - 1 : 0][1]
     return T.MathUtils.lerp(mid[k - 1][1], mid[k][1], (y - mid[k - 1][0]) / (mid[k][0] - mid[k - 1][0]))
   }
-  const bed = new T.PlaneGeometry(1, 1, 26, 130), p = bed.attributes.position, uv = bed.attributes.uv
+  const bed = new T.PlaneGeometry(1, 1, 26, 224), p = bed.attributes.position, uv = bed.attributes.uv
   // The mortar fills the joints to a little behind the stone faces. Its first column is the return beside the
   // frame, which turns back to the wall so that no slot shows behind the stones.
   const inner = edge + .0035
@@ -115,16 +119,20 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
     const broken = chip * (v > .5 ? -1 : 1) * (1 - Math.min(1, Math.min(v, 1 - v) / .12))
     const y = T.MathUtils.lerp(foot - .055, head + .055, v) + broken
     // The broken render follows several courses at a time, with smaller chips along the lip.
-    const lip = .028 + .034 * (noise(y * 9, 2, 8) - .5) + .013 * (noise(y * 67, 5, 8) - .5)
-    const out = reach(y) + lip * (.45 + .55 * ends)
+    const lip = .046 + .043 * (noise(y * 8, 2, 8) - .5)
+    const fracture = .011 * (noise(y * 148, 3, 7) - .5) + .012 * (noise(y * 53, 5, 8) - .5)
+    // Keep small breaks at the wall, fading them before the shoulder of the render.
+    const out = reach(y) + lip * (.6 + .4 * ends) + fracture * u ** 7
     const x = inner - u * (out + inner - edge)
     // Keep the bed behind the blocks. Recess it gradually into the wall along the torn perimeter.
-    const margin = Math.min((1 - u) * out, y - foot + .055, head + .055 - y)
+    const margin = Math.min((1 - u) * out, Math.min(v, 1 - v) * (head - foot + .11))
     const grit = .006 * noise(x * 55, y * 55, 4) + .003 * noise(x * 170, y * 170, 6)
-    const seating = T.MathUtils.smoothstep(margin, 0, .026)
-    const thick = .0042 + (.0394 - grit * (1 - .9 * seating)) * seating
+    const seating = T.MathUtils.smoothstep(margin, 0, .039 + grit)
+    const thick = .0042 + (seat - .0046 - grit * (1 - .88 * seating)) * seating
     p.setXYZ(i, x, y, column ? Math.max(.0042, thick) : .0042)
-    uv.setXY(i, (column ? x : x + thick) / .3, y / .3)
+    // Unwrap the sloping edge so aggregate keeps its scale as the surface turns away.
+    const wrap = column ? .7 * (thick - seat) : thick
+    uv.setXY(i, (x + wrap) / .3, y / .3)
   }
   bed.computeVertexNormals()
   add(bed, stoneSkin('#60594c', 77), 0, 0, 0)
@@ -191,38 +199,47 @@ export function grilleWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   for (const x of [x0, x1]) wire(o, [[x, lip, front], [x, by - .08, .165], [x + (bx - x) * .2, by - .064, .165]], .002, steel)
 }
 
-// Pulls a stone's corners and sides in unevenly, so that no two are the same shape. Inward only: it stays
-// inside the box it was cut for.
-function outOfSquare(g: T.BoxGeometry, seed: number) {
-  const halfDepth = g.parameters.depth / 2
-  g.computeBoundingBox()
-  const size = g.boundingBox!.getSize(new T.Vector3()), p = g.attributes.position
+// Trim the exposed end more than the frame side. Compress the back against the bed without
+// letting the face sink through it. The tilt varies continuously between the two mortar joints.
+function outOfSquare(stone: T.Mesh<T.BoxGeometry>, seed: number, joint: (x: number, y: number) => number) {
+  const g = stone.geometry, p = g.attributes.position
+  const { width, height, depth } = g.parameters
+  const colors = new T.BufferAttribute(new Float32Array(p.count * 3), 3)
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), u = x / size.x, v = y / size.y
-    // Press the rough back into a nearly flat seat, keeping the exposed face in relief.
-    const z = p.getZ(i)
-    if (z < 0) p.setZ(i, -halfDepth + halfDepth * (1 + z / halfDepth) ** 3)
-    // A fractured corner cuts back through the depth of the exposed end.
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    const u = x / width, v = y / height, t = z / depth + .5
     const slope = noise(seed, 2, 6) > .5 ? v : -v
-    const chip = .46 * T.MathUtils.smoothstep(slope, .04, .62)
-    const across = .02 + .14 * noise(v * 3.3 + seed, u > 0 ? 4 : 11, seed) + (u < 0 ? chip : 0)
-    const up = .02 + .13 * noise(u * 2.6 + seed, v > 0 ? 7 : 15, seed)
-    p.setXY(i, x * (1 - across * Math.min(1, Math.abs(u) * 2)), y * (1 - up * Math.min(1, Math.abs(v) * 2) ** 2))
+    const chip = .47 * T.MathUtils.smoothstep(slope, .04, .62)
+    const across = .02 + .12 * noise(v * 3.3 + seed, u > 0 ? 4 : 11, seed) + (u < 0 ? chip : 0)
+    const up = .012 + .065 * noise(u * 2.6 + seed, v > 0 ? 7 : 15, seed)
+    const px = x * (1 - across * Math.abs(u) * 2)
+    const py = y * (1 - up * (v * 2) ** 2)
+    const wx = stone.position.x + px, wy = stone.position.y + py
+    p.setXYZ(i, px, py + joint(wx, wy), z < 0 ? depth * (4 * t ** 3 - .5) : z)
+    // Dirt collects in the joints and damp darkens the courses below the sill.
+    const damp = T.MathUtils.smoothstep(-wy + .16 * noise(wx * 41, wy * 6, 3), .52, .76)
+    const shade = (.48 + .52 * T.MathUtils.smoothstep(t, .1, .84)) * (1 - .42 * damp)
+    colors.setXYZ(i, shade, shade, shade * (1 - .09 * damp))
   }
+  g.setAttribute('color', colors)
   g.computeVertexNormals()
 }
 
 // Broken stone, mottled and pitted, drawn once for each tone over one shared relief.
 const skins = new Map<string, T.MeshStandardMaterial>()
 let relief: T.Texture | undefined
-function stoneSkin(base: string, seed: number) {
-  let skin = skins.get(base)
+function stoneSkin(base: string, seed: number, vertexColors = false) {
+  const key = [base, seed, vertexColors].join()
+  let skin = skins.get(key)
   if (skin) return skin
   const paint = (tone: { r: number, g: number, b: number }, seed: number, lime: boolean) => canvasMap(256, 256, c => {
     const pixels = c.createImageData(256, 256)
     const broad = tile(4, seed), mid = tile(17, seed + 1), fine = tile(43, seed + 2), grit = tile(128, seed + 3), pale = tile(6, seed + 9)
     for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
-      const k = 1 + (broad(x, y) - .5) * .7 + (mid(x, y) - .5) * .55 + (fine(x, y) - .5) * .45 + (grit(x, y) - .5) * .3
+      // Fine aggregate and scattered dark pores break up the soft limewash at arm's length.
+      const grain = noise(x, y, 81)
+      const fleck = grain < .055 ? -.41 : grain > .96 ? .32 : (grain - .5) * .22
+      const k = 1 + fleck + (broad(x, y) - .5) * .7 + (mid(x, y) - .5) * .55 + (fine(x, y) - .5) * .45 + (grit(x, y) - .5) * .3
       // Old limewash hangs on in pale clouds.
       const wash = lime ? Math.min(.6, Math.max(0, pale(x, y) - .62) * 1.4) : 0
       const [red, green, blue] = [tone.r, tone.g, tone.b].map(t => 255 * T.MathUtils.lerp(t * k, .7, wash))
@@ -234,8 +251,10 @@ function stoneSkin(base: string, seed: number) {
     relief = paint({ r: .5, g: .5, b: .5 }, 5, false)
     relief.colorSpace = T.NoColorSpace
   }
-  skin = new T.MeshStandardMaterial({ map: paint(new T.Color(base).convertLinearToSRGB(), seed, true), bumpMap: relief, bumpScale: 2.5, roughness: .93 })
-  skins.set(base, skin)
+  skin = new T.MeshStandardMaterial({
+    vertexColors, map: paint(new T.Color(base).convertLinearToSRGB(), seed, true), bumpMap: relief, bumpScale: 1.4, roughness: .93
+  })
+  skins.set(key, skin)
   return skin
 }
 
