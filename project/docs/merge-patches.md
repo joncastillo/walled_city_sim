@@ -50,6 +50,14 @@ Unreal build scripts for this checkout. It shows the current job and the end
 of its log. Build logs are under `.local/admin-builds/`. The website option
 packages and checks the site.
 
+The current job shows elapsed time, estimated local finish time and one
+bar per major step. Admin reads the log for step changes and counts rooms
+and uploaded files when available. Other percentages use estimated durations.
+The full release separates lighting, the browser build and each scenery tier,
+so the number of bars differs from the command count in the log. Refreshing
+the page keeps progress while the same Admin server is running. Only a
+successful exit completes the job.
+
 Start Admin in a clean main worktree. Choose a **Deploy target** independently
 of the build target. Select **Review deployment** and check the command,
 commit and destination before clicking **Deploy to production**.

@@ -8,6 +8,8 @@ import subprocess
 import sys
 import threading
 
+from admin_progress import Progress
+
 
 DEPLOYMENTS = {
     'deploy': ('Full game and scenery packs', 'release'),
@@ -110,6 +112,8 @@ class Builds:
             if self.job and self.job[2].poll() is None:
                 raise ValueError('A build or deployment is already running.')
             self.folder.mkdir(parents=True, exist_ok=True)
+            scripts = (DEPLOYMENTS[target][1],) if commit else RECIPES[target][1]
+            progress = Progress(scripts)
             stamp = datetime.now().strftime('%Y%m%d-%H%M%S-%f')
             log = self.folder / f'{stamp}-{target}.log'
             with log.open('xb') as output:
@@ -118,6 +122,7 @@ class Builds:
                     command.append(commit)
                 process = subprocess.Popen(command, cwd=self.root, stdin=subprocess.DEVNULL, stdout=output,
                                            stderr=subprocess.STDOUT, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            self.progress = progress
             self.job = (target, log, process)
 
     def status(self):
@@ -126,6 +131,7 @@ class Builds:
                 return {'state': 'idle'}
             target, log, process = self.job
             code = process.poll()
+            progress = self.progress.read(log, code)
         with log.open('rb') as output:
             end = output.seek(0, os.SEEK_END)
             offset = max(0, end - 24000)
@@ -136,7 +142,7 @@ class Builds:
         return {
             'state': 'running' if code is None else 'succeeded' if code == 0 else 'failed',
             'target': target, 'label': (DEPLOYMENTS if target in DEPLOYMENTS else RECIPES)[target][0], 'exitCode': code,
-            'log': str(log.relative_to(self.root)), 'tail': tail,
+            'log': str(log.relative_to(self.root)), 'tail': tail, 'progress': progress,
         }
 
 

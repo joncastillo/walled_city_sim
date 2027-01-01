@@ -30,6 +30,23 @@
   dialog::backdrop { background: #000a; }
   #cancel { background: transparent; color: inherit; }
   #build-status { margin-bottom: .4rem; }
+  #job-progress { margin: .8rem 0 1.3rem; }
+  .job-summary { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .4rem; }
+  #job-time, #job-detail { color: #d5c3a5; font-size: .92rem; overflow-wrap: anywhere; }
+  #job-progress progress { display: block; width: 100%; height: .7rem; accent-color: #e6b56e; }
+  #job-progress > progress { height: 1.1rem; margin: .35rem 0; }
+  #job-steps { margin: 1rem 0 .5rem; padding: 0; list-style: none; font-size: .9rem; }
+  #job-steps li { display: grid; grid-template-columns: 12rem 1fr 11rem; gap: .6rem; align-items: center;
+    padding: .26rem 0; color: #bfaf96; }
+  #job-steps span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  #job-steps .running { color: #ffd99e; font-weight: 600; }
+  #job-steps .done progress { accent-color: #8fc39a; }
+  #job-steps .failed { color: #ffb79b; }
+  #job-steps .failed progress { accent-color: #ff947a; }
+  @media (max-width: 620px) {
+    #job-steps li { grid-template-columns: 1fr auto; gap: .1rem; }
+    #job-steps progress { grid-row: 2; grid-column: 1 / -1; }
+  }
   .log-path { font-size: .85rem; overflow-wrap: anywhere; }
   pre { margin: .8rem 0 0; padding: .85rem; min-height: 5rem; max-height: 23rem; overflow: auto;
     background: #14110e; border: 1px solid #654f36; border-radius: .35rem; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -66,6 +83,12 @@
         </div>
       </dialog>
       <p id="build-status" role="status">Loading build targets...</p>
+      <div id="job-progress" hidden>
+        <div class="job-summary"><strong id="job-title"></strong><span id="job-time"></span></div>
+        <progress max="100" id="job-total" aria-label="Overall progress"></progress>
+        <div id="job-detail"></div>
+        <ol id="job-steps" aria-label="Build and deployment steps"></ol>
+      </div>
       <code id="build-path" class="log-path" hidden></code>
       <pre id="build-log" aria-label="Build log" tabindex="0" hidden></pre>
     </article>
@@ -106,6 +129,57 @@
   const release = document.querySelector('#release')
   const deployError = document.querySelector('#deploy-error')
   const headers = { 'X-Token': token }
+  const jobProgress = document.querySelector('#job-progress')
+  const jobSteps = document.querySelector('#job-steps')
+  function duration(seconds) {
+    const hours = Math.floor(seconds / 3600)
+    const minutes = Math.floor(seconds / 60) % 60
+    return hours ? hours + 'h ' + minutes + 'm' : minutes + 'm ' + seconds % 60 + 's'
+  }
+  function showProgress(build) {
+    const p = build.progress
+    jobProgress.hidden = !p
+    if (!p) return
+    const running = build.state === 'running'
+    const success = build.state === 'succeeded'
+    const step = (p.index + 1) + ' of ' + p.steps.length + ' - ' + p.steps[p.index]
+    document.querySelector('#job-title').textContent = success ? 'All steps complete' :
+      (running ? 'Step ' : 'Failed at step ') + step
+    document.querySelector('#job-total').value = p.percent
+    let timing = duration(p.elapsed) + ' elapsed'
+    if (running) {
+      const finish = new Date(Date.now() + p.remaining * 1000)
+      const tomorrow = finish.toDateString() !== new Date().toDateString()
+      const time = finish.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...(tomorrow ? { weekday: 'short' } : {}) })
+      timing += ' | Est. finish ' + time + ' (' + duration(p.remaining) + ' left)'
+    }
+    document.querySelector('#job-time').textContent = timing
+    document.querySelector('#job-detail').textContent = running ?
+      ['Est. ' + p.percent + '% overall', p.overdue ? 'Step taking longer than estimated' : '', p.detail].filter(Boolean).join(' | ') :
+      success ? '100% complete' : 'See the log below for the error.'
+    if (jobSteps.dataset.log !== build.log) {
+      jobSteps.dataset.log = build.log
+      jobSteps.replaceChildren()
+      for (const name of p.steps) {
+        const row = document.createElement('li')
+        const label = document.createElement('span')
+        label.textContent = name
+        const bar = document.createElement('progress')
+        bar.setAttribute('aria-label', name)
+        bar.max = 100
+        row.append(label, bar, document.createElement('span'))
+        jobSteps.append(row)
+      }
+    }
+    Array.from(jobSteps.children).forEach((row, i) => {
+      const done = success || i < p.index
+      const active = i === p.index
+      row.className = done ? 'done' : active ? build.state : ''
+      row.children[1].value = done ? 100 : active ? p.stepPercent : 0
+      row.lastChild.textContent = done ? 'Done' : active ?
+        (running ? 'Running ' + p.stepPercent + '% - ' + duration(p.stepElapsed) : 'Failed') : running ? 'Waiting' : 'Skipped'
+    })
+  }
   let checkingBuild = false
   async function checkBuild(launch = false, commit = null, target = null) {
     if (checkingBuild) return
@@ -137,6 +211,7 @@
       const message = build.state === 'idle' ? 'Ready to build.' : build.label + ' - ' +
         (running ? 'running' : build.state === 'succeeded' ? 'finished' : 'failed (exit ' + build.exitCode + ')')
       if (buildStatus.textContent !== message) buildStatus.textContent = message
+      showProgress(build)
       buildPath.hidden = !build.log
       buildPath.textContent = build.log || ''
       buildLog.hidden = !build.log
@@ -147,6 +222,7 @@
         if (following) buildLog.scrollTop = buildLog.scrollHeight
       }
     } catch (error) {
+      if (!commit) jobProgress.hidden = true
       if (commit) showDeployError(error)
       else buildStatus.textContent = error.message
     } finally {
