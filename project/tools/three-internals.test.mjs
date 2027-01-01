@@ -72,3 +72,37 @@ test('a shadow atlas bound before its lamp turns on survives the first clear', t
   shadowMap.dispose()
   assert.deepEqual(released, [shadowMap.texture, depthTexture])
 })
+
+test('each lamp refresh shares all six faces and releases the list even after a failed draw', () => {
+  const scene = new T.Scene(), light = new T.PointLight(), camera = light.shadow.camera
+  camera.userData.fixtureView = true
+  camera.layers.set(30)
+  camera.far = 10
+  const group = new T.Group()
+  scene.add(group)
+  function put(x, y, z) {
+    const mesh = new T.Mesh(new T.BoxGeometry())
+    mesh.layers.enable(30)
+    group.add(mesh)
+    mesh.position.set(x, y, z)
+    mesh.updateMatrixWorld()
+    return mesh
+  }
+  const corner = put(9, 9, 9), edge = put(10.4, 0, 0)
+  const distant = put(16, 1, 0)
+  const hidden = put(1, 0, 0)
+  hidden.visible = false
+  let first
+  const node = { setupRenderTarget() {}, renderShadow() {
+    first = camera.userData.fixtureChildren()
+    for (let i = 1; i < 6; i++) assert.equal(camera.userData.fixtureChildren(), first)
+    throw Error('draw failed')
+  } }
+  usePointShadowAtlas(light, node)
+  assert.throws(() => node.renderShadow({ scene }), /draw failed/)
+  assert.deepEqual(first, [corner, edge])
+  assert.equal(camera.userData.fixtureChildren, undefined)
+  camera.position.set(15, 0, 0)
+  assert.throws(() => node.renderShadow({ scene }), /draw failed/)
+  assert.ok(first.includes(distant))
+})
