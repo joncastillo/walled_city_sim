@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { fallenShell, lycheeStone } from './lychee-scraps'
+import { fallenShell, fallenStalk, lycheeStone } from './lychee-scraps'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 import { tier } from '../../../../../engine/quality'
-import { random, rod, wire } from '../../../../../engine/objects'
+import { random, wire } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
 // Lychees are modelled here, not taken from the scan: every scale stands up from the rind, so the outline is knobbly
@@ -131,8 +131,8 @@ function twig() {
 }
 
 // An opened shell: the rind with a torn mouth, pale and damp inside. Base at its origin, about 36 mm across.
-function tornRind(n: number, seed: number) {
-  const r = random(seed), outer = knobbed(tier === 'low' ? 1 : 2, n), at = outer.attributes.position, index = outer.index!
+function tornRind(n: number, seed: number, detail = 2) {
+  const r = random(seed), outer = knobbed(tier === 'low' ? 1 : detail, n), at = outer.attributes.position, index = outer.index!
   const phase = r() * 6.3, kept: number[] = []
   for (let i = 0; i < index.count; i += 3) {
     let x = 0, y = 0, z = 0
@@ -232,7 +232,7 @@ export function lycheeStalks(g: T.Group, fruit: T.Object3D[], x: number, y: numb
 }
 
 // Where the litter lies, from the tray's middle and the stall's front: [x, z, lean, turn] for shells, [x, z, turn] for the rest.
-const SPOTS_HUSK = [[-.073, -.041, .35, .4], [.046, -.027, 2.75, 2.2], [-.041, .033, -1.25, 4.1], [.141, -.039, .2, 5.3]]
+const SPOTS_HUSK = [[-.073, -.041, .35, .4], [.046, -.027, 3.082, 2.2], [-.041, .033, -1.25, 4.1], [.141, -.039, .2, 5.3]]
 const SPOTS_STONE = [[.086, .011, .7], [.048, .035, 2.4], [.168, -.007, 4.4]]
 const SPOT_LOST = [.057, -.089]
 const SPOTS_TWIG = [[-.015, -.026, .5], [.037, .094, 2.6], [-.168, -.071, 4.9]]
@@ -246,28 +246,34 @@ export function lycheeLitter(g: T.Group, x: number, z: number) {
     const centre = bounds.getCenter(new T.Vector3()), size = bounds.getSize(new T.Vector3())
     const patch = contactShadow(size.x * 1.18, size.z * 1.18, lift)
     patch.position.set(x + dx, lift, z + dz)
-    piece.position.set(x + dx - centre.x, .00045 - bounds.min.y, z + dz - centre.z)
+    piece.position.set(x + dx - centre.x, .00022 - bounds.min.y, z + dz - centre.z)
     g.add(piece, patch)
   }
   SPOTS_HUSK.forEach(([dx, dz, lean, turn], i) => {
-    const shell = fallenShell(tornRind([5, 0, 6, 3][i], 51 + i), i)
+    const shell = fallenShell(tornRind([5, 0, 6, 3][i], 51 + i, 4), i)
     shell.scale.multiplyScalar(i === 2 ? .85 : .95)
-    shell.rotation.set(lean, turn, lean * .3)
-    rest(shell, dx, dz, .00012 + i * .00003)
+    // The overturned shell needs three points on its torn lip. The coarse rim has different peaks.
+    if (i === 1) {
+      const coarse = tier === 'low'
+      shell.rotation.set(coarse ? 3.019 : lean, turn, coarse ? -.008 : -.041, 'YXZ')
+    } else shell.rotation.set(lean, turn, lean * .3, 'YXZ')
+    rest(shell, dx, dz, .00006 + i * .000015)
   })
   SPOTS_STONE.forEach(([dx, dz, turn], i) => {
     const seed = lycheeStone(i)
     seed.rotation.y = turn
-    rest(seed, dx, dz, .00024 + i * .00003)
+    rest(seed, dx, dz, .00012 + i * .000015)
   })
-  const lost = new T.Mesh(shaped(true)[1], rind())
+  const lost = new T.Mesh(tier === 'low' ? shaped(true)[1] : knobbed(4, 1), rind())
   lost.scale.set(.033, .035, .033)
   lost.rotation.set(1.35, 2.1, 0)
-  rest(lost, SPOT_LOST[0], SPOT_LOST[1], .00033)
-  SPOTS_TWIG.forEach(([dx, dz, turn]) => {
-    const px = x + dx, pz = z + dz, ax = Math.cos(turn) * .028, az = Math.sin(turn) * .028
-    rod(g, [px - ax, .0034, pz - az], [px, .0034, pz], .0022, twig(), 6)
-    rod(g, [px, .0034, pz], [px + ax * .7 - az * .4, .0034, pz + az * .7 + ax * .4], .0016, twig(), 5)
-    rod(g, [px, .0034, pz], [px + ax * .8 + az * .35, .0034, pz + az * .8 - ax * .35], .0014, twig(), 5)
+  rest(lost, SPOT_LOST[0], SPOT_LOST[1], .00017)
+  SPOTS_TWIG.forEach(([dx, dz, turn], i) => {
+    const stalk = fallenStalk(i)
+    stalk.rotation.y = -turn
+    stalk.position.set(x + dx, 0, z + dz)
+    const bounds = new T.Box3().setFromObject(stalk, true)
+    stalk.position.y = .00022 - bounds.min.y
+    g.add(stalk)
   })
 }
