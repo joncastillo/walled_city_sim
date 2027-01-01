@@ -139,6 +139,18 @@ class Services(unittest.TestCase):
                 self.assertFalse(span.intersects(other),b["id"])
             spans.setdefault(b["lot"],[]).append(span)
 
+    def test_ground_boards_have_a_wall_and_no_overhang(self):
+        for b in self.boards:
+            (x,z),(u,v),half = b["at"],b["out"],services.bank(b["columns"])/2
+            foot = sh.union_all([p for _,lo,_,p in self.model.buildings[b["lot"]].plates if lo==0])
+            def point(a,depth):
+                return x-v*a-u*depth,z+u*a-v*depth
+            for a in (half-.065,.065-half):
+                self.assertLess(foot.boundary.distance(Point(point(a,-.09))),.001,b["id"])
+            board = sh.Polygon([point(half,-.01),point(-half,-.01),point(-half,.102),point(half,.102)])
+            self.assertTrue(foot.covers(board),b["id"])
+            self.assertTrue(self.model.roofs[b["lot"]].covers(board),b["id"])
+
     def test_mains_clear_the_sewage_pipes(self):
         for kind,(_,off) in services.RUNS.items():
             thick = dict(water=.024,power=.022)[kind]

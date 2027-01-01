@@ -5,6 +5,7 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { MeshBasicMaterial } from 'three'
 import { cityIds } from '../city-ids.mjs'
+import { checkServices } from './check-services.mjs'
 
 const root = fileURLToPath(new URL('../../',import.meta.url))
 const server = await createServer({root,configFile:false,appType:'custom',logLevel:'silent',
@@ -29,6 +30,8 @@ const compare = (seen,group) => {
 }
 
 try {
+  const { services } = await load('services')
+  for (const fine of [false,true]) checkServices(services,name => read('ground/city/data/'+name),fine)
   const { Blocks,surveyId } = await load('surfaces')
   const mat = new MeshBasicMaterial()
   const seen = new Set()

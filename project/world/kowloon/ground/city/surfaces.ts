@@ -133,6 +133,29 @@ export class Surface {
     }
   }
 
+  // A short bundle seen against a board. Share the vertices at bends.
+  ribbon(path: T.Vector3[], normal: T.Vector3, half: number, color: T.Color) {
+    const start = this.positions.length/3
+    const cross = new T.Vector3()
+    for (let i=0; i<path.length; i++) {
+      const a = path[i], b = path[i+1] ?? a, prev = path[i-1] ?? a
+      cross.subVectors(b,prev).cross(normal).normalize().multiplyScalar(half)
+      for (const s of [-1,1])
+        this.point(a.x+cross.x*s,a.y+cross.y*s,a.z+cross.z*s,normal.x,normal.y,normal.z,s,i,color,s===1 ? .7 : 1)
+      const n = start+2*i
+      if (i) this.indices.push(n-2,n-1,n+1,n-2,n+1,n)
+    }
+  }
+
+  // Rectangular face in a single horizontal texture atlas.
+  label(bottomLeft: T.Vector3, bottomRight: T.Vector3, height: number, normal: T.Vector3, which: number, columns: number) {
+    const n = this.positions.length/3
+    for (const [p,u] of [[bottomLeft,0],[bottomRight,1]] as const) {
+      for (const up of [0,1]) this.point(p.x,p.y+height*up,p.z,normal.x,normal.y,normal.z,(which+u)/columns,up,white,1)
+    }
+    this.indices.push(n,n+2,n+3,n,n+3,n+1)
+  }
+
   // Revolve a section from the outer foot over the lip to the inside.
   // Keep continuous texture coordinates and face the inner wall into the opening.
   lathe(x: number, z: number, profile: [number, number, number][], color: T.Color, sides: number, size: number) {

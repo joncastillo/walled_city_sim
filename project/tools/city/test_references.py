@@ -13,7 +13,15 @@ class References(unittest.TestCase):
         cls.links = references.city()
 
     def test_every_object_has_a_source(self):
-        self.assertFalse(set(references.ids())-{r[0] for r in self.links})
+        missing = set(references.ids())-{r[0] for r in self.links}
+        self.assertFalse(missing,f"{len(missing)} missing, including {sorted(missing)[:4]}")
+
+    def test_meter_and_fuse_details_are_comparisons(self):
+        for suffix,photo in (("meters/0-1","meters-close"),("meters/main-fuse","fuse-board"),
+                             ("fuse-box/0-1","fuse-board"),("fuse-box/stairs","fuse-board")):
+            key = "building/back-10-19/"+suffix
+            self.assertIn((key,references.BOOK+"047-P1/"+photo,"look","example"),self.links)
+            self.assertIn((key,"rule/services","place","rule"),self.links)
 
     def test_each_rule_has_a_title(self):
         self.assertFalse({r[1] for r in self.links if r[1].startswith("rule/")}-{"rule/"+k for k in references.RULES})

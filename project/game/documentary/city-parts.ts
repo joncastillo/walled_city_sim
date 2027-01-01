@@ -42,7 +42,7 @@ export function cityEntry(id: string) {
   if (id === CITY+'street/tai-chang/standpipe') return 'tap'
   const [family, lot, named, ...rest] = id.slice(CITY.length).split('/')
   // A large building has several meter boards: meters, meters-2 and so on.
-  const part = named?.replace(/^(meters|main|house-cable)-\d+$/, '$1')
+  const part = named?.replace(/^(meters|main|house-cable|fuse-box)-\d+$/, '$1')
   if (family === 'ground') return grounds[lot]
   if (family === 'overhead') return 'city-cover'
   if (family === 'tree') return lot.includes('palm') ? 'city-palm' : 'city-tree'
@@ -64,7 +64,7 @@ export function cityEntry(id: string) {
   if (part === 'floors') return 'city-floor'
   if (part === 'meters') return 'city-meters'
   if (part === 'main') return 'city-power-main'
-  if (part === 'house-cable') return 'city-house-cable'
+  if (part === 'house-cable' || part === 'fuse-box') return 'city-house-cable'
   if (part !== 'roof') return
   if (!rest.length) return variant('city-roof', lot)
   const name = rest.join('/')

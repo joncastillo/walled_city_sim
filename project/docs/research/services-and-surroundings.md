@@ -70,6 +70,15 @@ and rule per feed. A logical edge does not mean a wire mesh has been drawn.
 - Trace the power source, street run, building protection, meter, unit
   fuse box, room circuit, switch or socket and load. Check the other
   dwelling and stair lights stay on when a unit is isolated.
+- Ground-floor boards need a ground-floor wall behind both battens.
+  In the full model each numbered case and fuse box has the ID used in
+  the database. The first board also has a separate shared meter and
+  fuse. Low graphics group the rows. The counters, tails, cases and
+  backings are studies of 046-P0 and 047-P0/P1. Their readings, board
+  layouts and the routes from the street are estimates. A row of boxes
+  marks a distribution point, not the position of each front door.
+  Run `node project/tools/city/check-objects.mjs` to check both service
+  renderings, including the height of each junction.
 - Trace the water source, main valve, riser, pump, roof tank, outlet,
   downfeed, unit valve and wet fixture. The detailed roofs have modelled
   tanks. Their pump loads use common circuits. Check with storage both

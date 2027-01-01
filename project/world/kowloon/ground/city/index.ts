@@ -13,6 +13,7 @@ import { lanesides } from './yards'
 import { yamen } from './compound'
 import { roofLife } from './roof-life'
 import { rooftops } from './rooftops'
+import { meterFaces } from './meter-face'
 import { services } from './services'
 import { ground, taiChangPost } from './street'
 import settings from './data/settings.json'
@@ -110,6 +111,7 @@ function tuftMap() {
 }
 
 function finish(key: string) {
+  if (key === 'meter-face') return meterFaces()
   if (key === 'tuft') return new T.MeshLambertMaterial({ map:tuftMap(), alphaTest:.4, vertexColors:true })
   if (key === 'leaves' || key === 'frond') return new T.MeshLambertMaterial({ map:leafMap(key === 'frond'), alphaTest:.45, vertexColors:true })
   if (key === 'bars') return new T.MeshLambertMaterial({ map:barMap(), alphaTest:.4, vertexColors:true, side:T.DoubleSide })

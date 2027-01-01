@@ -21,8 +21,19 @@ export function cityIds(table) {
   for (const { id, levels } of data('balconies')) for (const level of levels) ids.add(id + '-' + level)
   for (const { id, serves } of data('meters')) {
     ids.add(id.replace('meters', 'main'))
-    for (const [storey, homes] of serves) for (let k = 1; k <= homes; k++) ids.add(id + '/' + storey + '-' + k)
-    for (const [storey] of serves) if (storey) ids.add(id.replace('meters', 'house-cable') + '/' + storey)
+    ids.add(id + '/main-fuse')
+    if (id.endsWith('/meters')) {
+      ids.add(id + '/stairs')
+      ids.add(id.replace('meters', 'fuse-box/stairs'))
+    }
+    for (const [storey,homes] of serves) {
+      ids.add(id.replace('meters', 'house-cable') + '/' + storey)
+      for (let k = 1; k <= homes; k++) {
+        const slot = id + '/' + storey + '-' + k
+        ids.add(slot)
+        ids.add(slot.replace('/meters','/fuse-box'))
+      }
+    }
   }
   for (const { id, rows, lot, rail } of data('floors')) for (let i = lot.startsWith('over-') ? 1 : 0; i <= rows; i++) {
     ids.add(id + '/' + i)

@@ -51,8 +51,10 @@ RULES = {
 # The end of the ID, then pictures of the same sort of thing, then the rule that placed it.
 KINDS = [
     (r"^street/tai-chang/standpipe$",[BOOK+"036-P0",BOOK+"039-P0-1/standpipe"],"standpipe"),
-    (r"/meters(-\d+)?(/.*)?$|/main(-\d+)?$",[BOOK+"046-P0/meter-bank",BOOK+"047-P0/meter-rows"],"services"),
-    (r"/house-cable(-\d+)?/",[FILM+"t01281/power-tails"],"services"),
+    (r"/fuse-box(-\d+)?/|/main-fuse$",[BOOK+"047-P1/fuse-board"],"services"),
+    (r"/meters(-\d+)?/.+$",[BOOK+"047-P1/meters-close",BOOK+"047-P0/meter-rows"],"services"),
+    (r"/meters(-\d+)?$",[BOOK+"046-P0/meter-bank",BOOK+"047-P0/meter-rows"],"services"),
+    (r"/main(-\d+)?$|/house-cable(-\d+)?/",[BOOK+"047-P1",FILM+"t01281/power-tails"],"services"),
     (r"/pipes/soil-",["library/lane/girard-DTbaR0cEq4z-02/corner-pipe",FILM+"t00267/ground-pipe"],"services"),
     (r"/pipes/water-",[BOOK+"037-P0/wall-pipes"],"services"),
     (r"/pipes/tank-",[BOOK+"196-P0"],"services"),

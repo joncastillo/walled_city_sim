@@ -264,7 +264,9 @@ def meters(m, pipes):
         doors = [Point(x,z) for _,x,z,*_ in b.panels]
         lines = [LineString(p) for p in m.lanes.values()]
         walls = []
-        for part in pieces(whole):
+        # A cantilever adds homes above a lane. It supplies no ground-floor
+        # wall for a board. Keep the entire case and risers inside both.
+        for part in pieces(foot):
             c = list(sh.orient_polygons(part).exterior.coords)
             walls += [(p,q,math.dist(p,q)) for p,q in zip(c,c[1:]) if math.dist(p,q) > .75]
         wait = [i for i,n in enumerate(homes) for _ in range(n)]
@@ -280,8 +282,8 @@ def meters(m, pipes):
                         t = .05+width/2+step*.3
                         x,z = ax+ux*t-nx*.09,az+uz*t-nz*.09
                         room = LineString([(x-ux*width/2-nx*.05,z-uz*width/2-nz*.05),
-                                           (x+ux*width/2-nx*.05,z+uz*width/2-nz*.05)]).buffer(.03,cap_style="flat")
-                        if not whole.covers(room) or any(p.intersects(room) for p in busy):
+                                           (x+ux*width/2-nx*.05,z+uz*width/2-nz*.05)]).buffer(.061,cap_style="flat")
+                        if not foot.covers(room) or (roof is not None and not roof.covers(room)) or any(p.intersects(room) for p in busy):
                             continue
                         spot = Point(x,z)
                         far = min(p.distance(spot) for p in doors or lines)
@@ -303,7 +305,7 @@ def meters(m, pipes):
 
 
 def main_at(p):
-    """Where the main cable meets a board: over the fuse, just outside the wall."""
+    """Centre of the incoming drop, just outside the ground-floor wall."""
     (x,z),(nx,nz) = p["at"],p["out"]
     return x+nx*.15,z+nz*.15
 
@@ -359,6 +361,23 @@ def network(m, kind, lines, taps):
             for n,(_,line) in enumerate(links,1)],int(waiting.sum())
 
 
+def junctions(links, taps):
+    """Keep a tee at its branch height when a span sags or runs under a ceiling."""
+    if not links:
+        return
+    points = [Point(p) for p in taps]
+    for row in links:
+        points.extend((Point(row["at"][:2]),Point(row["at"][-2:])))
+    tree = sh.STRtree(points)
+    for row in links:
+        a = row["at"]
+        span = LineString([a[:2],a[-2:]])
+        cuts = sorted({span.project(points[i]) for i in tree.query(span,predicate="dwithin",distance=.001)})
+        inner = [span.interpolate(d) for d in cuts if .001 < d < span.length-.001]
+        if inner:
+            row["at"] = a[:2]+[v for p in inner for v in (p.x,p.y)]+a[-2:]
+
+
 def supply(m, lane, pipes, boards):
     """All mains, with a link to each water pipe and each meter board."""
     rows = list(runs(m,lane))
@@ -368,6 +387,7 @@ def supply(m, lane, pipes, boards):
         if left:
             print(f"{left} {kind} connections found no route outside the closed zone")
         yield from (r for r in rows if r["kind"]==kind)
+        junctions(links,taps)
         yield from links
 
 
