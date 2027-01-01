@@ -2,11 +2,13 @@ import * as T from 'three'
 import type { Person } from '../../../components/characters/people'
 import { canvasMap } from '../../../materials/canvas-map'
 import { tone } from './road-kit'
+import { fitShopCuffs } from './road-shop-cuffs'
 
 // P06: the man in a white shirt standing at a shop front, his back to the road. He looks in with his hands clasped
 // behind him, a packet of herbs from the medicine shop hanging from his fingers by its string, keys at his belt.
 export function browsing(body: Person, holder: T.Group) {
   const bones = body.bones
+  fitShopCuffs(body)
   bones.hips.position.y -= .008
   bones.hipL.rotation.z = -.07; bones.ankleL.rotation.z = .055
   bones.hipR.rotation.z = .02; bones.ankleR.rotation.z = -.02
