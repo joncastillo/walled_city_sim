@@ -62,6 +62,57 @@ function cageCover(g: T.Group, x: number, top: number, z: number, turn: number) 
   g.add(cover)
 }
 
+// Follow the iron over a half circle. The two tails share the same length of cotton
+// across the bend, so pulling one corner lower lifts the opposite corner.
+function spareCover(railRadius: number, height: number) {
+  const radius = railRadius + .0009, arc = Math.PI * radius
+  const width = .17, length = .62, columns = 28, bend = 10, fall = 12
+  const end = fall + bend, rows = end + fall
+  const cloth = new T.PlaneGeometry(width, length, columns, rows)
+  const { position, uv } = cloth.attributes
+  const shades = []
+  for (let j = 0; j <= rows; j++) {
+    const side = j < fall ? -1 : 1
+    const angle = Math.PI * (T.MathUtils.clamp((j - fall) / bend, 0, 1) - .5)
+    const step = Math.max(fall - j, j - end, 0)
+    for (let i = 0; i <= columns; i++) {
+      const u = i / columns, across = u - .5
+      const bias = .055 + .036 * across + .005 * Math.sin(7 * u)
+      const tail = (length - arc) / 2 + side * bias
+      // Reserve the last four rows for the rolled edge and its short return inside.
+      const roll = Math.max(0, step - (fall - 4))
+      const t = Math.min(1, step / (fall - 4))
+      const turn = Math.min(3, roll) * Math.PI / 3
+      const tuck = roll === 4 ? .006 : 0
+      const phase = 16 * u + side * (.6 + t * 1.4) + .5 * Math.sin(6 * u)
+      const fold = .008 * Math.sin(phase) + .003 * Math.sin(phase * 2.3)
+      const gather = t * (.55 + .45 * t)
+      const x = .95 + across * (width - .023 * gather) + side * .007 * t
+      const y = radius * Math.cos(angle) - t * (tail - .01) - .0012 * Math.sin(turn) + tuck
+      const z = radius * Math.sin(angle) + side * (gather * (.009 + fold) - .0012 * (1 - Math.cos(turn)))
+      const index = j * (columns + 1) + i
+      position.setXYZ(index, x, height + y, z)
+      const along = length / 2 - bias + radius * angle + side * (t * (tail - .01) + .0012 * turn + tuck)
+      uv.setXY(index, u, along / length)
+      const shade = 1 - gather * (.009 - fold) * 9 - (roll >= 3 ? .24 : 0)
+      shades.push(shade, shade, shade)
+    }
+  }
+  cloth.setAttribute('color', new T.Float32BufferAttribute(shades, 3))
+  cloth.computeVertexNormals()
+  const cotton = dyes.stripe().clone()
+  cotton.vertexColors = true
+  // Keep the weave at its physical scale without changing the shared laundry maps.
+  for (const key of ['normalMap', 'roughnessMap'] as const) {
+    const map = cotton[key]?.clone()
+    if (map) {
+      map.repeat.set(width / .06, length / .06)
+      cotton[key] = map
+    }
+  }
+  return new T.Mesh(cloth, cotton)
+}
+
 // A square lashing: twine crossed over the front of a rail and passed round behind the post it rests against.
 function lashing(g: T.Group, x: number, y: number, z: number, twine: T.Material) {
   for (const way of [-1, 1]) for (const step of [-.0045, 0, .0045]) {
@@ -193,33 +244,25 @@ export function cageRack() {
   bambooPole(g, [-1.16, lower, rail], [.5, lower - .002, rail], .012, { seed: 68 })
   const twine = paintedSteel('#4a3f2c', .3, 82)
   for (const x of posts.slice(0, 2)) for (const y of [upper, lower]) lashing(g, x, y, rail, twine)
-  tube(g, [.42, 1.12, 0], [1.1, 1.12, 0], .011, iron, 10)
+  const railHeight = 1.12, railRadius = .011
+  tube(g, [.42, railHeight, 0], [1.1, railHeight, 0], railRadius, iron, 10)
   tube(g, [-1.08, .3, 0], [.42, .3, 0], .011, iron, 8)
   // [x, rail height, length of the hook, turn, bird's facing, bird's place on the perch, older cane]
   const hung: [number, number, number, number, number, number, boolean][] = [
     [-.9, upper, .06, .2, 0, -.01, false], [-.612, upper, .075, -.3, Math.PI, .012, true], [-.325, upper, .06, .1, 0, .016, false],
     [-.038, upper, .072, -.15, Math.PI, -.016, false], [.248, upper, .064, .32, 0, -.022, true],
     [-.76, lower, .065, -.12, Math.PI, .02, false], [-.46, lower, .06, .27, Math.PI, -.008, false],
-    [-.155, lower, .074, -.34, 0, .022, true], [.15, lower, .062, .14, 0, -.018, false], [.718, 1.12, .07, -.2, Math.PI, .004, true]]
+    [-.155, lower, .074, -.34, 0, .022, true], [.15, lower, .062, .14, 0, -.018, false], [.718, railHeight, .07, -.2, Math.PI, .004, true]]
   for (const [i, [x, y, drop, turn, birdTurn, birdShift, aged]] of hung.entries()) {
     // The hook sits across its rail and rests on top of it.
     const cage = birdCage(drop, { hookTurn: Math.PI / 2 - turn, birdTurn, birdShift, aged })
-    const z = y === 1.12 ? 0 : rail
+    const z = y === railHeight ? 0 : rail
     cage.position.set(x, y + .0185, z)
     cage.rotation.y = turn
     g.add(cage)
     if (i === 4 || i === 6) cageCover(g, x, y + .0185 - drop, z, i === 4 ? .25 : -.2)
   }
-  // A spare cover thrown over the end of the iron rail.
-  const spare = new T.PlaneGeometry(.17, .62, 8, 30), at = spare.attributes.position
-  for (let i = 0; i < at.count; i++) {
-    const u = at.getX(i), s = at.getY(i) + .06, over = Math.max(-1, Math.min(1, s / .03))
-    const down = Math.max(0, Math.abs(s) - .03)
-    at.setXYZ(i, u + .95, 1.12 + (down ? -down : .016 * Math.cos(over * Math.PI / 2)), (down ? Math.sign(s) * (.017 + .006 * Math.sin(u * 60)) : .017 * Math.sin(over * Math.PI / 2)))
-  }
-  spare.computeVertexNormals()
-  const thrown = dyes.stripe().clone()
-  g.add(new T.Mesh(spare, thrown))
+  g.add(spareCover(railRadius, railHeight))
   const bench = keeperBench(timber, r)
   bench.position.set(.72, 0, .34)
   bench.rotation.y = -.09
