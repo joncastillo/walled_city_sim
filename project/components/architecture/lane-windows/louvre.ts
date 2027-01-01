@@ -39,8 +39,30 @@ function paint(base: string, r: () => number, lip = false) {
       if (r() < .45) { x += r() * 30; continue }
       c.fillStyle = r() < .5 ? 'rgba(134,116,106,.6)' : 'rgba(150,134,128,.45)'; c.fillRect(x, 61 - r() * r() * 7, 2 + r() * 12, 8)
     }
+    if (lip) wornGrain(c, parseInt(base.slice(1, 3), 16))
   })
+  if (lip) return new T.MeshStandardMaterial({ map, roughness: .79, vertexColors: true })
   return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .8, roughness: .68 })
+}
+
+// Long fibres show through the failing paint, especially along the exposed lower edge.
+function wornGrain(c: CanvasRenderingContext2D, seed: number) {
+  const pixels = c.getImageData(0, 0, 256, 64)
+  for (let x = 0; x < 256; x++) {
+    const bend = noise(x / 70, seed, 4) * 5
+    for (let y = 0; y < 64; y++) {
+      const grain = noise(x / 24, (y + bend) * .62, seed), grit = noise(x, y, seed)
+      const wear = noise(x / 15, y / 9, seed) + .34 * grain + .22 * grit
+      const bare = T.MathUtils.smoothstep(wear + .42 * (y / 64) ** 5, 1.1, 1.2)
+      const fibre = 32 * (grain - .5) + 23 * (grit - .5)
+      const light = .62 + .38 * T.MathUtils.smoothstep(y, 0, 34)
+      for (let k = 0; k < 3; k++) {
+        const i = (y * 256 + x) * 4 + k
+        pixels.data[i] = light * (T.MathUtils.lerp(pixels.data[i], 121 - 12 * k, bare) + fibre)
+      }
+    }
+  }
+  c.putImageData(pixels, 0, 0)
 }
 
 // Cable sheath gone chalky, with dust lying on it.
@@ -264,27 +286,43 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   for (let y = -h / 2 + .03, k = 0; y < h / 2 - .02; y += .034, k++) {
     // Each half is its own blade, a little out of true; one on the right has slipped its end.
     for (const s of [-1, 1]) {
-      const slipped = k === 5 && s > 0, blade = new T.Group(), long = w / 2 - .02
-      blade.position.set(s * w / 4, y - (slipped ? .012 : (r() - .5) * .003), 0); blade.rotation.z = slipped ? -.13 : (r() - .5) * .016; o.add(blade)
-      const m = slats[Math.floor(r() * 4)], tilt = -.42 + (r() - .5) * .16
-      const g = new T.BoxGeometry(long, .022, .006, 10, 1, 1), p = g.attributes.position
-      // Warped along its length, its front corner nicked here and there.
-      const bow = (r() - .5) * .004, phase = r() * 6, nick = (r() - .5) * long, broke = r() < .3 ? .003 + r() * .004 : 0
+      const slipped = k === 5 && s > 0, long = w / 2 - .02
+      const offset = slipped ? 0 : (r() - .5) * .0006
+      const skew = slipped ? 0 : (r() - .5) * .004
+      const m = slats[Math.floor(r() * 4)], tilt = -.42 + (r() - .5) * .12
+      const g = new T.BoxGeometry(long, .027, .006, 18, 4, 1)
+      const p = g.attributes.position, uv = g.attributes.uv, colours: number[] = []
+      const bow = (r() - .5) * .0012, phase = r() * 6, nick = (r() - .5) * long
+      const broke = r() < .3 ? .003 + r() * .004 : 0, shift = r()
+      // Share the drop between the loose blade and the five below it.
+      const drop = s > 0 && k <= 5 ? .003 * k : 0
       for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i), low = p.getY(i) < 0 && p.getZ(i) > 0
-        p.setY(i, p.getY(i) + bow * Math.cos(x / long * 3.1416) + (low ? Math.sin(x * 130 + phase) * .0006 + (Math.abs(x - nick) < .03 ? broke : 0) : 0))
+        const x = p.getX(i), t = x / long + .5, z = p.getZ(i)
+        const row = Math.round(p.getY(i) / .00675)
+        const bite = broke * Math.max(0, 1 - Math.abs(x - nick) / .025)
+        const bevel = .0014 + .0005 * Math.sin(x * 130 + phase)
+        const edge = Math.abs(row) === 2
+        const rise = row < 0 ? bite : 0
+        const py = row * (edge ? .00675 : .012) + rise + bow * Math.sin(t * Math.PI)
+        const pz = z > 0 && edge ? z - bevel : z
+        // Tilt before settling the blade so the dropped tip stays clear of the backing.
+        const height = py * Math.cos(tilt) - pz * Math.sin(tilt)
+        p.setXYZ(i, x, height + skew * x - drop * t, py * Math.sin(tilt) + pz * Math.cos(tilt))
+        uv.setX(i, uv.getX(i) + shift)
+        if (Math.abs(g.attributes.normal.getZ(i)) > .5) uv.setY(i, .5 + py / .027)
+        const shade = (.5 + .5 * T.MathUtils.smoothstep(Math.min(t, 1 - t), 0, .13)) * (1 + .12 * Math.sin(phase))
+        colours.push(shade, shade, shade)
       }
+      g.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
       g.computeVertexNormals()
-      const uv = g.attributes.uv, shift = r()
-      for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + shift)
       const board = new T.Mesh(g, m)
-      board.position.z = .034; board.rotation.x = tilt; blade.add(board)
+      board.position.set(s * w / 4, y - offset, .0355)
+      o.add(board)
     }
   }
   // Each member is laid out along x, so its grain runs with it, and no edge of it is quite true.
-  const member = (x: number, y: number, z: number, long: number, wide: number, turn: number) => {
+  const member = (x: number, y: number, z: number, long: number, wide: number, turn: number, shift = r(), seed = r() * 50) => {
     const g = new T.BoxGeometry(long, wide, .012, Math.ceil(long / .012), 3, 1), p = g.attributes.position, uv = g.attributes.uv
-    const shift = r(), seed = r() * 50
     for (let i = 0; i < p.count; i++) {
       const px = p.getX(i), py = p.getY(i), pz = p.getZ(i), edge = Math.abs(py) > wide / 2 - .001
       if (edge) p.setY(i, py - Math.sign(py) * Math.max(0, noise(px * 26 + seed, Math.sign(py) * 3, seed) - .55) * .006)
@@ -296,24 +334,35 @@ export function louvreWindow(o: T.Object3D, w: number, h: number, r: () => numbe
     m.position.set(x, y, z); m.rotation.z = turn
     o.add(m)
   }
-  for (const x of [-w / 2 + .012, 0, w / 2 - .012]) member(x, 0, .052, h - .002, x ? .022 : .02, Math.PI / 2)
-  for (const y of [-h / 2 + .013, -h * .2, h / 2 - .013]) member(0, y, .0555, w - .005, .022, 0)
+  const rails = [-h / 2 + .013, -h * .2, h / 2 - .013]
+  for (const x of [-w / 2 + .012, 0, w / 2 - .012]) {
+    const shift = r(), seed = r() * 50
+    for (const i of [0, 1]) {
+      const y = (rails[i] + rails[i + 1]) / 2
+      member(x, y, .052, rails[i + 1] - rails[i] - .023, x ? .022 : .02, Math.PI / 2, shift + y, seed)
+    }
+  }
+  for (const y of rails) member(0, y, .0555, w - .005, .022, 0)
   // Two rusty butt hinges, screw heads at the joints and a ring pull hung from its staple.
   const hinge = iron('#54423a', r), screw = iron('#6a4c3c', r), slot = flat('#140e0c')
   for (const y of [-h * .3, h * .3]) {
-    at(-w / 2 + .03, y, .064, .05, .03, .005, hinge)
+    at(-w / 2 + .035, y, .061, .05, .03, .005, hinge)
     for (let k = -1; k < 2; k++) bar([-w / 2 + .002, y + k * .021 - .01, .067], [-w / 2 + .002, y + k * .021 + .01, .067], .0068, hinge)
-    for (const x of [.018, .044]) bar([-w / 2 + x, y, .066], [-w / 2 + x, y, .0695], .0042, screw)
+    for (const x of [.018, .044]) bar([-w / 2 + x, y, .0638], [-w / 2 + x, y, .0673], .0042, screw)
   }
-  for (const y of [-h / 2 + .013, -h * .2, h / 2 - .013]) for (const x of [-w / 2 + .012, 0, w / 2 - .012]) {
-    bar([x, y, .06], [x, y, .065], .0045, screw)
+  for (const y of rails) for (const x of [-w / 2 + .012, 0, w / 2 - .012]) {
+    bar([x, y, .0618], [x, y, .065], .0045, screw)
     // Every screwdriver stopped at its own angle.
     at(x, y, .0657, .0072, .0012, .0006, slot).rotation.z = r() * 3.1416
   }
-  const rx = w * .16, ry = -h * .06
-  at(rx, ry + .022, .0515, .018, .028, .004, hinge)
-  bar([rx, ry + .022, .034], [rx, ry + .022, .062], .0035, screw)
-  const ring = new T.Mesh(new T.TorusGeometry(.022, .0038, 8, 24), screw); ring.position.set(rx, ry, .06); o.add(ring)
+  // A folded staple on the solid rail carries the ring through its eye.
+  const rx = w * .16, ry = rails[1]
+  at(rx, ry, .0635, .018, .018, .003, hinge)
+  for (const side of [-1, 1]) at(rx, ry + side * .0065, .0725, .005, .004, .014, screw)
+  at(rx, ry, .082, .005, .017, .004, screw)
+  const ring = new T.Mesh(new T.TorusGeometry(.022, .0038, 8, 24), screw)
+  ring.position.set(rx, ry - .0225, .0725)
+  o.add(ring)
   sill(o, w, h, paint('#51464b', r), r)
 
   pier(o, w, h, coarse, r)
