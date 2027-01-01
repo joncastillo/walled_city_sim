@@ -236,6 +236,13 @@ export function paintSeep(): Sheet {
       const splashed = (1 - smoothstep(y, .04, .36)) * smoothstep(noise(x * 140 + 3, y * 105) * .7 + noise(x * 330, y * 330) * .3, .68, .77)
       over([38, 31, 21], splashed * .7)
 
+      // Grime trapped under the mortar edge, washed down more heavily below.
+      if (y > STUB - .13) {
+        const distance = Math.hypot(x, y - STUB + .014) + (fine - .5) * .016
+        const trapped = (1 - smoothstep(distance, .042, .102)) * smoothstep(TOP - y, 0, .019)
+        over([32, 24, 14], trapped * (.48 + grain * .26))
+      }
+
       // Nothing ends on the edge of the sheet.
       alpha *= clamp((WIDE / 2 - Math.abs(x)) / .018, 0, 1)
       heights[i] = high

@@ -4,13 +4,14 @@ import { shadeLift } from '../../../../components/architecture/self-light'
 import { random } from '../../../../../engine/objects'
 import { lightGraphics } from '../../../../../engine/quality'
 import { tag } from '../../../../../engine/tag'
+import { grit, projectGrit, wrapIron } from './seep-grit'
 import { flakes, flakeSkins, type Flake } from './seep-flakes'
 import { paintSeep, STUB, TOP, WIDE, type Sheet } from './seep-paint'
 
 // Water from a broken waste stub: damp stain, rust, runs, peeling limewash, salts and moss at the foot. Invented.
 // Metres. The stain fills WIDE by TOP on the wall; the stub stays under the 2.36 ceiling of the covered way.
 // The painted sheet lies this far off the wall face, plus its own relief.
-const CLEAR = .002, SAG = .2
+const CLEAR = .002, SAG = .2, SEGMENTS = 72
 
 // Merges parts that each carry one colour into one mesh's geometry.
 function joined(parts: [T.BufferGeometry, string][]) {
@@ -95,8 +96,8 @@ function blotch(x: number, y: number, z: number) {
 
 // What is left of the branch, cast in one: the socket hub with its bead, the barrel snapped unevenly and the
 // bore open into the dark. Pitted, scaled with rust and crusted with lime underneath. Its axis is y, out of the wall.
-function casting(side: number, radius: number, long: number, r: () => number) {
-  const around = 72
+function casting(side: number, radius: number, long: number, r: () => number, collar: T.BufferGeometry) {
+  const around = SEGMENTS
   // One long tongue left standing, and small irregular bites between.
   const rim = Array.from({ length: around }, (_, i) => {
     const a = i / around * Math.PI * 2
@@ -105,7 +106,7 @@ function casting(side: number, radius: number, long: number, r: () => number) {
   // Radius and distance out of the wall; null stands for the broken rim at that angle.
   const rings: [number, number | null, number?][] = [[1.05, 0], [1.05, .012], [1.07, .019], [1.2, .022], [1.21, .028],
     [1.2, .035], [1.2, .043], [1.31, .047], [1.32, .051], [1.3, .055], [1.03, .058], [1, .063], [1, .068],
-    [1, null, -.008], [1, null, -.003], [.95, null], [.82, null, -.001], [.76, null, -.007], [.76, .066], [.02, .064]]
+    [1, null, -.008], [1, null, -.003], [.95, null], [.82, null, -.001], [.76, null, -.007], [.76, .036], [.14, .029]]
   const points: number[] = [], colours: number[] = [], index: number[] = []
   const tone = new T.Color(), black = new T.Color('#1d1410'), brown = new T.Color('#4a2a18'), orange = new T.Color('#8c4a1e')
   const lime = new T.Color('#8f8268'), dark = new T.Color('#060504')
@@ -115,12 +116,18 @@ function casting(side: number, radius: number, long: number, r: () => number) {
     const [w0, y0, b0 = 0] = rings[k], [w1, y1, b1 = 0] = rings[k + 1], t = j / steps
     fine.push([T.MathUtils.lerp(w0, w1, t), rim.map(edge => T.MathUtils.lerp(y0 ?? edge + b0, y1 ?? edge + b1, t)), k >= rings.length - 4])
   }
-  fine.forEach(([wide, along, deep]) => {
+  // Match the inner mortar edge in the tilted pipe frame.
+  const edge = new T.Vector3(), axis = new T.Vector3(0, 0, 1)
+  fine.forEach(([wide, along, deep], row) => {
     for (let i = 0; i < around; i++) {
       const a = i / around * Math.PI * 2, y = along[i], fleck = r(), cos = Math.cos(a), sin = Math.sin(a)
       const lump = blotch(cos * radius * 260, sin * radius * 260, y * 260) - .5
       const inside = wide < .8, R = wide * radius + (inside ? 0 : lump * .0022 + (fleck - .5) * .0004)
-      points.push(cos * R, y, sin * R)
+      if (row < steps * 2) {
+        edge.fromBufferAttribute(collar.attributes.position, i).applyAxisAngle(axis, -side * SAG)
+        const t = row / (steps * 2)
+        points.push(T.MathUtils.lerp(edge.x, cos * R, t), T.MathUtils.lerp(edge.y, .019, t), T.MathUtils.lerp(edge.z, sin * R, t))
+      } else points.push(cos * R, y, sin * R)
       const under = Math.max(0, -side * Math.cos(a))
       const patch = blotch(cos * radius * 95 + 9, sin * radius * 95, y * 95)
       tone.copy(black).lerp(brown, T.MathUtils.smoothstep(patch, .34, .62))
@@ -128,6 +135,9 @@ function casting(side: number, radius: number, long: number, r: () => number) {
         + (fleck - .8) * 1.5 + under * .15, 0, 1))
       // Where the water leaves, lime has crusted on the iron.
       tone.lerp(lime, T.MathUtils.clamp(under ** 5 * (.35 + y / long * .6) + (fleck - .6) * under, 0, .85))
+      // Dark recess behind the bead and a brighter fractured edge.
+      const lip = T.MathUtils.smoothstep(row / steps, 13.8, 15)
+      tone.multiplyScalar(1.2 + lip * .55 - .72 * Math.exp(-(((row / steps - 10.4) / .68) ** 2)))
       if (inside && deep) tone.lerp(dark, T.MathUtils.clamp((long - y) / .03, .5, 1))
       colours.push(tone.r, tone.g, tone.b)
     }
@@ -159,18 +169,26 @@ function casting(side: number, radius: number, long: number, r: () => number) {
     const a = vertex(k, i), b = vertex(k, i + 1)
     if (!open.has(a)) index.push(a, a + around, b + around, a, b + around, b)
   }
+  // Close the dark end of the bore.
+  const centre = points.length / 3
+  points.push(0, .028, 0)
+  colours.push(dark.r, dark.g, dark.b)
+  for (let i = 0; i < around; i++) {
+    index.push(vertex(fine.length - 1, i), centre, vertex(fine.length - 1, i + 1))
+  }
   const made = new T.BufferGeometry()
   made.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   made.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
   made.setIndex(index)
   made.computeVertexNormals()
+  wrapIron(made, around, fine.length)
   return { iron: made, deposits, tip: main.tip }
 }
 
 // A ragged collar of cement round the pipe where it was once made good: gritty, pitted, cracked and part gone.
 // Its axis is y, square to the wall, so the whole feathered edge lies against it while the pipe sags through.
 function makeGood(side: number, radius: number, r: () => number) {
-  const around = 96, rings = 18, points: number[] = [], colours: number[] = [], index: number[] = []
+  const around = SEGMENTS, rings = 18, points: number[] = [], colours: number[] = [], index: number[] = []
   const phase = [r() * 6, r() * 6, r() * 6], tone = new T.Color()
   const damp = new T.Color('#342f23'), rust = new T.Color('#5e3418'), salt = new T.Color('#8c836a')
   // Shrinkage cracks running out from the iron, as angles round it.
@@ -188,16 +206,18 @@ function makeGood(side: number, radius: number, r: () => number) {
     }
     const a = i / around * Math.PI * 2, t = k / rings, inner = k > 0 && k < rings
     const bite = Math.max(0, 1 - turned(a, gone) / .55) * (.8 + .2 * Math.sin(a * 23))
-    // Never inside the hub, however deep the bite.
+    // Keep one outline for every row so narrow areas cannot fold back on themselves.
+    const sand = r() - .5
     const wide = radius * Math.max(1.2, 1.85 + .25 * Math.sin(a * 2 + phase[0]) + .16 * Math.sin(a * 5 + phase[1])
-      + .09 * Math.sin(a * 13 + phase[2]) + (r() - .5) * .08 - .6 * bite)
-    const out = T.MathUtils.lerp(radius * .95, wide, t)
+      + .09 * Math.sin(a * 13 + phase[2]) + .04 * Math.sin(a * 31) - .6 * bite)
+    const out = T.MathUtils.lerp(radius * 1.055, wide, t)
     const x = Math.cos(a) * out, z = Math.sin(a) * out
-    const lumps = blotch(x * 260 + phase[0], 0, z * 260) - .5, grit = r() - .5, pit = r() < .06 && inner ? 1 : 0
+    const lumps = blotch(x * 260 + phase[0], 0, z * 260) - .5, grit = (r() - .5 + sand) * .7, pit = r() < .06 && inner ? 1 : 0
     const crack = inner ? Math.max(...cracks.map(c => 1 - turned(a, c + .09 * Math.sin(t * 11 + c)) * out / .0036), 0) : 0
     // Heaped against the iron, feathering out to a thin edge just clear of the painted wall.
-    const heap = .0095 * (1 - t ** 1.6) * (.75 + .25 * Math.sin(a * 3 + phase[1])) * (1 - .6 * bite)
-    const proud = Math.max(.0036, .0038 + heap + (inner ? lumps * .004 + grit * .0012 : 0) - pit * .002 - crack * .003)
+    const heap = .0055 * (1 - t ** 1.6) * (.75 + .25 * Math.sin(a * 3 + phase[1])) * (1 - .6 * bite)
+    const relief = inner ? lumps * .004 + grit * .0012 - pit * .002 - crack * .003 : 0
+    const proud = Math.max(.0036, .0038 + heap + relief * (1 - t ** 6))
     points.push(x, proud, z)
     const under = Math.max(0, Math.cos(a - low))
     tone.set('#665e4b').multiplyScalar(.85 + grit * .34 + lumps * .5 - t * .08)
@@ -205,7 +225,7 @@ function makeGood(side: number, radius: number, r: () => number) {
     tone.lerp(salt, T.MathUtils.smoothstep(blotch(x * 150, 2, z * 150), .55, .8) * (1 - under) * .7)
     tone.lerp(damp, under ** 2 * (.45 + .4 * blotch(x * 190, 5, z * 190)))
     tone.lerp(rust, T.MathUtils.clamp(under ** 6 * (.9 - t * .4) + (1 - t) ** 4 * .35, 0, .8))
-    tone.multiplyScalar(1 - .55 * Math.max(crack, pit * .7))
+    tone.multiplyScalar((1 - .55 * Math.max(crack, pit * .7)) * (1.14 - .76 * (1 - t) ** 6))
     colours.push(tone.r, tone.g, tone.b)
   }
   for (let k = 0; k < rings; k++) for (let i = 0; i < around; i++) {
@@ -284,19 +304,23 @@ export function seep(scene: T.Scene, side: number, z: number) {
   pipe.rotation.z = side * (Math.PI / 2 + SAG)
   add(pipe)
   // Its own faint light, or the shade lift below would wash the mortar's colours out to white.
+  const grain = grit()
   const cement = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, emissive: '#100e09',
-    // Broken faces stay sharp, so it reads as gritty mortar and not as something moulded.
-    flatShading: true })
+    map: grain, bumpMap: grain, bumpScale: .00064 })
   const collar = new T.Mesh(makeGood(side, radius, r), cement)
+  projectGrit(collar.geometry, true)
   collar.position.set(side * 1.5, STUB, z)
   collar.rotation.z = side * Math.PI / 2
   add(collar)
-  const { iron, deposits, tip } = casting(side, radius, long, r)
+  const { iron, deposits, tip } = casting(side, radius, long, r, collar.geometry)
   pipe.add(new T.Mesh(iron,
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: .72, metalness: .2, emissive: '#120b07' })))
-  const lime = new T.MeshStandardMaterial({ vertexColors: true, roughness: .54, emissive: '#0e0c08' })
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: .86, metalness: .2, emissive: '#0b0603',
+      map: grain, bumpMap: grain, bumpScale: .00048, roughnessMap: grain })))
+  const lime = new T.MeshStandardMaterial({ vertexColors: true, roughness: .54, emissive: '#0e0c08',
+    map: grain, bumpMap: grain, bumpScale: .00028 })
   const crust = mergeGeometries(deposits.map(d => d.geometry))
   for (const d of deposits) d.geometry.dispose()
+  projectGrit(crust, false)
   pipe.add(new T.Mesh(crust, lime))
   shadeLift(pipe, .12)
 
