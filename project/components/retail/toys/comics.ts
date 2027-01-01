@@ -117,8 +117,27 @@ function coverWear(seed: number) {
 
 function makeLooks(): Looks {
   // Covers painted with P-H3-Image; some have yellowed in the daylight. A faint sheen on the printed card.
+  // Broken gloss along the rubbed fold and cut edges. Share the paper
+  // grain across issues without repainting the original artwork.
+  const finish = canvasMap(256, 360, c => {
+    const r = random(329)
+    const pixels = c.createImageData(256, 360)
+    for (let y = 0; y < 360; y++) for (let x = 0; x < 256; x++) {
+      const margin = Math.min(x * .55, 255 - x, y, 359 - y)
+      const gloss = T.MathUtils.smoothstep(margin + r() * 4, 1, 9)
+      const value = 90 + gloss * 100 + (r() - .5) * 66
+      const i = (y * 256 + x) * 4
+      pixels.data.fill(value, i, i + 3)
+      pixels.data[i + 3] = 255
+    }
+    c.putImageData(pixels, 0, 0)
+  })
+  finish.colorSpace = T.NoColorSpace
   const covers = (['#ffffff', '#e6d6b0'] as const).flatMap(tone => (['comic1', 'comic2', 'comic3'] as const).map(name =>
-    new T.MeshPhongMaterial({ map: paintedMap(name, 'color'), color: tone, shininess: 28, specular: '#242424' })))
+    new T.MeshPhongMaterial({
+      map: paintedMap(name, 'color'), color: tone, shininess: 28, specular: '#343434',
+      specularMap: finish, bumpMap: finish, bumpScale: .00012,
+    })))
   const wear = [0, 1, 2].map(i => new T.MeshPhongMaterial({ map: coverWear(i), transparent: true, depthWrite: false,
     shininess: 8, specular: '#141414', polygonOffset: true, polygonOffsetFactor: -2 }))
   // The leaves seen edge on: one line to each, uneven and browned.
@@ -159,10 +178,15 @@ function makeLooks(): Looks {
 function comic(look: Looks, cover: number, r: () => number) {
   const g = new T.Group()
   const swing = .005 + r() * .014, side = r() < .5 ? -1 : 1, curl = .002 + r() * .006, angle = .22 + r() * .94
+  // The clamped strip stays flat. Below it the loose fore-edge takes a wave.
+  const phase = angle * 7
+  const wave = (u: number, down: number) =>
+    u ** 3 * down ** 2 * (.006 + .002 * Math.sin(phase + down * 16) + .001 * Math.sin(down * 31))
   // The foot swings off the wall, the sides cup and one lower corner turns up.
   const bend = (x: number, y: number) => {
     const across = 2 * x / WIDE, down = Math.max(0, -y / HIGH)
-    return swing * down * down + .0022 * across * across + Math.max(0, across * side) ** 3 * down ** 4 * curl
+    const cup = .0022 * across * across * T.MathUtils.smoothstep(down, .06, .36)
+    return swing * Math.max(0, down - .06) ** 2 + cup + Math.max(0, across * side) ** 3 * down ** 4 * curl
   }
   // Roll the corner round a short arc, then continue on its tangent.
   // The print, exposed paper and cut edges follow the same fold.
@@ -173,14 +197,9 @@ function comic(look: Looks, cover: number, r: () => number) {
     const retreat = (distance - radius * Math.sin(turn) - tail * Math.cos(turn)) / Math.SQRT2
     const x = (u - .5) * WIDE - retreat, y = (v - 1) * HIGH + retreat
     const lift = radius * (1 - Math.cos(turn)) + tail * Math.sin(turn)
-    return [x, y, bend(x, y) + FRONT + lift + offset, u, v]
+    return [x, y, bend(x, y) + FRONT + lift + wave(u, 1 - v) + offset, u, v]
   }
   const put = (geometry: T.BufferGeometry, material: T.Material) => g.add(new T.Mesh(geometry, material))
-  const face = (inX: number, inY: number, z: (x: number, y: number) => number, rear = false) => sheet(rear ? 20 : 16, rear ? 16 : 20, (s, t) => {
-    const u = rear ? t : s, v = rear ? s : t
-    const x = (u - .5) * (WIDE - 2 * inX), y = -HIGH + inY + v * (HIGH - 2 * inY)
-    return [x, y, z(x, y), u, v]
-  })
   put(sheet(16, 20, (u, v) => card(u, v, 0)), look.covers[cover])
   put(sheet(16, 20, (u, v) => card(u, v, .00025)), look.wear[cover % 3])
   put(sheet(20, 16, (v, u) => card(u, v, -CARD)), look.leaf)
@@ -191,20 +210,31 @@ function comic(look: Looks, cover: number, r: () => number) {
   put(sheet(20, 1, (v, t) => rim(1, v, t)), look.edges)
   put(sheet(16, 1, (u, t) => rim(u, 0, t)), look.edges)
   put(sheet(16, 1, (u, t) => rim(u, 1, 1 - t)), look.edges)
-  put(face(0, 0, (x, y) => bend(x, y) + BACK, true), look.leaf)
+  put(sheet(20, 16, (v, u) => {
+    const x = (u - .5) * WIDE, y = (v - 1) * HIGH
+    return [x, y, bend(x, y) + BACK, u, v]
+  }), look.leaf)
   // The leaves stop short of the cover on three sides.
   const inX = .0014, inY = .0015, half = WIDE / 2 - inX, top = -inY, foot = -HIGH + inY
-  put(face(inX, inY, (x, y) => bend(x, y) + LEAF_FRONT), look.leaf)
-  const depth = (t: number) => LEAF_BACK + t * (LEAF_FRONT - LEAF_BACK)
-  // Bundles of folded sheets stand proud in the middle of the fore-edge.
+  // Fan the folded sections towards the loose corner. Keep the printed
+  // page and both cut edges on the same grid so the ripples join.
   const edge = [0, .00036, .00026, .00061, .00048, .00074, .00039, .00044, 0]
-  put(sheet(20, edge.length - 1, (s, t) => {
-    const y = foot + s * (top - foot)
-    const x = half + edge[t * (edge.length - 1)] * Math.sin(Math.PI * s)
-    return [x, y, bend(x, y) + depth(t), s * 2, t]
-  }), look.edges)
-  put(sheet(16, 1, (s, t) => { const x = (s - .5) * 2 * half; return [x, top, bend(x, top) + depth(1 - t), s * 1.5, t] }), look.edges)
-  put(sheet(16, 1, (s, t) => { const x = (s - .5) * 2 * half; return [x, foot, bend(x, foot) + depth(t), s * 1.5, t] }), look.edges)
+  const bands = edge.length - 1
+  function pages(u: number, v: number, t: number): Point {
+    const proud = edge[Math.round(t * bands)] * u * (1 - v)
+    const x = (u - .5) * 2 * half + proud, y = foot + v * (top - foot)
+    const depth = LEAF_BACK + t * (LEAF_FRONT - LEAF_BACK)
+    const spread = wave(u, 1 - v) * t ** 2 * .62
+    return [x, y, bend(x, y) + depth + spread, u, v]
+  }
+  put(sheet(16, 20, (u, v) => pages(u, v, 1)), look.leaf)
+  function cut(u: number, v: number, t: number): Point {
+    const [x, y, z] = pages(u, v, t)
+    return [x, y, z, u * 1.5 + v * 2, t]
+  }
+  put(sheet(20, bands, (v, t) => cut(1, v, t)), look.edges)
+  put(sheet(16, 1, (u, t) => cut(u, 1, 1 - t)), look.edges)
+  put(sheet(16, bands, (u, t) => cut(u, 0, t)), look.edges)
   // The rounded fold, printed with the edge of the cover.
   const fold = (s: number, y: number): [number, number] => {
     const a = s * Math.PI, x = -WIDE / 2 - Math.sin(a) * .0017
@@ -224,9 +254,29 @@ function comic(look: Looks, cover: number, r: () => number) {
 // A spring peg whose jaws close on the book's top edge, the string caught between them.
 function peg(look: Looks) {
   const g = new T.Group()
+  // Side profile in mm. The jaws pinch the card below the cord,
+  // seat the spring in a hollow and flare apart at the finger tabs.
   for (const s of [-1, 1]) {
-    const jaw = new T.Mesh(new T.BoxGeometry(.0085, .036, .0032), look.wood)
-    jaw.position.set(0, .004, s * .0049)
+    const bite = s > 0 ? 2.73 : 2.47
+    const outline = [
+      [bite + .5, -14], [bite, -13], [bite, -3.5], [1.36, -2], [1.36, 1.5],
+      [2.2, 3], [2.2, 6], [2.95, 7.4], [3.1, 8.5], [2.95, 9.6], [2.2, 11],
+      [4.35, 21.5], [5, 22], [7.2, 22], [7.75, 21], [6.5, 13],
+      [6.5, -6], [5.3, -13.5], [4.8, -14],
+    ]
+    const profile = new T.Shape(outline.map(([z, y]) => new T.Vector2(s * z, y)))
+    const jaw = new T.Mesh(new T.ExtrudeGeometry(profile, {
+      depth: 8.5, bevelEnabled: false,
+    }), look.wood)
+    // Map the wood along the full length of the peg.
+    const uv = jaw.geometry.getAttribute('uv')
+    const pos = jaw.geometry.getAttribute('position')
+    for (let i = 0; i < pos.count; i++) {
+      uv.setXY(i, (pos.getZ(i) + pos.getX(i)) / 10, (pos.getY(i) + 14) / 36)
+    }
+    jaw.geometry.translate(0, 0, -4.25)
+    jaw.geometry.scale(.001, .001, .001)
+    jaw.rotation.y = -Math.PI / 2
     g.add(jaw)
     // The arm of the spring lying along the outside of the jaw.
     rod(g, [0, .002, s * .0072], [0, .012, s * .0072], .00065, look.steel, 6)
