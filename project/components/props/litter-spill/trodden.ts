@@ -7,7 +7,7 @@ import { litterSkins, noise, scrap, soddenSheet } from '../ground'
 
 // A torn strip in metres. Keep each column in its own band so even a deep tear
 // cannot turn a triangle inside out. A pinched ridge dies away into the wet end.
-function pressedPaper(width: number, depth: number, r: () => number) {
+export function pressedPaper(width: number, depth: number, r: () => number) {
   const geo = new T.PlaneGeometry(width, depth, 6, 4).rotateX(-Math.PI / 2)
   const { position, uv } = geo.attributes
   const colour = [], ridge = 2 + Math.floor(r() * 3)

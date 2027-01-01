@@ -1,7 +1,9 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { pressedPaper } from './trodden'
 import { rod, random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { carrierBag, crumpledSheet, dots, paperBall, scrap, settle, soddenSheet, type Scrap } from '../ground'
+import { carrierBag, crumpledSheet, dots, litterSkins, paperBall, scrap, settle, soddenSheet, type Scrap } from '../ground'
 
 // A spill of rubbish strewn right across an alley and trodden into the wet: sodden pulp and shreds under it, then
 // soaked and folded sheets, torn paper, wrappers, film, balls of paper, carrier bags, a few tins and bottles, a flat yellow packet and a
@@ -9,7 +11,8 @@ import { carrierBag, crumpledSheet, dots, paperBall, scrap, settle, soddenSheet,
 // the -X end, which lies toward -z. Each piece lies on those before it; the heap stands about a hand high.
 // Strays reach about .1 beyond `wide`; the tongues
 // trail about .5 * `long` to either side of the band.
-export function litterSpill(wide = 1.2, long = .7, seed = 3) {
+// The small shreds avoid nearby objects in spill-local metres.
+export function litterSpill(wide = 1.2, long = .7, seed = 3, nearby: T.Box3[] = []) {
   const g = new T.Group(), r = random(seed)
   // Where the band lies at x: a slanting, wandering line.
   const line = (x: number) => x / wide * long * .55 + Math.sin(x * 7 + seed) * long * .08
@@ -34,25 +37,18 @@ export function litterSpill(wide = 1.2, long = .7, seed = 3) {
     new T.MeshStandardMaterial({ color: '#201c15', roughness: .2, metalness: .1, alphaMap: stain, transparent: true, depthWrite: false }))
   add(pulp, 0, 0, .0008, 0)
 
-  // Shreds trodden flat into the pulp, too small and sodden to tell what they were.
-  const shreds = ['#6d6656', '#8d8775', '#4b3f2c'].map(color => ({ material: new T.MeshStandardMaterial({ color, roughness: .45, side: T.DoubleSide }), points: [] as number[] }))
-  for (let i = 0; i < 520; i++) {
-    const x = (r() - .5) * wide, z = line(x) + (r() - .5) * r() * long * 1.5, size = .004 + r() * r() * .018, turn = r() * 6.3
-    // Each at its own height, so that no two share a plane.
-    const y = .0012 + i * .0000015
-    const corners = Array.from({ length: 4 }, (_, k) => {
-      const at = turn + k * 1.57 + (r() - .5) * .9, far = size * (.45 + r() * .7)
-      return [x + Math.cos(at) * far, y, z - Math.sin(at) * far]
-    })
-    shreds[i % 3].points.push(...[0, 1, 2, 0, 2, 3].flatMap(k => corners[k]))
-  }
-  for (const { material, points } of shreds) {
-    const geo = new T.BufferGeometry()
-    geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-    geo.computeVertexNormals()
-    g.add(new T.Mesh(geo, material))
-  }
-
+  // Keep the same random sequence for the larger pieces. Each shred has four fallback
+  // spots along the spill if a bottle or another scrap covers its first spot.
+  const shreds = Array.from({ length: 520 }, () => {
+    const x = (r() - .5) * wide, z = line(x) + (r() - .5) * r() * long * 1.5
+    const size = .008 + r() * r() * .036, turn = r() * 6.3
+    const spots = [[x, z]]
+    for (let i = 0; i < 4; i++) {
+      const dx = (r() - .5) * wide
+      spots.push([dx, line(dx) + (r() - .5) * long * 1.35])
+    }
+    return { size, turn, spots }
+  })
   // The pipe lies under everything that has blown against it since it was dropped: an off-cut of water pipe,
   // rusted, with a socket screwed on one end and the other bent where it was wrenched off.
   const iron = new T.MeshStandardMaterial({ map: dots('#4a4038', ['#6e3f22', '#2b2119', '#8a5a30', '#5c3420'], seed + 4, 900, 7), roughness: .58, metalness: .45 })
@@ -139,5 +135,34 @@ export function litterSpill(wide = 1.2, long = .7, seed = 3) {
   add(loose(.16, .1, new T.MeshStandardMaterial({ map: face, roughness: .3, side: T.DoubleSide })), -wide * .1, line(-wide * .1) + long * .6, .001, .35)
   add(soddenSheet(.19, .14, seed * 800, 2, { high: .01, rolls: 2 }), wide * .12, line(wide * .12) + long * .3, .001, -.7)
   settle(g, .08)
+
+  // Fit the last torn ends into gaps at floor level. The pulp underneath is at .8 mm.
+  const occupied = g.children.filter(o => o !== pulp).map(o => new T.Box3().setFromObject(o, true))
+  occupied.push(...nearby)
+  const paper = random(seed + 47)
+  const batches = [.33, .42, .51].map((roughness, i) => {
+    const material = litterSkins().paper[i].clone()
+    material.vertexColors = true
+    material.roughness = roughness
+    return { material, pieces: [] as T.BufferGeometry[] }
+  })
+  for (const [i, { size, turn, spots }] of shreds.entries()) {
+    const geo = pressedPaper(size, size * (.32 + paper() * .53), paper).rotateY(turn)
+    geo.computeBoundingBox()
+    // Keep the tips below the water surface even where a corner curls up.
+    const height = geo.boundingBox!.max.y
+    if (height > .005) geo.scale(1, .005 / height, 1)
+    for (const [x, z] of spots) {
+      const offset = new T.Vector3(x, .0014, z)
+      const box = geo.boundingBox!.clone().translate(offset).expandByScalar(.0003)
+      if (occupied.some(other => other.intersectsBox(box))) continue
+      occupied.push(box)
+      batches[i % batches.length].pieces.push(geo.translate(x, offset.y, z))
+      break
+    }
+  }
+  for (const { material, pieces } of batches) {
+    if (pieces.length) g.add(new T.Mesh(mergeGeometries(pieces)!, material))
+  }
   return g
 }

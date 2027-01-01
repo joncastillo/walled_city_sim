@@ -311,6 +311,9 @@ export function groundPieces(shell: T.Group) {
     if (!made) { grimed.set(o.material, made = o.material.clone()); made.color.multiply(new T.Color('#85807a')); made.roughness = Math.max(made.roughness, .55) }
     o.material = made
   }), piece)
+  const spillZ = 4.15
+  const driftBounds: T.Box3[] = []
+  const toSpill = new T.Vector3(0, 0, -spillZ)
   // The first stops short of the fallen sheet's low edge (fallen-services.ts), at x = -.77.
   for (const [i, [side, x, z]] of [[-1, .58, 5.4], [1, .76, 5.6], [-1, .72, 3.1], [1, .74, -5.75], ].entries())
 {
@@ -320,6 +323,10 @@ export function groundPieces(shell: T.Group) {
     for (const scrap of drift.children) scrap.position.y += laneHeight(side * (x - scrap.position.x), z - side * scrap.position.z) - laneHeight(side * x, z)
     // The one beside the fallen sheet is grimed, so it does not show brighter than the sheet.
     put(i ? skyLit(drift) : dim(skyLit(drift)), 'lane-litter', side * x, laneHeight(side * x, z), z, side < 0 ? 0 : Math.PI)
+    if (Math.abs(z - spillZ) < 2) {
+      drift.updateMatrixWorld(true)
+      for (const scrap of drift.children) driftBounds.push(new T.Box3().setFromObject(scrap, true).translate(toSpill))
+    }
   }
   // P23 also heaps rubbish at the far end: banked by the shop front, short of the repair door and clear
   // of the drain pipe. The heap and its place are invented to that reading.
@@ -327,9 +334,9 @@ export function groundPieces(shell: T.Group) {
   put(skyLit(bank), 'lane-litter', .57, laneHeight(.57, -4.78), -4.78, Math.PI)
   // The spill right across the middle of the alley (P23), between two of the heaved slabs. Each piece
   // follows the floor under it.
-  const spill = litterSpill(1.15, .95, 3)
-  for (const piece of spill.children) piece.position.y += laneHeight(piece.position.x, 4.15 + piece.position.z) - laneHeight(0, 4.15)
-  put(skyLit(spill), 'lane-litter', 0, laneHeight(0, 4.15), 4.15)
+  const spill = litterSpill(1.15, .95, 3, driftBounds)
+  for (const piece of spill.children) piece.position.y += laneHeight(piece.position.x, spillZ + piece.position.z) - laneHeight(0, spillZ)
+  put(skyLit(spill), 'lane-litter', 0, laneHeight(0, spillZ), spillZ)
   // Standing water and a broken corner of slab along the walls (P24).
   // The shop fronts stand out to about .85 m from the middle, so these lie in the walkway: water is flat.
   const pools = [
