@@ -14,6 +14,7 @@ From the repository root run
     python project/tools/city/survey_review.py --photos --probe
     python project/tools/city/marker_review.py --photos
     python project/tools/city/view_review.py --photos
+    python project/tools/city/roof_review.py --photos
     python project/tools/city/place_audit.py --find "Fuk Tak"
 
 The audit runs the static walker and mesh checks first. Open
@@ -40,6 +41,14 @@ markers before views with --publish. The private IDs use
 PLATE includes the crop suffix. Match the full source ID in reviewOf.
 Use the views table of handoff.json for extraction. The photoIntake table
 preserves the old spread associations only for audit.
+
+See roofs.html for three aerials and a deck diagram per proposed room.
+The private notes under `library/kowloon-roofs/v1/LOT` describe the
+proposal and are excluded from primary photos. The Cobb original is
+`library/kwc-roofs/cobb-1989-full`. Its registered crop and the full
+picture count as one view. Compare the [roof readings](roof-sweep.md#checking-the-proposed-roof-rooms)
+before extracting walls, doors or tanks. A placement hold allows
+comparisons and keeps the exact location unresolved.
 
 Seven profiles give street numbers that can be used as address leads.
 Seven more name sites, 14 narrow the street and six give only a general

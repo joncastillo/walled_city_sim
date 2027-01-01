@@ -643,3 +643,31 @@ and P58 share the distinctive Lion Rock crest. P55 only gives a
 broad hill-facing clue. Find an opposing facade corner that can
 be registered to the lot plan, then a view down the hatch or a
 section tying its access to a floor. Keep the hatch unmapped.
+
+## Checking the proposed roof rooms
+
+On 2 January 2027, all 49 inferred rooms were checked against the
+registered 1989 Lambot, [Cobb](https://www.natgeomedia.com/book-news/content-photo-9405-15749.html)
+and Jidanni aerials. The seven local sheets in `.local/places/roofs.html`
+show the projected deck, the proposed roof and the possible shift of its
+centre at either end of the working height range. Black masks protect
+the reserved area. The [review script](../../tools/city/roof_review.py)
+stops if a proposed footprint or height has changed since the readings.
+
+Seven locations merit a closer view. Check the bay at Back 18A, the
+overlapping forms at Back 37-35 and Back 31, the notch at Lung Chun
+100, the side return at Lung Chun 146-140, the end wall at North 20,
+the cap at West 15 and the rusty sheet at West 31C. The other 42
+divide into 21 overlapping buildings, 10 nearby shapes with a different
+footprint, five surfaces with no clear raised edge and six masked views.
+None confirms a hut at the proposed position. Use the sheet cladding
+and grille on p. 203 and panels on p. 205 as appearance examples.
+Do not assume a plywood structure from a view of the outer skin.
+
+The separate geometry pass finds space for someone to stand and reach
+a possible stair head on the same deck for 17 rooms, via proposed
+crossings for 28 and neither for four. It also finds a possible route
+to 175 of 198 tanks. Check the four rooms on Lung Chun 102A, Lung Chun
+122-120, NB 09 and West 26 rear, plus the 23 remaining tanks, before
+opening roofs to players. The routes in roofs.json do not establish
+climbable ladders, open hatches or historical permission to cross.

@@ -29,6 +29,7 @@ From the checkout root run these checks once per source revision.
     python project/tools/city/survey_review.py --photos --probe
     python project/tools/city/marker_review.py --photos
     python project/tools/city/view_review.py --photos
+    python project/tools/city/roof_review.py --photos
 
 Use the [site register and extraction queue](research/places.md) to split
 the work. Keep unresolved assignments in the register when handing over
