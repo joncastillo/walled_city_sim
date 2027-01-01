@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { aged } from '../../../../materials/oxidation'
 import { tag } from '../../../../../engine/tag'
 import { box, random, rod } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -133,22 +135,70 @@ function heap(g: T.Group, at: [number, number, number], r: () => number) {
 function lamp(g: T.Group, x: number, y: number, z: number) {
   const o = new T.Group()
   o.position.set(x, y, z)
-  box(o, [.012, 0, 0], [.024, .2, .24], '#33383a')
-  const lens = new T.Mesh(new T.SphereGeometry(.07, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: '#dceaff' }))
+  const enamel = aged('#485052')
+  const casework = new T.Mesh(new RoundedBoxGeometry(.024, .2, .24, 2, .009), enamel)
+  casework.position.x = .012
+  o.add(casework)
+
+  const radius = .07, stretch = 1.35
+  const lens = new T.Mesh(new T.SphereGeometry(radius, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), pressedGlass())
   lens.rotation.z = -Math.PI / 2
-  lens.scale.set(1, .8, 1.35)
-  lens.position.x = .024
+  lens.scale.set(1, .8, stretch)
+  lens.position.x = .0243
   o.add(lens)
-  for (const k of [-1, 0, 1]) {
-    const hoop = new T.Mesh(new T.TorusGeometry(.078, .004, 5, 20, Math.PI), new T.MeshStandardMaterial({ color: '#2a2c2c', metalness: .6, roughness: .5 }))
-    hoop.rotation.set(Math.PI / 2, 0, -Math.PI / 2)
-    hoop.position.set(.024, 0, k * .05)
-    hoop.scale.setScalar(1 - Math.abs(k) * .2)
+
+  // The guard lands on the crown of the oval retaining bead at each slice of the glass.
+  const wire = aged('#343838')
+  const bead = radius + .005, lip = .0045
+  const rim = new T.Mesh(new T.TorusGeometry(bead, lip, 10, 48), wire)
+  rim.rotation.y = Math.PI / 2
+  rim.scale.x = stretch
+  rim.position.x = lens.position.x + lip
+  o.add(rim)
+  for (const z of [-.052, 0, .052]) {
+    const rise = Math.sqrt(bead ** 2 - (z / stretch) ** 2)
+    const hoop = new T.Mesh(new T.TorusGeometry(rise, .003, 8, 24, Math.PI), wire)
+    hoop.rotation.z = -Math.PI / 2
+    hoop.position.set(rim.position.x + lip + .0002, 0, z)
     o.add(hoop)
   }
+  for (const y of [-.079, .079]) {
+    for (const z of [-.1, .1]) rod(o, [.0243, y, z], [.028, y, z], .006, wire, 6)
+  }
   // An arm back to the wall below the pipes, and its flex running up to the roof of cables.
-  rod(o, [-.42, 0, 0], [0, 0, 0], .014, '#2a2c2c', 8)
-  rod(o, [-.42, -.22, 0], [-.1, -.008, 0], .009, '#2a2c2c', 8)
-  rod(o, [.016, .1, 0], [-.05, .5, .06], .006, '#141414', 6)
+  rod(o, [-.419, 0, 0], [-.0003, 0, 0], .014, wire, 8)
+  // Cut the flat brace upright at the wall and level under the round arm.
+  const brace = new T.Shape()
+  brace.moveTo(-.419, -.23)
+  brace.lineTo(-.083, -.0143)
+  brace.lineTo(-.117, -.0143)
+  brace.lineTo(-.419, -.208)
+  brace.closePath()
+  const strap = new T.Mesh(new T.ExtrudeGeometry(brace, { depth: .006, bevelEnabled: false }), wire)
+  strap.position.z = -.003
+  o.add(strap)
+  rod(o, [.012, .1016, 0], [-.05, .5, .06], .006, '#141414', 6)
   g.add(tag(o, 'lane-drift-lamp'))
+}
+
+// Light fades into dirty glass under the lip.
+function pressedGlass() {
+  const map = canvasMap(256, 128, c => {
+    const light = c.createLinearGradient(0, 0, 0, 128)
+    light.addColorStop(0, '#fcfcf3')
+    light.addColorStop(.48, '#e4edf0')
+    light.addColorStop(.82, '#a4b6bf')
+    light.addColorStop(1, '#494639')
+    c.fillStyle = light
+    c.fillRect(0, 0, 256, 128)
+    const r = random(263)
+    for (let i = 0; i < 1100; i++) {
+      c.fillStyle = r() < .7 ? '#452d1855' : '#a6824d44'
+      c.fillRect(r() * 256, 128 - r() ** 3 * 55, 1 + r(), 1)
+    }
+  })
+  map.wrapT = T.ClampToEdgeWrapping
+  return new T.MeshStandardMaterial({
+    map, color: '#57595b', emissiveMap: map, emissive: '#f1f7ff', roughness: .32,
+  })
 }
