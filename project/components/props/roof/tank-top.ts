@@ -203,7 +203,7 @@ function brokenCement() {
 // A broken face takes its picture at true size, laid from whichever side each triangle faces most, not stretched
 // from the face it was cut out of.
 function trueSize(cut: T.BufferGeometry) {
-  const geo = cut.toNonIndexed(), at = geo.attributes.position, uv = geo.attributes.uv
+  const geo = cut.index ? cut.toNonIndexed() : cut, at = geo.attributes.position, uv = geo.attributes.uv
   const corner = [new T.Vector3(), new T.Vector3(), new T.Vector3()], flat = new T.Triangle(), n = new T.Vector3()
   for (let i = 0; i < at.count; i += 3) {
     corner.forEach((v, k) => v.fromBufferAttribute(at, i + k))
@@ -374,6 +374,56 @@ function socket(radius: number, long: number) {
   const uv = geo.attributes.uv, at = geo.attributes.position
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.PI * 2 * outer / .2, at.getY(i) / .2)
   return geo
+}
+
+const VALVE_HALF = .045
+
+// The body replaces a length of riser. Profiles run from bottom to top, or outward along the spindle.
+function stopValve(iron: T.Material, zinc: T.Material, paint: T.Material) {
+  const valve = new T.Group()
+  const turn = (profile: [number, number][], material: T.Material, sides = 32, upright = false) => {
+    const points = profile.map(([radius, depth]) => new T.Vector2(radius, depth))
+    const part = new T.LatheGeometry(points, sides)
+    const at = part.attributes.position, uv = part.attributes.uv
+    for (let i = 0; i < at.count; i++) {
+      // Leave a flat seat for the gland on the belly of the casting.
+      if (upright) at.setZ(i, Math.min(.026, at.getZ(i)))
+      uv.setXY(i, uv.getX(i), at.getY(i) / .12)
+    }
+    if (!upright) part.rotateX(Math.PI / 2)
+    const geo = part.toNonIndexed()
+    geo.computeVertexNormals()
+    valve.add(new T.Mesh(geo, material))
+  }
+  turn([
+    [.018, -VALVE_HALF], [.025, -VALVE_HALF], [.028, -.042], [.028, -.032], [.024, -.029],
+    [.024, -.025], [.031, -.018], [.034, -.009], [.034, .009], [.031, .018], [.024, .025],
+    [.024, .029], [.028, .032], [.028, .042], [.025, VALVE_HALF], [.018, VALVE_HALF],
+  ], iron, 32, true)
+  turn([[.016, .0262], [.016, .031], [.013, .035], [.011, .035]], iron)
+  turn([[.011, .0352], [.013, .036], [.013, .043], [.011, .044], [.006, .044]], zinc, 6)
+  turn([[.006, .0442], [.006, .054], [.012, .054], [.013, .055], [.013, .0578]], iron)
+
+  // Four tapered spokes, hub and rim cast together. Round the edges of the openings as well as the grip.
+  const wheel = new T.Shape()
+  wheel.absarc(0, 0, .047, 0, 2 * Math.PI, false)
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2, hole = new T.Path()
+    hole.absarc(0, 0, .037, a + .09, a + Math.PI / 2 - .09, false)
+    hole.absarc(0, 0, .013, a + Math.PI / 2 - .32, a + .32, true)
+    hole.closePath()
+    wheel.holes.push(hole)
+  }
+  const casting = new T.ExtrudeGeometry(wheel, {
+    depth: .007, bevelThickness: .002, bevelSize: .002, bevelSegments: 3, curveSegments: 24,
+  })
+  casting.rotateZ(.29).translate(0, 0, .060)
+  valve.add(new T.Mesh(trueSize(casting), paint))
+  // Washer, hex nut and the protruding end of the spindle.
+  turn([[.011, .0692], [.011, .071], [.009, .071]], iron)
+  turn([[.008, .0712], [.009, .072], [.009, .077], [.007, .078], [.004, .078]], zinc, 6)
+  turn([[.004, .0782], [.004, .080], [.0035, .0805], [0, .0805]], iron)
+  return valve
 }
 
 // Coarse jute: uneven threads over and under, thin places, a bleached and dirtied face.
@@ -558,14 +608,16 @@ export function tankTop(seed = 515) {
         fitting(end.clone().sub(way), end.clone().add(way), radius)
       }
     }
-    const tube = new T.TubeGeometry(path, 200, radius, 18), uv = tube.attributes.uv, long = path.getLength()
+    const tube = new T.TubeGeometry(path, points.length === 2 ? 1 : 200, radius, 18), uv = tube.attributes.uv, long = path.getLength()
     // Weather draws the stains out along the run.
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * long / .5, uv.getY(i) * Math.PI * 2 * radius / .2)
     solid(tube, material, 0, 0, 0)
   }
   const front = DEEP / 2 + .07, side = WIDE / 2 + .08, over = y + .022, small = y + .013
   pipe([[-side, 0, -.14], [-side, over, -.14], [-.25, over, -.14], [.02, over, .4], [.3, over, .4], [.3, over, front], [side, over, front], [side, 0, front]], .021, zinc)
-  pipe([[.02, 0, front], [.02, over, front], [.02, over, .4]], .018, zinc)
+  const valveY = .28
+  pipe([[.02, 0, front], [.02, valveY - VALVE_HALF, front]], .018, zinc)
+  pipe([[.02, valveY + VALVE_HALF, front], [.02, over, front], [.02, over, .4]], .018, zinc)
   // The small pipe hops over the big one.
   pipe([[-.62, .012, front + .02], [-.62, small, front], [-.62, small, -.04], [-.62, small + .056, -.1], [-.62, small + .056, -.18], [-.62, small, -.24], [-.62, small, -.43], [.14, small, -.38]], .012, brown, .026)
   // Where pipes meet the deck, the tank top or each other: collars and a tee.
@@ -577,12 +629,10 @@ export function tankTop(seed = 515) {
     rod(all, [.02, h, DEEP / 2 - .008], [.02, h, front - .014], .007, brown, 8)
     fit(.02, h - .009, h + .009, front, .022)
   }
-  // Stop valve with a red wheel on the riser.
-  fitting(new T.Vector3(.02, .235, front), new T.Vector3(.02, .325, front), .024)
-  rod(all, [.02, .28, front], [.02, .28, front + .06], .009, zinc, 8)
-  const red = metalSkin(63, [128, 44, 32], [92, 48, 28], .1, .6, .15)
-  solid(new T.TorusGeometry(.042, .007, 10, 32), red, .02, .28, front + .062)
-  for (const a of [0, Math.PI / 2]) rod(all, [.02 - Math.cos(a) * .042, .28 - Math.sin(a) * .042, front + .062], [.02 + Math.cos(a) * .042, .28 + Math.sin(a) * .042, front + .062], .005, red, 8)
+  const red = metalSkin(63, [151, 48, 32], [92, 48, 28], .1, .6, .15)
+  const valve = stopValve(brown, zinc, red)
+  valve.position.set(.02, valveY, front)
+  all.add(valve)
   // One continuous section from the wall flange over the worn rim and back down the bore.
   const outlet = new T.LatheGeometry([
     [.036, 0], [.036, .005], [.033, .008], [.026, .009], [.024, .012],
