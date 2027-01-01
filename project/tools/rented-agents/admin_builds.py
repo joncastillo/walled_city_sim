@@ -60,7 +60,11 @@ def review_release(root, target):
         check = subprocess.run(['node', 'tools/prepared-build.mjs', commit], cwd=root / 'project',
                                capture_output=True, text=True, timeout=90)
         if check.returncode:
-            raise ValueError(check.stderr.strip() + ' Choose Build and deploy full game to rebuild.')
+            raise ValueError(
+                'Deploy requires a completed build for this commit. '
+                'Run "Browser game and scenery packs" first or choose "Build and deploy full game".\n'
+                + check.stderr.strip()
+            )
     return commit
 
 

@@ -52,8 +52,10 @@ class Deploy(unittest.TestCase):
         with patch('admin_builds.release_head', return_value=self.head), patch('admin_builds.subprocess.run') as check:
             check.return_value.returncode = 1
             check.return_value.stderr = 'Missing ready/high.json.'
-            with self.assertRaisesRegex(ValueError, 'ready/high.json'):
+            with self.assertRaisesRegex(ValueError, 'ready/high.json') as error:
                 review_release(self.root, 'deploy-prepared')
+            self.assertIn('Deploy requires a completed build', str(error.exception))
+            self.assertIn('Browser game and scenery packs', str(error.exception))
             self.assertEqual(check.call_args.args[0], ['node', 'tools/prepared-build.mjs', self.head])
             check.return_value.returncode = 0
             self.assertEqual(review_release(self.root, 'deploy-prepared'), self.head)
