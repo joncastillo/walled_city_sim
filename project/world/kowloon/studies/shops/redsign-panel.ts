@@ -144,16 +144,28 @@ function paint(base: HTMLCanvasElement, lit: boolean, h?: CanvasRenderingContext
     run(clipX - 9, clipY + 3, 3 + r() * 2, 95 + r() * 75, '#81360899')
     run(clipX + 5, clipY + 2, 2, 76, '#62310c88')
     run(px(.52), py(1.46), 5 + r() * 8, 140 + r() * 220, '#7a360ca0')
-    // Broad blotches where water got behind the paint: orange at the heart, a darker tide round it.
+    // Inferred seepage. Nearby stains follow the same hollows in the render.
+    const hollow = noise(2846, 36), pores = noise(2847, 7)
     for (let i = 0; i < 46; i++) {
-      const x = r() ** 1.5 * W, y = r() * H, size = 26 + r() ** 2 * 120, stain = c.createRadialGradient(x, y, size * .1, x, y, size)
-      stain.addColorStop(0, i % 4 ? 'rgba(196,92,20,.3)' : 'rgba(236,206,150,.32)')
-      stain.addColorStop(.72, i % 4 ? 'rgba(150,66,14,.2)' : 'rgba(236,206,150,.12)')
-      stain.addColorStop(.84, 'rgba(84,40,12,.22)')
-      stain.addColorStop(1, 'rgba(84,40,12,0)')
-      c.fillStyle = stain
-      c.save(); c.translate(x, y); c.scale(.65 + r() * .5, 1 + r() * .6); c.translate(-x, -y)
-      c.fillRect(x - size, y - size, size * 2, size * 2)
+      const x = r() ** 1.5 * W, y = r() * H, size = 26 + r() ** 2 * 120
+      const rx = size * (.65 + r() * .5), ry = size * (1 + r() * .6)
+      const rim = new Path2D()
+      for (let k = 0; k < size * 2; k++) {
+        const a = k * Math.PI / size, dx = rx * Math.cos(a), dy = ry * Math.sin(a)
+        // Offset the samples so even the longest run stays inside the positive lattice.
+        const u = x + dx + 256, v = y + dy + 256
+        const reach = .36 + .64 * hollow(u, v) + .25 * pores(u, v)
+        rim.lineTo(dx * reach, dy * reach)
+      }
+      rim.closePath()
+      // Successive washes leave a broken tide line and a softer centre.
+      c.save()
+      c.translate(x, y)
+      for (let layer = 0; layer < 12; layer++) {
+        c.fillStyle = layer < 3 ? '#54280c0c' : i % 4 ? '#c45c1408' : '#ecce9608'
+        c.fill(rim)
+        c.scale(.91, .93)
+      }
       c.restore()
     }
     // Cracks with a lit edge.
