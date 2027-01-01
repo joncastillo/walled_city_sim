@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { repair, sheetWidth, sheetHeight } from './lounger-repair'
+import { tier } from '../../../../engine/quality'
+import { stitches, repair, sheetWidth, sheetHeight } from './lounger-repair'
 
 // The painted surfaces of the roof sunlounger: faded striped canvas, the towel on its head rail, weathered
 // aluminium and the varnish of its arms.
@@ -29,12 +30,16 @@ export function canvasCloth(sleeve: number, hem: number) {
     const r = random(88)
     c.fillStyle = relief ? '#808080' : '#9d3a2a'; c.fillRect(0, 0, W, H)
     if (!relief) for (const [at, wide, tone] of [[84, 26, '#d8cfb4'], [118, 7, '#34485e'], [204, 14, '#cc9a42'], [236, 6, '#d8cfb4'], [270, 6, '#d8cfb4'], [294, 14, '#cc9a42'], [387, 7, '#34485e'], [402, 26, '#d8cfb4']] as const) { c.fillStyle = tone; c.fillRect(0, at, W, wide) }
-    // Plain weave: each thread dips under the next, and no two are spun alike.
-    for (let y = 0; y < H; y += 4) {
-      c.fillStyle = relief ? '#b4b4b4' : `rgba(255,232,210,${.04 + r() * .09})`; c.fillRect(0, y, W, 2)
+    // Uneven yarn under the fine cloth shader. Keep the larger slubs in both maps.
+    const yarn = random(731)
+    for (let y = 0; y < H; y++) {
+      const light = yarn() < .5
+      c.fillStyle = relief ? (light ? '#909090' : '#707070') : light ? 'rgba(255,232,210,.045)' : 'rgba(40,12,8,.06)'
+      c.fillRect(0, y, W, 1)
     }
-    for (let x = 0; x < W; x += 4) {
-      c.fillStyle = relief ? 'rgba(30,30,30,.5)' : `rgba(40,12,8,${.05 + r() * .14})`; c.fillRect(x, 0, 2, H)
+    for (let x = 0; x < W; x++) {
+      c.fillStyle = yarn() < .5 ? 'rgba(30,20,12,.06)' : 'rgba(240,218,204,.04)'
+      c.fillRect(x, 0, 1, H)
     }
     for (let i = 0; i < 2600; i++) {
       const light = r() < .5
@@ -83,16 +88,29 @@ export function canvasCloth(sleeve: number, hem: number) {
     // A hand-cut patch sewn over a split by the knee: no edge quite straight, a shadow under its lip and
     // loose ends of the weave all round.
     const { px, py, corners } = repair
-    const trace = (dx: number, dy: number, inset = 1) => {
+    const trace = () => {
       c.beginPath()
-      for (const [x, y] of corners) c.lineTo(px + 52 + (x - px - 52) * inset + dx, py + 40 + (y - py - 40) * inset + dy)
+      for (const [x, y] of corners) c.lineTo(x, y)
       c.closePath()
     }
-    if (!relief) { c.fillStyle = 'rgba(30,10,6,.45)'; trace(3, 4, 1.03); c.fill() }
-    c.fillStyle = relief ? '#bcbcbc' : '#86503e'; trace(0, 0); c.fill()
-    c.save(); trace(0, 0); c.clip()
-    for (let x = -4; x < 112; x += 4) { c.fillStyle = relief ? 'rgba(40,40,40,.45)' : 'rgba(46,18,10,.3)'; c.fillRect(px + x, py, 2, 84) }
-    for (let y = 0; y < 84; y += 4) { c.fillStyle = relief ? 'rgba(230,230,230,.4)' : 'rgba(255,220,196,.12)'; c.fillRect(px - 4, py + y, 114, 2) }
+    if (!relief) {
+      c.save()
+      c.shadowBlur = 3
+      c.shadowColor = 'rgba(30,10,6,.8)'
+      c.fillStyle = '#46251c'
+      trace()
+      c.fill()
+      c.restore()
+    }
+    c.fillStyle = relief ? '#bcbcbc' : '#86503e'; trace(); c.fill()
+    c.save(); trace(); c.clip()
+    // Short worn fibres on a scrap with a different grain.
+    for (let i = 0; i < 2400; i++) {
+      const light = yarn() < .48
+      c.fillStyle = relief ? (light ? '#d0d0d0' : '#969696') : light ? 'rgba(255,220,196,.11)' : 'rgba(46,18,10,.16)'
+      const x = px - 9 + yarn() * 120, y = py + yarn() * 84
+      c.fillRect(x, y, 1 + yarn() * 4, .8)
+    }
     for (let i = 0; i < 14; i++) blot(c, px + r() * 104, py + r() * 80, 10 + r() * 26, relief ? '128,128,128,.15' : i % 3 ? '214,180,156,.22' : '48,26,16,.3')
     c.restore()
     // Frayed ends.
@@ -114,10 +132,17 @@ export function canvasCloth(sleeve: number, hem: number) {
         c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * long + (r() - .5), y + dy * long + (r() - .5)); c.stroke()
       }
     }
+    // Needle holes and contact under the thread. On low the map carries the thread too.
+    for (const [a, b] of stitches) {
+      for (const p of [a, b]) blot(c, p.x, p.y, 1.65, '32,18,12,.9')
+      c.lineWidth = 1.4
+      c.strokeStyle = tier === 'low' && !relief ? '#c4a57e' : 'rgba(48,24,18,.4)'
+      c.beginPath()
+      c.moveTo(a.x, a.y)
+      c.lineTo(b.x, b.y)
+      c.stroke()
+    }
     c.lineWidth = 2
-    c.strokeStyle = relief ? '#585858' : 'rgba(214,196,160,.8)'
-    const inner = corners.map(([x, y]) => [px + 52 + (x - px - 52) * .86, py + 40 + (y - py - 40) * .83])
-    inner.forEach(([x, y], i) => sew(x, y, ...inner[(i + 1) % inner.length] as [number, number]))
     // Two rows along each sleeve and across each end hem, in thread that has browned.
     c.strokeStyle = relief ? '#505050' : 'rgba(196,170,130,.75)'
     for (const d of [6, 14]) {
