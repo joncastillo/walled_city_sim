@@ -2,24 +2,18 @@
 
     python tools/rented-agents/allow_check.py
 
-It is the same test as tools/publish.mjs makes, cut out of that file so it runs without releasing.
+Run the same file check as tools/publish.mjs without starting a release.
 """
-import pathlib, re, subprocess, sys
+import pathlib, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def refused(root=ROOT):
-    text = (root / 'tools' / 'publish.mjs').read_text(encoding='utf-8')
-    start, end = text.index("for (const path of readdirSync('dist'"), text.index("throw Error('Unexpected deploy file: ' + file)")
-    setup = re.sub(r'^(run\(|checkTree\(\)|if \(keepReport\)).*$', '', text[text.index('const comparisons'):start], flags=re.M)
-    script = root / '.local' / 'allow-check.mjs'
-    script.parent.mkdir(exist_ok=True)
-    # The copy lives in .local, so the release's own imports ('./name.mjs') are pointed back at tools.
-    head = text[:text.index('const releaseEvery')].replace("from './", "from '../tools/")
-    script.write_text(head + '\n' + setup + text[start:end] + "console.log('UNEXPECTED ' + file)\n}\n", encoding='utf-8')
-    ran = subprocess.run('node .local/allow-check.mjs', shell=True, cwd=root, capture_output=True, text=True, encoding='utf-8', errors='replace')
-    return (ran.stdout + ran.stderr).strip()
+    ran = subprocess.run(['node', 'tools/deploy-files.mjs'], cwd=root, capture_output=True,
+                         text=True, encoding='utf-8', errors='replace')
+    output = (ran.stdout + ran.stderr).strip()
+    return output or (f'Deploy file check exited with {ran.returncode}' if ran.returncode else '')
 
 
 if __name__ == '__main__':
