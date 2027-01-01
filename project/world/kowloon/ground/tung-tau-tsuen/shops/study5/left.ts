@@ -2,6 +2,7 @@
 // end, against the passage divider. Ids in the comments are the list's. The photo shows only a sliver of each thing,
 // so widths are inferred from what the thing is. From the second floor up study5-front.ts builds these cells.
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire } from '../../../../../../../engine/objects'
 import { panel, sash, type Finishes } from './kit'
 
@@ -49,6 +50,8 @@ function redBalcony(o: T.Group, f: Finishes) {
 export function leftEdge(o: T.Group, f: Finishes) {
   redBalcony(o, f)
 
+  finishRedFrame(o, f.red)
+
   // left-shop-windows: dark windows above the red boards, pale bars over them, on two storeys' lines.
   for (const [y0, y1] of [[5.12, 5.92], [6.18, 6.52]]) {
     panel(o, 16.0, 17.0, y0, y1, low, .012, f.black)
@@ -74,5 +77,32 @@ export function leftEdge(o: T.Group, f: Finishes) {
   for (const y of [4.62, 5.7]) {
     box(o, [16.905, y, .082], [.17, .028, .012], f.dark)
     for (const x of [16.83, 16.98]) rod(o, [x, y, .08], [x, y, low], .006, f.dark, 5)
+  }
+}
+
+// Inferred paint wear. Keep the frame's outside dimensions and let side light catch a 2 mm rolled edge.
+function finishRedFrame(group: T.Group, paint: T.MeshStandardMaterial) {
+  const tile = paint.userData.grain
+  for (const part of group.children) {
+    if (!(part instanceof T.Mesh) || part.material !== paint) continue
+    const { x, y, z } = part.position
+    // Equal lengths get identical rod UVs from the builder. Sample a different strip of steel on each bar.
+    const shift = Math.abs(Math.sin(17 * x + 31 * y + 13 * z))
+    if (part.geometry instanceof T.CylinderGeometry) {
+      const { uv } = part.geometry.attributes
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + shift, uv.getY(i) + 3 * shift)
+    } else if (part.geometry.type === 'BoxGeometry') {
+      const { width, height, depth } = part.geometry.parameters
+      const steel = new RoundedBoxGeometry(width, height, depth, 1, .002)
+      const { uv } = steel.attributes
+      // The six faces come in X, Y, Z pairs. Restore metre scale on each, including the narrow returns.
+      for (let i = 0; i < uv.count; i++) {
+        const axis = Math.floor(3 * i / uv.count)
+        const u = uv.getX(i) * (axis === 0 ? depth : width)
+        const v = uv.getY(i) * (axis === 1 ? depth : height)
+        uv.setXY(i, u / tile + shift, v / tile + 3 * shift)
+      }
+      part.geometry = steel
+    }
   }
 }
