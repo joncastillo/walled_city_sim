@@ -175,6 +175,9 @@ export function doorwayWear(pier: T.Mesh, jamb: T.Mesh, head: T.Mesh) {
   brokenArris(jamb, ['+z', '+x'], { from: low, to: high, seed: 620, deepest: .016 })
   brokenArris(pier, ['-z', '+x'], { from: low, to: high, seed: 621, deepest: .016 })
   brokenArris(head, ['-y', '+x'], { from: -half + .01, to: half - .01, seed: 622, deepest: .016 })
+  // A blister has opened just above the wet south corner, clear of the broken underside.
+  const underside = (head.geometry as T.BoxGeometry).parameters.height / -2
+  fallenCoat(head, '+x', { u: -half + .116, v: underside + .105, w: .132, h: .082, seed: 627 }, .009)
   // The narrow strip of lane face left north of the bay.
   plinth(jamb, '-x', -.084, .022, foot + .004, .26, 600)
   spall(jamb, '-x', { u: -.036, v: foot + 1.25, w: .06, h: .24, seed: 601 }, .008)

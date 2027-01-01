@@ -5,7 +5,8 @@ import { thresholdWear } from './threshold-wear'
 import { paper } from '../../../../components/signs/notice'
 import { dogEar, pasteSmear } from '../../../../components/signs/pasted-paper'
 import { westCrate, projections, repairDoor, wellZ, workshop } from './plan'
-import { wallFinish, withRelief } from '../../../../materials/wall-finish'
+import { wallFinish } from '../../../../materials/wall-finish'
+import { repairPlaster } from './head-leak'
 import { provisions } from '../../shops/provisions'
 import { gate } from '../../studies/hairdresser/gate'
 import { hairdresser } from '../../studies/hairdresser'
@@ -43,7 +44,8 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   const stained = wallFinish('plaster', 106, '#baa78c', 1.32)
   const patched = wallFinish('cement', 14, '#aca597', .91)
   // The plaster a walker stands against at the repair doorway: the lane's finish with pits and lifted paint in relief.
-  const doorPlaster = withRelief(wallFinish('plaster', 45))
+  const openingHeight = 2.1
+  const doorPlaster = repairPlaster(repairDoor[0], repairDoor[1], openingHeight, workshop.front)
   let doorPier!: T.Mesh
   for (const [side, a, b, finish, id] of [
     [-1, 4, southEdge - wallDepth, tiles, 'lane-wall-tiles'],
@@ -75,7 +77,7 @@ export function frontages(g: T.Group, scene:T.Scene, wall: T.Material, tiles: T.
   about(g, 'lane-wall-plaster', () => {
     const [from, to] = repairDoor
     const jamb = box(g, [1.6, 1.7, (-7 + from) / 2], [.2, 3.4, from + 7], doorPlaster)
-    const head = box(g, [1.6, 2.75, (from + to) / 2], [.2, 1.3, to - from], doorPlaster)
+    const head = box(g, [1.6, (3.4 + openingHeight) / 2, (from + to) / 2], [.2, 3.4 - openingHeight, to - from], doorPlaster)
     doorwayWear(doorPier, jamb, head)
     box(g, [1.6, .039, (from + to) / 2], [.2, .078, to - from], patched)
     repairFrame(g, from, to)
