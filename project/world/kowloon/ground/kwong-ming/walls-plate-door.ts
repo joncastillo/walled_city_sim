@@ -151,7 +151,14 @@ function plateFinish() {
   const sunk: [number, number][][] = []
   const map = canvasMap(W, H, c => {
     const q = random(4111)
-    c.fillStyle = '#716a5d'; c.fillRect(0, 0, W, H)
+    // The exposed paint has chalked pale. The sheltered foot keeps more of the old colour.
+    const fade = c.createLinearGradient(0, 0, 0, H)
+    fade.addColorStop(0, '#786f61')
+    fade.addColorStop(.38, '#8d8572')
+    fade.addColorStop(.75, '#807966')
+    fade.addColorStop(1, '#62594b')
+    c.fillStyle = fade
+    c.fillRect(0, 0, W, H)
     // Broad fading: the old coat chalks pale in some places and holds its dark green-brown in others.
     for (let i = 0; i < 170; i++) {
       const x = q() * W, y = q() * H, R = 40 + q() * q() * 200, tone = ['148,142,122', '66,72,56', '114,94,74', '48,42,36'][i % 4]
@@ -200,9 +207,15 @@ function plateFinish() {
       g.addColorStop(0, 'rgba(18,12,8,.6)'); g.addColorStop(1, 'rgba(18,12,8,0)')
       c.fillStyle = g; c.fillRect(0, Math.min(from, to), W, Math.abs(to - from))
     }
-    // The hard little shadow under each bar, where no light gets in.
+    // A tight contact line opens into softer shade below the projecting iron.
     for (const [, high] of PANELS) {
-      c.fillStyle = 'rgba(8,5,3,.55)'; c.fillRect(0, py(high), W, 4)
+      const start = py(high), reach = .038 * sy
+      const shade = c.createLinearGradient(0, start, 0, start + reach)
+      shade.addColorStop(0, 'rgba(16,12,8,.7)')
+      shade.addColorStop(.32, 'rgba(27,22,17,.35)')
+      shade.addColorStop(1, 'rgba(27,22,17,0)')
+      c.fillStyle = shade
+      c.fillRect(0, start, W, reach)
     }
     // The side angles shelter a narrow strip of paint from hands and running water.
     for (const edge of [0, W]) {
@@ -321,6 +334,19 @@ function paintBar(c: CanvasRenderingContext2D, row: number) {
   for (let i = 0; i < 1400; i++) dot(c, q() * 1024, 66 + q() * 30, .6 + q() * 3, .6 + q() * 2,
     q() < .7 ? 'rgba(92,80,62,' + q() * .5 + ')' : 'rgba(10,8,6,.6)')
   if (row === BARS.length) return
+  // Packed dirt at the back of the ledge, interrupted ridges of dust at the lip.
+  const ledge = c.createLinearGradient(0, 64, 0, 96)
+  ledge.addColorStop(0, 'rgba(79,68,54,.6)')
+  ledge.addColorStop(.46, 'rgba(55,46,36,.24)')
+  ledge.addColorStop(1, 'rgba(14,10,7,.94)')
+  c.fillStyle = ledge
+  c.fillRect(0, 64, 1024, 32)
+  for (let i = 0; i < 100; i++) {
+    const x = q() * 1024, length = 2 + q() ** 3 * 38
+    const tone = i % 3 ? 'rgba(110,91,69,.26)' : 'rgba(30,21,15,.45)'
+    dot(c, x, 69 + q() * 5, length, .5 + q() * 2, tone)
+    dot(c, x, 5 + q() * 3, length, .5 + q() * 2, tone)
+  }
   c.beginPath()
   c.rect(0, 0, 1024, 64)
   c.clip()
@@ -345,13 +371,22 @@ function strip(o: T.Object3D, at: XYZ, long: number, wide: number, deep: number,
   const p = g.attributes.position, uv = g.attributes.uv, normal = g.attributes.normal, from = q(), tile = material.userData.grain
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
-    if (tile) uv.setXY(i, from + x / tile, (y + z) / tile)
-    else {
+    if (tile) {
+      // Unfold the returns of the cement jamb instead of dragging one texel over each end.
+      const along = Math.abs(normal.getX(i)) > .7 ? x + Math.sign(x) * (deep - b - z) : x
+      const across = Math.abs(normal.getY(i)) > .7 ? y + Math.sign(y) * (deep - b - z) : y
+      uv.setXY(i, from + along / tile, across / tile)
+    } else {
       const u = (upright ? from : .5) + x / .9
       const depth = T.MathUtils.clamp((z + b) / deep, 0, 1)
-      const top = !upright && normal.getY(i) > .1
-      const pixel = top ? 90 - 20 * depth
-        : Math.abs(normal.getY(i)) > .6 ? 56 - 44 * depth
+      // Round the normals across the rolled edges. Leave the flat face and cut ends alone.
+      const ny = normal.getY(i)
+      if (Math.abs(ny) > .1 && Math.abs(normal.getX(i)) < .1 && z >= deep - 2 * b - 1e-6) {
+        const nz = T.MathUtils.clamp((z - deep + 2 * b) / b, 0, 1)
+        normal.setXYZ(i, 0, Math.sign(ny) * Math.sqrt(1 - nz * nz), nz)
+      }
+      const pixel = ny > .1 ? 93 - 24 * depth
+        : ny < -.1 ? 88 - 16 * depth
         : 32 - 56 * y / wide
       uv.setXY(i, u, 1 - (row * 96 + pixel) / (ROWS * 96))
     }
@@ -371,16 +406,24 @@ function rivet(o: T.Object3D, x: number, y: number, z: number, material: T.Mater
   o.add(m)
 }
 
-// A short hand-run weld: overlapping lumps of metal up a joint.
-function weld(o: T.Object3D, x: number, y: number, z: number, long: number, seed: number, material: T.Material) {
-  const q = random(seed), lump = new T.SphereGeometry(1, 8, 6), n = Math.round(long / .0036)
-  for (let i = 0; i <= n; i++) {
-    const m = new T.Mesh(lump, material), size = .0026 + q() * .0022
-    m.scale.set(size * (.8 + q() * .5), size * (1 + q() * .5), size * .4)
-    m.rotation.z = (q() - .5) * 1.6
-    m.position.set(x + (q() - .5) * .0026, y - long / 2 + long * i / n, z)
-    o.add(m)
+// One rippled bead bridges the eased ends. Its two toes rest just above the two different face heights.
+function weld(o: T.Object3D, side: number, y: number, seed: number, material: T.Material) {
+  const q = random(seed), length = BAR * .78
+  const g = new T.PlaneGeometry(1, length, 8, 40), p = g.attributes.position
+  for (let row = 0; row <= 40; row++) {
+    const t = row / 40, ripple = Math.cos(19 * Math.PI * t + .6 * q())
+    const width = .006 + .0006 * ripple + .0005 * q()
+    const crown = (.0024 + .0006 * ripple) * Math.min(1, t * 12, (1 - t) * 12)
+    for (let col = 0; col <= 8; col++) {
+      const u = col / 4 - 1, i = row * 9 + col
+      const rise = T.MathUtils.smoothstep(side * u, -.6, 0)
+      p.setXYZ(i, u * width, p.getY(i), .0441 + .001 * rise + crown * (1 - u * u))
+    }
   }
+  g.computeVertexNormals()
+  const bead = new T.Mesh(g, material)
+  bead.position.set(side * CLEAR / 2, y, 0)
+  o.add(bead)
 }
 
 // Old brass or steel: tarnish in blotches, dirt in the low places and a few bright scratches.
@@ -411,7 +454,10 @@ function sill(o: T.Object3D, material: T.MeshStandardMaterial) {
       for (const [at, wide, deep] of chips) bite += deep * inboard * Math.max(0, 1 - Math.abs(x - at) / wide)
       p.setXYZ(i, x, y - bite, z - bite * .8)
     }
-    uv.setXY(i, uv.getX(i) * w / .8, uv.getY(i) * h / .8)
+    const normal = g.attributes.normal
+    const u = Math.abs(normal.getX(i)) > .5 ? z : x
+    const v = Math.abs(normal.getY(i)) > .5 ? -p.getZ(i) : p.getY(i)
+    uv.setXY(i, u / .8, v / .8)
   }
   g.computeVertexNormals()
   const m = new T.Mesh(g, material)
@@ -430,7 +476,10 @@ export function plateDoor(shade = 0) {
   const angle = new T.MeshStandardMaterial({ ...scan('rusty_metal_02'), color: '#6a5e54', roughness: 1, envMapIntensity: .35 })
   angle.userData.grain = .6
   const jamb = painted('barecement', '#5c574d', .9)
-  box(o, [0, 1.16, .012], [.94, 2.28, .024], angle)
+  // Exposed slivers behind the uneven bar edges stay in shade.
+  const backing = angle.clone()
+  backing.color.multiplyScalar(.36)
+  box(o, [0, 1.16, .012], [.94, 2.28, .024], backing)
   for (const [low, high] of PANELS) {
     const sheet = onPlate(0, (low + high) / 2, CLEAR, high - low, 0, plate), uv = sheet.geometry.attributes.uv
     for (let i = 0; i < uv.count; i++) uv.setY(i, (low + uv.getY(i) * (high - low) - FOOT) / (HEAD - FOOT))
@@ -444,7 +493,7 @@ export function plateDoor(shade = 0) {
       const head = headAt(i, k)
       rivet(o, head.x, y + head.y, .044, angle)
     }
-    for (const side of [-1, 1]) weld(o, side * CLEAR / 2, y, .0442, BAR * .82, 4150 + i * 2 + side, bead)
+    for (const side of [-1, 1]) weld(o, side, y, 4150 + i * 2 + side, bead)
   }
   // The frame: two posts and the head between them, none sharing a face.
   // Their arrises are rendered round and knocked out of true.
