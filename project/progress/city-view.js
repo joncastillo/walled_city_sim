@@ -1,0 +1,93 @@
+// Keep the renderer at the same size and stacking level. Only the panels above it fade.
+export function cityView(review) {
+  const backdrop = document.querySelector('.page-backdrops')
+  const back = document.getElementById('back-to-apartments')
+  const picker = document.getElementById('view-quality')
+  const [low, high] = picker.querySelectorAll('button')
+  const origin = 'https://kowloon-test.joncastillo.dev'
+  // When the film itself is the top page, draw only these layers on its existing canvas.
+  if (parent !== window && location.hash === '#over-film') {
+    const local = 'http://127.0.0.1:5460'
+    const host = document.referrer.startsWith(local + '/') ? local : origin
+    document.body.style.background = 'transparent'
+    backdrop.hidden = true
+    back.hidden = false
+    back.onclick = () => parent.postMessage('kowloon-return', host)
+    parent.postMessage('kowloon-layers', host)
+    return
+  }
+  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const limited = !motion || navigator.connection?.saveData || navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2
+  const key = 'kowloon.quality'
+  let preference
+  try { preference = localStorage.getItem(key) } catch { /* Storage is optional. */ }
+  const scene = document.createElement('iframe')
+  scene.title = 'Rebuilding Kowloon Walled City'
+  scene.tabIndex = -1
+  scene.allowFullscreen = true
+  scene.allow = 'autoplay'
+  const panels = () => document.querySelectorAll('body > main, .welcome-news, #news-and-chat-panel, #back-to-apartments')
+  function present(active) {
+    backdrop.classList.toggle('playing', active)
+    backdrop.setAttribute('aria-hidden', String(!active))
+    scene.tabIndex = active ? 0 : -1
+    for (const item of panels()) item.inert = active
+    if (active) scene.focus({ preventScroll: true })
+    else if (!back.hidden) back.focus({ preventScroll: true })
+  }
+  function load(mode) {
+    back.hidden = true
+    scene.classList.remove('ready')
+    scene.src = origin + '/?intro' + (mode ? '&' + mode : '')
+    if (!scene.isConnected) backdrop.append(scene)
+  }
+  function quality(live, initial = false) {
+    low.setAttribute('aria-pressed', String(!live))
+    high.setAttribute('aria-pressed', String(live))
+    backdrop.classList.toggle('still', !live)
+    if (live) {
+      load(initial && !location.hash && !location.search ? '' : 'apartment&behind')
+    } else {
+      back.hidden = true
+      present(false)
+      scene.remove()
+    }
+  }
+  function choose(live) {
+    if (live === scene.isConnected) return
+    preference = live ? 'high' : 'low'
+    try { localStorage.setItem(key, preference) } catch { /* Use it for this page. */ }
+    quality(live)
+  }
+  low.onclick = () => choose(false)
+  high.onclick = () => choose(true)
+  high.disabled = !navigator.gpu
+  if (high.disabled) high.title = 'Live 3D needs WebGPU'
+  picker.hidden = false
+  back.onclick = () => {
+    scene.contentWindow.postMessage('kowloon-return', origin)
+    present(true)
+  }
+  window.addEventListener('message', event => {
+    if (event.origin !== origin || !scene.isConnected || event.source !== scene.contentWindow) return
+    if (event.data === 'kowloon-unavailable' || (event.data === 'kowloon-slow' && preference !== 'high')) {
+      quality(false)
+    } else if (event.data === 'kowloon-close') {
+      present(false)
+      load('apartment&behind')
+    } else if (event.data === 'kowloon-ready' || event.data === 'kowloon-intro') {
+      scene.classList.add('ready')
+      back.hidden = false
+      if (event.data === 'kowloon-intro') present(true)
+    } else if (event.data === 'kowloon-review' || event.data === 'kowloon-apartment') {
+      present(false)
+      if (event.data === 'kowloon-review') review.open()
+    }
+  })
+  const still = location.hash.startsWith('#review-scene') || ['#low', '#still'].includes(location.hash)
+  if (location.hash === '#low') {
+    try { localStorage.setItem(key, 'low') } catch { /* Storage is optional. */ }
+    history.replaceState(null, '', '/#city')
+  }
+  quality(!still && !high.disabled && (preference === 'high' || (!limited && preference !== 'low')), true)
+}
