@@ -4,11 +4,17 @@ import { canvasMap } from '../../../materials/canvas-map'
 
 type Point = [number, number]
 
+const knots = [0, .17, .41, .58, .84, 1]
+
 // The free edge pulls in towards the corner. Use the same curve to hang the loose ends.
 function fringe(turn: number, t: number): Point {
   const [gx, gy] = [[0, 1], [-1, 0], [0, -1], [1, 0]][turn]
+  // Unequal spans droop between the points where the outer cord is held up.
+  const span = knots.findIndex(k => k > t) - 1
+  const f = span < 0 ? 0 : (t - knots[span]) / (knots[span + 1] - knots[span])
+  const sag = span < 0 ? 0 : f * (1 - f) * [.04, .12, .07, .16, .055][span]
   const s = 1 - t
-  return [.87 * s * s + 2 * s * t * (.24 + gx * .12), .79 * t * t + 2 * s * t * (.26 + gy * .12)]
+  return [.87 * s * s + 2 * s * t * (.24 + gx * .12) + gx * sag, .79 * t * t + 2 * s * t * (.26 + gy * .12) + gy * sag]
 }
 
 // An old corner cobweb, long abandoned and heavy with dust: a grey gauze felted into the angle, bellying under its
@@ -77,10 +83,11 @@ function webMap(turn: number, r: () => number, layer: number) {
       const [u, v] = fringe(turn, t)
       return [u * S, v * S]
     }
-    const spokes = [0, .13 + r() * .1, .34 + r() * .09, .55 + r() * .1, .76 + r() * .12, 1].map(t => {
+    const anchors = layer ? knots : [0, .13 + r() * .1, .34 + r() * .09, .55 + r() * .1, .76 + r() * .12, 1]
+    const spokes = anchors.map(t => {
       const end = rim(t)
       const sag = Math.min(30 + r() * 54, end[0] * .42, end[1] * .42)
-      return thread([0, 0], end, sag, layer ? 2 : 3.4, layer ? .48 : .78, 28)
+      return thread([0, 0], end, sag, layer ? 3.4 : 3, layer ? .88 : .62, 48)
     })
     const along = (i: number, t: number) => spokes[i](t)
     // Gauze between neighbouring lines: several sheets, one over another, thinning out to a sagging free edge.
@@ -88,17 +95,17 @@ function webMap(turn: number, r: () => number, layer: number) {
       const t = (layer ? .2 : .34) + k * .09 + r() * .2, a = along(i, t), b = along(i + 1, t * (.65 + r() * .5))
       const [mx, my] = bend(a, b, 20 + r() * 80)
       const felt = c.createRadialGradient(0, 0, 0, 0, 0, S * t)
-      felt.addColorStop(0, grey(.5, -20)); felt.addColorStop(.5, grey(layer ? .1 : .17)); felt.addColorStop(1, grey(.05))
+      felt.addColorStop(0, grey(.26, -20)); felt.addColorStop(.5, grey(layer ? .05 : .09)); felt.addColorStop(1, grey(0))
       c.fillStyle = felt
       c.beginPath(); c.moveTo(0, 0); c.lineTo(...a); c.quadraticCurveTo(mx * .84, my * .84, ...b); c.closePath(); c.fill()
-      thread(a, b, 20 + r() * 80, 1.6, .5, 24)
+      thread(a, b, 20 + r() * 80, 2.2, .64, 42)
     }
     // Slack loops from line to line; some have parted and hang from one end.
     for (let i = 0; i < spokes.length - 1; i++) for (let t = .08; t < .85; t += .02 + r() * .045) {
       const a = along(i, t * (.85 + r() * .3)), b = along(i + 1, t * (.85 + r() * .3))
       const span = Math.hypot(b[0] - a[0], b[1] - a[1])
       if (r() < .15) { thread(a, [a[0] + gx * span * .7 + (r() - .5) * 40, a[1] + gy * span * .7 + (r() - .5) * 40], (r() - .5) * 20, 1.2, .35 + r() * .35, 10); continue }
-      const at = thread(a, b, span * (.06 + r() * .34), .8 + r() * 1.2, .2 + r() * .45, 10)
+      const at = thread(a, b, span * (.06 + r() * .34), 1 + r() * 1.8, .32 + r() * .49, 34)
       if (r() < .22) fluff(at(.2 + r() * .6), 4 + r() * r() * 22, .25 + r() * .45, -20)
     }
     // Lint through it all, curled and very fine.
@@ -123,9 +130,13 @@ function webMap(turn: number, r: () => number, layer: number) {
     // A surviving cord carries the dust in uneven tufts. Keep it on the outer sheet only.
     if (layer) {
       c.lineCap = 'round'
-      for (let i = 0; i < 48; i++) {
-        const a = rim(i / 48), b = rim((i + 1) / 48)
-        thread(a, b, 0, 3 + r() * 2, .82, 36)
+      for (let i = 0; i < 96; i++) {
+        const a = rim(i / 96), b = rim((i + 1) / 96)
+        thread(a, b, 0, 1.8 + r() * 2.2, .52 + r() * .42, 42)
+        if (r() < .14) {
+          const tie = thread(a, along(1 + Math.floor(r() * 4), .6 + r() * .35), 12 + r() * 54, 2.4, .72, 52)
+          fluff(tie(r()), 3 + r() * 6, .62, 30)
+        }
         if (r() < .35) {
           const at = thread(a, b, 4 + r() * 12, 2, .6, 16)
           fluff(at(.5), 5 + r() * 8, .62, 8)
