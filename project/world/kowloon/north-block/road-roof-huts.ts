@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
+import { vessel } from './road-roof-tank'
 import type { Parts, Room } from './road-roof-kit'
 
 // Parapets, roof huts, water tanks and the roof garden of the front, after public/references/blue2.png (tin roofs
@@ -90,24 +91,22 @@ export function tank(g: T.Group, kit: Parts, room: Room, r: Random, left: number
   const spot = place(room, r, left, right, roof, z, radius * 2 + .2, legs + tall + .35, radius * 2 + .2, 1.1)
   if (!spot) return
   const [x, at] = spot, base = roof + legs
-  // Angle-iron stand with cross braces.
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) kit.solid('cube', doc, [x + sx * radius * .7, roof + legs / 2, at + sz * radius * .7], [.06, legs, .06], '#5a4434')
-  for (const sz of [-1, 1]) for (const s of [-1, 1]) kit.rod(doc, [x - radius * .7 * s, roof + .1, at + sz * radius * .7], [x + radius * .7 * s, base - .1, at + sz * radius * .7], .012, '#4c3a2c')
-  kit.solid('cube', doc, [x, base - .03, at], [radius * 1.8, .06, radius * 1.8], '#4a3c30')
-  const paint = ['#8d9690', '#a9aaa2', '#6f7f86', '#86604c'][Math.floor(r() * 4)]
-  if (r() < .5) {
-    kit.rod(doc, [x, base, at], [x, base + tall, at], radius, paint, 'drum')
-    for (const h of [.04, tall * .5, tall - .04]) kit.rod(doc, [x, base + h - .015, at], [x, base + h + .015, at], radius + .012, '#55524a', 'drum')
-    kit.rod(doc, [x, base + tall, at], [x, base + tall + .07, at], radius * .4, '#5f625a', 'drum')
-  } else {
-    box(g, [x, base + tall / 2, at], [radius * 1.7, tall, radius * 1.6], paint)
-    for (let k = -1; k <= 1; k++) kit.solid('cube', doc, [x + k * radius * .55, base + tall / 2, at - radius * .81], [.035, tall, .02], '#55524a')
-    kit.solid('cube', doc, [x, base + tall + .025, at], [radius * 1.8, .05, radius * 1.7], '#64625a')
+  const span = radius * .7
+  for (const sz of [-1, 1]) for (const sx of [-1, 1]) {
+    const zLeg = at + sz * span
+    kit.solid('cube', doc, [x + sx * span, roof + (legs - .06) / 2, zLeg], [.06, legs - .064, .06], '#5a4434')
+    // Opposite faces of the posts keep the diagonals clear at their crossing.
+    const zBrace = zLeg + sx * .044
+    kit.rod(doc, [x - span * sx, roof + .1, zBrace], [x + span * sx, base - .12, zBrace], .012, '#4c3a2c')
   }
-  // Rust weeping down the face, and the down pipe with its valve.
-  for (let k = 0; k < (low ? 2 : 7); k++) { const long = .15 + r() * tall * .6; kit.solid('cube', doc, [x + (r() - .5) * radius, base + tall - .06 - long / 2, at - radius * (r() < .5 ? 1 : .99) - .002], [.015 + r() * .035, long, .003], '#6e4024') }
-  kit.rod(doc, [x + radius * .35, base - .03, at - radius * .5], [x + radius * .35, roof + .06, at - radius * .5], .028, '#55584f')
-  kit.rod(doc, [x + radius * .35 - .07, roof + .5, at - radius * .5 - .03], [x + radius * .35 + .07, roof + .5, at - radius * .5 - .03], .012, '#8a3a2a')
+  kit.solid('cube', doc, [x, base - .031, at], [radius * 1.8, .06, radius * 1.8], '#4a3c30')
+  const paint = ['#8d9690', '#a9aaa2', '#6f7f86', '#86604c'][Math.floor(r() * 4)]
+  vessel(g, kit, x, base, at, radius, tall, paint, r() < .5, low, r)
+
+  const px = x + radius * .35, pz = at - radius * .25
+  kit.rod(doc, [px, base - .062, pz], [px, roof + .002, pz], .028, '#55584f')
+  kit.rod(doc, [px, roof + .5, pz - .029], [px, roof + .5, pz - .066], .011, '#534734')
+  kit.rod(doc, [px - .07, roof + .5, pz - .079], [px + .07, roof + .5, pz - .079], .012, '#8a3a2a')
 }
 
 export function bush(kit: Parts, room: Room, r: Random, left: number, right: number, roof: number, z: number, low: boolean) {
