@@ -8,6 +8,7 @@ import { glossy } from '../../../materials/shop-reflection'
 import { bakedMap } from '../../../materials/pbr/maps'
 import { contactShadow } from '../../vehicles/contact-shadow'
 import { grainHeap, heapHeight, type Grain } from './grain-heap'
+import { beerPlastic } from './beer-plastic'
 import { beerFrame } from './beer-frame'
 import { tub } from './tub'
 
@@ -203,10 +204,17 @@ export function beerCrate(color: string, name: string, filled = true, pockets = 
   const print = soda ? sodaPrint(name, nth) : canvasMap(256, 96, c => {
     c.textAlign = 'center'
     c.font = 'bold 66px "KaiTi",serif'
-    // The letters stand a little proud: a shadow under each, a lit edge above, then the tired ink.
-    for (const [ink, lift] of [['rgba(10,8,4,.6)', 3], ['rgba(255,250,235,.5)', -1.5], ['#d9cda9', 0]] as const) {
-      c.fillStyle = ink
-      c.fillText(name, 128 + lift / 2, 70 + lift)
+    // Screen ink follows the plastic without a raised edge.
+    if (isBeer) {
+      c.fillStyle = '#d9cda9'
+      c.fillText(name, 128, 70)
+    } else {
+      // The soda case keeps its raised lettering.
+      const inks = [['rgba(10,8,4,.6)', 3], ['rgba(255,250,235,.5)', -1.5], ['#d9cda9', 0]] as const
+      for (const [ink, lift] of inks) {
+        c.fillStyle = ink
+        c.fillText(name, 128 + lift / 2, 70 + lift)
+      }
     }
     c.globalCompositeOperation = 'destination-out'
     const r = random(name.charCodeAt(0) + nth)
@@ -296,6 +304,11 @@ function shellFor(color: string, isBeer: boolean) {
   const key = isBeer ? color + '-beer' : color
   let found = shells.get(key)
   if (found) return found
+  if (isBeer) {
+    found = beerPlastic(color)
+    shells.set(key, found)
+    return found
+  }
   // About a millimetre to a pixel; the top row of the picture is the top of the posts.
   const map = canvasMap(512, 256, c => {
     const r = random(color.charCodeAt(1) + color.charCodeAt(3))
@@ -331,28 +344,7 @@ function shellFor(color: string, isBeer: boolean) {
       c.fillRect(r() * 512, 256 - r() ** 2 * 256, .6 + r() * 1.8, .6 + r() * 1.8)
     }
   })
-  if (isBeer) {
-    // Rubbed rails catch a broader streak of light than the dirt in the recesses.
-    const sheen = canvasMap(512, 256, c => {
-      const r = random(835)
-      c.fillStyle = '#777'
-      c.fillRect(0, 0, 512, 256)
-      for (const row of [5, 43, 245]) {
-        for (let i = 0; i < 300; i++) {
-          c.fillStyle = 'rgba(255,255,255,.22)'
-          c.fillRect(r() * 512, row + (r() - .5) * 11, 3 + r() * 32, 1 + r() * 2)
-        }
-      }
-      for (let i = 0; i < 1600; i++) {
-        c.fillStyle = 'rgba(25,25,25,.35)'
-        c.fillRect(r() * 512, 256 - r() ** 2 * 256, 1 + r() * 4, 1 + r() * 2)
-      }
-    })
-    sheen.colorSpace = T.NoColorSpace
-    found = new T.MeshPhongMaterial({ map, bumpMap: sheen, bumpScale: .065, specularMap: sheen, shininess: 46, specular: '#515049' })
-  } else {
-    found = new T.MeshPhongMaterial({ map, bumpMap: map, bumpScale: .4, shininess: 38, specular: '#3a3630' })
-  }
+  found = new T.MeshPhongMaterial({ map, bumpMap: map, bumpScale: .4, shininess: 38, specular: '#3a3630' })
   shells.set(key, found)
   return found
 }
