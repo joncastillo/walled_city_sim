@@ -1,3 +1,39 @@
+const pictures = {
+  city: new URL('./backgrounds/arrival.webp', import.meta.url),
+  about: new URL('./backgrounds/survey.webp', import.meta.url),
+  help: new URL('./backgrounds/recollections.webp', import.meta.url),
+  credits: new URL('./backgrounds/residents.webp', import.meta.url),
+}
+
+// Leave the previous photo opaque until its replacement has loaded and faded in.
+function stillPictures(backdrop) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let requested
+  async function show() {
+    if (!backdrop.classList.contains('still')) return
+    const section = document.body.dataset.pageBackground
+    if (!pictures[section] || requested?.dataset.section === section) return
+    const next = new Image()
+    requested = next
+    next.alt = ''
+    next.dataset.section = section
+    next.src = pictures[section].href
+    try { await next.decode() } catch {
+      if (requested === next) requested = null
+      return
+    }
+    if (requested !== next) return
+    const previous = backdrop.querySelectorAll('img')
+    backdrop.append(next)
+    if (previous.length && !reduced.matches) {
+      await next.animate({ opacity: [0, 1] }, { duration: 420, easing: 'ease-in-out' }).finished
+    }
+    for (const image of previous) image.remove()
+  }
+  new MutationObserver(show).observe(document.body, { attributes: true, attributeFilter: ['data-page-background'] })
+  return show
+}
+
 // Keep the renderer at the same size and stacking level. Only the panels above it fade.
 export function cityView(review) {
   const backdrop = document.querySelector('.page-backdrops')
@@ -16,6 +52,7 @@ export function cityView(review) {
     parent.postMessage('kowloon-layers', host)
     return
   }
+  const showPicture = stillPictures(backdrop)
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
   const limited = !motion || navigator.connection?.saveData || navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2
   const key = 'kowloon.quality'
@@ -47,7 +84,10 @@ export function cityView(review) {
   function quality(live, initial = false) {
     low.setAttribute('aria-pressed', String(!live))
     high.setAttribute('aria-pressed', String(live))
-    if (!live) backdrop.classList.add('still')
+    if (!live) {
+      backdrop.classList.add('still')
+      showPicture()
+    }
     if (live) {
       load(initial && !location.hash && !location.search ? '' : 'apartment&behind')
     } else {

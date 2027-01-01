@@ -20,7 +20,7 @@
   z-index: -1;
   background: #181410 url('./cutaway.jpg') center / cover no-repeat;
 }
-.page-backdrops iframe { display: block; width: 100%; height: 100%; border: none; opacity: 0; transition: opacity .4s; }
+.page-backdrops iframe { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border: none; opacity: 0; transition: opacity .4s; }
 .page-backdrops iframe.ready { opacity: 1; }
 .page-backdrops.playing { pointer-events: auto; }
 .welcome-glass > :is(main, .welcome-news, #news-and-chat-panel, #back-to-apartments) { transition: opacity .55s; }
@@ -32,10 +32,14 @@
 #view-quality button { padding: .32rem .72rem; font-size: .82rem; border-radius: 2rem; cursor: pointer; }
 #view-quality button[aria-pressed=true] { color: #211a11; background: #ffe2ae; }
 #view-quality button:disabled { cursor: not-allowed; opacity: .5; }
-[data-page-background=city] .page-backdrops.still { background-image: url('./backgrounds/arrival.webp'); }
-[data-page-background=about] .page-backdrops.still { background-image: url('./backgrounds/survey.webp'); }
-[data-page-background=help] .page-backdrops.still { background-image: url('./backgrounds/recollections.webp'); }
-[data-page-background=credits] .page-backdrops.still { background-image: url('./backgrounds/residents.webp'); }
+.page-backdrops > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.page-backdrops:not(.still) > img { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .welcome-glass > :is(main, .welcome-news, #news-and-chat-panel, #back-to-apartments) { transition: none; }
 }
