@@ -5,6 +5,7 @@ import { vehicleShadow } from '../contact-shadow/vehicle'
 import { drips, vehicle } from '../kit'
 import { hold } from '../../../materials/painted'
 import { material, type Livery } from './materials'
+import { dressTyres } from './tread'
 import full from './lorry.glb?url'
 import phone from './lorry-phone.glb?url'
 import { dentDoors } from './doors'
@@ -46,6 +47,7 @@ async function load(): Promise<Model> {
         const own = material(name, plain) as T.MeshStandardMaterial
         // Black rubber shows dust far sooner than paint does, so it takes much less.
         if (own.vertexColors) dust(geometry, own.color, name === 'tyre' || name === 'rubber' ? .22 : .85)
+        if (name === 'tyre') dressTyres(geometry, own)
       }
       parts.push({ name, geometry })
     })
