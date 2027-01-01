@@ -13,6 +13,29 @@ def words(text):
     return set(re.findall(r"\w+", text.casefold()))
 
 
+def search_rows(rows, catalogue, which):
+    """Use a checked subject and its vector with the original picture, crop and OCR."""
+    sets = reference_sets.catalogue(catalogue)
+    notes = reference_sets.reviews(catalogue)
+    review_ids = {r["id"] for r in notes.values()}
+    vectors_by_note = {r["id"]:r["text"] for r in rows if r["id"] in review_ids}
+    for row in rows:
+        key = row["id"]
+        if key in review_ids or sets.get(key,"unsorted")!=which:
+            continue
+        note = notes.get(key)
+        if note:
+            if note["omit"]:
+                continue
+            # Boxed readings have their own digest. Never use the old whole-page
+            # label or its text vector for the picture once reviewed.
+            if row["image"] or not row["readings"]:
+                row["description"] = "\n".join([note["subject"],*row["readings"]])
+                row["text"] = vectors_by_note[note["id"]]
+            row["review"] = {k:note[k] for k in ("id","placement","check")}
+        yield row
+
+
 def index(db, config, mode, text="", image=None, limit=10, which="primary"):
     # One set for each search, so a comparison picture never sits among pictures of the place itself.
     if which not in reference_sets.SETS:
@@ -25,8 +48,7 @@ def index(db, config, mode, text="", image=None, limit=10, which="primary"):
     rows = list(vectors.entries(db, config))
     limit = int(limit)
     if mode in ("labels", "search"):
-        sets = reference_sets.catalogue(db.execute(reference_sets.QUERY))
-        rows = [row for row in rows if sets.get(row["id"], "unsorted") == which]
+        rows = list(search_rows(rows,list(db.execute(reference_sets.QUERY)),which))
     for row in rows:
         row["matches"] = []
         if text:
@@ -105,9 +127,10 @@ def index(db, config, mode, text="", image=None, limit=10, which="primary"):
             description=r["description"],
             asset=r["asset"],
             score=sum(r["matches"]) / len(r["matches"]),
+            **({"review":r["review"]} if "review" in r else {}),
         )
         for r in rows
-        if r["matches"]
+        if r["matches"] and (mode!="labels" or r["matches"][0]>0)
     ]
     # A caption and a boxed reading can both find the same photograph.
     best = {}

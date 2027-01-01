@@ -58,6 +58,24 @@ def catalogue(db_rows):
     return {key:"ours" if own else sort(key,text,read(meta),known) for key,text,meta,own in db_rows}
 
 
+def reviews(db_rows):
+    """Read only the project's selected edition. One reviewed label per source."""
+    config = json.loads(RULES.read_text(encoding="utf8")).get("reviews",{}) if RULES.exists() else {}
+    result = {}
+    for key,_,raw,own in db_rows:
+        for prefix,rule in config.items():
+            if own or not key.startswith(prefix):
+                continue
+            source = rule["sources"]+key[len(prefix):]
+            note = read(raw)
+            if (source in result or not isinstance(note,dict) or note.get("reviewOf")!=source
+                    or not note.get("subject") or not note.get("check") or not note.get("placement")):
+                raise ValueError("Check the source review for "+key)
+            result[source] = dict(id=key,subject=note["subject"],placement=note["placement"],
+                                  check=note["check"],omit=note.get("type") in rule.get("omit",[]))
+    return result
+
+
 def main():
     import d1
     import service
@@ -65,19 +83,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--publish",action="store_true")
     args = parser.parse_args()
-    sets = catalogue(service.query(QUERY)[0]["rows"])
+    records = service.query(QUERY)[0]["rows"]
+    sets = catalogue(records)
+    for key,note in reviews(records).items():
+        if key not in sets or sets[key]!=sets[note["id"]]:
+            raise ValueError("Check the source category for "+key)
     print(dict(Counter(sets.values())))
     for key in [k for k,name in sets.items() if name == "unsorted"][:40]:
         print("unsorted",key)
     if args.publish:
-        # The table is a copy of the rules, so a new list of sets can replace it whole.
-        service.query("drop table if exists reference_sets")
+        # Leave the live comparison pool readable while refreshing classifications.
         service.query(TABLE)
-        rows = sorted(sets.items())
+        previous = dict(service.query("select id,name from reference_sets")[0]["rows"])
+        rows = [(k,v) for k,v in sorted(sets.items()) if previous.get(k)!=v]
         for at in range(0,len(rows),400):
             service.query("insert or replace into reference_sets values "+",".join(
                 f"({d1.literal(k)},{d1.literal(v)})" for k,v in rows[at:at+400]))
-        print(len(rows),"records published")
+        if previous.keys()-sets.keys():
+            service.query("delete from reference_sets where not exists (select 1 from catalog c where c.id=reference_sets.id)")
+        print(len(rows),"classifications updated")
 
 
 if __name__ == "__main__":

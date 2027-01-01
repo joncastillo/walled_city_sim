@@ -17,7 +17,8 @@ Pillow, torch, torchvision and transformers. Cache the relevant model.
 
 ### One set at a time
 
-A search returns pictures of the place itself and nothing else. Ask for another set by name after the result limit.
+The default search returns site records, including notes about the sources.
+Ask for another set by name after the result limit.
 [The rules](../../project/docs/research/reference-sets.json) sort every record.
 
 | Set | Shows | Use it for |
@@ -32,6 +33,18 @@ A search returns pictures of the place itself and nothing else. Ask for another 
 
 The second command counts each set and lists unsorted records. An unsorted record stays out of the other sets.
 Add a rule or a `site` or `period` label to sort it.
+
+The optional reviews list in the rules selects a checked edition by ID
+prefix. The source and review must have the same suffix. For a reviewed
+picture, label and semantic search use the checked subject and keep the
+source asset, ID, readings and image vector. The review field gives the
+note ID, placement status and next check. Read it before using the result.
+A primary photograph can show the city but only support a comparison at
+another address. Hold a location pending confirmation. Skip excluded
+content for placement. The original catalogue stays available for audit.
+Literal searches skip zero matches. After editing the rules, run
+`python tools/workflow/reference_sets.py --publish` to update the shared
+classification table used by the variation planner.
 
 The scene selects model settings. The index spans the shared library, both
 photo origins, cutouts and object renders. Use index SCENE build to fill gaps or

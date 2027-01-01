@@ -42,6 +42,31 @@ class IndexQueue(unittest.TestCase):
     def index(self, *args):
         return run("index", "demo", *args)
 
+    def test_checked_caption_follows_the_photo(self):
+        source = "library/city-1993/146-P2-2"
+        key = "library/kowloon-views/v1/146-P2-2"
+        note = dict(reviewOf=source,subject="Workshop birdcage",placement="comparison",check="Check the context")
+        with storage.connect() as db:
+            asset, = db.execute("select asset from photos where id='a'").fetchone()
+            db.execute("insert into library values (?,?,?,?)",(source,"A press",asset,"{}"))
+            db.execute("insert into library values (?,?,null,?)",(key,"Caption and supporting notes",json.dumps(note)))
+        def find(word):
+            return run("research","find",word)["matches"]
+        for hit in (self.index("labels","birdcage"),find("birdcage")):
+            self.assertEqual(len(hit),1)
+            self.assertEqual(hit[0]["id"],source)
+            self.assertEqual(hit[0]["asset"],asset)
+            self.assertEqual(hit[0]["review"]["id"],key)
+            self.assertEqual(hit[0]["review"]["placement"],"comparison")
+        self.assertFalse(self.index("labels","press"))
+        self.assertFalse(find("press"))
+        with storage.connect() as db:
+            note["type"] = "panel edge"
+            db.execute("update library set metadata=? where id=?",(json.dumps(note),key))
+            self.assertEqual(db.execute("select description from library where id=?",(source,)).fetchone()[0],"A press")
+        self.assertFalse(self.index("labels","birdcage"))
+        self.assertFalse(find("birdcage"))
+
     def test_selected_assets(self):
         self.photo("b", "two")
         self.photo("c", "three")

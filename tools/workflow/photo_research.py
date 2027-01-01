@@ -27,25 +27,42 @@ def search(db, terms, track=None):
     if len(words) > 12:
         raise ValueError("Search with up to 12 terms")
     rank = " + ".join("(instr(lower(c.description),?) > 0)" for _ in words)
+    notes = {}
+    sets = None
+    params = words.copy()
+    match = "hits>0"
     if track:
         kind = "json_extract(case when json_valid(l.metadata) then l.metadata end,'$.kind')"
         scope = f"and {kind}=?"
-        words.append(track)
+        params.append(track)
     else:
         scope = ""
+        records = list(db.execute(reference_sets.QUERY))
+        sets = reference_sets.catalogue(records)
+        notes = reference_sets.reviews(records)
+        # A corrected title can match even when the imported caption does not.
+        extra = [key for key,n in notes.items() if not n["omit"] and any(w in n["subject"].casefold() for w in words)]
+        if extra:
+            match += " or c.id in ("+",".join("?" for _ in extra)+")"
+            params.extend(extra)
     rows = db.execute(
         f"""select c.id,c.asset,c.description,{rank} as hits,l.metadata
         from catalog c join assets a on a.id=c.asset left join library l on l.id=c.id
-        where a.status='ready' and hits>0 and c.id not like '%fable-zone%' {scope}
-        order by hits desc,c.id""", words,
+        where a.status='ready' and ({match}) and c.id not like '%fable-zone%' {scope}""", params,
     )
-    sets = None if track else reference_sets.catalogue(db.execute(reference_sets.QUERY))
     results = []
     for row in rows:
         item = dict(row)
         # Without a track, show only pictures of the place itself. Ask for the period track to compare.
         if sets and sets.get(item["id"]) != "primary":
             continue
+        note = notes.get(item["id"])
+        if note:
+            item["description"] = note["subject"]
+            item["hits"] = sum(w in note["subject"].casefold() for w in words)
+            if note["omit"] or not item["hits"]:
+                continue
+            item["review"] = {k:note[k] for k in ("id","placement","check")}
         try:
             info = json.loads(item.pop("metadata") or "{}")
         except ValueError:
@@ -58,7 +75,7 @@ def search(db, terms, track=None):
         else:
             item["kind"] = "verify date and origin"
         results.append(item)
-    return results[:10]
+    return sorted(results,key=lambda r:(-r["hits"],r["id"]))[:10]
 
 
 def request(db, scene, subject, question, track=None):

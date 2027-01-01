@@ -1,9 +1,15 @@
 {
  "about": "First match wins, tested on the record ID, then its description. A record that matches nothing is unsorted and stays out of every search until someone sorts it.",
+ "reviews": {
+  "library/kowloon-views/v1/": {"sources":"library/city-1993/", "omit":["panel edge","personal account"]}
+ },
  "rules": [
   ["ours", "id", "^library/object-review/|/object/|/meis-building/|/kwong-wing/|/component/"],
   ["ours", "text", "^(Original in-game|First person|Draft |Reviewed |Matched proposal|Survey v1|Second reading|324 eligible|Pre-story check|The projected outlines|wall paint and surfaces|Face study)"],
   ["generated", "text", "AI resident recollection|^AI picture"],
+  ["comparison", "id", "^library/(city-1993/|kowloon-views/v1/)(06[1-9]|07[01]|123|20[89]|21[0-2])-|^library/city-1993/topic-(60|208)$"],
+  ["comparison", "id", "^library/kowloon-chung-hwa/v1/model$"],
+  ["primary", "id", "^library/kowloon-(chung-hwa|markers|places|survey|views)/v1/"],
   ["comparison", "id", "/period/|^library/hk-period-|^clinic-home-20261221/|^library/tai-chang/south-park"],
   ["comparison", "text", "\\(period\\)|modern:|Flickr, undated|After clearance|After the park|Estate comparison after|^Rotary telephone|[Cc]omparison only"],
   ["primary", "id", "^library/(city-1993|yt|wsj|greg-girard|lane|kwc-roofs|park-model-3d|photo)/|^library/(moma|city|blue|grs)[0-9]+$|^library/mplus$"],
