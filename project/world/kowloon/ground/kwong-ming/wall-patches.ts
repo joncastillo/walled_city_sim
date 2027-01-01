@@ -2,14 +2,14 @@ import * as T from 'three'
 import { random } from '../../../../../engine/objects'
 import { paintedMap } from '../../../../materials/painted'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { fbm, smooth } from '../../../../materials/lattice-noise'
+import { fbm, hash, smooth } from '../../../../materials/lattice-noise'
 
 export type PatchKind = 'hollowblock' | 'oldhall' | 'stairplaster' | 'plaster' | 'lanefloor' | 'gate'
 
 // A broken outline: uneven corners joined by nearly straight fracture runs, a bay or two where a lump has come
 // away, then smaller breaks along each run. Angles only ever increase, so the face can be built in rings from the
 // middle. Points are shares of the half width and half height.
-function ragged(r: () => number) {
+function ragged(r: () => number, passage: boolean) {
   const corners = 9 + Math.floor(r() * 3), square = 3 + r() * 3, turn = r()
   const bay = Math.floor(r() * corners), other = (bay + 3 + Math.floor(r() * (corners - 5))) % corners
   let points = Array.from({ length: corners }, (_, i) => {
@@ -23,8 +23,15 @@ function ragged(r: () => number) {
     const q = points[(i + 1) % points.length], long = p.distanceTo(q)
     const mid = p.clone().lerp(q, .3 + r() * .4)
     mid.multiplyScalar(1 + (r() - .5) * jump * Math.min(1, long * 2.5) / (mid.length() || 1))
-    return [p, mid.clampScalar(-1, 1)]
+    // Keep passage corners on their rays. Clamping one axis can reverse two close angles.
+    return [p, passage ? mid : mid.clampScalar(-1, 1)]
   })
+  // Blunt the longest points with short, sloping breaks before adding the fine teeth.
+  if (passage) for (const p of points) {
+    const extent = Math.max(Math.abs(p.x + p.y * .09), Math.abs(p.y - p.x * .12))
+    const limit = .83 + .035 * Math.sin(p.x * 15 + turn * 7) + .025 * Math.sin(p.y * 19)
+    if (extent > limit) p.multiplyScalar((limit + .1 * (extent - limit)) / extent)
+  }
   return points
 }
 
@@ -117,7 +124,7 @@ function dampRise(x: number, seed: number) {
 // 'centre' is the height of its middle above the floor, so that damp reaches only its low parts.
 export function patch(kind: PatchKind, width: number, height: number, seed: number, tint: string, centre?: number, flush = false) {
   // Kept shallow so that handbills pasted on the same wall stay on top.
-  const r = random(seed), outline = ragged(r), proud = .003
+  const r = random(seed), outline = ragged(r, flush), proud = .003
   const small = Math.max(.4, Math.min(1, Math.min(width, height) / .4))
   const p1 = r() * 7, p2 = r() * 7
   // The trowel never left it flat.
@@ -306,15 +313,22 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
     grains.push([x, y, size])
     // Kept under the cracks, which run between and over them.
     const spin = r() * 7, z = level(x, y) + .00035, tip = [x, y, z + .0002]
-    const foot = [0, 1, 2].map(k => {
-      const a = spin + k * 2.1 + (r() - .5) * .8, d = size * (.6 + r() * .6)
+    // Extra corners use their own seed so the stone layout and cracks stay put.
+    const chip = random(seed + grains.length * 73)
+    const corners = flush && size > .002 ? 4 + Math.floor(chip() * 3) : 3
+    const foot = Array.from({ length: corners }, (_, k) => {
+      const roll = k < 3 ? r : chip
+      const a = corners === 3 ? spin + k * 2.1 + (roll() - .5) * .8 : spin + (k + roll() * .45) * Math.PI * 2 / corners
+      const d = size * (corners === 3 ? .6 + roll() * .6 : .45 + roll() * .64)
       return [x + Math.cos(a) * d, y + Math.sin(a) * d, z]
     })
     const tone = .62 + r() * .48
-    for (let k = 0; k < 3; k++) {
-      const a = foot[k], b = foot[(k + 1) % 3]
+    if (corners > 3) tip[2] = z + .00008 + chip() * .00012
+    for (let k = 0; k < foot.length; k++) {
+      const a = foot[k], b = foot[(k + 1) % foot.length]
       // The face of the stone turned up is pale, the one turned down dark.
-      const lit = tone * (1 + .4 * Math.sin(spin + k * 2.1 + 1.05))
+      const up = (a[0] - b[0]) / Math.hypot(a[0] - b[0], a[1] - b[1])
+      const lit = tone * (1 + (flush ? .23 * up : .4 * Math.sin(spin + k * 2.1 + 1.05)))
       add([...a, ...b, ...tip], [lit, lit, lit], .94)
     }
   }
@@ -337,7 +351,9 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   film.translate(0, 0, .0003)
   // The tide stands about half a metre up the wall. Give its place as a share of the skin, from the top down.
   const tide = centre === undefined ? .7 : (centre + height / 2 - .55) / height
-  mesh.add(new T.Mesh(film, new T.MeshStandardMaterial({ map: weathered(seed, tide, width, height), transparent: true, roughness: .95, depthWrite: false })))
+  const map = weathered(seed, tide, width, height, flush)
+  if (flush) map.wrapS = map.wrapT = T.ClampToEdgeWrapping
+  mesh.add(new T.Mesh(film, new T.MeshStandardMaterial({ map, transparent: true, roughness: .95, depthWrite: false })))
 
   // The shadow lies close round the edge and falls further below it.
   const cast = foot.map((_, i) => {
@@ -388,6 +404,37 @@ export function patch(kind: PatchKind, width: number, height: number, seed: numb
   return mesh
 }
 
+// U28 describes damp lower plaster. Let moisture follow pores in the render, leaving
+// broken salt deposits just above the wettest part. Distances are in metres.
+function wickStain(c: CanvasRenderingContext2D, seed: number, width: number, height: number, tide: number) {
+  const { width: w, height: h } = c.canvas
+  const start = Math.max(0, Math.floor((tide - .21 / height) * h))
+  const film = c.getImageData(0, start, w, h - start)
+  const pixels = film.data
+  const salt = [228, 222, 202], damp = [54, 45, 31]
+  for (let x = 0; x < w; x++) {
+    const u = x * width / w, rise = dampRise(u, seed)
+    for (let y = start; y < h; y++) {
+      const v = y * height / h
+      const pore = fbm(u, v, 53, 35, seed + 23, 3)
+      const grit = hash(x, y, seed)
+      const depth = v - tide * height + rise + (pore - .5) * .038 + (grit - .5) * .008
+      const soak = fbm(u, v, 16, 6, seed + 41, 3)
+      const wet = smooth(-.05, .014, depth) * (.12 + .4 * soak + .08 * grit)
+      const band = 1 - smooth(.002, .014 + .045 * soak, Math.abs(depth + .009))
+      const crust = band * smooth(.38, .77, pore * .7 + grit * .3) * (.22 + .57 * soak)
+      // Composite both into the existing weathering film so no extra surface sits over the flakes.
+      const i = ((y - start) * w + x) * 4
+      const base = pixels[i + 3] / 255 * (1 - wet) * (1 - crust)
+      const stain = wet * (1 - crust), alpha = base + stain + crust
+      if (alpha === 0) continue
+      for (let k = 0; k < 3; k++) pixels[i + k] = (pixels[i + k] * base + damp[k] * stain + salt[k] * crust) / alpha
+      pixels[i + 3] = alpha * 255
+    }
+  }
+  c.putImageData(film, 0, start)
+}
+
 // The unevenness of a hand-laid coat, lit from above: hollows and swells, the ridge each pass of the trowel
 // left along its edge, and coarse sand. 'pixel' is the size of one pixel in metres.
 function relief(seed: number, w: number, h: number, pixel: number) {
@@ -429,7 +476,7 @@ function relief(seed: number, w: number, h: number, pixel: number) {
 
 // What years do to a skin: soot, paint flaked to a grey undercoat, pits, and damp climbing from the floor.
 // 'tide' is where the damp stops, from 0 at the top of the skin to 1 at its foot; past 1 the skin is clear of it.
-function weathered(seed: number, tide: number, width: number, height: number) {
+function weathered(seed: number, tide: number, width: number, height: number, passage: boolean) {
   // The canvas keeps the skin's own proportions, so grit and pits stay round.
   const w = Math.round(Math.min(512, Math.max(128, width * 440))), h = Math.round(Math.min(640, Math.max(128, height * 440)))
   return canvasMap(w, h, c => {
@@ -451,10 +498,17 @@ function weathered(seed: number, tide: number, width: number, height: number) {
     // Sand in the render.
     for (let i = 0; i < 5200 * much; i++) {
       c.fillStyle = i % 5 < 3 ? 'rgba(34,26,16,' + (.12 + r() * .3) + ')' : 'rgba(240,232,212,' + (.1 + r() * .24) + ')'
-      c.fillRect(r() * w, r() * h, .6 + r() * r() * 2.4, .6 + r() * r() * 2)
+      const x = r() * w, y = r() * h, sx = .6 + r() * r() * 2.4, sy = .6 + r() * r() * 2
+      if (passage) {
+        c.beginPath()
+        c.ellipse(x, y, sx * .47, sy * .42, i * 2.4, 0, Math.PI * 2)
+        c.fill()
+      } else c.fillRect(x, y, sx, sy)
     }
     const line = Math.max(0, tide) * h
-    if (line < h) {
+    if (passage && tide < 1 + .15 / height) {
+      wickStain(c, seed, width, height, tide)
+    } else if (line < h) {
       const edge = (x: number) => line - dampRise(x * width / w, seed) * h / height
       // The damp fills everything below its ragged line.
       c.fillStyle = 'rgba(70,50,28,.26)'
