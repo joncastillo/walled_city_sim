@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { tiedHandle } from './handle'
 import { pegStay } from './peg-stay'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, rod, wire, random } from '../../../../engine/objects'
@@ -382,16 +383,10 @@ export function frostedCasement(o: T.Object3D, { height = 1.42, open = .62, seed
       rod(o, [hinge.x, end, hinge.z], [hinge.x, end + sign * .003, hinge.z], .007, brassWorn, 12)
     }
   }
-  rod(inner, [-.34, .9, .0186], [-.34, .9, .054], .009, brassWorn, 12)
-  wire(inner, [[-.34, .9, .0615], [-.332, .87, .066], [-.3, .825, .06]], .007, brassWorn)
+  tiedHandle(o, inner, steel, seed + 12)
   const onLeaf = (x: number, y: number, z: number) =>
     new T.Vector3(x, y, z).applyEuler(inner.rotation).add(inner.position)
   pegStay(o, inner, onLeaf(-.23, .481, -.035), steel, brassWorn)
-  // A cord from the handle of the open leaf, sagging across the fixed light to an eye on the frame.
-  const hook = onLeaf(-.326, .886, .066)
-  const twine = new T.MeshStandardMaterial({ color: '#8a7d62', roughness: .96, emissive: '#8a7d62', emissiveIntensity: .03 })
-  wire(o, [[hook.x, hook.y, hook.z], [(hook.x + .13) / 2, .6, .12], [.13, .4345, .038]], .002, twine)
-  rod(o, [.13, .425, .0246], [.13, .425, .043], .007, steel, 8)
   // Shade where the frame stands off the wall.
   wallShade(o, .72, height, { x: -.18, y: height / 2 + .02, z: -.042, strength: .55 })
   // The cracked pane is held with two strips of brown tape, one lapped over the other, clear of the glass.
