@@ -1,0 +1,44 @@
+{
+  "percent": 65,
+  "families": {
+    "railing": [
+      "library/photo/06c8cfedaa92eb05d6612655d4600d77540d12b89340af42fa324fdf56f13c04",
+      "library/photo/40beb0225929f4b1fc669a72e82b81b40bd996713e139fdd57a67072fd4da0e2",
+      "library/photo/4572438c615d59ed8850c867767d46f0d0b4e31bfd524520ce322013b670e644"
+    ],
+    "sign": [
+      "library/photo/242b8a941187ca0e75d2d7e58195ba4fa2f50fc108987f3528bd542c8cd6f7b1",
+      "library/photo/949ab9beb9556a2229d690cd03b495af0486466bcd969efa7976593657c4352d"
+    ],
+    "street-lamp": [
+      "library/photo/242b8a941187ca0e75d2d7e58195ba4fa2f50fc108987f3528bd542c8cd6f7b1"
+    ],
+    "shutter": [
+      "library/photo/4572438c615d59ed8850c867767d46f0d0b4e31bfd524520ce322013b670e644"
+    ],
+    "balcony": [
+      "library/photo/4572438c615d59ed8850c867767d46f0d0b4e31bfd524520ce322013b670e644"
+    ],
+    "window": [
+      "library/photo/d1dcaf1274de8d8eaa42bbfad12ea8a0c415860cf04cab0b64cf0290cb36520f"
+    ],
+    "crossing": [
+      "library/photo/40beb0225929f4b1fc669a72e82b81b40bd996713e139fdd57a67072fd4da0e2"
+    ],
+    "stool": [
+      "lane-20261220/period/stool/red-a-347",
+      "lane-20261220/period/stool/red-a-363"
+    ],
+    "plate": [
+      "lane-20261220/period/plate/red-a-848",
+      "lane-20261220/period/plate/red-a-844"
+    ],
+    "bowl": [
+      "lane-20261220/period/bowl/red-a-846"
+    ],
+    "jar": [
+      "lane-20261220/period/jar/red-a-1164",
+      "lane-20261220/period/jar/maas-ginger"
+    ]
+  }
+}

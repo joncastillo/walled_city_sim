@@ -12,6 +12,15 @@
 
 ## Steps
 
+For each requested variation, run the host project's selection step before
+generation. Keep an exact site match whenever available. For an unresolved
+appearance, try an approved, compatible comparison crop on 65 percent of
+generations. Otherwise commission a new design study. Use the same generation
+ID on retries. A missing or unsuitable crop falls back to a new study.
+Store the decision with the source and parent, and keep the actual reference
+used on the object. A study cannot verify a location or earn a site-match
+score. [Kowloon selection command](../../project/docs/period-variants.md#choose-a-reference).
+
 Use this during Research and Refine. A study records a design that could have
 been available. Only local evidence can establish placement in a room.
 

@@ -20,6 +20,29 @@ each design. Their photographs are not included. The outlines, material
 settings and details of the undersides are estimates. The seat print, lid
 decoration and painted flowers need reference checks and refinement.
 
+## Choose a reference
+
+Before generating a new variation, make a private JSON array with one row
+per design. Use the existing object ID and a fresh generation ID for a
+deliberate new attempt. Include any direct views still awaiting indexing.
+
+    [{"object":"OBJECT_ID","family":"railing","generation":"v1","site":[]}]
+
+    python tools/period-variants/choose.py .local/batch.json project/tools/period-variants/comparisons.json --record
+
+The tool checks direct appearance links first. It then tries a reviewed
+comparison on 65 percent of eligible generations. It draws from the period
+library, including Nathan Road in 1987 and North Point in 1989. Check
+the parent image and scale. Keep actual names, logos, premises and transport
+routes out of unrelated streets. A candidate is a suggestion only. Reject
+an unsuitable one and make a new study. A new study can use period evidence
+for construction but cannot establish a historical sighting.
+
+The database keeps the proposed choice in variation_choices. Store the
+accepted crop separately in object_sources with tells=look and basis=example.
+Keep its placement link independent. Reuse the generation ID on resume.
+Omit --record for a dry run. Only add reviewed family matches to the pool.
+
 ## Run a batch
 
 Set the [scene login](scene-database.md) and put Blender on PATH. Use a
