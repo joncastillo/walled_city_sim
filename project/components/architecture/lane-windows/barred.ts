@@ -3,6 +3,7 @@ import { box, rod, wire } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { roomGlow } from '../opening-light'
 import { brokenMargin, reveal } from './decay'
+import { guardFlat } from './guard'
 import { splitBoard } from './split-board'
 import { hewnStone, noise } from './hewn'
 
@@ -116,6 +117,8 @@ export function barredWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   const crumb = brokenMargin(o, arris, w, h, wall, seed + 21, -.0042)
   // The margin's sheets of mortar and plaster, for what has to lie on them. They sit untransformed in o.
   const surface = o.children.slice(before).filter(part => (part as T.Mesh).geometry.type === 'BufferGeometry')
+  const margin = o.children.slice(before)
+  for (const part of margin) part.updateMatrixWorld()
   const chip = (x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
     const m = new T.Mesh(hewnStone(sx, sy, sz, Math.floor(r() * 1000)), crumb)
     m.position.set(x, y, z); m.rotation.z = (r() - .5) * .8
@@ -165,19 +168,26 @@ export function barredWindow(o: T.Object3D, w: number, h: number, r: () => numbe
     .forEach(([x, top, long, wide, turn, m], i) => ribbon(o, [x * w / .4, top * h / 1.06, .086 + i * .0012], m, { long: long * h / 1.06, wide, turn, curl: .008, seed: seed + 30 + i }))
   // A rusted iron guard stands proud of the hole, its flats riveted to the uprights and leaded into the plaster.
   const uprights = [-.31, -.04, .24].map(x => [x * w, x * w + (r() - .5) * .012])
-  for (const [low, high] of uprights) metal([low, -h * .47, .128], [high, h * .43, .128], .0065)
-  for (const y of [-h * .42, -h * .08, h * .27]) {
-    const tilt = (r() - .5) * .025, half = (w + .09) / 2
-    trueScale(at(0, y, .134, half * 2, .018, .006, iron), half * 2, .036).rotation.z = tilt
-    for (const [low, high] of uprights) {
-      const x = T.MathUtils.lerp(low, high, (y / h + .47) / .9)
-      metal([x, y + x * tilt, .136], [x, y + x * tilt, .141], .0048)
-    }
-    for (const s of [-1, 1]) {
-      const x = s * (half - .004), end = y + x * tilt
-      metal([x, end, .134], [x, end, .008], .0045)
-      chip(x, end, .03, .026, .03, .018)
-    }
+  const ray = new T.Raycaster(), back = new T.Vector3(0, 0, -1)
+  const depth = (x: number, y: number) => {
+    ray.set(new T.Vector3(x, y, 1), back)
+    return ray.intersectObjects(margin, false)[0]?.point.z ?? -.0042
+  }
+  for (const [low, high] of uprights) {
+    const upright = metal([low, -h * .47, .133], [high, h * .43, .133], .0065)
+    const uv = upright.geometry.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + low, uv.getY(i) + high * 3)
+  }
+  const half = (w + .09) / 2
+  let footTilt = 0
+  for (const [row, y] of [-h * .42, -h * .08, h * .27].entries()) {
+    const tilt = (r() - .5) * .025
+    if (row === 0) footTilt = tilt
+    const joints = uprights.map(([low, high]) => {
+      const slope = (high - low) / (h * .9)
+      return (low + (y + h * .47) * slope) / (Math.cos(tilt) - Math.sin(tilt) * slope)
+    })
+    guardFlat(o, half, y, tilt, joints, iron, seed + row, depth)
   }
   // Rain has carried the rust from the lowest flat down the wall.
   const stain = canvasMap(64, 256, c => {
@@ -190,10 +200,10 @@ export function barredWindow(o: T.Object3D, w: number, h: number, r: () => numbe
   })
   const run = new T.MeshStandardMaterial({ map: stain, roughness: .85, transparent: true, depthWrite: false })
   // Each run is laid over the broken margin point by point, so it never cuts through the slope.
-  const ray = new T.Raycaster(), back = new T.Vector3(0, 0, -1)
   for (const s of [-1, 1]) {
     const g = new T.PlaneGeometry(.05, .4, 3, 30), p = g.attributes.position
-    g.translate(s * (w / 2 + .04), -h * .42 - .2, 0)
+    const x = s * (half - .009)
+    g.translate(x * Math.cos(footTilt), -h * .42 + x * Math.sin(footTilt) - .205, 0)
     for (let i = 0; i < p.count; i++) {
       ray.set(new T.Vector3(p.getX(i), p.getY(i), 1), back)
       const hit = ray.intersectObjects(surface, false)[0]
