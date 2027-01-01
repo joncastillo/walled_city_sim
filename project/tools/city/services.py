@@ -13,6 +13,7 @@ import elevation
 import oblique
 from fit import ORIGINAL, RESTRICTED
 from plan import local, ring
+from roof_clearance import enclosures, reviewed
 from shells import LEVEL, MODEL_ROOFS, SOFFIT, clean, original, photographed, pieces
 
 FILM = ["https://www.youtube.com/watch?v=m9PZ05NLDww","https://www.youtube.com/watch?v=TmqlxjTSc8w"]
@@ -446,6 +447,14 @@ def stair(key, b, inside, toilets):
             return max(pieces(p),key=lambda p:p.area),"above the street door"
     c = inside.representative_point()
     hole = sh.box(c.x-.5,c.y-.9,c.x+.5,c.y+.9).intersection(inside).difference(wet)
+    if b.kind in ("two views","street elevation") and reviewed(key):
+        walls = enclosures(b)
+        if hole.intersects(walls):
+            # Keep an estimated shaft and its lid out of rooms traced in photographs.
+            space = inside.difference(walls).difference(wet)
+            if not space.is_empty:
+                x,z = sh.maximum_inscribed_circle(space,tolerance=.02).coords[0]
+                hole = sh.box(x-.5,z-.9,x+.5,z+.9).intersection(space)
     if hole.is_empty or hole.area < .8 or hole.area > .4*inside.area:
         return None,"none fits"
     return max(pieces(hole),key=lambda p:p.area),"estimated"

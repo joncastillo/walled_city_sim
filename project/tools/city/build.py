@@ -18,7 +18,9 @@ from fixtures import fixtures
 from paths import JOINS, paving, public_ground
 from plan import WORLD, entrances, lots, local
 from finishes import finishes
+import roof_clearance
 import roof_life
+import roof_wires
 import rooftops
 import services
 from yards import yards
@@ -90,6 +92,7 @@ def encode(m, walk):
     skin = list(exterior(plates,estate.contact()))
     faces = services.facades(dict(id=k,kind=kind,side=side) for (k,kind,*_),(side,_,_) in zip(plates,skin,strict=True))
     pipes = list(services.stacks(m,walk,faces))
+    roof_clearance.tank_offsets(m,pipes)
     boards = list(services.meters(m,pipes))
     slabs = list(services.floors(m,pipes,boards))
     output["floors"] = compact([dict(id=f["id"],lot=f["lot"],h=rounded(f["h"]),count=f["count"],rows=f["rows"],basis=f["basis"],
@@ -99,6 +102,11 @@ def encode(m, walk):
     hatches = {f["lot"]:f["shaft"] for f in slabs if f["hatch"]}
     ways = list(rooftops.crossings(m))
     life = list(roof_life.life(m,slabs,ways,pipes))
+    held = roof_clearance.seat_crossings(m,ways,pipes,life)
+    if held:
+        print("No standing space for suggested roof links",sorted(held))
+    roof_clearance.open_doors(m,life,ways,pipes)
+    roof_clearance.fit_covers(m,life,ways,pipes)
     hatches |= {r["lot"]:box(*r["hole"]) for r in life if r["kind"] == "head"}
     output["roof-life"] = compact([{k:rounded(v) for k,v in r.items()} for r in life])
     for index,((key,kind,y,h,p),(side,top,base)) in enumerate(zip(plates,skin,strict=True)):
@@ -142,8 +150,9 @@ def encode(m, walk):
         surfaced[key] = surfaced[key].difference(sunk)
     output["drains"] = compact([dict(id=k,shape=rings(p)) for k,p in channels])
     cages,poles = list(rooftops.balconies(m)),list(rooftops.aerials(m,roof_life.taken(life)))
-    for name,rows in (("balconies",cages),("aerials",poles),("leads",rooftops.leads(m,faces,poles,cages)),
-                      ("crossings",ways)):
+    leads = list(rooftops.leads(m,faces,poles,cages))
+    roof_wires.move_aerials(m,life,ways,pipes,poles,leads)
+    for name,rows in (("balconies",cages),("aerials",poles),("leads",leads),("crossings",ways)):
         output[name] = compact([{k:rounded(v) for k,v in r.items()} for r in rows])
     output["compound"] = compact([{k:rounded(v) for k,v in r.items()} for r in compound.roofs(m)])
     output["greenery"] = compact([{k:rounded(v) for k,v in r.items()} for r in greenery.greenery(m,walk)])

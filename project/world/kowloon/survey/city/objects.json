@@ -1,4 +1,4 @@
-{"current":7,"objects":{
+{"current":8,"objects":{
 "1":[
 "building/back-10-19/roof",
 "building/back-10-19/walls",
@@ -4766,7 +4766,6 @@
 "building/km-11-13/roof/aerial-2",
 "building/km-11-13/roof/crossing-km-17-21",
 "building/km-11-13/roof/crossing-km-9",
-"building/km-11-13/roof/ladder-north-12",
 "building/km-11-13/roof/parapet",
 "building/km-11-13/stair-rail/1",
 "building/km-11-13/stair-rail/10",
@@ -26460,8 +26459,6 @@
 "building/lung-chun-152-150/roof/castoffs-1",
 "building/lung-chun-152-150/roof/raised-1",
 "building/lung-chun-152-150/roof/raised-2",
-"building/lung-chun-152-150/roof/washing-1",
-"building/lung-chun-152-150/roof/weeds",
 "building/lung-chun-156-154/aerial-lead/3",
 "building/lung-chun-156-154/aerial-lead/4",
 "building/lung-chun-156-154/roof/aerial-3",
@@ -26492,8 +26489,6 @@
 "building/lung-chun-76-74/aerial-lead/3",
 "building/lung-chun-76-74/roof/aerial-3",
 "building/lung-chun-76-74/roof/stair-head",
-"building/lung-chun-76-74/roof/washing-1",
-"building/lung-chun-76-74/roof/weeds",
 "building/lung-chun-78/aerial-lead/4",
 "building/lung-chun-78/aerial-lead/5",
 "building/lung-chun-78/roof/aerial-4",
@@ -27726,5 +27721,8 @@
 "building/west-6/roof/weeds",
 "building/west-60/roof/stair-head",
 "building/west-inner-3/roof/washing-1"
+],
+"8":[
+"building/lung-chun-76-74/roof/castoffs-1"
 ]
 }}

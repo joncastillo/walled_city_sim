@@ -12,6 +12,7 @@ from shapely import affinity
 from shapely.geometry import LineString, Point, box
 
 from fit import RESTRICTED
+from roof_clearance import enclosures, reviewed, tank_site
 from rooftops import edges, hatch_shapes, lots
 
 CLOSED = RESTRICTED.buffer(1)
@@ -23,7 +24,7 @@ RISES = [.4,.5,.6,.85,1.05]
 def ways(crossings, pipes):
     """Ground to keep clear: both ends of each crossing, and the water tanks."""
     lines = [LineString([r["at"][:2],r["at"][2:]]).buffer(.6) for r in crossings]
-    tanks = [Point(r["at"][0]-r["out"][0]*1.15,r["at"][1]-r["out"][1]*1.15).buffer(.8) for r in pipes if r["tank"]]
+    tanks = [Point(tank_site(r)).buffer(.8) for r in pipes if r["tank"]]
     return sh.union_all(lines+tanks)
 
 
@@ -66,6 +67,8 @@ def life(m, slabs, crossings, pipes):
         dice = random.Random("life "+key)
         # Only what lies near this roof matters to it.
         near = sh.union_all([sh.clip_by_rect(clear,*roof.buffer(1).bounds),hatch_shapes(key)])
+        if b.kind in ("street elevation","two views") and reviewed(key):
+            near = near.union(enclosures(b).buffer(.06))
         free = roof.buffer(-.3).difference(near)
         head = stair_head(key,roof,shafts[key],near,dice) if key in shafts else None
         if head:

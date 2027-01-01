@@ -1,5 +1,5 @@
 {
-  "current": 7,
+  "current": 8,
   "revisions": [
     {
       "map": 1,
@@ -46,9 +46,16 @@
     {
       "map": 7,
       "date": "2027-01-01",
-      "commit": null,
+      "commit": "6ed4d56ff",
       "title": "Pipes clear of windows",
       "adds": "Fewer and wider windows on narrow walls, and sewage, water and rain pipes that stand only on the plain wall between them, as photographs show"
+    },
+    {
+      "map": 8,
+      "date": "2027-01-02",
+      "commit": null,
+      "title": "Roof access and historical landmarks",
+      "adds": "Walking map landmarks and corrected street names. Roof paths, hut doors and aerial leads clear the fittings."
     }
   ]
 }

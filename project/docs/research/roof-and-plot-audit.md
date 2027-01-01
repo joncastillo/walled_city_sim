@@ -46,9 +46,11 @@ Intersect repaired polygons from plan.ring with the transformed polygons.
 
 [A postman's account](https://www.atlasobscura.com/articles/kowloon-walled-city)
 supports ladders and gangways. It cannot locate specific crossings.
-Our [generator](../../tools/city/rooftops.py) uses roof gaps and steps.
-It also puts sheets over some joints and chooses between planks and sheets
-for eligible gaps. Of 311 records, 51 are ladders, 37 planks and 223 sheets.
+The account on printed p. 203 of *City of Darkness* describes metal
+ladders and makeshift steps. Our [generator](../../tools/city/rooftops.py)
+uses roof gaps and steps. It puts sheets over some joints and chooses
+between planks and sheets for eligible gaps. Map 8 has 310 links, with
+50 ladders, 37 planks and 223 sheets.
 Treat the material and placement as inferred unless a view resolves them.
 
 As a sensitivity check, connect each pair of roof IDs in crossings.json.
@@ -56,6 +58,39 @@ The largest connected group has 70 roofs, falling to nine when sheet edges
 are excluded. This measures dependence on assumptions, not walkability.
 Check the three ladder links at 78 Lung Chun against aerials and roof-level
 views for landings, parapets and access before changing their number.
+
+### Roof changes in map 8
+
+The [clearance pass](../../tools/city/roof_clearance.py) protects the
+rooms in the panoramas and aerials as well as the bronze model traces.
+It moved 53 proposed crossings. Seven old plank or sheet ends missed
+the intended roof. Some others overlapped a landing, hatch or tank.
+The suggested ladder between km-11-13 and north-12 was dropped. Its two
+possible standing areas are at least 2.93 m apart. Both roofs still have
+other connections. Three tanks shifted along their walls, at nb-14,
+west-39 and west-10b. Only the roof supply bends changed. At 76-74 Lung
+Chun Road the estimated stair shaft shifted clear of the two traced rooms.
+
+All 49 proposed huts kept their original footprints. Twelve openings
+moved to a different wall or corner. Each has an unobstructed 0.75 by
+0.65 m step. A pushed-aside hatch cover must stay on the roof with its
+centre supported by the rim. The [lead pass](../../tools/city/roof_wires.py)
+allows for the mast, stays and horizontal rods. At No. 84 three leads go
+over an enclosure spanning the entire frontage. Eleven facade drops moved
+on the two roofs at 76-74 and 152-150. The destination storeys are unchanged.
+All these fittings and positions remain proposals.
+
+The [standing space check](../../tools/city/roof_access.py) allows a 0.21 m
+body radius and a 0.15 m roof margin. It links areas near opposite ends of a
+proposed crossing. It looks for standing room beside a hatch or stair head,
+including closed covers. Of 49 huts, 17 have a possible approach on the
+same roof and 28 through a neighbour. No chain was found at lung-chun-102a,
+lung-chun-122-120, nb-09 or west-26-rear. Of 198 tanks, 175 have a possible
+approach. These counts are unchanged with the mast bases removed. No new
+hatches were inferred to fill gaps. The check does not simulate climbing,
+opening covers, crossing parapets or walking under tension wires. Some roofs
+are split by retained geometry. Confirm both sides at walking height.
+Five lots touching the reserved zone stay outside this detailed review.
 
 ## Interiors and a route for review
 

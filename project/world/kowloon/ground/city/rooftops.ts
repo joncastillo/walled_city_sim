@@ -32,7 +32,7 @@ export function rooftops(out: Blocks, fine = true) {
     const batch = out.at('thin',[one.at[0],one.at[2]]), points: T.Vector3[] = []
     for (let i=0; i<one.at.length; i+=3) points.push(new T.Vector3(one.at[i],one.at[i+1],one.at[i+2]))
     batch.tube(points,.006,one.pale ? pale : wire,3)
-    batch.mark(one.id,[one.at[0],one.at[2]],points[2].y)
+    batch.mark(one.id,[one.at[0],one.at[2]],points[(one.rim ?? 1)+1].y)
   }
   for (const one of crossings) crossing(out,one)
 }
@@ -78,7 +78,7 @@ function aerial(batch: Surface, { at: [x,z], y, h, turn, heads, lean: [lx,lz], b
   if (fine) {
     for (const a of [turn+1.9,turn+4.2]) batch.tube([knee,new T.Vector3(x+Math.cos(a)*.42,y+.02,z+Math.sin(a)*.42)],.004,rod,3)
     const beside = knee.clone().add(new T.Vector3(.03,0,0))
-    batch.tube([top.clone().add(new T.Vector3(.03,-.15,0)),beside,new T.Vector3(x+.03,y+.04,z)],.006,wire,3)
+    batch.tube([top.clone().add(new T.Vector3(.03,-.15,0)),beside,new T.Vector3(x,y+.04,z)],.006,wire,3)
   }
   return top
 }

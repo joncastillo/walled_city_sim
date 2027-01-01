@@ -4,8 +4,10 @@ import { Blocks } from './surfaces'
 
 // What people built and left on the roofs. tools/city/roof_life.py places it.
 type Common = { id: string, y: number, at: number[] }
-type Head = Common & { kind: 'head', hole: number[], rise: number, open: boolean }
-type Thing = Common & { kind: 'raised' | 'hut' | 'washing' | 'castoffs', turn: number, size: number[], rise?: number, cloths?: number[] }
+type Head = Common & { kind: 'head', hole: number[], rise: number, open: boolean, slide?: number[] }
+type Thing = Common & {
+  kind: 'raised' | 'hut' | 'washing' | 'castoffs', turn: number, size: number[], rise?: number, cloths?: number[], opening?: number
+}
 type Weeds = Common & { kind: 'weeds' }
 
 const tint = (color: string) => new T.Color(color), up = new T.Vector3(0,1,0)
@@ -44,21 +46,26 @@ function stairHead(out: Blocks, one: Head) {
   box(out,[ax,az,bx,az,bx,bz,ax,bz],one.y,high,pick(concrete,roll),pick(top,roll),[hx,hz,ix,hz,ix,iz,hx,iz])
   // The cover is a sheet on a wooden frame. An open one is pushed aside and rests across the rim.
   const long = iz-hz > ix-hx, wide = (long ? ix-hx : iz-hz)+.16, run = (long ? iz-hz : ix-hx)+.16
-  const way = long ? new T.Vector3(0,0,1) : new T.Vector3(1,0,0), slide = one.open ? run*.72*(roll() < .5 ? -1 : 1) : 0
-  const middle = new T.Vector3((hx+ix)/2,high+.045,(hz+iz)/2).addScaledVector(way,slide)
+  const way = long ? new T.Vector3(0,0,1) : new T.Vector3(1,0,0)
+  const [dx,dz] = one.open && one.slide ? one.slide : [0,0]
+  const middle = new T.Vector3((hx+ix)/2+dx,high+.025,(hz+iz)/2+dz)
   const ends = [-1,1].map(s => middle.clone().addScaledVector(way,s*run/2))
   out.at('sheet',one.at).member(ends[0],ends[1],up,wide,.05,pick(tins,roll),1.4)
   for (const key of ['ledge','deck','sheet']) out.at(key,one.at.slice(0,2)).mark(one.id,[middle.x,middle.z],high)
 }
 
-function hut(out: Blocks, { at: [x,z], y, turn, size: [wide,deep], rise = 2 }: Thing, roll: () => number) {
+function hut(out: Blocks, { at: [x,z], y, turn, size: [wide,deep], rise = 2, opening = 0 }: Thing, roll: () => number) {
   const ring = corners(x,z,turn,wide,deep), sheet = out.at('sheet',ring), timber = out.at('thin',ring), paint = pick(tins,roll)
   const spot = (a: number, b: number, h: number) =>
     new T.Vector3(x+Math.cos(turn)*a-Math.sin(turn)*b,y+h,z+Math.sin(turn)*a+Math.cos(turn)*b)
   for (let i=0; i<8; i+=2) {
     const j = (i+2)%8, a = new T.Vector3(ring[i],0,ring[i+1]), b = new T.Vector3(ring[j],0,ring[j+1])
-    // The front has a doorway at one end.
-    if (!i) a.lerp(b,.75/a.distanceTo(b))
+    // The low bit selects which end of the wall has clear standing room.
+    if (i === opening || i+1 === opening) {
+      const start = i === opening ? a : b
+      start.lerp(start === a ? b : a,.75/a.distanceTo(b))
+      timber.tube([new T.Vector3(start.x,y,start.z),new T.Vector3(start.x,y+rise,start.z)],.035,wood[0],4)
+    }
     // A second face, just inside, shows through the doorway.
     sheet.side(a.x,a.z,b.x,b.z,y,y+rise,paint,1.4,0,rise/1.4,.55,1)
     sheet.side(b.x,b.z,a.x,a.z,y,y+rise,dark,1.4,0,rise/1.4)
@@ -67,8 +74,9 @@ function hut(out: Blocks, { at: [x,z], y, turn, size: [wide,deep], rise = 2 }: T
   sheet.member(spot(-wide/2-.18,0,rise+.03),spot(wide/2+.18,0,rise+.14),up,deep+.35,.03,pick(tins,roll),1.4)
   // Odd weights keep the sheets down in a wind.
   for (let i=0; i<3; i++) {
-    const p = spot((roll()-.5)*wide*.8,(roll()-.5)*deep*.8,rise+.17)
-    out.at('roof',ring).member(p,p.clone().add(new T.Vector3(.32,.01,.05)),up,.16,.13,pick(concrete,roll),1.4)
+    const a = (roll()-.5)*wide*.8, b = (roll()-.5)*deep*.8
+    const weight = (t: number) => spot(a+t,b,rise+.11+.11*((a+t)/(wide+.36)+.5))
+    out.at('roof',ring).member(weight(-.16),weight(.16),up,.16,.13,pick(concrete,roll),1.4)
   }
   return ring
 }

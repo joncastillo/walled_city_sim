@@ -131,6 +131,10 @@ position is an estimate. Films from 1988 and 1990 and photographs from 1993 show
 - [rooftops.py](../../../../tools/city/rooftops.py) places `balconies.json`, `aerials.json`, `leads.json` and
   `crossings.json`. Photographs show the barred balconies, the aerials and their loose cables over the roof edge.
   Written accounts mention planks and ladders between roofs. Corrugated sheets as crossings are our assumption.
+- [Roof clearance](../../../../tools/city/roof_clearance.py) moves proposed fittings clear of traced enclosures,
+  reserves hatch covers and standing space, and drops unsupported ladder suggestions.
+  [Aerial leads](../../../../tools/city/roof_wires.py) can follow bends on the deck or go over a rooftop room.
+  The optional rim index points to the lead's roof edge. See [map 8 checks](../../../../docs/research/roof-and-plot-audit.md).
 - Roof edges: photographs show low ledges, a few waist-high walls and no railings. `ledges` in shells.py adds one to each
   roof without a reading. The mix of heights is an estimate.
 - `compound.json`: tiled roofs and windows of the old yamen houses, from [compound.py](../../../../tools/city/compound.py).

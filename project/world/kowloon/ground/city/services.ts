@@ -134,7 +134,7 @@ export function services(out: Blocks, fine = true) {
     })
   }
 
-  pipes.forEach(({ id, at: [x,z], out: [nx,nz], side, h, rows, inside, eave, tank }, index) => {
+  pipes.forEach(({ id, at: [x,z], out: [nx,nz], side, h, rows, inside, eave, tank, tankOffset = 0 }, index) => {
     const batch = out.at('metal',[x,z]), along = new T.Vector3(-nz*side,0,nx*side), wall = new T.Vector3(-nx,0,-nz)
     // One wall carries the sewage pipe and a water pipe. Offsets run along the wall and out from it.
     const spot = (y: number, a = 0, o = 0) => new T.Vector3(x+nx*o,y,z+nz*o).addScaledVector(along,a)
@@ -153,7 +153,9 @@ export function services(out: Blocks, fine = true) {
     }
     batch.mark(id,[x,z],h/2)
     // The water pipe has a tee and a valve for each floor and ends at the roof tank.
-    const flats = levels(h,rows), rise = tank ? [spot(h+1.12,-.09,-.055),spot(h+1.12,-.09,-1.0)] : [spot(flats.at(-1)!+.6,-.09,-.055)]
+    const flats = levels(h,rows), rise = [spot(tank ? h+1.12 : flats.at(-1)!+.6,-.09,-.055)]
+    if (tankOffset) rise.push(spot(h+1.12,tankOffset-.09,-.055))
+    if (tank) rise.push(spot(h+1.12,tankOffset-.09,-1.0))
     batch.tube([spot(2.62,-.09,.09),spot(2.62,-.09,-.055),...rise],.018,zinc,5)
     if (fine) for (const y of flats) {
       batch.tube([spot(y+.6,-.09,-.055),spot(y+.6,-.09,-.35)],.012,zinc,3)
@@ -161,10 +163,12 @@ export function services(out: Blocks, fine = true) {
     }
     batch.mark(name+'water-'+n,[x,z],h/2)
     if (tank) {
-      const base = spot(h+.18,0,-1.15), out1 = out.at('sheet',[x,z])
-      for (const s of [-.32,.32]) out1.member(spot(h+.09,-.5,-1.15+s),spot(h+.09,.5,-1.15+s),up,.1,.18,cement,1.4)
+      const base = spot(h+.18,tankOffset,-1.15), out1 = out.at('sheet',[x,z])
+      for (const s of [-.32,.32]) {
+        out1.member(spot(h+.09,tankOffset-.5,-1.15+s),spot(h+.09,tankOffset+.5,-1.15+s),up,.1,.18,cement,1.4)
+      }
       out1.member(base,base.clone().setY(h+1.2),wall,1,1,steel,1.4)
-      out1.mark(name+'tank-'+n,[x,z],h+.7)
+      out1.mark(name+'tank-'+n,[base.x,base.z],h+.7)
     }
     if (eave.length) {
       // Rain runs along the gutter under the roof edge and down its own pipe to the drain.
