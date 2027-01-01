@@ -22,8 +22,18 @@ export function poleHook(g: T.Group, face: number, to: number, floor: number, ir
 // thickest in the two corners.
 export function floorSoil(g: T.Group, face: number, from: number, to: number, floor: number, r: () => number, iron: T.Material, rust: T.Material) {
   const mid = (from + to) / 2
-  box(g, [face, floor + .0042, mid], [.05, .0032, .07], iron)
-  box(g, [face, floor + .0058, mid], [.011, .001, .028], '#0e0c09')
+  const plate = new T.Shape()
+  plate.moveTo(-.025, -.035).lineTo(.025, -.035).lineTo(.025, .035).lineTo(-.025, .035).closePath()
+  const socket = new T.Path()
+  socket.moveTo(-.006, -.014).lineTo(-.006, .014).lineTo(.006, .014).lineTo(.006, -.014).closePath()
+  plate.holes.push(socket)
+  const keeper = new T.Mesh(new T.ExtrudeGeometry(plate, {
+    depth: .0024, bevelSize: .0004, bevelThickness: .0004, bevelSegments: 2,
+  }).rotateX(-Math.PI / 2), iron)
+  keeper.position.set(face, floor + .0021, mid)
+  g.add(keeper)
+  box(g, [face, floor + .0018, mid], [.011, .0004, .027], '#0e0c09')
+  const settled: { x: number, z: number, radius: number }[] = []
   const stone = new T.MeshStandardMaterial({ color: '#4c463b', roughness: .95 })
   const paper = new T.MeshStandardMaterial({ color: '#a79c7e', roughness: .9 })
   const chip = new T.DodecahedronGeometry(1, 0)
@@ -37,6 +47,11 @@ export function floorSoil(g: T.Group, face: number, from: number, to: number, fl
     bit.rotation.y = r() * 6.3
     // The solid's lowest points are .93 of its radius down, so this rests it on the floor.
     bit.position.set(face + (r() - .5) * (.025 + .06 * r()), floor + size * flat * .94 + .0002, z)
+    const radius = bit.scale.x
+    if (Math.abs(z - mid) < .036 + radius) continue
+    if (Math.min(z - from, to - z) < .045 + radius) continue
+    if (settled.some(p => Math.hypot(p.x - bit.position.x, p.z - z) <= p.radius + radius)) continue
+    settled.push({ x: bit.position.x, z, radius })
     g.add(bit)
   }
 }

@@ -88,13 +88,15 @@ export function rolledShutter(x: number, from: number, to: number, top = 2.02, s
   rod(g, [rail + .0006, foot, mid], [rail - .007, foot, mid], .016, new T.MeshStandardMaterial({ color: '#a8894a', roughness: .34, metalness: .85 }), 16)
   box(g, [rail - .007, foot, mid], [.002, .012, .0035], '#16130e')
   for (let z = from + .07; z < to - .05; z += .11) if (Math.abs(z - mid) > .03) rod(g, [rail + .0006, foot + .013, z], [rail - .0026, foot + .013, z], .0042, iron, 8)
-  hangings(g, rail + .017, foot, mid + width * .34)
+  hangings(g, rail, foot, mid + width * .34, seed)
 
   // One bent section per guide. Leave a millimetre above the shoe and below the hood cheek.
-  const lower = floor + .014, upper = top - .093, height = upper - lower
+  const shoeTop = floor + .012
+  const lower = shoeTop + .001, upper = top - .093, height = upper - lower
   const screws = Array.from({ length: 6 }, (_, i) => .11 + i * .162)
   for (const [z, s] of [[from, 1], [to, -1]]) {
     const at = (d: number) => z + s * d
+    // Keep both returns in the same section. A separate strip here would duplicate the flange face.
     const outline = guide.map(([dx, depth]): Point => [face + dx, -at(depth)])
     const track = add(extrude(outline, lower, upper).rotateX(-Math.PI / 2), channelPaint(seed + s, screws))
     // Follow the folded sheet from the front lip, around the web and out to the rear lip.
@@ -106,7 +108,7 @@ export function rolledShutter(x: number, from: number, to: number, top = 2.02, s
     for (const v of screws) screw(face - .022, lower + v * height, at(.022))
     const shoe: Point[] = [[-.029, .002], [.021, .002], [.021, .039], [.016, .044], [-.024, .044], [-.029, .039]]
     const pad = shoe.map(([dx, depth]): Point => [face + dx, -at(depth)])
-    add(extrude(pad, floor + .003, lower - .001, .001).rotateX(-Math.PI / 2), sheet)
+    add(extrude(pad, floor + .0016, shoeTop, .001).rotateX(-Math.PI / 2), sheet)
   }
   // The far channel stands off its jamb on three flat straps, each turned onto the wall with two screws.
   for (const v of [.14, .52, .9]) {
