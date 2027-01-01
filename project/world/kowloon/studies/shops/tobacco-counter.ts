@@ -1,8 +1,9 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { T, box, rod, wire, canvasMap, random, place, glass } from './kit'
+import { T, box, rod, wire, canvasMap, random, place } from './kit'
 import { reclaimed } from '../../../../materials/reclaimed'
 import { art } from './art'
 import { enamel } from './tobacco-freezer'
+import { slidingLid } from './tobacco-lid'
 import { iceBars } from './tobacco-sweets'
 
 // The counter and the sloped-lid chest before it. P15 gives the Mountain Cream name, the glass lid and the order
@@ -99,26 +100,9 @@ export function slopedChest() {
   const liner = new T.MeshStandardMaterial({ color: '#9aa6a6', roughness: .6 })
   box(g, [0, low - well + .003, 0], [W - .075, .004, D - .06], liner)
   g.add(iceBars(low - well + .0055))
-  const lid = place(g, new T.Group(), 0, (high + low) / 2 + .006, 0)
+  const lid = slidingLid(W, Math.hypot(D, high - low) + .012, alu, black)
+  place(g, lid, 0, (high + low) / 2 + .006, 0)
   lid.rotation.x = Math.atan((high - low) / D)
-  const deep = Math.hypot(D, high - low) + .012
-  for (const z of [-deep / 2 + .014, deep / 2 - .014]) rounded(lid, [W + .012, .016, .028], [0, 0, z], alu, .006)
-  for (const x of [-W / 2 + .012, W / 2 - .012]) rounded(lid, [.026, .016, deep], [x, 0, 0], alu, .006)
-  for (const [x, y] of [[-.226, .002], [.226, .007]]) {
-    box(lid, [x, y, 0], [.45, .004, deep - .05], glass())
-    for (const e of [-.222, .222]) box(lid, [x + e, y + .002, 0], [.012, .008, deep - .05], alu)
-    rounded(lid, [.11, .012, .016], [x, y + .008, deep / 2 - .06], black, .005)
-  }
-  // A long reflection of the tube on one pane.
-  const shine = canvasMap(128, 64, c => {
-    const fade = c.createLinearGradient(0, 8, 0, 34)
-    fade.addColorStop(0, '#dfeae400')
-    fade.addColorStop(.5, '#dfeae416')
-    fade.addColorStop(1, '#dfeae400')
-    c.fillStyle = fade
-    c.fillRect(6, 8, 116, 26)
-  })
-  place(lid, new T.Mesh(new T.PlaneGeometry(.42, deep - .08).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: shine, transparent: true, depthWrite: false })), .226, .0125, 0)
   for (const x of [-.42, .42]) for (const z of [-.12, .12]) rod(g, [x, 0, z], [x, .035, z], .022, black, 10)
   // The flex trails off behind.
   wire(g, [[.4, .12, -D / 2], [.52, .012, -D / 2 - .02], [.6, .008, -D / 2 - .08]], .006, '#14130f')
