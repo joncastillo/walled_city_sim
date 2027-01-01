@@ -45,13 +45,24 @@ function lidMap(r: () => number, ash: Ash) {
     }
     ash.shade(c, px)
     // The coil's own shade, straight below it.
-    c.filter = 'blur(4px)'; c.strokeStyle = '#120a0470'; c.lineWidth = .009 * px; c.lineCap = 'round'
+    c.filter = 'blur(10px)'
+    c.strokeStyle = '#120a0440'
+    c.lineWidth = .009 * px
+    c.lineCap = 'round'
     c.beginPath()
     for (let i = 0; i <= 160; i++) {
       const a = i / 160 * coilEnd
       c.lineTo(128 + Math.cos(a) * coilReach(a) * px, 128 + Math.sin(a) * coilReach(a) * px)
     }
     c.stroke()
+    // Tight contact under the stamped foot, fading out at the ends of its arms.
+    c.translate(128, 128)
+    for (const blur of [3, 1]) {
+      c.filter = 'blur(' + blur + 'px)'
+      c.fillStyle = '#20130880'
+      c.fillRect(-.017 * px, -.0035 * px, .034 * px, .007 * px)
+      c.fillRect(-.0035 * px, -.017 * px, .007 * px, .034 * px)
+    }
   })
 }
 
@@ -162,23 +173,41 @@ function matchbox(r: () => number) {
 }
 
 // Soft shade where the lid and the box touch the floor.
-function floorShade() {
+function floorShade(ash: Ash) {
   const soft = canvasMap(128, 128, c => {
     const fade = c.createRadialGradient(64, 64, 2, 64, 64, 64)
     fade.addColorStop(0, '#000000b8'); fade.addColorStop(.7, '#000000a8'); fade.addColorStop(.8, '#00000050'); fade.addColorStop(1, '#00000000')
     c.fillStyle = fade; c.fillRect(0, 0, 128, 128)
   })
-  const material = new T.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
-  return [[0, 0, .19, .19, 0, .0002], [-.098, .028, .07, .052, .5, .0004]].map(([x, z, w, d, turn, y]) => {
-    const shade = new T.Mesh(new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2), material)
-    shade.position.set(x, y, z)
-    shade.rotation.y = turn
-    return shade
+  const ground = canvasMap(512, 512, c => {
+    const px = 512 / .24
+    c.translate(256, 256)
+    c.scale(px, px)
+    const fade = c.createRadialGradient(0, 0, .06, 0, 0, .086)
+    fade.addColorStop(0, '#100b07d8')
+    fade.addColorStop(.25, '#100b0790')
+    fade.addColorStop(.55, '#100b0728')
+    fade.addColorStop(1, '#100b0700')
+    c.fillStyle = fade
+    c.fillRect(-.09, -.09, .18, .18)
+    ash.contacts(c, true)
   })
+  function patch(map: T.Texture, width: number, depth: number) {
+    const material = new T.MeshBasicMaterial({
+      map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    })
+    return new T.Mesh(new T.PlaneGeometry(width, depth).rotateX(-Math.PI / 2), material)
+  }
+  const lid = patch(ground, .24, .24)
+  lid.position.y = .0002
+  const box = patch(soft, .07, .052)
+  box.position.set(-.098, .0004, .028)
+  box.rotation.y = .5
+  return [lid, box]
 }
 
 export function coilStandWear(g: T.Group) {
   const r = random(4471)
   const ash = fallenAsh(random(4472), lidFloor)
-  g.add(tinLid(r, ash), support(), ash.mesh, matches(), matchbox(r), ...floorShade())
+  g.add(tinLid(r, ash), support(), ash.mesh, matches(), matchbox(r), ...floorShade(ash))
 }
