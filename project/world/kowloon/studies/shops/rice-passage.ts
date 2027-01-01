@@ -1,7 +1,8 @@
 // The passage that runs on behind the rice store, after P39: wet floor, two doors in the right wall, two
 // more at the far end, hanging scrolls, service pipes and a tube lamp. Door joinery, couplet wording,
 // wall wear, the litter, the block of wall round the nearer far door and the meter are inferred.
-import { T, box, rod, plaster, place, random, canvasMap, light, glow, wire } from './kit'
+import { T, box, rod, plaster, place, random, canvasMap, light, glow } from './kit'
+import { meterWall } from './rice-meter'
 import { limewash } from './rice-room'
 import { tag } from '../../../../../engine/tag'
 import { concreteFloor } from '../../../../materials/concrete'
@@ -234,21 +235,6 @@ export function passage(g: T.Group, back: number) {
     rod(g, [-.928, y1, z1], [-.956, y1, z1], radius, pipe, 9)
     for (const t of [.12, .5, .88]) box(g, [-.938, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t], [.03, radius * 2 + .012, .016], saddle)
   }
-  for (let i = 0; i < 4; i++) run(1.2 + i * .06, 1.5 + i * .07, .008)
+  meterWall(g, back, jut)
   for (let i = 0; i < 3; i++) run(2.04 - i * .05, 2 - i * .05, .016 - i * .003)
-
-  // An electricity meter: black case, round glass, dial and terminal cover.
-  const z = back - .55, case_ = new T.MeshStandardMaterial({ color: '#1c1a15', roughness: .38 })
-  box(g, [-.943, 1.45, z], [.012, .3, .22], '#4a3826')
-  box(g, [-.91, 1.47, z], [.056, .2, .16], case_)
-  box(g, [-.908, 1.345, z], [.05, .055, .14], '#4c4a40')
-  rod(g, [-.882, 1.5, z], [-.868, 1.5, z], .058, glossy({ color: '#6a726c' }, .35), 24)
-  box(g, [-.867, 1.51, z], [.002, .03, .07], '#e0dccb')
-  for (let i = 0; i < 5; i++) box(g, [-.8655, 1.51, z - .028 + i * .014], [.001, .016, .007], '#1a1814')
-  box(g, [-.867, 1.475, z], [.002, .006, .08], '#8a2418')
-  wire(g, [[-.91, 1.57, z], [-.91, 1.85, z - .15], [-.93, 2.04, z - .35]], .006, '#15130f')
-  for (const e of [-.04, .04]) wire(g, [[-.91, 1.32, z + e], [-.915, 1.16, z + e * 2], [-.93, 1.06, z + e * .7]], .005, '#15130f')
-  // Both tails go into a porcelain fuse box.
-  box(g, [-.928, 1.03, z], [.044, .09, .11], '#b8b4a4')
-  box(g, [-.904, 1.03, z], [.006, .05, .07], '#3a3830')
 }
