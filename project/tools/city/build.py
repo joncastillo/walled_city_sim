@@ -11,7 +11,7 @@ from shapely.geometry import LineString, Point, box
 import compound
 import estate
 import greenery
-from cartography import chart
+from cartography import chart, street_labels
 from faces import exterior
 from fit import RESTRICTED
 from fixtures import fixtures
@@ -129,7 +129,9 @@ def encode(m, walk):
     output["covers"] = compact(lintels)
     output["doors"] = compact(gates)
     output["joints"] = json.dumps(m.overrides,sort_keys=True,separators=(",",":"))+"\n"
-    output["paths"] = compact([dict(id=k,at=flatten(pts)) for k,pts in m.paths.items()])
+    streets = street_labels()
+    output["paths"] = compact([dict(id=k,at=flatten(pts),**({"street":streets[k]} if k in streets else {}))
+                               for k,pts in m.paths.items()])
     output["ground"] = compact([dict(x=x,z=z,shapes=[rings(p) for p in pieces(pads)])
                                for x,z,pads in tiles(cut,SKIRT) if pads.area])
     pavement = []

@@ -14,6 +14,16 @@ def drawing(pts):
     return [round(v,3) for p in pts for v in pixel(*p)]
 
 
+def street_labels():
+    result = {}
+    for road in read("streets")["streets"]:
+        for segment in road["segments"]:
+            if segment in result:
+                raise ValueError("Conflicting street names for "+segment)
+            result[segment] = road["name"]
+    return result
+
+
 def chart(model):
     labels=read("streets")
     geometry={k:flat(r["at"]) for k,r in lots.items()}

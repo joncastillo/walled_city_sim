@@ -4,7 +4,7 @@ from shapely.geometry import Polygon
 from surroundings import region, PROJECT
 import unittest
 
-from cartography import chart
+from cartography import chart, street_labels
 from geodesy import GRID, PRIMARY, drawing, hk
 from hillside import EAST_HILL, WEST_HILL
 from survey_marks import marks, project
@@ -91,6 +91,16 @@ class WalkingMap(unittest.TestCase):
         self.assertTrue(set(self.drawing["inferred"]).issubset(self.model.paths))
         self.assertEqual(self.drawing["tap"],[287,549])
         self.assertEqual(self.drawing["names"]["tai-chang"],"Tai Chang Street")
+
+    def test_walking_names(self):
+        names = street_labels()
+        self.assertEqual(names["east-road"],"Lung Shing Road")
+        self.assertEqual(names["sai-kung"],"Sz Kung Street")
+        self.assertEqual(names["ttt-b-north"],"Tin Hau Temple Street")
+        self.assertEqual(names["west-49"],"Tai Chang Street")
+        routes = json.loads((PROJECT/"world/kowloon/ground/city/data/paths.json").read_text())
+        for r in routes:
+            self.assertEqual(r.get("street"),names.get(r["id"]))
 
 
 if __name__=="__main__":

@@ -36,6 +36,7 @@ export function cityCeiling(x: number, z: number) {
   return Infinity
 }
 
+// Only secondary paths without a name in the survey register need a fallback.
 const names: [string, string][] = [
   ['tai-chang', 'Tai Chang Street'], ['lung-chun-road', 'Lung Chun Road'],
   ['lung-chun', 'Lung Chun Road'], ['back', 'Lung Chun Back Road'],
@@ -43,10 +44,9 @@ const names: [string, string][] = [
   ['tung-tau-26', 'Covered passage beside No. 26'], ['tung-tau-', 'Tung Tau Tsuen Road'],
   ['road-to-', 'Tung Tau Tsuen Road'], ['estate-', 'Tung Tau Tsuen Road'],
   ['mei-tung', 'Mei Tung Estate'], ['yamen', 'Old People\'s Centre courtyard'],
-  ['east-park','Tung Tsing Road Sitting Out Area'], ['east-road','Tung Tsing Road'],
   ['east-', 'East passage'], ['west-bank', 'West boundary'], ['west-', 'West passage'],
   ['south-', 'South Street'], ['km-', 'Kwong Ming Street'],
-  ['yi-hok', 'Yi Hok Building'], ['sai-', 'Sai Kung Street'],
+  ['yi-hok', 'Yi Hok Building'], ['sai-', 'West passage'],
 ]
 
 function distance(line: number[], x: number, z: number) {
@@ -73,10 +73,10 @@ for (const path of paths) {
 
 export function cityPlace(x: number,z: number) {
   if (!cityAt(x,z,0)) return
-  let best = Infinity, found = ''
+  let best = Infinity, found = '', street: string | undefined
   for (const path of nearby.get(key(Math.floor(x/tile),Math.floor(z/tile))) ?? []) {
     const d = distance(path.at,x,z)
-    if (d < best) { best = d; found = path.id }
+    if (d < best) { best = d; found = path.id; street = path.street }
   }
-  return names.find(([prefix]) => found.startsWith(prefix))?.[1] ?? 'City passage'
+  return street ?? names.find(([prefix]) => found.startsWith(prefix))?.[1] ?? 'City passage'
 }
