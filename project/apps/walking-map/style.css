@@ -92,6 +92,31 @@ body:has(#feedback-aim:not([hidden]), #locations.open) #walk-map { visibility: h
 }
 #street-plan h2 { margin:0; font: 1.45rem/1.08 Georgia,serif }
 #street-plan [data-place] { font-size:.82rem; margin-top:3px; color:#f4cb89 }
+#street-plan .map-picker {
+  position:relative;
+  display:flex;
+  flex:none;
+  margin-left:auto;
+  align-items:center;
+  gap:.35rem;
+  padding:0 .6rem;
+  min-height:40px;
+  border-radius:7px;
+  font:600 .85rem/1.2 system-ui;
+  border:1px solid #f4e6bc45;
+  background:#1c3330;
+}
+.map-picker::after { content:""; border:4px solid transparent; border-top-color:currentColor; margin-top:4px }
+.map-picker:focus-within { outline:2px solid #fff1c8; outline-offset:2px }
+#street-plan [data-sites] {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  font-size:16px;
+  opacity:0;
+  cursor:pointer;
+}
 #street-plan button {
   position: static;
   color: #ffedcd;

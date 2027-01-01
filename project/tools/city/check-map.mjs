@@ -2,6 +2,7 @@
 // Exercise the actual HUD, chart and transform without starting a 3D renderer.
 import { chromium,webkit } from 'playwright'
 import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {build} from 'esbuild'
 import assert from 'node:assert/strict'
 const src=readFileSync('project/index.html','utf8')
@@ -35,12 +36,9 @@ try {
     await new Promise(requestAnimationFrame)
    }
  },[px,py,angle,alt])
- const hash=async key=>page.locator(key).evaluate(c=>{
-   const rgba=c.getContext('2d').getImageData(0,0,c.width,c.height).data
-   let value=2166136261
-   for(let i=0;i<rgba.length;i+=4) value=Math.imul(value^rgba[i],16777619)
-   return value
- })
+ // Compare the displayed map. WebKit can vary canvas readbacks even when
+ // both screenshots are pixel-identical.
+ const hash=async key=>createHash('sha256').update(await page.locator(key).screenshot({scale:'css'})).digest('hex')
  const dial=page.locator('#walk-map'), canvas='#walk-map canvas', sheet=page.locator('#street-plan')
  await state(742,438)
  assert.ok(await dial.isVisible())
@@ -63,6 +61,27 @@ try {
  await sheet.locator('[data-all]').click()
  await page.evaluate(()=>new Promise(requestAnimationFrame))
  const overview=await hash('#street-plan canvas')
+ const initialCredit=await sheet.locator('.map-credit').innerText()
+ const menu=sheet.locator('[data-sites]')
+ const choices=await menu.locator('option').allTextContents()
+ assert.equal(new Set(choices).size,choices.length)
+ const visit=async (label,year)=>{
+   await menu.selectOption({label})
+   await page.evaluate(()=>new Promise(requestAnimationFrame))
+   const credit=await sheet.locator('.map-credit').innerText()
+   assert.ok(credit.includes(label) && credit.includes(year),credit)
+   assert.notEqual(await hash('#street-plan canvas'),overview)
+   assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1))
+   if(process.env.MAP_SHOTS) await sheet.screenshot({path:process.env.MAP_SHOTS+'/'+width+'-'+label.replaceAll(' ','-')+'.png'})
+ }
+ await visit('Tin Hau Temple','1987')
+ await visit('Well beside 8 Tai Chang Street','1987')
+ await visit('Hau Wong Temple','1989')
+ await visit('New Kowloon Cemetery No. 1','1989')
+ await sheet.locator('[data-all]').click()
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+ assert.equal(await sheet.locator('.map-credit').innerText(),initialCredit)
+ assert.equal(await hash('#street-plan canvas'),overview)
  await sheet.locator('[data-locate]').click()
  await page.evaluate(()=>new Promise(requestAnimationFrame))
  assert.notEqual(await hash('#street-plan canvas'),overview)

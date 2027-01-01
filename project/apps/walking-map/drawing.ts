@@ -63,7 +63,10 @@ const stairs = dots(chart.stairs,1.95)
 const exits = arrows(chart.exits,8.6)
 const leads = strokes(chart.exits)
 const tap = dots([chart.tap],2.25)
-const context = surroundings.map(r=>({...r,shape:r.path.length ? strokes([r.path],r.kind!=='road') : dots([r.at],2)}))
+const lines = new Set(['road','track','flight','terrace'])
+const context = surroundings.map(r=>({...r,shape:r.path.length ? strokes([r.path],!lines.has(r.kind)) : dots([r.at],2)}))
+const heights = context.filter(r=>r.kind==='height').sort((a,b)=>parseFloat(a.name)-parseFloat(b.name))
+const extremes = [heights[0],heights[heights.length-1]]
 const street = (key:keyof typeof chart.names, x:number, y:number, angle:number,
   threshold=0, compact?:string) => ({name:chart.names[key],x,y,angle,threshold,compact})
 
@@ -109,7 +112,21 @@ export function ink(c: Ink, zoom: number, small: boolean) {
   c.fillStyle = small ? '#293d3c' : '#f1e9d4'
   c.fillRect(-10000,-10000,20000,20000)
   if (!small) for (const {kind,shape} of context) {
-    if (kind==='label' || kind==='mark') continue
+    if (kind==='label' || kind==='mark' || kind==='height') continue
+    if (kind==='hill') {
+      fill(shape,'#d3dcbd')
+      stroke(shape,'#718267',1.2,[4,2])
+      continue
+    }
+    if (kind==='terrace') {
+      stroke(shape,'#a1ab8d',1.1)
+      continue
+    }
+    if (kind==='track' || kind==='flight') {
+      stroke(shape,'#f9f5e9',kind==='track'?7:5)
+      stroke(shape,'#827961',kind==='track'?1.2:4,kind==='track'?[]:[.5,3])
+      continue
+    }
     if (kind==='park') {
       fill(shape,'#dce2c7')
       continue
@@ -119,7 +136,7 @@ export function ink(c: Ink, zoom: number, small: boolean) {
       stroke(shape,'#faf5e6',14)
       continue
     }
-    fill(shape,kind==='building'?'#d8cfb9':kind==='hill'?'#637a56':'#c9d9bd')
+    fill(shape,kind==='court' || kind==='field'?'#c9d9bd':'#d8cfb9')
     stroke(shape,'#77816d',1.2,[4,2])
   }
   if (!small) {
@@ -150,43 +167,49 @@ export function ink(c: Ink, zoom: number, small: boolean) {
   }
   stroke(tap,'#f8f6e8',1.65)
   fill(tap,'#1288a5')
-  if (!small) for (const row of context) if (row.kind==='mark') fill(row.shape,'#913f30')
+  if (!small) for (const row of context) if (row.kind==='mark') {
+    const tone=row.name==='Well'?'#176986':'#913f30'
+    if (row.path.length) {
+      fill(row.shape,'#c8876777')
+      stroke(row.shape,tone,1.1)
+    } else {
+      stroke(row.shape,'#fff5e4',1.1)
+      fill(row.shape,tone)
+    }
+  }
   c.restore()
 }
 
 // Labels stay upright on the large sheet. Omit them from the rotating dial.
-export function labels(c: Ink, zoom: number) {
+export function labels(c: Ink, zoom: number, selected?:number[]) {
   c.save()
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   c.lineJoin = 'round'
   const size = zoom < .63 ? 10.5 : zoom < 1.5 ? 12 : 13
+  const taken:number[][]=[]
+  if (selected) taken.push([selected[0]*zoom,selected[1]*zoom,15,15])
   // Use screen-space lettering. Very small backing fonts lose precision
   // at the largest zoom. Hide the minor labels until there is space.
-  const draw = (name:string,x:number,y:number,angle:number,px:number) => {
+  const draw = (name:string,x:number,y:number,angle:number,px:number,skip=false) => {
+    c.font = '600 '+px+'px system-ui'
+    const length=c.measureText(name).width, u=Math.abs(Math.cos(angle)), v=Math.abs(Math.sin(angle))
+    const w=(u*length+v*px+7)/2, h=(v*length+u*px+5)/2
+    const a=x*zoom, b=y*zoom
+    if (skip && taken.some(([cx,cy,rx,ry])=>Math.abs(cx-a)<rx+w && Math.abs(cy-b)<ry+h)) return false
+    taken.push([a,b,w,h])
     c.save()
     c.translate(x,y)
     c.rotate(angle)
     c.scale(1/zoom,1/zoom)
-    c.font = '600 '+px+'px system-ui'
     c.lineWidth = px*.34
     c.strokeText(name,0,0)
     c.fillText(name,0,0)
     c.restore()
+    return true
   }
   c.fillStyle = '#204638'
   c.strokeStyle = '#f5eedbf2'
-  const printed = new Set<string>()
-  for (const {kind,name,at:[x,y],path} of context) {
-    if (!name) continue
-    const minor = kind==='mark' && !path.length
-    const threshold = minor ? 3 : kind==='mark' ? .85 : kind==='building' ? .72 :
-      kind==='hill' || kind==='field' || name==='Carpenter Road Park' ? .12 : name.length>21 ? .6 : .28
-    if (zoom<threshold || printed.has(name) && name==='Carpenter Road Park' && zoom<.55) continue
-    const offset = minor ? (name==='Well'?3:-3) : kind==='mark'?16:kind==='hill'?12/zoom:0
-    draw(name,x+(minor ? 10 : 0),y+offset,0,size)
-    printed.add(name)
-  }
   for (const p of drawings) {
     if (zoom < p.threshold || zoom < .26 && p.compact!=='Yamen') continue
     draw(zoom < .73 && p.compact || p.name,p.x,p.y,p.angle,size)
@@ -194,6 +217,25 @@ export function labels(c: Ink, zoom: number) {
   if (zoom>=1.6) {
     c.fillStyle='#3e4f43'
     for (const [name,x,y,angle] of places) if (zoom>=2.4 || name!=='Kwong Wing') draw(name,x,y,angle,11)
+  }
+  c.fillStyle = '#204638'
+  let park=false
+  for (const {kind,name,at:[x,y],path,id} of context) {
+    if (!name) continue
+    if (kind==='height') continue
+    const minor = kind==='mark' && !path.length
+    const threshold = minor ? 1.7 : kind==='mark' ? .8 : kind==='building' ? .72 :
+      kind==='hill' || kind==='field' || name==='Carpenter Road Park' ? .12 : name.length>21 ? .6 : .28
+    if (zoom<threshold || (park && name==='Carpenter Road Park' && zoom<.55)) continue
+    const sign = id==='tai-shrine' ? -1 : 1
+    const gap = selected && x===selected[0] && y===selected[1] ? 28 : minor ? 19 : kind==='mark' ? 22 : 0
+    const done = draw(name,x,y+sign*gap/zoom,0,size,true)
+    if (done && name==='Carpenter Road Park') park=true
+    if (!done && gap) draw(name,x,y-sign*gap/zoom,0,size,true)
+  }
+  if (zoom>=.24) {
+    c.fillStyle='#5b6447'
+    for (const {name,at:[x,y]} of zoom>=.44 ? heights : extremes) draw('+ '+name,x,y,0,10,true)
   }
   c.restore()
 }

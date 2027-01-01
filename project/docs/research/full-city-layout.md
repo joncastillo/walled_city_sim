@@ -24,8 +24,9 @@ using the old survey for any individual wall or threshold.
 
 ## May 1987 registration
 
-The [sheet register](../../world/kowloon/survey/city/grid.json) keeps four
-world files, their dates, selected spot levels and small printed details.
+The [sheet register](../../world/kowloon/survey/city/grid.json) keeps the
+world-file coefficients for 13 sheets, their dates, selected spot levels
+and small printed details. The May 1987 sheet still sets the frame.
 Credit the Government of the Hong Kong SAR, Lands Department and CSDI Portal,
 [historical survey sheets](https://portal.csdi.gov.hk/) layer
 `landsd_rcd_1640047456225_68329`. The private scene database holds the source

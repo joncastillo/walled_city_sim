@@ -1,12 +1,12 @@
-"""Trace context on two 1989 survey thumbnails. Never turn it into walkable geometry."""
+"""Trace context from period survey sheets. These marks are independent of the walk network."""
 import json
-from geodesy import drawing, grid, resident
+from geodesy import GRID, drawing, grid
+from hillside import hillside
+from outer_sites import traces
 from plan import PROJECT
-from places import MARKS
+from survey_marks import EAST, WEST, marks, project
 
 # Original TIFF crop (origin, original width / review width), before any rotation.
-EAST = "11-NE-11A-12"
-WEST = "11-NW-15B-10"
 CROPS = {EAST:(500,700,6600/900), WEST:(8250,750,5610/840)}
 # Readings from October and November. The park label is not a surveyed boundary.
 SHAPES = [
@@ -54,14 +54,18 @@ def region():
                          path=[v for pair in pairs for v in pair]))
     for sheet,name,x,y in POINTS:
         rows.append(dict(sheet=sheet,kind="label",name=name,at=convert(sheet,x,y),path=[]))
-    # Modern cemetery locator projected by the HK Geodetic Survey. No inferred 1989 boundary.
-    rows.append(dict(sheet="locator",kind="hill",name="Cemetery hill (approx.)",
-                     at=[round(v) for v in drawing((837465.140,821696.088))],path=[]))
-    for key,name in [("fuk-tak","Fuk Tak Temple"),("tai-shrine","Shrine"),("tai-well","Well")]:
-        pairs = [resident(pt) for pt in MARKS[key]]
-        rows.append(dict(sheet="11-NE-11A-11",kind="mark",name=name,
-                         at=[round(sum(v)/len(v),1) for v in zip(*pairs)],
-                         path=[round(v,1) for pair in pairs for v in pair] if len(pairs)>1 else []))
+    rows.extend(hillside())
+    for sheet,kind,name,xy in traces():
+        pairs = [project(sheet,pt) for pt in xy]
+        rows.append(dict(sheet=sheet,kind=kind,name=name,at=[round(sum(v)/len(v),1) for v in zip(*pairs)],
+                         path=[v for pair in pairs for v in pair] if len(pairs)>1 else []))
+    for key,sheet,name,outline,point in marks():
+        pairs = [project(sheet,pt) for pt in outline]
+        at = [round(sum(v)/len(v),1) for v in zip(*pairs)] if pairs else project(sheet,point)
+        rows.append(dict(id=key,sheet=sheet,kind="mark",name=name,at=at,path=[v for pair in pairs for v in pair]))
+    for r in rows:
+        years = sorted({GRID["sheets"][sheet][0][:4] for sheet in r["sheet"].split("+")})
+        r["years"] = " and ".join(years)
     return rows
 
 

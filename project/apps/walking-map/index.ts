@@ -21,6 +21,9 @@ export function walkingMap() {
   panel.innerHTML = `<div class="map-frame">
     <div class="map-heading">
       <div><h2 id="street-plan-title">Kowloon Walled City</h2><div data-place></div></div>
+      <label class="map-picker">Places
+        <select data-sites aria-label="Find a place on the map"><option value="">Places</option></select>
+      </label>
       <button type="button" data-close autofocus aria-label="Close map" title="Close map (Esc)">&times;</button>
     </div>
     <div class="map-paper">
@@ -40,7 +43,8 @@ export function walkingMap() {
       <span class="approach">Stair approach</span><span class="dot">Stairs</span>
       <span class="cover">Covered</span><span class="unknown">Unresolved</span>
     </div>
-    <div class="map-credit">Traced from the resident plan. Dashed paths are estimates. Marked doors and stairs may be closed.</div>
+    <div class="map-credit" aria-live="polite">Resident plan and Lands Department surveys.
+      Dashed paths are estimates. Marked doors and stairs may be closed.</div>
   </div>`
   document.body.append(panel)
   const inset = dial(open.querySelector('canvas')!)

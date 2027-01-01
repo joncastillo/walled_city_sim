@@ -5,7 +5,9 @@ from surroundings import region, PROJECT
 import unittest
 
 from cartography import chart
-from geodesy import drawing, hk
+from geodesy import GRID, PRIMARY, drawing, hk
+from hillside import EAST_HILL, WEST_HILL
+from survey_marks import marks, project
 from plan import entrances, local, lots, pixel, stairs
 from shells import Model
 
@@ -15,9 +17,44 @@ class WalkingMap(unittest.TestCase):
         features = region()
         self.assertEqual(features,json.loads((PROJECT/"apps/walking-map/surroundings.json").read_text()))
         self.assertEqual(sum(r["kind"]=="field" for r in features),2)
+        blocks = []
         for r in features:
-            if r["path"] and r["kind"]!="road":
-                self.assertTrue(Polygon(list(zip(r["path"][::2],r["path"][1::2]))).is_valid)
+            years = {GRID["sheets"][s][0][:4] for s in r["sheet"].split("+")}
+            self.assertEqual(r["years"]," and ".join(sorted(years)))
+            self.assertTrue(years.issubset({"1987","1989"}))
+            if r["path"] and r["kind"] not in ("road","track","flight","terrace"):
+                shape = Polygon(list(zip(r["path"][::2],r["path"][1::2])))
+                self.assertTrue(shape.is_valid and shape.area>0)
+                if r["kind"] in ("building","row"):
+                    for other in blocks:
+                        self.assertLess(shape.intersection(other).area,.02*min(shape.area,other.area))
+                    blocks.append(shape)
+
+    def test_hill(self):
+        features = region()
+        hill = next(f for f in features if f["name"]=="New Kowloon Cemetery No. 1")
+        self.assertEqual(set(hill["sheet"].split("+")),{WEST_HILL,EAST_HILL})
+        self.assertEqual(sum(f["kind"]=="flight" for f in features),17)
+        levels = [float(f["name"].split()[0]) for f in features if f["kind"]=="height"]
+        self.assertEqual((len(levels),min(levels),max(levels)),(30,24.5,77.1))
+        for f in features:
+            if f["kind"]=="hill":
+                for x,y in zip(f["path"][::2],f["path"][1::2]):
+                    self.assertLess(max(abs(x-hill["at"][0]),abs(y-hill["at"][1])),855/2)
+
+    def test_symbols_do_not_move_the_standpipe(self):
+        sites = {f["id"]:f for f in region() if f["kind"]=="mark"}
+        self.assertEqual(len(sites),8)
+        self.assertEqual(sum(f["name"]=="Well" for f in sites.values()),2)
+        self.assertNotIn("yamen-28",sites)
+        for key,source,name,outline,point in marks():
+            self.assertEqual(source,PRIMARY)
+            f = sites[key]
+            self.assertEqual(f["name"],name)
+            self.assertEqual(f["path"],[n for p in outline for n in project(source,p)])
+            if not outline:
+                self.assertEqual(f["at"],project(source,point))
+                self.assertGreater(math.dist(f["at"],self.drawing["tap"]),10)
 
     @classmethod
     def setUpClass(cls):

@@ -91,19 +91,41 @@ and rule per feed. A logical edge does not mean a wire mesh has been drawn.
 
 ## Map context
 
-Run python project/tools/city/surroundings.py to rebuild the walking map
-overlay. The input is a set of readings on the October and November 1989
-Lands Department sheets 11-NE-11A edition 12 and 11-NW-15B edition 10,
-registered through HK1980. See the [survey credit](full-city-layout.md).
-These are approximate plan outlines. They add no collision or spawn points.
-The Walled City interior remains on the older detailed sheet.
+Run `python project/tools/city/surroundings.py` to rebuild the walking
+map overlay. Use **Places** on the full map to see each site's survey year.
+The circles locate approximate readings. They do not move the player, add
+collisions, show a doorway or extend the playable area. The eight interior
+marks are two temples, two smaller shrines, two wells and two latrines on
+11-NE-11A edition 11, May 1987. Keep the tap separate. The player, fitted
+paths and lot outlines use the existing registration.
 
-The southeast basketball courts and football field appear on the 1987
-and 1989 sheets. The open construction area in May 1987 is labelled
-Carpenter Road Park by October 1989. A second football field lies west.
-The adjacent estate blocks, school, market, dispensary and substation
-are context. A [1979 aerial discussion](https://gwulo.com/comment/39483)
-identifies the cemetery near Mei Tung. The [modern cemetery locator](https://commons.wikimedia.org/wiki/Category:Chinese_Christian_Cemetery)
-at 22.334319 N, 114.188495 E projects to roughly E837465 N821696 using
-the Hong Kong Geodetic Survey transformation. Use a point only. The 1989
-cemetery boundary and individual graves have not been traced.
+Use the [sheet register and survey credit](full-city-layout.md) and these
+readings for the surrounding district. Each outline goes through HK1980.
+Places visible on the same sheet can belong to different service networks.
+
+- **East and south.** 11-NE-11A edition 12, October 1989. The southeast
+  basketball courts and football field appear on both the 1987 and 1989
+  sheets. The construction area in May 1987 is labelled Carpenter Road Park
+  by October 1989. Read the estate blocks, market, schools, dispensary,
+  maternity home, pump house and service buildings from the later sheet.
+- **West.** 11-NW-15B edition 10, November 1989. A second football field
+  lies to the west. The pool, cottage area, temple, school and electrical
+  buildings help distinguish this edge. Check the position of
+  [Hau Wong Temple](https://www.amo.gov.hk/en/historic-buildings/monuments/kowloon/monuments_108/index.html)
+  against Junction Road and Tung Tau Tsuen Road.
+- **North.** Use 11-NW-10D edition 8, November 1989, to E837500. The
+  stair layout differs from edition 7, July 1987. Continue east on
+  11-NE-6C edition 8, September 1987, checked against edition 9,
+  September 1991. There is no single 1989 reading across the join.
+  Use the period label New Kowloon Cemetery No. 1. Its approximate extent,
+  terrace edges, tracks, 17 stair runs and 30 spot heights (24.5 to 77.1 m)
+  replace the modern locator. Do not infer individual graves, exact
+  property boundaries, accessible routes or slopes between readings.
+  The Pui Man rows are contiguous outlines. Do not count each as a house.
+
+Source coordinates are in [survey_marks.py](../../tools/city/survey_marks.py),
+[outer_sites.py](../../tools/city/outer_sites.py),
+[hillside.py](../../tools/city/hillside.py) and
+[surroundings.py](../../tools/city/surroundings.py). Preserve the crop
+scales when checking a mark. Keep the original scans private. The public
+file holds only the drawn overlay and source sheet identifiers and years.
