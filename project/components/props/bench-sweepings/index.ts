@@ -3,6 +3,7 @@ import { mergeStatic } from '../../../../engine/static-batch'
 import { random } from '../../../../engine/objects'
 import { resistor, transistor } from '../electronic-parts'
 import { sweepingsFilm, sweepingsShadows, type Shade } from './dirt'
+import { cigarette } from './cigarette'
 import { brokenKnob } from './knob'
 import { paperMaterial, paperScrap } from './paper'
 
@@ -46,6 +47,18 @@ export function benchSweepings(wide: number, deep: number, count: number, seed: 
   // A short length lying on the floor, bowed sideways by 'bend'. Open ended, so insulation reads as a sleeve.
   const length = (long: number, radius: number, bend: number, sides = 5) => new T.TubeGeometry(new T.QuadraticBezierCurve3(
     new T.Vector3(-long / 2, radius, 0), new T.Vector3(0, radius, bend), new T.Vector3(long / 2, radius, 0)), 5, radius, sides)
+
+  // Trace the actual curve so a bowed clipping cannot separate from its shade.
+  function shadeWire(tube: T.TubeGeometry, x: number, z: number, yaw: number) {
+    const { path, radius } = tube.parameters
+    const span = path.getLength() * .64
+    for (const t of [1 / 6, .5, 5 / 6]) {
+      const { x: u, z: v } = path.getPointAt(t)
+      const tangent = path.getTangentAt(t)
+      shades.push([x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw),
+        span, radius * 3 + .001, yaw - Math.atan2(tangent.z, tangent.x)])
+    }
+  }
 
   // Nearby patches can share floor space. Index their footprints in 10 cm cells.
   const cells = new Map<number, Foot[]>()
@@ -150,26 +163,19 @@ export function benchSweepings(wide: number, deep: number, count: number, seed: 
     if (!place) continue
     const [x, z] = place, yaw = r() * 6.3, long = .009 + r() * .022, bend = (r() - .5) * .008, flat = .42 + r() * .3
     const stain = .18 + r() * .4
-    const stub = (from: number, to: number, tone: string, soil: number) => {
-      const shape = new T.CylinderGeometry(.0039, .0039, to - from, 10, 6).rotateZ(Math.PI / 2).translate((from + to) / 2, 0, 0)
-      const at = shape.attributes.position
-      for (let k = 0; k < at.count; k++) {
-        const u = at.getX(k), trod = Math.max(0, 1 - Math.abs(u - long * .5) / .009)
-        at.setXYZ(k, u, at.getY(k) * flat * (1 - trod * .35), at.getZ(k) * (1.12 + trod * .3) + bend * Math.sin((u + .012) * 90))
-      }
-      shape.computeVertexNormals()
-      put('matte', shape, tone, x, .0039 * flat, z, yaw, soil)
-    }
-    stub(-.012, 0, '#a8763c', stain)
-    stub(0, long, '#bcb298', stain)
-    stub(long, long + .0016 + r() * .002, '#3a352e', 0)
+    const stub = cigarette(long, bend, flat, stain, .0016 + r() * .002, seed + i)
+    parts.matte.push(stub.rotateY(yaw).translate(x, 0, z))
     // Ash knocked off it.
     for (let k = 0; k < 14; k++) {
       const far = long + .006 + r() * .016, side = (r() - .5) * .016
       const ax = x + Math.cos(yaw) * far + Math.sin(yaw) * side, az = z - Math.sin(yaw) * far + Math.cos(yaw) * side
       if (reserve(ax, az, .002)) put('matte', new T.TetrahedronGeometry(.0006 + r() * .0012).scale(1, .4, 1), '#8d8980', ax, .0004, az, r() * 6.3, r() * .2)
     }
-    shades.push([x + Math.cos(yaw) * long * .3, z - Math.sin(yaw) * long * .3, long + .022, .014, yaw])
+    // Follow the bent paper instead of centring a single dark spot under it.
+    for (let k = 0; k < 5; k++) {
+      const u = -.012 + (long + .014) * (k + .5) / 5, v = bend * Math.sin((u + .012) * 90)
+      shades.push([x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw), .017, .013, yaw])
+    }
   }
 
   // Spent matches, burnt at the head.
@@ -207,11 +213,16 @@ export function benchSweepings(wide: number, deep: number, count: number, seed: 
     const [x, z] = place, yaw = r() * 6.3
     if (kind < 3) {
       // A component lead clipped off: tinned wire with a bend in it.
-      put('metal', length(.012 + r() * .024, .00065, (r() - .5) * .012, 3), one(['#c9cbc3', '#a9aba2', '#b87a46']), x, 0, z, yaw)
+      const long = .012 + r() * .024
+      const lead = length(long, .00065, (r() - .5) * .012, 3)
+      shadeWire(lead, x, z, yaw)
+      put('metal', lead, one(['#c9cbc3', '#a9aba2', '#b87a46']), x, 0, z, yaw)
     } else if (kind < 6) {
       // Insulation pulled off a wire end, a whisker of copper left in some.
       const long = .008 + r() * .016
-      put('matte', length(long, .0017, (r() - .5) * .007), one(insulation), x, 0, z, yaw)
+      const sleeve = length(long, .0017, (r() - .5) * .007)
+      shadeWire(sleeve, x, z, yaw)
+      put('matte', sleeve, one(insulation), x, 0, z, yaw)
       if (kind === 5) for (const splay of [-.0014, .0012])
         put('metal', length(.011, .0003, splay, 3).translate(long / 2 + .005, .001, splay), '#b86d32', x, 0, z, yaw)
     } else if (kind === 6) {
@@ -231,7 +242,8 @@ export function benchSweepings(wide: number, deep: number, count: number, seed: 
       for (let at = .0024; at < long - .002; at += .0016)
         put('metal', new T.TorusGeometry(.0017 - .0009 * at / long, .0003, 3, 8).rotateY(Math.PI / 2).translate(at, 0, 0), '#77746a', x, .0034, z, yaw)
       put('matte', new T.BoxGeometry(.0006, .0052, .0009).translate(-.0014, 0, 0), '#1a1815', x, .0034, z, yaw)
-      shades.push([x, z, long + .01, .012, yaw])
+      shades.push([x, z, .009, .011, yaw],
+        [x + Math.cos(yaw) * long * .5, z - Math.sin(yaw) * long * .5, long * 1.4, .006, yaw])
     } else if (kind === 8) {
       put('metal', new T.TorusGeometry(.0032 + r() * .002, .0013, 6, 14).rotateX(Math.PI / 2).scale(1, .5, 1),
         one(['#8d8a80', '#94783c', '#5c4a3a']), x, .0007, z)

@@ -75,8 +75,10 @@ export function sweepingsShadows(spots: Shade[], lift: number) {
     c.fillRect(0, 0, 64, 64)
   }) })
   // Each lies a whisker above the last, so no two share a plane.
+  // Stay within the layer even on a crowded patch.
+  const step = .0001 / spots.length
   const quads = spots.map(([x, z, wide, deep, yaw], i) =>
-    new T.PlaneGeometry(wide, deep).rotateX(-Math.PI / 2).rotateY(yaw).translate(x, i * .0000015, z))
+    new T.PlaneGeometry(wide, deep).rotateX(-Math.PI / 2).rotateY(yaw).translate(x, i * step, z))
   const mesh = new T.Mesh(mergeStatic(quads), shade)
   quads.forEach(quad => quad.dispose())
   mesh.position.y = lift
