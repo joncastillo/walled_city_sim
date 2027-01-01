@@ -9,6 +9,12 @@ import sys
 import threading
 
 
+DEPLOYMENTS = {
+    'deploy': ('Full game and scenery packs', 'release'),
+    'deploy-client': ('Browser client only', 'release:client'),
+    'deploy-site': ('Website only', 'release:site'),
+}
+
 RECIPES = {
     'browser': ('Browser game', ('build',)),
     'browser-full': ('Browser game and scenery packs', ('build', 'ready:all')),
@@ -35,7 +41,7 @@ def release_head(root):
         return result.stdout.strip()
 
     if git('branch', '--show-current') != 'main':
-        raise ValueError('Start Admin from the main worktree to deploy the game.')
+        raise ValueError('Start Admin from the main worktree to deploy.')
     changes = git('status', '--porcelain')
     if changes:
         raise ValueError('Deployment requires a clean main checkout. Review these changes first:\n' +
@@ -62,10 +68,10 @@ def run_build(root, target, commit=None):
         except OSError:
             print('An Admin build is already running in this checkout.', file=sys.stderr, flush=True)
             return 1
-        if target == 'deploy':
+        if target in DEPLOYMENTS:
             if release_head(root) != commit:
                 raise ValueError('The release commit changed. Review it and confirm again.')
-            scripts = ('release',)
+            scripts = (DEPLOYMENTS[target][1],)
         else:
             scripts = RECIPES[target][1]
         for script in scripts:
@@ -73,7 +79,7 @@ def run_build(root, target, commit=None):
             result = subprocess.run([npm, 'run', script], cwd=root, stdin=subprocess.DEVNULL)
             if result.returncode:
                 return result.returncode
-        if target == 'deploy':
+        if target in ('deploy', 'deploy-client'):
             marker = root / 'project' / '.local' / 'last-release'
             if marker.read_text().strip() != commit:
                 raise ValueError('The game release did not record the confirmed commit.')
@@ -92,10 +98,12 @@ class Builds:
             raise ValueError('Choose a build target available on this computer.')
         self._start(target)
 
-    def deploy(self, commit):
+    def deploy(self, commit, target):
+        if not isinstance(target, str) or target not in DEPLOYMENTS:
+            raise ValueError('Choose a deployment target.')
         if not commit or commit != release_head(self.root):
             raise ValueError('Review the current main commit and confirm deployment again.')
-        self._start('deploy', commit)
+        self._start(target, commit)
 
     def _start(self, target, commit=None):
         with self.lock:
@@ -127,7 +135,7 @@ class Builds:
             tail = output.read(24000).decode('utf-8', errors='replace')
         return {
             'state': 'running' if code is None else 'succeeded' if code == 0 else 'failed',
-            'target': target, 'label': 'Game deployment' if target == 'deploy' else RECIPES[target][0], 'exitCode': code,
+            'target': target, 'label': (DEPLOYMENTS if target in DEPLOYMENTS else RECIPES)[target][0], 'exitCode': code,
             'log': str(log.relative_to(self.root)), 'tail': tail,
         }
 

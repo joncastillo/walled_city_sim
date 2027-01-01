@@ -29,31 +29,43 @@ class Deploy(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.jobs.start('deploy')
             with self.assertRaises(ValueError):
-                self.jobs.deploy(None)
+                self.jobs.deploy(None, 'deploy')
             self.git('commit', '--allow-empty', '-m', 'changed')
             with self.assertRaises(ValueError):
-                self.jobs.deploy(self.head)
+                self.jobs.deploy(self.head, 'deploy')
             start.assert_not_called()
+
+    def test_targets_are_explicit_and_separate(self):
+        with patch.object(self.jobs, '_start') as start:
+            for target in (None, [], 'browser', 'release:site'):
+                with self.assertRaises(ValueError):
+                    self.jobs.deploy(self.head, target)
+            start.assert_not_called()
+            for target in ('deploy', 'deploy-client', 'deploy-site'):
+                with self.assertRaises(ValueError):
+                    self.jobs.start(target)
+                self.jobs.deploy(self.head, target)
+                start.assert_called_with(target, self.head)
 
     def test_requires_clean_main(self):
         self.git('switch', '-c', 'other')
         with self.assertRaisesRegex(ValueError, 'main worktree'):
-            self.jobs.deploy(self.head)
+            self.jobs.deploy(self.head, 'deploy')
         self.git('switch', 'main')
         (self.root / 'changes.txt').touch()
         with self.assertRaisesRegex(ValueError, 'changes.txt'):
-            self.jobs.deploy(self.head)
+            self.jobs.deploy(self.head, 'deploy')
 
     def test_release_blocks_other_jobs(self):
         with patch('admin_builds.release_head', return_value=self.head), patch('admin_builds.subprocess.Popen') as run:
             run.return_value.poll.return_value = None
-            self.jobs.deploy(self.head)
+            self.jobs.deploy(self.head, 'deploy')
             self.assertEqual(run.call_args.args[0][-2:], ['deploy', self.head])
             self.assertEqual(self.jobs.status()['state'], 'running')
             with self.assertRaisesRegex(ValueError, 'already running'):
                 self.jobs.start('browser')
             with self.assertRaisesRegex(ValueError, 'already running'):
-                self.jobs.deploy(self.head)
+                self.jobs.deploy(self.head, 'deploy')
             run.return_value.poll.return_value = 1
             self.assertEqual(self.jobs.status()['state'], 'failed')
 
@@ -69,7 +81,13 @@ class Deploy(unittest.TestCase):
             run.return_value.returncode = 0
             with self.assertRaisesRegex(ValueError, 'did not record'):
                 run_build(self.root, 'deploy', self.head)
+            with self.assertRaisesRegex(ValueError, 'did not record'):
+                run_build(self.root, 'deploy-client', self.head)
+            self.assertEqual(run_build(self.root, 'deploy-site', self.head), 0)
+            self.assertEqual(run.call_args.args[0], ['npm', 'run', 'release:site'])
             marker.write_text(self.head)
+            self.assertEqual(run_build(self.root, 'deploy-client', self.head), 0)
+            self.assertEqual(run.call_args.args[0], ['npm', 'run', 'release:client'])
             self.assertEqual(run_build(self.root, 'deploy', self.head), 0)
             self.assertEqual(run.call_args.args[0], ['npm', 'run', 'release'])
 

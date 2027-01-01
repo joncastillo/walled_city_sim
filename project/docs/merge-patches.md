@@ -50,12 +50,16 @@ Unreal build scripts for this checkout. It shows the current job and the end
 of its log. Build logs are under `.local/admin-builds/`. The website option
 packages and checks the site.
 
-To publish the browser game, start Admin in a clean main worktree.
-Click **Deploy game**, review the commit and destination, then click
-**Deploy to production**. This runs `npm run release` regardless of the
-selected build target. It can push that commit to main. It builds the game
-and all scenery packs, publishes them and checks the live files. Watch the
-log in the card. See [releases](releases.md) for setup and website publishing.
+Start Admin in a clean main worktree. Choose a **Deploy target** independently
+of the build target. Select **Review deployment** and check the command,
+commit and destination before clicking **Deploy to production**.
+
+- **Full game and scenery packs** rebuilds the game and all packs.
+- **Browser client only** reuses live packs and rejects scenery changes.
+- **Website only** publishes the welcome page and development log.
+
+Game releases can push the confirmed commit to main. Watch the log in the
+card. See [releases](releases.md) for prerequisites and verification.
 
 For the same tools from a terminal:
 

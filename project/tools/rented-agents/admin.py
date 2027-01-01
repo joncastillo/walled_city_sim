@@ -14,7 +14,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from admin_builds import Builds, RECIPES, release_head, run_build
+from admin_builds import Builds, DEPLOYMENTS, RECIPES, release_head, run_build
 
 
 TOOLS = Path(__file__).resolve().parent
@@ -131,7 +131,11 @@ class Panel(BaseHTTPRequestHandler):
                     return self.reply({'commit': release_head(ROOT)})
                 except (ValueError, OSError, subprocess.TimeoutExpired) as problem:
                     return self.reply({'error': str(problem)}, 400)
-            return self.reply({'targets': {key: label for key, (label, _) in RECIPES.items()}, **builds.status()})
+            return self.reply({
+                'targets': {key: label for key, (label, _) in RECIPES.items()},
+                'deployments': DEPLOYMENTS,
+                **builds.status(),
+            })
         if url.path != '/api/controller':
             return self.reply({'error': 'Unknown tool.'}, 404)
         try:
@@ -160,7 +164,7 @@ class Panel(BaseHTTPRequestHandler):
                 builds.start(body.get('target'))
                 return self.reply(builds.status(), 202)
             if self.path == '/api/deploy':
-                builds.deploy(body.get('confirm'))
+                builds.deploy(body.get('confirm'), body.get('target'))
                 return self.reply(builds.status(), 202)
             port = port_of(body.get('port'))
             return self.reply({'state': start(port)})

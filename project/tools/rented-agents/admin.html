@@ -44,20 +44,22 @@
     <article class="build-card">
       <h2>Build and deploy</h2>
       <div class="controls">
-        <label for="build-target">Target</label>
+        <label for="build-target">Build target</label>
         <select id="build-target" disabled></select>
         <button type="button" id="build-start" disabled>Start build</button>
       </div>
       <div class="controls deploy">
-        <button type="button" id="deploy" disabled>Deploy game</button>
-        <span>Full browser game and scenery packs to kowloon.joncastillo.dev</span>
+        <label for="deploy-target">Deploy target</label>
+        <select id="deploy-target" disabled></select>
+        <button type="button" id="deploy" disabled>Review deployment</button>
+        <span id="deploy-detail"></span>
       </div>
       <p id="deploy-error" role="alert" hidden></p>
       <dialog id="release" aria-labelledby="release-title">
-        <h2 id="release-title">Deploy the live game?</h2>
-        <p>This runs <code>npm run release</code> from main at <code id="revision"></code>.
-          It can push this commit to main and will publish the browser game and all scenery packs to
-          <strong>kowloon.joncastillo.dev/play</strong>.</p>
+        <h2 id="release-title"></h2>
+        <p>Run <code id="release-command"></code> from main at <code id="revision"></code>
+          and publish to <strong id="destination"></strong>?</p>
+        <p id="release-detail"></p>
         <div class="controls">
           <button type="button" id="cancel" autofocus>Cancel</button>
           <button type="button" id="publish">Deploy to production</button>
@@ -90,18 +92,29 @@
   const buildPath = document.querySelector('#build-path')
   const buildLog = document.querySelector('#build-log')
   const deploy = document.querySelector('#deploy')
+  const deployTarget = document.querySelector('#deploy-target')
+  const detail = document.querySelector('#deploy-detail')
+  const descriptions = {
+    deploy: 'Rebuilds and publishes the game and all scenery packs.',
+    'deploy-client': 'Reuses live scenery packs. Changes to scenery or lighting require a full release.',
+    'deploy-site': 'Publishes the welcome page and development log. Leaves the game unchanged.',
+  }
+  deployTarget.onchange = () => {
+    detail.textContent = descriptions[deployTarget.value]
+    deployError.hidden = true
+  }
   const release = document.querySelector('#release')
   const deployError = document.querySelector('#deploy-error')
   const headers = { 'X-Token': token }
   let checkingBuild = false
-  async function checkBuild(launch = false, commit = null) {
+  async function checkBuild(launch = false, commit = null, target = null) {
     if (checkingBuild) return
     checkingBuild = true
     buildStart.disabled = deploy.disabled = true
     try {
       const request = launch
         ? { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
-          body: JSON.stringify(commit ? { confirm: commit } : { target: buildTarget.value }) }
+          body: JSON.stringify(commit ? { confirm: commit, target } : { target: buildTarget.value }) }
         : { headers }
       const reply = await fetch(commit ? '/api/deploy' : '/api/build', request)
       const build = await reply.json()
@@ -109,9 +122,18 @@
       if (!buildTarget.options.length && build.targets) {
         for (const [key, label] of Object.entries(build.targets)) buildTarget.add(new Option(label, key))
       }
+      if (!deployTarget.options.length && build.deployments) {
+        for (const [key, [label, script]] of Object.entries(build.deployments)) {
+          const option = new Option(label, key)
+          option.dataset.script = script
+          deployTarget.add(option)
+        }
+        deployTarget.onchange()
+      }
       const running = build.state === 'running'
       buildTarget.disabled = running || !buildTarget.options.length
-      buildStart.disabled = deploy.disabled = buildTarget.disabled
+      buildStart.disabled = buildTarget.disabled
+      deploy.disabled = deployTarget.disabled = running || !deployTarget.options.length
       const message = build.state === 'idle' ? 'Ready to build.' : build.label + ' - ' +
         (running ? 'running' : build.state === 'succeeded' ? 'finished' : 'failed (exit ' + build.exitCode + ')')
       if (buildStatus.textContent !== message) buildStatus.textContent = message
@@ -138,23 +160,31 @@
   deploy.onclick = async () => {
     if (checkingBuild) return
     checkingBuild = true
-    deploy.disabled = buildStart.disabled = true
+    const option = deployTarget.selectedOptions[0]
+    const target = option.value
+    deployTarget.disabled = deploy.disabled = buildStart.disabled = true
     deployError.hidden = true
     try {
       const reply = await fetch('/api/deploy', { headers })
       const data = await reply.json()
       if (!reply.ok || !data.commit) throw Error(data.error || 'Could not verify main.')
       document.querySelector('#revision').textContent = data.commit.slice(0, 9)
+      const site = target === 'deploy-site'
+      document.querySelector('#release-title').textContent = option.text
+      document.querySelector('#release-command').textContent = 'npm run ' + option.dataset.script
+      document.querySelector('#destination').textContent = 'kowloon.joncastillo.dev' + (site ? '' : '/play')
+      document.querySelector('#release-detail').textContent = descriptions[target] +
+        (site ? '' : ' This can push the commit to main.')
       release.showModal()
       document.querySelector('#publish').onclick = () => {
         release.close()
-        checkBuild(true, data.commit)
+        checkBuild(true, data.commit, target)
       }
     } catch (error) {
       showDeployError(error)
     } finally {
       checkingBuild = false
-      deploy.disabled = buildStart.disabled = false
+      deployTarget.disabled = deploy.disabled = buildStart.disabled = false
     }
   }
   document.querySelector('#cancel').onclick = () => release.close()
