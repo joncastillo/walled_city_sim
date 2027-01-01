@@ -32,15 +32,28 @@ export function freezerFittings(g: T.Group) {
     box(g, [x + side * .0026, .775, 1.47], [.006, .014, .34], rubber)
     box(g, [x + side * .0032, .79, 1.47], [.008, .022, .34], chrome)
   }
-  // Corner angles, screwed through at three heights.
-  for (const x of [west - .002, east + .002]) for (const z of [front - .002, back + .002]) {
-    box(g, [x, .449, z], [.016, .774, .016], steel)
-    for (const y of [.09, .43, .75]) screw(x, y, z + (z < 1.47 ? -.0075 : .0075), [0, 0, z < 1.47 ? -1 : 1])
+  // Bend the steel round the shell, leaving room above for the lid seal.
+  for (const [x, sx] of [[west + .018, -1], [east - .018, 1]]) {
+    for (const [z, sz] of [[front + .018, -1], [back - .018, 1]]) {
+      const angle = new T.Mesh(cornerGuard(sx, sz), steel)
+      angle.position.set(x, .077, z)
+      g.add(angle)
+      for (const y of [.097, .43, .75]) screw(x - sx * .008, y, z + sz * .021, [0, 0, sz])
+    }
   }
-  // A dented kick rail along the foot of the front and the far end.
-  box(g, [3.29, .097, front - .0028], [1.075, .05, .006], skirt)
-  box(g, [east + .0028, .097, 1.47], [.006, .05, .325], skirt)
-  for (const x of [2.77, 3.03, 3.29, 3.55, 3.81]) screw(x, .097, front - .0056, [0, 0, -1])
+  // Stop the kick plates just short of the returns on the angles.
+  function kickPlate(x: number, z: number, length: number, turn: number) {
+    const geo = new RoundedBoxGeometry(length, .05, .005, 2, .0015)
+    const at = geo.attributes.position, uv = geo.attributes.uv
+    for (let i = 0; i < at.count; i++) uv.setXY(i, (at.getX(i) + x) / .9, (at.getY(i) + .097) / .9)
+    const rail = new T.Mesh(geo, skirt)
+    rail.rotation.y = turn
+    rail.position.set(x, .097, z)
+    g.add(rail)
+  }
+  kickPlate(3.29, front - .003, 1.04, 0)
+  kickPlate(east + .003, 1.47, .29, -Math.PI / 2)
+  for (const x of [2.79, 3.03, 3.29, 3.55, 3.79]) screw(x, .097, front - .0058, [0, 0, -1])
   // The defrost drain's brass plug.
   rod(g, [3.735, .175, front + .002], [3.735, .175, front - .012], .016, '#8a6c35', 16)
   box(g, [3.735, .175, front - .0138], [.02, .006, .005], '#6b5228')
@@ -55,6 +68,32 @@ export function freezerFittings(g: T.Group) {
   for (let i = 0; i < 9; i++) box(g, [west - .0085, .161 + i * .026, 1.47], [.013, .004, .264], steel).rotation.z = .75
   for (const z of [1.33, 1.61]) for (const y of [.135, .395]) screw(west - .013, y, z, [-1, 0, 0])
   freezerFeet(g, steel, chrome)
+}
+
+// A 2.2 mm folded strip with 16 mm flats for the screws. The inside arc
+// clears the 18 mm enamel radius even at the middle of each chord.
+function cornerGuard(sx: number, sz: number) {
+  const outline = new T.Shape()
+  const inner = .0185, outer = .0207
+  outline.moveTo(-.016 * sx, -outer * sz)
+  for (const radius of [outer, inner]) {
+    for (let i = 0; i <= 10; i++) {
+      const angle = (radius === outer ? i : 10 - i) * Math.PI / 20
+      outline.lineTo(sx * radius * Math.sin(angle), -sz * radius * Math.cos(angle))
+    }
+    if (radius === outer) {
+      outline.lineTo(sx * outer, sz * .016)
+      outline.lineTo(sx * inner, sz * .016)
+    }
+  }
+  outline.lineTo(-.016 * sx, -inner * sz)
+  const geo = new T.ExtrudeGeometry(outline, { depth: .69, bevelEnabled: false })
+  const at = geo.attributes.position, uv = geo.attributes.uv
+  for (let i = 0; i < at.count; i++) {
+    const along = sx * at.getX(i) + sz * at.getY(i)
+    uv.setXY(i, (along + sx * .19 + sz * .32) / .9, at.getZ(i) / .9)
+  }
+  return geo.rotateX(-Math.PI / 2)
 }
 
 const footX = .49, footZ = .14, padRadius = .03
@@ -72,6 +111,13 @@ function freezerFeet(g: T.Group, steel: T.Material, chrome: T.Material) {
     [0, .031], [.018, .031], [.022, .034], [.022, .049],
     [.029, .054], [.031, .054], [.031, clearance - .0003], [0, clearance - .0003]
   ], 12)
+  // The locknut sits below the socket. Leave the ridges of the adjuster exposed.
+  const stud = turned([
+    [0, .0152], [.007, .0152],
+    ...Array.from({ length: 5 }, (_, i) => [[.008, .016 + i * .0018], [.007, .0168 + i * .0018]]).flat(),
+    [0, .024]
+  ], 16)
+  const nut = new T.CylinderGeometry(.014, .014, .0064, 6)
   const rubber = new T.MeshStandardMaterial({ color: '#302e28', roughness: .87 })
   for (const dx of [-footX, footX]) for (const dz of [-footZ, footZ]) {
     const x = 3.29 + dx, z = 1.47 + dz
@@ -79,7 +125,11 @@ function freezerFeet(g: T.Group, steel: T.Material, chrome: T.Material) {
     sole.position.set(x, 0, z)
     collar.position.copy(sole.position)
     g.add(sole, collar)
-    rod(g, [x, .0152, z], [x, .0308, z], .011, chrome, 12)
+    const adjuster = new T.Mesh(stud, chrome), lock = new T.Mesh(nut, steel)
+    adjuster.position.copy(sole.position)
+    lock.position.set(x, .0275, z)
+    lock.rotation.y = dx + dz
+    g.add(adjuster, lock)
   }
   contactShade(g)
 }
@@ -97,7 +147,11 @@ function contactShade(g: T.Group) {
         const x = Math.abs((col + .5) / pixels.width - .5) * wide
         const body = .76 * cover(.555 - x) * cover(.18 - z)
         const distance = Math.sqrt((x - footX) ** 2 + (z - footZ) ** 2) - padRadius
-        const pad = .85 * (1 - T.MathUtils.smoothstep(distance, -.003, .012))
+        // The rolled sole cuts a narrow dark line. Higher up the socket
+        // blocks a wider, softer band of grazing light around the pad.
+        const rim = 1 - T.MathUtils.smoothstep(distance, -.002, .005)
+        const socket = .43 * (1 - T.MathUtils.smoothstep(distance, 0, .045))
+        const pad = socket + (1 - socket) * .95 * rim
         const fade = T.MathUtils.smoothstep(Math.min(wide / 2 - x, deep / 2 - z), 0, .06)
         pixels.data[4 * (row * pixels.width + col) + 3] = 255 * fade * (body + (1 - body) * pad)
       }
@@ -108,6 +162,7 @@ function contactShade(g: T.Group) {
     new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
   // Above the shop floor at zero, below the soles.
   shade.position.set(3.29, .0005, 1.47)
+  shade.userData.contact = true
   shade.userData.excludeFromBake = true
   g.add(shade)
 }
@@ -117,7 +172,7 @@ let enamel: T.Material | undefined
 export function freezerEnamel() {
   if (enamel) return enamel
   const draw = (relief: boolean) => canvasMap(1024, 720, c => {
-    const r = random(9137)
+    const r = random(9137), rust = random(9138)
     c.fillStyle = relief ? '#c8c8c8' : '#98aba4'
     c.fillRect(0, 0, 1024, 720)
     // Uneven fading and the brown film of a shop that burns incense.
@@ -154,8 +209,8 @@ export function freezerEnamel() {
       c.save(); c.clip()
       for (let i = 0; i < 8 + size * 5 && !relief; i++) {
         c.fillStyle = ['rgba(128,66,26,.75)', 'rgba(74,40,20,.7)', 'rgba(158,96,40,.55)', 'rgba(36,26,18,.6)'][i % 4]
-        const d = 1 + r() * Math.max(1.5, size * .28)
-        c.fillRect(x + (r() - .5) * size * 3, y + (r() - .5) * size * 2.2, d, d)
+        const d = 1 + rust() * Math.max(1.5, size * .28)
+        c.fillRect(x + (rust() - .5) * size * 3, y + (rust() - .5) * size * 2.2, d, d)
       }
       c.restore()
     }
