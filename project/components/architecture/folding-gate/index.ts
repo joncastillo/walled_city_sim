@@ -229,18 +229,28 @@ function rolled(span: number, height: number, roll: number, columns: number, hol
 }
 
 // The lock rod of the punched gate, on a post whose face is at z = .045: flat straps bent round the rod and screwed
-// down, a riveted lock case, and a sliding bolt that shoots into a staple on the first fold.
+// down, a screwed lock case, and a sliding bolt that shoots into a staple on the first fold.
 function lockGear(o: T.Object3D, post: number, height: number, iron: T.Material, bright: T.Material) {
   const x = post + .02, z = .064, level = height * .6
   const dark = new T.MeshStandardMaterial({ color: '#141114', roughness: .8 })
-  const dome = new T.SphereGeometry(.0048, 10, 8)
+  // Leave the screwdriver slot open to a dark recess.
+  const halves = [0, Math.PI].map(angle => {
+    const half = new T.Shape()
+    half.absarc(0, 0, .0043, angle + .19, angle + Math.PI - .19, false)
+    half.closePath()
+    return half
+  })
+  const dome = new T.ExtrudeGeometry(halves, { depth: .0009, bevelSize: .00035, bevelThickness: .0004, bevelSegments: 2 })
   const screw = (px: number, py: number, pz: number) => {
-    const head = new T.Mesh(dome, iron); head.position.set(px, py, pz); head.scale.z = .5; o.add(head)
-    const slot = new T.Mesh(new T.BoxGeometry(.007, .0011, .0005), dark); slot.position.set(px, py, pz + .0027); slot.rotation.z = px * 97 + py * 13; o.add(slot)
+    rod(o, [px, py, pz + .0001], [px, py, pz + .0007], .0047, dark, 20)
+    const head = new T.Mesh(dome, bright)
+    head.position.set(px, py, pz + .0012)
+    head.rotation.z = px * 97 + py * 13
+    o.add(head)
   }
-  rod(o, [x, .2, z], [x, level - .02, z], .009, bright)
+  rod(o, [x, .2, z], [x, level - .0332, z], .009, bright)
   // A turned-down end drops into a socket near the floor.
-  rod(o, [x, .2, z], [x, .185, z], .012, iron)
+  rod(o, [x, .1998, z], [x, .185, z], .012, iron)
   // Each strap's outline, seen from above: foot, leg, half a turn round the rod, leg, foot.
   const bent = (r: number, foot: number) => [[-.034, foot], [-r, foot], ...Array.from({ length: 9 }, (_, k) => { const a = Math.PI - k * Math.PI / 8; return [Math.cos(a) * r, z + Math.sin(a) * r] }), [r, foot], [.034, foot]].map(([a, b]) => new T.Vector2(a, b))
   const shape = new T.Shape([...bent(.0122, .0478), ...bent(.0095, .0452).reverse()])
@@ -249,20 +259,65 @@ function lockGear(o: T.Object3D, post: number, height: number, iron: T.Material,
     const part = new T.Mesh(strap, iron); part.position.set(x, height * v + .01, 0); o.add(part)
     for (const side of [-.026, .026]) screw(x + side, height * v, .0478)
   }
-  const shell = new T.Mesh(new RoundedBoxGeometry(.092, .066, .032, 3, .008), iron)
+  const shell = new T.Mesh(new RoundedBoxGeometry(.092, .066, .032, 3, .006), iron)
   shell.position.set(post + .026, level, .062); o.add(shell)
   for (const dx of [-.034, .034]) for (const dy of [-.022, .022]) screw(post + .026 + dx, level + dy, .0782)
-  rod(o, [post + .016, level - .004, .0775], [post + .016, level - .004, .0795], .011, bright, 16)
-  box(o, [post + .016, level - .004, .0798], [.0028, .011, .0006], '#0e0b0c')
-  box(o, [post + .016, level - .001, .0798], [.0055, .0045, .0006], '#0e0b0c')
+  // Cut the keyway through a bevelled escutcheon over a dark recess.
+  const key = post + .016, centre = level - .004
+  rod(o, [key, centre, .0782], [key, centre, .079], .013, dark, 32)
+  const face = new T.Shape()
+  face.absarc(0, 0, .0118, 0, Math.PI * 2, false)
+  const slot = new T.Path()
+  slot.absarc(0, .003, .0036, -Math.PI / 3, Math.PI * 4 / 3, false)
+  slot.lineTo(-.0024, -.0068)
+  slot.lineTo(.0024, -.0068)
+  slot.closePath()
+  face.holes.push(slot)
+  const rim = new T.ExtrudeGeometry(face, { depth: .002, bevelThickness: .0005, bevelSize: .0005, bevelSegments: 3 })
+  const plate = new T.Mesh(rim, bright)
+  plate.position.set(key, centre, .0797)
+  o.add(plate)
+
   const bolt = level + .006
-  rod(o, [post + .068, bolt, .064], [post + .156, bolt, .064], .0085, bright, 12)
-  // The bent knob it is drawn back by.
-  rod(o, [post + .098, bolt, .068], [post + .098, bolt - .004, .084], .0042, iron, 8)
-  rod(o, [post + .098, bolt - .004, .084], [post + .098, bolt - .03, .086], .0042, iron, 8)
-  const eye = new T.Mesh(new T.TorusGeometry(.0125, .0032, 8, 20), iron)
-  eye.position.set(post + .142, bolt, .064); eye.rotation.y = Math.PI / 2; o.add(eye)
-  box(o, [post + .142, bolt, .0433], [.007, .03, .019], '#3a3836')
+  rod(o, [post + .0722, bolt, z], [post + .16, bolt, z], .0085, bright, 24)
+  // A single bent pull with a rounded elbow and a flat worn end.
+  const pull = new T.CurvePath<T.Vector3>()
+  const point = (down: number, out: number) => new T.Vector3(post + .098, bolt - down, z + out)
+  pull.add(new T.LineCurve3(point(0, .0087), point(0, .016)))
+  pull.add(new T.QuadraticBezierCurve3(point(0, .016), point(0, .026), point(.01, .026)))
+  pull.add(new T.LineCurve3(point(.01, .026), point(.035, .026)))
+  o.add(new T.Mesh(new T.TubeGeometry(pull, 24, .0045, 12), iron))
+  const end = new T.Mesh(new T.CircleGeometry(.0045, 12), bright)
+  end.rotation.x = Math.PI / 2
+  end.position.copy(point(.035, .026))
+  o.add(end)
+
+  // Seat the keeper on the first rolled bead. The bore clears the bolt by 1.5 mm.
+  const keeper = post + .142
+  const foot = new T.Mesh(new RoundedBoxGeometry(.021, .062, .004, 2, .0015), iron)
+  foot.position.set(keeper, bolt, .0343)
+  o.add(foot)
+  for (const dy of [-.023, .023]) screw(keeper, bolt + dy, .0363)
+  // In section the flat back flares into a half round nose. Local X points toward the gate.
+  const section = new T.Shape()
+  section.absarc(0, 0, .014, Math.PI / 2, Math.PI * 1.5, false)
+  section.lineTo(.0265, -.015)
+  section.lineTo(.0265, .015)
+  section.closePath()
+  const bore = new T.Path()
+  bore.absarc(0, 0, .0108, 0, Math.PI * 2, true)
+  section.holes.push(bore)
+  const sleeve = new T.ExtrudeGeometry(section, { depth: .012, bevelThickness: .0008, bevelSize: .0008, bevelSegments: 2 })
+  // Sample the pitted paint across the whole casting, including the curved nose.
+  const { position, uv } = sleeve.attributes
+  for (let i = 0; i < position.count; i++) {
+    const u = .5 + (position.getX(i) - .006) * 14 + (position.getZ(i) - .006) * 24
+    uv.setXY(i, u, .5 + position.getY(i) * 30)
+  }
+  const eye = new T.Mesh(sleeve, iron)
+  eye.rotation.y = Math.PI / 2
+  eye.position.set(keeper - .006, bolt, z)
+  o.add(eye)
 }
 
 export function foldingGate(o: T.Object3D, { width = 1.3, height = 2.5, leaves = 8, seed = 7, band = false }: FoldingGate = {}) {
