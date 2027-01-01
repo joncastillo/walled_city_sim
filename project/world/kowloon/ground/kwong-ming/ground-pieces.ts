@@ -236,7 +236,7 @@ export function groundPieces(shell: T.Group) {
   // Under the taps: small wet setts and a floor drain (P27), the stamped drain mat and black mat (P26).
   const far = crossings[0].at.z + halfWidth
   put(ground.washFloor(2.2, .8, 12, [.6, -.19], [-.34, 1.1]), 'lane-arrival-floor', 0, .001, far - .45)
-  put(ground.drainMat(.72, .44), 'lane-arrival-floor', -.74, .004, far - 1.34, .04)
+  put(ground.drainMat(.72, .44), 'lane-arrival-floor', -.74, .0078, far - 1.34, .04)
   // Stand just above the pavement glaze (up to .0076 m), clear of the wash kerb.
   // The three wet patches belong to the rubber between the studs.
   const mat = ground.wetMat(1, .52, 14, [[-.11, .037, .34, .2], [.236, .096, .22, .28], [.047, -.053, .4, .12]])

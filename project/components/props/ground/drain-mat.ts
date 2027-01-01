@@ -38,10 +38,19 @@ function lipFinish(c: CanvasRenderingContext2D, wide: number, long: number, lips
     c.lineWidth = .0028 + trod * .0014
     const wear = c.createLinearGradient(...low, ...high)
     wear.addColorStop(0, roughness ? '#bcbcbc' : rust ? '#814421' : '#817763')
-    wear.addColorStop(.45, roughness ? '#797979' : rust ? '#a4754c' : '#bbb8ab')
+    wear.addColorStop(.38, roughness ? '#737373' : '#b1afa4')
     wear.addColorStop(.8, roughness ? '#494949' : '#cfcec5')
     c.strokeStyle = wear
     c.stroke()
+    // Oxide survives in the crushed fold. Break it up where the high edge is scoured.
+    if (rust) {
+      const stain = c.createRadialGradient(...low, 0, ...low, .016)
+      stain.addColorStop(0, roughness ? '#ededed' : '#5d2d12')
+      stain.addColorStop(1, 'transparent')
+      c.strokeStyle = stain
+      c.lineWidth = .006
+      c.stroke()
+    }
   }
   c.restore()
 }
@@ -110,6 +119,16 @@ function grime(seed: number, wide: number, long: number, pressed: Pressing[], li
     wet.addColorStop(0, 'rgba(34,30,18,0)'); wet.addColorStop(1, 'rgba(34,30,18,.24)')
     c.fillStyle = wet; c.fillRect(0, 0, W, H)
     for (let i = 0; i < 26; i++) blot(r() * W * .4, H * (.6 + r() * .4), 40 + r() * 90, '24,24,18', .25)
+    // Fine pitting breaks up reflections as well as the colour. The skin doubles as the bump map.
+    const pixels = c.getImageData(0, 0, W, H)
+    const rgb = pixels.data
+    for (let i = 0; i < rgb.length; i += 4) {
+      const oxide = Math.min(1, Math.max(0, (rgb[i] - rgb[i + 2] - 15) / 50))
+      const grain = (r() + r() - 1) * (22 + oxide * 30)
+      const pit = r() < .016 + oxide * .075 ? 35 + r() * 65 : 0
+      for (let k = 0; k < 3; k++) rgb[i + k] += grain - pit
+    }
+    c.putImageData(pixels, 0, 0)
   })
 }
 
@@ -147,7 +166,7 @@ function wetness(seed: number, wide: number, long: number, lips: Lip[]) {
 
 const TOP = .009
 // The tone of the flat: dull beside the lips and studs, which soles rub bright.
-const FLAT = .84
+const FLAT = .66
 
 // Points round a rounded rectangle, anticlockwise seen from above. Every call with the same counts gives
 // matching points, so two outlines can be joined into a band.
@@ -220,6 +239,7 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
   // Water left in the slots, more of it on the low side.
   const film = sheet()
   const lips: Lip[] = []
+  const throatUV = new Map<number, [number, number]>()
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
     const x = -wide / 2 + .02 + i * cw + cw * .12, z = -long / 2 + .018 + j * ch + (ch - slot[1]) / 2
     const mx = x + slot[0] / 2, mz = z + slot[1] / 2
@@ -229,14 +249,16 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
     const high = .0086 * (1 - trod * .5) * (.7 + r() * .45)
     // One side of a lip is often trodden over or left proud by the punch.
     const lean = r() * Math.PI * 2, bent = .15 + r() * .35
-    const loop = (off: number) => outline(mx, mz, slot[0] / 2 + off, slot[1] / 2 + off, .0035 + Math.max(0, off) * .7, 3)
+    // A midpoint on each straight lets a flattened side sag between the stiffer corners.
+    const loop = (off: number) => outline(mx, mz, slot[0] / 2 + off, slot[1] / 2 + off, .0035 + Math.max(0, off) * .7, 3, 2)
     const foot = loop(.0082)
     // Bend the whole section together. A dent on one side runs from shoulder to throat.
     const crown = loop(.0019)
-    const heights = crown.map(([px, pz]) => {
+    const heights = crown.map(([px, pz], k) => {
       const angle = Math.atan2(pz - mz, px - mx) - lean
       const dent = Math.max(0, -Math.cos(angle)) ** 6
-      return high * (1 + bent * Math.cos(angle) - .16 * dent + (r() - .5) * .07)
+      const sag = k % 5 === 4 ? .05 + dent * .18 + trod * .09 : (r() - .5) * .07
+      return high * Math.max(.2, 1 + bent * Math.cos(angle) - .16 * dent - sag)
     })
     const crest = (part: number) => (k: number) => TOP + heights[k] * part
     holes.push(foot)
@@ -244,17 +266,17 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
     const lowPoint = crown[heights.indexOf(Math.min(...heights))]
     const highPoint = crown[heights.indexOf(Math.max(...heights))]
     lips.push({ crown, low: lowPoint, high: highPoint, rust, trod })
-    const gleam = rust ? 1.05 : 1.2 + trod * .22 + r() * .16
+    const gleam = rust ? 1.28 : 1.44 + trod * .25 + r() * .16
     const rings = [
       skinned.add(foot, TOP, FLAT),
-      skinned.add(loop(.0062), TOP + .0002, .28 + r() * .16),
-      skinned.add(loop(.0046), crest(.32), .62),
-      skinned.add(loop(.0036), crest(.8), .86, rust),
+      skinned.add(loop(.0062), crest(.06), .19 + r() * .12),
+      skinned.add(loop(.0046), crest(.37), .44),
+      skinned.add(loop(.0036), crest(.83), .76, rust * .45),
       skinned.add(loop(.0029), crest(.96), gleam * .9, rust * .35),
       skinned.add(crown, crest(1), gleam, rust * .15),
       skinned.add(loop(.0008), crest(.97), gleam * .94, rust * .35),
-      skinned.add(loop(.0001), crest(.86), .68, rust),
-      skinned.add(loop(-.0001), crest(.63), .38, rust),
+      skinned.add(loop(.0001), crest(.81), .52, rust * .5),
+      skinned.add(loop(-.0001), crest(.6), .26, rust * .6),
     ]
     if (silted) {
       // Mud and grit pack the slot nearly to the top.
@@ -275,6 +297,16 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
           const centre = film.add([[mx, mz]], level, 1)[0]
           pool.forEach((a, k) => film.index.push(a, pool[(k + 1) % pool.length], centre))
         }
+      }
+    }
+    // Unroll the inside wall into the unused texture inside the hole. Vertical projection
+    // alone would drag a single fleck of rust all the way down to the water.
+    for (let k = 7; k < rings.length; k++) {
+      const scale = [1, .84, .62, .48][k - 7]
+      for (const id of rings[k]) {
+        const u = mx + (skinned.at[id * 3] - mx) * scale
+        const v = mz + (skinned.at[id * 3 + 2] - mz) * scale
+        throatUV.set(id, [u / wide + .5, .5 - v / long])
       }
     }
     // The crest is the part that stands up.
@@ -304,8 +336,8 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
   }
   // Turned-down edge, then the pressed bead that stiffens the sheet.
   const inset = (by: number) => outline(0, 0, wide / 2 - by, long / 2 - by, .032 - by, 5, 14)
-  // Its cut edge reaches down to the floor the mat is laid on, 4 mm below the origin's height.
-  const border = [[0, -.0053, .45], [.0012, TOP - .0006, .95], [.0028, TOP, 1.18], [.0062, TOP + .0002, .55],
+  // The hem rests on the floor except at the kicked corner.
+  const border = [[0, 0, .19], [.0012, TOP - .0006, .95], [.0028, TOP, 1.18], [.0062, TOP + .0002, .55],
     [.0082, TOP + .0028, 1.02], [.0108, TOP + .0034, 1.3], [.0134, TOP + .0026, .96], [.0156, TOP + .0002, .5], [.0172, TOP, 1]]
     .map(([by, y, shade]) => skinned.add(inset(by), y, by > .017 ? FLAT : shade))
   for (let k = 1; k < border.length; k++) skinned.band(border[k - 1], border[k])
@@ -333,10 +365,16 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
   const all = new T.BufferGeometry(), uv: number[] = []
   const at = skinned.at, tone = skinned.tone
   const flat = new Set(skinned.flats)
+  const hem = new Set(border[0])
   for (let i = 0; i < at.length; i += 3) {
     const x = at[i], z = at[i + 2]
-    uv.push(x / wide + .5, .5 - z / long)
-    at[i + 1] += lift(x, z)
+    const edge = hem.has(i / 3)
+    // Give the vertical return a strip of texture instead of stretching one row down it.
+    const inset = edge ? .014 : 0
+    const throat = throatUV.get(i / 3)
+    if (throat) uv.push(...throat)
+    else uv.push(x / wide * (1 - 2 * inset / wide) + .5, .5 - z / long * (1 - 2 * inset / long))
+    at[i + 1] += edge ? .00015 + Math.max(0, lift(x, z) - .0042) : lift(x, z)
     // Silt washes toward the low side and dulls whatever stands there.
     const damp = flat.has(i / 3) ? 1 : 1 - .34 * T.MathUtils.smoothstep(-x / wide + z / long * .6 + Math.sin(x * 23 + z * 17) * .09, .18, .6)
     for (let k = 0; k < 3; k++) tone[i + k] *= damp
@@ -359,9 +397,9 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
     return [(x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2]
   }), lips)
   const mat = new T.Mesh(all, new T.MeshStandardMaterial({
-    map: skin, vertexColors: true, bumpMap: skin, bumpScale: .45,
+    map: skin, vertexColors: true, bumpMap: skin, bumpScale: .64,
     roughness: 1, roughnessMap: wetness(seed, wide, long, lips),
-    metalness: .35, envMap: lampSmears(), envMapIntensity: .38,
+    metalness: .58, envMap: lampSmears(), envMapIntensity: .56,
   }))
   mat.castShadow = mat.receiveShadow = true
   g.add(mat)
@@ -375,11 +413,11 @@ export function drainMat(wide = .9, long = .55, seed = 61) {
     x > x0 - near && x < x1 + near && z > z0 - near && z < z1 + near ? Math.max(high, y) : high, TOP), Array.from({ length: rows - 1 }, (_, j) => -long / 2 + .018 + (j + 1) * ch)))
   // The sodden gap under it.
   const under = new T.Mesh(new T.PlaneGeometry(wide - .02, long - .02).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: sludge(seed), roughness: .3, metalness: .1, envMap: lampSmears(), envMapIntensity: .2 }))
-  under.position.y = .0028
+  under.position.y = .0001
   g.add(under)
   for (const [x, z, w, d] of [[-.34, .5, .3, .18], [.2, .52, .36, .16], [-.52, -.1, .14, .3]]) {
     const pool = puddle(w * wide, d * long * 2, seed + Math.round(x * 90), .5)
-    pool.position.set(x * wide, -.002, z * long)
+    pool.position.set(x * wide, .00005, z * long)
     g.add(pool)
   }
   return g
