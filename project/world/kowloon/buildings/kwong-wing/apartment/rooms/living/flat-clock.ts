@@ -61,7 +61,7 @@ function hands(g: T.Group, face: T.Mesh, brass: T.Material) {
   }
   g.add(turned([[0, 27.35], [4.8, 27.35], [4.8, 28], [4.4, 28.6], [2, 29], [0, 29]], brass))
   function tick() {
-    const now = new Date()
+    const now = new Date(Date.now())
     const m = now.getMinutes() + now.getSeconds() / 60
     hour.rotation.z = -(now.getHours() % 12 + m / 60) * Math.PI / 6
     minute.rotation.z = -m * Math.PI / 30
