@@ -17,6 +17,7 @@ import { drapedSacking } from '../../../../components/household/draped-sacking'
 import { threshold } from './stair-threshold'
 import { barredOpening } from '../../../../components/architecture/barred-opening'
 import { meshWindow } from '../../../../components/architecture/mesh-window'
+import { clearOfSocket, stairDrain, sackClearance } from './stair-drain'
 import { gatePost, stepFlight } from '../../../../components/architecture/gate-post'
 import { glazedDoor } from '../../../../components/architecture/glazed-door'
 import { balconyGrille } from '../../../../components/architecture/balcony-grille'
@@ -139,7 +140,7 @@ function stairWindow(o: T.Group) {
   }, 1, .9, 2)
   // The studied window of P38, pressed close to the wall, its pipe running to the floor.
   const window = new T.Group()
-  meshWindow(window, { width: .72, height: 1.18, fixings: true, stair: true })
+  meshWindow(window, { width: .72, height: 1.18, fixings: true, stair: true, drain: false })
   window.position.set(.22, .68, .032); window.scale.z = .6
   o.add(window)
   window.traverse(part => {
@@ -159,7 +160,7 @@ function stairWindow(o: T.Group) {
     o.add(lump)
   }
   plug(-.165, 1.966, .018, .024, 3)
-  rod(o, [-.4125, 2.1632, .062], [-.394, 2.139, .0635], .0205, '#8f8d80')
+  stairDrain(o)
   wire(o, [[.622, .5812, .05], [.652, .577, .044], [.664, .574, .02], [.667, .573, .006]], .0068, '#3f3d34')
   plug(.667, .573, .005, .015, 5)
   // Saddle clips pin the conduit, each with two screw heads.
@@ -186,11 +187,7 @@ function stairWindow(o: T.Group) {
     { at: [-.43, 1.498, .088], wide: .3, long: .74, tone: '#827e73', gather: .09, hitch: [1, .6, -.43, 1.45] },
     { at: [-.43, 1.49, .104], wide: .34, long: .5, tone: '#8c7a55', gather: .1, swag: nail, hessian: true },
     { at: [-.44, 1.478, .124], wide: .24, long: .36, tone: '#96722f', gather: .06, hitch: [0, .7, -.625, 1.432] },
-  ], (x, y) => {
-    // The drain pipe runs down at x = -.31 below the window's head, then cranks to the right.
-    const pipe = y < 1.18 ? -.312 : y < 1.42 ? -.312 + (y - 1.18) / .24 * .072 : -.236
-    return Math.abs(x - pipe) < .034 ? .09 : .036
-  })
+  ], sackClearance)
   // A screwed plate, a bent arm through the heads of the cloths and a turned-up end to hold them.
   const iron = new T.MeshStandardMaterial({ color: '#6e2a1c', metalness: .45, roughness: .55 })
   const bare = new T.MeshStandardMaterial({ color: '#4b3a2c', metalness: .6, roughness: .45 })
@@ -217,7 +214,7 @@ function stairWindow(o: T.Group) {
     chip.scale.set(1.3, .4, 1)
     chip.position.set(-.52 + fell() * 1.04, .006 + size * .42, .03 + fell() * fell() * .11)
     chip.rotation.y = fell() * 3
-    o.add(chip)
+    if (clearOfSocket(chip.position, size)) o.add(chip)
   }
 }
 

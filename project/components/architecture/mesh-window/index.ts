@@ -23,7 +23,14 @@ function paint(seed: number, base: string, w: number, h: number, dirt = 1, mark?
   return new T.MeshStandardMaterial({ map, roughness: .8 })
 }
 
-export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, fixings = false, backed = false, stair = false }: { width?: number, height?: number, seed?: number, fixings?: boolean, backed?: boolean, stair?: boolean } = {}) {
+type WindowOptions = {
+  width?: number, height?: number, seed?: number, fixings?: boolean, backed?: boolean, stair?: boolean
+  // Omit the short pipe when the wall supplies a full drain run.
+  drain?: boolean
+}
+
+export function meshWindow(o: T.Object3D, options: WindowOptions = {}) {
+  const { width = .72, height = 1, seed = 61, fixings = false, backed = false, stair = false, drain = true } = options
   const r = random(seed)
   const slab = (x: number, y: number, z: number, w: number, h: number, d: number, m: T.Material) => {
     const part = new T.Mesh(new T.BoxGeometry(w, h, d), m)
@@ -141,9 +148,14 @@ export function meshWindow(o: T.Object3D, { width = .72, height = 1, seed = 61, 
   }
   // The pipe: in from the head, cranked past the window and down to the floor.
   const px = left - .17
-  tube([[px - .1, height + .3, .05], [px + .07, height + .08, .07], [px + .08, height - .12, .07], [px + .07, height * .62, .06], [px, height * .42, .05], [px - .005, -.3, .05]], .017, '#b7b6aa')
-  for (const y of [height - .1, .1]) slab(px + (y > .5 ? .08 : 0), y, .05, .055, .022, .05, frame)
-  const slack = [[px + .01, -.07, .04], [px + .3, -.1, .045], [left + width * .3, -.075, .03], [split, -.13, .04], [width / 2 + .05, -.1, .03]]
+  if (drain) {
+    tube([[px - .1, height + .3, .05], [px + .07, height + .08, .07], [px + .08, height - .12, .07],
+      [px + .07, height * .62, .06], [px, height * .42, .05], [px - .005, -.3, .05]], .017, '#b7b6aa')
+    for (const y of [height - .1, .1]) slab(px + (y > .5 ? .08 : 0), y, .05, .055, .022, .05, frame)
+  }
+  const start = drain ? [px + .01, -.07, .04] : [px + .019, -.07, .05]
+  const slack = [start, [px + .3, -.1, .045], [left + width * .3, -.075, .03],
+    [split, -.13, .04], [width / 2 + .05, -.1, .03]]
   tube(slack, .008, stair ? '#3f3d34' : '#6a6844')
   // Cobweb and grime hang in short threads all along the slack cable.
   if (stair) cableFluff(o, slack, .008, seed + 8)
