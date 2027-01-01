@@ -3,9 +3,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../../engine/objects'
 import { textureURL } from '../../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
-import { shopReflection } from '../../../materials/shop-reflection'
+import { lidOf } from './lid'
+import { jarGlass } from './glass'
 import { jarBed } from './settle'
-import { jarLid } from '../jar-lid'
 
 const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query: '?url', import: 'default' })
 
@@ -29,22 +29,26 @@ function skinOf(kind: Dried) {
     c.fillStyle = '#e4e4e4'
     c.fillRect(0, 0, 256, 128)
     c.lineCap = 'round'
-    if (kind === 'dates') for (let n = 0; n < 30; n++) {
-      let x = n / 30 * 256 + r() * 6, y = r() * 90
-      const width = 1.5 + r() * 3.5
+    if (kind === 'dates') for (let n = 0; n < 48; n++) {
+      let x = n / 48 * 256 + r() * 6, y = r() * 90
+      const width = 2 + r() * 5
       const points = [[x, y]]
       for (let k = 0; k < 7; k++) points.push([x += (r() - .5) * 13, y += 5 + r() * 7])
       // A dark furrow with a bright ridge beside it, repeated across the seam.
-      for (const [shift, tone, wide] of [[0, '#6a6a6a90', width], [width * .8, '#ffffff70', width * .5]] as const)
+      for (const [shift, tone, wide] of [[0, '#6a6a6a55', width], [width * .8, '#ffffff42', width * .5]] as const)
         for (const over of [-256, 0, 256]) {
           c.strokeStyle = tone; c.lineWidth = wide; c.beginPath()
-          points.forEach(([px, py], k) => k ? c.lineTo(px + shift + over, py) : c.moveTo(px + shift + over, py))
+          c.moveTo(points[0][0] + shift + over, points[0][1])
+          for (let j = 1; j < points.length - 1; j++) {
+            const [px, py] = points[j], [nx, ny] = points[j + 1]
+            c.quadraticCurveTo(px + shift + over, py, (px + nx) / 2 + shift + over, (py + ny) / 2)
+          }
           c.stroke()
         }
     } else {
-      for (let n = 0; n < 700; n++) {
+      for (let n = 0; n < 1250; n++) {
         c.fillStyle = n % 4 ? '#55555590' : '#ffffff80'
-        c.beginPath(); c.arc(r() * 126, r() * 128, .8 + r() * 2.2, 0, 6.3); c.fill()
+        c.beginPath(); c.arc(r() * 126, r() * 128, .45 + r() * 1.55, 0, 6.3); c.fill()
       }
       for (let n = 0; n < 240; n++) {
         const x = 132 + r() * 110, y = r() * 128
@@ -57,19 +61,19 @@ function skinOf(kind: Dried) {
 
 // One dried red date: an uneven oval, shrunk into deep folds that run from the dark stalk pit.
 function date(r: () => number) {
-  const geo = new T.SphereGeometry(.011, 14, 10), p = geo.attributes.position
+  const geo = new T.SphereGeometry(.011, 20, 12), p = geo.attributes.position
   const turn = r() * 6, long = 1.3 + r() * .3, fat = .88 + r() * .2, folds: number[] = []
   const skin = new T.Color(['#701a10', '#842512', '#4e120c', '#8c3416'][Math.floor(r() * 4)])
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), h = y / .0105
-    const fold = Math.pow(Math.abs(Math.sin(a * 2.5 + turn + Math.sin(h * 3 + turn) * .9)), .5) * (1 - h * h * .5)
-    const k = fat * (.78 + .22 * fold + .07 * Math.sin(a * 3 + h * 5 + turn * 2))
+    const fold = Math.pow(Math.abs(Math.sin(a * 3.5 + turn + Math.sin(h * 3 + turn) * .9)), .5) * (1 - h * h * .5)
+    const k = fat * (.72 + .28 * fold + .07 * Math.sin(a * 3 + h * 5 + turn * 2))
     folds.push(fold)
     p.setXYZ(i, x * k, y * long - Math.pow(Math.max(0, h), 10) * .003, z * k)
   }
   geo.computeVertexNormals()
   const dark = new T.Color('#2a0a06'), stalk = new T.Color('#3a2410'), c = new T.Color()
-  return tinted(geo, i => p.getY(i) > .0108 * long - .0031 ? stalk : c.copy(dark).lerp(skin, .35 + .65 * folds[i]))
+  return tinted(geo, i => p.getY(i) > .0108 * long - .0031 ? stalk : c.copy(dark).lerp(skin, .22 + .78 * folds[i]))
 }
 
 // A piece of dried tangerine peel: thick, curled and twisted, with a ragged lobed edge. The skin is
@@ -171,21 +175,6 @@ function heap(kind: Dried, r: () => number) {
   return merged
 }
 
-// Clear bottle glass: almost unseen face on, brighter and denser where it turns away, with the room's lamps in it.
-function glass() {
-  const material = new T.MeshPhongMaterial({ color: '#b9d2c6', transparent: true, opacity: .07, depthWrite: false,
-    shininess: 220, specular: '#9a9a9a', envMap: shopReflection(), combine: T.AddOperation, reflectivity: .22 })
-  material.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
-      float rim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.5);
-      float shine = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b);
-      diffuseColor.a = clamp(opacity + .55 * rim + .4 * max(0., shine - .12), 0., .85);
-      #include <opaque_fragment>`)
-  }
-  material.customProgramCacheKey = () => 'jar-glass'
-  return material
-}
-
 // The soft dark patch where the foot sits on the counter.
 function contact() {
   const map = canvasMap(64, 64, c => {
@@ -199,40 +188,20 @@ function contact() {
   return new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })
 }
 
-// The red tin lid: paint rubbed through to the metal on its edges, and dust dulling the top.
-function lidOf(r: () => number) {
-  const lid = jarLid(.064, .03, kept('lid', () => new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .45,
-    envMap: shopReflection(), envMapIntensity: .7 })))
-  const p = lid.geometry.attributes.position, c = new T.Color()
-  const paint = new T.Color('#8a2418'), bare = new T.Color('#8d877a'), dust = new T.Color('#8a6a52'), from = r() * 6
-  tinted(lid.geometry, i => {
-    const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), far = Math.hypot(p.getX(i), p.getZ(i))
-    const edge = y > .026 && far > .058 || y < .0065
-    const rub = Math.sin(a * 2 + from) * .8 + Math.sin(a * 13 - from * 3) * .5 + Math.sin(a * 37 + y * 900 + far * 700) * .5
-    c.copy(paint).multiplyScalar(.92 + .08 * Math.sin(a * 3 + from))
-    if (edge && rub > .8) c.lerp(bare, Math.min(.75, (rub - .8) * .9))
-    if (y > .024 && far < .056) c.lerp(dust, .18 + .1 * Math.sin(a * 2 + from) * far / .056)
-    return c
-  })
-  return lid
-}
-
 // A glass sweet jar of dried goods with a pressed tin lid and a red paper label. Base at the origin, label faces -Z.
 export function driedJar(kind: Dried, seed = 1) {
   const g = new T.Group(), r = random(seed * 7919)
   g.add(new T.Mesh(heap(kind, r), kept(kind, () => {
     const map = skinOf(kind)
-    return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, vertexColors: true, roughness: kind === 'dates' ? .42 : .78 })
+    return new T.MeshStandardMaterial({ map, bumpMap: map, vertexColors: true,
+      bumpScale: kind === 'dates' ? .32 : .48, roughness: kind === 'dates' ? .42 : .78 })
   })))
-  // Moulded in one piece: a rounded heel, straight wall, sloping shoulder and two thread beads under the lid.
-  const profile = [[0, .004], [.6, .0025], [.86, .001], [.95, .003], [.99, .008], [1, .016], [1, .146], [.985, .154], [.945, .162],
-    [.89, .169], [.84, .173], [.82, .176], [.872, .1785], [.822, .181], [.868, .1845], [.82, .187], [.82, .19]]
-  g.add(new T.Mesh(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x * radius, y)), 48), kept('glass', glass)))
+  g.add(jarGlass(radius))
   const shade = new T.Mesh(new T.CircleGeometry(.084, 32).rotateX(-Math.PI / 2), kept('contact', contact))
   // Just clear of the worn sheet on the counter.
   shade.position.y = .0007
   g.add(shade)
-  const lid = lidOf(r)
+  const lid = lidOf()
   lid.position.y = .183
   lid.rotation.y = r() * 6.3
   g.add(lid)
