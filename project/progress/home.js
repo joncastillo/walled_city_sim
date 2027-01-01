@@ -12,28 +12,40 @@ import { laneWalk } from './lane-walk.js'
 
 // The film remembers its own release, including visits made on the film domain.
 const backdrop = document.querySelector('.page-backdrops')
-const replay = document.getElementById('replay-film')
+const back = document.getElementById('back-to-apartments')
 const origin = 'https://kowloon-test.joncastillo.dev'
 const motion = !navigator.connection?.saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches
 if (navigator.gpu) {
+  back.hidden = false
   const scene = document.createElement('iframe')
   scene.title = 'Rebuilding Kowloon Walled City'
   scene.tabIndex = -1
   scene.allowFullscreen = true
+  scene.allow = 'autoplay'
   let restore = null
+  let retained = false
+  const panels = () => document.querySelectorAll('body > main, .welcome-news, #news-and-chat-panel, #back-to-apartments')
+  function fadeIn() {
+    if (motion) for (const item of panels()) {
+      item.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 680, easing: 'ease-out' })
+    }
+  }
+  if (location.hash === '#city') fadeIn()
   function present(active) {
     if (active === backdrop.classList.contains('playing')) return
     backdrop.classList.toggle('playing', active)
     backdrop.setAttribute('aria-hidden', String(!active))
     scene.tabIndex = active ? 0 : -1
-    for (const item of document.querySelectorAll('body > main, .welcome-news, #news-and-chat-panel')) item.inert = active
+    for (const item of panels()) item.inert = active
     if (active) {
       restore = document.activeElement
       scene.classList.add('ready')
       scene.focus()
     } else {
-      scene.classList.remove('ready')
-      restore?.focus({ preventScroll: true })
+      if (!retained) scene.classList.remove('ready')
+      const target = restore && restore !== document.body ? restore : back
+      target.focus({ preventScroll: true })
+      fadeIn()
     }
   }
   function load(mode) {
@@ -44,16 +56,25 @@ if (navigator.gpu) {
     if (event.origin !== origin || event.source !== scene.contentWindow) return
     if (event.data === 'kowloon-ready') scene.classList.add('ready')
     if (event.data === 'kowloon-intro') present(true)
+    if (event.data === 'kowloon-apartment') {
+      retained = true
+      present(false)
+    }
     if (event.data === 'kowloon-close' || event.data === 'kowloon-unavailable') {
+      retained = false
       present(false)
       scene.remove()
       if (motion && event.data === 'kowloon-close') load('background')
     }
   })
-  replay.addEventListener('click', event => {
-    event.preventDefault()
+  back.addEventListener('click', () => {
+    if (retained) {
+      scene.contentWindow.postMessage('kowloon-return', origin)
+      present(true)
+      return
+    }
     scene.remove()
-    load('intro&replay')
+    load('intro&apartment')
   })
   if (motion) load(location.hash || location.search ? 'background' : 'intro')
 }

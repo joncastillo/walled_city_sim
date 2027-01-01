@@ -26,7 +26,23 @@
 .page-backdrops.playing iframe { display: block; transition: none; }
 .welcome-glass [data-site-header] { display: none; }
 .welcome-news .site-header-short-label { display: none; }
-.welcome-news { --header-button-width: 2.75rem; position: fixed; top: .5rem; right: .5rem; z-index: 10; }
+.welcome-news { --header-button-width: 2.75rem; position: fixed; top: .5rem; right: 3.75rem; z-index: 10; }
+#back-to-apartments:not([hidden]) {
+  position: fixed;
+  top: .5rem;
+  right: .5rem;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid #fff4;
+  border-radius: 50%;
+  background: #101315cf;
+  color: #fff3d9;
+  cursor: pointer;
+}
+#back-to-apartments:hover { background: #283133; }
 .workspace-background::before { background-image: url('./backgrounds/workspace.webp'); }
 
 .site-panel, .site-card {

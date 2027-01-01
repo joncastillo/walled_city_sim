@@ -18,6 +18,12 @@
   <body class="banners welcome-glass bg-ink text-ivory antialiased" data-page-background="city">
     <div class="page-backdrops" aria-hidden="true"></div>
     <div class="welcome-news" data-header-news></div>
+    <button id="back-to-apartments" hidden aria-label="Back to the apartments" title="Back to the apartments">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 12H4m7-7-7 7 7 7"/>
+      </svg>
+    </button>
     <header hidden data-site-header data-site-home></header>
     <script type="module" src="./site-header.js"></script>
     <main class="home-layout mx-auto w-full">
@@ -29,7 +35,6 @@
               <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Open source</a>
               <a href="#help">Crowdsourced</a>
               <span>AI reconstruction</span>
-              <a id="replay-film" href="https://kowloon-test.joncastillo.dev/?replay">See animation again</a>
             </div>
             <div class="city-story">
               <h1 id="city-title">Rebuilding <span>Kowloon Walled City</span></h1>
