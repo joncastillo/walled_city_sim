@@ -136,6 +136,13 @@ photo-match score and exact placement open until direct evidence appears.
 
 ## Electrical continuity
 
+Run the [room and utility checks](research/services-and-surroundings.md)
+after changing occupancy, fixtures, roof tanks or mains. Each room needs
+a circuit even while empty. Each apartment needs a stop valve. Trace wet
+fixtures, keeping dry rooms dry. Use the [variation selector](period-variants.md#choose-a-reference)
+before generating a missing design. Check every new roof extension against
+dated views before assigning its footprint, structure or material.
+
 Treat wiring as a connected system in the reconstruction. When work adds or
 moves a fixture, switch, meter or cable, record its full route from the supply
 and exterior meter through the distribution board and circuit to the fixture.

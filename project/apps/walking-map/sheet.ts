@@ -1,7 +1,7 @@
 import { ink, labels, north, pointer, scale, type XY } from './drawing'
 
 type Walker = { x:number, y:number, turn:number, place:string, upper:boolean }
-const bounds = { left:-370, right:888, top:-166, bottom:705 }
+const bounds = { left:-1040, right:1460, top:-670, bottom:1100 }
 const clamp = (a:number, lo:number, hi:number) => Math.max(lo,Math.min(hi,a))
 const distance = (a:XY,b:XY) => Math.hypot(b[0]-a[0],b[1]-a[1])
 const middle = (a:XY,b:XY):XY => [(a[0]+b[0])/2,(a[1]+b[1])/2]
@@ -46,9 +46,10 @@ export function sheet(panel:HTMLDialogElement, walker:Walker) {
   }
   function all(){
     fit=true
-    zoom=minZoom
-    cx=(bounds.left+bounds.right)/2
-    cy=(bounds.top+bounds.bottom)/2
+    // Keep the city legible on opening. Zoom out once more for the surroundings.
+    zoom=Math.min(w/1292,h/985)
+    cx=259
+    cy=269.5
     refresh()
   }
   function locate(){
@@ -67,7 +68,7 @@ export function sheet(panel:HTMLDialogElement, walker:Walker) {
     const ratio=Math.min(2,devicePixelRatio,2048/Math.max(w,h))
     canvas.width=Math.round(w*ratio)
     canvas.height=Math.round(h*ratio)
-    minZoom=Math.min(w/1292,h/985)
+    minZoom=Math.min(w/2600,h/1850)
     maxZoom=8
     if (fit) all()
     else {zoom=clamp(zoom,minZoom,maxZoom); refresh()}
@@ -143,7 +144,7 @@ export function sheet(panel:HTMLDialogElement, walker:Walker) {
     panel.showModal()
     resize()
     if (walker.x<0 || walker.y<0 || walker.x>850 || walker.y>672) locate()
-    else if (minZoom<.43) {
+    else if (zoom<.43) {
       // A page-wide fit leaves most phones with tiny or illegible streets.
       // Start with several blocks around Mei. Full city always fits both estates.
       fit=false

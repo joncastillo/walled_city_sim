@@ -1,4 +1,7 @@
 import math
+import json
+from shapely.geometry import Polygon
+from surroundings import region, PROJECT
 import unittest
 
 from cartography import chart
@@ -8,6 +11,14 @@ from shells import Model
 
 
 class WalkingMap(unittest.TestCase):
+    def test_map_context(self):
+        features = region()
+        self.assertEqual(features,json.loads((PROJECT/"apps/walking-map/surroundings.json").read_text()))
+        self.assertEqual(sum(r["kind"]=="field" for r in features),2)
+        for r in features:
+            if r["path"] and r["kind"]!="road":
+                self.assertTrue(Polygon(list(zip(r["path"][::2],r["path"][1::2]))).is_valid)
+
     @classmethod
     def setUpClass(cls):
         cls.model = Model()

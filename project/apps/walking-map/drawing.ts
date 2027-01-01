@@ -1,6 +1,7 @@
 // All layers are expressed in pixels of the resident drawing. Only the moving
 // point and the playable paths need the inverse of the scene registration.
 import chart from '../../world/kowloon/ground/city/data/chart.json'
+import surroundings from './surroundings.json'
 import paths from '../../world/kowloon/ground/city/data/paths.json'
 import { planPixel } from '../../world/kowloon/survey/map'
 
@@ -62,6 +63,7 @@ const stairs = dots(chart.stairs,1.95)
 const exits = arrows(chart.exits,8.6)
 const leads = strokes(chart.exits)
 const tap = dots([chart.tap],2.25)
+const context = surroundings.map(r=>({...r,shape:r.path.length ? strokes([r.path],r.kind!=='road') : dots([r.at],2)}))
 const street = (key:keyof typeof chart.names, x:number, y:number, angle:number,
   threshold=0, compact?:string) => ({name:chart.names[key],x,y,angle,threshold,compact})
 
@@ -105,7 +107,21 @@ export function ink(c: Ink, zoom: number, small: boolean) {
   c.save()
   c.lineJoin = c.lineCap = 'round'
   c.fillStyle = small ? '#293d3c' : '#f1e9d4'
-  c.fillRect(-1700,-1000,4200,3000)
+  c.fillRect(-10000,-10000,20000,20000)
+  if (!small) for (const {kind,shape} of context) {
+    if (kind==='label' || kind==='mark') continue
+    if (kind==='park') {
+      fill(shape,'#dce2c7')
+      continue
+    }
+    if (kind==='road') {
+      stroke(shape,'#d2c9b3',17)
+      stroke(shape,'#faf5e6',14)
+      continue
+    }
+    fill(shape,kind==='building'?'#d8cfb9':kind==='hill'?'#637a56':'#c9d9bd')
+    stroke(shape,'#77816d',1.2,[4,2])
+  }
   if (!small) {
     c.fillStyle = '#808a701b'
     for (let i=-400; i<950; i+=50) c.fillRect(i,-200,.55,1000)
@@ -134,6 +150,7 @@ export function ink(c: Ink, zoom: number, small: boolean) {
   }
   stroke(tap,'#f8f6e8',1.65)
   fill(tap,'#1288a5')
+  if (!small) for (const row of context) if (row.kind==='mark') fill(row.shape,'#913f30')
   c.restore()
 }
 
@@ -159,6 +176,17 @@ export function labels(c: Ink, zoom: number) {
   }
   c.fillStyle = '#204638'
   c.strokeStyle = '#f5eedbf2'
+  const printed = new Set<string>()
+  for (const {kind,name,at:[x,y],path} of context) {
+    if (!name) continue
+    const minor = kind==='mark' && !path.length
+    const threshold = minor ? 3 : kind==='mark' ? .85 : kind==='building' ? .72 :
+      kind==='hill' || kind==='field' || name==='Carpenter Road Park' ? .12 : name.length>21 ? .6 : .28
+    if (zoom<threshold || printed.has(name) && name==='Carpenter Road Park' && zoom<.55) continue
+    const offset = minor ? (name==='Well'?3:-3) : kind==='mark'?16:kind==='hill'?12/zoom:0
+    draw(name,x+(minor ? 10 : 0),y+offset,0,size)
+    printed.add(name)
+  }
   for (const p of drawings) {
     if (zoom < p.threshold || zoom < .26 && p.compact!=='Yamen') continue
     draw(zoom < .73 && p.compact || p.name,p.x,p.y,p.angle,size)
