@@ -192,7 +192,7 @@ export function provisions(g:T.Group,tile:T.Material,wall:T.Material) {
         for(let i=0;i<9;i++) {
           // Set the left stack behind the coil stand. Keep the middle front flush against the loose pair.
           const stack=Math.floor(i/3), depth=i%3
-          const pack=coilBox(i*2+(i>>2))
+          const pack=coilBox(i*2+(i>>2), i===3)
           pack.position.set([-.078,-.133,-.121][stack]+depth*.04,y+.0205,.076+stack*.131)
           const skew=.05*(rng()-.5)
           pack.rotation.y=-Math.PI/2+(i===3 ? 0 : skew)

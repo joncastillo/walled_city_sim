@@ -8,6 +8,35 @@ const maps = import.meta.glob<string>('./textures/*.webp', { eager: true, query:
 let label: T.Texture | undefined
 const finishes = new Map<number, [T.Material, T.Material]>()
 
+// Red carries the pressed paper relief, green the roughness of scuffed ink.
+function paper(tone: number) {
+  const r = random(829 + tone)
+  const map = canvasMap(256, 256, c => {
+    const pixels = c.createImageData(256, 256)
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      const grain = r() - .5
+      pixels.data[i] = 128 + grain * 96
+      pixels.data[i + 1] = 185 + grain * 52
+      pixels.data[i + 3] = 255
+    }
+    c.putImageData(pixels, 0, 0)
+    // Short stress creases running in from the folds.
+    for (let i = 0; i < 14 + tone * 5; i++) {
+      const x = r() * 256, y = r() < .5 ? 0 : 256
+      const dx = (128 - x) * r() * .23, dy = Math.sign(128 - y) * (4 + r() * 25)
+      for (const offset of [0, 1]) {
+        c.strokeStyle = offset ? 'rgba(230,220,0,.65)' : 'rgba(22,245,0,.8)'
+        c.beginPath()
+        c.moveTo(x + offset, y)
+        c.quadraticCurveTo(x + offset + dx * .32, y + dy * .6, x + dx, y + dy)
+        c.stroke()
+      }
+    }
+  })
+  map.colorSpace = T.NoColorSpace
+  return map
+}
+
 function materials(tone: number) {
   const kept = finishes.get(tone)
   if (kept) return kept
@@ -34,7 +63,10 @@ function materials(tone: number) {
     }
   })
   const card = new T.MeshStandardMaterial({ map: board, color, roughness: .86 })
-  const print = new T.MeshStandardMaterial({ map: label, color, roughness: .61 + tone * .06 })
+  const grain = paper(tone)
+  const print = new T.MeshStandardMaterial({
+    map: label, color, roughness: .78 + tone * .07, roughnessMap: grain, bumpMap: grain, bumpScale: .24
+  })
   const pair: [T.Material, T.Material] = [card, print]
   finishes.set(tone, pair)
   return pair
@@ -42,10 +74,12 @@ function materials(tone: number) {
 
 // Split the shell at the folds so the street can batch each finish separately.
 // Each triangle belongs to just one mesh, including the rounded shoulders.
-function shell(seed: number) {
+function shell(seed: number, flatFront: boolean) {
   const body = new RoundedBoxGeometry(.128, .1274, .032, 1, .0011)
   const { position, normal, uv } = body.attributes
-  const card: number[] = [], print: number[] = []
+  const card: number[] = []
+  const panels: number[] = [], texels: number[] = [], triangles: number[] = []
+  const r = random(473 + seed * 937)
   const dent = .0003 + (seed % 5) * .00036
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), y = position.getY(i), z = position.getZ(i)
@@ -60,24 +94,52 @@ function shell(seed: number) {
   for (let i = 0; i < position.count; i += 3) {
     const face = [i, i + 1, i + 2]
     const panel = face.every(j => Math.abs(normal.getZ(j)) > .99)
-    if (panel) {
-      for (const j of face) uv.setXY(j, normal.getZ(j) * position.getX(j) / .128 + .5, position.getY(j) / .1274 + .5)
+    if (!panel) {
+      card.push(...face)
+      continue
     }
-    const indices = panel ? print : card
-    indices.push(...face)
+
+    // Replace both triangles of this face. Interpolate the actual crushed corners
+    // so the board draws inward between folds without pulling away at the rim.
+    const corner = (j: number) => new T.Vector3().fromBufferAttribute(position, i + j)
+    const top = corner(0), bottom = corner(1), right = corner(2), end = corner(4)
+    const side = Math.sign(normal.getZ(i))
+    const sag = .0006 + r() * .0016
+    const inset = .006 + r() * .026
+    const trim = .004 + r() * .022
+    const steps = side < 0 ? 4 : flatFront ? 1 : 6
+    for (let row = 0; row <= steps; row++) {
+      const v = row / steps
+      const leftEdge = top.clone().lerp(bottom, v), rightEdge = right.clone().lerp(end, v)
+      for (let col = 0; col <= steps; col++) {
+        const u = col / steps
+        const point = leftEdge.clone().lerp(rightEdge, u)
+        const bend = Math.sin(Math.PI * u) * Math.sin(Math.PI * v)
+        point.z -= side * bend * (sag + .0004 * Math.sin(9 * u + 5 * v + seed))
+        const j = panels.length / 3
+        panels.push(point.x, point.y + .0637, point.z)
+        texels.push(inset + u * (1 - 2 * inset), 1 - trim - (1 - 2 * trim) * v)
+        if (row && col) {
+          const above = j - steps - 1
+          triangles.push(above - 1, j - 1, above, j - 1, j, above)
+        }
+      }
+    }
+    i += 3
   }
   body.translate(0, .0637, 0)
-  const part = (indices: number[]) => {
-    const geometry = new T.BufferGeometry()
-    for (const key of ['position', 'normal', 'uv']) geometry.setAttribute(key, body.attributes[key])
-    geometry.setIndex(indices)
-    return geometry.toNonIndexed()
-  }
-  return [part(card), part(print)]
+  body.setIndex(card)
+  body.clearGroups()
+  const print = new T.BufferGeometry()
+  print.setAttribute('position', new T.Float32BufferAttribute(panels, 3))
+  print.setAttribute('uv', new T.Float32BufferAttribute(texels, 2))
+  print.setIndex(triangles)
+  print.computeVertexNormals()
+  return [body.toNonIndexed(), print.toNonIndexed()]
 }
 
 // The thumb cut exposes the board below the tuck flap.
-function lid() {
+function lid(seed: number) {
   const flap = new T.Shape()
   flap.moveTo(-.0625, .0147)
   flap.lineTo(-.0625, -.012)
@@ -90,16 +152,24 @@ function lid() {
   flap.closePath()
   const geo = new T.ExtrudeGeometry(flap, { depth: .0005, bevelEnabled: false, curveSegments: 6 })
   const uv = geo.attributes.uv, pos = geo.attributes.position
-  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / .125 + .5, pos.getY(i) / .03 + .5)
+  const lift = .00045 + (seed % 4) * .00032
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i)
+    uv.setXY(i, x / .125 + .5, y / .03 + .5)
+    // The free lip springs up around the notch. Keep the hinge seated.
+    const curl = Math.max(0, 1 - Math.abs(x) / .06) * (.0147 - y) / .0292
+    pos.setZ(i, pos.getZ(i) + lift * curl)
+  }
+  geo.computeVertexNormals()
   geo.clearGroups()
   return geo.rotateX(-Math.PI / 2).translate(0, .1275, 0)
 }
 
 // Upright ten-coil packet in metres, base at zero, front towards +Z.
-export function coilBox(seed = 0) {
+export function coilBox(seed = 0, flatFront = false) {
   const g = new T.Group()
   const [card, print] = materials(seed % 3)
-  const [edges, panels] = shell(seed)
-  g.add(new T.Mesh(edges, card), new T.Mesh(panels, print), new T.Mesh(lid(), card))
+  const [edges, panels] = shell(seed, flatFront)
+  g.add(new T.Mesh(edges, card), new T.Mesh(panels, print), new T.Mesh(lid(seed), card))
   return g
 }
