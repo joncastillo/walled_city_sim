@@ -32,7 +32,8 @@ Save one set of notes per site and reuse it for the objects inside.
    (`library/city-1993/214-P0` and `215-P0`). Record the map marker.
 2. Check the matching book pages, dated photographs and available plans.
    Verify the floor, entrance and route separately. For a published plan
-   such as Lau, Lai and Ho (2018), Fig. 1, check the panel and address
+   such as [Lau, Lai and Ho (2018), Fig. 1](https://hub.hku.hk/bitstream/10722/259448/1/Content.pdf#page=4),
+   check the panel and address
    before using its stairs or partitions. Keep uninspected citations as leads.
 3. For each object, cite the view and visible anchors such as a door, wall
    or counter. Record support, orientation and estimated distances. If the
