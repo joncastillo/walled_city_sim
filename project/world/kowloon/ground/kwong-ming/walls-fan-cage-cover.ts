@@ -11,8 +11,15 @@ const LOUVRES = 20, INNER = .59, OUTER = .875
 
 const pitch = Math.PI * 2 / LOUVRES
 const phase = .08
+const sweep = .16
 
-// Build the whole sheet in sectors. Two strips meet along a radial cut except where
+// Turn the cut gently across the annulus, easing back into the concentric ribs.
+function turn(scale: number) {
+  const t = T.MathUtils.smoothstep(scale, INNER, OUTER)
+  return sweep * (t - .5)
+}
+
+// Build the whole sheet in sectors. Two strips meet along a swept cut except where
 // the press draws one side forward and rolls it back a little at the free edge.
 function pressedSheet(radius: number) {
   const positions: number[] = [], uv: number[] = [], colors: number[] = [], indices: number[] = []
@@ -22,34 +29,40 @@ function pressedSheet(radius: number) {
     [0, .102, 0], [.11, .098, 0], [.14, .075, 0], [.26, .072, 0], [.3, .082, 0],
     [.34, .07, 0], [.51, .054, 0], [.555, .064, 0],
   ]
-  for (let i = 0; i <= 16; i++) {
-    const t = i / 16
-    const draw = Math.min(1, Math.sin(Math.PI * t) * 1.7)
-    profile.push([INNER + (OUTER - INNER) * t, .05 - .019 * t, draw * draw * (3 - 2 * draw)])
+  // Sample the radiused ends more closely where the free edges meet.
+  for (let i = 0; i <= 20; i++) {
+    const t = (1 - Math.cos(Math.PI * i / 20)) / 2
+    const end = Math.max(0, 1 - Math.min(t, 1 - t) / .19)
+    profile.push([INNER + (OUTER - INNER) * t, .05 - .019 * t, Math.sqrt(1 - end * end)])
   }
   profile.push([.89, .029, 0], [.91, .008, 0], [.93, .012, 0], [.965, .019, 0], [1, .012, 0], [1, -.004, 0])
 
-  // Angular offset, fraction of lift, surface brightness. Compress the last few
-  // columns into a rounded lip. Leave the opposite edge down in its own shadow.
+  // Offset, lift, occlusion and sideways draw. Roll the crown back under
+  // itself and press the opposite edge down into the shade of the hood.
   const hood = [
-    [-pitch / 2, 0, 1], [-.124, 0, .93], [-.103, .04, .83], [-.078, .24, .94],
-    [-.045, .62, 1], [-.014, .91, 1], [.003, 1, 1.08], [.01, .98, 1.16], [.013, .91, .7],
+    [-pitch / 2, 0, 1, 0], [-.126, 0, .91, 0], [-.102, .06, .85, 0], [-.078, .32, .95, 0],
+    [-.048, .78, 1, 0], [-.022, .96, 1, 0], [-.006, 1, 1, 0], [.003, .99, 1, 0],
+    [.009, .95, .95, 0], [.012, .88, .74, 0], [.013, .73, .42, -.003], [.014, .67, .24, -.012],
   ]
-  const land = [[.013, 0, .29], [.026, 0, .52], [.054, 0, .84], [.099, 0, 1], [pitch / 2, 0, 1]]
+  const land = [
+    [.014, -.26, .18, .045], [.022, -.13, .44, .044], [.035, -.035, .68, .043],
+    [.055, 0, .82, .038], [.102, 0, .98, .02], [pitch / 2, 0, 1, 0],
+  ]
 
   for (let k = 0; k < LOUVRES; k++) {
     const axis = phase + k * pitch
-    const lift = .034 + randomLift() * .006
+    const lift = .042 + randomLift() * .006
     for (const strip of [hood, land]) {
       const stride = strip.length
       for (const [scale, depth, draw] of profile) {
+        // Ease the height into the flat sheet before the end of the cut.
+        const height = lift * draw ** 3
         const far = radius * scale
-        for (const [offset, rise, light] of strip) {
-          const spread = strip === land ? (pitch / 2 - offset) / (pitch / 2 - land[0][0]) : 0
-          const angle = axis + offset + .058 * draw * spread
+        for (const [offset, rise, light, shift] of strip) {
+          const angle = axis + turn(scale) + offset + shift * draw
           const x = far * Math.cos(angle), y = far * Math.sin(angle)
           const n = positions.length / 3
-          positions.push(x, y, depth + lift * rise * draw)
+          positions.push(x, y, depth + height * rise)
           uv.push(.5 + x / (2 * radius), .5 + y / (2 * radius))
           const value = 1 + (light - 1) * draw
           colors.push(value, value, value)
@@ -93,15 +106,17 @@ export function fanCover(R: number, rusty: T.Material) {
       stain.addColorStop(1, 'rgba(132,76,40,0)')
       c.fillStyle = stain
       c.beginPath()
-      c.moveTo(x - width, y)
+      c.moveTo(x + width, y)
+      c.quadraticCurveTo(x, y - 2 * width, x - width, y)
       c.quadraticCurveTo(x + width * .3, y + length * .4, x - width, y + length)
       c.quadraticCurveTo(x + width * 1.3, y + length * .6, x + width, y)
       c.fill()
     }
     // The lower end of a slit collects runoff. Canvas y increases downwards.
     for (let k = 0; k < LOUVRES; k++) {
-      const a = k * pitch + phase + .013
-      const far = 256 * (Math.sin(a) > 0 ? INNER : OUTER)
+      const axis = k * pitch + phase + .014
+      const end = Math.sin(axis) > 0 ? INNER : OUTER
+      const a = axis + turn(end), far = 256 * end
       const x = 256 + Math.cos(a) * far, y = 256 - Math.sin(a) * far
       for (let i = 0; i < 3; i++) drip(x + (q() - .5) * 6, y, 8 + q() * q() * 52, .5 + q() * 1.6)
     }
@@ -109,6 +124,7 @@ export function fanCover(R: number, rusty: T.Material) {
     // mouth, heavier on some than others. These keep the hood's body legible from the road, not just its dark slot.
     for (let k = 0; k < LOUVRES; k++) {
       c.save(); c.translate(256, 256); c.rotate(-(k * pitch + phase)); c.translate(256 * .732, 0)
+      c.rotate(-Math.atan(.732 * sweep / (OUTER - INNER)))
       const soft = (y: number, long: number, wide: number, rgb: string, alpha: number) => {
         c.save(); c.translate(0, y); c.scale(long / wide, 1)
         const g = c.createRadialGradient(0, 0, wide * .2, 0, 0, wide); g.addColorStop(0, `rgba(${rgb},${alpha})`); g.addColorStop(1, `rgba(${rgb},0)`)
@@ -137,9 +153,28 @@ export function fanCover(R: number, rusty: T.Material) {
     drip(240, 7, 114, 2.6)
     drip(244, 8, 62, 1.2)
   })
+  // Pack the relief and roughness together. Pitted oxide sits below
+  // the smoother enamel. Broad changes of paint colour carry no height.
+  const { width, height } = face.image
+  const finish = canvasMap(width, height, c => {
+    const grain = random(4206)
+    c.drawImage(face.image, 0, 0)
+    const pixels = c.getImageData(0, 0, width, height)
+    const data = pixels.data
+    for (let i = 0; i < data.length; i += 4) {
+      const oxide = T.MathUtils.smoothstep(data[i] - data[i + 2], 32, 70)
+      const grit = grain() - .5
+      data[i] = 150 - oxide * 88 + grit * (12 + oxide * 65)
+      data[i + 1] = 128 + oxide * 100 + grit * 20 + (185 - data[i + 1]) * .35
+      data[i + 2] = 0
+    }
+    c.putImageData(pixels, 0, 0)
+  })
+  finish.colorSpace = T.NoColorSpace
   const skin = new T.MeshStandardMaterial({
-    map: face, bumpMap: face, bumpScale: .22, vertexColors: true, side: T.DoubleSide,
-    emissive: '#ffffff', emissiveMap: face, emissiveIntensity: .12, roughness: .55, metalness: .25,
+    map: face, bumpMap: finish, bumpScale: .18, vertexColors: true, side: T.DoubleSide,
+    roughnessMap: finish, roughness: 1,
+    emissive: '#ffffff', emissiveMap: face, emissiveIntensity: .08, metalness: .16,
   })
   o.add(new T.Mesh(pressedSheet(R), skin))
 
