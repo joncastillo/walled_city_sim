@@ -10,6 +10,11 @@ test('a client release accepts runtime changes and rejects scenery and pack form
   assert.throws(() => assertClientOnly(['project/world/kowloon/room/surface-light.webp']), /full scenery release/)
   assert.throws(() => assertClientOnly(['engine/ready-made/format.ts']), /full scenery release/)
   assert.throws(() => assertClientOnly(['package-lock.json']), /full scenery release/)
+  assert.doesNotThrow(() => assertClientOnly(['project/apps/walking-map/surroundings.json',
+    'project/tools/city/connections.py','project/progress/site-notes.js']))
+  for (const path of ['project/tools/city/services.py','project/world/kowloon/ground/city/services.ts',
+    'project/world/kowloon/ground/city/data/paths.json','project/tools/city/roof_life.py'])
+    assert.throws(() => assertClientOnly([path]), /full scenery release/)
 })
 
 test('staging an existing browser pack includes every required file and rejects paths', () => {
