@@ -261,6 +261,9 @@ other word. Put notes in `blocker`.
 
 ## Placement checks
 
+Record [historical placement evidence](scene-workflow.md#historical-placement-evidence)
+in the scene notes first. A geometry check cannot verify an address or date.
+
 `placement_checks` says which objects were seen to be placed correctly, and
 `placement_versions` numbers each object, room, building and map. A number goes
 up when something in it moves or changes, so an old check never covers a new layout.

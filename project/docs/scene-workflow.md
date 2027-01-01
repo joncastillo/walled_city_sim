@@ -20,6 +20,34 @@ raw score and scale, including rejected versions. Display the overall rating
 as a whole number from 0 to 100. Show missing ratings as Unscored. See the
 [workflow rating criteria](../../agentic_workflows/subtasks/_workflow_shared_ratings.md).
 
+## Historical placement evidence
+
+Before placing or moving a venue, room or object, check the following sources.
+Save one set of notes per site and reuse it for the objects inside.
+
+1. Locate the footprint on the May 1987 Lands Department survey 11-NE-11A,
+   edition 11 (private ID `astra-city-20261230/photo/11-NE-11A-11`).
+   Match nearby streets, numbers and landmarks to the resident plan and
+   the west and east end maps in *City of Darkness*
+   (`library/city-1993/214-P0` and `215-P0`). Record the map marker.
+2. Check the matching book pages, dated photographs and available plans.
+   Verify the floor, entrance and route separately. For a published plan
+   such as Lau, Lai and Ho (2018), Fig. 1, check the panel and address
+   before using its stairs or partitions. Keep uninspected citations as leads.
+3. For each object, cite the view and visible anchors such as a door, wall
+   or counter. Record support, orientation and estimated distances. If the
+   view is missing, label any illustrative placement as inferred.
+4. In the scene notes record source IDs, dates, page or frame, what each
+   shows, conflicts and what remains unknown. Recheck affected placements
+   when evidence changes. Keep private scans out of public assets.
+
+For Fuk Tak, the survey's "Shr" and east map marker 12 agree on a small
+detached footprint east of Lung Shing Road just south of the garden.
+Check pp. 26-27 for the altar and incense burner. Do not assign the adjacent
+tower or a lot called `east-shrine` by name alone. For The Well, pp. 170-171
+show the gathering. Verify the address separately and cite St Stephen's
+Society archives only if a specific record has been inspected.
+
 ## Shop placement
 
 Consult the [research map](research/shop-map.html) and [address register](research/shop-addresses.md).

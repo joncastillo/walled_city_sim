@@ -7,6 +7,8 @@
 Keep a context crop with each close-up. Include the support, a scale cue and any hand or tool that shows how the object works.
 
 Start with research photos and a verified [layout](03_WORKFLOW_LAYOUT.md).
+For Kowloon, reuse the site's [historical placement evidence](../project/docs/scene-workflow.md#historical-placement-evidence)
+and check each object's position against its context photo before placing it.
 If the ground, shells, rooms or routes lack evidence, complete the affected
 layout tasks first. Reuse a verified existing scene. Run the
 [detail passes](subtasks/_workflow_cutouts_visual-extraction.md) and track

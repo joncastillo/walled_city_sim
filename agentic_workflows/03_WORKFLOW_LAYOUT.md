@@ -20,7 +20,8 @@ the bottom of this file.
 Then [build working placeholders](subtasks/_workflow_layout_working-placeholders.md):
 floors, openings, drainage, water, power and roofs that work, with estimates marked.
 
-For Kowloon, apply the [shop placement](../project/docs/scene-workflow.md#shop-placement-and-dimensions),
+For Kowloon, check [historical placement evidence](../project/docs/scene-workflow.md#historical-placement-evidence)
+before choosing a site or floor. Apply the [shop placement](../project/docs/scene-workflow.md#shop-placement-and-dimensions),
 [entrance and passage](../project/docs/scene-workflow.md#entrance-and-passage-symbols)
 and [height and roof](../project/docs/scene-workflow.md#building-heights-and-roofs)
 rules to every building in scope.
