@@ -11,8 +11,9 @@ import { shopPicture } from './picture'
 type Row = [half: number, corner: number, y: number]
 
 // Sweep the rows round a rounded square. u runs round the tin, v from the first row to the last.
-const steps = 11
-const segments = 4 * (steps + 1)
+const steps = 14
+const quarter = 36
+const segments = 4 * quarter
 
 function shell(rows: Row[], cornersOnly = false) {
   const position: number[] = [], uv: number[] = [], index: number[] = []
@@ -20,13 +21,17 @@ function shell(rows: Row[], cornersOnly = false) {
   const [half, corner] = [.07, .008], arc = corner * Math.PI / 2, side = 2 * (half - corner)
   rows.forEach(([h, r, y], j) => {
     for (let i = 0; i < across; i++) {
-      const at = i % (across - 1), k = Math.floor(at / (steps + 1)), s = at % (steps + 1)
-      // On the round neck the straight spans become one more segment of the circle.
-      const a = h === r ? at / segments * Math.PI * 2 : (k + s / steps) * Math.PI / 2
-      const mid = (k + .5) * Math.PI / 2
-      position.push(Math.sign(Math.sin(mid)) * (h - r) + Math.sin(a) * r, y, Math.sign(Math.cos(mid)) * (h - r) + Math.cos(a) * r)
-      uv.push(i === across - 1 ? 1 : (k * (arc + side) + s / steps * arc) / (4 * (arc + side)), j / (rows.length - 1))
-      if (i && j && (!cornersOnly || s !== 0)) {
+      const at = i % segments, k = Math.floor(at / quarter), s = at % quarter
+      // Subdivide the flats too, keeping the middle of each corner on the diagonal at the neck.
+      const t = Math.min(1, s / steps), span = Math.max(0, s - steps) / (quarter - steps)
+      const turn = k * Math.PI / 2
+      const a = h === r ? (at - steps / 2) / segments * Math.PI * 2 : turn + t * Math.PI / 2
+      const x = (h - r) * (Math.sign(Math.sin(turn + Math.PI / 4)) - 2 * span * Math.sin(turn))
+      const z = (h - r) * (Math.sign(Math.cos(turn + Math.PI / 4)) - 2 * span * Math.cos(turn))
+      position.push(x + Math.sin(a) * r, y, z + Math.cos(a) * r)
+      const u = (k + (t * arc + span * side) / (arc + side)) / 4
+      uv.push(i === segments ? 1 : u, j / (rows.length - 1))
+      if (i && j && (!cornersOnly || (s > 0 && s <= steps))) {
         const d = j * across + i, c = d - 1, b = d - across, first = b - 1
         index.push(first, b, c, b, d, c)
       }
@@ -157,6 +162,64 @@ function panel(side: number) {
   return sheet
 }
 
+// Project from above so wear stays the same size all the way to the centre.
+function stamping(mesh: T.BufferGeometry, width: number) {
+  const { position, uv } = mesh.attributes
+  for (let i = 0; i < position.count; i++) uv.setXY(i, .5 + position.getX(i) / width, .5 + position.getZ(i) / width)
+  return mesh
+}
+
+function pressedGold(lid: boolean) {
+  const r = random(lid ? 1931 : 517)
+  return skin(512, 512, mark => {
+    mark('#a68c50', .39, .58, fill(0, 0, 512, 512))
+    for (let i = 0; i < 2400; i++) {
+      const color = i % 2 ? 'rgba(92,64,24,.09)' : 'rgba(218,200,142,.12)'
+      mark(color, .36 + r() * .13, .55, blot(r, r() * 512, r() * 512, .5 + r() * 5))
+    }
+    // Short arcs left by turning the cap, with tarnish sheltered below its edge.
+    for (let i = 0; i < 480; i++) {
+      const radius = lid ? 15 + r() * 222 : 158 + r() * 51
+      const start = r() * Math.PI * 2, end = start + .02 + r() ** 3 * .55
+      mark(i % 3 ? 'rgba(76,49,23,.15)' : 'rgba(240,224,179,.3)', .32, .7, c => {
+        c.beginPath()
+        c.arc(256, 256, radius, start, end)
+        c.stroke()
+      })
+    }
+    if (!lid) mark('rgba(54,36,16,.52)', .65, .36, c => {
+      const shade = c.createRadialGradient(256, 256, 155, 256, 256, 194)
+      shade.addColorStop(0, String(c.fillStyle))
+      shade.addColorStop(1, 'transparent')
+      c.fillStyle = shade
+      c.fillRect(0, 0, 512, 512)
+    })
+  })
+}
+
+// Lid profiles in millimetres. Use the same pitch as the neck at the return.
+function turned(rows: number[][]) {
+  return new T.LatheGeometry(rows.map(([x, y]) => new T.Vector2(x / 1000, y / 1000)), segments)
+}
+
+// Shallow pressed grips fade into the smooth rolled edges.
+function grip() {
+  const rows = [
+    [50.5, 1.2], [52.2, 0], [53.6, 1.2], [53.7, 3.2], [52.2, 4.6], [52, 7],
+    [52, 9], [52, 21], [52, 23], [51.9, 24.5], [51.2, 27.2], [49.2, 29], [46, 29.3]
+  ]
+  const mesh = turned(rows)
+  const p = mesh.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const row = i % rows.length, column = Math.floor(i / rows.length)
+    if (row !== 6 && row !== 7) continue
+    const scale = 1 - .006 * (1 - Math.cos(column * Math.PI / 2))
+    p.setXYZ(i, p.getX(i) * scale, p.getY(i), p.getZ(i) * scale)
+  }
+  mesh.computeVertexNormals()
+  return mesh
+}
+
 export function longjingTin() {
   const g = new T.Group()
   const add = (geometry: T.BufferGeometry, material: T.Material) => {
@@ -175,19 +238,23 @@ export function longjingTin() {
   // Rolled seam at the top, the groove inside it, and the shoulder closing from square to round.
   add(shell([
     [.07, .008, .195], [.0706, .0086, .1956], [.0718, .0095, .1975], [.0718, .0095, .2005],
-    [.0708, .0088, .2026], [.069, .008, .203], [.0677, .008, .2015], [.0655, .0085, .2022],
-    [.063, .01, .2045], [.058, .017, .2078], [.051, .03, .2099], [.046, .046, .2105]
+    [.0708, .0088, .2026], [.069, .008, .203], [.0677, .008, .2015]
   ]), gold)
+  const shoulder = shell([
+    [.0677, .008, .2015], [.0666, .0082, .2016], [.0655, .0085, .2022],
+    [.063, .01, .2045], [.058, .017, .2078], [.051, .03, .2099], [.046, .046, .2105]
+  ])
+  add(stamping(shoulder, .15), pressedGold(false))
   // Return the lip underneath the slip lid to meet the neck without an open gap.
   add(shell([
     [.046, .046, .2105], [.0457, .0457, .2112], [.0457, .0457, .2142], [.0505, .0505, .2142]
   ]), bare)
-  const profile = [
-    [.0505, .0012], [.0522, 0], [.0536, .0012], [.0537, .0032], [.0522, .0046], [.052, .007],
-    [.052, .022], [.0519, .0245], [.0512, .0272], [.0492, .029], [.046, .0293], [.0448, .0284],
-    [.0432, .0306], [.03, .032], [.015, .0328], [0, .033]
-  ]
-  add(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), segments), lidGold).position.y = .213
+  add(grip(), lidGold).position.y = .213
+  const crown = turned([
+    [46, 29.3], [44.8, 28.4], [43.6, 28.5], [42.4, 30.6], [41, 31.6],
+    [39, 31.9], [38, 31.4], [37, 31.6], [36, 32.7], [34, 33.35], [0, 33.35]
+  ])
+  add(stamping(crown, .1), pressedGold(true)).position.y = .213
   const label = labelFace()
   for (let side = 0; side < 4; side++) {
     const a = side * Math.PI / 2, face = add(panel(side), label)
