@@ -3,6 +3,7 @@ import { random, rod } from '../../../../engine/objects'
 import { tier } from '../../../../engine/quality'
 import { canvasMap } from '../../../materials/canvas-map'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { caught, trimTips } from './cuttings'
 
 export type BroomKind = 'grass' | 'twig' | 'plastic'
 
@@ -140,6 +141,8 @@ export function broom(seed = 79, kind: BroomKind = 'grass', hair?: string) {
   g.add(new T.Mesh(caneShape(start, end, joints, axis, seed % 7), cane))
   const tones = look.tones.map(tone => new T.Color(tone))
   const parts: T.BufferGeometry[] = []
+  const stalks: T.TubeGeometry[] = []
+  const fray = random(seed + 17)
   // Grass is tied in hanks, so its tips part into tufts.
   const HANKS = 9
   const count = tier === 'low' ? Math.round(look.count * .7) : Math.round(look.count * 1.15)
@@ -162,13 +165,28 @@ export function broom(seed = 79, kind: BroomKind = 'grass', hair?: string) {
       return new T.Vector3(T.MathUtils.lerp(from.x, to.x, open) + wave + Math.sign(across) * bent * Math.max(0, t - .72) / .28,
         T.MathUtils.lerp(from.y, to.y, t) + (k === 4 ? bent * .5 : 0), T.MathUtils.lerp(from.z, to.z, open) + Math.cos(t * 7 + phase) * crook * .5 * Math.sin(Math.PI * t))
     }))
-    parts.push(fibre(path, look.gauge * (.62 + r() * .62), tone))
+    const stem = fibre(path, look.gauge * (.62 + r() * .62), tone)
+    parts.push(stem)
+    if (hair) stalks.push(stem)
     // The fine side stalks of the flower head, which give a grass broom its feathery edge.
     if (grass && tier !== 'low') {
       const root = path.getPointAt(.45 + r() * .4)
       const tip = new T.Vector3(root.x + (r() - .5) * .034, Math.max(.002, to.y - .004 + r() * .035), root.z + (r() - .5) * .022)
       const middle = root.clone().lerp(tip, .5).add(new T.Vector3((r() - .5) * .012, 0, (r() - .5) * .008))
       parts.push(fibre(new T.QuadraticBezierCurve3(root, middle, tip), .00055, tone, 3, .3))
+      // A split spray follows its parent down to the worn edge, splaying out only at the very end.
+      if (hair) {
+        const fork = path.getPointAt(.58 + fray() * .24)
+        const bend = fork.clone().lerp(to, .67)
+        for (const side of [-1, 1]) {
+          const end = to.clone()
+          end.x += side * (.003 + fray() * .012)
+          end.y = Math.max(.001, end.y * (.24 + fray() * .7))
+          end.z += (fray() - .5) * .015
+          const shade = tone.clone().multiplyScalar(.6 + fray() * .55)
+          parts.push(fibre(new T.QuadraticBezierCurve3(fork, bend, end), .00065, shade, 3, .32))
+        }
+      }
     }
   }
   // Strays that have worked loose from the binding: curling out, or snapped off short.
@@ -188,8 +206,9 @@ export function broom(seed = 79, kind: BroomKind = 'grass', hair?: string) {
     const to = new T.Vector3(axis(high) + Math.cos(a) * .0138, high, Math.sin(a) * .0138)
     parts.push(fibre(new T.LineCurve3(from, to), .002 + r() * .0012, tones[i % 4], 3, .65))
   }
+  if (hair) parts.forEach(trimTips)
   g.add(new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, side: T.DoubleSide })))
-  if (hair) g.add(caught(random(seed + 5), hair, look.spread, look.top, look.neck))
+  if (hair) g.add(caught(random(seed + 5), hair, stalks))
   if (kind === 'plastic') {
     const block = new T.Mesh(new T.BoxGeometry(.23, .045, .05), new T.MeshStandardMaterial({ color: '#235a9c', roughness: .45 }))
     block.position.set(axis(.16), .163, 0)
@@ -232,25 +251,4 @@ export function broom(seed = 79, kind: BroomKind = 'grass', hair?: string) {
   cord(new T.CatmullRomCurve3(loop.map(([x, y, z]) => new T.Vector3(axis(end + y) + x, end + y, z))), 28, .0021)
   g.add(new T.Mesh(mergeGeometries(cords), binding))
   return g
-}
-
-// Snipped hair snagged in the lower half of the head, lying on both faces in soft pinches.
-function caught(r: () => number, color: string, spread: number, top: number, neck: number) {
-  const strands: T.BufferGeometry[] = []
-  for (let p = 0; p < 48; p++) {
-    const face = p % 2 ? 1 : -1, y = .006 + r() ** 1.7 * top * .4, open = flare(1 - y / top)
-    const x = (r() * 2 - 1) * (neck + (spread - neck) * open) * .84
-    const z = face * (neck + (.034 - neck) * open + .001 + r() * .003)
-    const lie = r() * Math.PI * 2
-    for (let i = 0; i < 5; i++) {
-      // Tangled, not combed: each hair of a pinch takes its own way.
-      const turn = lie + (r() - .5) * 1.8, long = .007 + r() * .022, bow = (r() - .5) * .016, aside = (r() - .5) * .01
-      const lift = r() * .003, rise = (r() - .5) * .012
-      const at = (t: number, bend: number, out: number) => new T.Vector3(x + Math.cos(turn) * long * t - Math.sin(turn) * bend,
-        Math.max(.001, y + rise + Math.sin(turn) * long * t + Math.cos(turn) * bend), z + face * (out + lift))
-      const path = new T.CatmullRomCurve3([at(-.5, 0, 0), at(-.1, bow, .002), at(.25, bow * .4 + aside * .3, .001), at(.5, -bow * .5, r() * .004)])
-      strands.push(new T.TubeGeometry(path, 5, .00014 + r() * .00016, 3))
-    }
-  }
-  return new T.Mesh(mergeGeometries(strands), new T.MeshStandardMaterial({ color, roughness: .45 }))
 }
