@@ -16,6 +16,7 @@ const load = name => server.ssrLoadModule('/world/kowloon/ground/city/'+name+'.t
 const read = name => JSON.parse(readFileSync(root+'/world/kowloon/ground/city/data/'+name+'.json'))
 try {
   const { Blocks } = await load('surfaces'), { shells } = await load('masonry')
+  const { channels } = await load('services')
   const { ground } = await load('street'), { cityAt } = await load('plan')
   const { gate,northAt,centerAt,firstTurn,lastTurn } = await load('../tung-tau-tsuen/approach/plan')
   const { inAlley } = await load('../kwong-ming/plan')
@@ -24,6 +25,7 @@ try {
   const walls = new Blocks(), floors = new Blocks()
   shells(walls)
   ground(floors)
+  channels(floors)
   const buildings = walls.finish('wall',() => mat)
   const slabs = floors.finish('floor',() => mat)
   const all = [...buildings.children,...slabs.children]
@@ -74,12 +76,14 @@ try {
     assert(!face(6.233,34),'Retained stair body')
     for (const piece of pieces) piece.geometry.dispose()
   }
-  // The backing and visible plate should sit at the depth cut into the
-  // same surveyed wall. Closed leaves must never become through routes.
+  // The leaf turns inward. Probe the fixed right jamb and the open centre
+  // separately. The city collision layer still reserves the interior.
   for (const {id,lot,at:[x,z,u,v,w,d,h]} of read('doors')) {
     const dx = -v, dz = u
-    const hit = ray(buildings.children,x-dx*.05,1,z-dz*.05,dx,0,dz,d+.09)
-    assert(hit && Math.abs(hit.distance-.05-d)<.035,id)
+    const edge = w/2-.022
+    const hit = ray(buildings.children,x+u*edge-dx*.05,1,z+v*edge-dz*.05,dx,0,dz,d+.09)
+    assert(hit && Math.abs(hit.distance-(.05+d-.022))<.005,id+' jamb')
+    assert(!ray(buildings.children,x-dx*.05,1,z-dz*.05,dx,0,dz,.05+d-.01),id+' opening')
     const part = hit.object.userData.docs.find(([end]) => hit.faceIndex < end)
     assert.equal(part[1],'lane-20261220/resident/building/'+lot+'/walls/'+id)
     assert(!cityAt(x+dx*(d+.08),z+dz*(d+.08),0),id)

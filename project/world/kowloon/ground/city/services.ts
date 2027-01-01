@@ -16,7 +16,7 @@ const zinc = tint('#b9bcb6'), rubber = tint('#26262a'), green = tint('#5f8a78'),
 const fuse = tint('#4a4640'), earth = tint('#6f8a3c'), brass = tint('#a8904e'), steel = tint('#a3a8a4'), bracket = tint('#77736a')
 const sink = -.11, mains = 2.86, up = new T.Vector3(0,1,0)
 
-export function services(out: Blocks, fine = true) {
+export function channels(out: Blocks) {
   for (const { id, shape } of drains) {
     const channel = out.at('lane',shape[0])
     channel.cap(shape,sink,1.4,mud)
@@ -24,7 +24,10 @@ export function services(out: Blocks, fine = true) {
     edges(shape,(ax,az,bx,bz) => channel.side(bx,bz,ax,az,sink,-.005,cement,1.4))
     channel.mark(id,shape[0],sink)
   }
+}
 
+export function services(out: Blocks, fine = true) {
+  channels(out)
   for (const { id, kind, y, indoor, at } of runs) {
     const batch = out.at('metal',at), points: T.Vector3[] = [], water = kind === 'water'
     for (let i=0; i<at.length; i+=2) points.push(new T.Vector3(at[i],y,at[i+1]))

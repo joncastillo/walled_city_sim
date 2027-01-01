@@ -117,7 +117,8 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
         level = from
       }
     }
-    newer?.mark(building+'/added-storeys',ring,lot.h-extra*1.37)
+    // A span borrows the adjoining finish, but has no independent addition record.
+    newer?.mark(lot.like ? part : building+'/added-storeys',ring,lot.h-extra*1.37)
     foot.mark(part,ring,(lot.y+lot.h)/2)
     if (parapet) rough.mark(part,ring,(lot.y+lot.h)/2)
     high?.mark(part,ring,(lot.y+lot.h)/2)

@@ -81,7 +81,9 @@ For a partial addition, keep the existing scene tree. From the repository root r
 
 The survey uses `lane-20261220/resident/building/LOT` and `lane-20261220/resident/street/STREET`. The building has a walls branch with individual entrance IDs and a roof branch with parapets and enclosures. Fittings use the same ID in the game, hierarchy and object inventory. The component file can serve several instances. Every instance keeps its own owner and review history. Existing occupied shells retain their old owners. The map register also includes retained boundaries.
 
-Run `node project/tools/city/mesh-check.mjs` to check merged triangle ranges and hit each shutter. A draft shutter identifies the trace. It does not confirm a historic shutter or open the building.
+Run `node project/tools/city/mesh-check.mjs` to check merged triangle ranges,
+door jambs, clear openings, paving and recessed drain beds. The draft leaf
+turns inward. Collision still reserves the interior until access is verified.
 
 `node tools/harvest.mjs SCENE URL` adds everything else the game draws, under `global > project > scene > area`. Give it a local dev server. It reads the scene with mesh merging off. `scene.py hierarchy load SCENE -` replaces the entire tree. Use it only for a complete, reviewed harvest of that scene. List everything with `scene.py hierarchy tree global`.
 

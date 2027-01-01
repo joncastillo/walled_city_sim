@@ -45,9 +45,13 @@ export function owners(scene) {
       add(roof, row.feature, 'fixture', label + ' ' + words(row.feature), 'masonry.ts', 'prop')
     }
   }
+  for (const { id, lot } of table('finishes')) {
+    if (id.endsWith('/added-storeys'))
+      add(buildings + '/' + lot, 'added-storeys', 'wall', words(lot) + ' added storeys', 'masonry.ts')
+  }
   for (const { id, lot } of table('doors')) {
     add(buildings + '/' + lot + '/walls', id, 'fixture',
-      words(lot) + ' entrance ' + id + ', provisional shutter', 'masonry.ts', 'prop')
+      words(lot) + ' entrance ' + id + ', provisional door', 'masonry.ts', 'prop')
   }
   for (const { id, lot, name } of table('fixtures')) {
     const split = id.lastIndexOf('/')
