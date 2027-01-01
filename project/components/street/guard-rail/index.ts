@@ -1,3 +1,4 @@
+import { boltInset, sheetWear } from './sheet-wear'
 import * as T from 'three'
 import { rail } from './rail'
 import { litter } from './scraps'
@@ -219,34 +220,7 @@ function sheetFace(variant: number) {
       c.ellipse(q() * 512, 256 - low * 110, .5 + q() ** 3 * 3, .5 + q() * 1.6, q() - .5, 0, 7)
       c.fill()
     }
-    for (let i = 0; i < 46; i++) {
-      const x = q() * 512, long = 24 + q() * 150, run = c.createLinearGradient(0, 0, 0, long)
-      run.addColorStop(0, 'rgba(96,84,60,.3)')
-      run.addColorStop(1, 'rgba(96,84,60,0)')
-      c.fillStyle = run
-      c.fillRect(x, 0, 1.5 + q() * 4, long)
-    }
-    // Rust bleeding from the four corner bolts and from scrapes.
-    for (const [x, y] of [[26, 30], [486, 30], [26, 222], [486, 222]]) {
-      const bleed = c.createLinearGradient(0, y, 0, y + 70)
-      bleed.addColorStop(0, 'rgba(130,66,26,.75)')
-      bleed.addColorStop(1, 'rgba(130,66,26,0)')
-      c.fillStyle = bleed
-      c.fillRect(x - 6, y, 12, 70)
-      c.fillStyle = 'rgba(112,56,24,.8)'
-      c.beginPath()
-      c.arc(x, y, 9, 0, 7)
-      c.fill()
-    }
-    for (let i = 0; i < 16; i++) {
-      c.strokeStyle = i % 3 ? 'rgba(60,58,50,.4)' : 'rgba(128,70,32,.6)'
-      c.lineWidth = .8 + q() * 2
-      const x = q() * 512, y = 60 + q() * 180
-      c.beginPath()
-      c.moveTo(x, y)
-      c.lineTo(x + (q() - .5) * 90, y + (q() - .5) * 18)
-      c.stroke()
-    }
+    sheetWear(c, variant)
     // What is left of a pasted handbill on one bay in three: faded paper torn away in strips, its lines of
     // characters broken off, and the grey paste marks of older ones beside it.
     if (variant === 1) {
@@ -317,8 +291,8 @@ function board(g: T.Group, x: number, ground: number, z: number, width: number, 
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const s of [-1, 1]) {
     const head = new T.Mesh(new T.CylinderGeometry(.007, .01, .005, 8).rotateX(s * Math.PI / 2), bolt)
     // Match the rust trails painted at the sheet's bolt centres.
-    const dx = (width - .019) * (.5 - 26 / 512)
-    const dy = (high - .019) * (.5 - (sy > 0 ? 30 : 34) / 256)
+    const dx = (width - .019) * (.5 - boltInset.side / 512)
+    const dy = (high - .019) * (.5 - (sy > 0 ? boltInset.top : boltInset.bottom) / 256)
     head.position.set(x + sx * dx, ground + middle + sy * dy, z + s * .007)
     g.add(head)
   }
