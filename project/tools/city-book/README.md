@@ -24,3 +24,40 @@ private scan on the TX2 at
 scan locally. Add `--publish` to import the records, files and vectors with the
 configured DINOv2 and Qwen models. Repeating the same import skips known
 vectors. Changed records stop for review. Keep scans outside Git and dist.
+
+## Additional cutout sources
+
+Use primary label search with the subject words below. The private library
+holds 22 complete plates and 13 details from [Betty Ho's HKU study](https://tehne.com/library/ho-siu-fong-betty-redevelopment-kowloon-city-feasibility-study-hong-kong-1986).
+IDs start with `library/ho-1986/` and use the PDF page number. Metadata gives
+the printed page, figure, source digest and crop. A detail's parent is the
+full plate. The PDF asset is linked by `document_asset` in the metadata of
+`library/kowloon-studies/ho-1986`. Use the private research copy only.
+
+| PDF page | What to check |
+| --- | --- |
+| 042-045, 047 | Facades, skyline, airport limits and boundary map. The limits are elevations above datum. |
+| 050-051, 053 | Projections, roofs, light wells and blocked openings |
+| 054-055 | Eight standpipes, containers and hoses. The map does not trace connections to individual homes. |
+| 058-059 | Open drains, sewage pipes, overhead electrical cables and low water pipes |
+| 067-068, 071-072, 075, 077, 079 | Services, trades, domestic catering kitchen, shop signs and waste |
+| 112-114 | Existing Yamen, cannons, Tin Hau Temple and separate shrine. Exclude redevelopment proposals. |
+
+Ho reports about 300 buildings averaging 11 storeys on printed pp. 35-37.
+Do not assign that mean to a lot. Printed pp. 41-46 document water carriers,
+piped household supply and multiple sewage routes. Confirm a specific
+connection with a view or plan before drawing it as known.
+
+To recheck this scan with PyMuPDF, run
+`python project/tools/city-book/import_ho.py PATH_TO_PDF` from the repository
+root. Add `--publish` for the private image and vector import.
+
+Under `library/kowloon-studies/`, `revisited-01` through `revisited-06`
+are six [publisher samples](https://watermarkpublications.co.uk/books/city-of-darkness-revisited).
+Use `revisited-04` for caged balconies. Keep these separate from the 1993 edition.
+The following are citations only. They do not supply pixels for cutouts.
+
+- [Sinn, 1987](https://hkjo.lib.hku.hk/archive/files/8c4660d80839be32cbc3eac632e3e6df.pdf) covers early history.
+- [Lai and Chua](https://hub.hku.hk/bitstream/10722/245207/1/content.pdf) cite the 1972 multistorey study (HKRS 163-9-233 Part II) and 1975 height cases (HKRS 396). Check the original files and dates before assigning heights.
+- [Lau, Lai and Ho](https://hub.hku.hk/bitstream/10722/259448/1/Content.pdf#page=4) reproduce flat plans in Fig. 1.
+- [The 1997 Japanese guide](https://ndlsearch.ndl.go.jp/en/books/R100000002-I000002622642) credits the exploration team, Hitomi Terasawa and Hiroaki Kani. Search for `grand-panorama-whole` and the five separate panels for existing section studies.

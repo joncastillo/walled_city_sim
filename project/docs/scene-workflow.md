@@ -38,6 +38,9 @@ Save one set of notes per site and reuse it for the objects inside.
 3. For each object, cite the view and visible anchors such as a door, wall
    or counter. Record support, orientation and estimated distances. If the
    view is missing, label any illustrative placement as inferred.
+   For utility, facade and trade cutouts, check the [1986 plates and publisher
+   samples](../tools/city-book/README.md#additional-cutout-sources).
+   Inspect the parent plate before using a detail crop.
 4. In the scene notes record source IDs, dates, page or frame, what each
    shows, conflicts and what remains unknown. Recheck affected placements
    when evidence changes. Keep private scans out of public assets.

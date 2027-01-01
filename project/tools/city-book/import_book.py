@@ -73,7 +73,7 @@ def records(paths):
         raise ValueError(f'Unlabelled pictures: {remaining}')
 
 
-def publish(rows, image_encoder):
+def publish(rows, image_encoder, prefix=PREFIX):
     # Match vectors.catalog exactly. Batch uploads before the guarded database transaction.
     specs = {'image': (encoder.MODEL, encoder.ENCODER), 'text': (captions.TEXT, captions.version())}
     with storage.connect() as db:
@@ -81,9 +81,11 @@ def publish(rows, image_encoder):
         if active != dict(specs, vision=('agent','agent-caption-v1')):
             raise ValueError('Different live indexing models')
         known = set(map(tuple, db.execute('select kind,digest,model,version from embeddings where length(vector)>0')))
-        existing = {i:(d,a,m) for i,d,a,m in db.execute('select * from library where id like ?', (PREFIX+'%',))}
+        existing = {i:(d,a,m) for i,d,a,m in db.execute('select * from library where id like ?', (prefix+'%',))}
         vectors = {'image': {}, 'text': {}}
         for key, note, path, caption, meta in rows:
+            if not key.startswith(prefix):
+                raise ValueError('Unexpected library prefix for ' + key)
             digest = meta.get('sha256')
             aid = None
             if path:
