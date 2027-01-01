@@ -3,6 +3,7 @@ import { broom, type BroomKind } from '../../../../components/household/broom'
 import { aged } from '../../../../materials/oxidation'
 import cardUrl from './prints/broom-price.webp'
 import { cartonCard } from '../../../../components/retail/carton-card'
+import { random } from '../../../../../engine/objects'
 import { tag } from '../../../../../engine/tag'
 
 // Brooms for sale stand head up in a drum inside the window, out of the rain.
@@ -30,7 +31,24 @@ export function broomRack(g: T.Group) {
   rack.add(tag(sign, 'shop-broom-price'))
   // Outer radius of the tapering drum wall at a given height.
   const radius = (y: number) => T.MathUtils.mapLinear(y, .012, .4, .125, .142)
-  const { card, holes, thick } = cartonCard(cardUrl, .2, .13)
+  // Transfer the ink from the existing print. Its pale holes and torn border
+  // belong to the flat picture and would duplicate the cuts in the board.
+  const { card, holes, thick } = cartonCard(cardUrl, .2, .13, 7, (c, picture) => {
+    const { width, height } = c.canvas
+    c.drawImage(picture, 0, 0, width, height)
+    const pixels = c.getImageData(0, 0, width, height)
+    const data = pixels.data, grain = random(31)
+    for (let i = 0; i < data.length; i += 4) {
+      const x = (i / 4) % width, y = Math.floor(i / 4 / width)
+      const inside = x > width * .2 && x < width * .8 && y > height * .08 && y < height * .94
+      const ink = inside ? 1 - T.MathUtils.smoothstep(data[i + 1], 64, 139) : 0
+      const fibre = 24 * (grain() - .5) + 4 * Math.cos(x * Math.PI / 7.68)
+      data[i] = T.MathUtils.lerp(215 + fibre, data[i], ink)
+      data[i + 1] = T.MathUtils.lerp(173 + fibre, data[i + 1], ink)
+      data[i + 2] = T.MathUtils.lerp(114 + fibre, data[i + 2], ink)
+    }
+    c.putImageData(pixels, 0, 0)
+  })
   // It rests against the tin, so it leans with the taper and hangs a touch crooked.
   card.position.set(0, .235, radius(.235) + thick / 2 + .0005)
   card.rotation.set(Math.atan(.017 / .388), 0, .035)

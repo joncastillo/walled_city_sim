@@ -18,26 +18,28 @@ function fibres(c: Paint, w: number, h: number, r: () => number) {
   }
 }
 
-// What the window corner has done to it since: damp wicking up, grime, thumbs, a crease and fly specks.
+// What the window corner has done to it since: damp wicking up, grime, thumbs and fly specks.
 function wear(c: Paint, w: number, h: number, r: () => number) {
   const damp = c.createLinearGradient(0, h, 0, h * .66)
   damp.addColorStop(0, '#2c1e0e8c'); damp.addColorStop(1, '#2c1e0e00')
   c.fillStyle = damp; c.fillRect(0, h * .66, w, h * .34)
-  // The dried tide line at the top of the damp.
-  c.strokeStyle = '#5a3a1855'; c.lineWidth = 2.5
-  c.beginPath(); c.moveTo(0, h * .8)
-  for (let x = 0; x <= w; x += w / 16) c.lineTo(x, h * (.77 + r() * .07))
-  c.stroke()
+  // The lower edge takes up moisture unevenly along the flutes.
+  let level = .8
+  for (let x = 0; x < w; x++) {
+    level += (.8 - level) * .04 + (r() - .5) * .018
+    const y = h * level + r() * 3
+    const stain = c.createLinearGradient(0, y, 0, h)
+    stain.addColorStop(0, '#57361340')
+    stain.addColorStop(.08, '#57361318')
+    stain.addColorStop(1, '#57361300')
+    c.fillStyle = stain
+    c.fillRect(x, y, 1, h - y)
+  }
   // Thumb grease where it has been turned round and straightened.
   for (const [x, y] of [[.07, .56], [.93, .7], [.88, .16]]) {
     const thumb = c.createRadialGradient(x * w, y * h, 2, x * w, y * h, w * .07)
     thumb.addColorStop(0, '#3a26103d'); thumb.addColorStop(1, '#3a261000')
     c.fillStyle = thumb; c.fillRect(0, 0, w, h)
-  }
-  // A fold from the carton's own life: a dark line with its lit lip beside it.
-  for (const [shift, tone] of [[0, '#3c28124d'], [2.5, '#f6e4b455']] as const) {
-    c.strokeStyle = tone; c.lineWidth = 2
-    c.beginPath(); c.moveTo(w * .79 + shift, 0); c.lineTo(w * .75 + shift, h); c.stroke()
   }
   for (let i = 0; i < 60; i++) {
     c.fillStyle = r() < .8 ? '#1c140a80' : '#4a2c1260'
@@ -45,20 +47,31 @@ function wear(c: Paint, w: number, h: number, r: () => number) {
   }
 }
 
-function face(url: string, seed: number) {
+type Print = (c: Paint, picture: HTMLImageElement) => void
+
+function face(url: string, seed: number, print?: Print) {
   const w = 512, h = 333
   const map = canvasMap(w, h, c => {
     const paint = (picture?: HTMLImageElement) => {
       const r = random(seed)
-      c.fillStyle = kraft; c.fillRect(0, 0, w, h)
-      fibres(c, w, h, r)
+      c.fillStyle = kraft
+      c.fillRect(0, 0, w, h)
       if (picture) {
-        // The picture is clear outside its own torn edge. A slightly larger copy underneath fills that rim
-        // with its own board colour, since the outline here is real geometry.
-        c.drawImage(picture, -w * .04, -h * .04, w * 1.08, h * 1.08)
-        c.drawImage(picture, 0, 0, w, h)
+        if (print) print(c, picture)
+        else {
+          c.drawImage(picture, -w * .04, -h * .04, w * 1.08, h * 1.08)
+          c.drawImage(picture, 0, 0, w, h)
+        }
       }
+      fibres(c, w, h, r)
       wear(c, w, h, r)
+      for (const x of [.14, .86]) {
+        const shade = c.createRadialGradient(x * w, .14 * h, 6, x * w, .14 * h, 21)
+        shade.addColorStop(0, '#391c0aa0')
+        shade.addColorStop(1, '#391c0a00')
+        c.fillStyle = shade
+        c.fillRect(0, 0, w, h)
+      }
     }
     paint()
     hold(sceneImage(url).then(picture => {
@@ -92,7 +105,7 @@ function flutes() {
   })
 }
 
-export function cartonCard(url: string, width = .2, height = .13, seed = 7) {
+export function cartonCard(url: string, width = .2, height = .13, seed = 7, print?: Print) {
   const g = new T.Group(), r = random(seed), thick = .0036
   // Torn edges only bite inward, so the picture always covers them.
   const bite = (deep: number) => r() * deep + (r() < .12 ? deep : 0)
@@ -102,14 +115,21 @@ export function cartonCard(url: string, width = .2, height = .13, seed = 7) {
   const right = Array.from({ length: up + 1 }, () => bite(.0018))
 
   // Damp bows the sides back, and the lower corner at +x has curled forward.
-  const bend = (x: number, y: number) =>
-    -.007 * (2 * x / width) ** 2 + .016 * Math.max(0, x / width - y / height - .66) ** 1.3 * 2
+  // Crushed fold, with the narrow flap springing out towards the viewer.
+  const fold = (y: number) => width * (.27 + .04 * y / height)
+  const bend = (x: number, y: number) => {
+    const d = x - fold(y)
+    const crease = .13 * Math.max(0, d) - .0012 * Math.exp(-Math.pow(d / .002, 2))
+    const curl = .032 * Math.max(0, x / width - y / height - .66) ** 1.3
+    return crease + curl - .007 * (2 * x / width) ** 2
+  }
   const grid: T.Vector3[] = []
   const uv: number[] = []
   for (let j = 0; j <= up; j++) for (let i = 0; i <= across; i++) {
     const u = i / across, v = j / up
-    const x = T.MathUtils.lerp(-width / 2 + left[j], width / 2 - right[j], u)
     const y = T.MathUtils.lerp(-height / 2 + bottom[i], height / 2 - top[i], v)
+    const x = i >= 30 && i <= 32 ? fold(y) + (i - 31) * width * .01 :
+      T.MathUtils.lerp(-width / 2 + left[j], width / 2 - right[j], u)
     grid.push(new T.Vector3(x, y, bend(x, y)))
     uv.push(x / width + .5, y / height + .5)
   }
@@ -144,17 +164,32 @@ export function cartonCard(url: string, width = .2, height = .13, seed = 7) {
     return new T.Vector3(x, y, bend(x, y))
   })
 
-  const sheet = (side: 1 | -1, map: T.Texture, material: T.MeshLambertMaterialParameters) => {
+  const sheet = (side: 1 | -1, material: T.Material) => {
     const geo = new T.BufferGeometry().setFromPoints(grid.map(p => new T.Vector3(p.x, p.y, p.z + side * thick / 2)))
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
     geo.setIndex(side > 0 ? index : index.slice().reverse())
     geo.computeVertexNormals()
-    g.add(new T.Mesh(geo, new T.MeshLambertMaterial({ map, ...material })))
+    g.add(new T.Mesh(geo, material))
   }
-  const front = face(url, seed)
-  // A little of its own colour so it reads in a dim corner.
-  sheet(1, front, { color: '#d6c29c', emissive: '#ffffff', emissiveMap: front, emissiveIntensity: .08 })
-  sheet(-1, reverse(seed), {})
+  const front = face(url, seed, print)
+  const relief = canvasMap(512, 333, c => {
+    const grain = random(seed + 2)
+    const pixels = c.createImageData(512, 333)
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      const x = (i / 4) % 512
+      const ridge = Math.cos(x * Math.PI * 2 * width / (.006 * 512))
+      const value = 176 + 15 * ridge + 42 * grain()
+      pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = value
+      pixels.data[i + 3] = 255
+    }
+    c.putImageData(pixels, 0, 0)
+  })
+  relief.colorSpace = T.NoColorSpace
+  sheet(1, new T.MeshStandardMaterial({
+    map: front, color: '#e5d4b6', emissive: '#ffffff', emissiveMap: front, emissiveIntensity: .05,
+    bumpMap: relief, bumpScale: .7, roughnessMap: relief, roughness: 1,
+  }))
+  sheet(-1, new T.MeshLambertMaterial({ map: reverse(seed) }))
 
   // The cut edge, walked anticlockwise as seen from the front.
   const rim = [
