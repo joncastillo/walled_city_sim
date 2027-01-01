@@ -15,6 +15,7 @@ import estate_roofs
 import earlier
 import elevation
 import geodesy
+import places
 import fixtures
 import housing
 import oblique
@@ -228,7 +229,7 @@ def inventory(scene):
         add("building",k,**footprint(k,b,scene),retained=model.existing.get(k))
         for e,x,z,u,v,w,d,h in b.panels:
             panels[e]=dict(xz=point([x,z]),direction=point([u,v]),width=w,depth=d,head=h,
-                           threshold=0,status="closed study, dimensions estimated")
+                           threshold=0,status="open leaf, interior reserved, dimensions estimated")
         add("roof",k,**roof(model,k,b))
     for row,part in fixtures.fixtures(model):
         lot = row["lot"]
@@ -312,6 +313,14 @@ def inventory(scene):
     tap = read("../tai-chang")["tap"]["at"]
     add("place","standpipe",uv=tap,xz=point(local(*tap)),building="tai-chang-8",
         status="provisional, original working tap retained",source=[RESIDENT])
+    for key, feature in places.catalog().items():
+        if key == "standpipe":
+            out["place/standpipe"].update(source=feature["sources"], evidence=feature)
+        if "uv" not in feature:
+            continue
+        uv = feature["uv"]
+        add("place",key,name=feature["name"],source=feature["sources"],status=feature["status"],
+            uv=uv[0],xz=feature["xz"][0],outlineUV=uv if len(uv)>1 else [],evidence=feature)
     return out
 
 

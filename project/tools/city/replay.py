@@ -13,7 +13,7 @@ LAYERS = {
     "building": "Building footprints", "roof": "Observed roof edges", "street": "Named streets",
     "line": "Road edges and axes", "route": "Public paths", "overhead": "Covered passages",
     "walkway": "Stair approaches", "uncertain": "Unresolved trails", "stair": "Stair dots",
-    "entrance": "Entrance arrows", "exit": "Exterior marks", "place": "Probable standpipe",
+    "entrance": "Entrance arrows", "exit": "Exterior marks", "place": "Survey marks and provisional tap",
 }
 
 
@@ -109,8 +109,12 @@ def drawing(data):
                 line(uv,"#5e3c73",.53)
                 dot(uv[0],"#5e3c73",.45)
             elif kind=="place":
-                dot(uv,"#f8f4e9",3.4)
-                dot(uv,"#1975a7",2.7)
+                outline = r.get("outlineUV")
+                if outline:
+                    line(outline+[outline[0]],"#993344",.8,'fill="#efc7be"')
+                else:
+                    dot(uv,"#f8f4e9",2.4)
+                    dot(uv,"#1975a7" if key=="place/standpipe" else "#993344",1.8)
             rows.append("</g>")
         rows.append("</g>")
     return "\n".join(rows+["</svg>",""]).encode("ascii","xmlcharrefreplace")

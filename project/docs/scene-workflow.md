@@ -22,6 +22,12 @@ as a whole number from 0 to 100. Show missing ratings as Unscored. See the
 
 ## Historical placement evidence
 
+Run [03B](../../agentic_workflows/subtasks/03B-places.md) before cutouts.
+From the checkout root run `python project/tools/city/place_audit.py --photos`.
+Use the [site register and extraction queue](research/places.md) to split
+the work. Keep unresolved assignments in the register when handing over
+the supported crops. Repeat after a survey, route or mesh change.
+
 Before placing or moving a venue, room or object, check the following sources.
 Save one set of notes per site and reuse it for the objects inside.
 

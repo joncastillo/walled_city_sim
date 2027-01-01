@@ -69,6 +69,9 @@ class Register(unittest.TestCase):
             self.assertIn("retained stair",roof["access"])
         self.assertIsNone(self.data["entrance/e198"]["width"])
         self.assertIn("provisional",self.data["place/standpipe"]["status"])
+        self.assertEqual(len(self.data["place/fuk-tak"]["outlineUV"]),4)
+        self.assertNotIn("place/ho-shrine",self.data)
+        self.assertIn(b'place/tai-shrine',drawing(self.data))
 
     def test_addressable_fixtures(self):
         refs = [r for r in self.data.values() if r["layer"]=="fixture"]
