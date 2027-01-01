@@ -176,8 +176,12 @@ const narration = new Set(git('ls-files', 'public/narration/').split('\n')
   .map(name => name.slice('public/'.length)))
 
 // Vite fingerprints the reviewed build guide images and narration as public assets.
-const progressMedia = git('ls-files', 'progress/build-study/', 'progress/character-avatars/',
+const reviewedMedia = git('ls-files', 'progress/build-study/', 'progress/character-avatars/',
   'progress/backgrounds/', 'progress/reconstruction/2026-12-31/diagrams/surveyed-upper-corridor.webp',
+  'progress/reconstruction/2026-12-31/diagrams/experimental-roof-blockout.webp',
+  'progress/reconstruction/2026-12-31/showcase/lung-chun-aerial.webp',
+  'progress/reconstruction/2026-12-31/showcase/lung-chun-street.webp',
+  'progress/reconstruction/2026-12-31/showcase/lung-chun-street-pass.mp4',
   'progress/reconstruction/full-city/', 'progress/reconstruction/2026-12-31/comparisons/',
   'public/help-film/', 'progress/inspect-door.webp',
   'progress/join-research.webp', 'progress/join-servers.webp', 'progress/join-wrapper.webp',
@@ -185,13 +189,17 @@ const progressMedia = git('ls-files', 'progress/build-study/', 'progress/charact
   'progress/data/studies/img/11b01f0db2a35a17.jpg', 'progress/data/studies/img/7908aabd5fbfdd61.jpg',
   'progress/data/studies/img/bc72e6bd8a367f05.webp').split('\n')
   .filter(name => /\.(?:jpg|webp|mp3|mp4)$/.test(name))
+// Keep the original transparency in the tenement window masks.
+const windowMasks = git('ls-files', 'materials/facades/openings/tenement-[0-3].png').split('\n')
+  .filter(name => /^materials\/facades\/openings\/tenement-[0-3]\.png$/.test(name))
+reviewedMedia.push(...windowMasks)
 
 // Reject unexpected files, including local reports accidentally copied into public.
 for (const path of readdirSync(dist, { recursive: true, withFileTypes: true })) {
   if (path.isDirectory()) continue
   const file = relative(dist, path.parentPath + '/' + path.name).replaceAll('\\', '/')
-  const mediaName = /^assets\/([a-z0-9-]+)-[a-zA-Z0-9_-]{8}(\.(?:jpg|webp|mp3|mp4))$/.exec(file)
-  if (path.isFile() && mediaName && progressMedia.some(source =>
+  const mediaName = /^assets\/([a-z0-9-]+)-[a-zA-Z0-9_-]{8}(\.(?:jpg|webp|mp3|mp4|png))$/.exec(file)
+  if (path.isFile() && mediaName && reviewedMedia.some(source =>
     source.endsWith('/' + mediaName[1] + mediaName[2]) && readFileSync(dist + '/' + file).equals(readFileSync(source)))) continue
   if (path.isFile() && /^(progress\/reconstruction\/(?:2026-12-31\/index|full-city\/reading)\.html)$/.test(file)) continue
   if (path.isFile() && file === 'home-icon.png') continue
