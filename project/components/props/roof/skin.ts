@@ -16,7 +16,7 @@ type Mend = { x: number, z: number, a: number, b: number, turn: number, tone: nu
 // Each mend as a share of the deck (x, z), its half size in metres, and how it was made.
 const MENDS: Mend[] = [
   // Fresh cement, trowelled on: pale.
-  { x: -.17, z: -.29, a: .5, b: .36, turn: .14, tone: [188, 184, 170], rough: 232, high: 26 },
+  { x: -.17, z: -.29, a: .5, b: .36, turn: .14, tone: [182, 180, 171], rough: 232, high: 26 },
   // A sheet of bitumen felt stuck over a leak: black, with a dull shine.
   { x: .24, z: .17, a: .34, b: .56, turn: -.09, tone: [47, 46, 46], rough: 150, high: 30 },
   // An older, darker cement patch, and a small one on top of the felt's corner.
@@ -78,11 +78,20 @@ function paint(wide: number, long: number, size: number, seed: number, tarred: n
       if (d > .09) continue
       const inside = felt ? 1 - smooth(d, -.003, .003) : 1 - smooth(d + fine * .012, -.014, .006)
       const dust = smooth(fbm(p * 3 + 8, q * 3), .42, .7)
-      // Short pulls across the mortar leave broken parallel grooves. Worn areas lose the ridges first.
-      const drag = felt ? 0 : smooth(noise(p * 5, q * 8), .32, .7) * (1 - dust * .8)
-      const groove = drag * smooth(noise(p * 8 + 4, (q + p * .065) * 104), .52, .86)
+      // Overlapping passes of a straight float. A little paste builds up at the blade edge.
+      const pass = (q + p * .055) / .125
+      const band = Math.floor(pass)
+      const across = pass - band
+      const pull = noise(p * 4, band * 13 + 7)
+      const ridge = smooth(across, .86, .98) * smooth(pull, .34, .68)
+      const drag = felt ? 0 : smooth(pull, .26, .65) * (1 - dust * .65)
+      const groove = drag * smooth(noise(p * 9, pass * 23), .56, .84)
+      // The thin feathered edge breaks away first, exposing coarser sand.
+      const worn = felt ? 0 : smooth(d, -.085, -.008) * (.35 + .65 * chip)
+      const pit = smooth(grain + fine * .46, .16, .42) * (.22 + worn)
       const crease = felt ? Math.max(0, 1 - Math.abs(noise(p * 4 + 9, q * 11) - .5) / .035) * smooth(noise(p * 3, q * 3 + 4), .45, .7) : 0
-      const stroke = felt ? crease * 22 + (fine > .45 ? 22 : 0) + grain * 6 : grain * 16 + fine * 10 - groove * 16
+      const stroke = felt ? crease * 22 + (fine > .45 ? 22 : 0) + grain * 6 :
+        grain * 12 + fine * 10 + drag * 15 - groove * 21 - pit * 65 - worn * 32
       // The upper width of felt is newer by a little and still has more of its grit.
       const upper = felt && q < lapAt((p / (m.a * 1.94) + .5) * 12) - .012 ? 13 : 0
       for (let n = 0; n < 3; n++) c[n] += (m.tone[n] + upper + stroke + dust * (felt ? 24 : 12) - c[n]) * inside
@@ -95,8 +104,9 @@ function paint(wide: number, long: number, size: number, seed: number, tarred: n
       blend(c, felt ? [30, 28, 26] : [92, 82, 66], collar * ((felt ? .32 : .16) + open * .37))
       const lip = Math.max(0, 1 - Math.abs(d + .016) / .016)
       const height = felt ? m.high + crease * 30 + lip * 14 : m.high * smooth(-d, 0, .038) + lip * (1 - chip) * 13
-      high += inside * (height - groove * 16) - joint * 26
-      rough += (m.rough + groove * 18 + dust * (felt ? 36 : 6) - rough) * inside
+      const mortar = felt ? 0 : ridge * 15 - groove * 16 - pit * 36 - worn * 12
+      high += inside * (height + mortar) - joint * 26
+      rough += (m.rough - drag * 24 + groove * 18 + dust * (felt ? 36 : 6) - rough) * inside
       // Rain has ponded over old work and new alike.
       blend(c, [96, 86, 66], inside * smooth(pond, .5, .62) * .34)
     }
@@ -208,11 +218,51 @@ function paint(wide: number, long: number, size: number, seed: number, tarred: n
     }
   }
   const map = canvasMap(w, h, draw(colour, 'colour'))
-  const bump = canvasMap(w, h, draw(relief, 'relief'))
+  const normal = canvasMap(w, h, g => {
+    draw(relief, 'relief')(g)
+    // Store slopes in texture space so relief keeps its strength as the camera approaches.
+    const heights = g.getImageData(0, 0, w, h).data
+    const data = relief.data
+    const dx = .006 * w / (510 * wide), dz = .006 * h / (510 * long)
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const k = (j * w + i) * 4
+      const x = i && i < w - 1 ? (heights[k - 4] - heights[k + 4]) * dx : 0
+      // Canvas rows increase towards +Z, opposite to the deck's V axis.
+      const y = j && j < h - 1 ? (heights[k + w * 4] - heights[k - w * 4]) * dz : 0
+      const scale = 127.5 / Math.sqrt(1 + x * x + y * y)
+      data[k] = 127.5 + x * scale
+      data[k + 1] = 127.5 + y * scale
+      data[k + 2] = 127.5 + scale
+    }
+    g.putImageData(relief, 0, 0)
+  })
   const rough = canvasMap(w, h, draw(shine, 'shine'))
-  bump.colorSpace = rough.colorSpace = T.NoColorSpace
+  normal.colorSpace = rough.colorSpace = T.NoColorSpace
   map.anisotropy = desktopHigh ? 8 : 4
-  return { map, bump, rough }
+  return { map, normal, rough }
+}
+
+// Sub-millimetre pores need finer sampling than the roof-wide maps. Only darken indirect light.
+function poreMap(wide: number, long: number, seed: number) {
+  const map = canvasMap(512, 512, g => {
+    const r = random(seed + 71)
+    const pores = g.createImageData(512, 512)
+    for (let k = 0; k < pores.data.length; k += 4) {
+      const shade = 255 - r() ** 5 * 108
+      pores.data.set([shade, shade, shade, 255], k)
+    }
+    g.putImageData(pores, 0, 0)
+    for (let i = 0; i < 1500; i++) {
+      const size = .6 + r() ** 4 * 3
+      g.fillStyle = 'rgba(24,24,24,.48)'
+      g.beginPath()
+      g.ellipse(r() * 512, r() * 512, size, size * (.35 + .6 * r()), r() * Math.PI, 0, 2 * Math.PI)
+      g.fill()
+    }
+  })
+  map.colorSpace = T.NoColorSpace
+  map.repeat.set(wide / .29, long / .29)
+  return map
 }
 
 // A broken lump of screed, brick or tar: a rough solid cut across by a few flat fractures.
@@ -246,7 +296,7 @@ function grainMap() {
 // 'tarred' weakens the black stains below 1. 'areas' limits the deck to rectangles [x0, x1, z0, z1] in the same centred metres, to leave a stair opening.
 export function roofSkin(wide: number, long: number, seed = 531, areas: [number, number, number, number][] = [[-wide / 2, wide / 2, -long / 2, long / 2]], tarred = 1) {
   const all = new T.Group(), r = random(seed)
-  const { map, bump, rough } = paint(wide, long, tier === 'low' ? 384 : desktopHigh ? 1280 : 1024, seed, tarred)
+  const { map, normal, rough } = paint(wide, long, tier === 'low' ? 384 : desktopHigh ? 1280 : 1024, seed, tarred)
   // Each rectangle shows its own part of the one picture.
   const geo = mergeGeometries(areas.map(([a, b, c, d]) => {
     const part = new T.PlaneGeometry(b - a, d - c).rotateX(-Math.PI / 2).translate((a + b) / 2, 0, (c + d) / 2)
@@ -255,7 +305,10 @@ export function roofSkin(wide: number, long: number, seed = 531, areas: [number,
     return part
   }))
   const open = (x: number, z: number) => !areas.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d)
-  const deck = new T.Mesh(geo, new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 2.4, roughnessMap: rough, roughness: 1 }))
+  const deck = new T.Mesh(geo, new T.MeshStandardMaterial({
+    map, normalMap: normal, roughnessMap: rough,
+    aoMap: tier === 'low' ? null : poreMap(wide, long, seed),
+  }))
   deck.receiveShadow = true
   all.add(deck)
   // Loose grit and broken cement: thick in the gutters and corners, thinning fast toward the middle, in little drifts,
