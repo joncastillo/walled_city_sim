@@ -9,7 +9,8 @@ import { reclaimed } from '../../../../materials/reclaimed'
 // rack at the right of the bench (one hole empty), three left lying where they were last used, and the long
 // nosed pliers and cutters beside the rack.
 export function driverRack(g: T.Group) {
-  const r = random(3011), wood = reclaimed(3), top = .845, baseY = top + .0003
+  const r = random(3011), wood = reclaimed(3), top = .8456 // bench wear film
+  const baseY = top + .0003
   const cx = 4.215, cz = -4.71, pitch = .031, foot = baseY + .0221, rail = top + .128
   const shade = contactShadow(.5, .11, .001)
   shade.position.set(cx, top + .00014, cz)

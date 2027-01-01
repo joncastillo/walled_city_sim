@@ -11,9 +11,33 @@ function finish(key: string, make: () => T.Material) {
   if (!made.has(key)) made.set(key, make())
   return made.get(key)!
 }
-const steel = () => finish('steel', () => new T.MeshStandardMaterial({
-  color: '#d8dad2', roughness: .32, metalness: .72, vertexColors: true,
-}))
+// One wrap around the tool. The upper quarter is the turned sleeve, the rest
+// is polished lengthwise by pulling the shaft through the rack.
+const steel = (worn: boolean) => finish('steel' + worn, () => {
+  if (!worn) return new T.MeshStandardMaterial({ color: '#d8dad2', roughness: .32, metalness: .72, vertexColors: true })
+  const map = canvasMap(256, 1024, c => {
+    const r = random(713)
+    c.fillStyle = '#d8d9d6'
+    c.fillRect(0, 0, 256, 1024)
+    for (let i = 0; i < 3600; i++) {
+      const x = r() * 256, y = r() * 1024
+      const length = 2 + r() ** 2 * 84
+      c.fillStyle = i % 2 ? 'rgba(45,39,32,.13)' : 'rgba(255,255,255,.28)'
+      if (y < 256) {
+        for (const start of [x, x - 256]) c.fillRect(start, y, length, .8)
+      } else c.fillRect(x, y, .9, length)
+    }
+    // Small pits concentrate at the blade and the bottom crimp.
+    for (let i = 0; i < 420; i++) {
+      const y = i % 2 ? 1024 - r() ** 2 * 290 : 256 - r() ** 3 * 240
+      c.fillStyle = 'rgba(74,44,24,.52)'
+      c.fillRect(r() * 256, y, 1 + r() * 3, 1 + r() * 2)
+    }
+  })
+  return new T.MeshStandardMaterial({
+    map, roughness: .23, metalness: .88, vertexColors: true,
+  })
+})
 
 // Finger polish on the high spots, dull scratches and knocks near the butt.
 let wear: T.Texture | undefined
@@ -93,10 +117,14 @@ function handle(radius: number, length: number, worn: number) {
 // Each section gives height, half width, half depth and brightness in the steel.
 function shaft(long: number, grip: number, cross: boolean, worn: number) {
   const radius = grip * .28, sides = 36
-  const points: number[] = [], colors: number[] = [], indices: number[] = []
+  const uv: number[] = [], points: number[] = [], colors: number[] = [], indices: number[] = []
   function ring(y: number, width: number, depth: number, light: number, recess = 0) {
     const start = points.length / 3
-    for (let i = 0; i < sides; i++) {
+    const neck = long - .002
+    const v = y <= neck ? .75 * y / neck : .75 + .25 * (y - neck) / .011
+    const phase = (long * 731 + grip * 353) % 1
+    for (let i = 0; i <= sides; i++) {
+      uv.push(phase + i / sides, v)
       const angle = i * Math.PI * 2 / sides
       // Four tapered wings with dirt retained in the ground valleys.
       const cut = recess * [0, .04, .41, .56, .64, .64, .56, .41, .04][i % 9]
@@ -106,9 +134,9 @@ function shaft(long: number, grip: number, cross: boolean, worn: number) {
       points.push(width * (blade ? flat(x) : x) * (1 - cut), y, depth * (blade ? flat(z) : z) * (1 - cut))
       const value = 1 - worn * (1 - light + cut * .32)
       colors.push(value, value ** 1.1, value ** 1.25)
-      if (start) {
-        const a = start + i, b = start + (i + 1) % sides
-        indices.push(a - sides, a, b, a - sides, b, b - sides)
+      if (start && i < sides) {
+        const a = start + i, previous = a - sides - 1
+        indices.push(previous, a, a + 1, previous, a + 1, previous + 1)
       }
     }
   }
@@ -125,30 +153,49 @@ function shaft(long: number, grip: number, cross: boolean, worn: number) {
     ring(2.8 * r, 1.28 * r, .36 * r, .68)
     ring(5.6 * r, r, r, .83)
   }
-  ring(long - .003, r, r, .76)
+  // Isolate the straight shank from the shoulder and the tarnished neck.
+  if (long - .017 > 6 * r) {
+    ring(6 * r, r, r, .91)
+    ring(long - .017, r, r, .84)
+    ring(long - .014, r, r, .46)
+  }
+  ring(long - .003, r, r, .32)
   ring(long - .002, r, r, .31)
   const lip = grip * .62
   ring(long - .002, lip * .92, lip * .92, .48)
-  ring(long - .0014, lip, lip, .91)
-  ring(long + .005, lip, lip, .71)
-  ring(long + .0056, lip * .95, lip * .95, .29)
-  ring(long + .0062, lip, lip, .94)
-  ring(long + .009, lip, lip, .57)
+  ring(long - .0016, lip, lip, .32)
+  ring(long - .001, lip, lip, .98)
+  ring(long - .0005, lip * .96, lip * .96, .22)
+  ring(long, lip, lip, .89)
+  ring(long + .0047, lip, lip, .73)
+  ring(long + .0053, lip * .94, lip * .94, .24)
+  ring(long + .0058, lip * .94, lip * .94, .14)
+  ring(long + .0064, lip, lip, .98)
+  ring(long + .0085, lip, lip, .69)
+  ring(long + .009, lip, lip, .29)
   const centre = points.length / 3
+  uv.push(.5, 0)
   points.push(0, 0, 0)
   colors.push(.62, .59, .55)
-  for (let i = 0; i < sides; i++) indices.push(centre, i, (i + 1) % sides)
+  for (let i = 0; i < sides; i++) indices.push(centre, i, i + 1)
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(indices)
   geo.computeVertexNormals()
+  const normal = geo.attributes.normal
+  for (let i = 0; i < centre; i += sides + 1) {
+    const n = new T.Vector3().fromBufferAttribute(normal, i)
+    n.add(new T.Vector3().fromBufferAttribute(normal, i + sides)).normalize()
+    for (const j of [i, i + sides]) normal.setXYZ(j, n.x, n.y, n.z)
+  }
   return geo
 }
 
 export function screwdriver({ long = .09, grip = .0125, color = '#b3271e', cross = false, worn = 0 }: Screwdriver = {}) {
   const g = new T.Group(), tall = grip * 6.6
-  g.add(new T.Mesh(shaft(long, grip, cross, worn), steel()))
+  g.add(new T.Mesh(shaft(long, grip, cross, worn), steel(worn > 0)))
   const hand = new T.Mesh(handle(grip, tall, worn), acetate(color, worn > 0))
   hand.position.y = long + .009
   g.add(hand)
