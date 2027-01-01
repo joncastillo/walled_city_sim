@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fitDial } from './inset-dial'
 
 // Close-up parts for a dial set that is seen from arm's length: a clear finger wheel, a hooked finger stop,
 // a waisted handset and forked cradle rests. Same outer size as the plain parts.
@@ -17,9 +18,9 @@ const spot = (i: number) => {
 }
 
 // Built in the dial's own frame: the number card lies at y .0068, the caller stands towards -z.
-export function clearDial(face: T.Group, card: T.Material, chrome: T.Material, body: T.Material) {
+export function clearDial(face: T.Group, card: T.Material, chrome: T.Material, body: T.Material, inset = false) {
   const { clear, rim } = acrylic()
-  const add = (geometry: T.BufferGeometry, material: T.Material, y = 0) => {
+  const add = (geometry: T.BufferGeometry, material: T.Material | T.Material[], y = 0) => {
     const mesh = new T.Mesh(geometry, material)
     mesh.position.y = y
     face.add(mesh)
@@ -27,22 +28,31 @@ export function clearDial(face: T.Group, card: T.Material, chrome: T.Material, b
   }
   const ring = (radius: number, tube: number, y: number, material: T.Material, x = 0, z = 0) =>
     add(new T.TorusGeometry(radius, tube, 8, radius > .03 ? 56 : 24).rotateX(Math.PI / 2), material, y).position.set(x, y, z)
-  add(new T.CylinderGeometry(.07, .071, .006, 56), body, .003)
-  add(new T.CircleGeometry(.067, 56).rotateX(-Math.PI / 2), card, .0068)
-  ring(.0685, .0022, .0068, chrome)
+  const edge = inset ? fitDial(face, card, chrome, body, clear) : null
+  if (!edge) {
+    add(new T.CylinderGeometry(.07, .071, .006, 56), body, .003)
+    add(new T.CircleGeometry(.067, 56).rotateX(-Math.PI / 2), card, .0068)
+    ring(.0685, .0022, .0068, chrome)
+  }
   const wheel = new T.Shape().absarc(0, 0, .064, 0, Math.PI * 2, false)
   wheel.holes.push(new T.Path().absarc(0, 0, .033, 0, Math.PI * 2, true))
   for (let i = 0; i < 10; i++) {
     const [x, z] = spot(i)
     // The shape's y turns into -z when it is laid flat.
     wheel.holes.push(new T.Path().absarc(x, -z, .0105, 0, Math.PI * 2, true))
-    ring(.0106, .0008, .0147, rim, x, z)
+    if (!edge) ring(.0106, .0008, .0147, rim, x, z)
   }
-  add(new T.ExtrudeGeometry(wheel, { depth: .004, bevelEnabled: true, bevelSize: .001, bevelThickness: .0012, bevelOffset: -.001, curveSegments: 32 }).rotateX(-Math.PI / 2), clear, .0095)
-  ring(.0636, .0009, .0142, rim)
-  // The number label sits in its own chrome ring under a shallow clear button.
-  ring(.0322, .0014, .0105, chrome)
-  add(new T.SphereGeometry(.09, 40, 6, 0, Math.PI * 2, 0, Math.asin(.031 / .09)), clear, .0125 - Math.sqrt(.09 ** 2 - .031 ** 2))
+  const plate = new T.ExtrudeGeometry(wheel, {
+    depth: .004, bevelEnabled: true, bevelSize: .001, bevelThickness: .0012, bevelOffset: -.001, curveSegments: 32,
+  }).rotateX(-Math.PI / 2)
+  // ExtrudeGeometry groups the faces separately from the cut walls and their polished bevels.
+  add(plate, edge ? [clear, edge] : clear, .0095)
+  if (!edge) {
+    ring(.0636, .0009, .0142, rim)
+    // The number label sits in its own chrome ring under a shallow clear button.
+    ring(.0322, .0014, .0105, chrome)
+    add(new T.SphereGeometry(.09, 40, 6, 0, Math.PI * 2, 0, Math.asin(.031 / .09)), clear, .0125 - Math.sqrt(.09 ** 2 - .031 ** 2))
+  }
   // A folded steel stop. Its lower tab turns in towards the bezel, clear of the rotating wheel.
   const strip = new T.Shape()
   strip.moveTo(.0708, .003)

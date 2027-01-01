@@ -9,7 +9,7 @@ import { contactShadow } from '../../../../components/vehicles/contact-shadow'
 // the message pad and pencil, account books and the line running to its box on the wall. Stall frame.
 export function telephoneCorner(g: T.Group) {
   const x = 2.86, y = .845, z = -5.1
-  const phone = telephone(g, x, y + .0028, z, false, '#cfc3a0', false, true)
+  const phone = telephone(g, x, y + .0028, z, false, '#cfc3a0', false, 'inset')
   cloth(g, x, y + .0025, z, phone.rotation.y)
   // The number, on a card pinned to the bench edge below it.
   const slip = shelfTag('\u96fb\u8a71', '3-821 457', .12)

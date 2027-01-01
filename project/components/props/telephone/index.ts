@@ -10,9 +10,39 @@ function finishes() {
   bakelite ??= new T.MeshStandardMaterial({ color: '#3c423e', roughness: .26, metalness: .2, envMapIntensity: 1.1 })
   chrome ??= new T.MeshStandardMaterial({ color: '#b9b6a8', roughness: .3, metalness: .8 })
   rubber ??= new T.MeshStandardMaterial({ color: '#171512', roughness: .85 })
-  dialCard ??= new T.MeshStandardMaterial({ roughness: .55, map: canvasMap(256, 256, c => {
+  dialCard ??= printedCard(false)
+}
+
+let usedCard: T.Material
+function wornCard() {
+  return usedCard ??= printedCard(true)
+}
+
+function printedCard(worn: boolean) {
+  const size = worn ? 512 : 256
+  return new T.MeshStandardMaterial({ roughness: worn ? .78 : .55, map: canvasMap(size, size, c => {
+    c.scale(size / 256, size / 256)
     c.fillStyle = '#d9cfae'
     c.fillRect(0, 0, 256, 256)
+    if (worn) {
+      // Paper under the lens fades differently from the enamel around the wheel.
+      const shade = c.createRadialGradient(128, 128, 0, 128, 128, 128)
+      shade.addColorStop(0, '#ece0bf')
+      shade.addColorStop(.36, '#e4d2a9')
+      shade.addColorStop(.44, '#89734c')
+      shade.addColorStop(.49, '#594a33')
+      shade.addColorStop(.55, '#bbaa88')
+      shade.addColorStop(.73, '#d6caab')
+      shade.addColorStop(.91, '#ccbc97')
+      shade.addColorStop(1, '#78674d')
+      c.fillStyle = shade
+      c.fillRect(0, 0, 256, 256)
+      const r = random(418)
+      for (let i = 0; i < 14500; i++) {
+        c.fillStyle = r() < .5 ? '#fff8db32' : '#54391827'
+        c.fillRect(r() * 256, r() * 256, .3 + r() * .8, .5)
+      }
+    }
     c.fillStyle = '#211c14'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
@@ -26,7 +56,7 @@ function finishes() {
       upright(String((i + 1) % 10), 128 - Math.cos(a) * 95, 128 + Math.sin(a) * 95)
     }
     c.strokeStyle = '#7a2418'
-    c.lineWidth = 3
+    c.lineWidth = worn ? 1.6 : 3
     c.beginPath(); c.arc(128, 128, 46, 0, 7); c.stroke()
     c.font = '20px sans-serif'
     upright('3-821', 128, 138)
@@ -92,7 +122,7 @@ function smooth(geometry: T.BufferGeometry) {
 // Origin on the surface under the middle of the body. About 0.28 x 0.17 x 0.27 m with its cord. Black unless a colour is given.
 // lead draws a short stub of line cord behind; pass false where the caller runs the line itself from (0, .03, .102).
 // fine swaps in the close-up dial, handset, cradle and tighter cord (./fine.ts).
-export function telephone(g: T.Group, x: number, y: number, z: number, keypad=false, color?: string, lead=true, fine=false) {
+export function telephone(g: T.Group, x: number, y: number, z: number, keypad=false, color?: string, lead=true, fine: boolean | 'inset'=false) {
   finishes()
   const body = color ? plastic(color) : bakelite
   const base = new T.Group()
@@ -137,7 +167,7 @@ export function telephone(g: T.Group, x: number, y: number, z: number, keypad=fa
   base.add(face)
   // A moulded collar carries the dial plate down into the sloping front.
   if (!keypad) rod(face, [0, -.019, 0], [0, .001, 0], .07, body, 40)
-  if (fine && !keypad) clearDial(face, dialCard, chrome, body)
+  if (fine && !keypad) clearDial(face, fine === 'inset' ? wornCard() : dialCard, chrome, body, fine === 'inset')
   else if (keypad) {
     box(face, [0, .004, 0], [.11, .008, .12], chrome)
     for (let i = 0; i < 12; i++) {
