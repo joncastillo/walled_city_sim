@@ -272,6 +272,9 @@ def main():
             for r in result[key]:
                 good = sum(v["status"]=="clear" for v in r["results"])
                 text.append(f'{r["radius"]:.2f} m radius / {key}, {good} of {len(r["results"])} directions clear.')
+        for well in result["wells"]:
+            text.append(f'{well["route"]} passes both ways at {well["carryRadius"]:.2f} m. '
+                        f'The rim is visible at {well["visible"]} of {well["samples"]} points within 4 m.')
         print(" ".join(text))
         report("survey","Map and street evidence",rows,details,intro+" "+" ".join(text),pictures)
     print(len(rows),"evidence notes,",len(details["measurements"]),"checks,",len(details["approaches"]),"probes")

@@ -15,7 +15,7 @@ from cartography import chart, street_labels
 from faces import exterior
 from fit import RESTRICTED
 from fixtures import fixtures
-from paths import JOINS, paving, public_ground
+from paths import JOINS, bare_ground, paving, public_ground
 from plan import WORLD, entrances, lots, local
 from finishes import finishes
 import roof_clearance
@@ -23,7 +23,7 @@ import roof_life
 import roof_wires
 import rooftops
 import services
-from yards import yards
+from yards import yards, wells
 from shells import Model, clean, pieces
 
 OUT = WORLD/"ground/city/data"
@@ -72,9 +72,16 @@ def doorway(side, panel):
                for a,c in (side[:2],side[2:4]))
 
 
+def clear_ground(walk):
+    cut = walk.difference(Point(TAP).buffer(.16,quad_segs=4))
+    for well in wells():
+        cut = cut.difference(Point(well["at"]).buffer(well["radius"]+.006,quad_segs=8))
+    return cut
+
+
 def encode(m, walk):
     output = {}
-    cut = walk.difference(Point(TAP).buffer(.16,quad_segs=4))
+    cut = clear_ground(walk)
     plates, blocks, lintels, gates = [],[],[],[]
     owners = {}
     for b in m.buildings.values():
@@ -144,6 +151,7 @@ def encode(m, walk):
                                for x,z,pads in tiles(cut,SKIRT) if pads.area])
     pavement = []
     surfaced = paving(m,walk)
+    gaps = bare_ground(surfaced,walk)
     channels = services.drains(m,surfaced["lane"],surfaced["earth"])
     sunk = sh.union_all([p for _,p in channels])
     for key in ("lane","earth"):
@@ -160,6 +168,13 @@ def encode(m, walk):
     output["meters"] = compact([{k:rounded(v) for k,v in b.items()} for b in boards])
     output["pipes"] = compact([{k:rounded(v) for k,v in p.items() if k != "toilet"} for p in pipes])
     output["runs"] = compact([{k:rounded(v) for k,v in r.items()} for r in services.supply(m,surfaced["lane"],pipes,boards)])
+    # Extra ground beyond the walking surface must not seed new drains or supply lines.
+    for key in ("lane","earth"):
+        patches = [p for p in pieces(gaps) if surfaced[key].intersects(p)]
+        addition = sh.union_all(patches)
+        surfaced[key] = surfaced[key].union(addition)
+        gaps = gaps.difference(addition)
+    assert gaps.area<.001, "Check the finish adjoining each uncovered recess"
     for key,shape in surfaced.items():
         # A cap can have several holes. Split wide polygons into small draw regions.
         for x,z,pads in tiles(clean(shape)):
@@ -199,7 +214,7 @@ def check(m, walk):
         for _,base,top,p in b.plates:
             assert p.is_valid and base < top and p.area > 0, k
             assert not p.intersects(RESTRICTED.buffer(-.001)), k
-    navigable = walk.buffer(-.212)
+    navigable = clear_ground(walk).buffer(-.212)
     street = max(pieces(navigable),key=lambda p:p.area)
     for b in m.buildings.values():
         for key,x,z,u,v,*_ in b.panels:

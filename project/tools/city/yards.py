@@ -1,4 +1,4 @@
-"""Place the boundary wall, the sheds beside it and the known well. survey/city/yards.json holds the readings."""
+"""Place the boundary wall, sheds and two survey wells. The well photo is for shape only."""
 import math
 
 from shapely.geometry import LineString, Point
@@ -10,6 +10,12 @@ from plan import local, read
 
 YARDS = read("yards")
 CLEAR = .55           # half the width of the walking line beside a shed
+RIM = .5              # provisional outside radius in metres
+
+
+def wells():
+    for well in YARDS["wells"]:
+        yield dict(id="well/"+well["id"],kind="well",at=list(local(*resident(well["sheet"]))),radius=RIM)
 
 
 def seen(xy, rise):
@@ -42,6 +48,4 @@ def yards(m):
             deep = room-.15 if kind == "awning" else min(1.7,free-.12)
             yield dict(id=f"yard/west-{kind}-{n}",kind=kind,at=[foot.x+nx*.12,foot.y+nz*.12],along=[ux,uz],out=[nx,nz],
                        deep=deep,wide=2.0 if kind == "awning" else 3.0,color=next(colors))
-    for well in YARDS["wells"]:
-        x,z = local(*resident(well["sheet"]))
-        yield dict(id="well/"+well["id"],kind="well",at=[x,z])
+    yield from wells()

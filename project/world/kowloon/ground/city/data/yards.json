@@ -4,5 +4,6 @@
 {"id":"yard/west-awning-2","kind":"awning","at":[-186.0445,-33.304],"along":[0.0681,0.9977],"out":[0.9977,-0.0681],"deep":5.1553,"wide":2,"color":"#4f7a5b"},
 {"id":"yard/west-shed-1","kind":"shed","at":[-185.6648,-27.745],"along":[0.0678,0.9977],"out":[0.9977,-0.0678],"deep":1.4812,"wide":3,"color":"#8d8f8c"},
 {"id":"yard/west-shed-2","kind":"shed","at":[-185.4565,-24.6006],"along":[0.0658,0.9978],"out":[0.9978,-0.0658],"deep":1.5189,"wide":3,"color":"#7f7a70"},
-{"id":"well/tai-chang","kind":"well","at":[-125.5291,11.4528]}
+{"id":"well/tai-chang","kind":"well","at":[-126.1433,10.4278],"radius":0.5},
+{"id":"well/tai-chang-2a","kind":"well","at":[-110.9913,13.4214],"radius":0.5}
 ]

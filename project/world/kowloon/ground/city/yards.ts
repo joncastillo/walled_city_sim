@@ -2,14 +2,14 @@ import * as T from 'three'
 import yards from './data/yards.json'
 import { Blocks } from './surfaces'
 
-// The boundary wall on the west side, the sheds and awnings against it, and the well. tools/city/yards.py places them.
+// The boundary wall, sheds, awnings and wells. tools/city/yards.py places them.
 const tint = (color: string) => new T.Color(color)
 const cement = tint('#b3a68f'), coping = tint('#cbbfa4'), rust = tint('#6b4a36'), board = tint('#8a7458')
-const stone = tint('#b9b2a6'), dark = tint('#15191a'), rubber = tint('#26282a')
+const stone = tint('#c0ad96'), dark = tint('#15191a')
 const up = new T.Vector3(0,1,0)
 
 export function lanesides(out: Blocks, fine = true) {
-  for (const { id, kind, at, height = 0, along = [1,0], out: away = [0,1], deep = 0, wide = 0, color = '#888888' } of yards) {
+  for (const { id, kind, at, radius = 0, height = 0, along = [1,0], out: away = [0,1], deep = 0, wide = 0, color = '#888888' } of yards) {
     const [x,z] = at, u = new T.Vector3(along[0],0,along[1]), v = new T.Vector3(away[0],0,away[1])
     // Metres along the wall, up, and out from it.
     const spot = (a: number, y: number, d: number) => new T.Vector3(x,y,z).addScaledVector(u,a).addScaledVector(v,d)
@@ -40,17 +40,21 @@ export function lanesides(out: Blocks, fine = true) {
       sheet.member(spot(0,low+.03,-.1),spot(0,high+.07,deep+.25),up,wide+.3,.025,paint,1.4)
       posts.mark(id,at,1)
       sheet.mark(id,at,1.6)
-    } else {
-      // A low cement ring, as in the photographs, with a pump pipe bent down into it.
-      const ring = out.at('roof',at), pipe = out.at('metal',at), sides = fine ? 20 : 10, top = .46
-      const point = (i: number, r: number, y: number) => new T.Vector3(x+Math.cos(i/sides*Math.PI*2)*r,y,z+Math.sin(i/sides*Math.PI*2)*r)
-      const circle = (r: number) => Array.from({ length:sides+1 },(_,i) => { const p = point(i%sides,r,0); return [p.x,p.z] }).flat()
-      for (const r of [.5,.37]) ring.tube([spot(0,.02,0),spot(0,top,0)],r,stone,sides,1.6)
-      ring.cap([circle(.5),circle(.37)],top,1.6,stone)
-      ring.cap([circle(.38)],.06,2,dark)
-      pipe.tube([point(3,.3,.08),point(3,.3,.62),point(3,.62,.62),point(3,.62,.03)],.024,rubber,6)
-      ring.mark(id,at,top)
-      pipe.mark(id,at,top)
+    } else if (kind === 'well') {
+      // City of Darkness p. 37 gives the rounded profile only. Neither
+      // survey circle identifies a pump connection or an exact rim size.
+      const ring = out.at('roof',at), sides = fine ? 32 : 14, inner = radius-.13
+      ring.lathe(x,z,[
+        [radius,-.018,.19],[radius-.004,.08,.48],[radius-.008,.30,.82],
+        [radius-.022,.34,1],[radius-.045,.353,1.1],[inner+.024,.353,1],
+        [inner,.336,.68],[inner,.24,.31],[inner,.002,.04]
+      ],stone,sides,1.25)
+      const base = Array.from({length:sides},(_,i) => {
+        const a = i/sides*Math.PI*2
+        return [x+Math.cos(a)*inner,z+Math.sin(a)*inner]
+      })
+      ring.cap([base.flat()],.002,2,dark)
+      ring.mark(id,at,.35)
     }
   }
 }

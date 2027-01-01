@@ -1,6 +1,6 @@
 """Generate public ground, independent of the closed stair-approach layer."""
 import shapely as sh
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString, Polygon, box
 
 import estate
 from fit import (BENDS, GX, GZ, RESTRICTED, ROAD, groundOnly, oldShells,
@@ -45,7 +45,7 @@ def margin(k):
 def public_ground(m):
     runs = sh.union_all([
         LineString(pts).buffer(margin(k),join_style="mitre",quad_segs=4)
-        for k,pts in m.paths.items() if k in routes or k.startswith("road-to-")
+        for k,pts in m.lanes.items() if k in routes or k.startswith("road-to-")
     ])
     terrain = sh.union_all([runs, estate.paved, NEAR_ROAD, APRON, GREEN])
     # Back to the edges of the facades, including the returns at closed doors.
@@ -87,3 +87,23 @@ def paving(m, walk):
         filled = filled.difference(region)
     surfaced["lane"] = filled
     return surfaced
+
+
+def bare_ground(surfaces,walk):
+    """Surface between the edge of the playable paving and nearby walls.
+
+    Do this before cutting the drain beds. Preserve the original lanes,
+    collision, utilities, and gaps behind the retained scene.
+    """
+    paved = sh.union_all(list(surfaces.values()))
+    keep = sh.union_all([oldShells,NEAR_ROAD,PARKED,south,groundOnly,RESTRICTED]).buffer(.005)
+    edges = walk.buffer(.25)
+    sh.prepare(keep)
+    sh.prepare(edges)
+    gaps = []
+    for part in pieces(paved):
+        for hole in part.interiors:
+            patch = Polygon(hole)
+            if patch.area>.0001 and not keep.intersects(patch) and edges.intersects(patch):
+                gaps.append(patch)
+    return sh.union_all(gaps).difference(paved)

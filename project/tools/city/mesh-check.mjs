@@ -1,7 +1,7 @@
 // Rebuild the actual Three buffers without texture uploads or a second renderer.
 import { createServer } from 'vite'
 import { owners } from './owners.mjs'
-import { surveyProbes } from './probe-sites.mjs'
+import { surveyProbes, wellProbes } from './probe-sites.mjs'
 import { fileURLToPath } from 'node:url'
 import { strict as assert } from 'node:assert'
 import * as T from 'three'
@@ -155,6 +155,13 @@ try {
     const openAt = (x,z,r)=>inAlley(x,z,r)||outsideAt(x,z,r)||northAt(x,z,r)||cityAt(x,z,r)
     report.sites = surveyProbes({probes:approaches,paths:read('paths'),takeStep,cityAt,ceilingAt:cityCeiling,
       openAt,slabs:slabs.children,walls:buildings.children,ray,gate})
+    const extras = new Blocks()
+    const { lanesides } = await load('yards'), { services } = await load('services')
+    lanesides(extras)
+    services(extras)
+    report.sites.wells = wellProbes({wells:read('yards').filter(r=>r.kind==='well'),paths:read('paths'),
+      cityAt,carry:report.sites.carrying.find(c=>c.radius===.45),ray,
+      meshes:[...buildings.children,...extras.finish('objects',()=>mat).children]})
   }
   if (process.argv[2]) writeFileSync(process.argv[2],JSON.stringify(report,null,2))
 } finally {

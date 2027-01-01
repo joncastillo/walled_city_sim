@@ -1,6 +1,6 @@
 """Survey ink, in source pixels. A label is not an entrance, tenant or utility feed."""
 from geodesy import PRIMARY, GRID, drawing, grid
-from places import CITY, PLAN, MARKS
+from places import CITY, PLAN, MARKS, WELLS
 
 EAST = "11-NE-11A-12"
 WEST = "11-NW-15B-10"
@@ -13,7 +13,7 @@ INNER = [
      "Temple on both surveys opposite Tin Hau Temple Street. Check mesh above the tiled roof and entry off Lo Yan."),
     ("west-shrine", "Shr", "Shrine", (2255,2728), None,
      "South of No. 22, beside No. 6. Check the interior of the lot. No public altar or deity identified."),
-    ("well-2a", "W", "Well", (2837,3896), "water-pair",
+    ("well-2a", "W", "Well", WELLS["well-2a"], "water-pair",
      "Circle in recess beside 2A, opposite 24. Compare marker 34 and the well photograph. Do not relocate the tap."),
     ("back-latrine", "Lat", "Public latrine", (4096,3213), "back-latrine",
      "Both plans show this block beside No. 13. No door or internal arrangement established."),

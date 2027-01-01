@@ -133,6 +133,26 @@ export class Surface {
     }
   }
 
+  // Revolve a section from the outer foot over the lip to the inside.
+  // Keep continuous texture coordinates and face the inner wall into the opening.
+  lathe(x: number, z: number, profile: [number, number, number][], color: T.Color, sides: number, size: number) {
+    let v = 0
+    const circum = profile[0][0]*Math.PI*2/size
+    for (let j=1; j<profile.length; j++) {
+      const [r0,y0,a] = profile[j-1], [r1,y1,b] = profile[j]
+      const l = Math.hypot(r1-r0,y1-y0), end = v+l/size
+      const radial = (y1-y0)/l, ny = (r0-r1)/l
+      for (let k=0; k<=sides; k++) {
+        const angle = (k%sides)/sides*Math.PI*2, c = Math.cos(angle), s = Math.sin(angle)
+        const n = this.positions.length/3, u = k/sides*circum
+        this.point(x+c*r0,y0,z+s*r0,c*radial,ny,s*radial,u,v,color,a)
+        this.point(x+c*r1,y1,z+s*r1,c*radial,ny,s*radial,u,end,color,b)
+        if (k<sides) this.indices.push(n,n+1,n+3,n,n+3,n+2)
+      }
+      v = end
+    }
+  }
+
   // A pipe or cable through several points, round enough to read from the lane.
   tube(points: T.Vector3[], radius: number, color: T.Color, sides = 6, scale = .5) {
     for (let i=1; i<points.length; i++) {

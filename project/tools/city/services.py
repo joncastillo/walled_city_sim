@@ -65,7 +65,7 @@ def section(m, y):
 
 def beside(m, sign, width=3.2):
     """The part of each lane on one side of its centre line."""
-    return sh.union_all([LineString(p).buffer(sign*width,single_sided=True) for p in m.paths.values()])
+    return sh.union_all([LineString(p).buffer(sign*width,single_sided=True) for p in m.lanes.values()])
 
 
 def doorways(m, reach, side=.06):
@@ -74,7 +74,7 @@ def doorways(m, reach, side=.06):
 
 
 def nearest(m, point):
-    return min(m.paths,key=lambda k:LineString(m.paths[k]).distance(point))
+    return min(m.lanes,key=lambda k:LineString(m.lanes[k]).distance(point))
 
 
 def drains(m, lane, earth):
@@ -262,7 +262,7 @@ def meters(m, pipes):
         busy += [Point(p["at"]).buffer(.2) for p in pipes if p["lot"] == key and p["inside"]]
         busy += [Point(p["toilet"]).buffer(TOILET+.1) for p in pipes if p["lot"] == key]
         doors = [Point(x,z) for _,x,z,*_ in b.panels]
-        lines = [LineString(p) for p in m.paths.values()]
+        lines = [LineString(p) for p in m.lanes.values()]
         walls = []
         for part in pieces(whole):
             c = list(sh.orient_polygons(part).exterior.coords)

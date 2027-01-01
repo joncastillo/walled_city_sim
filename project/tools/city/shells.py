@@ -10,7 +10,7 @@ import estate_roofs
 import elevation
 import oblique
 from fit import (APPROACH, DETAILED, ORIGINAL, RESTRICTED, UPPERS, groundOnly,
-                 oldShells, traces, upper)
+                 oldShells, traces, upper, walking_line)
 from openings import HEIGHT, interior, recesses
 from plan import covers, entrances, local, lots, read, ring
 
@@ -138,8 +138,10 @@ LEDGES = [(.25,6),(.4,3),(.95,1)]
 
 class Model:
     def __init__(self):
-        self.paths = traces()
-        estate.street_paths(self.paths)
+        # A detour around a street fixture never moves the road or its services.
+        self.lanes = traces()
+        estate.street_paths(self.lanes)
+        self.paths = {k:walking_line(k,v) for k,v in self.lanes.items()}
         self.buildings = {}
         self.sides = {k:v["access"] for k,v in entrances.items()}
         self.overrides = {}
@@ -147,7 +149,7 @@ class Model:
         self.ledge = {}
         self.covers = {}
         self.existing = {}
-        self.cuts = passage_cuts(self.paths).union(box(-5.5,-20.57,-1.86,-19.02))
+        self.cuts = passage_cuts(self.lanes).union(box(-5.5,-20.57,-1.86,-19.02))
         self.plan = {k:ring(r["at"]) for k,r in lots.items()}
         # The two unconfirmed gaps already have low closures on the approach.
         self.stops = sh.union_all([ring(ORIGINAL[k]["at"]).intersection(APPROACH)

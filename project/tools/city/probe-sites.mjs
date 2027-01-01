@@ -2,6 +2,42 @@
 import {traverse} from './traverse.mjs'
 import {strict as assert} from 'node:assert'
 
+// Approach each survey circle along the detour, not the unadjusted ink.
+// Record the first and last visible rim as well as clearance to carry a load.
+export function wellProbes({wells,paths,cityAt,carry,meshes,ray}) {
+  return wells.map(({id,at:[cx,cz],radius}) => {
+    assert(!cityAt(cx,cz,0),id+' still walkable inside')
+    const routes = paths.map(({id,at}) => {
+      const samples = []
+      let along = 0
+      for (let i=2;i<at.length;i+=2) {
+        const ax=at[i-2],az=at[i-1],dx=at[i]-ax,dz=at[i+1]-az
+        const length = Math.hypot(dx,dz), n = Math.max(1,Math.ceil(length/.12))
+        if (Math.hypot(ax-cx,az-cz)<length+4) for (let j=0;j<=n;j++) {
+          const x=ax+j/n*dx,z=az+j/n*dz,distance=Math.hypot(cx-x,cz-z)
+          if (distance<4) samples.push({x,z,distance,along:along+length*j/n})
+        }
+        along += length
+      }
+      return {id,samples,near:Math.min(...samples.map(s=>s.distance))}
+    }).sort((a,b)=>a.near-b.near)
+    const {id:route,samples,near} = routes[0]
+    const passes = carry.results.filter(p=>p.id===route && p.status==='clear')
+    assert(near-radius>=carry.radius && passes.length===2,id+' carrying check failed')
+    const visible = []
+    for (const {x,z,distance,along} of samples) {
+      const u=(cx-x)/distance,v=(cz-z)/distance,run=distance-radius+.07
+      const dy=.35-1.55,length=Math.hypot(run,dy)
+      const hit=ray(meshes,x,1.55,z,u*run/length,dy/length,v*run/length,length+.06)
+      const owner=hit?.object.userData.docs?.find(([end])=>end>hit.faceIndex)?.[1]
+      if (owner?.endsWith('/'+id)) visible.push({x,z,along})
+    }
+    assert(visible.length>1,id+' no approach to rim')
+    return {id,route,carryRadius:carry.radius,passes,clearance:near-radius,
+      samples:samples.length,visible:visible.length,first:visible[0],last:visible.at(-1)}
+  })
+}
+
 export function surveyProbes({probes,paths,takeStep,cityAt,ceilingAt,openAt,slabs,walls,ray,gate}) {
   const couldWalk = (rows,test,radius) => {
     const none = {clear:()=>true}

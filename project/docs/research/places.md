@@ -82,8 +82,8 @@ with `library/ho-1986/`. See the [plate index](../../tools/city-book/README.md).
    The nearest route, east-cut, is 9.44 m away. Hold the entrance bearing,
    height and ground connection. See the measurements below.
 2. **Tai Chang Street.** Keep the "W" and "Shr" by No. 8 distinct from
-   the tap. The well symbol is only 0.51 m from the recess route. Check
-   the carrying path before sizing a rim. Compare pp. 36-39 and Ho 054-055
+   the tap. Follow the survey circles and the approach checks below.
+   The rim dimensions remain provisional. Compare pp. 36-39 and Ho 054-055
    with the 1991 view. Markers 30 and 34 share a topic. A pump photograph
    cannot by itself connect a public tap to a particular flat. For No. 12
    use marker 23 and pp. 54-57. Check the two frontages. Page 181 places
@@ -127,7 +127,7 @@ with `library/ho-1986/`. See the [plate index](../../tools/city-book/README.md).
 | Services | Model counts and source views linked | Physical endpoints unknown |
 | Images | 369 reviewed, 227 location leads, 113 comparisons and 29 excluded from placement | Verify each physical location |
 | Conflicts | Eight traces compared to 1984 and 1987 | No confirmed new through path |
-| Routes | 256 directions, 280428 static steps, 185 doorways, 27987 floor probes, 2241 sight rays | Walk new placements both ways with a load and check sight lines |
+| Routes | 256 directions, 280372 static steps, 185 doorways, 27979 floor probes, 2235 sight rays | Walk new placements both ways with a load and check sight lines |
 
 Of 297 floor records, 288 match lots and nine belong over streets. Of the
 41 lots without these records, 21 follow the retained approach, two have
@@ -156,6 +156,26 @@ At a 0.21 m radius Mei cleared all 256 directions. At 0.30 m, 223 passed.
 At 0.45 m, 131 passed. The larger radii are comparison cases for carrying,
 not historical measurements. They test the centre line, without traffic,
 moving props or a turn of the body. Read the first obstruction and requested
-step in probe-mesh.json. Keep both Tai Chang well recesses clear. The second
-W is 0.53 m from the 2A spur. Recheck with the real load and occupied space
-after placement. Do not widen a recorded passage to pass this test.
+step in probe-mesh.json. Do not widen a recorded passage to pass this test.
+
+### Two Tai Chang wells
+
+Use the circle beside each W on 11-NE-11A-11. The label at (2601.5,3966)
+put the first well about 1.2 m away from the centre at (2585,3955).
+The second circle is at (2837,3896). The original walking lines passed
+within 0.51 and 0.53 m of the centres. A person could walk through a rim.
+The two fitted paths now go around the occupied circles. The original
+street axes still control paving, pipes, drains and electrical runs.
+
+Both paths passed both ways with the 0.45 m radius. In the blockout the
+rim was visible at eye height from 47 of 47 nearby samples at No. 8 and
+59 of 59 at 2A. Repeat the test with actual carried objects and any new
+shrines or street clutter. Surface gaps behind the walls are now covered
+without adding a walkable shortcut. Source sheet measurements, estimates
+and approaches remain separate in survey.json.
+
+Both concrete rims use the proportions in 037-P0 as a comparison. The
+photograph has no visible pump pipe across the rim. Neither physical
+well has an assigned pump, customer or supplier. Keep both separate
+from the standpipe. No match to the three wells in the preservation
+account has been established.

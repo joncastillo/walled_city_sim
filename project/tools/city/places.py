@@ -15,10 +15,12 @@ PLAN = read("streets")["sources"]["r"]
 EAST = {5, 7, 9, 10, 12, 14, 18, 21, 22, 36, 38}
 WEST = {1, 2, 3, 4, 6, 8, 11, 13, 15, 16, 17, 19, 20, 23, 24, 25, 26, 27,
         28, 29, 30, 31, 32, 33, 34, 35, 37, 39, 40}
+# Survey circles locate wells. The printed W is offset from the opening.
+WELLS = {r["mark"]:tuple(r["sheet"]) for r in read("yards")["wells"]}
 # Unrotated survey pixels. Only the detached footprint has four measured corners.
 MARKS = {
     "fuk-tak": [(4401,1694), (4444,1726), (4423,1756), (4377,1725)],
-    "tai-well": [(2585,3955)], "tai-shrine": [(2596,3940)],
+    "tai-well": [WELLS["tai-well"]], "tai-shrine": [(2596,3940)],
     "school": [(3300,2840)], "clinic": [(3470,3020)],
     "garden": [(4250,1580)],
 }

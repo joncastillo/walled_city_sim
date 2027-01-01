@@ -84,6 +84,16 @@ groundOnly = sh.union_all([south,studies,P09])
 # The two west barriers move against the walls. Keep the surveyed centrelines
 # in the drawing. These waypoints provide the joins to the fitted live frame.
 # These four cross-sections stay with their original modules except for the open joins.
+def walking_line(name, pts):
+    # Keep the survey ink and endpoints. The playable line goes around
+    # each well rim with room for a 45 cm carrying radius.
+    if name == "tai-chang-well-recess":
+        return [pts[0],(-127.39,10.25),(-126.70,11.57),pts[-1]]
+    if name == "tai-chang-2a-spur":
+        return [pts[0],(-109.86,13.32),(-110.17,12.60),(-110.86,12.30),(-113.6,12.12),pts[-1]]
+    return pts
+
+
 def fit_path(name, pts):
     if name == "back-road-east":
         return pts[:-5] + [(-5.32,4.02),(-5.22,5.78),(-5.22,8),(-3.4,8),(0,8)]

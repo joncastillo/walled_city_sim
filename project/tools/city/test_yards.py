@@ -28,10 +28,37 @@ class Yards(unittest.TestCase):
             self.assertGreater(r["deep"],.9,r["id"])
             self.assertGreater(min(p.distance(front) for p in self.routes),.4,r["id"])
 
-    def test_well_is_in_the_open(self):
-        well = Point(self.rows["well/tai-chang"]["at"])
-        self.assertFalse(self.model.ground.contains(well))
-        self.assertGreater(min(r.distance(well) for r in self.routes),.45)
+    def test_well_openings_have_carrying_clearance(self):
+        from build import clear_ground
+        from paths import public_ground
+        from places import WELLS
+        from geodesy import resident
+        from plan import local
+        walk = clear_ground(public_ground(self.model))
+        for row in yards.YARDS["wells"]:
+            centre = Point(local(*resident(WELLS[row["mark"]])))
+            well = self.rows["well/"+row["id"]]
+            self.assertTrue(centre.equals(Point(well["at"])))
+            self.assertFalse(walk.contains(centre))
+            self.assertGreater(centre.distance(walk),well["radius"])
+            self.assertGreater(min(r.distance(centre) for r in self.routes),well["radius"]+.45)
+        for key in ("tai-chang-well-recess","tai-chang-2a-spur"):
+            self.assertTrue(walk.covers(LineString(self.model.paths[key]).buffer(.45)))
+
+    def test_no_daylight_below_the_recess(self):
+        import shapely as sh
+        from fit import RESTRICTED
+        from paths import bare_ground, paving, public_ground
+        walk = public_ground(self.model)
+        surfaces = paving(self.model,walk)
+        ground = sh.union_all(list(surfaces.values()))
+        soil = bare_ground(surfaces,walk)
+        self.assertFalse(soil.intersects(RESTRICTED))
+        self.assertAlmostEqual(soil.intersection(ground).area,0)
+        self.assertAlmostEqual(soil.intersection(walk).area,0)
+        for well in yards.wells():
+            view = Point(well["at"]).buffer(2.7)
+            self.assertLess(view.difference(ground.union(soil)).area,.001,well["id"])
 
 
 if __name__ == "__main__":
