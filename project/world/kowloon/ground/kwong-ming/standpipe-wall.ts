@@ -11,7 +11,7 @@ import { tiedRag } from '../../../../components/plumbing/tied-rag'
 import { coatHanger } from '../../../../components/household/coat-hanger'
 import { wirePanel } from '../../../../components/props/wire-panel'
 import { rubble } from '../../../../components/props/worn-stone'
-import { grimeMap, type Pits } from './standpipe-grime'
+import { grimeFinish, type Pits } from './standpipe-grime'
 import { standpipeBottle } from './standpipe-bottle'
 import { crumbs } from './standpipe-crumbs'
 import { boardDepth, paintedBoard } from '../../../../components/signs/painted-board'
@@ -54,8 +54,8 @@ export function standpipeWall(g: T.Group) {
     g.add(part)
     return part
   }
-  const plane = (w: number, h: number, map: T.Texture, extra: T.MeshStandardMaterialParameters = {}) =>
-    new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .95, ...extra }))
+  const plane = (w: number, h: number, finish: T.MeshStandardMaterialParameters) =>
+    new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .95, ...finish }))
   const from = (start: number, id: string) => { for (const part of g.children.slice(start)) tag(part, id) }
 
   // Coarse pinkish-grey render, with a smoother browner coat set back below the old board.
@@ -78,18 +78,18 @@ export function standpipeWall(g: T.Group) {
   const [skirt, under] = brokenEdge(render, wide)
   shadeLift(skirt, .09)
   g.add(skirt, under)
-  const grime = grimeMap({ seed: 1402, wide, corner: 'right', damp: .45, pits,
+  const grime = grimeFinish({ seed: 1402, wide, corner: 'right', damp: .45, pits,
     cracks: [[[.563, 2.75], [.703, 2.3]]] })
   // Just clear of the render's face (z = .868), which it used to share.
   facing(plane(wide, 3, grime), middle, 1.5, face - .0025)
   // The wall turns toward the lane with stains of its own, behind the side wall's modelled crack.
-  const turned = plane(.84, 3, grimeMap({ seed: 2203, wide: .84, corner: 'left', damp: .45, pits }))
+  const turned = plane(.84, 3, grimeFinish({ seed: 2203, wide: .84, corner: 'left', damp: .45, pits }))
   turned.position.set(right - .0008, 1.5, .44)
   turned.rotation.y = Math.PI / 2
   g.add(turned)
   // The other side wall takes the same damp and soot, thin enough to lie under its lifted coat and tide mark.
   // It stands on the raised floor (top at .14 m).
-  const across = plane(.84, 2.85, grimeMap({ seed: 3307, wide: .84, high: 2.85, corner: 'right', damp: .34 }))
+  const across = plane(.84, 2.85, grimeFinish({ seed: 3307, wide: .84, high: 2.85, corner: 'right', damp: .34 }))
   across.position.set(1.9448, .142 + 1.425, .44)
   across.rotation.y = -Math.PI / 2
   g.add(across)
@@ -111,7 +111,8 @@ export function standpipeWall(g: T.Group) {
   const red = canvasMap(308, 548, warning)
   const width = .48, height = .854, z = .604, y = 1.53
   const plaster = render.material as T.MeshStandardMaterial
-  const lettering = plane(width, height, red, {
+  const lettering = plane(width, height, {
+    map: red,
     depthWrite: true, alphaTest: .1, emissive: new T.Color('#ffffff'), emissiveMap: red, emissiveIntensity: .08,
     normalMap: plaster.normalMap, normalScale: plaster.normalScale, roughnessMap: plaster.roughnessMap,
   })

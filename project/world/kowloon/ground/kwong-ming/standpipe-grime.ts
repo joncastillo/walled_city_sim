@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { lightGraphics } from '../../../../../engine/quality'
 import { random } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
@@ -62,11 +63,14 @@ function grain() {
 
 // The broad stains, worked point by point so that no edge is round or soft in the same way twice. They are worked
 // at half size, which is fine enough for a stain and four times quicker.
-function stains(c: CanvasRenderingContext2D, { seed, wide, high = 3, corner, damp }: Grime) {
+type Brush = CanvasRenderingContext2D
+function stains(c: Brush, { seed, wide, high = 3, corner, damp }: Grime, relief?: Brush) {
   const half = document.createElement('canvas')
   half.width = Math.ceil(c.canvas.width / 2)
   half.height = Math.ceil(c.canvas.height / 2)
   const brush = half.getContext('2d')!, { width: W, height: H } = half, image = c.createImageData(W, H), r = random(seed)
+  // Pack height in red and roughness in green, aligned with the stain pixels.
+  const surface = relief?.createImageData(W, H)
   const s = seed % 97 * 1.37
   // Old leaks from under the slab, each a ragged patch with a darker rim where it dried.
   const leaks = Array.from({ length: 4 }, (_, i) => ({
@@ -109,18 +113,30 @@ function stains(c: CanvasRenderingContext2D, { seed, wide, high = 3, corner, dam
     // Both walls of a corner come to the same height where they meet.
     const tide = damp * T.MathUtils.lerp(1, .72 + .62 * fbm(u * 4.6 + s, .7), step(inward, 0, .22)) +
       (fbm(u * 23, y * 23 + s) - .5) * .09
+    let wet = 0, crust = 0
     if (y < tide + .09) {
       const under = 1 - step(y, tide - .012, tide + .004)
       lay([52, 42, 28], under * (.24 + .12 * fbm(pu * 15, py * 15)))
       lay([22, 22, 14], .52 * (1 - step(y + (fbm(u * 17 + s, y * 17) - .5) * .14, .02, damp * .62)))
       lay([44, 54, 26], .34 * step(fbm(pu * 21 + 7, py * 21 + s), .56, .68) * (1 - step(y, .08, damp * .5)))
-      lay([72, 50, 28], .5 * Math.max(0, 1 - Math.abs(y - tide) / .013))
+      const pores = noise(u * 131 + s, y * 145)
+      const edge = y - tide + (pores - .5) * .024
+      wet = (1 - step(edge, -.19, .012)) * (.44 + .56 * fbm(u * 27 + s, y * 14))
+      lay([27, 31, 24], .46 * wet)
+      lay([72, 50, 28], (.12 + .36 * pores) * Math.max(0, 1 - Math.abs(edge) / .016))
       const salt = Math.max(0, 1 - Math.abs(y - tide - .032) / .045) * step(fbm(u * 19 + s, y * 19), .44, .66)
-      lay([214, 206, 188], .55 * salt * step(fbm(u * 70 + y * 23, y * 70 - u * 23), .34, .72))
+      crust = salt * step(fbm(u * 70 + y * 23, y * 70 - u * 23), .34, .72)
+      lay([214, 206, 188], crust * (.22 + .72 * pores))
     }
     const k = (j * W + i) * 4
+    if (surface) {
+      surface.data[k] = 126 + 86 * crust + 22 * bend
+      surface.data[k + 1] = 248 - 180 * wet
+      surface.data[k + 3] = 255
+    }
     image.data[k] = red; image.data[k + 1] = green; image.data[k + 2] = blue; image.data[k + 3] = alpha * 255
   }
+  if (surface && relief) relief.putImageData(surface, 0, 0)
   brush.putImageData(image, 0, 0)
   c.drawImage(half, 0, 0, c.canvas.width, c.canvas.height)
   c.fillStyle = c.createPattern(grain(), 'repeat')!
@@ -129,13 +145,15 @@ function stains(c: CanvasRenderingContext2D, { seed, wide, high = 3, corner, dam
 }
 
 // Knocks, blown grains, splashes and cracks, drawn over the stains.
-function damage(c: CanvasRenderingContext2D, { seed, wide, high = 3, pits = [], cracks = [] }: Grime) {
+function damage(c: Brush, { seed, wide, high = 3, pits = [], cracks = [] }: Grime, relief?: Brush) {
+  const chips = random(seed + 2)
   const r = random(seed + 1)
   const at = (u: number, y: number): [number, number] => [u * scale, (high - y) * scale]
-  const shape = (points: [number, number][], tone: string) => {
-    c.fillStyle = tone; c.beginPath()
-    for (const [x, y] of points) c.lineTo(x, y)
-    c.fill()
+  const shape = (points: [number, number][], tone: string, brush = c) => {
+    brush.fillStyle = tone
+    brush.beginPath()
+    for (const [x, y] of points) brush.lineTo(x, y)
+    brush.fill()
   }
   // A hole: the wall under its top edge is in shadow, its lower lip catches the light.
   const pit = (x: number, y: number, size: number) => {
@@ -144,10 +162,23 @@ function damage(c: CanvasRenderingContext2D, { seed, wide, high = 3, pits = [], 
       return [x + Math.cos(a) * far, y + Math.sin(a) * far * .75]
     })
     const moved = (dy: number, part = 1) => rim.map(([px, py]): [number, number] => [x + (px - x) * part, y + dy + (py - y) * part])
-    shape(moved(Math.max(.8, size * .22)), 'rgba(232,220,196,.6)')
-    shape(rim, 'rgba(118,100,80,.72)')
-    // Shallow knocks, not bored holes: only a crescent under the top edge is deep in shadow.
-    shape(moved(-size * .24, .6), 'rgba(52,40,29,.66)')
+    const depth = .35 + .65 * chips()
+    const lip = Math.max(.55, size * .18) * depth
+    shape(moved(lip), 'rgba(221,206,179,.42)')
+    shape(rim, 'rgba(108,92,76,.69)')
+    shape(moved(-lip, .64), 'rgba(47,38,29,.56)')
+    if (size < 2) return
+    if (relief) {
+      shape(rim, 'rgb(92,212,0)', relief)
+      shape(moved(-lip, .68), `rgb(${92 - 85 * depth},188,0)`, relief)
+    }
+    // Grains of exposed sand break up the floor and lip of the larger chips.
+    for (let i = 0; i < size * 2; i++) {
+      const [px, py] = rim[Math.floor(chips() * rim.length)]
+      const t = .3 + chips() * .8
+      c.fillStyle = chips() < .5 ? 'rgba(49,43,36,.46)' : 'rgba(200,184,159,.44)'
+      c.fillRect(x + (px - x) * t, y + (py - y) * t, .5 + chips(), .5 + chips())
+    }
   }
   for (const [u, y, count, spread] of pits) for (let i = 0; i < count; i++) {
     // Mostly pinholes, a few broad knocks, thickest at the middle of the cluster.
@@ -195,9 +226,18 @@ function damage(c: CanvasRenderingContext2D, { seed, wide, high = 3, pits = [], 
   }
 }
 
-export function grimeMap(spec: Grime) {
-  return canvasMap(Math.round(spec.wide * scale), Math.round((spec.high ?? 3) * scale), c => {
-    stains(c, spec)
-    damage(c, spec)
+export function grimeFinish(spec: Grime) {
+  const w = Math.round(spec.wide * scale), h = Math.round((spec.high ?? 3) * scale)
+  const paint = (relief?: Brush) => canvasMap(w, h, c => {
+    stains(c, spec, relief)
+    relief?.scale(relief.canvas.width / w, relief.canvas.height / h)
+    damage(c, spec, relief)
   })
+  if (lightGraphics) return { map: paint() }
+
+  let map!: T.Texture
+  const surface = canvasMap(Math.ceil(w / 2), Math.ceil(h / 2), relief => { map = paint(relief) })
+  surface.colorSpace = T.NoColorSpace
+  surface.wrapS = surface.wrapT = T.ClampToEdgeWrapping
+  return { map, bumpMap: surface, bumpScale: .0025, roughnessMap: surface }
 }
