@@ -35,28 +35,37 @@ export function viewScale() {
 
   // Decides at the end of each window. Returns the level to use next.
   function decide(mean: number, wasSlow: boolean, wasQuick: boolean, scriptBound: boolean) {
+    scriptFilled = wasSlow && scriptBound
     if (raised) {
       raised = false
-      if (!wasSlow) { upHold = 20000; return level }
+      if (!wasSlow || scriptBound) { upHold = 20000; return level }
       // The step up was too much. Wait longer before the next try.
       noUpUntil = played + upHold
       upHold = Math.min(upHold * 2, 480000)
       return level + 1
     }
     if (descent) {
+      if (scriptFilled) {
+        const from = descent.from
+        descent = null
+        return from
+      }
       if (!wasSlow) { descent = null; return level }
       const bottom = level === SHARES.length - 1
       if (SHARES[level] > JUDGE_AT && !bottom) return level + 1
       // Less than 7% quicker with half the pixels: the pixels were not the limit. Give the picture back.
       const helped = mean < descent.mean * .93, from = descent.from
-      if (helped && !bottom) return level + 1
+      // Below the first useful size, measure each step against the last gain.
+      if (helped && !bottom) {
+        descent = { from: level, mean }
+        return level + 1
+      }
       descent = null
       if (helped) return level
       noDownUntil = played + downHold
       downHold = Math.min(downHold * 2, 960000)
       return from
     }
-    scriptFilled = wasSlow && scriptBound
     if (wasSlow && !scriptBound && level < SHARES.length - 1 && played >= noDownUntil) {
       descent = { from: level, mean }
       return level + 1
@@ -92,10 +101,12 @@ export function viewScale() {
       elapsed += gapMs
       frames++
       script += Math.min(scriptMs, gapMs)
-      if (gapMs > frameMs * SLOW) slow += gapMs
+      // A few long loading stalls can consume most of a window even when
+      // nearly all frames are quick. Count slow frames, not their duration.
+      if (gapMs > frameMs * SLOW) slow++
       else if (gapMs < frameMs * QUICK) quick += gapMs
       if (elapsed < WINDOW_MS) return false
-      const next = decide(elapsed / frames, slow > elapsed * .6, quick > elapsed * .9, script > elapsed * SCRIPT_BOUND)
+      const next = decide(elapsed / frames, slow > frames * .6, quick > elapsed * .9, script > elapsed * SCRIPT_BOUND)
       clear()
       if (next === level) return false
       level = next

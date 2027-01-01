@@ -60,6 +60,28 @@ test('a machine held back by the number of draws keeps its full picture', () => 
   assert.ok(after.softSeconds < 25, 'soft for ' + after.softSeconds)
 })
 
+test('isolated loading stalls do not lower resolution between otherwise quick frames', () => {
+  const scale = viewScale()
+  for (let i = 0; i < 900; i++) {
+    scale.sample(i % 15 === 0 ? 600 : 16, 5, 16.7)
+    assert.equal(scale.share, 1)
+  }
+})
+
+test('a CPU bottleneck during a scale trial restores the previous resolution', () => {
+  const scale = viewScale()
+  for (let i = 0; i < 120; i++) scale.sample(40, 4, 16.7)
+  assert.equal(scale.share, .9)
+  for (let i = 0; i < 60; i++) scale.sample(40, 36, 16.7)
+  assert.equal(scale.share, 1)
+})
+
+test('further reductions must improve on the last useful resolution', () => {
+  const scale = viewScale()
+  for (let i = 0; i < 900; i++) scale.sample(scale.share > .7 ? 50 : 36, 4, 16.7)
+  assert.equal(scale.share, .7)
+})
+
 test('a machine whose script fills the frame is never made soft', () => {
   const after = play(300, { pixelMs: 6, fixedMs: 30, scriptShare: .9 })
   assert.equal(after.share, 1)
