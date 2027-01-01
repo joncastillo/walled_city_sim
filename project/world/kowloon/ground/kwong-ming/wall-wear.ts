@@ -13,7 +13,7 @@ import { dampCourse, dampStain } from '../../../../components/architecture/wall-
 import { fallenCoat, fineCrack } from '../../../../components/architecture/wall-decay/close-up'
 import { westSurround } from './west-surround'
 import { crumbs } from './standpipe-crumbs'
-import { wallFinish, withRelief } from '../../../../materials/wall-finish'
+import { finishCasting } from './recess-cast'
 
 // Where each lane wall has failed. All damage is invented; positions keep clear of fittings.
 // u runs right as seen from the lane and v up, in metres from the middle of the face.
@@ -83,21 +83,20 @@ export function recessLintel(g: T.Group, face: number, side: number, door: numbe
     }
     return
   }
-  const cast = withRelief(wallFinish('cement', 95, '#847e72', 1.3))
-  const lane = side < 0 ? '+x' : '-x', from = g.children.length
+  const lane = '-x', from = g.children.length
   const part = (deep: number, high: number, wide: number, y: number, z: number) => {
-    const mesh = new T.Mesh(new T.BoxGeometry(deep, high, wide), cast)
+    const mesh = new T.Mesh(new T.BoxGeometry(deep, high, wide))
     mesh.position.set(face - side * (deep / 2 + .001), y, z)
     g.add(tag(mesh, 'lane-recess-wall'))
     return mesh
   }
   // The jambs run down to the floor and the lintel sits on their heads, with only a mortar line between.
-  const foot = .004, top = 2.299, bed = .0006, deepest = .018, tint = '#8d867a'
+  const foot = .004, top = 2.299, bed = .0006
   const lintel = part(.031, .15, 1.14, top + bed + .075, door)
   // Hairlines where the lintel has cracked over its bearings.
   for (const [i, u] of [-.47, .43].entries())
     fineCrack(lintel, lane, [u, -.052], [u + (i ? .028 : -.022), .062], 79 + i, .0022)
-  brokenArris(lintel, ['-y', lane], { from: -.55, to: .55, seed: 73, deepest, tint })
+  finishCasting(lintel, '-y', -.55, .55, 73)
   for (const [i, z] of [-.501, .501].entries()) {
     const jamb = part(.026, top - foot, .07, (top + foot) / 2, door + z), inner = z < 0 ? '+z' : '-z'
     // Across the casting, where its bar has rusted and burst it, stopping short of the knocked arris. u runs
@@ -105,8 +104,7 @@ export function recessLintel(g: T.Group, face: number, side: number, door: numbe
     const out = (z < 0 ? -1 : 1) * side
     for (const [k, v] of (i ? [-.86, .31] : [-.52, .74]).entries())
       fineCrack(jamb, lane, [.031 * out, v], [-.012 * out, v + (k ? -.019 : .024)], 87 + i * 2 + k, .0022)
-    brokenArris(jamb, [inner, lane], { from: foot - jamb.position.y + .02, to: top - jamb.position.y - .02, seed: 83 + i,
-      deepest, tint })
+    finishCasting(jamb, inner, foot - jamb.position.y + .02, top - jamb.position.y - .02, 83 + i)
   }
   for (const mesh of g.children.slice(from)) shadeLift(tag(mesh, 'lane-recess-wall'), .11)
 }

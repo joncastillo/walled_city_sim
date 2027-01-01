@@ -11,7 +11,7 @@ import { tag } from '../../../../../engine/tag'
 import * as T from 'three'
 import { aged } from '../../../../materials/oxidation'
 import { canvasMap } from '../../../../materials/canvas-map'
-import { wallFinish } from '../../../../materials/wall-finish'
+import { wallFinish, withRelief } from '../../../../materials/wall-finish'
 import { bareBlock } from '../../../../components/architecture/bare-block'
 import { steelDoor } from '../../../../components/architecture/steel-door'
 import { cabinetHardware, cabinetStand } from '../../../../components/electrical/street-cabinet'
@@ -87,7 +87,7 @@ function cabinetFinish(width:number,height:number,seed:number) {
 export function servicePassage(g:T.Group, scene: T.Scene) {
   const r=random(748)
   const wall=wallFinish('exterior',68,'#aca28f',.89)
-  const dark=wallFinish('exterior',29,'#777467',1.04)
+  const dark=withRelief(wallFinish('exterior',29,'#777467',1.04))
   // After moma96: the pier south of the west door is black with old grime, and the door sills are dark wet stone.
   const sooted=wallFinish('exterior',31,'#68645a',.92), sill=wornConcrete(47,'#45433b')
   const render=wallFinish('cement',47,'#6a665c',1.1)
