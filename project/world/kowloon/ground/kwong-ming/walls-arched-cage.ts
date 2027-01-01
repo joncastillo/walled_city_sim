@@ -3,8 +3,11 @@ import { box, random, rod, wire, type XYZ } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { painted } from '../../../../materials/painted'
 import { scan } from '../../../../materials/scans'
-import { clothCut, cottonFace, cutCloth, neckband, overLine, pegs, sagging, seams, sockCut, stripes, topCut, trousersCut, vestCut } from '../../../../components/household/rooftop-washing'
+import {
+  clothCut, cottonFace, cutCloth, neckband, overLine, pegs, sagging, seams, sockCut, stripes, trousersCut, vestCut,
+} from '../../../../components/household/rooftop-washing'
 import { plain } from '../../../../components/household/cloth/print'
+import { cageShirt } from './walls-cage-shirt'
 import { cageWindow } from './walls-cage-window'
 import { leafBlade, leafFinishes, sprig } from './walls-plants'
 
@@ -266,7 +269,7 @@ function washing(o: T.Object3D) {
   for (const x of [-1.2, -.4, .3, 1.1]) ring(o, [x, line(x), z], .0105, .0022, made('#5a4424', .8)).rotation.y = Math.PI / 2
   for (const x of [west, east]) wire(o, [[x, 2.066, z], [x * 1.002, 1.85, z], [x, line(x) + .008, z]], .004, '#6a665c')
   const hang = { line, z: z + .004 }
-  cutCloth(o, hang, -1.22, topCut(.46, .62), '#c4948a', 4321, neckband(.46, .62, '#8a5a54'), hung)
+  cageShirt(o, line, -1.22, z)
   cutCloth(o, hang, -.76, trousersCut(.3, .76), '#4a5468', 4322, seams(.3, .76, '#1c2030aa'), hung)
   cutCloth(o, hang, -.51, sockCut(.24, 1), '#b8b0a0', 4323, undefined, { crease: .006 })
   cutCloth(o, hang, -.35, sockCut(.25, -1), '#b8b0a0', 4324, undefined, { crease: .006 })
@@ -397,7 +400,11 @@ export function archedCage() {
     }), rad, green)
     arc(0, .017); arc(.1, .009)
     bar([a, 1.56, z + .02], [b, 1.56, z + .02], .011)
-    for (let x = a + .11; x < b - .05; x += .2) ring(o, [x, 1.46, z + .022], .045, .007, green)
+    // Short links from the crown of each ring to the underside of the rail.
+    for (let x = a + .11; x < b - .05; x += .2) {
+      ring(o, [x, 1.46, z + .022], .045, .007, green)
+      bar([x, 1.512, z + .022], [x, 1.549, z + .022], .005)
+    }
     // Scrolls in the spandrels.
     for (const s of [-1, 1]) ring(o, [mid + s * (half - .09), 1.95, z + .022], .065, .007, green)
   }
