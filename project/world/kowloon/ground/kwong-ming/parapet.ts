@@ -7,7 +7,7 @@ import { aged } from '../../../../materials/oxidation'
 import { painted } from '../../../../materials/painted'
 import { dripCoping } from '../../../../components/architecture/drip-coping'
 import { mortarCollar } from '../../../../components/architecture/mortar-collar'
-import { slabEdgeStrip } from '../../../../components/architecture/slab-edge'
+import { exposedBar, slabEdgeStrip } from '../../../../components/architecture/slab-edge'
 
 // The roof parapet over an added storey, in an edge's frame: x along the face, -z out, y from the first floor.
 // height is the roof deck. The rendered wall itself (.42 high, z 0 to .14) is pierced at each drain.
@@ -125,9 +125,10 @@ function slabEdge(edge: T.Group, length: number, height: number, close: boolean,
     strip.position.y = y
     edge.add(tag(strip, 'lane-upper-wall'))
     if (spall) {
-      const [a, b] = spall, mid = (a + b) / 2, iron = aged('#70462c')
-      tag(rod(edge, [a - .012, y - .012, -.017], [mid, y - .02, -.026], .0055, iron, 6), 'lane-upper-wall')
-      tag(rod(edge, [mid, y - .02, -.026], [b + .012, y - .01, -.017], .0055, iron, 6), 'lane-upper-wall')
+      const [a, b] = spall, mid = (a + b) / 2
+      const bar = new T.Mesh(exposedBar(spall, seed + Math.round(a * 100)), aged('#70462c'))
+      bar.position.y = y
+      edge.add(tag(bar, 'lane-upper-wall'))
       run(edge, mid, height - .046, b - a, .3 + r() * .35, -.003, r() < .5)
     }
     x = end
