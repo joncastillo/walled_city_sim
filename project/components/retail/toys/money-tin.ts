@@ -26,7 +26,19 @@ function tarnished() {
 
 // Inferred from the old milk-powder tin in the shop. Profiles in mm, measured from the centre of the label.
 function turned(profile: number[][], segments = 48) {
-  return new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r / 1000, h / 1000)), segments)
+  const geometry = new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r / 1000, h / 1000)), segments)
+  // On the pressed ends the grain crosses the face instead of converging on the axis.
+  const { position, uv } = geometry.attributes
+  // The tarnish strip is eight times wider than it is tall.
+  const span = Math.max(...profile.map(([r]) => r)) * .002
+  const last = profile.length - 1
+  for (let i = 0; i < position.count; i++) {
+    const row = i % profile.length
+    if ((profile[0][0] === 0 && row <= 1) || (profile[last][0] === 0 && row >= last - 1)) {
+      uv.setXY(i, .5 + position.getX(i) / (8 * span), .5 + position.getZ(i) / span)
+    }
+  }
+  return geometry
 }
 
 function can(g: T.Group, steel: T.MeshStandardMaterial) {

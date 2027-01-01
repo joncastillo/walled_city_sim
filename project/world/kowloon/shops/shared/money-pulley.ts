@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { box, paint, rod, wire, type XYZ } from '../../../../../engine/objects'
+import { box, paint, random, rod, wire, type XYZ } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 
 // The tin runs on a pulley hooked over the rail: its cord passes over the sheave and comes down to a wooden
@@ -39,28 +39,8 @@ export function moneyPulley(g: T.Group) {
   const stop = new T.Mesh(new T.SphereGeometry(.0048, 10, 8), paint(cord))
   stop.position.set(x + .24, y - 1.042, z + .12)
   g.add(stop)
-  const notes = ['#7a9a6a', '#b0704a', '#8a86a8'].map((tone, i) => new T.MeshLambertMaterial({
-    emissive: '#1a1a12', map: canvasMap(128, 64, c => {
-      c.fillStyle = '#d8d0b4'; c.fillRect(0, 0, 128, 64)
-      c.fillStyle = tone; c.fillRect(5, 5, 118, 54)
-      c.fillStyle = '#e4dcc0'; c.beginPath(); c.arc(34, 32, 18, 0, 7); c.fill()
-      c.font = 'bold 30px serif'; c.fillText(['\u62fe', '\u4f0d', '\u58f9'][i], 76, 42)
-    }),
-  }))
-  for (const [i, material] of notes.entries()) {
-    const shape = new T.PlaneGeometry(.075, .038, 4, 1), p = shape.attributes.position
-    for (let v = 0; v < p.count; v++) p.setZ(v, Math.sin(p.getX(v) * 40 + i) * .006)
-    shape.computeVertexNormals()
-    const note = new T.Group()
-    // Printed on both sides, a paper's thickness apart, so neither reads in mirror writing.
-    const uv = shape.attributes.uv, backShape = shape.clone()
-    const backUv = backShape.attributes.uv
-    for (let v = 0; v < uv.count; v++) backUv.setX(v, 1 - uv.getX(v))
-    backShape.setIndex(Array.from(shape.index!.array).reverse())
-    backShape.computeVertexNormals()
-    const back = new T.Mesh(backShape, material)
-    back.position.z = -.0003
-    note.add(new T.Mesh(shape, material), back)
+  for (const [i, tone] of ['#49694c', '#905338', '#60577a'].entries()) {
+    const note = foldedNote(i, tone)
     // Rest the bottom corners on the change, with separate folds clear of the bail and each other.
     const tilt = (i - 1) * .13
     const rise = .0375 * Math.cos(tilt) + .019 * Math.abs(Math.sin(tilt))
@@ -68,4 +48,79 @@ export function moneyPulley(g: T.Group) {
     note.rotation.set(0, .12, Math.PI / 2 + tilt)
     g.add(note)
   }
+}
+
+// Inferred paper and linework. Keep the existing marks, without claiming an exact issue.
+function notePaper(index: number, ink: string) {
+  const map = canvasMap(512, 256, c => {
+    const rand = random(651 + index)
+    c.fillStyle = '#d8cba9'
+    c.fillRect(0, 0, 512, 256)
+    c.strokeStyle = c.fillStyle = ink
+    for (const inset of [10, 14, 19, 26, 28]) {
+      c.lineWidth = inset === 19 ? 6 : 1.5
+      c.strokeRect(inset, inset, 512 - inset * 2, 256 - inset * 2)
+    }
+    c.lineWidth = 1
+    for (let y = 39; y < 220; y += 4) {
+      c.beginPath()
+      for (let x = 30; x <= 482; x += 2) {
+        c.lineTo(x, y + 6 * Math.sin(x * .13 + y * .12))
+      }
+      c.stroke()
+    }
+    // Interlaced ovals in the border and around the denomination.
+    for (const x of [112, 400]) {
+      c.save()
+      c.translate(x, 128)
+      c.fillStyle = '#e2d7ba'
+      c.beginPath()
+      c.arc(0, 0, 62, 0, 2 * Math.PI)
+      c.fill()
+      for (let j = 0; j < 48; j++) {
+        c.rotate(Math.PI / 24)
+        c.beginPath()
+        c.ellipse(0, 0, 77, 51, 0, 0, 2 * Math.PI)
+        c.stroke()
+      }
+      c.restore()
+    }
+    c.font = 'bold 68px serif'
+    c.textAlign = 'center'
+    c.fillText(['\u62fe', '\u4f0d', '\u58f9'][index], 400, 152)
+    for (let i = 0; i < 12500; i++) {
+      c.fillStyle = rand() < .5 ? '#f4eacc59' : '#693b1929'
+      c.fillRect(rand() * 512, rand() * 256, 1 + rand() * 3, 1)
+    }
+    const fold = c.createLinearGradient(242, 0, 270, 0)
+    fold.addColorStop(0, '#573b2200')
+    fold.addColorStop(.42, '#573b2250')
+    fold.addColorStop(.55, '#fff4d580')
+    fold.addColorStop(1, '#fff4d500')
+    c.fillStyle = fold
+    c.fillRect(242, 0, 28, 256)
+  })
+  return new T.MeshStandardMaterial({ map, roughness: .88, side: T.DoubleSide })
+}
+
+// The two leaves meet on one long fold. A softened free edge curls away from the crease.
+function foldedNote(index: number, ink: string) {
+  const paper = notePaper(index, ink)
+  const note = new T.Group()
+  for (const side of [-1, 1]) {
+    const shape = new T.PlaneGeometry(.075, .038, 20, 8)
+    const { position, uv } = shape.attributes
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), y = position.getY(i)
+      const open = 1 - uv.getY(i)
+      const bow = .004 * Math.sin(x * 45 + index) + .0015 * Math.cos(y * 110 + index)
+      const crease = .0012 * Math.exp(-Math.abs(x) / .003)
+      const curl = .001 * open + .0015 * open ** 4 * Math.sin(x * 80 + index) ** 2
+      position.setZ(i, bow + crease + side * curl)
+      if (side < 0) uv.setX(i, 1 - uv.getX(i))
+    }
+    shape.computeVertexNormals()
+    note.add(new T.Mesh(shape, paper))
+  }
+  return note
 }
