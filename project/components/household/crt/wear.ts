@@ -6,6 +6,10 @@ import { markCondition, type Condition } from '../../../materials/condition'
 const tubes = new Map<string, T.MeshStandardMaterial>()
 const casings = new Map<string, T.MeshStandardMaterial>()
 
+function wipeHeight(x: number, pattern: number) {
+  return 57 + 12 * pattern + .003 * (x - 62 - pattern * 35) ** 2
+}
+
 // A cloth has swept a broad arc through the dust, leaving fine streaks.
 function screenDust(c: CanvasRenderingContext2D, pattern: number) {
   const r = random(37 + pattern * 991)
@@ -14,8 +18,7 @@ function screenDust(c: CanvasRenderingContext2D, pattern: number) {
   film.addColorStop(1, '#958f8199')
   c.fillStyle = film
   c.fillRect(0, 0, 192, 160)
-  const centre = 62 + pattern * 35
-  const arc = (x: number) => 57 + 12 * pattern + .003 * (x - centre) ** 2
+  const arc = (x: number) => wipeHeight(x, pattern)
   for (let i = 0; i < 2800; i++) {
     const x = r() * 192, y = r() * 160
     if (Math.abs(y - arc(x)) < 19 + r() * 8 && x > 15 && x < 175) continue
@@ -110,6 +113,35 @@ function impact(c: CanvasRenderingContext2D, broken: boolean, seed: number) {
   }
 }
 
+// Reflections follow the lamps. The wiped band stays glossier than the
+// dust at the edges, even when the phosphor behind the glass is dark.
+const finishes = new Map<number, T.Texture>()
+function glassFinish(pattern: number) {
+  const cached = finishes.get(pattern)
+  if (cached) return cached
+  const map = canvasMap(192, 160, c => {
+    const haze = c.createRadialGradient(96, 80, 38, 96, 80, 115)
+    haze.addColorStop(0, '#383838')
+    haze.addColorStop(1, '#797979')
+    c.fillStyle = haze
+    c.fillRect(0, 0, 192, 160)
+    if (pattern < 0) return
+    c.fillStyle = '#a0a0a0'
+    c.fillRect(0, 0, 192, 160)
+    c.strokeStyle = '#535353'
+    c.lineWidth = 43
+    c.lineCap = 'round'
+    c.beginPath()
+    for (let x = 30; x <= 162; x += 2) c.lineTo(x, wipeHeight(x, pattern))
+    c.stroke()
+    screenDust(c, pattern)
+  })
+  map.colorSpace = T.NoColorSpace
+  map.wrapS = map.wrapT = T.ClampToEdgeWrapping
+  finishes.set(pattern, map)
+  return map
+}
+
 export function glass(hue: string, condition: Condition, dust = 0) {
   const pattern = condition === 'dirty' ? dust : 0
   const key = hue + condition + pattern
@@ -129,18 +161,6 @@ export function glass(hue: string, condition: Condition, dust = 0) {
       c.fillStyle = x % 3 ? '#0000000c' : '#b4c8bc08'
       c.fillRect(x, 0, .6, 160)
     }
-    c.save()
-    // Soft reflection of the lit lane on the upper curve, as in study-6.
-    c.translate(134, 34)
-    c.rotate(-.05)
-    c.scale(1, .34)
-    const glow = c.createRadialGradient(0, 0, 0, 0, 0, 52)
-    glow.addColorStop(0, clean ? '#fffef59a' : '#fffef55c')
-    glow.addColorStop(.45, '#cedfea26')
-    glow.addColorStop(1, '#beddea00')
-    c.fillStyle = glow
-    c.fillRect(-56, -56, 112, 112)
-    c.restore()
     // Static holds dust along the bottom and in the lower corners.
     const r = random(211)
     for (let i = 0; i < (clean ? 120 : 900); i++) {
@@ -151,7 +171,9 @@ export function glass(hue: string, condition: Condition, dust = 0) {
     if (condition === 'dirty') screenDust(c, pattern)
     if (broken || condition === 'damaged') impact(c, broken, 107 + parseInt(hue.slice(1, 3), 16))
   })
-  const tube = new T.MeshStandardMaterial({ map, metalness: .12, roughness: clean ? .12 : condition === 'dirty' ? .69 : .24 })
+  const tube = new T.MeshStandardMaterial({
+    map, roughness: clean ? .66 : 1, roughnessMap: glassFinish(condition === 'dirty' ? pattern : -1),
+  })
   tubes.set(key, tube)
   return tube
 }

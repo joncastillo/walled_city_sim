@@ -16,13 +16,52 @@ export function shell(g: T.Object3D, at: XYZ, size: XYZ, radius: number, finish:
 // A picture tube face: squared off like a 1970s mask and bowed toward the viewer.
 export function bowed(width: number, height: number, bulge: number) {
   const geo = new T.PlaneGeometry(width, height, 24, 18), p = geo.attributes.position
+  // Concentrate samples around the tight corners without stretching the grain.
+  const spread = (t: number) => t * (1.35 - .35 * t * t)
   for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) * 2 / width, v = p.getY(i) * 2 / height
-    const taper = Math.max(Math.abs(u), Math.abs(v)) / (Math.pow(u ** 8 + v ** 8, 1 / 8) || 1)
-    p.setXYZ(i, u * width * taper / 2, v * height * taper / 2, bulge * (1 - u * u) * (1 - v * v))
+    const u = spread(2 * geo.attributes.uv.getX(i) - 1)
+    const v = spread(2 * geo.attributes.uv.getY(i) - 1)
+    // Smooth across both diagonals so a moving highlight does not split.
+    // At the perimeter the normalised coordinates satisfy x^8 + y^8 = 1.
+    const x = u * (1 - .5 * v ** 8) ** .125
+    const y = v * (1 - .5 * u ** 8) ** .125
+    geo.attributes.uv.setXY(i, .5 + x / 2, .5 + y / 2)
+    p.setXYZ(i, x * width / 2, y * height / 2, bulge * (1 - u * u) * (1 - v * v))
   }
   geo.computeVertexNormals()
   return geo
+}
+
+// Roll the black rubber up from the glass, then down onto the mask. Trace
+// the perimeter vertices clockwise so even the corners have a common edge.
+export function tubeSeal(screen: T.Mesh<T.PlaneGeometry>, extraWidth: number, extraHeight: number, finish: T.Material) {
+  const { width, height, widthSegments: cols, heightSegments: rows } = screen.geometry.parameters
+  const p = screen.geometry.attributes.position
+  const stride = cols + 1, edge: number[] = []
+  for (let i = 0; i < cols; i++) edge.push(i)
+  for (let i = 0; i < rows; i++) edge.push(i * stride + cols)
+  for (let i = cols; i > 0; i--) edge.push(rows * stride + i)
+  for (let i = rows; i > 0; i--) edge.push(i * stride)
+
+  const positions: number[] = [], uv: number[] = [], indices: number[] = []
+  const profile = [[0, 0], [.12, .0022], [.33, .003], [.78, .0026], [.96, .0016], [1, -.00025]]
+  for (const [row, [t, z]] of profile.entries()) {
+    for (const [j, i] of edge.entries()) {
+      const x = p.getX(i) * (1 + t * extraWidth / width)
+      const y = p.getY(i) * (1 + t * extraHeight / height)
+      positions.push(x, y, z)
+      uv.push(.5 + x / (width + extraWidth), .5 + y / (height + extraHeight))
+      if (!row) continue
+      const a = row * edge.length + j, b = row * edge.length + (j + 1) % edge.length
+      indices.push(a, a - edge.length, b, b, a - edge.length, b - edge.length)
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  screen.add(new T.Mesh(geometry, finish))
 }
 
 // A flat black gasket of the same outline, between tube and mask.

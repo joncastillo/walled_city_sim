@@ -1,8 +1,8 @@
 import { speaker } from './speaker'
 import type { Condition } from '../../../materials/condition'
-import { glass as tubeGlass, conditionDetails } from './wear'
+import { glass as tubeGlass, conditionDetails, casing } from './wear'
 import * as T from 'three'
-import { badge, bowed, gasket, knob } from './case'
+import { badge, bowed, knob, tubeSeal } from './case'
 import { box, paint, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 
@@ -53,9 +53,9 @@ export function face(tv: T.Group, model: number, condition: Condition) {
   const [, , trim] = finishes[model]
   const black = '#171819'
   // A bowed tube tapering into its rounded mask, with continuous UVs.
-  gasket(tv, [-.052, .23, .1658], .382, .316)
   const screen = new T.Mesh(bowed(.352, .282, .0268), tube)
   screen.position.set(-.052, .23, .1662)
+  tubeSeal(screen, .026, .03, casing('#242321', condition))
   tv.add(screen)
   const printed = new T.Mesh(new T.PlaneGeometry(.096, .32), plate)
   printed.position.set(.2, .23, .1565)

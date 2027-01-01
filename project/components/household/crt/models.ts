@@ -4,7 +4,7 @@ import * as T from 'three'
 import { box, rod } from '../../../../engine/objects'
 import { markCondition, type Condition } from '../../../materials/condition'
 import { casing, glass } from './wear'
-import { backPanel, badge, bowed, feet, shell } from './case'
+import { backPanel, badge, bowed, feet, shell, tubeSeal } from './case'
 
 const black = '#222424', chrome = '#bfbeb3'
 
@@ -14,6 +14,7 @@ function picture(g: T.Group, y: number, width: number, z: number, hue: string, s
   const geo = bowed(width, h, .023)
   const tube = new T.Mesh(geo, glass(hue, state, dust))
   tube.position.set(0, y, z + .0004)
+  tubeSeal(tube, .015, .016, casing('#202120', state))
   g.add(tube)
   markCondition(g, state, state === 'broken' ? 'Shattered picture tube'
     : state === 'damaged' ? 'Chipped glass and missing control'
