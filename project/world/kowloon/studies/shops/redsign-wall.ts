@@ -88,7 +88,7 @@ const fallen = (c: Ctx, seed: number, x: number, y: number, rx: number, ry: numb
   c.fillRect(x - rx * 1.3, y - ry * 1.3, rx * 2.6, ry * 2.6)
   for (let row = y - ry * 1.3; row < y + ry * 1.3;) {
     // Courses of odd heights, some laid as headers or patched with broken bats, each running off level.
-    const high = 15 + r() * 19, headers = r() < .25, fall = (r() - .5) * .14
+    const high = 21 + r() * 12, headers = r() < .25, fall = (r() - .5) * .14
     let drift = 0
     for (let at = x - rx * 1.3 - r() * 70; at < x + rx * 1.3;) {
       const long = headers || r() < .2 ? 14 + r() * 22 : 34 + r() * 60, end = at + long - 2 - r() ** 2 * 14
@@ -97,6 +97,11 @@ const fallen = (c: Ctx, seed: number, x: number, y: number, rx: number, ry: numb
       c.beginPath()
       for (const [px, py] of [[at, 0], [at + long * .5, -1], [end, 0], [end - 1, high - 6], [at + 2, high - 5]]) c.lineTo(px + (r() - .5) * 5, row + drift + py + (r() - .5) * 5)
       c.fill()
+      // Mortar still clings to the broken edges of the exposed brick.
+      for (let k = 0; k < long; k++) {
+        const px = at + r() * long, py = row + drift + (r() - .5) * 9
+        blob(c, r, px, py, 1 + r() * 5, 1 + r() * 3, k % 3 ? '#73695375' : '#211c1770')
+      }
       at += long
     }
     row += high
@@ -110,6 +115,30 @@ const fallen = (c: Ctx, seed: number, x: number, y: number, rx: number, ry: numb
   outline(5)
   c.stroke()
   c.restore()
+}
+
+// Build up the grain from broad trowel marks down to pinholes in the lime wash.
+// Stretch the coarser layers down the wall where water carries dirt through the paint.
+function renderGrain(c: Ctx, width: number, height: number, seed: number) {
+  const r = random(seed), tile = document.createElement('canvas')
+  const brush = tile.getContext('2d')!
+  c.save()
+  c.globalCompositeOperation = 'overlay'
+  for (const [size, stretch, strength] of [[42, 2, .18], [13, 3, .11], [4, 1, .13], [1, 1, .1]]) {
+    tile.width = Math.ceil(width / size)
+    tile.height = Math.ceil(height / (size * stretch))
+    const layer = brush.createImageData(tile.width, tile.height)
+    for (let n = 0; n < layer.data.length; n += 4) {
+      const value = 255 * r()
+      layer.data[n] = layer.data[n + 1] = layer.data[n + 2] = value
+      layer.data[n + 3] = 255
+    }
+    brush.putImageData(layer, 0, 0)
+    c.globalAlpha = strength
+    c.drawImage(tile, 0, 0, width, height)
+  }
+  c.restore()
+  tile.width = tile.height = 0
 }
 
 // Sooted render: flaked patches with a lit lower lip, runs from above and a salt line from rising damp.
@@ -153,6 +182,8 @@ export function sootedRender(seed: number) {
       damp.addColorStop(1, '#080907a0')
       c.fillStyle = damp
       c.fillRect(0, 780, 512, 244)
+      // The stair return and head wall face the walker at close range.
+      if (seed === 5 || seed === 3) renderGrain(c, 512, 1024, seed * 523)
       grains(c, r, 512, 1024, 9000, ['#c8bca41c', '#08060440'], 1.6)
     })
     sooty.set(seed, new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.4, roughness: .9 }))
@@ -220,7 +251,7 @@ export function landingWall(width: number, height: number) {
     const r = random(2815)
     c.fillStyle = '#6c8688'
     c.fillRect(0, 0, W, H)
-    for (let i = 0; i < 260; i++) blob(c, r, r() * W, r() * H, 14 + r() * 70, 10 + r() * 60, i % 3 ? '#2a3a3c20' : '#a8bcba1c')
+    renderGrain(c, W, H, 2816)
     pasteBills(c, BILLS.map(([z, y, wide, high, turn]) => [(.03 - z) / 1.66 * W, (1 - (y - .02) / 2.6) * H, wide * PX, high * PX, turn]))
     // What is left of a chalky dado line, worn through in places; scuffs at shoulder height.
     for (let x = 0; x < W;) {
@@ -283,6 +314,21 @@ function dampAtSteps(c: Ctx, height: number) {
   for (const [i, { top }] of steps.entries()) {
     const start = leftEdge[i], end = leftEdge[i + 1] ?? (.03 - WELL_BACK) * PX
     const foot = height - (top - .02) * PX
+    // Salt gathers at the drying edge. Small islands of bare render join up near the tread.
+    let line = 42
+    for (let x = start; x < end; x++) {
+      line += (r() - .5) * 9 + (40 - line) * .045
+      const y = foot - line - (r() - .5) * 12
+      if (r() < .62) blob(c, r, x, y, 1 + r() * 4, 1 + r() * 3, '#d8cdb04a')
+      if (r() < .18) {
+        const size = 2 + r() ** 2 * 11, cy = y + r() * line
+        for (let k = 0; k < 12; k++) {
+          const px = x + (r() - .5) * size, py = cy + (r() - .5) * size * 1.7
+          blob(c, r, px, py + 1, size * .4, size * .3, '#c2b79a99')
+          blob(c, r, px, py, size * .4, size * .3, '#453b30cd')
+        }
+      }
+    }
     const stain = c.createLinearGradient(0, foot - 84, 0, foot + 4)
     stain.addColorStop(0, '#17232100')
     stain.addColorStop(.8, '#17232155')
@@ -373,12 +419,14 @@ function stairConcrete() {
     // Fine aggregate breaks up the broad patches of wear without another texture.
     const surface = c.getImageData(0, 0, SHEET_W, SHEET_H)
     for (let n = 0; n < surface.data.length; n += 4) {
-      const grit = (r() + r() - 1) * 24
+      const grit = (r() + r() - 1) * 15
       for (let channel = 0; channel < 3; channel++) surface.data[n + channel] += grit
     }
     c.putImageData(surface, 0, 0)
   }, false, PHONE_SIDE)
   const concrete = paintedLight(map, SHEET_W, SHEET_H, .78, stairSpill)
+  // Keep fine gravel from breaking the lamp reflection into bright specks.
+  concrete.bumpScale = .018
   concrete.emissiveIntensity = 3.6
   return concrete
 }
@@ -396,14 +444,15 @@ function stairSpill(c: Ctx) {
   c.fillStyle = beam
   for (let row = 0; row < SHEET_H; row += 2) {
     const s = CLIMB * (1 - row / SHEET_H)
-    const x = -1.24 + .065 * s + .024 * Math.sin(s * 5)
-    const width = .34 + s * .07 + .025 * Math.sin(s * 11)
+    const x = -1.19 - .045 * s + .024 * Math.sin(s * 5)
+    const width = .39 + s * .095 + .025 * Math.sin(s * 11)
     let shade = 1
     for (const { top, front } of steps) {
       const below = top - front - .1 - s
-      shade -= .55 * Math.exp(-(((below - .075) / .045) ** 2))
+      // The overhang screens the top of the riser. Its exposed edge picks up the warm light.
+      shade -= .82 * Math.exp(-(((below - CAP - .014) / .046) ** 2))
     }
-    c.globalAlpha = shade * Math.min(1, .42 + s * .48) * Math.min(1, (CLIMB - s) * 2)
+    c.globalAlpha = shade * Math.min(1, .53 + s * .48) * Math.min(1, (CLIMB - s) * 3)
     c.setTransform(width * SHEET_W / SPAN, 0, 0, 1, across(x), row)
     c.fillRect(-1, 0, 2, 2)
   }
@@ -548,14 +597,27 @@ export function stairHead(g: T.Object3D) {
     c.fillStyle = '#010101'
     c.fillRect(0, 0, 256, 512)
     const spill = c.createRadialGradient(40, 470, 10, 60, 430, 250)
-    spill.addColorStop(0, '#36271a')
-    spill.addColorStop(1, '#36271a00')
+    spill.addColorStop(0, '#1c1813')
+    spill.addColorStop(1, '#1c181300')
     c.fillStyle = spill
     c.fillRect(0, 0, 256, 512)
-    for (let i = 0; i < 90; i++) blob(c, r, r() * 256, 250 + r() * 262, 4 + r() * 24, 6 + r() * 40, i % 3 ? '#00000030' : '#4a3a2a0a')
+    for (let i = 0; i < 90; i++) blob(c, r, r() * 256, 250 + r() * 262, 4 + r() * 24, 6 + r() * 40, i % 3 ? '#00000016' : '#4a3a2a05')
     for (let i = 0; i < 9; i++) trail(c, r, r() * 256, 200 + r() * 150, 80 + r() * 220, 4 + r() * 12, '0,0,0', .5)
   })
   place(g, new T.Mesh(new T.PlaneGeometry(x1 - x0, head - sill), new T.MeshBasicMaterial({ map: dark })), (x0 + x1) / 2, (sill + head) / 2, BACK_FACE + .001)
+  // Return the timber around the reveal. Leave the back of the opening inside the existing wall.
+  const reveal = plaster('#392e22', 3191, 3)
+  const innerBack = BACK_FACE + .003, innerFront = face + .001
+  const depth = innerFront - innerBack, centre = (innerFront + innerBack) / 2
+  const clear = x1 - x0 - .058
+  for (const x of [x0 + .014, x1 - .014]) {
+    box(g, [x, (sill + head) / 2, centre], [.026, head - sill - .004, depth], reveal)
+    // A narrow stop set back from the light, short of the threshold and head.
+    const inset = x < (x0 + x1) / 2 ? .023 : -.023
+    box(g, [x + inset, (sill + head) / 2, centre], [.018, head - sill - .07, .021], reveal)
+  }
+  box(g, [(x0 + x1) / 2, head - .015, centre], [clear, .026, depth], reveal)
+  box(g, [(x0 + x1) / 2, sill + .012, centre], [clear, .022, depth], plaster('#625341', 3192, 2))
   // Ceiling over the well: without it the lamp hangs in a black void. It stops short of the lane's pipes.
   wallBox(g, [(WELL_LEFT + WELL_RIGHT) / 2, 2.726, -.93], [WELL_RIGHT - WELL_LEFT + .004, .048, 1.54], lampSpill(9, 1.05))
   // A poured beam crosses under it.
