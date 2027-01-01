@@ -102,17 +102,29 @@ export function glazedBand(put: BandPut, { x, y, wall, width }: { x: number, y: 
         const high = kind === 'flask' ? .18 + r() * .04 : kind === 'bowls' ? .075 : kind === 'canister' ? .08 + r() * .07 : .07 + r() * .09
         if (px + wide > to - .02) break
         const tone = kind === 'bowls' ? '#cfd2cc' : kind === 'flask' ? pick(['#b5332a', '#3f7a66', '#3d6ea0', '#c98a86']) : pick(['#b9b4a2', '#8c5a40', '#4a6a52', '#46688c', '#9a3a2e', '#8a7a52'])
-        // Printed faces are turned to the street.
+        // Leave clearance for the retaining strip or the curtain folds behind closed panes.
         const turn = kind === 'canister' ? Math.PI + (r() - .5) * .35 : kind === 'flask' ? (r() - .5) * 1.2 : r() * 6.3
-        const size = inOpening ? Math.min(wide, .094) : wide
+        const size = Math.min(wide, inOpening ? .091 : .081)
         const depth = kind === 'canister' ? size * .8 : size
         at(kind, dim(tone, .8), px + wide / 2, base + high / 2, .062, size, high, depth, 0, turn)
         px += wide + .012 + r() * r() * .09
       }
     }
     const shelf = (mid: number, wide: number, py: number, inOpening = false) => {
-      at('timber', dim('#8a6c48'), mid, py, .058, wide, .022, .084)
-      for (const s of [-1, 1]) at('front', dim('#5a4630'), mid + s * wide * .4, py - .04, .04, .018, .056, .05)
+      // Stop the board just short of the plaster. The open shelf has a retaining strip and steel angles.
+      at('timber', dim('#8a6c48'), mid, py, .058, wide, .022, inOpening ? .1 : .084)
+      if (inOpening) {
+        at('timber', '#69452b', mid, py + .004, .115, wide, .026, .012)
+        for (const side of [-1, 1]) {
+          const x = mid + side * wide * .39
+          at('front', '#514736', x, py - .051, .011, .018, .076, .006)
+          at('front', '#726652', x, py - .015, .059, .018, .005, .088)
+          for (const dy of [-.03, -.077]) at('rod', '#302b22', x, py + dy, .016, .007, .003, .007, Math.PI / 2)
+          at('rod', '#b49969', x, py, .123, .005, .003, .005, Math.PI / 2)
+        }
+      } else {
+        for (const s of [-1, 1]) at('front', dim('#5a4630'), mid + s * wide * .4, py - .04, .04, .018, .056, .05)
+      }
       goods(mid - wide / 2, mid + wide / 2, py + .012, inOpening)
     }
     const garment = (mid: number, top: number, high: number) => {

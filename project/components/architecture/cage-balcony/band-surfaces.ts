@@ -85,48 +85,51 @@ export function sheetPaint(seed: number) {
   })
 }
 
-/** The back of the room: limewash over a green dado, a doorway, things on nails and the furniture against it.
- *  It carries a little light of its own, so the room still reads when the sun is off the front. `lit` is a
- *  household with its tube switched on. */
+// The shallow recess ends at limewash over green paint. Keep the furnishings in front in real relief.
 export function roomLining(seed: number, lit: boolean) {
   const map = canvasMap(1024, 512, c => {
     const q = random(seed)
-    const block = (x: number, y: number, w: number, h: number, tone: string) => { c.fillStyle = tone; c.fillRect(x, y, w, h) }
-    block(0, 0, 1024, 512, '#c2b89c'); block(0, 300, 1024, 212, '#6f8a78'); block(0, 296, 1024, 6, '#4c5e50')
-    for (let i = 0; i < 260; i++) { const x = q() * 1024, y = q() * 512, R = 8 + q() * 60, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, q() < .65 ? 'rgba(70,52,30,.22)' : 'rgba(240,232,208,.2)'); g.addColorStop(1, 'rgba(90,76,52,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2) }
-    // A doorway through to the back, its curtain half drawn.
-    const door = 90 + q() * 700
-    block(door, 130, 150, 382, '#7a6446'); block(door + 12, 142, 126, 370, '#17130e')
-    for (let k = 0; k < 6; k++) block(door + 14 + k * 11, 142, 9, 280 + q() * 20, k % 2 ? '#7d4a40' : '#94584a')
-    // A wardrobe with its mirror, a cupboard with glazed doors, a bunk with folded quilts.
-    const wardrobe = (door + 250 + q() * 120) % 860
-    block(wardrobe, 150, 150, 362, '#5a3a24'); block(wardrobe + 12, 166, 58, 250, '#8fa0a0'); block(wardrobe + 80, 166, 58, 250, '#4a2e1c')
-    block(wardrobe + 20, 176, 8, 200, 'rgba(255,255,255,.35)'); block(wardrobe + 62, 290, 6, 26, '#c8b070'); block(wardrobe + 80, 290, 6, 26, '#c8b070')
-    const bunk = (wardrobe + 190) % 760
-    for (const y of [250, 400]) {
-      block(bunk, y, 260, 12, '#4a3626')
-      for (let x = bunk + 6; x < bunk + 230;) { const w = 30 + q() * 60, h = 18 + q() * 34; block(x, y - h, Math.min(w, bunk + 254 - x), h, ['#a8483a', '#d8cdb4', '#4a6488', '#b89048', '#6f7f5c'][Math.floor(q() * 5)]); block(x, y - h * .5, Math.min(w, bunk + 254 - x), 2, 'rgba(30,20,10,.4)'); x += w + 3 }
+    c.fillStyle = '#b5aa90'
+    c.fillRect(0, 0, 1024, 512)
+    for (let x = 0; x < 1024; x++) {
+      const edge = 298 + Math.sin(x / 72) * 1.3 + q() * 2
+      c.fillStyle = '#526656'
+      c.fillRect(x, edge, 1, 220)
+      c.fillStyle = '#728b79'
+      c.fillRect(x, edge + 4, 1, 216)
     }
-    for (const x of [bunk, bunk + 252]) block(x, 150, 8, 362, '#6a5236')
-    // On the wall: a calendar, a round clock, framed photographs, clothes and bags on nails.
-    const cal = 40 + q() * 900
-    block(cal, 70, 62, 96, '#e8e0cc'); block(cal, 70, 62, 40, '#a8382c')
-    for (let y = 118; y < 160; y += 9) for (let x = cal + 6; x < cal + 56; x += 9) block(x, y, 5, 4, '#4a4238')
-    const clock = (cal + 200) % 960 + 30
-    c.fillStyle = '#5a3a24'; c.beginPath(); c.arc(clock, 92, 30, 0, 6.3); c.fill(); c.fillStyle = '#e4ddc6'; c.beginPath(); c.arc(clock, 92, 23, 0, 6.3); c.fill()
-    c.strokeStyle = '#1c1812'; c.lineWidth = 3; c.beginPath(); c.moveTo(clock, 74); c.lineTo(clock, 92); c.lineTo(clock + 13, 99); c.stroke()
-    for (let i = 0; i < 4; i++) { const x = (cal + 330 + i * 46) % 980, y = 60 + q() * 40; block(x, y, 36, 46, '#3a2a1a'); block(x + 4, y + 4, 28, 38, '#b8ac90'); block(x + 12, y + 14, 12, 28, '#5a5246') }
-    for (let i = 0; i < 6; i++) {
-      const x = q() * 980, y = 130 + q() * 90, w = 30 + q() * 34, h = 60 + q() * 90
-      c.fillStyle = ['#2f4a78', '#d8d2c0', '#33302a', '#9a3a30', '#8a8478'][Math.floor(q() * 5)]
-      c.beginPath(); c.moveTo(x + w / 2, y); c.lineTo(x + w, y + 16); c.lineTo(x + w * .86, y + h); c.lineTo(x + w * .1, y + h * .94); c.lineTo(x, y + 16); c.fill()
-      for (let k = 1; k < 4; k++) block(x + w * k / 4, y + 20, 2, h - 26, 'rgba(0,0,0,.25)')
+    // Uneven limewash, old damp and scuffs concentrated at sill level.
+    for (let i = 0; i < 1900; i++) {
+      const x = q() * 1024, y = i % 3 ? q() * 512 : 512 - q() ** 3 * 152
+      const radius = 2 + q() ** 3 * 52
+      const stain = c.createRadialGradient(x, y, 0, x, y, radius)
+      stain.addColorStop(0, q() < .63 ? '#46362330' : '#fff1d628')
+      stain.addColorStop(1, '#594c3400')
+      c.fillStyle = stain
+      c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
     }
-    // Light: from the tube overhead when lit, otherwise only from the window.
+    for (let i = 0; i < 42000; i++) {
+      c.fillStyle = i % 3 ? '#fff5d924' : '#29231b38'
+      c.fillRect(q() * 1024, q() * 512, .4 + q() * 1.6, .6 + q())
+    }
     const shade = c.createLinearGradient(0, 0, 0, 512)
-    shade.addColorStop(0, lit ? 'rgba(10,8,4,.1)' : 'rgba(10,8,4,.72)'); shade.addColorStop(.5, lit ? 'rgba(10,8,4,.15)' : 'rgba(10,8,4,.3)'); shade.addColorStop(1, 'rgba(10,8,4,.55)')
-    c.fillStyle = shade; c.fillRect(0, 0, 1024, 512)
-    for (const x of [0, 1024]) { const corner = c.createRadialGradient(x, 256, 0, x, 256, 300); corner.addColorStop(0, 'rgba(8,6,3,.6)'); corner.addColorStop(1, 'rgba(8,6,3,0)'); c.fillStyle = corner; c.fillRect(0, 0, 1024, 512) }
+    shade.addColorStop(0, lit ? '#281e1233' : '#140f09da')
+    shade.addColorStop(.21, lit ? '#42261112' : '#140f0977')
+    shade.addColorStop(.65, lit ? '#281e1244' : '#140f0966')
+    shade.addColorStop(1, '#120e09df')
+    c.fillStyle = shade
+    c.fillRect(0, 0, 1024, 512)
+    for (const x of [0, 1024]) {
+      const corner = c.createLinearGradient(x, 0, x ? 820 : 204, 0)
+      corner.addColorStop(0, '#100d09bd')
+      corner.addColorStop(1, '#100d0900')
+      c.fillStyle = corner
+      c.fillRect(x ? 820 : 0, 0, 204, 512)
+    }
   })
-  return new T.MeshStandardMaterial({ map, emissiveMap: map, emissive: new T.Color(lit ? '#ffe9c4' : '#d8d0c0'), emissiveIntensity: lit ? .55 : .2, roughness: .95 })
+  map.wrapS = map.wrapT = T.ClampToEdgeWrapping
+  return new T.MeshStandardMaterial({
+    map, bumpMap: map, bumpScale: .08, roughness: .95,
+    emissiveMap: map, emissive: new T.Color(lit ? '#ffe9c4' : '#d8d0c0'), emissiveIntensity: lit ? .55 : .2,
+  })
 }
