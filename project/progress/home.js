@@ -282,7 +282,12 @@ function give(set = methods) {
 // ---- Who is here. A signed-in person sees their picture in the header. Signing in happens on Your contributions.
 async function account() {
   me = await whoami().catch(() => null)
-  document.querySelector('.city-explore').href = me ? '/play' : '/play?guest=1'
+  for (const link of document.querySelectorAll('.city-explore')) {
+    const url = new URL(link.href)
+    if (me) url.searchParams.delete('guest')
+    else url.searchParams.set('guest', '1')
+    link.href = url.href
+  }
   $('inspect-entry').href = me ? '/play' : '/progress/contributions.html#enter-city'
   $('inspect-entry').textContent = me ? 'Flag it in the city' : 'Sign in and enter the city'
   for (const line of document.querySelectorAll('[data-signin]')) line.hidden = Boolean(me)
