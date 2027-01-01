@@ -58,16 +58,17 @@ so the number of bars differs from the command count in the log. Refreshing
 the page keeps progress while the same Admin server is running. Only a
 successful exit completes the job.
 
-Start Admin in a clean main worktree. Choose a **Deploy target** independently
-of the build target. Select **Review deployment** and check the command,
-commit and destination before clicking **Deploy to production**.
+Choose one **Target** for the four actions. Start Admin on clean main to
+publish. Check the command, commit and destination before confirming.
 
-- **Deploy existing game build** is the default. It requires a completed
-  **Browser game and scenery packs** build for the current commit. Deploy
-  verifies and uploads those files without rebuilding.
-- **Build and deploy full game** rebuilds the game and all packs before upload.
-- **Browser client only** reuses live packs and rejects scenery changes.
-- **Website only** publishes the welcome page and development log.
+- **Build** prepares the selected target locally. Client-only and website
+  builds run the release checks without publishing.
+- **Deploy** requires a completed **Browser game and scenery packs** build
+  for the current commit. It verifies and uploads the files without rebuilding.
+- **Build & Deploy** builds and publishes the game, client or website.
+  Client-only releases reuse live packs and reject scenery changes.
+- **Cancel** asks before stopping the running job and its child processes.
+  A cancelled job may leave incomplete files. Published changes stay live.
 
 Game releases can push the confirmed commit to main. Watch the log in the
 card. See [releases](releases.md) for prerequisites and verification.

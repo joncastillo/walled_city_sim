@@ -152,7 +152,7 @@ class Panel(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.authorized():
             return self.reply({'error': 'Open the local Admin page to start a tool.'}, 403)
-        if self.path not in ('/api/controller', '/api/build', '/api/deploy'):
+        if self.path not in ('/api/controller', '/api/build', '/api/deploy', '/api/cancel'):
             return self.reply({'error': 'Unknown tool.'}, 404)
         try:
             length = int(self.headers.get('Content-Length', '0'))
@@ -161,6 +161,9 @@ class Panel(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length))
             if not isinstance(body, dict):
                 raise ValueError('Expected a JSON object.')
+            if self.path == '/api/cancel':
+                builds.cancel(body.get('jobId'))
+                return self.reply(builds.status())
             if self.path == '/api/build':
                 builds.start(body.get('target'))
                 return self.reply(builds.status(), 202)

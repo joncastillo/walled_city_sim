@@ -45,13 +45,13 @@ full release once to establish a new baseline.
 
 ## Deploy an existing browser build
 
-Run `npm run release:prepared` on clean main or choose **Deploy existing
-game build** in Admin. Keep the browser output and all three scenery packs
+Run `npm run release:prepared` on clean main or choose **Browser game and
+scenery packs** in Admin and click **Deploy**. Keep the browser output and all three scenery packs
 together in `project/dist`. The release checks the browser version, entry
 assets, pack manifests and referenced files. Missing or outdated output stops
 the release without starting another build. A matching seam check can be
 reused. The release refreshes the daily board, uploads and verifies the live
-packs. Use **Build and deploy full game** when a rebuild is needed.
+packs. Use **Build & Deploy** when a rebuild is needed.
 
 ## Publish the full game
 

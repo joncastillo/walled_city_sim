@@ -4,6 +4,7 @@ from datetime import datetime
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -19,10 +20,10 @@ DEPLOYMENTS = {
 }
 
 RECIPES = {
-    'browser': ('Browser game', ('build',)),
     'browser-full': ('Browser game and scenery packs', ('build', 'ready:all')),
-    'client-check': ('Browser client release (dry run)', ('release:client:check',)),
-    'website': ('Website package (dry run)', ('release:site:check',)),
+    'browser': ('Browser game without packs', ('build',)),
+    'client-check': ('Browser client only', ('release:client:check',)),
+    'website': ('Website only', ('release:site:check',)),
 }
 if sys.platform == 'win32':
     RECIPES.update({
@@ -62,7 +63,7 @@ def review_release(root, target):
         if check.returncode:
             raise ValueError(
                 'Deploy requires a completed build for this commit. '
-                'Run "Browser game and scenery packs" first or choose "Build and deploy full game".\n'
+                'Select "Browser game and scenery packs" and click Build first, or use Build & Deploy.\n'
                 + check.stderr.strip()
             )
     return commit
@@ -111,6 +112,7 @@ class Builds:
         self.folder = root / '.local' / 'admin-builds'
         self.lock = threading.Lock()
         self.job = None
+        self.cancelled = False
 
     def start(self, target):
         if not isinstance(target, str) or target not in RECIPES:
@@ -138,9 +140,28 @@ class Builds:
                 if commit:
                     command.append(commit)
                 process = subprocess.Popen(command, cwd=self.root, stdin=subprocess.DEVNULL, stdout=output,
-                                           stderr=subprocess.STDOUT, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+                                           stderr=subprocess.STDOUT, start_new_session=os.name != 'nt',
+                                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            self.cancelled = False
             self.progress = progress
             self.job = (target, log, process)
+
+    def cancel(self, job_id):
+        with self.lock:
+            if not self.job or self.job[1].name != job_id:
+                raise ValueError('The selected job is no longer active.')
+            _, _, process = self.job
+            if process.poll() is not None:
+                raise ValueError('This job already finished.')
+            # Only stop the worker we launched and its children, including npm and exporters.
+            if os.name == 'nt':
+                result = subprocess.run(['taskkill.exe', '/PID', str(process.pid), '/T', '/F'],
+                                        capture_output=True, timeout=30, creationflags=subprocess.CREATE_NO_WINDOW)
+                if result.returncode:
+                    raise ValueError('Could not stop the whole job. Check the log before retrying.')
+            else:
+                os.killpg(process.pid, signal.SIGKILL)
+            self.cancelled = process.wait(timeout=10) != 0
 
     def status(self):
         with self.lock:
@@ -149,6 +170,9 @@ class Builds:
             target, log, process = self.job
             code = process.poll()
             progress = self.progress.read(log, code)
+            state = 'running' if code is None else 'succeeded' if code == 0 else 'failed'
+            if self.cancelled:
+                state = 'cancelled'
         with log.open('rb') as output:
             end = output.seek(0, os.SEEK_END)
             offset = max(0, end - 24000)
@@ -157,7 +181,7 @@ class Builds:
                 output.readline()
             tail = output.read(24000).decode('utf-8', errors='replace')
         return {
-            'state': 'running' if code is None else 'succeeded' if code == 0 else 'failed',
+            'state': state, 'jobId': log.name,
             'target': target, 'label': (DEPLOYMENTS if target in DEPLOYMENTS else RECIPES)[target][0], 'exitCode': code,
             'log': str(log.relative_to(self.root)), 'tail': tail, 'progress': progress,
         }
