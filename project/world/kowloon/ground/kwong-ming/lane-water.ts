@@ -10,7 +10,6 @@ export const roadSky = liveUniform('road-sky', 1)
 // in it. A broad film, drawn out along the lane, is broken by grit standing out of it, with damp concrete round
 // it. It thins out toward the wall feet and both ways along the lane.
 const film = `
-  float standing = 0.;
   float laneFilm = 0.;
   {
     vec2 p = wetPoint.xz;
@@ -20,11 +19,14 @@ const film = `
     float reach = (1. - smoothstep(.45, 1.3, abs(p.x) + grit * 1.1 + fine * .5))
       * smoothstep(-6.9, -4.6, p.y + broad * 3. + grit) * (1. - smoothstep(-1.3, 1.1, p.y + broad * 2. + grit * 2.));
     float speck = texture2D(wetNoise, p * 13. + .19).r - .5;
-    // How high the concrete stands against the water. The trodden middle is worn lower, so it holds more.
-    float high = broad * .8 + grit * .6 + fine * .7 + speck * .4 - mix(-.07, .09, 1. - smoothstep(.15, .75, abs(p.x - .12)));
-    laneFilm = max((1. - smoothstep(-.05, .11, high)) * reach, standing);
-    float soak = max((1. - smoothstep(0., .32, high)) * reach, laneFilm);
-    diffuseColor.rgb *= 1. - .2 * soak - .22 * laneFilm;
+    // Read the finished height on both surfaces. Millimetres of exposed aggregate
+    // break the reflection while the concrete around a hollow stays dark and damp.
+    float worn = 1. - smoothstep(.12, .72, abs(p.x - .12));
+    float relief = clamp((wetPoint.y + .01) * 13., -.055, .18);
+    float high = relief + broad * .85 + grit * .52 + fine * .32 + speck * .22 - worn * .055;
+    laneFilm = (1. - smoothstep(-.07, .105, high)) * reach;
+    float soak = (1. - smoothstep(.035, .34, high)) * reach;
+    diffuseColor.rgb *= 1. - .27 * soak - .26 * laneFilm;
     roughnessFactor = mix(roughnessFactor, .28, soak * .75);
     roughnessFactor = mix(roughnessFactor, .07, laneFilm);
   }
@@ -54,7 +56,7 @@ export function wetRoad(material: T.MeshStandardMaterial, sky: T.Texture) {
         #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
           vec3 thrown = normalize((vec4(reflect(-geometryViewDir, geometryNormal), 0.) * viewMatrix).xyz);
           // The open sky between the roofs is far brighter than the walls it passes between.
-          radiance = mix(radiance, texture2D(slotMap, equirectUv(thrown)).rgb * vec3(2.1, 2.05, 1.95) * roadSky, laneFilm);
+          radiance = mix(radiance, texture2D(slotMap, equirectUv(thrown)).rgb * vec3(1.65, 1.62, 1.56) * roadSky, laneFilm * laneFilm);
         #endif`)
   }
 }

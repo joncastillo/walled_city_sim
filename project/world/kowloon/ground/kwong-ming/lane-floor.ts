@@ -195,20 +195,18 @@ export function dressGlaze(shell: T.Object3D, pavement: T.Mesh) {
   wetRoad(paving, skySlot())
   shell.traverse(o => {
     if (!(o instanceof T.Mesh) || !o.userData.wetGlaze) return
-    const position = o.geometry.attributes.position, filled = new Float32Array(position.count)
+    const position = o.geometry.attributes.position
     const uv = new Float32Array(position.count * 2), light = new Float32Array(position.count * 2)
     for (let i = 0; i < position.count; i++) {
       const x = position.getX(i), z = position.getZ(i), lift = position.getY(i)
       const under = slab(x, z), laid = T.MathUtils.smoothstep(lift, -.006, .0015)
-      // Water and silt stand in any pit deeper than a centimetre, up to one level.
-      const bed = T.MathUtils.lerp(under, Math.max(under, -.01), laid)
-      position.setY(i, bed + lift)
-      filled[i] = .9 * laid * T.MathUtils.smoothstep(bed - under, .001, .008)
+      // Fill after adding grit. Only the tips that clear the water break its level surface.
+      const top = under + lift
+      position.setY(i, T.MathUtils.lerp(top, Math.max(top, -.01), laid))
       // The same mappings as paving() and pavementLight().
       uv.set([(x + 1.5) / 3, (southEdge - z) / 3], i * 2)
       light.set([.5 + x / 3, .5 - z / 14], i * 2)
     }
-    o.geometry.setAttribute('filled', new T.BufferAttribute(filled, 1))
     o.geometry.setAttribute('uv', new T.BufferAttribute(uv, 2))
     o.geometry.setAttribute('uv1', new T.BufferAttribute(light, 2))
     o.geometry.computeVertexNormals()
@@ -217,15 +215,6 @@ export function dressGlaze(shell: T.Object3D, pavement: T.Mesh) {
     material.vertexColors = true
     // It has had its share of the wet lane's tint already, through the paving.
     material.userData.ownWet = true
-    const prepare = paving.onBeforeCompile, key = paving.customProgramCacheKey()
-    material.customProgramCacheKey = () => key + '-glaze'
-    material.onBeforeCompile = (shader, renderer) => {
-      prepare.call(material, shader, renderer)
-      shader.vertexShader = 'attribute float filled; varying float glazeFilled;\n' + shader.vertexShader
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n glazeFilled = filled;')
-      shader.fragmentShader = 'varying float glazeFilled;\n' + shader.fragmentShader
-        .replace('float standing = 0.;', 'float standing = glazeFilled;')
-    }
     o.material = material
   })
 }
