@@ -10,20 +10,52 @@ import { projectIntro } from './project-intro.js'
 import { laundry } from './laundry.js'
 import { laneWalk } from './lane-walk.js'
 
-// Keep the matching still when motion is disabled or WebGPU cannot start.
-if (navigator.gpu && !navigator.connection?.saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+// The film remembers its own release, including visits made on the film domain.
+const backdrop = document.querySelector('.page-backdrops')
+const replay = document.getElementById('replay-film')
+const origin = 'https://kowloon-test.joncastillo.dev'
+const motion = !navigator.connection?.saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches
+if (navigator.gpu) {
   const scene = document.createElement('iframe')
-  const origin = 'https://kowloon-test.joncastillo.dev'
-  scene.title = 'Kowloon Walled City cutaway'
+  scene.title = 'Rebuilding Kowloon Walled City'
   scene.tabIndex = -1
-  scene.src = origin + '/?background'
-  function ready(event) {
-    if (event.origin !== origin || event.source !== scene.contentWindow || event.data !== 'kowloon-ready') return
-    scene.classList.add('ready')
-    window.removeEventListener('message', ready)
+  scene.allowFullscreen = true
+  let restore = null
+  function present(active) {
+    if (active === backdrop.classList.contains('playing')) return
+    backdrop.classList.toggle('playing', active)
+    backdrop.setAttribute('aria-hidden', String(!active))
+    scene.tabIndex = active ? 0 : -1
+    for (const item of document.querySelectorAll('body > main, .welcome-news, #news-and-chat-panel')) item.inert = active
+    if (active) {
+      restore = document.activeElement
+      scene.classList.add('ready')
+      scene.focus()
+    } else {
+      scene.classList.remove('ready')
+      restore?.focus({ preventScroll: true })
+    }
   }
-  window.addEventListener('message', ready)
-  document.querySelector('.page-backdrops').append(scene)
+  function load(mode) {
+    scene.src = origin + '/?' + mode
+    if (!scene.isConnected) backdrop.append(scene)
+  }
+  window.addEventListener('message', event => {
+    if (event.origin !== origin || event.source !== scene.contentWindow) return
+    if (event.data === 'kowloon-ready') scene.classList.add('ready')
+    if (event.data === 'kowloon-intro') present(true)
+    if (event.data === 'kowloon-close' || event.data === 'kowloon-unavailable') {
+      present(false)
+      scene.remove()
+      if (motion && event.data === 'kowloon-close') load('background')
+    }
+  })
+  replay.addEventListener('click', event => {
+    event.preventDefault()
+    scene.remove()
+    load('intro&replay')
+  })
+  if (motion) load(location.hash || location.search ? 'background' : 'intro')
 }
 
 let me = null, methods = null
