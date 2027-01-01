@@ -57,6 +57,11 @@
   color: #fff3d9;
   cursor: pointer;
 }
+#back-to-apartments[aria-busy] { border-color: #ffce88; }
+#back-to-apartments[aria-busy]::after {
+  content: 'Loading building...'; position: absolute; top: calc(100% + .4rem); right: 0;
+  background: #101315ed; border-radius: .45rem; white-space: nowrap; padding: .4rem .7rem; font-size: .85rem;
+}
 #back-to-apartments:hover { background: #283133; }
 .workspace-background::before { background-image: url('./backgrounds/workspace.webp'); }
 

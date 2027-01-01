@@ -35,8 +35,11 @@ export function cityView(review) {
     if (active) scene.focus({ preventScroll: true })
     else if (!back.hidden) back.focus({ preventScroll: true })
   }
+  let returnRequested = false
   function load(mode) {
-    back.hidden = true
+    returnRequested = false
+    back.hidden = !mode
+    back.removeAttribute('aria-busy')
     scene.classList.remove('ready')
     scene.src = origin + '/?intro' + (mode ? '&' + mode : '')
     if (!scene.isConnected) backdrop.append(scene)
@@ -44,10 +47,11 @@ export function cityView(review) {
   function quality(live, initial = false) {
     low.setAttribute('aria-pressed', String(!live))
     high.setAttribute('aria-pressed', String(live))
-    backdrop.classList.toggle('still', !live)
+    if (!live) backdrop.classList.add('still')
     if (live) {
       load(initial && !location.hash && !location.search ? '' : 'apartment&behind')
     } else {
+      returnRequested = false
       back.hidden = true
       present(false)
       scene.remove()
@@ -65,6 +69,12 @@ export function cityView(review) {
   if (high.disabled) high.title = 'Live 3D needs WebGPU'
   picker.hidden = false
   back.onclick = () => {
+    // An early click should land on the menu as soon as its first frame is ready.
+    if (!scene.classList.contains('ready')) {
+      returnRequested = true
+      back.setAttribute('aria-busy', 'true')
+      return
+    }
     scene.contentWindow.postMessage('kowloon-return', origin)
     present(true)
   }
@@ -77,8 +87,12 @@ export function cityView(review) {
       load('apartment&behind')
     } else if (event.data === 'kowloon-ready' || event.data === 'kowloon-intro') {
       scene.classList.add('ready')
+      backdrop.classList.remove('still')
       back.hidden = false
+      back.removeAttribute('aria-busy')
       if (event.data === 'kowloon-intro') present(true)
+      else if (returnRequested) back.click()
+      returnRequested = false
     } else if (event.data === 'kowloon-review' || event.data === 'kowloon-apartment') {
       present(false)
       if (event.data === 'kowloon-review') review.open()
