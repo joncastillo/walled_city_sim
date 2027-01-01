@@ -17,6 +17,7 @@ import { steelDoor } from '../../../../components/architecture/steel-door'
 import { cabinetHardware, cabinetStand } from '../../../../components/electrical/street-cabinet'
 import { coupling, flange, saddle, stopcock, pipeBand, servicePaint } from '../../../../components/plumbing/pipe-fittings'
 import { paper, pasteWeep, tornRemnant } from '../../../../components/signs/notice'
+import { shadeRolledFoot } from '../../../../components/signs/notice/rolled-foot'
 import { box,random,rod,wire } from '../../../../../engine/objects'
 
 function cabinetFinish(width:number,height:number,seed:number) {
@@ -166,6 +167,7 @@ export function servicePassage(g:T.Group, scene: T.Scene) {
   // The two government sheets on the cabinet door, sized and spaced as in study-4.
   for (const warning of [true,false]) {
     const sheet=paper(warning, warning ? 52 : 90, true)
+    if (!warning) shadeRolledFoot(sheet)
     // Door face at -7.247. Keep the lower sheet and its shadow clear of the hasp and the runs above.
     if (warning) sheet.position.set(.764,1.78,-7.24615)
     else sheet.position.set(.79,1.365,-7.24595)
