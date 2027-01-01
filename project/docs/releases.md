@@ -43,6 +43,16 @@ texture, lightmap, pack format and other unclassified changes require the full
 release. If the old release commit is missing or has diverged from main, do a
 full release once to establish a new baseline.
 
+## Deploy an existing browser build
+
+Run `npm run release:prepared` on clean main or choose **Deploy existing
+game build** in Admin. Keep the browser output and all three scenery packs
+together in `project/dist`. The release checks the browser version, entry
+assets, pack manifests and referenced files. Missing or outdated output stops
+the release without starting another build. A matching seam check can be
+reused. The release refreshes the daily board, uploads and verifies the live
+packs. Use **Build and deploy full game** when a rebuild is needed.
+
 ## Publish the full game
 
 1. Merge origin/main, then run `npm run build` on your feature branch. It rebakes every stale room. Commit the changed lightmaps and their JSON as their own commit. The release stops on a dirty tree.

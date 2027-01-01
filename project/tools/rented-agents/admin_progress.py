@@ -32,6 +32,7 @@ UPLOAD = ('Upload game', 300, r'wrangler deploy ')
 PLANS = {
     'build': [LIGHTS, BROWSER],
     'ready:all': PACKS,
+    'release:prepared': [('Check existing build', 8, r'run release:prepared'), CHECKS[0], CHECKS[-1], BOARD, UPLOAD, VERIFY],
     'release': [*CHECKS, LIGHTS, BROWSER, *PACKS, BOARD, UPLOAD, VERIFY],
     'release:client': [*CLIENT, UPLOAD, VERIFY],
     'release:client:check': [*CLIENT, ('Check game package', 45, r'wrangler deploy ')],

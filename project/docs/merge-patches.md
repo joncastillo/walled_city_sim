@@ -62,7 +62,10 @@ Start Admin in a clean main worktree. Choose a **Deploy target** independently
 of the build target. Select **Review deployment** and check the command,
 commit and destination before clicking **Deploy to production**.
 
-- **Full game and scenery packs** rebuilds the game and all packs.
+- **Deploy existing game build** checks and uploads the current browser
+  build and all three local scenery packs. This is the default. Use the
+  **Browser game and scenery packs** build target to prepare them.
+- **Build and deploy full game** rebuilds the game and all packs before upload.
 - **Browser client only** reuses live packs and rejects scenery changes.
 - **Website only** publishes the welcome page and development log.
 

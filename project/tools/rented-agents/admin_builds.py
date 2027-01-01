@@ -12,7 +12,8 @@ from admin_progress import Progress
 
 
 DEPLOYMENTS = {
-    'deploy': ('Full game and scenery packs', 'release'),
+    'deploy-prepared': ('Deploy existing game build', 'release:prepared'),
+    'deploy': ('Build and deploy full game', 'release'),
     'deploy-client': ('Browser client only', 'release:client'),
     'deploy-site': ('Website only', 'release:site'),
 }
@@ -51,6 +52,18 @@ def release_head(root):
     return git('rev-parse', 'HEAD')
 
 
+def review_release(root, target):
+    if target not in DEPLOYMENTS:
+        raise ValueError('Choose a deployment target.')
+    commit = release_head(root)
+    if target == 'deploy-prepared':
+        check = subprocess.run(['node', 'tools/prepared-build.mjs', commit], cwd=root / 'project',
+                               capture_output=True, text=True, timeout=90)
+        if check.returncode:
+            raise ValueError(check.stderr.strip() + ' Choose Build and deploy full game to rebuild.')
+    return commit
+
+
 def run_build(root, target, commit=None):
     npm = shutil.which('npm.cmd' if os.name == 'nt' else 'npm')
     if not npm:
@@ -81,7 +94,7 @@ def run_build(root, target, commit=None):
             result = subprocess.run([npm, 'run', script], cwd=root, stdin=subprocess.DEVNULL)
             if result.returncode:
                 return result.returncode
-        if target in ('deploy', 'deploy-client'):
+        if target in ('deploy-prepared', 'deploy', 'deploy-client'):
             marker = root / 'project' / '.local' / 'last-release'
             if marker.read_text().strip() != commit:
                 raise ValueError('The game release did not record the confirmed commit.')

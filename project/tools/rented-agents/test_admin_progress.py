@@ -27,6 +27,13 @@ class ProgressTests(unittest.TestCase):
         for _, script in DEPLOYMENTS.values():
             self.assertTrue(Progress([script]).steps)
 
+    def test_prepared_plan_excludes_exports(self):
+        job = Progress(['release:prepared'], 0)
+        p = self.observe(job, 10, '[....] Step 1 of 5: npm --prefix .. run check:seams -- --reuse-passed (0m03s so far)\n')
+        self.assertEqual(p['steps'], ['Check existing build', 'Validate world', 'Update daily tracker',
+                                      'Prepare public board', 'Upload game', 'Verify live game'])
+        self.assertEqual(p['index'], 1)
+
     def test_release_clock_and_room_count(self):
         job = Progress(['release'], 0)
         p = self.observe(job, 780, '[##..] Step 4 of 8: npm --prefix .. run build (12m00s so far)\n'

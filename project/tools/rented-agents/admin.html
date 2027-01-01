@@ -118,6 +118,7 @@
   const deployTarget = document.querySelector('#deploy-target')
   const detail = document.querySelector('#deploy-detail')
   const descriptions = {
+    'deploy-prepared': 'Checks and uploads the matching browser game and all three scenery packs without rebuilding.',
     deploy: 'Rebuilds and publishes the game and all scenery packs.',
     'deploy-client': 'Reuses live scenery packs. Changes to scenery or lighting require a full release.',
     'deploy-site': 'Publishes the welcome page and development log. Leaves the game unchanged.',
@@ -240,8 +241,9 @@
     const target = option.value
     deployTarget.disabled = deploy.disabled = buildStart.disabled = true
     deployError.hidden = true
+    deploy.textContent = target === 'deploy-prepared' ? 'Checking build...' : 'Checking main...'
     try {
-      const reply = await fetch('/api/deploy', { headers })
+      const reply = await fetch('/api/deploy?target=' + encodeURIComponent(target), { headers })
       const data = await reply.json()
       if (!reply.ok || !data.commit) throw Error(data.error || 'Could not verify main.')
       document.querySelector('#revision').textContent = data.commit.slice(0, 9)
@@ -260,6 +262,7 @@
       showDeployError(error)
     } finally {
       checkingBuild = false
+      deploy.textContent = 'Review deployment'
       deployTarget.disabled = deploy.disabled = buildStart.disabled = false
     }
   }

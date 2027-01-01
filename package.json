@@ -35,6 +35,7 @@
     "report": "cd project && python ../tools/usage.py && python tools/public_report.py",
     "report:daily": "cd project && python tools/daily_board.py",
     "release": "cd project && node tools/publish.mjs --now",
+    "release:prepared": "cd project && node tools/publish.mjs --now --reuse-build --skip-seams",
     "release:client": "cd project && node tools/publish.mjs --now --client-only",
     "release:client:check": "cd project && node tools/publish.mjs --now --client-only --dry-run",
     "release:site": "cd project && node tools/publish-site.mjs",

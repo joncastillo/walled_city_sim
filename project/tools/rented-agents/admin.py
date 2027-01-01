@@ -14,7 +14,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from admin_builds import Builds, DEPLOYMENTS, RECIPES, release_head, run_build
+from admin_builds import Builds, DEPLOYMENTS, RECIPES, review_release, run_build
 
 
 TOOLS = Path(__file__).resolve().parent
@@ -128,7 +128,8 @@ class Panel(BaseHTTPRequestHandler):
                 return self.reply({'error': 'Open the local Admin page to view builds.'}, 403)
             if url.path == '/api/deploy':
                 try:
-                    return self.reply({'commit': release_head(ROOT)})
+                    target = parse_qs(url.query).get('target', ['deploy'])[0]
+                    return self.reply({'commit': review_release(ROOT, target)})
                 except (ValueError, OSError, subprocess.TimeoutExpired) as problem:
                     return self.reply({'error': str(problem)}, 400)
             return self.reply({

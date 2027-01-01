@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { step } from './build-steps.mjs'
 import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { relative } from 'node:path'
+import { checkPrepared } from './prepared-build.mjs'
 import { readyFiles } from './ready-manifest.mjs'
 import { assertClientOnly } from './release-scope.mjs'
 
@@ -19,12 +20,15 @@ const state = '.local/last-release'
 const sceneryState = '.local/last-scenery-release'
 const clientOnly = process.argv.includes('--client-only')
 const dryRun = process.argv.includes('--dry-run')
-const prepared = process.argv.find(arg => arg.startsWith('--publish-prepared='))?.split('=')[1]
 const head = git('rev-parse', 'HEAD')
+const reuseBuild = process.argv.includes('--reuse-build')
+const prepared = reuseBuild ? head :
+  process.argv.find(arg => arg.startsWith('--publish-prepared='))?.split('=')[1]
 const baseline = [state, '../.local/last-release'].find(file => existsSync(file))
 const last = baseline ? readFileSync(baseline, 'utf8').trim() : null
 const manual = process.argv.includes('--now')
 if (git('branch', '--show-current') !== 'main' && !dryRun) {
+  if (reuseBuild) throw Error('Deploy the existing build from main.')
   if (clientOnly) throw Error('Run the client release from main, or use the dry run.')
   process.exit(0)
 }
@@ -48,21 +52,13 @@ if (prepared) {
   if (git('diff', '--name-only', prepared, head).split('\n').some(file => file && file !== 'project/tools/publish.mjs')) {
     throw Error('The prepared output predates a change outside the release script.')
   }
-  if (!readFileSync('dist/index.html', 'utf8').includes('Version ' + prepared.slice(0, 9) + ' ')) {
-    throw Error('The prepared browser version does not match the requested commit.')
-  }
-  for (const [tier, name] of [['low', 'phone'], ['mid', 'mid'], ['high', 'high']]) {
-    const world = JSON.parse(readFileSync('dist/ready/' + name + '.json', 'utf8'))
-    for (const file of readyFiles(world, tier)) {
-      const info = lstatSync('dist/ready/' + file)
-      if (!info.isFile() || !info.size) throw Error('Missing or invalid prepared scenery file: ' + file)
-    }
-  }
+  checkPrepared(prepared)
 }
 const keepReport = manual && process.argv.includes('--keep-public-report')
 const reuseSeams = manual && process.argv.includes('--skip-seams')
 // Refresh the public board from the scene database on every release.
-total = prepared ? 3 : clientOnly ? 9 : 8
+total = prepared ? 4 + Number(reuseBuild) : clientOnly ? 9 : 8
+if (dryRun) total--
 let dist = 'dist'
 let sceneryBase
 if (clientOnly) {
@@ -89,10 +85,8 @@ if (clientOnly) {
   }
 }
 run(reuseSeams ? 'npm --prefix .. run check:seams -- --reuse-passed' : 'npm --prefix .. run check:seams')
-if (!prepared) {
-  if (!keepReport) run('npm --prefix .. run report')
-  run('python tools/daily_board.py --release')
-}
+if (!prepared && !keepReport) run('npm --prefix .. run report')
+if (!prepared || reuseBuild) run('python tools/daily_board.py --release')
 if (prepared) {
   // The checked index and complete packs are already present for this published source.
 } else if (clientOnly) {

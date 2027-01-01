@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from admin_builds import Builds, release_head, run_build
+from admin_builds import Builds, release_head, review_release, run_build
 
 
 class Deploy(unittest.TestCase):
@@ -41,11 +41,22 @@ class Deploy(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.jobs.deploy(self.head, target)
             start.assert_not_called()
-            for target in ('deploy', 'deploy-client', 'deploy-site'):
+            for target in ('deploy-prepared', 'deploy', 'deploy-client', 'deploy-site'):
                 with self.assertRaises(ValueError):
                     self.jobs.start(target)
                 self.jobs.deploy(self.head, target)
                 start.assert_called_with(target, self.head)
+
+    def test_missing_build_stops_at_review_without_starting_a_rebuild(self):
+        (self.root / 'project').mkdir()
+        with patch('admin_builds.release_head', return_value=self.head), patch('admin_builds.subprocess.run') as check:
+            check.return_value.returncode = 1
+            check.return_value.stderr = 'Missing ready/high.json.'
+            with self.assertRaisesRegex(ValueError, 'ready/high.json'):
+                review_release(self.root, 'deploy-prepared')
+            self.assertEqual(check.call_args.args[0], ['node', 'tools/prepared-build.mjs', self.head])
+            check.return_value.returncode = 0
+            self.assertEqual(review_release(self.root, 'deploy-prepared'), self.head)
 
     def test_requires_clean_main(self):
         self.git('switch', '-c', 'other')
@@ -85,7 +96,13 @@ class Deploy(unittest.TestCase):
                 run_build(self.root, 'deploy-client', self.head)
             self.assertEqual(run_build(self.root, 'deploy-site', self.head), 0)
             self.assertEqual(run.call_args.args[0], ['npm', 'run', 'release:site'])
+            with self.assertRaisesRegex(ValueError, 'did not record'):
+                run_build(self.root, 'deploy-prepared', self.head)
             marker.write_text(self.head)
+            run.reset_mock()
+            self.assertEqual(run_build(self.root, 'deploy-prepared', self.head), 0)
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0], ['npm', 'run', 'release:prepared'])
             self.assertEqual(run_build(self.root, 'deploy-client', self.head), 0)
             self.assertEqual(run.call_args.args[0], ['npm', 'run', 'release:client'])
             self.assertEqual(run_build(self.root, 'deploy', self.head), 0)
