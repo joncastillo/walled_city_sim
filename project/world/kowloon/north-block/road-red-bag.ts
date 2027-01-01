@@ -3,82 +3,138 @@ import { random } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
 import { tone } from './road-kit'
 
-// A market carrier bag of thin red plastic, held by its two handles: a creased sack sagging under its load, with
-// greens from the stall sticking out of the mouth. The origin is the grip; it hangs down -Y and is wide along Z,
-// so it lies flat against the leg of whoever carries it.
-export function redBag() {
-  const g = new T.Group(), r = random(4411)
-  g.name = 'red-bag'
-  const plastic = new T.MeshPhysicalMaterial({ roughness: .34, clearcoat: .5, clearcoatRoughness: .25, side: T.DoubleSide, map: canvasMap(512, 256, c => {
-    const q = random(77)
-    c.fillStyle = '#b92f28'
-    c.fillRect(0, 0, 512, 256)
-    // Thin film shows paler where it is stretched and darker where it folds on itself.
-    for (let i = 0; i < 260; i++) {
-      const x = q() * 512, y = q() * 256
-      c.strokeStyle = q() < .5 ? 'rgba(255,190,170,.22)' : 'rgba(75,6,4,.25)'
-      c.lineWidth = .6 + q() * 3
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + (q() - .5) * 46, y + (q() - .3) * 60); c.stroke()
+// P03 records a red bag. The thin film, folds and contents are estimates.
+function carrierFilm() {
+  const creases = canvasMap(768, 384, c => {
+    const r = random(77)
+    c.fillStyle = '#b4b4b4'
+    c.fillRect(0, 0, 768, 384)
+    // Paired ridges and valleys, mostly running down from the handles.
+    for (let i = 0; i < 1600; i++) {
+      const x = r() * 768, y = r() * 384
+      const dy = 4 + r() ** 3 * 85, dx = (r() - .5) * dy * (y < 150 ? .8 : 2.5)
+      const bend = (r() - .5) * 10
+      c.lineWidth = .4 + r() * 1.7
+      for (const offset of [0, 1.5]) {
+        c.strokeStyle = offset ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.18)'
+        c.beginPath()
+        c.moveTo(x, y)
+        c.quadraticCurveTo(x + dx * .4 + bend + offset, y + dy * .45, x + dx, y + dy)
+        c.stroke()
+      }
     }
-    // A shop's gold print, half rubbed off.
-    c.fillStyle = 'rgba(232,190,96,.82)'
-    c.font = '700 40px serif'
-    c.textAlign = 'center'
-    for (const x of [128, 384]) { c.fillText('\u{7f8e}\u{6771}', x, 130); c.font = '20px serif'; c.fillText('\u{8857}\u{5e02}\u{9bae}\u{83dc}', x, 156); c.font = '700 40px serif' }
-  }) })
-  const around = 40, up = 22, top = -.07, bottom = -.36
-  const position: number[] = [], uv: number[] = [], index: number[] = []
-  for (let j = 0; j <= up; j++) {
-    const t = j / up
-    // Narrow at the mouth, full low down and tucked under at the base.
-    const belly = Math.sin(Math.min(1, t * 1.12) * Math.PI * .55), base = 1 - T.MathUtils.smoothstep(t, .86, 1) * .78
-    const long = T.MathUtils.lerp(.085, .15, belly) * base, thick = T.MathUtils.lerp(.022, .078, belly) * base
-    for (let i = 0; i <= around; i++) {
-      const a = i / around * Math.PI * 2, cos = Math.cos(a), sin = Math.sin(a)
-      const lump = 1 + (.045 * Math.sin(a * 3 + Math.sin(t * 7) * 2) + .02 * Math.sin(a * 9 + 4 * Math.sin(a * 2 + t * 13))) * Math.sin(Math.PI * t)
-      // The mouth edge dips between the handles.
-      const dip = j === 0 || j === 1 ? Math.abs(cos) < .5 ? 0 : .016 * (1 - j) : 0
-      const y = T.MathUtils.lerp(top, bottom, t) + dip + (j === up ? Math.sin(a * 3) * .006 : 0)
-      position.push(Math.sign(sin) * Math.abs(sin) ** .8 * thick * lump, y, Math.sign(cos) * Math.abs(cos) ** .8 * long * lump)
-      uv.push(i / around, 1 - t)
-      if (j && i) {
-        const at = j * (around + 1) + i
-        index.push(at - around - 2, at - 1, at, at - around - 2, at, at - around - 1)
+  })
+  creases.colorSpace = T.NoColorSpace
+  return new T.MeshStandardMaterial({
+    map: creases, color: '#ff4031', side: T.DoubleSide, vertexColors: true,
+    roughness: .5, roughnessMap: creases, bumpMap: creases, bumpScale: .018,
+  })
+}
+
+// Metres below the grip, wide along Z. The two broad faces continue up into the straps.
+export function redBag() {
+  const g = new T.Group()
+  g.name = 'red-bag'
+  const position: number[] = [], uv: number[] = [], color: number[] = [], index: number[] = []
+  function point(x: number, y: number, z: number, u: number, v: number, shade: number) {
+    position.push(x, y, z)
+    uv.push(u, v)
+    color.push(shade, shade, shade)
+    return position.length / 3 - 1
+  }
+  const around = 64, rows = 36
+  for (let j = 0; j <= rows; j++) {
+    const t = j / rows
+    const load = T.MathUtils.smoothstep(t, 0, .73)
+    const tuck = T.MathUtils.smoothstep(t, .86, 1)
+    for (let i = 0; i < around; i++) {
+      const a = i * 2 * Math.PI / around, s = Math.sin(a), c = Math.cos(a)
+      const pull = Math.sin(16 * a + 3 * Math.sin(4 * a) * t + .6 * Math.sin(10 * t + a))
+      const wrinkle = Math.sin(9 * a + 5 * Math.sin(2 * a + 6 * t)) * Math.sin(17 * t - 3 * a)
+      const pucker = Math.sin(23 * a + 20 * t + 3 * Math.sin(8 * a - 9 * t))
+      const fold = pull * (.17 - .12 * load) + .043 * wrinkle + .045 * Math.sin(5 * a - 5 * t) + .028 * pucker
+      const width = (.026 + .042 * load) * (1 - .92 * tuck)
+      const length = (.094 + .051 * load) * (1 - .27 * tuck)
+      const x = .013 * t + Math.sign(s) * Math.abs(s) ** .72 * width * (1 + fold)
+      const z = Math.sign(c) * Math.abs(c) ** .76 * length * (1 + .45 * fold) - .012 * load
+      const lip = .017 * Math.cos(4 * a) + .003 * Math.sin(7 * a)
+      const y = -.093 - .268 * t - lip * (1 - t) ** 3 + (.015 * c * c + .006 * c) * load
+      const shade = .68 + 1.42 * fold + .13 * load - .23 * tuck - .11 * Math.cos(2 * a)
+      const at = point(x, y, z, i / around, .82 * (1 - t), shade)
+      if (j) {
+        const next = j * around + (i + 1) % around
+        index.push(at - around, at, next, at - around, next, next - around)
       }
     }
   }
-  const floor = position.length / 3, last = up * (around + 1)
-  position.push(0, bottom + .004, 0); uv.push(.5, 0)
-  for (let i = 0; i < around; i++) index.push(floor, last + i + 1, last + i)
+  // Close the narrow bottom seam across the two faces.
+  const last = rows * around
+  for (let i = 0; i < around / 2; i++) {
+    const left = last + (around - i) % around, right = last + around - i - 1
+    if (i) index.push(left, last + i + 1, last + i)
+    if (i < around / 2 - 1) index.push(left, right, last + i + 1)
+  }
+
+  for (const side of [1, -1]) {
+    const rim = (i: number) => side === 1 ? i : around - i
+    let previous: number[] = []
+    for (let j = 0; j <= 24; j++) {
+      const t = j / 24, lift = Math.sin(Math.PI * t)
+      const strip: number[] = []
+      for (let k = 0; k <= 8; k++) {
+        const start = rim(4 + k), end = rim(28 - k)
+        const span = (axis: number) => T.MathUtils.lerp(position[start * 3 + axis], position[end * 3 + axis], t)
+        const x = span(0) * (1 - lift) + side * lift * (.003 + k * .00065 + .001 * Math.sin(k * 2))
+        // Follow the underside of the curled fingers on the posed right hand.
+        const y = span(1) * (1 - lift) + lift * (-.0215 + x * .78 - .001 * Math.cos(k * 2))
+        const z = span(2) * (1 + .55 * lift)
+        const at = j === 0 ? start : j === 24 ? end : point(x, y, z, .125 + k / around, .82 + .17 * lift, .56)
+        strip.push(at)
+        if (j && k) {
+          const a = previous[k - 1], b = previous[k], d = strip[k - 1]
+          if (side === 1) index.push(a, b, at, a, at, d)
+          else index.push(a, at, b, a, d, at)
+        }
+      }
+      previous = strip
+    }
+  }
   const sack = new T.BufferGeometry()
   sack.setAttribute('position', new T.Float32BufferAttribute(position, 3))
   sack.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  sack.setAttribute('color', new T.Float32BufferAttribute(color, 3))
   sack.setIndex(index)
   sack.computeVertexNormals()
-  g.add(new T.Mesh(sack, plastic))
-  // Two handles, each a flat strip from the corners of the mouth, gathered into the fist.
-  for (const side of [-1, 1]) {
-    const path = new T.CatmullRomCurve3([[.016, -.075, -.078], [.01, -.035, -.038], [.004, 0, 0], [.01, -.035, .038], [.016, -.075, .078]]
-      .map(([x, y, z]) => new T.Vector3(x * side, y, z)))
-    g.add(new T.Mesh(new T.TubeGeometry(path, 24, .0065, 6), plastic))
-  }
-  // Choi sum: pale stems and crinkled leaves lolling over the edge.
-  const stem = tone('#b9c98a', .7, 1), leaves = [tone('#3f6a2c', .6, 2), tone('#557f31', .6, 2), tone('#2f5424', .6, 2)]
-  for (let i = 0; i < 16; i++) {
-    const z = (r() - .5) * .12, x = (r() - .5) * .026, lean = (r() - .5) * .9 + z * 4, rise = .035 + r() * .055
-    const path = new T.CatmullRomCurve3([[x, -.19, z * .7], [x, -.085, z], [x * 1.8, -.085 + rise * Math.cos(lean), z + rise * Math.sin(lean) * .7]].map(p => new T.Vector3(...p)))
-    g.add(new T.Mesh(new T.TubeGeometry(path, 8, .0038, 5), stem))
-    const blade = new T.PlaneGeometry(.042 + r() * .018, .07 + r() * .03, 6, 8), at = blade.attributes.position
+  g.add(new T.Mesh(sack, carrierFilm()))
+  greens(g)
+  return g
+}
+
+// A small bunch leaning out through the open end, away from the fingers.
+function greens(g: T.Group) {
+  const stem = tone('#b9c98a', .7, 1)
+  const r = random(4411)
+  for (let i = 1; i < 4; i++) {
+    const x = (i - 2) * .005, z = -.083 - .005 * (i % 2)
+    const path = new T.LineCurve3(new T.Vector3(x, -.19, z + .04), new T.Vector3(x, -.073, z))
+    g.add(new T.Mesh(new T.TubeGeometry(path, 1, .0022, 6), stem))
+    const blade = new T.PlaneGeometry(.03, .065 + r() * .035, 8, 12)
+    const at = blade.attributes.position, colors: number[] = []
     for (let k = 0; k < at.count; k++) {
-      const u = at.getX(k), v = at.getY(k), h = blade.parameters.height, across = Math.max(.08, Math.sin((v / h + .5) * Math.PI * .92 + .1))
-      at.setXYZ(k, u * across * (1 + .08 * Math.sin(v * 260)), v + h / 2, u * u * 9 + Math.sin(v * 130 + u * 90) * .0035 - v * v * 4)
+      const t = blade.attributes.uv.getY(k), u = at.getX(k) / .015
+      const spread = .015 * Math.sin(Math.PI * t ** 1.6) ** .6
+      const curl = spread * (.38 * Math.abs(u) + .12 * Math.sin(t * 24) * u * u)
+      at.setXYZ(k, u * spread, t * blade.parameters.height, curl)
+      const midrib = u === 0 ? .36 * (1 - t) : 0
+      colors.push(.64 + midrib, .68 + midrib, .48 + midrib)
     }
+    blade.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
     blade.computeVertexNormals()
-    const leaf = new T.Mesh(blade, leaves[i % 3].clone())
+    const leaf = new T.Mesh(blade, tone(i % 2 ? '#617e32' : '#46712b', .6, 2).clone())
     leaf.material.side = T.DoubleSide
-    leaf.position.copy(path.getPoint(1))
-    leaf.rotation.set(Math.sin(lean) * .9, r() * Math.PI, (r() - .5) * .8, 'YXZ')
+    leaf.material.vertexColors = true
+    leaf.position.copy(path.v2)
+    leaf.rotation.set(-.85 - .32 * (i % 2), (i - 2) * .27, (2 - i) * .32, 'ZXY')
     g.add(leaf)
   }
-  return g
 }
