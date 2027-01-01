@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { gingerFlesh, gingerSkin, scars } from './ginger-surface'
 import { scatterPeelings } from './ginger-peelings'
 import { random } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
@@ -7,47 +8,7 @@ import type { restingPlace } from './resting'
 let finishes: ReturnType<typeof paintFinishes> | undefined
 function paintFinishes() {
   const r = random(5501)
-  // Buff papery skin: ring scars across the root, peeled patches and earth caught in them.
-  const skin = canvasMap(256, 256, c => {
-    c.fillStyle = '#c6a266'
-    c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 90; i++) {
-      c.fillStyle = i % 3 ? '#a9804648' : '#ead29a60'
-      c.beginPath(); c.ellipse(r() * 256, r() * 256, 3 + r() * 24, 2 + r() * 10, 0, 0, 7); c.fill()
-    }
-    for (let y = 18; y < 256; y += 34 + r() * 22) {
-      c.strokeStyle = '#6e4a24c0'; c.lineWidth = 1 + r() * 2.5
-      c.beginPath()
-      for (let x = 0; x <= 256; x += 16) c.lineTo(x, y + (r() - .5) * 7)
-      c.stroke()
-      c.strokeStyle = '#efdcae90'; c.lineWidth = 1.2
-      c.beginPath()
-      for (let x = 0; x <= 256; x += 16) c.lineTo(x, y + 3 + (r() - .5) * 6)
-      c.stroke()
-    }
-    for (let i = 0; i < 1500; i++) {
-      c.fillStyle = `rgba(78,52,28,${.2 + r() * .5})`
-      c.fillRect(r() * 256, r() * 256, 1 + r() * 2.5, 1 + r() * 1.5)
-    }
-  })
-  // The broken face: moist pale flesh, the ring of the core, fibre ends and a browning skin edge.
-  const flesh = canvasMap(128, 128, c => {
-    c.fillStyle = '#d9c067'
-    c.fillRect(0, 0, 128, 128)
-    const pale = c.createRadialGradient(60, 66, 4, 64, 64, 62)
-    pale.addColorStop(0, '#ecdc92'); pale.addColorStop(.7, '#e2cb74'); pale.addColorStop(1, '#b7974c')
-    c.fillStyle = pale
-    c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill()
-    c.strokeStyle = '#a98a3cb0'; c.lineWidth = 3
-    c.beginPath(); c.ellipse(62, 66, 38, 33, .4, 0, 7); c.stroke()
-    for (let i = 0; i < 520; i++) {
-      const a = r() * 6.3, d = Math.sqrt(r()) * 58
-      c.fillStyle = i % 3 ? '#9a7c3480' : '#fbf1bd90'
-      c.fillRect(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 1 + r() * 2, 1 + r() * 2)
-    }
-    c.strokeStyle = '#86602cd0'; c.lineWidth = 5
-    c.beginPath(); c.arc(64, 64, 62, 0, 7); c.stroke()
-  })
+  const skin = gingerSkin(), flesh = gingerFlesh()
   const wood = canvasMap(128, 32, c => {
     c.fillStyle = '#6b4526'
     c.fillRect(0, 0, 128, 32)
@@ -69,8 +30,8 @@ function paintFinishes() {
     }
   })
   return {
-    skin: new T.MeshStandardMaterial({ map: skin, bumpMap: skin, bumpScale: 1.4, roughness: .82 }),
-    flesh: new T.MeshStandardMaterial({ map: flesh, bumpMap: flesh, bumpScale: .5, roughness: .45 }),
+    skin: new T.MeshStandardMaterial({ map: skin, bumpMap: skin, bumpScale: .32, roughness: .71 }),
+    flesh: new T.MeshStandardMaterial({ map: flesh, bumpMap: flesh, bumpScale: .28, roughness: .52 }),
     wood: new T.MeshStandardMaterial({ map: wood, bumpMap: wood, bumpScale: .5, roughness: .6 }),
     steel: new T.MeshStandardMaterial({ map: steel, roughness: .38, metalness: .75 }),
     earth: new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
@@ -80,15 +41,19 @@ function paintFinishes() {
 
 // A broken-off thumb of ginger lying on its side, the break towards +x and tipped up to show.
 function knob(seed: number) {
-  const r = random(seed), rows = 20, sides = 28, long = .03 + r() * .008, thick = .0105 + r() * .002
+  const r = random(seed), rows = 36, sides = 36, long = .03 + r() * .008, thick = .0105 + r() * .002
   const phase = r() * 6.3
+  const budAngle = .35 + r() * 2.4, budAt = .44 + r() * .25, budSize = .42 + r() * .45
+  const v = (t: number, a: number) => phase / 7 + t * long / .064 + .014 * Math.sin(a * 2 + phase + t * 5)
   const ring = (t: number, a: number) => {
     // Swollen between the ring scars, blunt at the growing tip.
     const full = t < .65 ? 1 : Math.sqrt(Math.max(0, 1 - ((t - .65) / .35) ** 2))
-    const lumps = 1 + .13 * Math.sin(a * 2 + t * 7 + phase) + .09 * Math.sin(a * 3 - t * 11) - .08 * Math.max(0, Math.sin(t * 17 + phase)) ** 6
+    const groove = Math.cos(v(t, a) * scars * Math.PI) ** 16
+    const lumps = 1 + .12 * Math.sin(a * 2 + t * 7 + phase) + .08 * Math.sin(a * 3 - t * 11) - .095 * groove
     // A side bud.
-    const bud = .65 * Math.exp(-((t - .55) ** 2) / .012 - (1 - Math.cos(a - .5)) / .12)
-    const wide = thick * full * (lumps + bud)
+    const distance = (t - budAt) ** 2 / .021 + (1 - Math.cos(a - budAngle)) / .23
+    const bud = budSize * Math.exp(-distance * distance) * .8
+    const wide = thick * full * (lumps + bud) * (.84 + .16 * Math.sin(Math.PI * t))
     // A torn lip and a slight crook through the length of the root.
     const lip = .00055 * Math.sin(5 * a + phase) + .0003 * Math.cos(9 * a)
     const crook = .002 * Math.sin(t * Math.PI)
@@ -97,7 +62,7 @@ function knob(seed: number) {
   const position: number[] = [], uv: number[] = [], index: number[] = []
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= sides; i++) {
     position.push(...ring(j / rows, i / sides * Math.PI * 2).toArray())
-    uv.push(i / sides, j / rows * .55 + phase / 7)
+    uv.push(i / sides, v(j / rows, i / sides * Math.PI * 2))
   }
   for (let j = 0; j < rows; j++) for (let i = 0; i < sides; i++) {
     const a = j * (sides + 1) + i, b = a + sides + 1
@@ -121,13 +86,14 @@ function knob(seed: number) {
 
   // The softer core sits slightly below the ragged outer fibres. Share the exact rim with the skin.
   const face: number[] = [long / 2 - .0006, 0, 0], faceUv: number[] = [.5, .5], faceIndex: number[] = []
-  for (const scale of [.32, .64, .89, 1]) {
+  for (const scale of [.2, .42, .62, .79, .9, .96, 1]) {
     const start = face.length / 3
     for (let i = 0; i < sides; i++) {
       const a = i / sides * Math.PI * 2, edge = ring(0, a)
-      const depth = scale === 1 ? 0 : (1 - scale) * .0006 + (r() - .5) * .00055
+      const tear = (r() - .5) * .0004 * scale
+      const depth = scale === 1 ? 0 : (edge.x - long / 2 + .0006) * (1 - scale ** 4) + tear
       face.push(edge.x - depth, edge.y * scale, edge.z * scale)
-      faceUv.push(.5 + Math.cos(a) * .49 * scale, .5 + Math.sin(a) * .49 * scale)
+      faceUv.push(.5 + Math.cos(a + phase) * .49 * scale, .5 + Math.sin(a + phase) * .49 * scale)
       const k = start + i, next = start + (i + 1) % sides
       if (start === 1) faceIndex.push(0, next, k)
       else faceIndex.push(k - sides, next - sides, k, k, next - sides, next)
@@ -174,7 +140,7 @@ export function cutGinger(g: T.Group, at: T.Vector3, floor: number, bed: ReturnT
   g.add(blade)
   bed.lay(blade)
   // Turned so each break faces the walker, at -z.
-  for (const [dx, dz, turn, seed] of [[.058, -.036, 2.45, 41], [.07, .006, 3.05, 87], [.011, -.031, 1.95, 133]]) {
+  for (const [dx, dz, turn, seed] of [[.058, -.036, 2.45, 41], [.07, .006, 3.05, 87], [.001, -.031, 1.95, 133]]) {
     const { body, cut } = knob(seed), piece = new T.Group()
     piece.add(new T.Mesh(body, skin), new T.Mesh(cut, flesh))
     piece.position.set(at.x + dx, at.y, at.z + dz)
