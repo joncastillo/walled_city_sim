@@ -18,7 +18,8 @@ function run(command) {
 const releaseEvery = 2
 const state = '.local/last-release'
 const sceneryState = '.local/last-scenery-release'
-const clientOnly = process.argv.includes('--client-only')
+const exportBase = process.argv.find(arg => arg.startsWith('--from-export='))?.slice('--from-export='.length)
+const clientOnly = process.argv.includes('--client-only') || exportBase !== undefined
 const dryRun = process.argv.includes('--dry-run')
 const head = git('rev-parse', 'HEAD')
 const reuseBuild = process.argv.includes('--reuse-build')
@@ -27,6 +28,8 @@ const prepared = reuseBuild ? head :
 const baseline = [state, '../.local/last-release'].find(file => existsSync(file))
 const last = baseline ? readFileSync(baseline, 'utf8').trim() : null
 const manual = process.argv.includes('--now')
+if (exportBase !== undefined && (!manual || prepared || !/^[a-f0-9]{40}$/.test(exportBase)))
+  throw Error('Use --now --from-export=FULL_COMMIT with a complete scenery export.')
 if (git('branch', '--show-current') !== 'main' && !dryRun) {
   if (reuseBuild) throw Error('Deploy the existing build from main.')
   if (clientOnly) throw Error('Run the client release from main, or use the dry run.')
@@ -64,11 +67,14 @@ let dist = 'dist'
 let sceneryBase
 if (clientOnly) {
   const sceneryBaseline = [sceneryState, '../' + sceneryState].find(file => existsSync(file))
-  sceneryBase = sceneryBaseline ? readFileSync(sceneryBaseline, 'utf8').trim() : last
+  sceneryBase = exportBase ?? (sceneryBaseline ? readFileSync(sceneryBaseline, 'utf8').trim() : last)
   if (!/^[a-f0-9]{40}$/.test(sceneryBase ?? '')) throw Error('The existing scenery needs a recorded full release.')
   git('merge-base', '--is-ancestor', sceneryBase, head)
   assertClientOnly(git('diff', '--name-only', '-z', sceneryBase, head).split('\0').filter(Boolean))
-  run('node tools/check-ready.mjs --match-dist')
+  if (exportBase) {
+    checkPrepared(exportBase)
+    for (const file of unexpectedFiles('dist')) throw Error('Unexpected export file: ' + file)
+  } else run('node tools/check-ready.mjs --match-dist')
   mkdirSync('.local', { recursive: true })
   dist = mkdtempSync('.local/client-dist-')
   const ready = dist + '/ready'

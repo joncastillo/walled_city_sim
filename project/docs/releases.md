@@ -45,6 +45,18 @@ full release once to establish a new baseline.
 
 ## Deploy an existing browser build
 
+If a full export finished but publication failed and only the client or
+release tooling changed, run the following from clean main.
+
+    cd project
+    node tools/publish.mjs --now --from-export=FULL_COMMIT
+
+Use the 40-character commit that built the local dist directory. This checks
+the original browser version, pack dates, manifests and files, requires an
+ancestor with only client-safe changes, then rebuilds the client in a new
+staging directory. The normal seam, upload and live pack checks still run.
+Use the regular client command for packs already live.
+
 Run `npm run release:prepared` on clean main or choose **Browser game and
 scenery packs** in Admin and click **Deploy**. Keep the browser output and all three scenery packs
 together in `project/dist`. The release checks the browser version, entry

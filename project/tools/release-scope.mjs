@@ -19,6 +19,7 @@ const clientFiles = new Set([
   'project/engine/fixture-lights.ts', 'project/engine/lighting/look.ts',
   'project/world/kowloon/ground/tung-tau-tsuen/shops/traffic.ts',
   'project/tools/publish.mjs', 'project/tools/check-ready.mjs',
+  'project/tools/deploy-files.mjs', 'project/tools/deploy-files.test.mjs',
   'project/tools/ready-manifest.mjs', 'project/tools/release-scope.mjs',
   'project/tools/release-scope.test.mjs', 'project/tools/public-board.mjs',
 ])

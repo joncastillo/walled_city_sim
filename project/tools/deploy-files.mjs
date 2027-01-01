@@ -84,7 +84,7 @@ export function* unexpectedFiles(dist) {
     'progress/reconstruction/2026-12-31/showcase/lung-chun-street.webp',
     'progress/reconstruction/2026-12-31/showcase/lung-chun-street-pass.mp4',
     'progress/reconstruction/full-city/', 'progress/reconstruction/2026-12-31/comparisons/',
-    'public/help-film/', 'progress/inspect-door.webp',
+    'public/help-film/', 'progress/inspect-door.webp', 'progress/cutaway.jpg',
     'progress/join-research.webp', 'progress/join-servers.webp', 'progress/join-wrapper.webp',
     'progress/kowloon-sketch.webp', 'progress/mahjong-table.webp', 'progress/volunteer-study.webp',
     'progress/data/studies/img/11b01f0db2a35a17.jpg', 'progress/data/studies/img/7908aabd5fbfdd61.jpg',

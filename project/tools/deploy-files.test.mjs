@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync, copyFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,6 +17,10 @@ test('the shared release check identifies every unexpected file in a staged buil
   mkdirSync(join(dir, 'assets'))
   writeFileSync(join(dir, 'index.html'), 'test')
   writeFileSync(join(dir, 'assets', 'game-example.js'), 'test')
+  const cutaway = join(dir,'assets','cutaway-1234abcd.jpg')
+  writeFileSync(cutaway,'unreviewed')
+  assert.deepEqual([...unexpectedFiles(dir)], ['assets/cutaway-1234abcd.jpg'])
+  copyFileSync('progress/cutaway.jpg',cutaway)
   assert.deepEqual([...unexpectedFiles(dir)], [])
   writeFileSync(join(dir, 'npm-ci.log'), 'test')
   writeFileSync(join(dir, 'assets', 'private.txt'), 'test')
