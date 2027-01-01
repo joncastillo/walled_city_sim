@@ -47,15 +47,38 @@ const fill = (shape: Bottled['shape'], level: number) => geometry(shape + level,
   return lathe([[0, .042], [.019, .03], [.026, .012], ...wall, [top, level], [top * .7, level - .0035], [0, level - .0035]])
 })
 
+// Shallow waves in moulded glass break up the tube reflection. Keep the liquid smooth.
+let ripples: T.Texture | undefined
+function glassRelief() {
+  if (tier === 'low') return null
+  if (!ripples) {
+    ripples = canvasMap(128, 128, c => {
+      const pixels = c.createImageData(128, 128)
+      for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+        const u = x * Math.PI / 64, v = y * Math.PI / 64
+        const wave = 60 * Math.sin(9 * u + Math.sin(3 * v)) + 28 * Math.cos(17 * u - 2 * v)
+        const i = (y * 128 + x) * 4
+        pixels.data[i] = 128 + wave + 14 * Math.sin(28 * u + 5 * v)
+        pixels.data[i + 3] = 255
+      }
+      c.putImageData(pixels, 0, 0)
+    })
+    ripples.colorSpace = T.NoColorSpace
+  }
+  return ripples
+}
+
 // Premultiplied, so that a nearly clear wall still carries its full glints.
 const glasses = new Map<string, T.Material>()
-function seeThrough(colour: string, opacity: number, shine: number) {
-  const key = colour + opacity + shine
+function seeThrough(colour: string, opacity: number, shell: boolean) {
+  const key = colour + opacity + shell
   let made = glasses.get(key)
   if (!made) glasses.set(key, made = new T.MeshPhongMaterial({
     color: new T.Color(colour).multiplyScalar(opacity), opacity, transparent: true, depthWrite: false,
     blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
-    specular: '#fff2d8', shininess: shine, envMap: shopReflection(), combine: T.AddOperation, reflectivity: .3,
+    specular: shell ? '#655e53' : '#161410', shininess: shell ? 220 : 60,
+    bumpMap: shell ? glassRelief() : null, bumpScale: .00024,
+    envMap: shopReflection(), combine: T.AddOperation, reflectivity: shell ? .34 : .04,
   }))
   return made
 }
@@ -64,7 +87,10 @@ function seeThrough(colour: string, opacity: number, shine: number) {
 const liquids = new Map<string, T.Material>()
 function liquidFill(kind: Bottled) {
   let made = liquids.get(kind.liquid)
-  if (!made) liquids.set(kind.liquid, made = glossy({ color: kind.liquid, emissive: new T.Color(kind.liquid).multiplyScalar(kind.shape === 'oil' ? .22 : 0) }, .08))
+  if (!made) liquids.set(kind.liquid, made = glossy({
+    color: kind.liquid, specular: '#211e18',
+    emissive: new T.Color(kind.liquid).multiplyScalar(kind.shape === 'oil' ? .22 : 0),
+  }, .04))
   return made
 }
 
@@ -133,6 +159,38 @@ const crown = () => geometry('crown', () => {
   return made
 })
 
+// One pressed skirt from the tamper band to the rolled rim. The widest glass bead is 15 mm.
+const screwCap = () => geometry('screw', () => {
+  const segments = tier === 'low' ? 16 : 72
+  const profile = [
+    [0, .6], [15.3, .6], [15.3, -13.6], [15.9, -13.6], [16, -13.2], [16, -10.7], [15.5, -10.3], [15.5, -9.7],
+    [16, -9.3], [16, -8.6], [16, -7.9], [16, 3.4], [16, 4], [16.1, 4.7],
+    [15.8, 5.4], [15.1, 5.8], [13.8, 5.8], [13, 5.2], [0, 5.2],
+  ]
+  const cap = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r / 1000, y / 1000)), segments)
+  const at = cap.attributes.position
+  // Flute only the grip, leaving the rolled edges round.
+  if (tier !== 'low') {
+    for (let i = 1; i < segments; i += 3) {
+      for (const j of [10, 11]) {
+        const k = i * profile.length + j
+        at.setXYZ(k, at.getX(k) * .975, at.getY(k), at.getZ(k) * .975)
+      }
+    }
+    cap.computeVertexNormals()
+    // The lathe duplicates the first column at the UV seam. Join the highlights there.
+    const normals = cap.attributes.normal
+    for (let i = 0; i < profile.length; i++) {
+      const end = segments * profile.length + i
+      const n = new T.Vector3().fromBufferAttribute(normals, i)
+      n.add(new T.Vector3().fromBufferAttribute(normals, end)).normalize()
+      normals.setXYZ(i, n.x, n.y, n.z)
+      normals.setXYZ(end, n.x, n.y, n.z)
+    }
+  }
+  return cap
+})
+
 const metals = new Map<string, T.Material>()
 const metal = (colour: string) => metals.get(colour) ?? metals.set(colour, glossy({ color: colour }, .3)).get(colour)!
 
@@ -140,9 +198,7 @@ function closure(g: T.Object3D, kind: Bottled, top: number) {
   const cap = metal(kind.cap)
   if (kind.closure === 'crown') place(g, new T.Mesh(crown(), cap), 0, top + .0012, 0)
   else if (kind.closure === 'screw') {
-    rod(g, [0, top - .01, 0], [0, top + .006, 0], .0152, cap, sides())
-    // The pilfer ring under it, and the rolled edge of the top.
-    for (const [y, width] of [[top - .0135, .0011], [top + .0052, .0008]]) place(g, new T.Mesh(new T.TorusGeometry(.0148, width, 5, sides()), cap), 0, y, 0).rotation.x = Math.PI / 2
+    place(g, new T.Mesh(screwCap(), cap), 0, top, 0)
   } else {
     rod(g, [0, top, 0], [0, top + .013, 0], .0092, metal('#9a7446'), 12)
     // Red paper hooded over the cork and tied round the neck.
@@ -155,10 +211,11 @@ export function glassBottle(g: T.Object3D, x: number, y: number, z: number, kind
   const made = place(g, new T.Group(), x, y, z, (r() - .5) * .55), body = place(made, new T.Group(), 0, 0, 0)
   body.scale.set(kind.girth, 1, kind.girth)
   const level = levels[Math.floor(r() * levels.length)]
-  const liquid = new T.Mesh(fill(kind.shape, level), kind.clear ? seeThrough(kind.liquid, .14, 60) : liquidFill(kind))
+  const liquid = new T.Mesh(fill(kind.shape, level), kind.clear ? seeThrough(kind.liquid, .14, false) : liquidFill(kind))
   liquid.scale.y = tall
   body.add(liquid)
-  const glass = new T.Mesh(shell(kind.shape), seeThrough(kind.glass, kind.shape === 'oil' ? .12 : kind.shape === 'soda' ? .46 : kind.clear ? .24 : .34, 180))
+  const opacity = kind.shape === 'oil' ? .12 : kind.shape === 'soda' ? .46 : kind.clear ? .24 : .34
+  const glass = new T.Mesh(shell(kind.shape), seeThrough(kind.glass, opacity, true))
   glass.scale.y = tall
   glass.renderOrder = 1
   body.add(glass)
