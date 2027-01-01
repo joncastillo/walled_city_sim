@@ -133,11 +133,13 @@ def city(net):
     for _,name in drains:
         net.add(name,"lane drain",rain="supply/sewer")
     tanks = {p["lot"]:p["id"].replace("soil-","tank-") for p in pipes if p["tank"]}
+    branches = defaultdict(list)
     for p in pipes:
         lot = "building/"+p["lot"]
         part = lambda kind: p["id"].replace("soil-",kind+"-")
         riser = net.add(part("water")+"/valve","valve",action="cut",water=pipe(tap(p)))
         riser = net.add(part("water"),"water pipe",water=riser)
+        branches[lot,0].append(riser)
         if p["tank"]:
             # A building without its own board borrows the stair meter next door.
             power = stairs.get(lot) or stairs["building/"+min(boards,key=lambda b:math.dist(b["at"],p["at"]))["lot"]]
@@ -149,12 +151,37 @@ def city(net):
             sources = [riser] if k <= PRESSURE or p["lot"] not in tanks else []
             sources += [tanks[p["lot"]]+"/valve"] if p["lot"] in tanks else []
             valve = net.add(f"{part('water')}/floor-{k}","valve",action="cut",water=sources)
+            branches[lot,k].append(valve)
             below = net.add(f"{p['id']}/floor-{k}","sewage pipe",sewage=below)
             net.add(f"{part('toilet')}/floor-{k}","toilet",water=valve,sewage=below)
         if p["eave"]:
             at = Point(p["at"])
             rain = net.add(part("rain"),"rain pipe",rain=min(drains,key=lambda d:d[0].distance(at))[1])
             net.add(part("gutter"),"gutter",rain=rain)
+    # A board slot represents an estimated home, not a surveyed subdivision.
+    # Share one isolation point per unit, not one meter per room.
+    stops = defaultdict(list)
+    for b in boards:
+        lot = "building/"+b["lot"]
+        for level,count in b["serves"]:
+            valves = branches[lot,level]
+            for i in range(count):
+                unit = f"{b['id']}/{level}-{i+1}"
+                box = unit.replace("/meters","/fuse-box")
+                net.add(unit+"/room-circuit","room circuit",unit,power=box)
+                if valves:
+                    source = valves[i % len(valves)]
+                else:
+                    source = net.add(lot+"/estimated-inlet","valve",action="cut",water=pipe(b["at"]))
+                stops[source].append(net.add(unit+"/stop-valve","valve",unit,"cut",water=source))
+    # Where a floor stack has a matching unit, put the modelled fixture
+    # downstream of exactly one stop. Unmatched stacks remain communal.
+    for part,service,source in list(net.feeds):
+        if service == "water" and net.parts[part]["kind"] == "toilet" and stops.get(source):
+            stop = stops[source][0]
+            net.feeds.remove((part,service,source))
+            net.feeds.add((part,service,stop))
+            net.parts[part]["home"] = net.parts[stop]["home"]
     aerials = {a["id"] for a in table("aerials")}
     for name in sorted(aerials):
         net.add(name,"aerial",signal="supply/air")
@@ -177,6 +204,40 @@ def rooms(net, nodes, cable, pipe):
         outline = lots[lot]["at"][0] if isinstance(lots[lot]["at"][0][0],list) else lots[lot]["at"]
         centres[SCENE+"/"+name] = local(*[sum(p[i] for p in outline)/len(outline) for i in (0,1)])
     net.add(STREET,"street board",action="cut",power="supply/power")
+    # Reserve feeds independently of furniture. A dry room gets a circuit,
+    # but only a wet fixture gets a branch beyond the home's stop valve.
+    circuits, valves = {}, {}
+    for name,parent,kind,_,level in sorted(nodes):
+        if kind not in ("apartment","room","common"):
+            continue
+        home = above(name,("apartment","common"))
+        if home not in rows:
+            raise ValueError("Unowned room "+name)
+        building = rows[home][1]
+        if building not in centres and not home.startswith(SCENE+"/south-block/"):
+            raise ValueError("Check building supply "+home)
+        # The south facade studies have no surveyed street tie-in.
+        feed = cable(centres[building]) if building in centres else "supply/power"
+        inlet = pipe(centres[building]) if building in centres else "supply/water"
+        board = net.add(building+"/main-fuse","main fuse",action="cut",power=feed)
+        meter = net.add(home+"/meter","meter",home,"cut",power=board)
+        box = net.add(home+"/fuse-box","fuse box",home,"cut",power=meter)
+        circuits[name] = net.add(name+"/room-circuit","room circuit",home,power=box)
+        if kind == "apartment":
+            main = net.add(building+"/main-valve","valve",action="cut",water=inlet)
+            riser = net.add(building+"/water-riser","water pipe",water=main)
+            supply = riser
+            if building in centres:
+                # Both detailed roofs have modelled tanks. Their fill circuit
+                # and downfeed are inferred. Keep pump loads off private meters.
+                common = building+("/stair" if building.endswith("/meis-building") else "/ground-floor")
+                shared = net.add(common+"/meter","meter",common,"cut",power=board)
+                panel = net.add(common+"/fuse-box","fuse box",common,"cut",power=shared)
+                pump = net.add(building+"/pump","pump",common,power=panel,water=riser)
+                tank = net.add(building+"/header-tank","roof tank",stores=1,water=pump,basis="drawn")
+                outlet = net.add(tank+"/valve","valve",action="cut",water=tank)
+                supply = net.add(building+"/downfeed","water pipe",water=outlet)
+            valves[home] = net.add(home+"/stop-valve","valve",home,"cut",water=supply)
     skipped = Counter()
     for name,_,kind,title,_ in sorted(nodes):
         leaf = re.sub(r"\s*\(.*","",(title or "").split(":")[-1]).strip().lower()
@@ -196,13 +257,17 @@ def rooms(net, nodes, cable, pipe):
             continue
         room = above(name,("room","apartment","common","area"))
         sources = {}
-        if "power" in services:
+        if "power" in services and room in circuits:
+            sources["power"] = circuits[room]
+        elif "power" in services:
             board = STREET
             if building:
                 board = net.add(building+"/main-fuse","main fuse",action="cut",power=cable(centres[building]))
             meter = net.add(home+"/meter","meter",home,"cut",power=board)
             sources["power"] = net.add(home+"/fuse-box","fuse box",home,"cut",power=meter)
-        if "water" in services:
+        if "water" in services and home in valves:
+            sources["water"] = net.add(room+"/water-branch","water pipe",home,water=valves[home])
+        elif "water" in services:
             main = "supply/water"
             if building:
                 main = net.add(building+"/main-valve","valve",action="cut",water=pipe(centres[building]))
@@ -224,27 +289,25 @@ def rooms(net, nodes, cable, pipe):
             net.switch(name,*([room+"/light-switch-1",room+"/light-switch-2"] if shared else [room+"/light-switch"]))
         elif what == "fan" and "ceiling" in leaf:
             net.switch(name,room+"/fan-switch")
-    mei_lamps(net,rows,above)
+    mei_lamps(net,rows,above,circuits)
     print("without a home",dict(skipped))
 
 
-def mei_lamps(net, rows, above):
+def mei_lamps(net, rows, above,circuits):
     """The lamps that buildings/mei-building/lights.ts and lamps.ts draw. They have no records of their own.
     One for each room and washroom, and two for each storey of the stair."""
     building = SCENE+"/meis-building"
-    board = building+"/main-fuse"
-    def circuit(home):
-        meter = net.add(home+"/meter","meter",home,"cut",power=board)
-        return net.add(home+"/fuse-box","fuse box",home,"cut",power=meter)
     for name in sorted(rows):
         if name.startswith(building+"/") and re.search(r"/(gf|\d+f)-(main|corner|attic|toilet(-\d)?)$",name):
             home = above(name,("apartment",))
-            lamp = net.add(name+"/ceiling-lamp","lamp",home,basis="drawn",power=circuit(home))
+            lamp = net.add(name+"/ceiling-lamp","lamp",home,basis="drawn",power=circuits[name])
             net.switch(lamp,name+"/light-switch")
     stair = building+"/stair"
     for level in range(MEI_TOP+1):
         for place in ("landing","half")[:1 if level == MEI_TOP else 2]:
-            lamp = net.add(f"{stair}/{place}-lamp-{level}","lamp",stair,basis="drawn",power=circuit(stair))
+            landing = stair+f"/{level}f-landing"
+            lamp = net.add(f"{stair}/{place}-lamp-{level}","lamp",stair,basis="drawn",
+                           power=circuits.get(landing,circuits[stair]))
             # One switch at the foot of the flight and one at its head.
             net.switch(lamp,f"{stair}/switch-{level}-{place}",f"{stair}/switch-{min(level+1,MEI_TOP)}-{place}-from-above")
 
@@ -264,6 +327,21 @@ def check(net):
             and not any(links.parts[s]["kind"] in circuit for s in links.needs[p]["power"])]
     assert not bare,f"{len(bare)} lamps or appliances have no switch: {bare[:5]}"
     assert not wild,f"{len(wild)} appliances have no meter: {wild[:5]}"
+    for name,part in net.parts.items():
+        if part["kind"] != "room circuit":
+            continue
+        parent = name
+        for kind in ("fuse box","meter","main fuse"):
+            supply = links.needs[parent]["power"]
+            if len(supply) != 1:
+                raise ValueError("Missing or parallel feed "+parent)
+            parent, = supply
+            if net.parts[parent]["kind"] != kind or (kind != "main fuse" and
+                    net.parts[parent]["home"] != part["home"]):
+                raise ValueError("Wrong owner or upstream protection "+name)
+    dry = links.working(["supply/water"],stored=False)
+    if any("water" in links.needs.get(name,{}) for name in dry):
+        raise ValueError("A branch still has water without a source")
     return links
 
 
@@ -284,6 +362,7 @@ def publish(net):
 
     sql = (ROOT/"tools/workflow/021.sql").read_text(encoding="ascii")
     service.query(sql)
+    service.query(Path(__file__).with_name("utility_evidence.sql").read_text(encoding="ascii"))
     kept = dict(service.query("select id,state from service_parts")[0]["rows"])
     rows = [dict(p,state=kept.get(p["id"],p["state"])) for p in net.parts.values()]
     def insert(table, values):

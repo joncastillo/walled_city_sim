@@ -43,3 +43,10 @@ without a source pass stays unknown.
 Pass supported views to extraction. Hold only assignments that depend
 on an unresolved fact. Keep open checks in the scene database. Repeat the
 affected checks when geometry, dates or source links change.
+
+For each building, follow every room circuit back through the unit panel,
+meter, shared protection and supply. Trace wet fixtures back through the
+unit valve, riser or tank and supply. Record missing endpoints and test
+isolation in the database before placing appliances. Record the physical
+path separately from the logical connection. Inspect roofs for huts,
+sheeting, frames, entry space and access to tanks before filling free space.

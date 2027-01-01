@@ -62,7 +62,8 @@ KINDS = [
     (r"/roof/(crossing|ladder|plank|step)",["library/kwc-roofs/girard-kai-tak-view-1990"],"rooftops"),
     (r"/roof/stair-head",[BOOK+"205-P4",BOOK+"205-P2"],"roof-life"),
     (r"/roof/raised-",[BOOK+"205-P2",BOOK+"202-P0"],"roof-life"),
-    (r"/roof/(hut|castoffs)-",[BOOK+"205-P0"],"roof-life"),
+    (r"/roof/hut-",[BOOK+"203-P0",BOOK+"205-P0"],"roof-life"),
+    (r"/roof/castoffs-",[BOOK+"205-P0"],"roof-life"),
     (r"/roof/washing-",[BOOK+"202-P0"],"roof-life"),
     (r"/roof/weeds",[BOOK+"204-P0"],"roof-life"),
     (r"^water/",[BOOK+"041-P0/overhead-pipes"],"services"),
@@ -217,10 +218,23 @@ def titles(used, query):
     return rows
 
 
+def gaps(links):
+    by_id = {}
+    for key,source,tells,basis in links:
+        if "fable" in key.lower():
+            continue
+        by_id.setdefault(key,{}).setdefault(tells,set()).add(basis)
+    for key,row in sorted(by_id.items()):
+        missing = [field for field in ("place","look") if "read" not in row.get(field,())]
+        if missing:
+            yield dict(object=key,missing=missing,
+                       support={field:sorted(values) for field,values in row.items()})
+
+
 def main():
     import service
     query = lambda sql: service.query(sql)[0]["rows"]
-    if len(sys.argv) > 1 and sys.argv[1] != "--publish":
+    if len(sys.argv) > 1 and sys.argv[1] not in ("--publish","--gaps"):
         name = sys.argv[1].replace("'","''")
         for tells,basis,title,link in query(f"select tells,basis,title,coalesce(s.link,s.id) from object_sources o join sources s on s.id=o.source where object='{name}' order by 1,2"):
             print(f"{tells} ({basis}): {title[:90]} [{link}]")
@@ -235,6 +249,15 @@ def main():
     more,count,without,fictional = detailed(query)
     print(f"detailed scenes: {count} objects, {len(more)} links, {fictional} in the two made-up buildings, {without} with no recorded reference")
     links |= more
+    if "--gaps" in sys.argv:
+        target = ROOT/".local/places/source-gaps.jsonl"
+        target.parent.mkdir(exist_ok=True,parents=True)
+        counts = Counter()
+        with target.open("w",encoding="ascii") as out:
+            for row in gaps(links):
+                out.write(json.dumps(row,sort_keys=True)+"\n")
+                counts.update(row["missing"])
+        print("Missing direct evidence",dict(counts),target.name)
     rows = titles({r[1] for r in links},query)
     print("sources",len(rows),dict(Counter(r[3] for r in rows)))
     if "--publish" not in sys.argv:

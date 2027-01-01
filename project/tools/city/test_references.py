@@ -4,6 +4,10 @@ import references
 
 
 class References(unittest.TestCase):
+    def test_appearance_does_not_prove_placement(self):
+        rows = list(references.gaps({("hut","a","look","read"),("hut","b","place","rule")}))
+        self.assertEqual(rows[0]["missing"],["place"])
+
     @classmethod
     def setUpClass(cls):
         cls.links = references.city()
