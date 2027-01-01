@@ -78,7 +78,6 @@ export function wetMat(wide = 1.1, long = .6, seed = 14, pools: Pool[] = []) {
     return studded(cx, cz) ? { far: Math.hypot(x - cx, z - cz), worn: walkedAt(cx, cz) } : { far: 1, worn: 0 }
   }
   const section = lightGraphics ? [SECTION[0], SECTION[1], SECTION[2], SECTION[3], SECTION[5]] : SECTION
-  const geo = matSheet({ wide, long, pitch: PITCH, surface, lift, left, height, section })
 
   // Break up the pool margins with the same grain that leaves a tide mark as they recede.
   function waterLevel(x: number, z: number) {
@@ -90,6 +89,22 @@ export function wetMat(wide = 1.1, long = .6, seed = 14, pools: Pool[] = []) {
     return fbm(x * 4.2 + seed, z * 4.2) + (noise(x * 38, z * 38) - .5) * .1 + depth * .32
       - lift(x, z) * 80 - noise(x * 7, z * 7) * .12
   }
+
+  function basinAt(x: number, z: number) {
+    return smooth(edgeIn(x, z), BORDER - .007, BORDER + .002) * smooth(x - left(z), .002, .018)
+  }
+  function wetness(basin: number, far: number, level: number) {
+    return smooth(level, .46, .56) * basin * smooth(far, STUD - .001, STUD + .001)
+  }
+
+  // Let the film climb the fillet, using the existing rings so there is only one visible surface.
+  const skinHeight = (x: number, z: number) => {
+    const { far } = studNear(x, z)
+    const wet = wetness(basinAt(x, z), far, waterLevel(x, z))
+    const meniscus = 1 - smooth(far, STUD + .0008, STUD + .003)
+    return surface(x, z) + wet * (.00035 + .00048 * meniscus)
+  }
+  const geo = matSheet({ wide, long, pitch: PITCH, surface: skinHeight, lift, left, height, section })
 
   // Colour, gloss and grain, painted together at about a millimetre to the pixel.
   const W = lightGraphics ? 512 : 1024, H = Math.round(W * long / wide)
@@ -105,8 +120,8 @@ export function wetMat(wide = 1.1, long = .6, seed = 14, pools: Pool[] = []) {
       const rim = smooth(far, STUD - .0045, STUD - .0025) * (1 - smooth(far, STUD - .0018, STUD))
       // Water drains off the crowns and stands in the hollows between them.
       const level = waterLevel(x, z)
-      const basin = smooth(inside, BORDER - .007, BORDER + .002) * smooth(x - left(z), .002, .018)
-      const wet = smooth(level, .46, .56) * basin * smooth(far, STUD - .001, STUD + .002)
+      const basin = basinAt(x, z)
+      const wet = wetness(basin, far, level)
       const fine = noise(x * 420, z * 420), mottle = fbm(x * 26, z * 26)
       // Silt packs round the foot of each stud and against the lip, in clots rather than an even wash.
       const foot = smooth(far, STUD, STUD + .002) * (1 - smooth(far, STUD + .003, STUD + .009))
@@ -123,20 +138,33 @@ export function wetMat(wide = 1.1, long = .6, seed = 14, pools: Pool[] = []) {
       c.lerp(rubbed, (1 - smooth(Math.abs(inside - BORDER + .0115), .001, .004)) * smooth(mottle, .25, .65) * .65)
       c.multiplyScalar(1 - .45 * (1 - smooth(Math.abs(inside - BORDER + .024), .001, .0028)))
       c.lerp(silt, dirt * .75).lerp(tide, scum * .28)
-      c.multiplyScalar((.88 + .24 * fine) * (1 - .34 * wet - .25 * foot))
+      const grit = hash(i, j)
+      const polish = worn * crown * smooth(mottle + .2 * fine, .31, .79)
+      c.multiplyScalar((.78 + .25 * fine + .19 * grit) * (1 - .34 * wet - .3 * foot))
       c.convertLinearToSRGB()
       const at = (j * W + i) * 4
       img.data.set([c.r * 255, c.g * 255, c.b * 255, 255], at)
-      const dry = .68 + .2 * noise(x * 70, z * 70) - .24 * worn * crown + .2 * dirt
-      const shine = 255 * lerp(dry, .13 + .1 * dirt, wet)
+      const dry = .62 + .22 * noise(x * 70, z * 70) - .32 * polish + .2 * dirt
+      const shine = 255 * lerp(dry, .145 + .16 * dirt + .045 * fine, wet)
       gloss.set([shine, shine, shine, 255], at)
       // Pebbled mould grain, rubbed off the walked crowns and drowned under water.
-      const pebble = (noise(x * 260, z * 260) - .5) * 150 * (1 - .7 * worn * crown)
-      const bump = 128 + (pebble + (noise(x * 90, z * 90) - .5) * 60 + dirt * fine * 90) * (1 - wet) + wet * foot * 20
+      const pebble = ((noise(x * 260, z * 260) - .5) * 150 + (grit - .5) * 65) * (1 - .75 * polish)
+      const bump = 128 + (pebble + (noise(x * 90, z * 90) - .5) * 60 + dirt * fine * 90) * (1 - wet)
       grain.set([bump, bump, bump, 255], at)
     }
     k.putImageData(img, 0, 0)
     // Grit scratches and heel drags, mostly where people stand.
+    k.beginPath()
+    for (let row = -Math.ceil(long / (2 * PITCH)); row * PITCH < long / 2; row++) {
+      for (let col = -Math.ceil(wide / (2 * PITCH)); col * PITCH < wide / 2; col++) {
+        const x = (col + (row & 1) / 2) * PITCH, z = row * PITCH
+        if (!studded(x, z)) continue
+        const u = (x / wide + .5) * W, v = (z / long + .5) * H, radius = (STUD - .001) * W / wide
+        k.moveTo(u + radius, v)
+        k.arc(u, v, radius, 0, Math.PI * 2)
+      }
+    }
+    k.clip()
     k.lineCap = 'round'
     const s = random(seed + 3)
     for (let i = 0; i < 260; i++) {
@@ -155,7 +183,7 @@ export function wetMat(wide = 1.1, long = .6, seed = 14, pools: Pool[] = []) {
   const roughnessMap = data(gloss), bumpMap = data(grain)
   for (const map of [colour, roughnessMap, bumpMap]) map.wrapS = map.wrapT = T.ClampToEdgeWrapping
   const skin = new T.MeshStandardMaterial({
-    map: colour, vertexColors: true, roughness: 1, roughnessMap, bumpMap, bumpScale: .00032,
+    map: colour, vertexColors: true, roughness: 1, roughnessMap, bumpMap, bumpScale: .32,
     envMap: lampRoom(), envMapIntensity: 1.45
   })
   const mat = new T.Mesh(geo, skin)
