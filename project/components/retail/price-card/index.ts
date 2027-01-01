@@ -97,6 +97,14 @@ export function cartonLayers(picture: Picture) {
       c.arc(r() * 512, r() * r() * 256, .6 + r() * 1.5, 0, 7)
       c.fill()
     }
+    if (solid) {
+      // Contact under the rolled lip of the brass tack.
+      const shade = c.createRadialGradient(255, 25, 11, 255, 25, 17)
+      shade.addColorStop(0, '#442405ba')
+      shade.addColorStop(1, '#44240500')
+      c.fillStyle = shade
+      c.fillRect(238, 8, 34, 34)
+    }
     c.globalCompositeOperation = 'source-over'
     front.needsUpdate = true
 
@@ -119,9 +127,27 @@ export function cartonLayers(picture: Picture) {
     back.needsUpdate = true
   })
   const layer = (map: T.Texture, color: string, side: T.Side) => new T.MeshLambertMaterial({ map, color, side, alphaTest: .5, emissive: '#24201a' })
-  made = [layer(front, '#ffffff', T.FrontSide), layer(back, '#8f7a5c', T.FrontSide), layer(back, '#ffffff', T.BackSide)]
+  const face = picture === 'cardhagon' ? pressedCarton(front) : layer(front, '#ffffff', T.FrontSide)
+  made = [face, layer(back, '#8f7a5c', T.FrontSide), layer(back, '#ffffff', T.BackSide)]
   pictured.set(picture, made)
   return made
+}
+
+// Keep the ink flat. Only the pressed fibres break up the reflection.
+function pressedCarton(map: T.Texture) {
+  const grain = canvasMap(512, 256, c => {
+    const r = random(429)
+    c.fillStyle = '#80df80'
+    c.fillRect(0, 0, 512, 256)
+    for (let i = 0; i < 19000; i++) {
+      c.fillStyle = r() < .5 ? '#24a05070' : '#ffffc070'
+      c.fillRect(r() * 512, r() * 256, 1 + r() * 3, .5 + r())
+    }
+  })
+  grain.colorSpace = T.NoColorSpace
+  return new T.MeshStandardMaterial({
+    map, bumpMap: grain, bumpScale: .65, roughnessMap: grain, roughness: 1, emissive: '#24201a',
+  })
 }
 
 // The sheet is centred on its origin and faces +z. `foot` is where the stick is pushed in, in the returned group's space.
