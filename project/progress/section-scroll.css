@@ -23,11 +23,11 @@
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   min-block-size: var(--below-header);
-  padding-block: var(--frame-gap);
+  padding: var(--frame-gap);
 }
 .home-layout > .home-frame {
   --room: calc(var(--below-header) - 2 * var(--frame-gap));
-  padding: var(--frame-pad);
+  padding: var(--frame-pad) max(var(--frame-pad), calc((100% - 56rem) / 2 + var(--frame-pad)));
   overflow: hidden;
 }
 .home-layout > .home-frame[data-cards] {
@@ -107,7 +107,7 @@
 }
 .city-page .credits { margin-top: 0; }
 @media (max-width: 40rem) {
-  .home-layout { --frame-pad: .45rem; padding-inline: .55rem; }
+  .home-layout { --frame-pad: .45rem; --frame-gap: .5rem; }
   .home-frame .city-page > section { --card-pad: .45rem; }
 }
 /* Leave room for the city and keep the walk in the first viewport. */
@@ -239,7 +239,7 @@
   .city-intro .city-story p { max-width: none; font-size: .83rem; line-height: 1.3; margin-top: .35rem; }
 }
 @media screen and (max-height: 26rem) {
-  .home-layout { --frame-gap: .35rem; --frame-pad: .35rem; padding-inline: .5rem; }
+  .home-layout { --frame-gap: .35rem; --frame-pad: .35rem; }
   .home-layout > .home-frame[data-cards] { --hint-height: 1.55rem; }
   .home-frame .city-page > section { --card-pad: .35rem; }
   .city-intro .city-entry { font-size: .8rem; }

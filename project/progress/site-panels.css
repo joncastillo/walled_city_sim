@@ -79,7 +79,6 @@ main.site-panel, .log-panel {
   body.banners:not(.guide-embedded) { --sections: 1480px; }
   body.banners:not(.guide-embedded):has(main.max-w-\[1100px\]) { --sections: 1100px; }
   body.banners:has(main.provision-shop) { --sections: 1120px; }
-  body.banners:has(> .home-layout) { --sections: 56rem; }
   body.banners .log-panel {
     padding-inline: max(0px, calc((100% - var(--sections)) / 2));
   }
@@ -89,13 +88,7 @@ main.site-panel, .log-panel {
   body.banners main.workspace-page:not(:has(.workspace-frame:not([hidden]))) {
     padding-inline: calc(max(0px, (100% - var(--sections)) / 2) + 1.5rem);
   }
-  body.banners :is(.workspace-frame.site-panel, .home-frame) {
+  body.banners .workspace-frame.site-panel {
     padding-inline: calc(max(0px, (100% - var(--sections)) / 2) + .75rem);
   }
-  html:not(.with-side) body[data-page-background=city] .home-frame {
-    width: clamp(41rem, 54vw, 59rem);
-    padding-inline: .75rem;
-    margin-left: 1vw;
-  }
-  body.banners .home-layout { max-width: none; padding-inline: var(--news-card-gap); }
 }
