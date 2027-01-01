@@ -294,12 +294,24 @@ const knocks = [[.5, .6, .62, .17, .036], [-.2, .97, .5, .12, .026], [-.55, .36,
 export function grilleDrum(o: T.Object3D, x: number, z: number) {
   const { radius, high } = drumSize
   const { map, rough, relief } = drumPaint(71)
-  const skin = new T.MeshStandardMaterial({ map, roughnessMap: rough, roughness: 1, bumpMap: relief, bumpScale: 1.5,
-    metalness: .35, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .12 })
-  // The side, turned in one piece: rolled chimes at head and foot and two swaged hoops.
-  const profile: [number, number][] = [[radius - .012, 0], [radius + .008, .006], [radius + .008, .022], [radius - .002, .032]]
-  for (const v of [.34, .67]) profile.push([radius - .002, high * v - .03], [radius + .011, high * v - .012], [radius + .003, high * v], [radius + .011, high * v + .012], [radius - .002, high * v + .03])
-  profile.push([radius - .002, high - .032], [radius + .009, high - .02], [radius + .009, high - .004], [radius - .002, high], [radius - .012, high - .004], [radius - .016, high - .022])
+  const skin = new T.MeshStandardMaterial({
+    map, roughnessMap: rough, metalnessMap: rough, roughness: 1, metalness: 1,
+    bumpMap: relief, bumpScale: .12, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .12,
+  })
+  // Turn both folded rims and the twin beads in one sheet. Offsets in mm from the straight wall.
+  const profile: [number, number][] = []
+  const turn = (centre: number, points: number[][]) => {
+    for (const [dy, lift] of points) profile.push([radius - .002 + lift / 1000, centre + dy / 1000])
+  }
+  turn(0, [[0, -10], [1, 6], [5, 10], [18, 10], [21, 8], [25, 0], [31, 0]])
+  for (const v of [.34, .67]) turn(high * v, [
+    [-30, 0], [-24, 1], [-16, 11], [-12, 13], [-9, 12], [-4, 6], [0, 5],
+    [4, 6], [9, 12], [12, 13], [16, 11], [24, 1], [30, 0],
+  ])
+  turn(high, [
+    [-31, 0], [-24, 0], [-21, 8], [-18, 11], [-6, 11], [-2, 9],
+    [0, 5], [-1, 0], [-5, -4], [-16, -5], [-21, -10], [-22, -14],
+  ])
   // The long straight runs are divided, so that a knock has something to push in.
   const side = profile.flatMap(([a, b], i) => {
     const next = profile[i + 1]
@@ -325,7 +337,11 @@ export function grilleDrum(o: T.Object3D, x: number, z: number) {
     }
     const hoop = Math.min(Math.abs(y - high * .34), Math.abs(y - high * .67))
     dent *= .25 + .75 * T.MathUtils.smoothstep(hoop, .012, .05)
-    if (dent) p.setXYZ(i, p.getX(i) * (1 - dent / radius), y, p.getZ(i) * (1 - dent / radius))
+    // Fade the knocked lip back to round before the pressed lid joint.
+    const lip = T.MathUtils.smoothstep(y, high - .021, high - .003)
+    const crush = lip * Math.max(0, 1 - ((a - .78) / .32) ** 2) ** 2
+    const scale = 1 - (dent + .006 * crush) / radius
+    p.setXYZ(i, p.getX(i) * scale, y - .004 * crush, p.getZ(i) * scale)
   }
   body.geometry.computeVertexNormals()
   body.position.set(x, 0, z)
@@ -391,7 +407,9 @@ function drumPaint(seed: number) {
   const sheets = [0, 1, 2].map(() => Object.assign(document.createElement('canvas'), { width: w, height: h }))
   const [colour, shine, height] = sheets.map(c => c.getContext('2d')!)
   colour.fillStyle = '#86364c'; colour.fillRect(0, 0, w, h)
-  shine.fillStyle = '#6e6e6e'; shine.fillRect(0, 0, w, h)
+  // Green stores roughness and blue stores metalness. Rust and dirt cover the steel.
+  const bare = '#0058da', oxide = '#00ef00'
+  shine.fillStyle = '#008509'; shine.fillRect(0, 0, w, h)
   height.fillStyle = '#808080'; height.fillRect(0, 0, w, h)
   const blot = (c: CanvasRenderingContext2D, x: number, y: number, R: number, tone: string) => {
     const g = c.createRadialGradient(x, y, 0, x, y, R)
@@ -405,7 +423,7 @@ function drumPaint(seed: number) {
   const flake = (x: number, y: number, size: number) => {
     const shape = Array.from({ length: 13 }, (_, k) => { const a = k / 13 * Math.PI * 2, d = size * (.35 + r() * .9); return [x + Math.cos(a) * d, y + Math.sin(a) * d * .75] })
     for (const [c, tone, dy] of [[colour, 'rgba(206,150,138,.8)', 1.8], [colour, ['#7e401c', '#a05c28', '#4a281c'][Math.floor(r() * 3)], 0],
-      [shine, '#f0f0f0', 0], [height, '#585858', 0]] as const) {
+      [shine, oxide, 0], [height, '#585858', 0]] as const) {
       c.fillStyle = tone; c.beginPath()
       for (const [px, py] of shape) c.lineTo(px, py + dy)
       c.fill()
@@ -427,15 +445,27 @@ function drumPaint(seed: number) {
   // Scrapes from barrows and carried loads, bright where they reached bare steel.
   for (let i = 0; i < 80; i++) {
     const x = r() * w, y = row(.3 + r() * .55), long = 12 + r() * r() * 110, fall = (r() - .35) * .4
-    for (const [c, tone] of [[colour, i % 3 ? 'rgba(196,150,150,.55)' : 'rgba(178,170,160,.8)'], [height, '#6a6a6a']] as const) {
-      c.strokeStyle = tone; c.lineWidth = .8 + r() * 1.6
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + long, y + long * fall); c.stroke()
+    const width = .8 + r() * 1.6
+    const paint = i % 3 ? 'rgba(196,150,150,.55)' : 'rgba(178,170,160,.8)'
+    for (const [c, tone] of [[colour, paint], [height, '#6a6a6a'], [shine, i % 3 ? '#00a109' : bare]] as const) {
+      c.strokeStyle = tone
+      c.lineWidth = width
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x + long, y + long * fall)
+      c.stroke()
     }
   }
-  // Hoop crests rubbed bare, and the welded seam down one side.
-  for (let i = 0; i < 180; i++) {
-    colour.fillStyle = ['rgba(160,148,138,.7)', 'rgba(94,44,24,.8)'][i % 2]
-    colour.fillRect(r() * w, row(lines[1 + i % 2] + (r() < .5 ? .012 : -.012)), 4 + r() * 22, 2 + r() * 2)
+  // Broken scuffs on the hoop crests and rolled edges.
+  const crests = [.006, .413, .437, .8255, .8495, drumSize.high - .003]
+  for (let i = 0; i < 260; i++) {
+    const x = r() * w, y = row(crests[Math.floor(r() * crests.length)]) + r() * 2 - 1
+    const width = 4 + r() * 32, thickness = .6 + r() * 2
+    const paint = i % 3 ? 'rgba(160,148,138,.75)' : 'rgba(94,44,24,.8)'
+    for (const [c, tone] of [[colour, paint], [shine, i % 3 ? bare : oxide], [height, '#737373']] as const) {
+      c.fillStyle = tone
+      c.fillRect(x, y, width, thickness)
+    }
   }
   for (const [c, tone, x, wide] of [[height, '#b8b8b8', 190, 5], [colour, 'rgba(28,8,18,.6)', 196, 3], [colour, 'rgba(178,118,112,.5)', 189, 2]] as const) {
     c.fillStyle = tone; c.fillRect(x, 0, wide, h)
@@ -443,10 +473,23 @@ function drumPaint(seed: number) {
   // Old splashes and dried dribbles with hard edges, and the fine crazing of sun-baked enamel.
   for (let i = 0; i < 46; i++) {
     const x = r() * w, y = r() * h * .8, long = 14 + r() * r() * 190, thick = 1 + r() * r() * 4
-    colour.fillStyle = ['rgba(202,190,170,.6)', 'rgba(30,14,18,.7)', 'rgba(156,88,40,.7)'][i % 3]
-    colour.fillRect(x, y, thick, long)
-    colour.beginPath(); colour.arc(x + thick / 2, y + long, thick * .9, 0, Math.PI * 2); colour.fill()
-    height.fillStyle = '#909090'; height.fillRect(x, y, thick, long)
+    const stain = ['202,190,170', '30,14,18', '156,88,40'][i % 3]
+    const trail = new Path2D()
+    trail.moveTo(x, y)
+    for (let k = 1; k <= 12; k++) {
+      trail.lineTo(x + Math.sin(k * .68 + i) * thick * .5, y + long * k / 12)
+    }
+    const run = colour.createLinearGradient(x, y, x, y + long)
+    run.addColorStop(0, 'rgba(' + stain + ',0)')
+    run.addColorStop(.75, 'rgba(' + stain + ',.19)')
+    run.addColorStop(1, 'rgba(' + stain + ',.38)')
+    colour.strokeStyle = run
+    colour.lineWidth = thick
+    colour.lineCap = 'round'
+    colour.stroke(trail)
+    height.strokeStyle = '#848484'
+    height.lineWidth = thick
+    height.stroke(trail)
   }
   for (let i = 0; i < 420; i++) {
     let x = r() * w, y = r() * h
@@ -463,14 +506,17 @@ function drumPaint(seed: number) {
       colour.fillStyle = tone; colour.beginPath()
       colour.moveTo(x - size * grow, y + dy); colour.lineTo(x, y - size * .7 + dy); colour.lineTo(x + size, y + dy + r()); colour.lineTo(x - size * .2, y + size * .8 + dy); colour.fill()
     }
-    height.fillStyle = '#666666'; height.fillRect(x - size * .7, y - size * .4, size * 1.4, size * .8)
+    for (const [c, tone] of [[shine, i % 4 ? oxide : bare], [height, '#666666']] as const) {
+      c.fillStyle = tone
+      c.fillRect(x - size * .7, y - size * .4, size * 1.4, size * .8)
+    }
   }
   // Grey dust settled on the ledges, lane mud splashed up the foot.
   for (const y of [.047, .455, .868]) for (let i = 0; i < 70; i++) blot(colour, r() * w, row(y - .006) + r() * 4, 3 + r() * 9, '154,140,124,.34')
   for (let i = 0; i < 2600; i++) {
     const x = r() * w, y = row(r() * r() * r() * .32), size = 1 + r() * r() * 6
     colour.fillStyle = i % 3 ? 'rgba(64,50,38,.75)' : 'rgba(150,132,108,.6)'; colour.fillRect(x, y, size, size * .8)
-    shine.fillStyle = '#e0e0e0'; shine.fillRect(x, y, size, size * .8)
+    shine.fillStyle = oxide; shine.fillRect(x, y, size, size * .8)
   }
   for (let i = 0; i < 7000; i++) {
     colour.fillStyle = i % 2 ? 'rgba(20,6,16,.5)' : 'rgba(206,150,160,.3)'
@@ -502,7 +548,7 @@ function drumPaint(seed: number) {
   // Cement slopped against the foot and left to set, grey and matt with a ragged top.
   for (let i = 0; i < 170; i++) {
     const x = ((r() < .7 ? .3 + r() * .25 : r())) * w, y = row(r() * r() * r() * .26), size = 2 + r() * r() * 15
-    colour.fillStyle = 'rgba(146,140,130,' + (.3 + r() * .45) + ')'; shine.fillStyle = '#e8e8e8'; height.fillStyle = '#9a9a9a'
+    colour.fillStyle = 'rgba(146,140,130,' + (.3 + r() * .45) + ')'; shine.fillStyle = oxide; height.fillStyle = '#9a9a9a'
     for (const c of [colour, shine, height]) {
       c.beginPath()
       for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, d = size * (.35 + ((k * 7 + i) % 5) * .17); c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d * .7) }
@@ -511,6 +557,8 @@ function drumPaint(seed: number) {
   }
   const [map, rough, relief] = sheets.map((sheet, i) => {
     const texture = canvasMap(w, h, c => c.drawImage(sheet, 0, 0))
+    // Keep the mud at the foot from bleeding over the rim in smaller mip levels.
+    texture.wrapT = T.ClampToEdgeWrapping
     if (i) texture.colorSpace = T.NoColorSpace
     return texture
   })
