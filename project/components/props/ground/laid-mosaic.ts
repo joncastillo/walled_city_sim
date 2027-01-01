@@ -114,14 +114,18 @@ function tile(outline: Point[], high: number, tilt: Point, colour: T.Color, grim
   const uv: number[] = [], u = hash(seed, 41), v = hash(seed, 43)
   const push = (x: number, z: number, share: number, stain: number) => {
     uv.push(x / .16 + u, z / .16 + v)
-    position.push(x, .0004 + (high + (x - cx) * tilt[0] + (z - cz) * tilt[1]) * share, z)
+    // Crushed glaze falls away at the fracture. Keep its lip above the bed
+    // even on narrow splinters that lean towards the low side.
+    const chip = broken?.(x, z) ?? 0
+    const level = Math.max(.0002, high + (x - cx) * tilt[0] + (z - cz) * tilt[1])
+    const loss = chip * (.18 + .52 * noise(x * 230, z * 230))
+    position.push(x, .0004 + level * share * (1 - loss), z)
     c.copy(colour).lerp(dirt, Math.min(.92, stain + grime * (.7 + .6 * noise(x * 160 + seed, z * 160))))
     c.multiplyScalar(.9 + .2 * noise(x * 90, z * 90 + seed))
     // Where the glaze has broken away the pale body shows, dusty rather than clean.
-    if (broken) {
-      const chip = broken(x, z)
+    if (chip) {
       c.lerp(biscuit, chip * (.45 + .55 * noise(x * 420, z * 420)))
-      c.lerp(dirt, chip * (1 - share))
+      c.lerp(dirt, chip * (1 - share * .78))
     }
     colours.push(c.r, c.g, c.b)
   }
@@ -253,6 +257,23 @@ function glazeWear(seed: number) {
       c.arc(x, y, radius, 0, Math.PI * 2)
       c.fill()
     }
+    // Fine parallel cuts left by grit under a sliding sole. The same paths
+    // interrupt the specular reflection and catch dirt in the colour map.
+    for (let i = 0; i < 85; i++) {
+      const x = r() * 384, y = r() * 384, length = 6 + r() ** 2 * 58, slope = (r() - .5) * .6
+      c.strokeStyle = rough ? '#fff' : '#72624d'
+      for (let k = 0; k < 5; k++) {
+        const start = r() * length * .5, end = start + length * (.25 + r() * .75)
+        const offset = y + r() * 9
+        c.lineWidth = .35 + r() * .7
+        c.globalAlpha = (.1 + r() * .32) * (rough ? 1.6 : .65)
+        c.beginPath()
+        c.moveTo(x + start, offset + slope * start)
+        c.lineTo(x + end, offset + slope * end + r() - .5)
+        c.stroke()
+      }
+    }
+    c.lineWidth = 1
     for (let i = 0; i < 110; i++) {
       const x = r() * 384, y = r() * 384
       c.strokeStyle = rough ? '#fff' : '#897b67'
@@ -324,7 +345,7 @@ export function mosaicBed(c: CanvasRenderingContext2D, w: number, h: number, pla
   }
   c.lineJoin = c.lineCap = 'round'
   // Crushed mortar lies pale along the break; its depth is black.
-  for (const [colour, broad] of [['#a3977a', 1.9], ['#0e0b05', 1]] as const) for (const [path, size] of [[crack, 1], [fork, .45]] as const) {
+  for (const [colour, broad] of [['#554532', 1.8], ['#120e08', 1]] as const) for (const [path, size] of [[crack, 1], [fork, .45]] as const) {
     c.strokeStyle = colour
     for (let x = -deep / 2 + front; x < deep / 2; x += .008) {
       if (path === fork && !forked(x)) continue
