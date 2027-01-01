@@ -11,7 +11,7 @@ import { crossfade } from './view-transition.js'
 const header = document.querySelector('[data-site-header]')
 const bar = make('div', 'site-header-bar')
 const left = make('div', 'site-header-left')
-const home = Object.assign(make('a', 'site-header-title', 'The City of Darkness'), { href: '/', title: 'The City of Darkness' })
+const home = Object.assign(make('a', 'site-header-title', 'Rebuilding Kowloon Walled City'), { href: '/', title: 'Rebuilding Kowloon Walled City' })
 const nav = make('nav', 'site-header-nav')
 const actions = make('div', 'site-header-actions')
 const landing = header.hasAttribute('data-site-home')

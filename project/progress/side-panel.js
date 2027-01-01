@@ -41,7 +41,9 @@ const kept = {
 // when someone opens News on a tablet. A phone gets a full-screen reader.
 const dock = matchMedia('(min-width: 41rem) and (min-height: 41rem), (min-width: 52rem)')
 const wide = matchMedia('(min-width: 80rem)')
-let open = wide.matches && kept.get('closed') !== '1'
+const preference = document.querySelector('.welcome-news') ? 'home-closed' : 'closed'
+const autoOpen = () => wide.matches && (kept.get(preference) || (preference === 'closed' ? '0' : '1')) !== '1'
+let open = autoOpen()
 let automatic = open
 const panel = Object.assign(make('aside', 'site-panel fixed z-40 flex flex-col overflow-hidden text-ivory'),
   { id: 'news-and-chat-panel' })
@@ -79,7 +81,7 @@ function placeNews() {
 
 function show(next) {
   open = next
-  if (wide.matches) kept.set('closed', open ? '' : '1')
+  if (wide.matches) kept.set(preference, open ? '0' : '1')
   panel.hidden = !open
   tab.setAttribute('aria-expanded', String(open))
   tab.hidden = open
@@ -451,7 +453,7 @@ dock.addEventListener('change', () => {
   else placeNews()
 })
 wide.addEventListener('change', () => {
-  if (wide.matches && !open && kept.get('closed') !== '1') {
+  if (!open && autoOpen()) {
     automatic = true
     show(true)
   }

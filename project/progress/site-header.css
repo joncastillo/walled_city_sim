@@ -101,13 +101,13 @@
   white-space: nowrap;
 }
 .site-header .header-sign b { font-size: 0.8125rem; letter-spacing: normal; text-transform: none; }
-.site-header .news-toggle[aria-expanded="false"] {
+:is(.site-header, .welcome-news) .news-toggle[aria-expanded="false"] {
   position: relative;
   justify-content: center;
   width: var(--header-button-width);
   padding-inline: 0;
 }
-.site-header .news-toggle[aria-expanded="false"] small,
+:is(.site-header, .welcome-news) .news-toggle[aria-expanded="false"] small,
 .site-header [data-compact] .news-toggle small {
   position: absolute;
   inset: 0.25rem 0.25rem auto auto;

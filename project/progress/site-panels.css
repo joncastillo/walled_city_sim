@@ -13,29 +13,19 @@
 }
 
 .banners[data-page-background]::before { content: none; }
-.page-backdrops, .page-backdrops > span {
+.page-backdrops {
   position: fixed;
-  inset: -12px;
+  inset: 0;
   pointer-events: none;
+  z-index: -1;
+  background: #181410 url('./cutaway.jpg') center / cover no-repeat;
 }
-.page-backdrops { z-index: -1; background: #181410; }
-.page-backdrops > span {
-  opacity: 0;
-  background-position: center;
-  background-size: cover;
-  filter: blur(6px) brightness(.68);
-  transition: opacity .38s ease;
-}
-.page-backdrops [data-backdrop=city] { background-image: url('./backgrounds/arrival.webp'); }
-.page-backdrops [data-backdrop=about] { background-image: url('./backgrounds/survey.webp'); }
-.page-backdrops [data-backdrop=help] { background-image: url('./backgrounds/recollections.webp'); }
-.page-backdrops [data-backdrop=credits] { background-image: url('./backgrounds/residents.webp'); }
+.page-backdrops iframe { width: 100%; height: 100%; border: none; opacity: 0; transition: opacity .4s; }
+.page-backdrops iframe.ready { opacity: 1; }
+.welcome-glass [data-site-header] { display: none; }
+.welcome-news .site-header-short-label { display: none; }
+.welcome-news { --header-button-width: 2.75rem; position: fixed; top: .5rem; right: .5rem; z-index: 10; }
 .workspace-background::before { background-image: url('./backgrounds/workspace.webp'); }
-[data-page-background=city] [data-backdrop=city],
-[data-page-background=about] [data-backdrop=about],
-[data-page-background=help] [data-backdrop=help],
-[data-page-background=credits] [data-backdrop=credits] { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .page-backdrops > span { transition: none; } }
 
 .site-panel, .site-card {
   min-width: 0;
@@ -101,6 +91,11 @@ main.site-panel, .log-panel {
   }
   body.banners :is(.workspace-frame.site-panel, .home-frame) {
     padding-inline: calc(max(0px, (100% - var(--sections)) / 2) + .75rem);
+  }
+  html:not(.with-side) body[data-page-background=city] .home-frame {
+    width: clamp(41rem, 54vw, 59rem);
+    padding-inline: .75rem;
+    margin-left: 1vw;
   }
   body.banners .home-layout { max-width: none; padding-inline: var(--news-card-gap); }
 }

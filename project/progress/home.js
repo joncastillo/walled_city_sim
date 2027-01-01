@@ -10,6 +10,22 @@ import { projectIntro } from './project-intro.js'
 import { laundry } from './laundry.js'
 import { laneWalk } from './lane-walk.js'
 
+// Keep the matching still when motion is disabled or WebGPU cannot start.
+if (navigator.gpu && !navigator.connection?.saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const scene = document.createElement('iframe')
+  const origin = 'https://kowloon-test.joncastillo.dev'
+  scene.title = 'Kowloon Walled City cutaway'
+  scene.tabIndex = -1
+  scene.src = origin + '/?background'
+  function ready(event) {
+    if (event.origin !== origin || event.source !== scene.contentWindow || event.data !== 'kowloon-ready') return
+    scene.classList.add('ready')
+    window.removeEventListener('message', ready)
+  }
+  window.addEventListener('message', ready)
+  document.querySelector('.page-backdrops').append(scene)
+}
+
 let me = null, methods = null
 
 const dialogs = {

@@ -14,10 +14,9 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
   position: relative; isolation: isolate; overflow: hidden;
   padding: var(--inset) var(--inset) 1.25rem; background: #101110;
 }
-.city-sketch, .city-view::before {
+.city-view::before {
   position: absolute; inset: 0; width: 100%; height: 100%;
 }
-.city-sketch { z-index: -2; object-fit: cover; object-position: 72% 20%; }
 .city-view::before {
   content: ''; z-index: -1;
   background: linear-gradient(90deg, #100d0a91, transparent 65%),
@@ -384,7 +383,6 @@ button.city-entry { grid-column: 1 / -1; }
   .help-summary { margin-top: .8rem; }
   .view-credit { top: .6rem; left: var(--inset); right: auto; font-size: .65rem; }
   .city-view { padding-top: 37cqi; }
-  .city-sketch { object-position: 66% center; }
   .city-view::before {
     background: linear-gradient(0deg, #100d0ab0, #100d0a70 48%, transparent 79%),
       radial-gradient(ellipse 140% 105% at bottom left, #100d0afc 0%, #100d0ad9 46%, #100d0a80 70%, transparent 100%);

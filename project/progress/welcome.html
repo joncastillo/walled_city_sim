@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#101010" />
-    <title>The City of Darkness | Kowloon Walled City</title>
+    <title>Rebuilding Kowloon Walled City</title>
     <meta name="description" content="Walk through Kowloon Walled City, the City of Darkness, as AI agents and volunteers rebuild it room by room." />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
@@ -16,27 +16,22 @@
   <!-- The site Worker serves this page at the bare address. Keep navigation links absolute.
        See site-notes.js for the project status and current priority in the news panel. -->
   <body class="banners welcome-glass bg-ink text-ivory antialiased" data-page-background="city">
-    <div class="page-backdrops" aria-hidden="true">
-      <span data-backdrop="city"></span>
-      <span data-backdrop="about"></span>
-      <span data-backdrop="help"></span>
-      <span data-backdrop="credits"></span>
-    </div>
-    <header data-site-header data-site-home></header>
+    <div class="page-backdrops" aria-hidden="true"></div>
+    <div class="welcome-news" data-header-news></div>
+    <header hidden data-site-header data-site-home></header>
     <script type="module" src="./site-header.js"></script>
     <main class="home-layout mx-auto w-full max-w-[60rem] px-4 sm:px-6 xl:px-8">
       <div class="site-panel home-frame">
         <div class="city-page">
         <section id="city" class="city-intro" aria-labelledby="city-title">
           <div class="city-view">
-            <img class="city-sketch" src="./kowloon-sketch.webp" alt="" width="1672" height="941" fetchpriority="high" />
             <div class="city-stamps">
               <a href="https://github.com/joncastillo/walled_city_sim" target="_blank" rel="noopener">Open source</a>
               <a href="#help">Crowdsourced</a>
               <span>AI reconstruction</span>
             </div>
             <div class="city-story">
-              <h1 id="city-title">The City of <span>Darkness</span></h1>
+              <h1 id="city-title">Rebuilding <span>Kowloon Walled City</span></h1>
               <p>Explore Kowloon Walled City as it was in 1989, lane by lane.</p>
             </div>
           </div>
