@@ -77,29 +77,30 @@
 @media screen {
   .welcome-glass {
     --site-header-height: 0px;
-    --glass-section: rgb(21 21 23 / 75%);
-    --glass-card: rgb(9 10 13 / 37%);
+    --glass-section: rgb(0 0 0 / 55%);
+    --glass-card: rgb(0 0 0 / 76%);
     --glass-rim: inset 0 1px 0 rgb(255 249 234 / 11%);
   }
-  .welcome-glass :is(.home-frame, #news-and-chat-panel, dialog.pop) {
-    background: linear-gradient(125deg, rgb(65 67 70 / 24%), rgb(11 13 15 / 52%));
-    backdrop-filter: none;
+  body.welcome-glass :is(.home-frame, #news-and-chat-panel) {
+    background: rgb(255 255 255 / 5%);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
     box-shadow: var(--glass-rim), 0 .55rem 2rem rgb(0 0 0 / 24%);
   }
-
+  .welcome-glass .city-view, .welcome-glass .city-entry { background: var(--glass-card); }
+  .welcome-glass .city-view::before { content: none; }
   .welcome-glass .city-page :is(section, .city-preview, .chapter-block, .support-credits) {
     box-shadow: var(--glass-rim);
   }
-  .welcome-glass #news-and-chat-panel :is(.bg-panel, .bg-ink) {
+  body.banners.welcome-glass #news-and-chat-panel :is(.bg-panel, .bg-ink) {
     background-color: var(--glass-card);
     border-color: rgb(255 248 235 / 16%);
   }
-  .welcome-glass dialog.pop { background-color: rgb(10 12 15 / 64%); }
-  .welcome-glass .home-frame, .welcome-glass .city-page > #city, .welcome-glass .city-view { background: transparent; }
+  .welcome-glass dialog.pop { background-color: var(--glass-card); }
 }
 @media (prefers-reduced-transparency: reduce) {
   .welcome-glass { --glass-section: var(--color-panel); --glass-card: var(--color-ink); }
-  .welcome-glass :is(.home-frame, #news-and-chat-panel, dialog.pop) {
+  body.welcome-glass :is(.home-frame, #news-and-chat-panel, dialog.pop) {
     background: var(--color-panel);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
