@@ -181,8 +181,9 @@ def city(net):
         # The drawing has no evidence for a four-storey bypass from the street.
         source = riser if tank_out else delivery(net,part("water"),riser)
         if p["tank"]:
-            source = tank+"/valve"
-        branches[lot,0].append(source)
+            source = net.add(part("water")+"/downfeed","water pipe",water=tank+"/valve")
+        ground = net.add(part("water")+"/floor-0","valve",action="cut",water=source)
+        branches[lot,0].append(ground)
         below = net.add(p["id"],"sewage pipe",sewage="supply/sewer")
         for k,_ in enumerate(levels(p["h"],p["rows"]),1):
             valve = net.add(f"{part('water')}/floor-{k}","valve",action="cut",water=source)

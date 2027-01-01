@@ -80,5 +80,35 @@ export function checkServices(services,data,fine) {
       }
     }
   }
-  console.log(fine?'Full':'Low',runs.length,'service runs,',data('meters').length,'boards,',slots,'individual slots')
+  const water = network('water')
+  const stacks = data('pipes')
+  const tanks = new Map(stacks.filter(p=>p.tank).map(p=>[p.lot,p.id.replace('soil-','tank-')]))
+  let feeds=0, branches=0
+  for (const {id,lot,tank,rows} of stacks) {
+    const pipe = id.replace('soil-','water-'), source = tanks.get(lot)
+    const first = parts.get(pipe)[0].path
+    const line = parts.get(tank ? pipe+'/downfeed' : pipe)
+    if (tank || !source) {
+      const inlet = tank ? first[0] : first[1]
+      assert(touches(inlet,water),pipe+' street feed')
+      if (tank) assert(touches(first.at(-1),parts.get(source)),pipe+' inlet to tank')
+    }
+    if (source) {
+      const stem = parts.get(source+'/valve')
+      assert(touches(stem[0].path[0],parts.get(source)),source+' outlet')
+      assert(touches(line[0].path[0],stem),pipe+' separate downfeed')
+      feeds++
+    }
+    if (!fine) continue
+    assert(touches(parts.get(pipe+'/valve')[0].path[0],parts.get(pipe)),pipe+' isolation')
+    for (let n=0;n<=rows;n++) {
+      const key = pipe+'/floor-'+n
+      const [tee,valve] = parts.get(key)
+      assert(touches(tee.path[0],line),key+' downfeed')
+      if (tank) assert(!touches(tee.path[0],parts.get(pipe),tee.radius),key+' bypass')
+      assert(touches(valve.path[0].clone().lerp(valve.path[1],.3),[tee]),key+' valve')
+      branches++
+    }
+  }
+  console.log(fine?'Full':'Low',runs.length,'service runs,',data('meters').length,'boards,',slots,'individual slots,',feeds,'tank feeds,',branches,'valved branches')
 }

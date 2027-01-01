@@ -115,6 +115,7 @@ def encode(m, walk):
     roof_clearance.open_doors(m,life,ways,pipes)
     roof_clearance.fit_covers(m,life,ways,pipes)
     hatches |= {r["lot"]:box(*r["hole"]) for r in life if r["kind"] == "head"}
+    services.downfeeds(m,pipes,hatches)
     output["roof-life"] = compact([{k:rounded(v) for k,v in r.items()} for r in life])
     for index,((key,kind,y,h,p),(side,top,base)) in enumerate(zip(plates,skin,strict=True)):
         if not side and not top and not base:

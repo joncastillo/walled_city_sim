@@ -91,7 +91,7 @@ export function services(out: Blocks, fine = true) {
 
   for (const bank of meters) meterBoard(out,bank,levels(bank.h,bank.rows),fine)
 
-  pipes.forEach(({ id, at: [x,z], out: [nx,nz], side, h, rows, inside, eave, tank, tankOffset = 0 }, index) => {
+  pipes.forEach(({ id, at: [x,z], out: [nx,nz], side, h, rows, inside, eave, tank, tankOffset = 0, downfeed }, index) => {
     const batch = out.at('metal',[x,z]), along = new T.Vector3(-nz*side,0,nx*side), wall = new T.Vector3(-nx,0,-nz)
     // One wall carries the sewage pipe and a water pipe. Offsets run along the wall and out from it.
     const spot = (y: number, a = 0, o = 0) => new T.Vector3(x+nx*o,y,z+nz*o).addScaledVector(along,a)
@@ -109,16 +109,50 @@ export function services(out: Blocks, fine = true) {
       }
     }
     batch.mark(id,[x,z],h/2)
-    // The water pipe has a tee and a valve for each floor and ends at the roof tank.
-    const flats = levels(h,rows), rise = [spot(tank ? h+1.12 : flats.at(-1)!+.6,-.09,-.055)]
-    if (tankOffset) rise.push(spot(h+1.12,tankOffset-.09,-.055))
-    if (tank) rise.push(spot(h+1.12,tankOffset-.09,-1.0))
-    batch.tube([spot(2.62,-.09,.09),spot(2.62,-.09,-.055),...rise],.018,zinc,5)
-    if (fine) for (const y of flats) {
-      batch.tube([spot(y+.6,-.09,-.055),spot(y+.6,-.09,-.35)],.012,zinc,3)
-      batch.tube([spot(y+.57,-.09,-.3),spot(y+.67,-.09,-.3)],.016,brass,4)
+    // Keep the fill and the outlet separate. A secondary stack starts
+    // below the same roof tank and has no branch to the street.
+    const flats = levels(h,rows), pipe = name+'water-'+n, deck = h-.18
+    const offset = downfeed ? -.111 : -.09
+    const drop = (y: number) => spot(y,offset,-.055)
+    if (tank) {
+      const fill = (y: number) => spot(y,-.085,.01)
+      const rise = [fill(2.62),fill(h+1.12)]
+      if (tankOffset) rise.push(spot(h+1.12,tankOffset-.085,.01))
+      rise.push(spot(h+1.12,tankOffset-.085,-.7))
+      batch.tube(rise,.018,zinc,5)
+      batch.mark(pipe,[x,z],h/2)
+      if (fine) {
+        batch.tube([fill(2.71),fill(2.79)],.025,brass,5)
+        batch.mark(pipe+'/valve',[x,z],2.75)
+      }
+      const outlet = (y: number) => spot(y,tankOffset,-1.15)
+      batch.tube([outlet(h+.22),outlet(deck)],.019,zinc,5)
+      if (fine) batch.tube([outlet(h+.04),outlet(h+.12)],.031,brass,5)
+      batch.mark(name+'tank-'+n+'/valve',[x,z],h+.08)
     }
-    batch.mark(name+'water-'+n,[x,z],h/2)
+    if (downfeed) {
+      const line: T.Vector3[] = []
+      for (let j=0;j<downfeed.length;j+=2) line.push(new T.Vector3(downfeed[j],deck,downfeed[j+1]))
+      batch.tube([...line,drop(deck),drop(.63)],.016,zinc,5)
+      batch.mark(tank ? pipe+'/downfeed' : pipe,[x,z],h/2)
+      if (fine && !tank) {
+        batch.tube([drop(deck-.12),drop(deck-.04)],.025,brass,5)
+        batch.mark(pipe+'/valve',[x,z],deck-.08)
+      }
+    } else {
+      // No local storage or pump position has been established here.
+      batch.tube([drop(.63),drop(2.62),drop(flats.at(-1)!+.6)],.018,zinc,5)
+      batch.mark(pipe,[x,z],h/2)
+      if (fine) {
+        batch.tube([drop(2.71),drop(2.79)],.025,brass,5)
+        batch.mark(pipe+'/valve',[x,z],2.75)
+      }
+    }
+    if (fine) for (const [i,y] of [.03,...flats].entries()) {
+      batch.tube([drop(y+.6),spot(y+.6,offset,-.35)],.012,zinc,3)
+      batch.tube([spot(y+.57,offset,-.3),spot(y+.67,offset,-.3)],.016,brass,4)
+      batch.mark(pipe+'/floor-'+i,[x,z],y+.6)
+    }
     if (tank) {
       const base = spot(h+.18,tankOffset,-1.15), out1 = out.at('sheet',[x,z])
       for (const s of [-.32,.32]) {

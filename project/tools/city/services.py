@@ -13,7 +13,8 @@ import elevation
 import oblique
 from fit import ORIGINAL, RESTRICTED
 from plan import local, ring
-from roof_clearance import enclosures, reviewed
+from roof_clearance import enclosures, reviewed, tank_site
+from roof_wires import route
 from shells import LEVEL, MODEL_ROOFS, SOFFIT, clean, original, photographed, pieces
 
 FILM = ["https://www.youtube.com/watch?v=m9PZ05NLDww","https://www.youtube.com/watch?v=TmqlxjTSc8w"]
@@ -378,10 +379,16 @@ def junctions(links, taps):
             row["at"] = a[:2]+[v for p in inner for v in (p.x,p.y)]+a[-2:]
 
 
+def inlets(pipes):
+    """A building with a tank has one fill pipe. Its other stacks start at the tank."""
+    tanks = {p["lot"] for p in pipes if p["tank"]}
+    return [p for p in pipes if p["tank"] or p["lot"] not in tanks]
+
+
 def supply(m, lane, pipes, boards):
-    """All mains, with a link to each water pipe and each meter board."""
+    """Each incoming supply joins a lane run. A downfeed is never a second inlet."""
     rows = list(runs(m,lane))
-    for kind,taps in (("water",[tap(p) for p in pipes]),
+    for kind,taps in (("water",[tap(p) for p in inlets(pipes)]),
                       ("power",[main_at(p) for p in boards])):
         links,left = network(m,kind,[r for r in rows if r["kind"]==kind],taps)
         if left:
@@ -392,9 +399,36 @@ def supply(m, lane, pipes, boards):
 
 
 def tap(p):
-    """Where the water pipe stands beside a sewage pipe."""
+    """The incoming pipe sits in front of the tank downfeed."""
     (x,z),(nx,nz) = p["at"],p["out"]
+    if p["tank"]:
+        return x+nz*p["side"]*.085+nx*.01, z-nx*p["side"]*.085+nz*.01
     return x+nz*p["side"]*.09-nx*.055, z-nx*p["side"]*.09-nz*.055
+
+
+def downfeeds(m, pipes, hatches):
+    """Follow the underside of the roof to each stack, avoiding hatch openings.
+
+    These are fitted routes, not photographed pipe positions. Reuse the roof
+    lead solver so a line cannot cut across an open court in a concave block.
+    """
+    tanks = {p["lot"]:tank_site(p) for p in pipes if p["tank"]}
+    for p in pipes:
+        key = p["lot"]
+        if key not in tanks:
+            continue
+        (x,z),(u,v) = p["at"],p["out"]
+        # Turn 60 mm inside the wall. The hatch at nb-14 leaves only a
+        # narrow lip between the opening and the outer face.
+        reach = OFF+.06
+        target = (x+v*p["side"]*.111-u*reach,z-u*p["side"]*.111-v*reach)
+        roof = m.roofs[key]
+        if key in hatches:
+            roof = roof.difference(hatches[key])
+        path = route(roof.buffer(-.041,join_style="mitre"),tanks[key],target)
+        if not path:
+            raise ValueError("No downfeed clear of the roof openings for "+p["id"])
+        p["downfeed"] = [value for pt in path for value in pt]
 
 
 def floors(m, pipes, boards):

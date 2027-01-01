@@ -100,6 +100,29 @@ class Connections(unittest.TestCase):
         self.assertFalse([name for name,p in self.net.parts.items()
                           if p["kind"]=="water pipe" and not self.links.after.get(name)])
 
+    def test_no_parallel_supply_past_the_tank(self):
+        pipes = connections.table("pipes")
+        tank = {p["lot"]:p["id"].replace("soil-","tank-") for p in pipes if p["tank"]}
+        def needs(name):
+            source, = self.links.needs[name]["water"]
+            return source
+        for p in pipes:
+            pipe = p["id"].replace("soil-","water-")
+            inlet = needs(pipe+"/valve")
+            if p["lot"] not in tank:
+                distribution = pipe+"/delivery"
+            else:
+                valve = tank[p["lot"]]+"/valve"
+                if p["tank"]:
+                    self.assertTrue(inlet.startswith("water/"),pipe)
+                    distribution = pipe+"/downfeed"
+                    self.assertEqual(needs(distribution),valve)
+                else:
+                    self.assertEqual(inlet,valve)
+                    distribution = pipe
+            for i in range(p["rows"]+1):
+                self.assertEqual(needs(f"{pipe}/floor-{i}"),distribution)
+
     def test_rain_outlet_follows_the_mouth_and_preserves_channel_holes(self):
         net = connections.Net(set())
         outer = [-1,-1,1,-1,1,1,-1,1]

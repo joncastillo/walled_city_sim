@@ -83,6 +83,13 @@ and rule per feed. A logical edge does not mean a wire mesh has been drawn.
   downfeed, unit valve and wet fixture. The detailed roofs have modelled
   tanks. Their pump loads use common circuits. Check with storage both
   available and depleted. A dry room gets no invented tap.
+- Of 380 stacks on the experimental map, 198 have a separate fill
+  pipe and a tank. The other 102 stacks on these buildings start
+  at those tanks. Their branches run below the deck, clear of the
+  hatch. For 80 stacks without local storage, supply beyond the
+  incoming pipe remains unresolved. Do not add a second street feed
+  or mark a pump at a surveyed well on this basis. The floor branches
+  include ground level. Read the assignments with the valve states.
 - An estimated board slot represents one prospective unit. A drawn stack
   may serve several units. Assigning the first matching unit to a modelled
   toilet is provisional. Unmatched fixtures stay communal. The 98

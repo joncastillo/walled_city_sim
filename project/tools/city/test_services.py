@@ -156,9 +156,30 @@ class Services(unittest.TestCase):
             thick = dict(water=.024,power=.022)[kind]
             self.assertGreater(off-thick,services.OFF+services.SOIL,kind)
 
-    def test_mains_reach_every_board_and_water_pipe(self):
+    def test_downfeeds_fit_the_roof_and_keep_out_of_the_hatch(self):
+        data = Path(__file__).resolve().parents[2]/"world/kowloon/ground/city/data"
+        stacks = json.loads((data/"pipes.json").read_text())
+        heads = json.loads((data/"roof-life.json").read_text())
+        holes = {f["lot"]:f["shaft"] for f in self.floors if f["hatch"]}
+        holes.update({r["lot"]:sh.box(*r["hole"]) for r in heads if r["kind"]=="head"})
+        tanks = {p["lot"]:services.tank_site(p) for p in stacks if p["tank"]}
+        inlets = {p["id"] for p in services.inlets(stacks)}
+        for row in stacks:
+            k,pipe = row["lot"],row["id"]
+            self.assertEqual(pipe in inlets,row["tank"] or k not in tanks,pipe)
+            self.assertEqual("downfeed" in row,k in tanks,pipe)
+            if k not in tanks:
+                continue
+            pts = row["downfeed"]
+            route = LineString(list(zip(pts[::2],pts[1::2],strict=True)))
+            self.assertLess(math.dist(tanks[k],route.coords[0]),.001,pipe)
+            self.assertTrue(self.model.roofs[k].covers(route.buffer(.02)),pipe)
+            if k in holes:
+                self.assertGreater(holes[k].distance(route),.02,pipe)
+
+    def test_mains_reach_every_board_and_water_inlet(self):
         for kind,taps in (("power",[services.main_at(b) for b in self.boards]),
-                          ("water",[services.tap(p) for p in self.pipes])):
+                          ("water",[services.tap(p) for p in services.inlets(self.pipes)])):
             lines = sh.union_all([LineString(list(zip(r["at"][::2],r["at"][1::2]))) for r in self.mains if r["kind"]==kind])
             self.assertLess(max(lines.distance(Point(t)) for t in taps),.05)
             # Everything hangs on one connected system.
