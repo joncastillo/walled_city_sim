@@ -240,6 +240,12 @@ are in `historical_task_events`. The source already marked
 
 ## Where each object comes from
 
+In the mapped city `kowloon_meter_slots` assigns a board and position
+to each estimated household or shop. Query `kowloon_unit_connections`
+for both its power and water branches. The unit's lot and floor may
+differ from the host board. A null destination remains unassigned.
+See [service evidence and checks](research/services-and-surroundings.md#what-is-stored).
+
 `sources` lists the pictures, plans, films, models and rules we work from. `object_sources` joins every object to
 them. `tells` is what the source gave: `place`, `height`, `look` or `colour`. `basis` says how far to trust it:
 

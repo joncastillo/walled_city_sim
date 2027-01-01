@@ -25,6 +25,34 @@ class Connections(unittest.TestCase):
         self.assertIn(meter+"/stop-valve",self.links.working([meter]))
         self.assertIn(meter+"/room-circuit",self.links.working([meter+"/stop-valve"]))
 
+    def test_meter_destinations_and_valves(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.executescript((connections.ROOT/"tools/workflow/021.sql").read_text())
+        db.executescript(Path(connections.__file__).with_name("service_units.sql").read_text())
+        db.executemany("insert into service_feeds values (?,?,?)",self.net.feeds)
+        db.executemany("insert into kowloon_meter_slots values (?,?,?,?,?,?)",[s.row() for s in self.net.slots])
+        slots = db.execute("select * from kowloon_unit_connections").fetchall()
+        self.assertEqual(len(slots),sum(n for b in connections.table("meters") for _,n in b["serves"]))
+        self.assertEqual(len(slots),len({s[5] for s in slots}))
+        for lot,floor,number,board,slot,meter,basis,main,fuse,circuit,valve,feed in slots:
+            self.assertEqual(main,board+"/main-fuse")
+            self.assertEqual(fuse,meter.replace("/meters","/fuse-box"))
+            self.assertEqual(circuit,meter+"/room-circuit")
+            self.assertEqual(valve,meter+"/stop-valve")
+            if lot is None:
+                self.assertEqual((basis,floor,number),("unassigned",None,None))
+                self.assertTrue(feed.endswith("/unassigned/delivery"))
+            elif board.split("/")[1]!=lot:
+                self.assertEqual(basis,"estimated")
+                self.assertTrue(feed.startswith("building/"+lot+"/"),feed)
+        # The tall building has its own eighth floor, though the host has one upper floor.
+        high = next(s for s in slots if s[:2]==("over-north-12",8))
+        self.assertEqual(high[3],"building/youth-centre/meters")
+        self.assertTrue(high[-1].endswith("/delivery"))
+        self.assertIn(high[9],self.links.stops(high[5]))
+        self.assertNotIn(high[10],self.links.stops(high[5]))
+
     def test_empty_room_and_wet_room_share_one_meter(self):
         net = connections.Net(set())
         root = connections.SCENE+"/meis-building"
@@ -64,12 +92,10 @@ class Connections(unittest.TestCase):
     def test_tank_supplies_ground_level_and_upper_floors(self):
         tanks = {p["lot"]:p["id"].replace("soil-","tank-") for p in connections.table("pipes") if p["tank"]}
         off = self.links.working(["supply/power"],stored=False)
-        for b in connections.table("meters"):
-            if b["lot"] in tanks:
-                for level,count in b["serves"]:
-                    for i in range(1,count+1):
-                        stop = f"{b['id']}/{level}-{i}/stop-valve"
-                        self.assertNotIn(stop,off)
+        # Shared banks must not assign a neighbour the host's tank.
+        for slot in self.net.slots:
+            stop = slot.meter+"/stop-valve"
+            self.assertEqual(stop not in off,slot.lot in tanks,slot.meter)
         self.assertTrue(any(p["kind"]=="unlocated delivery" for p in self.net.parts.values()))
         self.assertFalse([name for name,p in self.net.parts.items()
                           if p["kind"]=="water pipe" and not self.links.after.get(name)])
@@ -101,12 +127,14 @@ class Connections(unittest.TestCase):
         db.executescript((root/"tools/workflow/021.sql").read_text())
         db.execute("insert into service_parts(id,kind,basis,action) values ('p','pump','estimated','none')")
         db.execute("insert into service_feeds values ('p','water','inlet')")
+        db.execute("insert into service_parts(id,kind,basis,action) values ('t','roof tank','estimated','none')")
+        db.execute("insert into service_feeds values ('t','water','p')")
         db.execute("create view kowloon_service_evidence as select 1")
         sql = Path(connections.__file__).with_name("utility_evidence.sql").read_text()
         for _ in range(2):
             db.executescript(sql)
-            row = db.execute("select comparison,connection_basis from kowloon_service_evidence").fetchone()
-            self.assertEqual(row,("library/city-1993/topic-36","estimated"))
+            rows = db.execute("select comparison,connection_basis from kowloon_service_evidence").fetchall()
+            self.assertEqual(rows,[("library/city-1993/topic-36","estimated")]*2)
 
     def test_valves_in_series(self):
         toilet = next(p for p in self.net.parts if p.endswith("/floor-1") and "/toilet-" in p and "tank" not in p)

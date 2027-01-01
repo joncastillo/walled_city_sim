@@ -2,6 +2,7 @@
 
     python connections.py            build, check and count
     python connections.py --publish  also replace the records in the scene database
+    python connections.py --verify   compare live records, ignoring the current switch states
 
 The drawn pipes and cables give the order. A switch, valve or pump that nobody has drawn yet is "estimated".
 """
@@ -21,6 +22,7 @@ sys.path[:0] = [str(ROOT/"tools/workflow")]
 from plan import SURVEY, local, lots          # noqa: E402
 from service_links import COLUMNS, Links      # noqa: E402
 from services import levels, main_at, tap     # noqa: E402
+from service_units import assignments         # noqa: E402
 
 DATA = ROOT/"project/world/kowloon/ground/city/data"
 SCENE = "lane-20261220"
@@ -46,6 +48,7 @@ APPLIANCES = [
 class Net:
     def __init__(self, drawn):
         self.parts,self.feeds,self.flips,self.drawn,self.latest = {},set(),set(),drawn,[]
+        self.slots = []
 
     def add(self, name, kind, home=None, action="none", stores=0, state=1, basis=None, **sources):
         """sources: the service, then one ID or a list of IDs that can each supply it."""
@@ -192,23 +195,25 @@ def city(net):
     # A board slot represents an estimated home, not a surveyed subdivision.
     # Share one isolation point per unit, not one meter per room.
     stops = defaultdict(list)
-    for b in boards:
-        lot = "building/"+b["lot"]
-        for level,count in b["serves"]:
-            valves = branches[lot,level]
-            for i in range(count):
-                unit = f"{b['id']}/{level}-{i+1}"
-                box = unit.replace("/meters","/fuse-box")
-                net.add(unit+"/room-circuit","room circuit",unit,power=box)
-                if valves:
-                    source = valves[i % len(valves)]
-                else:
-                    if b["lot"] in tanks:
-                        source = tanks[b["lot"]]+"/valve"
-                    else:
-                        main = net.add(lot+"/estimated-inlet","valve",action="cut",water=pipe(b["at"]))
-                        source = delivery(net,lot,main)
-                stops[source].append(net.add(unit+"/stop-valve","valve",unit,"cut",water=source))
+    banks = {b["id"]:b for b in boards}
+    net.slots = list(assignments(boards))
+    for slot in net.slots:
+        b = banks[slot.board]
+        unit = slot.meter
+        net.add(unit+"/room-circuit","room circuit",unit,power=slot.box)
+        lot = "building/"+slot.lot if slot.lot else None
+        valves = branches.get((lot,slot.level))
+        if valves:
+            source = valves[(slot.number-1) % len(valves)]
+        elif slot.lot in tanks:
+            source = tanks[slot.lot]+"/valve"
+        elif slot.lot!=b["lot"]:
+            # A shared meter board gives no evidence of a shared water supply.
+            source = delivery(net,lot or slot.board+"/unassigned","supply/water")
+        else:
+            main = net.add(lot+"/estimated-inlet","valve",action="cut",water=pipe(b["at"]))
+            source = delivery(net,lot,main)
+        stops[source].append(net.add(unit+"/stop-valve","valve",unit,"cut",water=source))
     # Where a floor stack has a matching unit, put the modelled fixture
     # downstream of exactly one stop. Unmatched stacks remain communal.
     for part,service,source in list(net.feeds):
@@ -398,6 +403,7 @@ def publish(net):
     sql = (ROOT/"tools/workflow/021.sql").read_text(encoding="ascii")
     service.query(sql)
     evidence = Path(__file__).with_name("utility_evidence.sql").read_text(encoding="ascii")
+    units = Path(__file__).with_name("service_units.sql").read_text(encoding="ascii")
     def insert(table, values):
         return [f"insert into {table} values "+",".join("("+",".join(map(d1.literal,v))+")" for v in values[at:at+500])
                 for at in range(0,len(values),500)]
@@ -410,12 +416,38 @@ def publish(net):
         *insert("service_parts",[[p[c] for c in COLUMNS] for p in net.parts.values()]),
         "update service_parts set state=coalesce((select state from previous_states where id=service_parts.id),state)",
         *insert("service_feeds",sorted(net.feeds)),*insert("service_flips",sorted(net.flips)),
-        evidence]))
+        evidence,units,"delete from kowloon_meter_slots",
+        *insert("kowloon_meter_slots",[s.row() for s in net.slots])]))
+
+
+def verify(net):
+    """Compare the topology and ownership. A player can still change a switch."""
+    import service
+
+    def match(sql,expected):
+        actual = service.query(sql)[0]["rows"]
+        found = set(map(tuple,actual))
+        if len(found)!=len(actual) or found!=expected:
+            raise ValueError(f"Changed service data for {sql}: {len(expected-found)} missing, {len(found-expected)} extra")
+
+    columns = [c for c in COLUMNS if c!="state"]
+    match("select "+",".join(columns)+" from service_parts",
+          {tuple(p[c] for c in columns) for p in net.parts.values()})
+    match("select * from service_feeds",net.feeds)
+    match("select * from service_flips",net.flips)
+    match("select * from kowloon_meter_slots",{s.row() for s in net.slots})
+    match("select meter from kowloon_unit_connections",{(s.meter,) for s in net.slots})
+    missing = service.query("select distinct comparison from kowloon_service_evidence where comparison is not null "
+                            "except select id from library")[0]["rows"]
+    if missing:
+        raise ValueError("Missing source "+str(missing))
+    print("Verified all service rows and",len(net.slots),"meter slots")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--publish",action="store_true")
+    parser.add_argument("--verify",action="store_true")
     args = parser.parse_args()
     net,links = build()
     print(len(net.parts),"parts",len(net.feeds),"feeds",len(net.flips),"lamp and switch pairs")
@@ -423,3 +455,5 @@ if __name__ == "__main__":
     if args.publish:
         publish(net)
         print("published")
+    if args.verify or args.publish:
+        verify(net)

@@ -46,14 +46,18 @@ several networks that look similar in photographs.
   Check both faces of a passage before placing meter rows. Some owners
   continued a lower connection upstairs. Count units separately from rooms.
 - **Rain and waste.** Page 37 describes an earlier open waste system and
-  later sewage mains. Do not join a toilet to a rain channel by proximity.
-  Check Ho 058 against the local view before tracing a branch.
+  later sewage mains. [Betty Ho, 1986](https://tehne.com/library/ho-siu-fong-betty-redevelopment-kowloon-city-feasibility-study-hong-kong-1986),
+  printed p. 47, figure 5.10, documents sewage entering open drains.
+  Use 058-1 for the lane channel and 058-2 for the exposed pipe junction.
+  The picture does not locate the outfall of any modelled toilet. The
+  simulation separates the two systems pending a local trace.
 
 ## What is stored
 
 Run from the repository root with the private scene login.
 
     python project/tools/city/connections.py
+    python project/tools/city/connections.py --verify
     python tools/workflow/service_links.py cuts PART
     python project/tools/city/references.py --gaps
 
@@ -72,9 +76,20 @@ and rule per feed. A logical edge does not mean a wire mesh has been drawn.
   available and depleted. A dry room gets no invented tap.
 - An estimated board slot represents one prospective unit. A drawn stack
   may serve several units. Assigning the first matching unit to a modelled
-  toilet is provisional. Unmatched fixtures stay communal. The 86
+  toilet is provisional. Unmatched fixtures stay communal. The 98
   unlocated delivery links have no identified pump or tank. South facade studies
   have no known street connection. Do not treat any of these as measurements.
+- Use `kowloon_unit_connections` to find the meter, main fuse, unit
+  panel, room circuit, stop valve and supplying water branch together.
+  The 294 banks have 8,442 modelled unit positions. Of these, 8,338
+  have an estimated lot and floor, including 123 on nine neighbouring
+  buildings above the lanes. Keep the 104 unassigned slots outside the
+  placement pass. A position on a neighbouring board gives no evidence
+  for a shared water system. For example, the top floor above North 12
+  has a meter on the Youth Centre board. Its water supply stays unknown.
+  The slot order and destination are modelling decisions. The
+  separate detailed scene records cover 128 apartments,
+  85 named rooms and 25 common spaces in the original lane.
 - For rain, compare the pipe mouth in services.ts with the channel
   polygon, including its holes. Of 265 outlets, 145 overlap a single
   bed in plan and 120 have unresolved surface runoff. The elevation,
