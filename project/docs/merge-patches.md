@@ -45,10 +45,17 @@ Choose the tool server port and press
 **Start tool server**. Merge review, Vast fleet and Rented machines share that
 server. To require a specific Admin port, run `npm run admin '--' --port 8792`.
 
-The **Build** card runs the existing browser, scenery, website dry run or
+The **Build and deploy** card runs the existing browser, scenery, website dry run or
 Unreal build scripts for this checkout. It shows the current job and the end
 of its log. Build logs are under `.local/admin-builds/`. The website option
-packages and checks the site. Publishing is a separate command.
+packages and checks the site.
+
+To publish the browser game, start Admin in a clean main worktree.
+Click **Deploy game**, review the commit and destination, then click
+**Deploy to production**. This runs `npm run release` regardless of the
+selected build target. It can push that commit to main. It builds the game
+and all scenery packs, publishes them and checks the live files. Watch the
+log in the card. See [releases](releases.md) for setup and website publishing.
 
 For the same tools from a terminal:
 

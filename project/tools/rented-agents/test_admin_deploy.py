@@ -1,0 +1,78 @@
+"""Exercise the release checks without publishing a game."""
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from admin_builds import Builds, release_head, run_build
+
+
+class Deploy(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.git('init', '-b', 'main')
+        (self.root / '.gitignore').write_text('.local/\n')
+        self.git('add', '.gitignore')
+        self.git('commit', '-m', 'test')
+        self.head = release_head(self.root)
+        self.jobs = Builds(self.root)
+
+    def git(self, *args):
+        subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+                        '-c', 'commit.gpgsign=false', *args], cwd=self.root, check=True, capture_output=True)
+
+    def test_deploy_is_separate_from_builds_and_requires_confirmed_head(self):
+        with patch.object(self.jobs, '_start') as start:
+            with self.assertRaises(ValueError):
+                self.jobs.start('deploy')
+            with self.assertRaises(ValueError):
+                self.jobs.deploy(None)
+            self.git('commit', '--allow-empty', '-m', 'changed')
+            with self.assertRaises(ValueError):
+                self.jobs.deploy(self.head)
+            start.assert_not_called()
+
+    def test_requires_clean_main(self):
+        self.git('switch', '-c', 'other')
+        with self.assertRaisesRegex(ValueError, 'main worktree'):
+            self.jobs.deploy(self.head)
+        self.git('switch', 'main')
+        (self.root / 'changes.txt').touch()
+        with self.assertRaisesRegex(ValueError, 'changes.txt'):
+            self.jobs.deploy(self.head)
+
+    def test_release_blocks_other_jobs(self):
+        with patch('admin_builds.release_head', return_value=self.head), patch('admin_builds.subprocess.Popen') as run:
+            run.return_value.poll.return_value = None
+            self.jobs.deploy(self.head)
+            self.assertEqual(run.call_args.args[0][-2:], ['deploy', self.head])
+            self.assertEqual(self.jobs.status()['state'], 'running')
+            with self.assertRaisesRegex(ValueError, 'already running'):
+                self.jobs.start('browser')
+            with self.assertRaisesRegex(ValueError, 'already running'):
+                self.jobs.deploy(self.head)
+            run.return_value.poll.return_value = 1
+            self.assertEqual(self.jobs.status()['state'], 'failed')
+
+    def test_worker_checks_commit_and_release_marker(self):
+        marker = self.root / 'project' / '.local' / 'last-release'
+        marker.parent.mkdir(parents=True)
+        marker.write_text('previous')
+        with patch('admin_builds.release_head', return_value=self.head), patch('admin_builds.shutil.which', return_value='npm'), \
+                patch('admin_builds.subprocess.run') as run:
+            with self.assertRaisesRegex(ValueError, 'commit changed'):
+                run_build(self.root, 'deploy', 'old')
+            run.assert_not_called()
+            run.return_value.returncode = 0
+            with self.assertRaisesRegex(ValueError, 'did not record'):
+                run_build(self.root, 'deploy', self.head)
+            marker.write_text(self.head)
+            self.assertEqual(run_build(self.root, 'deploy', self.head), 0)
+            self.assertEqual(run.call_args.args[0], ['npm', 'run', 'release'])
+
+
+if __name__ == '__main__':
+    unittest.main()

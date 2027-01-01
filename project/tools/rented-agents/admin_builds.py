@@ -27,7 +27,23 @@ elif sys.platform == 'darwin':
     RECIPES['all'] = ('Browser, website and Mac', ('build', 'ready:all', 'release:site:check', 'build:mac-arm'))
 
 
-def run_build(root, target):
+def release_head(root):
+    def git(*args):
+        result = subprocess.run(['git', *args], cwd=root, capture_output=True, text=True, timeout=15)
+        if result.returncode:
+            raise ValueError('Could not check the release checkout.')
+        return result.stdout.strip()
+
+    if git('branch', '--show-current') != 'main':
+        raise ValueError('Start Admin from the main worktree to deploy the game.')
+    changes = git('status', '--porcelain')
+    if changes:
+        raise ValueError('Deployment requires a clean main checkout. Review these changes first:\n' +
+                         '\n'.join(changes.splitlines()[:6]))
+    return git('rev-parse', 'HEAD')
+
+
+def run_build(root, target, commit=None):
     npm = shutil.which('npm.cmd' if os.name == 'nt' else 'npm')
     if not npm:
         print('npm was not found on PATH.', file=sys.stderr, flush=True)
@@ -46,11 +62,21 @@ def run_build(root, target):
         except OSError:
             print('An Admin build is already running in this checkout.', file=sys.stderr, flush=True)
             return 1
-        for script in RECIPES[target][1]:
+        if target == 'deploy':
+            if release_head(root) != commit:
+                raise ValueError('The release commit changed. Review it and confirm again.')
+            scripts = ('release',)
+        else:
+            scripts = RECIPES[target][1]
+        for script in scripts:
             print('\n> npm run ' + script, flush=True)
             result = subprocess.run([npm, 'run', script], cwd=root, stdin=subprocess.DEVNULL)
             if result.returncode:
                 return result.returncode
+        if target == 'deploy':
+            marker = root / 'project' / '.local' / 'last-release'
+            if marker.read_text().strip() != commit:
+                raise ValueError('The game release did not record the confirmed commit.')
     return 0
 
 
@@ -64,14 +90,24 @@ class Builds:
     def start(self, target):
         if not isinstance(target, str) or target not in RECIPES:
             raise ValueError('Choose a build target available on this computer.')
+        self._start(target)
+
+    def deploy(self, commit):
+        if not commit or commit != release_head(self.root):
+            raise ValueError('Review the current main commit and confirm deployment again.')
+        self._start('deploy', commit)
+
+    def _start(self, target, commit=None):
         with self.lock:
             if self.job and self.job[2].poll() is None:
-                raise ValueError('A build is already running.')
+                raise ValueError('A build or deployment is already running.')
             self.folder.mkdir(parents=True, exist_ok=True)
             stamp = datetime.now().strftime('%Y%m%d-%H%M%S-%f')
             log = self.folder / f'{stamp}-{target}.log'
             with log.open('xb') as output:
                 command = [sys.executable, '-B', '-u', str(Path(__file__).resolve()), target]
+                if commit:
+                    command.append(commit)
                 process = subprocess.Popen(command, cwd=self.root, stdin=subprocess.DEVNULL, stdout=output,
                                            stderr=subprocess.STDOUT, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
             self.job = (target, log, process)
@@ -91,13 +127,13 @@ class Builds:
             tail = output.read(24000).decode('utf-8', errors='replace')
         return {
             'state': 'running' if code is None else 'succeeded' if code == 0 else 'failed',
-            'target': target, 'label': RECIPES[target][0], 'exitCode': code,
+            'target': target, 'label': 'Game deployment' if target == 'deploy' else RECIPES[target][0], 'exitCode': code,
             'log': str(log.relative_to(self.root)), 'tail': tail,
         }
 
 
 if __name__ == '__main__':
     try:
-        sys.exit(run_build(Path(__file__).resolve().parents[3], sys.argv[1]))
-    except (OSError, KeyError, IndexError) as problem:
+        sys.exit(run_build(Path(__file__).resolve().parents[3], *sys.argv[1:]))
+    except (OSError, ValueError, subprocess.TimeoutExpired) as problem:
         sys.exit(str(problem))

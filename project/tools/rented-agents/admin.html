@@ -23,6 +23,12 @@
   section { margin-top: 1.6rem; }
   .build-card { margin-top: 1.6rem; }
   .build-card .controls { margin: .75rem 0; }
+  .deploy { border-top: 1px solid #654f36; padding-top: .85rem; }
+  .deploy span { color: #d5c3a5; }
+  #deploy-error { white-space: pre-wrap; overflow-wrap: anywhere; color: #ffb79b; }
+  dialog { max-width: min(26rem, 80vw); background: #261e16; color: inherit; border: 1px solid #987449; border-radius: .5rem; }
+  dialog::backdrop { background: #000a; }
+  #cancel { background: transparent; color: inherit; }
   #build-status { margin-bottom: .4rem; }
   .log-path { font-size: .85rem; overflow-wrap: anywhere; }
   pre { margin: .8rem 0 0; padding: .85rem; min-height: 5rem; max-height: 23rem; overflow: auto;
@@ -36,12 +42,27 @@
   </dl>
   <section aria-label="Builds">
     <article class="build-card">
-      <h2>Build</h2>
+      <h2>Build and deploy</h2>
       <div class="controls">
         <label for="build-target">Target</label>
         <select id="build-target" disabled></select>
         <button type="button" id="build-start" disabled>Start build</button>
       </div>
+      <div class="controls deploy">
+        <button type="button" id="deploy" disabled>Deploy game</button>
+        <span>Full browser game and scenery packs to kowloon.joncastillo.dev</span>
+      </div>
+      <p id="deploy-error" role="alert" hidden></p>
+      <dialog id="release" aria-labelledby="release-title">
+        <h2 id="release-title">Deploy the live game?</h2>
+        <p>This runs <code>npm run release</code> from main at <code id="revision"></code>.
+          It can push this commit to main and will publish the browser game and all scenery packs to
+          <strong>kowloon.joncastillo.dev/play</strong>.</p>
+        <div class="controls">
+          <button type="button" id="cancel" autofocus>Cancel</button>
+          <button type="button" id="publish">Deploy to production</button>
+        </div>
+      </dialog>
       <p id="build-status" role="status">Loading build targets...</p>
       <code id="build-path" class="log-path" hidden></code>
       <pre id="build-log" aria-label="Build log" tabindex="0" hidden></pre>
@@ -68,18 +89,21 @@
   const buildStatus = document.querySelector('#build-status')
   const buildPath = document.querySelector('#build-path')
   const buildLog = document.querySelector('#build-log')
+  const deploy = document.querySelector('#deploy')
+  const release = document.querySelector('#release')
+  const deployError = document.querySelector('#deploy-error')
+  const headers = { 'X-Token': token }
   let checkingBuild = false
-  async function checkBuild(launch = false) {
+  async function checkBuild(launch = false, commit = null) {
     if (checkingBuild) return
     checkingBuild = true
-    buildStart.disabled = true
+    buildStart.disabled = deploy.disabled = true
     try {
-      const headers = { 'X-Token': token }
       const request = launch
         ? { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ target: buildTarget.value }) }
+          body: JSON.stringify(commit ? { confirm: commit } : { target: buildTarget.value }) }
         : { headers }
-      const reply = await fetch('/api/build', request)
+      const reply = await fetch(commit ? '/api/deploy' : '/api/build', request)
       const build = await reply.json()
       if (!reply.ok) throw Error(build.error || 'Could not read build status.')
       if (!buildTarget.options.length && build.targets) {
@@ -87,7 +111,7 @@
       }
       const running = build.state === 'running'
       buildTarget.disabled = running || !buildTarget.options.length
-      buildStart.disabled = buildTarget.disabled
+      buildStart.disabled = deploy.disabled = buildTarget.disabled
       const message = build.state === 'idle' ? 'Ready to build.' : build.label + ' - ' +
         (running ? 'running' : build.state === 'succeeded' ? 'finished' : 'failed (exit ' + build.exitCode + ')')
       if (buildStatus.textContent !== message) buildStatus.textContent = message
@@ -101,14 +125,41 @@
         if (following) buildLog.scrollTop = buildLog.scrollHeight
       }
     } catch (error) {
-      buildStatus.textContent = error.message
-      buildStart.disabled = !buildTarget.options.length
+      if (commit) showDeployError(error)
+      else buildStatus.textContent = error.message
     } finally {
       checkingBuild = false
     }
   }
+  function showDeployError(error) {
+    deployError.hidden = false
+    deployError.textContent = error.message
+  }
+  deploy.onclick = async () => {
+    if (checkingBuild) return
+    checkingBuild = true
+    deploy.disabled = buildStart.disabled = true
+    deployError.hidden = true
+    try {
+      const reply = await fetch('/api/deploy', { headers })
+      const data = await reply.json()
+      if (!reply.ok || !data.commit) throw Error(data.error || 'Could not verify main.')
+      document.querySelector('#revision').textContent = data.commit.slice(0, 9)
+      release.showModal()
+      document.querySelector('#publish').onclick = () => {
+        release.close()
+        checkBuild(true, data.commit)
+      }
+    } catch (error) {
+      showDeployError(error)
+    } finally {
+      checkingBuild = false
+      deploy.disabled = buildStart.disabled = false
+    }
+  }
+  document.querySelector('#cancel').onclick = () => release.close()
   buildStart.onclick = () => checkBuild(true)
-  setInterval(checkBuild, 1600)
+  setInterval(() => { if (!release.open) checkBuild() }, 1600)
   checkBuild()
 
   const port = document.querySelector('#port'), start = document.querySelector('#start')

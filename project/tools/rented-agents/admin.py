@@ -14,7 +14,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from admin_builds import Builds, RECIPES, run_build
+from admin_builds import Builds, RECIPES, release_head, run_build
 
 
 TOOLS = Path(__file__).resolve().parent
@@ -123,9 +123,14 @@ class Panel(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == '/':
             return self.reply(admin_page())
-        if url.path == '/api/build':
+        if url.path in ('/api/build', '/api/deploy'):
             if not self.authorized():
                 return self.reply({'error': 'Open the local Admin page to view builds.'}, 403)
+            if url.path == '/api/deploy':
+                try:
+                    return self.reply({'commit': release_head(ROOT)})
+                except (ValueError, OSError, subprocess.TimeoutExpired) as problem:
+                    return self.reply({'error': str(problem)}, 400)
             return self.reply({'targets': {key: label for key, (label, _) in RECIPES.items()}, **builds.status()})
         if url.path != '/api/controller':
             return self.reply({'error': 'Unknown tool.'}, 404)
@@ -142,7 +147,7 @@ class Panel(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.authorized():
             return self.reply({'error': 'Open the local Admin page to start a tool.'}, 403)
-        if self.path not in ('/api/controller', '/api/build'):
+        if self.path not in ('/api/controller', '/api/build', '/api/deploy'):
             return self.reply({'error': 'Unknown tool.'}, 404)
         try:
             length = int(self.headers.get('Content-Length', '0'))
@@ -154,9 +159,12 @@ class Panel(BaseHTTPRequestHandler):
             if self.path == '/api/build':
                 builds.start(body.get('target'))
                 return self.reply(builds.status(), 202)
+            if self.path == '/api/deploy':
+                builds.deploy(body.get('confirm'))
+                return self.reply(builds.status(), 202)
             port = port_of(body.get('port'))
             return self.reply({'state': start(port)})
-        except (ValueError, OSError) as problem:
+        except (ValueError, OSError, subprocess.TimeoutExpired) as problem:
             return self.reply({'error': str(problem)}, 400)
 
 
