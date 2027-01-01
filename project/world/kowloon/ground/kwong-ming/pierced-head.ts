@@ -41,7 +41,43 @@ export function piercedPlate(thick: number) {
     cut(hole)
     plate.holes.push(hole)
   }
-  return new T.ExtrudeGeometry(plate, { depth: thick, bevelEnabled: false, curveSegments: lightGraphics ? 3 : 5 })
+  // Join the punched face to a slightly smaller opening at the back. The first
+  // millimetre rolls into the cut, leaving a bright lip above the straight bore.
+  const segments = lightGraphics ? 3 : 6
+  const face = new T.ShapeGeometry(plate, segments)
+  face.userData.rimStart = face.attributes.position.count
+  const positions = Array.from(face.attributes.position.array)
+  const indices = Array.from(face.index!.array)
+  for (let i = 2; i < positions.length; i += 3) positions[i] = thick
+
+  for (const path of plate.holes) {
+    const loop = path.getPoints(segments)
+    if (loop[0].distanceToSquared(loop[loop.length - 1]) < 1e-10) loop.pop()
+    if (T.ShapeUtils.isClockWise(loop)) loop.reverse()
+    const centre = new T.Box2().setFromPoints(loop).getCenter(new T.Vector2())
+    const ring = (scale: number, depth: number) => {
+      const start = positions.length / 3
+      for (const point of loop) {
+        const p = centre.clone().lerp(point, scale)
+        positions.push(p.x, p.y, depth)
+      }
+      return start
+    }
+    const join = (outer: number, inner: number) => {
+      for (let i = 0; i < loop.length; i++) {
+        const j = (i + 1) % loop.length
+        indices.push(outer + i, outer + j, inner + i, inner + i, outer + j, inner + j)
+      }
+    }
+    join(ring(1, thick), ring(.81, thick - .0011))
+    join(ring(.81, thick - .0011), ring(.81, 0))
+  }
+  // The caller maps UVs and computes normals after fitting the sheet to the fold.
+  face.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  face.setAttribute('uv', new T.BufferAttribute(new Float32Array(positions.length / 3 * 2), 2))
+  face.deleteAttribute('normal')
+  face.setIndex(indices)
+  return face
 }
 
 // The raised moulding round each square: a narrow frame standing just proud of the plate and clear of the cuts.
@@ -56,7 +92,9 @@ export function piercedBeads() {
     frame.holes.push(rect(new T.Path(), 12.5, low + 10.5, headWide - 12.5, low + cell - 10.5))
     return frame
   })
-  return new T.ExtrudeGeometry(frames, { depth: .0022, bevelEnabled: false })
+  return new T.ExtrudeGeometry(frames, {
+    depth: .001, bevelThickness: .0006, bevelSize: 1.2, bevelSegments: 1,
+  }).translate(0, 0, .0006)
 }
 
 // The pressed square round each star, and the paint rubbed thin and rusted at the lips of the cuts. The

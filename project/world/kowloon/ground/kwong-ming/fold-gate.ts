@@ -188,7 +188,11 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
       for (let j = 0; j <= rows; j++) {
         const y = levels[j] + (body && !j ? rot : 0)
         const blend = p10 && t >= .1 && t <= .9 ? T.MathUtils.smoothstep(y, neck - .014, neck) : 0
-        const depth = T.MathUtils.lerp(d - dent(i, t, y), plateDepth, blend)
+        // A shallow buckle between the ribs breaks the long straight reflection.
+        const bow = body && t > .24 && t < .76
+          ? .0016 * Math.sin(13 * y + phase) * Math.sin(5 * y + i) * Math.sin(Math.PI * (t - .24) / .52)
+          : 0
+        const depth = T.MathUtils.lerp(d - dent(i, t, y) + bow, plateDepth, blend)
         const tone = T.MathUtils.lerp(press, 1, blend) * fold(i, t)
         pos.push(depthX(i, t, depth), y, acrossZ(i, t))
         uv.push((i + t) / count, (y - lo) / (hi - lo))
@@ -229,7 +233,10 @@ export function foldGate(g: T.Group, side: number, z: number, height: number, wi
         for (let k = 0; k < p.count; k++) {
           const t = .1 + .8 * p.getX(k) / headWide, y = neck + (hi - neck) * p.getY(k) / headHigh
           st.setXY(k, (i + t) / count, (y - lo) / (hi - lo))
-          tones.fill(fold(i, t), k * 3, k * 3 + 3)
+          const depth = p.getZ(k)
+          const lip = shape === plate && k >= plate.userData.rimStart
+          const rub = lip ? T.MathUtils.lerp(.32, 1.85, depth / thick) : 1
+          tones.fill(fold(i, t) * rub, k * 3, k * 3 + 3)
           p.setXYZ(k, depthX(i, t, back + p.getZ(k)), y, acrossZ(i, t))
         }
         face.setAttribute('color', new T.BufferAttribute(tones, 3))
@@ -368,9 +375,16 @@ function hinges(g: T.Group, side: number, x: number, folds: number[], heights: n
   const jitter = random(324)
   for (const z of folds) for (const height of heights) {
     const y = height + (jitter() - .5) * .012
-    put(new T.BoxGeometry(.0022, .03, .046), .0165, y, z)
-    for (const k of [-1, 0, 1]) put(new T.CylinderGeometry(.0048, .0048, .0125, 10), .021, y + k * .0136, z)
-    for (const e of [-1, 1]) put(new T.SphereGeometry(.0042, 8, 6).scale(.55, 1, 1), .0182, y + (jitter() - .5) * .008, z + e * .0155)
+    // Separate wings stop at the knuckle. A domed fastener sits on each wing.
+    for (const e of [-1, 1]) {
+      put(new T.BoxGeometry(.0022, .03, .019), .0165, y, z + e * .0145)
+      const cap = new T.SphereGeometry(.0042, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2)
+      cap.scale(1, .62, 1).rotateZ(side * Math.PI / 2)
+      put(cap, .0177, y + (jitter() - .5) * .008, z + e * .0155)
+    }
+    for (const k of [-1, 0, 1]) {
+      put(new T.CylinderGeometry(.0048, .0048, .0125, 12), .0176, y + k * .0136, z)
+    }
   }
   if (!parts.length) return
   g.add(new T.Mesh(mergeGeometries(parts), worn('#56584f', 'rgba(104,58,28,.8)', .5, .55)))
