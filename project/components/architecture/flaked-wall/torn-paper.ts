@@ -50,6 +50,17 @@ function printed(seed: number) {
       for (let k = 0; k < 240; k++) c.fillRect(X + r() * C, Y + r() * C, 1 + r() * r() * 14, 1 + r() * 3)
       c.globalAlpha = 1
       for (let k = 0; k < 180; k++) { c.fillStyle = k % 3 ? 'rgba(40,28,14,.16)' : 'rgba(255,248,228,.18)'; c.fillRect(X + r() * C, Y + r() * C, 1 + r() * 2, k % 9 ? 1 : 6 * r()) }
+      // Streaks of dried paste run through the faded print.
+      const grain = random(seed + 310 + i)
+      for (let k = 0; k < 540; k++) {
+        const x = X + grain() * C, y = Y + grain() * C
+        c.strokeStyle = k % 3 ? 'rgba(71,46,19,.055)' : 'rgba(255,244,212,.12)'
+        c.lineWidth = .4 + grain()
+        c.beginPath()
+        c.moveTo(x, y)
+        c.quadraticCurveTo(x - 2, y + 9, x + grain() * 5, y + 8 + grain() * 30)
+        c.stroke()
+      }
       c.restore()
     })
   })
@@ -86,20 +97,39 @@ export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: nu
   const edge = { p: [] as number[], c: [] as number[], i: [] as number[] }
   // Keep the cut sides of a bill. Tear across the grain from below, leaving a sloping
   // tongue. Sample the print in sheet coordinates so the tear cuts through the type.
-  const sheet = (cx: number, cy: number, w: number, h: number, stock: number, curl = 0) => {
-    const N = Math.ceil(w / .004), M = Math.ceil(h / .007)
+  const sheet = (cx: number, cy: number, w: number, h: number, stock: number, curl = 0, profile?: number[]) => {
+    const N = Math.ceil(w / (curl ? .0016 : .004)), M = Math.ceil(h / (stock >= 8 ? .003 : .007))
     const bottom = ragged(r, Math.min(.004, h * .05)), top = ragged(r, Math.min(.0018, h * .025))
     const turn = (r() - .5) * .11, cos = Math.cos(turn), sin = Math.sin(turn)
     const side = r() < .5, dull = .78 + r() * .18, hinge = .18 + r() * .6
     const u0 = (stock % 4 + .04) / 4, v0 = 1 - (Math.floor(stock / 4) + .04) / 3
     const start = paper.p.length / 3, fibre = edge.p.length / 3
+    // Fractions lost at intervals across the sheet. A pull follows the grain, then tears across it.
+    const loss = (u: number) => {
+      if (!profile) return Math.max(0, .13 * (side ? u : 1 - u) + .055 * Math.sin(u * 12 + stock))
+      const t = u * (profile.length - 1), i = Math.min(profile.length - 2, Math.floor(t))
+      return T.MathUtils.lerp(profile[i], profile[i + 1], t - i)
+    }
+    const torn = (u: number) => -h / 2 + bottom(u) + loss(u) * h
+    // Shade the underlying sheets along the actual cut without adding a shadow plane.
+    if (curl) for (const { p, c } of [paper, edge]) {
+      for (let i = 0; i < p.length; i += 3) {
+        const dx = p[i] - cx, dy = p[i + 1] - cy
+        const u = (dx * cos + dy * sin) / w + .5
+        if (u < 0 || u > 1) continue
+        const gap = torn(u) - (dy * cos - dx * sin)
+        if (gap < -.008 || gap > .018) continue
+        const shade = 1 - .64 * (1 - T.MathUtils.smoothstep(gap, 0, .006 + curl))
+        for (let j = i; j < i + 3; j++) c[j] *= shade
+      }
+    }
     for (let n = 0; n <= N; n++) {
       const u = n / N, x = (u - .5) * w
-      const loss = (side ? u : 1 - u) * (curl ? .42 : .13)
-      const low = -h / 2 + bottom(u) + loss * h, high = h / 2 - top(u)
-      const split = low + .0004 + r() ** 2 * .0028
+      const low = torn(u), high = h / 2 - top(u)
+      const split = low + .0004 + r() ** 2 * (curl ? .0045 : .0028)
       const loose = T.MathUtils.smoothstep(u, hinge - .28, hinge + .28)
-      const lift = curl * (.1 + .9 * (side ? 1 - loose : loose))
+      const fold = .5 + .5 * Math.cos(u * 21 + stock)
+      const lift = curl * (.22 + .52 * (side ? 1 - loose : loose) + .26 * fold)
       // The fibre strip shares its inner edge with the print. Both follow the same bend.
       for (let k = -1; k <= M; k++) {
         const y = k < 0 ? low : T.MathUtils.lerp(split, high, k / M)
@@ -107,7 +137,10 @@ export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: nu
         const bend = Math.max(0, 1 - (y - low) / Math.min(.034, high - low))
         const ripple = .00025 * (1 + Math.sin(X * 140 + Math.sin(Y * 90) * 2))
         const z = reach(X, Y, .012) + STEP + ripple + lift * bend ** 2
-        const tone = dull * (1 - .5 * T.MathUtils.smoothstep(-Y, .15, .65))
+        const tide = .011 + .006 * Math.sin(u * 9 + stock) + .002 * Math.sin(u * 34)
+        const stain = Math.exp(-(((y - low - tide) / .003) ** 2))
+        const wet = 1 - .21 * stain - .18 * bend - .12 * fold * bend
+        const tone = dull * wet * (1 - .5 * T.MathUtils.smoothstep(-Y, .15, .65))
         if (k <= 0) {
           edge.p.push(X, Y, z)
           const pulp = tone * (k < 0 ? .74 : .49)
@@ -116,7 +149,7 @@ export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: nu
         if (k < 0) continue
         paper.p.push(X, Y, z)
         paper.uv.push(u0 + (x + w / 2) * .94, v0 - (h / 2 - y) * 1.25)
-        paper.c.push(tone, tone, tone * .96)
+        paper.c.push(tone, tone * (1 - .06 * stain), tone * (.96 - .16 * stain))
       }
       if (!n) continue
       const e = fibre + 2 * n
@@ -140,11 +173,11 @@ export function tornPaper(o: T.Object3D, seed: number, ground: (x: number, y: nu
   sheet(-.093, -.238, .19, .19, 7)
   // Exposed paste, then strips of print with the bottom edge pulling away.
   sheet(-.024, .145, .208, .157, 8)
-  sheet(-.035, .174, .192, .119, 2, .011)
+  sheet(-.035, .174, .192, .119, 2, .012, [.12, .16, .14, .21, .48, .45, .52, .53, .31, .28, .32, .33, .57, .56, .65])
   sheet(-.11, .047, .171, .088, 11)
-  sheet(-.127, .067, .152, .072, 3, .007)
+  sheet(-.127, .067, .152, .072, 3, .008, [.5, .47, .42, .43, .22, .29, .32, .15, .08, .07, .24, .22])
   sheet(-.02, -.325, .159, .083, 9)
-  sheet(-.048, -.312, .133, .059, 1, .005)
+  sheet(-.048, -.312, .133, .059, 1, .005, [.16, .2, .12, .21, .24, .51, .46, .32, .41])
   // Short, water-darkened traces of backing below the last row.
   sheet(.067, -.444, .124, .053, 10)
   sheet(-.164, -.498, .064, .036, 9)

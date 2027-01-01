@@ -37,7 +37,11 @@ export function peeledCoats(o: T.Object3D, { wide, tall, seed }: { wide: number,
       const track = (x - .2 + .035 * (noise(9, y * 9) - .5)) / (.052 + foot * .045)
       const damp = .09 * foot + .115 * Math.exp(-track * track) * T.MathUtils.smoothstep(-y, -.23, .04)
       const own = (hash(i, j, 3) - .5) * .022
-      level = fbm(x * 5.5 + 9, y * 4) + own - damp > .4 ? 2 : fbm(x * 6.5 + 31, y * 5 + 7) + own * .7 - damp * .7 > .31 ? 1 : 0
+      // Above the splash zone, only sustained damage takes both coats off.
+      const dry = T.MathUtils.smoothstep(y, .18, .51)
+      const cream = fbm(x * 5.5 + 9, y * 4) + own - damp
+      const green = fbm(x * 6.5 + 31, y * 5 + 7) + own * .7 - damp * .7
+      level = cream > .4 - .055 * dry ? 2 : green > .31 - .13 * dry ? 1 : 0
       losses.set(key, level)
     }
     return level
@@ -158,7 +162,7 @@ export function peeledCoats(o: T.Object3D, { wide, tall, seed }: { wide: number,
           const strength = near(px, py, level, -1)
           // Cracks open in short, unequal lengths, not as a closed net.
           const open = T.MathUtils.smoothstep(noise(x * 75 + 5, y * 75) - (1 - strength) * .3, .42, .72)
-          lit *= 1 - .42 * open * seams[n] / 255
+          lit *= 1 - .28 * open * seams[n] / 255
         }
         for (let k = 0; k < 3; k++) img.data[n * 4 + k] = (tone[k] + grain) * lit * soil[s + k]
         img.data[n * 4 + 3] = 255
