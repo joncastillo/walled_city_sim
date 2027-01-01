@@ -5,6 +5,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { box, glow, rod } from '../../../../engine/objects'
 import { freezerLid, motorCover } from './freezer-hardware'
+import { freezerEnamel } from './freezer-enamel'
 import { frozenCuts } from './frozen-cuts'
 import { glossy } from '../../../materials/shop-reflection'
 import { good } from '../goods'
@@ -64,14 +65,32 @@ export function drinksCase(powered=true){
 
 export function meatFreezer(){
   const g=new T.Group()
-  const shell = pbrFinish(maps, 'prop-fridge-enamel', { color: '#c6c3a8', envMapIntensity: .5, metalness: .1 })
-  const body = new T.Mesh(new RoundedBoxGeometry(.764, .67, .586, 2, .016), shell)
+  const shell = new T.MeshStandardMaterial({ color: '#afa98f', roughness: .49, metalness: .16 })
+  const body = new T.Mesh(new RoundedBoxGeometry(.764, .67, .586, 2, .016), freezerEnamel())
   body.position.y = .375
   g.add(body)
   for (const x of [-.304, .304]) for (const z of [-.23, .23]) {
-    rod(g, [x, .0045, z], [x, .016, z], .035, trim, 16)
-    rod(g, [x, .0164, z], [x, .0396, z], .025, shell, 16)
+    rod(g, [x, .0007, z], [x, .016, z], .035, trim, 28)
+    rod(g, [x, .0164, z], [x, .0396, z], .025, trim, 24)
   }
+  // Recessed toe strip and capped drain above the damp patch.
+  const toe = new T.Mesh(new RoundedBoxGeometry(.732, .016, .014, 2, .004), new T.MeshStandardMaterial({
+    color: '#575348', roughness: .62, metalness: .28,
+  }))
+  toe.position.set(0, .0315, .27)
+  g.add(toe)
+  // Closed ends even on the phone tier, where rod omits its caps.
+  function plug(radius: number, start: number, end: number, color: string, sides = 24) {
+    const shape = new T.CylinderGeometry(radius, radius, end - start, sides)
+    const cap = new T.Mesh(shape, new T.MeshStandardMaterial({ color, roughness: .56 }))
+    cap.rotation.x = Math.PI / 2
+    cap.position.set(-.135, .097, (start + end) / 2)
+    g.add(cap)
+  }
+  plug(.022, .2933, .296, trim)
+  plug(.017, .2963, .303, '#a79b78')
+  plug(.013, .3033, .311, '#766548', 8)
+  box(g, [-.135, .097, .3113], [.016, .0024, .0004], '#392f20')
   // Keep the existing price board clear of the enamel plate.
   box(g, [.088, .465, .296], [.399, .147, .005], trim)
   badge(g,'\u51cd\u8089','FROZEN MEAT',.465,.299,.396).position.x = .088

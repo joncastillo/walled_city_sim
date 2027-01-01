@@ -4,11 +4,12 @@ import { canvasMap } from '../../../../materials/canvas-map'
 import { windowWashing } from './window-washing'
 import { repairDoor, workshop } from '../../shops/shared/workshop-plan'
 import { headLeak } from './head-leak'
+import { freezerShade, freezerWater } from './freezer-floor'
 import { pearScraps } from './pear-scraps'
 
 // Small decals that seat one object each: contact shade under and behind it, runs below it, wet at its foot
 // and crumbs around it. Every entry is keyed by the object's tag. Placement is measured in the game; the wear is inferred.
-type Kind = 'floor' | 'wall' | 'runs' | 'wet' | 'bits' | 'hair' | 'leak' | 'condensation'
+type Kind = 'floor' | 'wall' | 'runs' | 'wet' | 'bits' | 'hair' | 'leak' | 'condensation' | 'freezerShade'
 // [kind, x, y, z, width, height or depth, yaw of the face that wall pictures look along]
 export type Mark = [Kind, number, number, number, number, number, number?]
 export const objectMarks: Record<string, Mark[]> = {
@@ -35,7 +36,10 @@ export const objectMarks: Record<string, Mark[]> = {
   'shop-ice-chest': [['floor', 2.09, 0.004, 2.2, 0.86, 0.58], ['wet', 1.84, 0.006, 1.9, 0.3, 0.26]],
   'shop-jerry-can': [['floor', 19.227, 0.0074, 19.643, 0.46, 0.25, -0.894]],
   'shop-longjing': [['floor', 2.82, 0.8915, 1.36, 0.21, 0.21]],
-  'shop-meat-freezer': [['floor', 6.35, 0.004, 1.235, 0.7, 0.84], ['condensation', 5.98, 0.006, 1.12, 0.28, 0.35]],
+  'shop-meat-freezer': [
+    ['freezerShade', 6.39, .0004, 1.255, .7, .8],
+    ['condensation', 5.99, .0011, 1.12, .28, .35],
+  ],
   'shop-milk': [['floor', 6.34, 1.8955, 0.515, 0.34, 0.52]],
   'shop-mung-beans': [['floor', 3.17, 0.00012, 0.53, 0.36, 0.32]],
   'shop-net-balls': [['wall', 3.3, 2.15, 2.436, 0.75, 0.8, 3.1416]],
@@ -55,30 +59,6 @@ export const objectMarks: Record<string, Mark[]> = {
   'shop-story-tin': [['floor', 2.846, 0.67515, 1.718, 0.166, 0.084, .19]],
 }
 
-// A shallow pool spreads from under the front lip into the gap beside the produce rack.
-function freezerWater(c: CanvasRenderingContext2D, r: () => number) {
-  c.beginPath()
-  for (let i = 0; i < 128; i++) {
-    const a = i * Math.PI / 64
-    const radius = 1 + .12 * Math.sin(3 * a) + .08 * Math.cos(7 * a) + .04 * Math.sin(13 * a) + r() * .05
-    c.lineTo(152 + 73 * radius * Math.cos(a), 128 + 72 * radius * Math.sin(a))
-  }
-  c.closePath()
-  c.lineWidth = 9
-  c.strokeStyle = '#392d1d32'
-  c.stroke()
-  c.fillStyle = '#1a211e78'
-  c.fill()
-  for (let i = 0; i < 38; i++) {
-    const a = r() * Math.PI * 2
-    const x = 136 + (96 + r() * 20) * Math.cos(a)
-    const y = 128 + (84 + r() * 26) * Math.sin(a)
-    c.beginPath()
-    c.ellipse(x, y, 1 + r() ** 2 * 6, 1 + r() * 3, a, 0, Math.PI * 2)
-    c.fill()
-  }
-}
-
 const made = new Map<string, T.Material>()
 export function markMaterial(kind: Kind, width = .11, height = .68, yaw = 0) {
   if (kind === 'leak') {
@@ -89,6 +69,11 @@ export function markMaterial(kind: Kind, width = .11, height = .68, yaw = 0) {
   const look: Kind = kind === 'wall' ? 'floor' : kind
   let found = made.get(look)
   if (found) return found
+  if (look === 'condensation' || look === 'freezerShade') {
+    found = look === 'condensation' ? freezerWater() : freezerShade(width, height)
+    made.set(look, found)
+    return found
+  }
   const r = random(look.length * 977 + look.charCodeAt(0))
   const map = canvasMap(256, 256, c => {
     if (look === 'floor') {
@@ -101,8 +86,7 @@ export function markMaterial(kind: Kind, width = .11, height = .68, yaw = 0) {
       const tone = i % 3 ? '38,26,14' : '112,52,18'
       fall.addColorStop(0, `rgba(${tone},.82)`); fall.addColorStop(1, `rgba(${tone},0)`)
       c.fillStyle = fall; c.fillRect(x, 0, wide, long)
-    } else if (look === 'condensation') freezerWater(c, r)
-    else if (look === 'wet') for (let i = 0; i < 26; i++) {
+    } else if (look === 'wet') for (let i = 0; i < 26; i++) {
       c.fillStyle = `rgba(12,14,12,${.3 + r() * .4})`
       c.beginPath(); c.ellipse(128 + (r() - .5) * 150, 128 + (r() - .5) * 150, 8 + r() * 42, 6 + r() * 30, r() * 3, 0, 7); c.fill()
     } else if (look === 'hair') for (let i = 0; i < 260; i++) {
@@ -119,8 +103,7 @@ export function markMaterial(kind: Kind, width = .11, height = .68, yaw = 0) {
     }
   })
   const settings = { map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }
-  found = look === 'condensation' ? new T.MeshStandardMaterial({ ...settings, roughness: .14 })
-    : look === 'wet' ? new T.MeshStandardMaterial({ ...settings, roughness: .06, metalness: .2 })
+  found = look === 'wet' ? new T.MeshStandardMaterial({ ...settings, roughness: .06, metalness: .2 })
     : look === 'bits' || look === 'hair' ? new T.MeshLambertMaterial({ ...settings, alphaTest: .15 })
     // Stains take the wall's own light: unlit rust glows in a shaded corner. Contact shade stays unlit.
     : look === 'runs' ? new T.MeshLambertMaterial(settings) : new T.MeshBasicMaterial(settings)
