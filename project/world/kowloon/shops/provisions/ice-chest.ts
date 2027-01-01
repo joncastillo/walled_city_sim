@@ -59,6 +59,9 @@ export function iceChest() {
   // Folded corner strips follow the 30 mm radius of the cabinet.
   const section = [[.031, .093], [.033, .093], [.034, .096], [.034, .774], [.033, .777], [.031, .777]]
   const guard = new T.LatheGeometry(section.map(([r, y]) => new T.Vector2(r, y)), 10, 0, Math.PI / 2)
+  // Use distance along the bend and height, not an equal share per fold.
+  const { uv, position } = guard.attributes
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, .37 + uv.getX(i) * .053, position.getY(i))
   for (let i = 0; i < 4; i++) {
     const strip = new T.Mesh(guard, worn)
     strip.rotation.y = i * Math.PI / 2
@@ -74,11 +77,21 @@ export function iceChest() {
     rod(g, [x - .018, .851, -.249], [x + .018, .851, -.249], .004, steel, 12)
     rod(g, [x, .78, -.245], [x, .78, -.248], .005, worn, 12)
   }
-  for (const y of [.55, .39]) rod(g, [.21, y, -.23], [.21, y, -.234], .016, steel, 16)
-  wire(g, [
-    [.21, .55, -.2345], [.21, .55, -.248], [.21, .536, -.26], [.21, .47, -.26],
-    [.21, .404, -.26], [.21, .39, -.248], [.21, .39, -.2345],
-  ], .009, steel)
+  // Offset hinges let the front open while the cigarette case sits on the lid.
+  // The fixed shoe steps out from the shell to the depth of the door.
+  for (const y of [.277, .684]) {
+    slab(-.316, y, -.2245, .016, .048, .018, worn, .003)
+    slab(-.264, y, -.232, .054, .032, .004, steel, .002)
+    for (const dy of [-.016, .016]) {
+      slab(-.311, y + dy, -.238, .007, .014, .008, steel, .002)
+      rod(g, [-.299, y + dy - .007, -.242], [-.299, y + dy + .007, -.242], .008, steel, 20)
+      rod(g, [-.317, y + dy, -.234], [-.317, y + dy, -.236], .004, steel, 16)
+    }
+    slab(-.284, y, -.238, .014, .016, .007, steel, .002)
+    rod(g, [-.299, y - .0085, -.242], [-.299, y + .0085, -.242], .0077, worn, 20)
+    for (const x of [-.268, -.246]) rod(g, [x, y, -.2345], [x, y, -.237], .004, worn, 16)
+  }
+  doorPull(g, steel, seal)
   for (const x of [-.22, .22]) {
     // The rear wall is only 7.5 mm beyond the lid.
     slab(x, .847, .235, .07, .041, .004, worn, .0018)
@@ -95,6 +108,30 @@ export function iceChest() {
   drain(g, steel)
   shadeLift(g, .15, true)
   return g
+}
+
+// A bent pull with 44 mm of knuckle clearance and a rubber washer under each foot.
+function doorPull(g: T.Group, steel: T.MeshStandardMaterial, seal: T.Material) {
+  const grip = steel.clone()
+  grip.color.set('#d8d6c8')
+  grip.roughness = .46
+  grip.normalScale.setScalar(.32)
+  for (const y of [.55, .39]) {
+    rod(g, [.21, y, -.23], [.21, y, -.232], .021, seal, 24)
+    rod(g, [.21, y, -.2324], [.21, y, -.237], .019, steel, 24)
+    rod(g, [.21, y, -.2374], [.21, y, -.244], .013, grip, 24)
+  }
+  const path = new T.CurvePath<T.Vector3>()
+  const point = (y: number, z: number) => new T.Vector3(.21, y, z)
+  path.add(new T.LineCurve3(point(.55, -.2445), point(.55, -.263)))
+  path.add(new T.QuadraticBezierCurve3(point(.55, -.263), point(.55, -.284), point(.529, -.284)))
+  path.add(new T.LineCurve3(point(.529, -.284), point(.411, -.284)))
+  path.add(new T.QuadraticBezierCurve3(point(.411, -.284), point(.39, -.284), point(.39, -.263)))
+  path.add(new T.LineCurve3(point(.39, -.263), point(.39, -.2445)))
+  const tube = new T.TubeGeometry(path, 48, .0105, 16)
+  const uv = tube.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, .22 + uv.getX(i) * path.getLength(), .36 + uv.getY(i) * .066)
+  g.add(new T.Mesh(tube, grip))
 }
 
 // The tap, pan and floor wet mark share the same corner of the chest.

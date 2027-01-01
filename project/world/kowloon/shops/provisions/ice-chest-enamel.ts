@@ -75,6 +75,30 @@ function paint(c: CanvasRenderingContext2D, gloss: boolean) {
       }
     }
   }
+  // Dirt collects at the edges of the plates. Keep the centre of the grip area rubbed smooth.
+  const contact = (u: number, y: number, width: number, height: number) => {
+    c.save()
+    c.shadowColor = gloss ? 'rgba(225,225,225,.6)' : 'rgba(46,31,17,.8)'
+    c.shadowOffsetY = 2
+    c.shadowBlur = 6
+    c.fillStyle = gloss ? '#999' : '#756249'
+    c.fillRect(X(u - width / 2), Y(y + height / 2), width * px, height * h / tall)
+    c.restore()
+  }
+  for (const y of [.277, .684]) {
+    contact(.039, y, .014, .046)
+    contact(.091, y, .052, .03)
+  }
+  contact(.285, .5, .429, .309)
+  for (const y of [.39, .55]) {
+    const ring = c.createRadialGradient(X(.565), Y(y), 11, X(.565), Y(y), 24)
+    const dirt = gloss ? '185,185,185' : '60,39,17'
+    ring.addColorStop(0, `rgba(${dirt},.8)`)
+    ring.addColorStop(.42, `rgba(${dirt},.24)`)
+    ring.addColorStop(1, `rgba(${dirt},0)`)
+    c.fillStyle = ring
+    c.fillRect(X(.565) - 24, Y(y) - 24, 48, 48)
+  }
   // A run of rust or dirty water, fading as it falls.
   const run = (u: number, y: number, long: number, thick: number, strength: number) => {
     const fall = c.createLinearGradient(0, Y(y), 0, Y(y - long))
@@ -127,8 +151,18 @@ function paint(c: CanvasRenderingContext2D, gloss: boolean) {
   // Below the tap, the drips have left a brown tongue.
   for (let i = 0; i < 6; i++) run(.074 + r() * .02, .111, .051, .004 + r() * .006, .6)
   // Hands: grey grime by the door handle and under both side handles.
-  for (const [u, y] of [[.555, .47], [front + side / 2, .6], [front + side * 1.5, .6]]) for (let i = 0; i < 30; i++)
-    blot(u + (r() - .5) * .09, y + (r() - .5) * .14, .008 + r() * .018, gloss ? 'rgba(70,70,70,.1)' : 'rgba(74,62,44,.075)')
+  for (const [u, y] of [[.565, .47], [front + side / 2, .6], [front + side * 1.5, .6]]) for (let i = 0; i < 30; i++)
+    blot(u + (r() - .5) * .09, y + (r() - .5) * .14, .003 + r() * .014, gloss ? 'rgba(70,70,70,.1)' : 'rgba(74,62,44,.075)')
+  const scuff = random(713)
+  for (let i = 0; i < 110; i++) {
+    const x = X(.565 + (scuff() - .5) * .07), y = Y(.47 + (scuff() - .5) * .115)
+    c.beginPath()
+    c.moveTo(x, y)
+    c.quadraticCurveTo(x + 3, y + 2, x + 5 + scuff() * 9, y + scuff() * 5 - 2)
+    c.lineWidth = .35 + scuff() * .6
+    c.strokeStyle = gloss ? 'rgba(50,50,50,.45)' : 'rgba(102,81,52,.26)'
+    c.stroke()
+  }
   // Splashed grit along the bottom.
   const splash = c.createLinearGradient(0, Y(foot + .16), 0, h)
   splash.addColorStop(0, gloss ? 'rgba(190,190,190,0)' : 'rgba(58,46,30,0)')
