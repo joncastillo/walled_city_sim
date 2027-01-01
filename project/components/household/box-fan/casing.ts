@@ -1,3 +1,4 @@
+import { ventedShell } from './vents'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { box, random, rod } from '../../../../engine/objects'
@@ -27,6 +28,7 @@ export function enamel(tint: string, streaked = false) {
   const key = streaked ? tint + '-streaked' : tint
   let made = enamels.get(key)
   if (made) return made
+  const chips = new Path2D()
   const stains: [number, number, number][] = []
   const map = canvasMap(512, 512, c => {
     const r = random(83)
@@ -47,18 +49,25 @@ export function enamel(tint: string, streaked = false) {
       const x = side < 2 ? along : side === 2 ? inset : 512 - inset
       const y = side > 1 ? along : side === 0 ? inset : 512 - inset
       const size = 1.5 + r() ** 3 * 9
-      c.fillStyle = 'rgba(112,62,30,.55)'
-      c.beginPath()
-      c.ellipse(x, y, size, size * (.45 + r() * .5), r() * 3, 0, 7)
-      c.fill()
-      c.fillStyle = i % 3 ? '#4a3020' : '#8d8a80'
-      c.beginPath()
-      c.ellipse(x, y, size * .55, size * .35, r() * 3, 0, 7)
-      c.fill()
-      // The pale primer shows round each break, which picks the chip out in poor light.
-      c.strokeStyle = 'rgba(216,206,172,.7)'
-      c.lineWidth = 1.2
-      c.stroke()
+      // Thin flakes follow the rolled edge. Use the same broken outline for dull exposed metal.
+      const chip = new Path2D()
+      const across = size * (.2 + .38 * r())
+      for (let j = 0; j < 14; j++) {
+        const angle = j * Math.PI / 7, reach = .4 + r() * .6
+        const u = size * reach * Math.cos(angle), v = across * reach * Math.sin(angle)
+        chip.lineTo(x + (side < 2 ? u : v), y + (side < 2 ? v : u))
+      }
+      chip.closePath()
+      chips.addPath(chip)
+      c.lineJoin = 'round'
+      c.strokeStyle = 'rgba(112,62,30,.32)'
+      c.lineWidth = size * .55
+      c.stroke(chip)
+      c.strokeStyle = 'rgba(216,206,172,.65)'
+      c.lineWidth = 1.1
+      c.stroke(chip)
+      c.fillStyle = i % 3 ? '#593923' : '#837e70'
+      c.fill(chip)
       if (streaked && y < 480 && size > 4 && i % 3 === 0) {
         stains.push([x, y, size])
         runs(c, x, y, size, false)
@@ -94,13 +103,15 @@ export function enamel(tint: string, streaked = false) {
       c.fillStyle = grey(62, .7)
       c.beginPath(); c.ellipse(x, 224, 21, 17, 0, 0, 7); c.fill()
     }
+    c.scale(.5, .5)
+    c.fillStyle = grey(226)
+    c.fill(chips)
     if (streaked) {
-      c.scale(.5, .5)
       for (const [x, y, size] of stains) runs(c, x, y, size, true)
     }
   })
   shine.colorSpace = T.NoColorSpace
-  made = new T.MeshStandardMaterial({ map, roughnessMap: shine, roughness: 1, metalness: .2 })
+  made = new T.MeshStandardMaterial({ map, roughnessMap: shine, bumpMap: map, bumpScale: .00035, metalness: .2 })
   enamels.set(key, made)
   return made
 }
@@ -156,7 +167,7 @@ export function casing(g: T.Group, size: number, mouth: number, finish: T.Materi
     const side = Math.abs(n.getZ(i)) < .5, across = Math.abs(n.getY(i)) > Math.abs(n.getX(i))
     uv.setXY(i, (side && !across ? p.getZ(i) : p.getX(i)) / size + .5, (side && across ? p.getZ(i) + half : p.getY(i)) / size)
   }
-  g.add(new T.Mesh(geo, finish))
+  ventedShell(g, geo, size, mouth, finish)
   for (const x of [-half + r + .012, half - r - .012]) rubberFoot(g, x)
   // A grip pressed into the top, flush so another fan can stand on it.
   box(g, [0, size - .0012, 0], [size * .3, .003, .042], '#191814')

@@ -7,7 +7,6 @@ import { frontDome, frontRim, frontRings, guardRadius, ringRadius } from './guar
 import { knob, makerPlate } from './plates'
 
 const chrome = new T.MeshStandardMaterial({ color: '#b9bab0', roughness: .34, metalness: .72 })
-const duct = new T.MeshStandardMaterial({ color: '#34342c', roughness: .7, metalness: .25, side: T.DoubleSide })
 
 // A wire guard: rings and spokes that dome from the rim toward the hub.
 function guard(g: T.Group, y: number, radius: number, rim: number, dome: number, rings: number) {
@@ -25,12 +24,11 @@ function guard(g: T.Group, y: number, radius: number, rim: number, dome: number,
   }
 }
 
-// Cooling slots and screws on both flanks, and the grey lint a fan combs out of the air onto its lower guard.
+// Screws on both flanks, and the grey lint a fan combs out of the air onto its lower guard.
 let lint: T.MeshStandardMaterial | undefined
 function weather(g: T.Group, size: number, mouth: number) {
   const half = size / 2
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 9; i++) box(g, [s * (half + .0004), size * .3 + i * size * .048, -.004], [.0012, .006, .082], paint('#1d1c17'))
     for (const y of [size * .16, size * .84]) {
       rod(g, [s * half, y, -.03], [s * (half + .003), y, -.03], .006, '#8f8c80', 10)
       box(g, [s * (half + .0032), y, -.03], [.0006, .0016, .009], paint('#3a372e'))
@@ -114,10 +112,6 @@ function topDust(g: T.Group, size: number) {
 export function boxFan(size = .5, tint = '#8a9477', handle = true, streaked = false) {
   const g = new T.Group(), shell = enamel(tint, streaked), half = size / 2, mouth = size * .43
   casing(g, size, mouth, shell)
-  const liner = new T.Mesh(new T.CylinderGeometry(mouth, mouth, .126, 40, 1, true), duct)
-  liner.rotation.x = Math.PI / 2
-  liner.position.y = half
-  g.add(liner)
   weather(g, size, mouth)
   const lip = new T.Mesh(new T.TorusGeometry(mouth + .004, .006, 6, 48), shell)
   lip.position.set(0, half, .068)
