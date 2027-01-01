@@ -44,9 +44,9 @@ OUTLINES = {
     "back-latrine": [(4044,3202),(4126,3175),(4147,3223),(4065,3252)],
     "km-latrine": [(4397,3041),(4460,3019),(4476,3057),(4414,3080)],
 }
-BRACKET = {"tin-hau","west-shrine","well-2a","yamen-28","yamen-fb","south-fb"}
+BRACKET = {"tin-hau","west-shrine","well-2a","yamen-28","yamen-fb","south-fb","back-latrine","km-latrine"}
 BOOK_LINKS = {
-    "tin-hau":["138-P0","139-P0","214-P0","topic-138"],
+    "tin-hau":["138-P0","139-P0","139-P1","214-P0","topic-138"],
     "well-2a":["214-P0","215-P0","037-P0"],
     "yamen-steps":["topic-124"], "et-1987":["topic-46"],
 }

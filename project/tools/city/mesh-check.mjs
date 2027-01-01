@@ -1,6 +1,7 @@
 // Rebuild the actual Three buffers without texture uploads or a second renderer.
 import { createServer } from 'vite'
 import { owners } from './owners.mjs'
+import { surveyProbes } from './probe-sites.mjs'
 import { fileURLToPath } from 'node:url'
 import { strict as assert } from 'node:assert'
 import * as T from 'three'
@@ -17,7 +18,7 @@ const read = name => JSON.parse(readFileSync(root+'/world/kowloon/ground/city/da
 try {
   const { Blocks } = await load('surfaces'), { shells } = await load('masonry')
   const { channels } = await load('services')
-  const { ground } = await load('street'), { cityAt } = await load('plan')
+  const { ground } = await load('street'), { cityAt,cityCeiling } = await load('plan')
   const { gate,northAt,centerAt,firstTurn,lastTurn } = await load('../tung-tau-tsuen/approach/plan')
   const { inAlley } = await load('../kwong-ming/plan')
   const { outsideAt } = await load('../south/walk/plan')
@@ -147,7 +148,15 @@ try {
   }
   console.log(count,holes.length,'possible gaps,',obstructions.length,'obstructions')
   if (holes.length || obstructions.length) { console.log(holes.slice(0,5),obstructions.slice(0,5)); process.exitCode=1 }
-  if (process.argv[2]) writeFileSync(process.argv[2],JSON.stringify({count,holes,obstructions},null,2))
+  const report = {count,holes,obstructions}
+  if (process.argv[3]) {
+    const { takeStep } = await server.ssrLoadModule('/world/kowloon/step.ts')
+    const {approaches} = JSON.parse(readFileSync(process.argv[3]))
+    const openAt = (x,z,r)=>inAlley(x,z,r)||outsideAt(x,z,r)||northAt(x,z,r)||cityAt(x,z,r)
+    report.sites = surveyProbes({probes:approaches,paths:read('paths'),takeStep,cityAt,ceilingAt:cityCeiling,
+      openAt,slabs:slabs.children,walls:buildings.children,ray,gate})
+  }
+  if (process.argv[2]) writeFileSync(process.argv[2],JSON.stringify(report,null,2))
 } finally {
   await server.close()
 }

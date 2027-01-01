@@ -72,6 +72,7 @@ def audit(records, checks):
             gap = Polygon(hole).difference(filled)
             if gap.area >= 1 and not gap.intersects(RESTRICTED):
                 gaps.append(dict(area=round(gap.area,2), xz=list(gap.representative_point().coords[0]),
+                                 neighbours=sorted(k for k,shape in shapes.items() if shape.distance(gap)<.1),
                                  routes=[k for k,p in paths.items() if gap.intersects(p)]))
     for row in records.values():
         if "xz" not in row:
@@ -162,10 +163,14 @@ def report(out, records, summary):
             '<style>body{font:16px/1.5 system-ui;max-width:64rem;margin:auto;padding:1rem;overflow-wrap:anywhere}img{width:100%}</style>',
             '<h1>1989 place review</h1><h2>Current progress</h2>',
             '<p>Extract context and parts. Check location before placing. All views unscored.</p>']
+    for key,title in [("survey","Survey symbols and access checks"), ("markers","Book map locations"),
+                      ("views","Photo review"), ("roofs","Rooftop evidence"), ("sources","Object source coverage")]:
+        if (out/(key+".html")).is_file():
+            body.append(f'<p><a href="{key}.html">{title}</a></p>')
     for name in PACKS:
         if (out/(name+".jpg")).exists():
             body.append(f'<h3>{name}</h3><a href="{name}.jpg"><img src="{name}.jpg" alt="{name} references"></a>')
-    body.append(f'<h2>Pending</h2><p>Check {len(summary["gaps"])} enclosed spaces against the original plans. '
+    body.append(f'<h2>Pending</h2><p>Keep the {len(summary["gaps"])} enclosed spaces clear. '
                 'Check approach and departure views in the game before placement.</p>')
     for key,r in records.items():
         body.append(f'<details><summary>{key} - {escape(r["name"])}</summary>{escape(r["check"])}<p>'

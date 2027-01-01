@@ -72,6 +72,10 @@ class Register(unittest.TestCase):
         self.assertEqual(len(self.data["place/fuk-tak"]["outlineUV"]),4)
         self.assertNotIn("place/ho-shrine",self.data)
         self.assertIn(b'place/tai-shrine',drawing(self.data))
+        self.assertEqual(len(self.data["place/tin-hau"]["outlineUV"]),4)
+        self.assertEqual(self.data["place/well-2a"]["evidence"]["ink"],"W")
+        self.assertIn("hold placement",self.data["place/yamen-28"]["status"])
+        self.assertNotEqual(self.data["place/tai-well"]["xz"],self.data["place/well-2a"]["xz"])
 
     def test_addressable_fixtures(self):
         refs = [r for r in self.data.values() if r["layer"]=="fixture"]

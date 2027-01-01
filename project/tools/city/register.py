@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 import subprocess
 
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, Point, Polygon
 
 import datum
 import estate
@@ -16,6 +16,7 @@ import earlier
 import elevation
 import geodesy
 import places
+import survey_marks
 import fixtures
 import housing
 import oblique
@@ -34,7 +35,7 @@ NAMES = {
     "youth-centre":"Youth Centre", "yamen-hall":"Yamen hall",
     "mei-po-house":"Mei Po House", "mei-tung-house":"Mei Tung House",
     "back-latrine":"Latrine off the back road", "km-latrine":"Latrine near Kwong Ming Street",
-    "back-water-tower":"Water tower", "km-3-1":"Kwong Wing", "km-3A-4A":"Mei's building",
+    "back-water-tower":"Unverified label off the back road", "km-3-1":"Kwong Wing", "km-3A-4A":"Mei's building",
     "tai-chang-8":"8 Tai Chang Street", "tai-chang-10":"10 Tai Chang Street",
     "tai-chang-12":"12 Tai Chang Street", "ttt-26":"26 Tung Tau Tsuen Road"
 }
@@ -321,6 +322,11 @@ def inventory(scene):
         uv = feature["uv"]
         add("place",key,name=feature["name"],source=feature["sources"],status=feature["status"],
             uv=uv[0],xz=feature["xz"][0],outlineUV=uv if len(uv)>1 else [],evidence=feature)
+    for row in survey_marks.readings():
+        uv = point(geodesy.resident(row["point"]))
+        outline = points(geodesy.resident(p) for p in row["outline"])
+        add("place",row["id"],name=row["name"],source=row["sources"],status="survey reading, hold placement",
+            uv=uv,xz=point(local(*uv)),outlineUV=outline,evidence=row)
     return out
 
 
@@ -337,6 +343,9 @@ def verify(data):
     for id,row in data.items():
         assert row["id"]==id
         kind = row["layer"]
+        if kind=="place":
+            assert math.dist(pixel(*row["xz"]),row["uv"])<.00005,id
+            assert not RESTRICTED.covers(Point(row["xz"])),id
         if kind in {"building","line","route","walkway","overhead","uncertain","exit"}:
             for p,q in zip(row["uv"],row["xz"],strict=True):
                 assert math.dist(pixel(*q),p)<.00005,(id,p,q)

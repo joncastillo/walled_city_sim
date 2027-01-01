@@ -23,7 +23,8 @@ as a whole number from 0 to 100. Show missing ratings as Unscored. See the
 ## Historical placement evidence
 
 Run [03B](../../agentic_workflows/subtasks/03B-places.md) before cutouts.
-From the checkout root run `python project/tools/city/place_audit.py --photos`.
+From the checkout root run `python project/tools/city/place_audit.py --photos`
+and `python project/tools/city/survey_review.py --photos --probe`.
 Use the [site register and extraction queue](research/places.md) to split
 the work. Keep unresolved assignments in the register when handing over
 the supported crops. Repeat after a survey, route or mesh change.
@@ -53,7 +54,10 @@ Save one set of notes per site and reuse it for the objects inside.
 
 For Fuk Tak, the survey's "Shr" and east map marker 12 agree on a small
 detached footprint east of Lung Shing Road just south of the garden.
-Check pp. 26-27 for the altar and incense burner. Do not assign the adjacent
+Check pp. 26-27 for the altar and incense burner. Pair the roadside shrine
+in Ho 114-2 with the Fuk Tak frontage on printed p. 99 of the
+[publisher sample](../tools/city-book/README.md#chung-hwa-comparisons).
+Keep Ho 114-1 with Tin Hau. Do not assign the adjacent
 tower or a lot called `east-shrine` by name alone. For The Well, pp. 170-171
 show the gathering. Verify the address separately and cite St Stephen's
 Society archives only if a specific record has been inspected.
