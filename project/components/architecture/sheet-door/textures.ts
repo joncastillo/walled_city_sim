@@ -285,10 +285,27 @@ export function scrapTin(seed: number) {
 
 // Rusty, sooted iron for straps, hinges, hasp and nails.
 export function iron(seed: number) {
-  return canvasMap(256, 256, c => {
+  return canvasMap(512, 512, c => {
     const q = random(seed)
-    c.fillStyle = '#4c4a43'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 130; i++) blot(c, q() * 256, q() * 256, 5 + q() * q() * 46, ['116,60,26', '22,18,12', '138,136,122', '82,40,18'][i % 4], .35 + q() * .5)
-    for (let i = 0; i < 2200; i++) { c.fillStyle = i % 2 ? 'rgba(10,8,5,.5)' : 'rgba(176,124,78,.35)'; c.fillRect(q() * 256, q() * 256, 1.5, 1.5) }
+    c.fillStyle = '#575650'
+    c.fillRect(0, 0, 512, 512)
+    const oxides = ['108,60,32', '31,27,22', '145,142,128', '82,40,18']
+    for (let i = 0; i < 150; i++) blot(c, q() * 512, q() * 512, 10 + q() ** 2 * 92, oxides[i % 4], .35 + q() * .5)
+    // Broken islands of scale with a dark core and a thin orange rim.
+    for (let i = 0; i < 190; i++) {
+      let x = q() * 512, y = q() * 512
+      const size = 1 + q() ** 2 * 9
+      for (let j = 0; j < 14; j++) {
+        x += (q() - .5) * size * 2
+        y += (q() - .5) * size * 2
+        const r = size * (.2 + q() * .7)
+        flake(c, q, x, y, r, r, 'rgba(159,83,36,.48)')
+        flake(c, q, x, y, r * .78, r * .76, 'rgba(55,30,17,.68)')
+      }
+    }
+    for (let i = 0; i < 12000; i++) {
+      c.fillStyle = i % 2 ? 'rgba(10,8,5,.45)' : 'rgba(188,165,132,.35)'
+      c.fillRect(q() * 512, q() * 512, .6 + q() * 2, .6 + q() * 1.5)
+    }
   })
 }

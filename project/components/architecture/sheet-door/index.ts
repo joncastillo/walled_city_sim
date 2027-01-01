@@ -134,9 +134,16 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
       return [x + (front ? wander : 0), y, z + (front ? wander * .7 : 0)]
     })
     sawn.setAttribute('color', new T.Float32BufferAttribute(tints, 3))
-    // Each post takes its own strip of the paint, so no two show the same scars.
+    // Wrap the grain around the eased edges at the same scale as the face.
+    // Otherwise the long returns stretch a few pixels across the full depth.
+    const strip = [shift]
+    for (let i = 1; i <= n; i++) {
+      const dx = section[i][0] - section[i - 1][0]
+      const dz = section[i][1] - section[i - 1][1]
+      strip.push(strip[i - 1] + Math.hypot(dx, dz) / .18)
+    }
     const uv = sawn.attributes.uv
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * .7 + shift)
+    for (let i = 0; i < uv.count; i++) uv.setX(i, strip[i % (n + 1)])
     mesh(sawn, sawnWood)
   }
 
@@ -174,19 +181,30 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
     heads.push(dome)
   }
 
+  const strapIron = rust.clone()
+  strapIron.vertexColors = true
   // A thin steel band, straight cut but buckled where it was screwed down.
   const band = (x0: number, x1: number, y: number, tall: number, z: number, s: number) => {
-    const q = random(s), phase = q() * 6, lean = (q() - .5) * .006, shift = q()
-    const geometry = new T.BoxGeometry(x1 - x0, tall, .0022, 36, 2, 1)
+    const q = random(Math.imul(s, 7919)), phase = q() * 6, lean = (q() - .5) * .006, shift = q()
+    const geometry = new T.BoxGeometry(x1 - x0, tall, .0022, 48, 10, 1)
     const at = geometry.attributes.position, uv = geometry.attributes.uv
+    const tint = new T.BufferAttribute(new Float32Array(at.count * 3), 3)
     for (let i = 0; i < at.count; i++) {
       const px = at.getX(i), t = px / (x1 - x0)
+      const v = at.getY(i) / tall
+      // Scale takes bites out of the lower edge. Keep the adjoining faces together.
+      const scale = Math.max(0, Math.sin(t * 43 + phase) * .6 + Math.sin(t * 113 + s) * .4)
+      const loss = scale * (.5 - v) ** 5
+      at.setY(i, at.getY(i) + loss * .0024)
+      const light = 1 + .45 * v - .55 * loss
+      tint.setXYZ(i, light + loss * .48, light, light * (1 - .42 * loss))
       at.setY(i, at.getY(i) + lean * t + Math.sin(t * 9 + phase) * .0005)
       at.setZ(i, at.getZ(i) + Math.sin(t * 17 + phase) * .0005)
       uv.setXY(i, uv.getX(i) * .6 + shift * .4, uv.getY(i) * .22 + shift * .78)
     }
     geometry.computeVertexNormals()
-    mesh(geometry, rust, (x0 + x1) / 2, y, z - .0011)
+    geometry.setAttribute('color', tint)
+    mesh(geometry, strapIron, (x0 + x1) / 2, y, z - .0011)
   }
 
   if (gap) block(.255, head, .004, -.345, head / 2, .002, dark, .1)
@@ -281,6 +299,14 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
   const ribs = Array.from({ length: RIBS }, () => ({ high: .5 + r() * .7, phase: r() * 6, knock: .35 + r() * 1.2, share: .6 + r() * .24 }))
   // The pressing wandered: neighbouring ribs are wider or narrower, while the outer edges stay where they are.
   const set = Array.from({ length: RIBS + 1 }, (_, i) => i && i < RIBS ? (r() - .5) * .52 / RIBS : 0)
+  // A diagonal blow above the waist strap crushed several crowns together.
+  // Fade before the edge tacks. The sheet bends sideways most along the fold.
+  const buckle = (u: number, y: number) => {
+    const along = (u - .46) / .39
+    const line = 1.105 + .035 * along - .012 * along * along
+    const across = (y - line) / (.024 - .008 * Math.min(1, Math.abs(along)))
+    return Math.max(0, 1 - along * along) * Math.exp(-across * across)
+  }
   // How far the facing stands out at a place u across the pressing and y up.
   const press = (u: number, y: number) => {
     const k = Math.min(RIBS - 1, Math.floor(u * RIBS)), own = ribs[k]
@@ -288,6 +314,8 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
     // Crests are beaten flat at the height of carried loads.
     const flat = Math.exp(-(((y - own.knock) / .07) ** 2)) * .6
     let z = FACE + Math.min(rib * own.high, 1 - flat) * .0058
+    const crushed = buckle(u, y)
+    z -= crushed * (.002 + (z - FACE) * .93)
     const across = (u - .5) * WIDE
     for (const [du, dy, wide, depth] of dents) z -= depth * Math.exp(-(((u - du) * WIDE / wide) ** 2 + ((y - dy) / wide) ** 2) * 2)
     for (const [cu, cy, slope, long, depth] of creases) {
@@ -312,25 +340,42 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
         return x + side * nick * .0042
       }
       const phase = ribs[i].phase
-      return x + Math.sin(y * 5.1 + phase) * .0009 + Math.sin(y * 17 + phase * 2) * .0003
+      const deflection = buckle(i / RIBS, y) * (.003 + .001 * Math.sin(phase))
+      return x + deflection + Math.sin(y * 5.1 + phase) * .0009 + Math.sin(y * 17 + phase * 2) * .0003
     }
     const k = Math.min(RIBS - 1, Math.floor(u * RIBS))
     return [T.MathUtils.lerp(boundary(k), boundary(k + 1), u * RIBS - k), y, press(u, y)]
   }
   const facing = zinc(seed + 4, top, FOOT, straps, tacks, ribs)
   const sheet = new T.MeshStandardMaterial({
-    map: facing.colour, bumpMap: facing.gloss, bumpScale: .28,
+    vertexColors: true, map: facing.colour, bumpMap: facing.gloss, bumpScale: .28,
     roughnessMap: facing.gloss, metalnessMap: facing.gloss, roughness: 1, metalness: .8
   })
   const skin = grid(RIBS * (low ? 4 : 8), low ? 70 : 180, (u, v) => {
     const foot = FOOT + eaten[Math.round(u * RIBS * 2)]
     // The head was cut by hand with shears, a little out of true.
     const head = top - .004 - u * .007 - .003 * Math.abs(Math.sin(u * 19))
-    return place(u, foot + (head - foot) * v)
+    // Concentrate rows at the fold without increasing the mesh budget.
+    const y = foot + (head - foot) * v
+    const offset = y - 1.105
+    const focus = head > 1.485 ? .62 : 0
+    const weight = Math.max(0, 1 - (offset / .38) ** 2)
+    return place(u, y - focus * offset * weight ** 3)
   })
   // Keep rust runs level with their fasteners despite the uneven cuts at both ends.
   const { position, uv } = skin.attributes
-  for (let i = 0; i < uv.count; i++) uv.setY(i, (position.getY(i) - FOOT) / (top - FOOT))
+  const sheetTones = new T.BufferAttribute(new Float32Array(uv.count * 3), 3)
+  for (let i = 0; i < uv.count; i++) {
+    const u = uv.getX(i), y = position.getY(i)
+    uv.setY(i, (y - FOOT) / (top - FOOT))
+    // Grime collects under the bands and in the fold. Its rubbed lip catches the light.
+    const distance = Math.min(...straps.map(h => Math.abs(y - h)))
+    const shade = 1 - .63 * Math.exp(-Math.max(0, distance - .018) / .012)
+    const crease = buckle(u, y), lip = buckle(u, y - .026)
+    const value = shade * (1 - .45 * crease + .32 * lip)
+    sheetTones.setXYZ(i, value, value * (1 - .16 * crease), value * (1 - .28 * crease))
+  }
+  skin.setAttribute('color', sheetTones)
   mesh(skin, sheet)
   // A flattened tin nailed crooked over a hole. It rides on the highest ribs and is pulled in at its nails.
   const tinMap = scrapTin(seed + 6)
