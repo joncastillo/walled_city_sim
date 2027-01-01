@@ -23,8 +23,13 @@ as a whole number from 0 to 100. Show missing ratings as Unscored. See the
 ## Historical placement evidence
 
 Run [03B](../../agentic_workflows/subtasks/03B-places.md) before cutouts.
-From the checkout root run `python project/tools/city/place_audit.py --photos`
-and `python project/tools/city/survey_review.py --photos --probe`.
+From the checkout root run these checks once per source revision.
+
+    python project/tools/city/place_audit.py --photos
+    python project/tools/city/survey_review.py --photos --probe
+    python project/tools/city/marker_review.py --photos
+    python project/tools/city/view_review.py --photos
+
 Use the [site register and extraction queue](research/places.md) to split
 the work. Keep unresolved assignments in the register when handing over
 the supported crops. Repeat after a survey, route or mesh change.
@@ -47,7 +52,11 @@ Save one set of notes per site and reuse it for the objects inside.
    view is missing, label any illustrative placement as inferred.
    For utility, facade and trade cutouts, check the [1986 plates and publisher
    samples](../tools/city-book/README.md#additional-cutout-sources).
-   Inspect the parent plate before using a detail crop.
+   Inspect the parent plate before using a detail crop. Read the reviewed
+   subject and exclusions in handoff.json under views. The older labels
+   grouped some pictures by the text on the opposite page. Keep a comparison
+   as a design example. Check a held address independently. Skip excluded
+   objects and carry their reason forward.
 4. In the scene notes record source IDs, dates, page or frame, what each
    shows, conflicts and what remains unknown. Recheck affected placements
    when evidence changes. Keep private scans out of public assets.

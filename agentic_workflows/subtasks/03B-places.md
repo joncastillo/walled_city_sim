@@ -11,6 +11,13 @@ separately. Include contents, conflicting readings, state and next check.
 Keep the source mark separate from the proposed position. A map dot can
 refer to a person, a story or several premises. Never snap it to a lot.
 
+Check each picture against the full page, facing page and caption. Link
+each detail back to its parent. Keep corrections alongside the original
+labels and use the reviewed subject in the extraction list. Record why a
+view is excluded. A shared spread, a contact address or a visible building
+number alone does not locate a business. Retain conflicts for a second
+source check before assigning a unit.
+
 Walk both sides of each route on the plan. Check thresholds, covered
 passages, gaps between plots, spaces under stairs, gardens, roof access,
 wall recesses and courtyard edges. Look for public toilets, wells, shrines,

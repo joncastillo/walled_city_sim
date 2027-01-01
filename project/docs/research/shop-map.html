@@ -14,7 +14,8 @@ svg{display:block;width:100%}figcaption{padding:10px 14px;font-size:13px;border-
 button{background:none;color:inherit;cursor:pointer;font:inherit;padding:8px 11px;border:1px solid #a3ada6;border-radius:5px}
 button[aria-pressed=true]{color:white;background:#163e3d;border-color:#163e3d}
 nav{gap:6px}aside{background:#fffdf7;padding:22px}aside button{text-align:left;width:100%;margin:4px 0;font-size:14px}
-aside small{color:#80502a}#facts{margin:18px 0;padding-top:16px;border-top:1px solid #ccccc2}
+aside small{color:#80502a}#facts{scroll-margin:16px}#facts+ol{margin-bottom:0}
+aside>small{display:block;margin-top:16px;padding-top:16px;border-top:1px solid #ccccc2}
 a{color:#005f61}path{stroke:#086a61;stroke-width:2;fill:#00af8555}
 .street,.area,.game{fill:none;stroke-width:8;stroke:#a35700;stroke-dasharray:9 4;opacity:.85}
 .area{stroke-width:2;fill:#ffa32b30}.game{stroke:#4948c0;stroke-width:5;stroke-dasharray:4 3}
@@ -34,6 +35,7 @@ g circle{fill:#00554d;stroke:white;stroke-width:1.5}
 g text{pointer-events:none;fill:white;font:bold 11px system-ui;text-anchor:middle}
 g{cursor:pointer}g:hover circle,g.selected circle{stroke:#ffb52c;stroke-width:3}
 i{display:inline-block;border-radius:2px;width:11px;height:11px;margin-right:4px}
+.legend{display:flex;gap:4px 16px;flex-wrap:wrap}
 @media(max-width:810px){section{grid-template-columns:1fr}main{padding:12px}aside{padding:16px}}
 </style>
 <main>
@@ -44,9 +46,10 @@ i{display:inline-block;border-radius:2px;width:11px;height:11px;margin-right:4px
 <button data-view="706 400 144 114" aria-pressed="false">Existing A-D area</button>
 <button id="hide" aria-pressed="false">Hide notes</button>
 </nav></header>
-<p><i style="background:#086a61"></i>Likely lot &nbsp; <i style="background:#a35700"></i>Street or area only &nbsp;
-<i style="background:#6551d7"></i>Playable area &nbsp;
-<i style="background:#ffcf75"></i>Likely standpipe position</p>
+<p class="legend"><span><i style="background:#086a61"></i>Likely lot</span>
+<span><i style="background:#a35700"></i>Street or area only</span>
+<span><i style="background:#6551d7"></i>Game routes</span>
+<span><i style="background:#ffcf75"></i>Likely standpipe position</span></p>
 <section>
 <figure>
 <svg class="tai-chang-view" viewBox="226 465 135 184" role="img" aria-label="Resident plan showing the proposed Tai Chang standpipe-to-street area and the separate existing A-D area">
@@ -73,23 +76,31 @@ i{display:inline-block;border-radius:2px;width:11px;height:11px;margin-right:4px
 <text class="route-label" x="798" y="446">C</text>
 <text class="route-label" x="828" y="470">D</text>
 </g>
-<g data-key="store"><path d="M289 488 L326 489 326 510 287 511 287 495Z"/>
+<g data-key="store"><path d="M292 489 L326.5 489 326.5 509.5 287.5 511 287.5 496Z"/>
 <circle cx="309" cy="499" r="8"/><text x="309" y="503">1</text></g>
-<g data-key="barber"><path d="M287 516 L309 515 310 532 287 534Z"/>
+<g data-key="barber"><path d="M287.5 516.5 L309.5 515.5 310.5 531.5 287.5 534Z"/>
 <circle cx="299" cy="524" r="8"/><text x="299" y="528">2</text></g>
 <g data-key="water"><ellipse class="tap-area" cx="287" cy="549" rx="8" ry="10"/>
 <circle cx="270" cy="549" r="8"/><text x="270" y="553">3</text></g>
-<g data-key="noodles"><path class="street" d="M591 42 L605 65 634 155 660 228 687 286 713 340 725 361 746 454"/>
-<circle cx="697" cy="308" r="8"/><text x="697" y="312">4</text></g>
+<g data-key="noodles"><path class="area" d="M745 407 L766 402 772 446 751 449Z"/>
+<circle cx="756" cy="428" r="8"/><text x="756" y="432">4</text></g>
 <g data-key="stair"><path class="area" d="M517 535H597V588H517Z"/>
 <circle cx="553" cy="567" r="8"/><text x="553" y="571">5</text></g>
-<g data-key="north"><path class="street" d="M18 210L197 194 360 164 425 130 520 67 615 9"/>
-<circle cx="451" cy="114" r="8"/><text x="451" y="118">6</text></g>
+<g data-key="north"><path class="area" d="M499 93 L550 65 567 96 555 120 519 133Z"/>
+<circle cx="534" cy="91" r="8"/><text x="534" y="95">6</text></g>
+<g data-key="chung"><path d="M747.5 459.5 L763.5 458 771 518.5 754.5 520.5Z"/>
+<circle cx="759" cy="497" r="8"/><text x="759" y="501">7</text></g>
+<g data-key="association"><path class="area" d="M465 113 L499 93 519 133 484 149Z"/>
+<circle cx="486" cy="117" r="8"/><text x="486" y="121">8</text></g>
+<g data-key="lam"><path class="area" d="M822 434 L844 434 845 454 822 454Z"/>
+<circle cx="832" cy="445" r="8"/><text x="832" y="449">9</text></g>
+<g data-key="mail"><path class="area" d="M681 510 L713 505 719 528 682 532Z"/>
+<circle cx="695" cy="519" r="8"/><text x="695" y="523">10</text></g>
 </svg>
 <figcaption id="plan-caption" hidden>Purple shading marks playable coverage. Red triangles are likely entrances.
 Brown lines ending in black dots trace possible approaches to stairs, including routes through buildings.
 Dotted overhead connections are separate. Check the floor and doorway at both ends before joining them.
-The numbered circles are our research notes.
+The numbered circles identify these notes. The book has its own numbering.
 <a href="https://www.chunghwabook.com.hk/blog/detail/id/404">Plan source</a></figcaption>
 <figcaption id="tai-chang-caption"><b>Proposed Tai Chang coverage.</b> The orange oval marks the likely tap by No. 8.
 Purple includes the short spur to the shops at 1 and 2 and the southern passage out onto Lung Chun Road.
@@ -99,7 +110,7 @@ including the passage, bicycle repair bay and first shop frontages on South Stre
 The dashed line is the walking route. Use Full plan to see where this area sits in Kowloon.
 <a href="https://www.chunghwabook.com.hk/blog/detail/id/404">Plan source</a></figcaption>
 </figure>
-<aside><small>SELECT A LOCATION</small><div id="choices"></div>
+<aside>
 <div id="facts" aria-live="polite"><small id="level"></small><h2></h2><p id="note"></p><a id="source">View evidence</a></div>
 <ol id="route-key" class="route-key" type="A" hidden>
 <li>Start at the existing south junction.</li>
@@ -107,6 +118,7 @@ The dashed line is the walking route. Use Full plan to see where this area sits 
 <li>Turn onto South Street, about 17 m into the game walk.</li>
 <li>End after the pork shop and clinic frontages, about 24 m in.</li>
 </ol>
+<small>SELECT A LOCATION</small><div id="choices"></div>
 <a href="shop-addresses.md">Address register and unresolved leads</a></aside>
 </section>
 </main>
@@ -117,23 +129,30 @@ const records={
  store:['12 Tai Chang / General store','Likely corner lot',
  'Lee Pui Yuen ran the store from 1979 until 1991. It opened to both Tai Chang and Lung Chun Back Road. Verify the openings.',book],
  barber:['10 Tai Chang / Barber','Likely lot',
- 'Ho Chi Kam took over in 1985. The scan is hard to read. Check the printed number before moving the salon.',book],
+ 'Page 181 confirms No. 10 and the 1985 takeover. Check the tiled opening on pp. 38 and 180. The plan has no door arrow here.',book],
  water:['No. 8 Tai Chang / Standpipe','Address anchored, exact spot approximate',
  'Lu Jin places the public tap by the old well beside No. 8 Tai Chang Street. Ian Lambot photographed the Tai Chang standpipe in 1991. The oval shows the likely position by the building. The exact wall and tap position still need a photo match.',
  taiChangHistory],
- noodles:['Kwong Ming / Noodles','Street only',
- 'Hui Tung Choy operated a noodle workshop opening onto Kwong Ming Street. The building number remains unknown.',
- 'https://www.theguardian.com/artanddesign/gallery/2024/nov/19/inside-kowloon-walled-city-in-pictures'],
+ noodles:['2 Kwong Ming / Noodles','Address known, rear access unresolved',
+ 'Page 21 places the workshop behind No. 2. The 1987 survey distinguishes 2 and 2B. Check the access before using this frontage.',book],
  stair:['Lo Yan / Pharmacy and dentist','Approximate area',
  'A resident recalls a pharmacy left of a stair, a dentist right and a tap outside near Lung Chun Road. Verify the side and year.',
  'https://www.thenewslens.com/article/98485'],
  north:['Tung Tau Tsuen / Clinic','Address reported, lot unresolved',
- 'Tsin Mu Lam worked on the second floor of No. 10 from 1973 to 1992. The plan label is unclear. Keep the street as a search area.',book],
+ 'Page 194 gives the second floor at No. 10. The survey groups 13 to 9. Check the bay and stair before assigning a door.',book],
+ chung:['82 Lung Chun / Family flat','Address and floor',
+ 'Page 112 places the Chung family on the fourth floor facing the park. Keep their layout separate from the fictional flat.',book],
+ association:['16 Tung Tau Tsuen / Kai Fong','Address and floor',
+ 'Page 176 places the offices and function room on the third floor. The resident plan groups several numbers together.',book],
+ lam:['4A Lung Shing / Dentist','Address known, later faces unresolved',
+ 'Page 24 gives 4A for the practice from 1949 to 1991. Check the 1989 doorway after rebuilding. The survey separates 4 and 4A.',book],
+ mail:['94 Lung Chun / Mailboxes','Address known, wall unresolved',
+ 'Page 59 shows individual mailboxes here. The bank on the opposite page is a different arrangement.',book],
  route:['South passage / Existing A-D area','Approximate gameplay footprint',
  'This is the separate South Street walk. The clinic-side tap here is illustrative. See Standpipe to street for the proposed route beside the historical tap.',
  '../../world/kowloon/ground/south/walk/plan.ts'],
  'tai-chang-route':['Tai Chang / Standpipe to Lung Chun Road','Proposed playable footprint',
- 'Start by the tap near No. 8. Take the short north spur to the likely barber and general store, then head south on Tai Chang Street. The historical account names the exit onto Lung Chun Road. The drawn widths are approximate.',
+ 'From the tap near No. 8, head north toward the barber and shop, then south to Lung Chun Road. Widths are approximate.',
  taiChangHistory]
 }
 const svg=document.querySelector('svg')
@@ -177,11 +196,12 @@ for(const [i,key] of Object.keys(records).entries()){
  const g=svg.querySelector(`[data-key="${key}"]`)
  const b=document.createElement('button')
  b.dataset.key=key
- b.textContent=(i<6?(i+1)+'  /  ':'')+records[key][0]
+ b.textContent=(g.querySelector('circle')?(i+1)+'  /  ':'')+records[key][0]
  b.onclick=()=>{
   if(toggle.getAttribute('aria-pressed')==='true')toggle.click()
   view(views[i<3||key==='tai-chang-route'?1:key==='route'?2:0])
   select(key)
+  document.querySelector('#facts').scrollIntoView({block:'nearest'})
  }
  g.onclick=()=>b.click()
  document.querySelector('#choices').append(b)

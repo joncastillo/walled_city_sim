@@ -50,7 +50,7 @@ def index(collection,rows):
     prefix = f"library/kowloon-{collection}/v1/"
     batch = []
     for r in rows:
-        note = " | ".join([r["name"], r["type"], r["placement"], r["check"], *r["sources"]])
+        note = " | ".join([r.get("subject",r["name"]), r["type"], r["placement"], r["check"], *r["sources"]])
         batch.append((prefix+r["id"],note,None,None,r))
     lib = library()
     import d1

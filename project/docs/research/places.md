@@ -12,6 +12,8 @@ From the repository root run
     python project/tools/city/verify.py --report .local/places/plan.json
     python project/tools/city/place_audit.py --photos
     python project/tools/city/survey_review.py --photos --probe
+    python project/tools/city/marker_review.py --photos
+    python project/tools/city/view_review.py --photos
     python project/tools/city/place_audit.py --find "Fuk Tak"
 
 The audit runs the static walker and mesh checks first. Open
@@ -29,6 +31,23 @@ and November 1984 at right. The source notes are indexed separately under
 `library/kowloon-survey/v1/`. Keep the older place IDs for search. These
 notes resolve some of the earlier questions. The offline register includes
 14 further readings, even private leads that stay off the walking map.
+
+Open markers.html to follow each of the 40 circles to its profile or
+topic. See views.html for 13 sheets with an entry for every layer or
+detail. Rerun place_audit.py --photos last to link the reports. Publish
+markers before views with --publish. The private IDs use
+`library/kowloon-markers/v1/marker-NN` and `library/kowloon-views/v1/PLATE`.
+PLATE includes the crop suffix. Match the full source ID in reviewOf.
+Use the views table of handoff.json for extraction. The photoIntake table
+preserves the old spread associations only for audit.
+
+Seven profiles give street numbers that can be used as address leads.
+Seven more name sites, 14 narrow the street and six give only a general
+area. Three concern a visitor, an earlier location or a person. Three
+remain disputed. Pin 17 puts the fish dumpling workshop on the back road,
+but the text names 58 Lung Chun Road. Check the suffix on No. 12 for the
+candy workshop (24) and the street for the muslin maker (40). The
+[shop register](shop-addresses.md) gives the evidence and unresolved lots.
 
 The [register](../../tools/city/register.py) exports the estimated footprint,
 survey points and provisional standpipe to the offline map. Coordinates use
@@ -58,8 +77,10 @@ with `library/ho-1986/`. See the [plate index](../../tools/city-book/README.md).
    the carrying path before sizing a rim. Compare pp. 36-39 and Ho 054-055
    with the 1991 view. Markers 30 and 34 share a topic. A pump photograph
    cannot by itself connect a public tap to a particular flat. For No. 12
-   use marker 23 and pp. 54-57. Check the two frontages. For the probable
-   No. 10 barber use marker 13 and pp. 180-181. Verify the printed number.
+   use marker 23 and pp. 54-57. Check the two frontages. Page 181 places
+   the barber at No. 10 (marker 13). Match the striped light, tiles and
+   lettering in 038-P1 and 180-P1. The bucket in 038-P1 cannot prove
+   the source or route of a water supply.
 3. **Yamen.** Compare pp. 124-125 and 134 with Ho 112-113 for the gate,
    walkway, eaves, planting and cannon remains. Keep proposed work separate.
    The 1987 School and Clinic marks fall in yamen-hall and yamen-east.
@@ -77,6 +98,12 @@ with `library/ho-1986/`. See the [plate index](../../tools/city-book/README.md).
    open at its last visible point. The model's 637 water runs, 547 power
    runs, 294 meter banks and 228 drain sections are design records.
    They cannot establish historical connections or drainage destinations.
+6. **Thresholds and roof access.** Keep individual mailboxes at 94 Lung Chun
+   Road on p. 59 separate from the bank on p. 58. Use pp. 106-107 for the
+   third-floor connection between buildings. Check both landings before
+   drawing a stair or one of the metal ladders described on p. 203.
+   The raised opening in 205-P4 needs clear access. Panels and corrugated
+   sheet in 203-P0 and 205-P0 do not identify the frame or a specific roof.
 
 ## Coverage and remaining work
 
@@ -85,11 +112,11 @@ with `library/ho-1986/`. See the [plate index](../../tools/city-book/README.md).
 | Survey | Six initial marks and 14 more readings | Resolve use and orientation separately |
 | Named places | 58 records including comparisons and leads | Check addresses and dates individually |
 | Outlines | 329 lots and nine overhead spans | See exceptions below |
-| Book maps | All 40 numbered circles linked to topics | Confirm each site independently |
+| Book maps | All 40 circles read on both plates and checked against profiles | Three conflicts, verify access independently |
 | Public space | Four enclosed gaps compared to two surveys | Keep clear, see survey.json |
 | Street fittings | Pilot lists and five sheets | Inventory remaining streets and hidden edges |
 | Services | Model counts and source views linked | Physical endpoints unknown |
-| Images | 237 candidate links and 132 unassigned layers or crops | Inspect the parent view before assignment |
+| Images | 369 reviewed, 227 location leads, 113 comparisons and 29 excluded from placement | Verify each physical location |
 | Conflicts | Eight traces compared to 1984 and 1987 | No confirmed new through path |
 | Routes | 256 directions, 280428 static steps, 185 doorways, 27987 floor probes, 2241 sight rays | Walk new placements both ways with a load and check sight lines |
 

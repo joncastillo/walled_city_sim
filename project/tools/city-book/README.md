@@ -17,6 +17,15 @@ Some images span pages. Keep their separate panels and check the spread.
 The notes are selective summaries. Check the original before assigning an
 address, identifying a person or reading lettering.
 
+Use the [photo and map review](../../docs/research/places.md) before
+extracting a cutout. The immutable labels in views.txt reflect the first
+pass. Look up the source suffix under `library/kowloon-views/v1/` for the
+reviewed subject, restrictions and comparison images. For example,
+039-P0-1 shows the public tap, 146-P2-2 shows a workshop birdcage and
+199-P0 shows plants. No tank is identified in that view. Check both
+numbered sheets and the corresponding `library/kowloon-markers/v1/`
+record before treating a profile as a location.
+
 To rebuild, install PyMuPDF and the reference tools. Use the matching
 private scan on the TX2 at
 `/mnt/sda/kowloon-db/extras/references/city-of-darkness-1993.pdf`. Run

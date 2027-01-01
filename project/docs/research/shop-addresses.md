@@ -24,16 +24,17 @@ or biography to the invented tenant.
 ## Address leads
 
 The biographical profiles in [City of Darkness][book] give the following
-leads. The scan has OCR errors. Check the printed pages before moving
-geometry. [Hak Nam][tour] provides a second way to trace street relationships
+leads. These readings were checked against the printed pages. Some names
+differ from the index and the OCR. [Hak Nam][tour] provides a second way to trace street relationships
 but may use the same underlying material.
 
 - **12 Tai Chang Street.** Lee Pui Yuen's general store operated from 1979
-  until clearance in 1991. Two street fronts at Lung Chun Back Road agree
+  until clearance in 1991 (p. 54, pin 23). Two street fronts at Lung Chun Back Road agree
   with the corner lot marked 12. Its displayed outline is approximate.
 - **10 Tai Chang Street.** Ho Chi Kam took over a barber shop in 1985.
-  The scanned number appears to be 10. The plan puts this lot immediately
-  south of 12. Confirm the number and any intervening passage.
+  Page 181 confirms 10 (pin 13). The plan puts this lot immediately
+  south of 12 without an entrance arrow. Match the barber pole, tiled wall
+  and narrow red sign in 038-P1 and 180-P1. Check the intervening passage.
 - **8 Tai Chang Street.** [Lu Jin's history][tai-chang] places the old well
   beside the building at No. 8 and the public tap next to the well.
   [Ian Lambot's 1991 photograph][standpipe] confirms that the government
@@ -46,20 +47,38 @@ but may use the same underlying material.
   follows this passage and allows a short spur to the No. 10 and No. 12
   frontages. It is separate from the existing South Street game walk.
 - **10 Tung Tau Tsuen Road, second floor.** Tsin Mu Lam's clinic operated
-  from 1973 to 1992 according to the profile. Keep the source floor wording.
-  The resident plan does not clearly resolve No. 10 between 9 and 13.
+  from 1973 to 1992 (p. 194, pin 33). Keep the source floor wording.
+  The 1987 survey groups 13-9. Neither drawing resolves the individual bay.
   Do not move the game's street-level clinic upstairs on this evidence.
+- **16 Tung Tau Tsuen Road, third floor.** The Kai Fong Association office
+  and function room appear on p. 176 (pin 15). The survey resolves No. 16
+  inside a larger resident outline. The office staircase is still unknown.
+- **82 Lung Chun Road, fourth floor.** Page 112 (pin 10) places the Chung
+  family above the park frontage. Use the apartment photos on pp. 112-117
+  for that family. They do not identify the fictional Mei apartment.
+- **94 Lung Chun Road.** Page 59 shows separate mailboxes on the wall.
+  Page 58 shows a bank elsewhere. Keep them as separate arrangements.
+- **4A Lung Shing Road.** Lam Mei Kwong stayed at this address through
+  rebuilding from 1949 until 1991 (p. 24, pin 18). The survey divides
+  4 and 4A where the traced model uses a larger block.
 - **58 Lung Chun Road, ground floor.** Lam Leung Po became a partner in
-  a minced fish factory in 1983. The book gives this address. The tour
-  describes the factory around Lung Chun Back Road. Check the printed
-  street name and numbering before assigning a lot. Do not merge it with
-  another fishball business on Kwong Ming.
+  a minced fish factory in 1983. The printed profile on p. 102 gives this
+  address. Pin 17 and the survey number 58 are on the back road. Keep the
+  discrepancy. Do not merge it with the factory near Kwong Ming on p. 188.
+- **12 Sai Shing Road.** The candy workshop is named on p. 141 (pin 24).
+  Compare 12, 12A-12D and the lane frontage. No individual bay confirmed.
 
 ## Street and relative evidence
 
-- **Kwong Ming Street.** [Hui Tung Choy's noodle workshop][noodle] had a
-  door to the street. No verified house number. Keep the game frontage
-  provisional. The [tour][tour] also describes fishball production here.
+- **2 Kwong Ming Street.** Page 21 places [Hui Tung Choy's workshop][noodle]
+  behind No. 2 in 1965. The key spells it Hoi (pin 14). Separate No. 2
+  from 2B and the adjoining wing. Keep the game frontage provisional.
+- **Lung Chun Back Road.** On p. 18 the right-hand picture (019-P0)
+  locates a fishball workshop opposite the Salvation Army premises.
+  Confirm the junction and handedness before assigning the two fronts.
+- **Earlier shops.** Page 148 gives 25 Tai Chang as a first store in
+  1947. Page 153 puts a later bakery on West City Road. Neither fact
+  dates every shop shown in the accompanying photographs.
 - **Lung Chun Road near Lo Yan Street.** A [former resident][memoir] recalls
   living above a pharmacy and dentist. The pharmacy was left of the stairs,
   the dentist right, with a tap outside. The account predates the target
@@ -94,7 +113,8 @@ name, exact address, edition and date. Leave missing entries unresolved.
 - [ ] Inspect the Chinese and English business telephone directories for
   1987-1990. Start with the directory leads above. Search street
   variants, proprietor and trading names. Record edition, page and floor.
-- [ ] Check the printed barber and fish factory profiles against the plan.
+- [x] Check the printed barber and fish factory profiles against the plan.
+- [ ] Resolve the road conflict at 58. Verify which entrance supplied No. 10 Tai Chang.
 - [ ] Compare the [Suenn Ho route maps][routes] with the corresponding footage.
   Treat [November 1991 clearance footage][clearance] as later context.
 - [ ] Verify the bicycle shop, provisions, repair stall, roast pork, sundries,

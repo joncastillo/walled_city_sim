@@ -172,9 +172,12 @@ def report(out, records, summary):
             body.append(f'<h3>{name}</h3><a href="{name}.jpg"><img src="{name}.jpg" alt="{name} references"></a>')
     body.append(f'<h2>Pending</h2><p>Keep the {len(summary["gaps"])} enclosed spaces clear. '
                 'Check approach and departure views in the game before placement.</p>')
+    pins = summary["markers"]
     for key,r in records.items():
+        links = [f'<a href="markers.html#{m["id"]}">{escape(m["name"])}</a>' for m in pins
+                 if m["prior"]==key and (out/"markers.html").is_file()]
         body.append(f'<details><summary>{key} - {escape(r["name"])}</summary>{escape(r["check"])}<p>'
-                    + escape(", ".join(r["sources"])) + '</p></details>')
+                    + escape(", ".join(r["sources"])) + '</p>' + " / ".join(links) + '</details>')
     body.append(f'<h2>Done</h2>40 markers indexed. {summary["directions"]} static route checks passed. '
                 f'{summary["mesh"]["count"]["doors"]} doorways checked. '
                 '<a href="handoff.json">Full inventory and open checks</a>')
@@ -189,21 +192,28 @@ def main():
     parser.add_argument("--find")
     args = parser.parse_args()
     records = catalog()
+    from marker_review import markers
+    pins = markers()
     if args.find:
         for key,r in records.items():
-            if any(normalize(args.find) in normalize(s) for s in (key,r["name"],*r["aliases"])):
-                print(json.dumps(r))
+            links = [p for p in pins if p["prior"]==key]
+            names = [key,r["name"],*r["aliases"],*(p["name"] for p in links),*(p["check"] for p in links)]
+            if any(normalize(args.find) in normalize(s) for s in names):
+                print(json.dumps(dict(r,readings=links)))
         return
     OUT.mkdir(exist_ok=True,parents=True)
     for script, output in [("preflight","routes"), ("mesh-check","mesh")]:
         subprocess.run(["node", str(Path(__file__).with_name(script+".mjs")), str(OUT/(output+".json"))],check=True)
     checks = json.loads((OUT/"routes.json").read_text())
     summary = audit(records,checks)
+    summary["markers"] = pins
     summary["mesh"] = json.loads((OUT/"mesh.json").read_text())
     if args.photos or args.publish:
         queue = library(records, OUT)
-        summary["views"] = queue
-        print(len(queue),"book layers",Counter(v["status"] for v in queue.values()))
+        from view_review import classify
+        summary["photoIntake"] = queue
+        summary["views"] = {r["reviewOf"]:r for r in classify(queue)}
+        print(len(queue),"book layers",Counter(v["placement"] for v in summary["views"].values()))
     report(OUT,records,summary)
     print(len(records),"features",len(summary["gaps"]),"gaps",summary["steps"],"steps")
     print(Counter(v for a in summary["areas"].values() for v in a.values()))
