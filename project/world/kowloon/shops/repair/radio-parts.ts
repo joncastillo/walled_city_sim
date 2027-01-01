@@ -24,7 +24,9 @@ export function radioParts(g: T.Group, strew: () => number) {
   const board = radioBoard()
   board.position.set(2.832, bench, -4.9)
   g.add(board)
-  shade(2.832, -4.9, .21, .155)
+  const underBoard = contactShadow(.21, .155)
+  underBoard.position.set(2.832, bench - .0001, -4.9)
+  g.add(underBoard)
 
   // The larger parts lie at the front left, where a walker sees them first.
   shade(2.675, -4.688, .09, .09)

@@ -2,7 +2,9 @@ import * as T from 'three'
 import { box, random, rod, wire } from '../../../../engine/objects'
 import { shopFinish } from '../../../materials/shop-finish'
 import { coilCan, transformer } from './board-coils'
-import { electrolytic, ferriteAerial, partFinishes, resistor } from '.'
+import { laminate } from './board-laminate'
+import { boardResistor } from './board-resistor'
+import { electrolytic, ferriteAerial, partFinishes } from '.'
 
 // The printed board out of a transistor set, lying parts upward on the cut ends of its leads: ferrite aerial in
 // its clips, tuning capacitor, coil cans, two small transformers, the volume control and earphone socket, and
@@ -13,16 +15,11 @@ type XYZ = [number, number, number]
 
 export function radioBoard(seed = 2207) {
   const g = new T.Group(), r = random(seed), f = partFinishes(), hw = wide / 2, hd = deep / 2, top = lift + thick
-  // Printed laminate, with the bare phenolic showing at the sawn edges.
-  const edge = .0007, mid = lift + thick / 2
-  box(g, [0, mid, 0], [wide - edge * 2, thick, deep - edge * 2], shopFinish('circuit', .46, 0, '#4f9a62', .25))
-  for (const s of [-1, 1]) {
-    box(g, [0, mid, s * (hd - edge / 2)], [wide, thick, edge], '#9a6c3a')
-    box(g, [s * (hw - edge / 2), mid, 0], [edge, thick, deep - edge * 2], '#9a6c3a')
-  }
-  for (let i = 0; i < 12; i++) {
-    const x = -hw + .01 + i * .0136 + r() * .004, z = hd - .004 - r() * .006
-    rod(g, [x, 0, z], [x, lift, z], .0008, f.silver, 5)
+  const holes: [number, number][] = [], pads: [number, number][] = [], wear: [number, number][] = []
+  // Keep the placement stream stable. The old front row of stubs now locates flux stains.
+  for (let i = 0; i < 12; i++) wear.push([-hw + .01 + i * .0136 + r() * .004, hd - .004 - r() * .006])
+  const mount = (x: number, z: number, yaw: number, code: number) => {
+    pads.push(...boardResistor(g, x, top, z, yaw, code))
   }
 
   // Each part claims its footprint, so nothing is set down through another.
@@ -35,8 +32,7 @@ export function radioBoard(seed = 2207) {
   }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = sx * (hw - .007), z = sz * (hd - .007)
-    rod(g, [x, top, z], [x, top + .0005, z], .0032, f.copper, 12)
-    rod(g, [x, top, z], [x, top + .0006, z], .0018, '#0e0c0a', 10)
+    holes.push([x, z])
     hold(x, z, .009, .009)
   }
 
@@ -91,14 +87,14 @@ export function radioBoard(seed = 2207) {
   // Two banks of resistors side by side, as the stages were laid out, then the rest wherever they fit.
   for (const [x, z, count] of [[-.034, row + .015, 5], [.012, row + .015, 4]]) for (let n = 0; n < count; n++) {
     const at = snap(z + n * .0102)
-    resistor(g, x, top, at, 0, n * 7 + Math.round(x * 1000) + seed)
+    mount(x, at, 0, n * 7 + Math.round(x * 1000) + seed)
     hold(x, at, .034, .0085)
   }
   const sleeves = ['#2c4a7a', '#1c1a18', '#2c4a7a', '#8a8c84', '#1c1a18']
   for (const [n, rad] of [.0075, .006, .005, .0042, .0036].entries()) {
     place(1, rad * 2, rad * 2, (x, z) => electrolytic(g, x, top, z, rad, rad * 2.5, sleeves[n]))
   }
-  place(4, .033, .0075, (x, z, turned, n) => resistor(g, x, top, z, turned ? Math.PI / 2 : 0, n * 5 + seed))
+  place(4, .033, .0075, (x, z, turned, n) => mount(x, z, turned ? Math.PI / 2 : 0, n * 5 + seed))
   place(7, .007, .007, (x, z, _turned, n) => transistor(g, x, top, z, n % 3 === 0))
   place(9, .009, .0045, (x, z, turned, n) => {
     const [ax, az] = turned ? [0, 1] : [1, 0]
@@ -113,7 +109,8 @@ export function radioBoard(seed = 2207) {
       rod(g, [x - az * .001, top + .0065, z - ax * .001], [x + az * .001, top + .0065, z + ax * .001], .0038, tone, 14)
     }
   })
-  leads(g, r, top, hd)
+  const terminals = leads(g, r, top, hd)
+  g.add(laminate(wide, deep, thick, lift, holes, pads, terminals, taken, wear))
   return g
 }
 
@@ -129,7 +126,9 @@ function transistor(g: T.Group, x: number, y: number, z: number, can: boolean) {
 // for a nine volt battery.
 function leads(g: T.Group, r: () => number, top: number, hd: number) {
   const f = partFinishes(), z = hd - .006
+  const terminals: [number, number][] = []
   const run = (x: number, to: XYZ, tone: string, bare = true) => {
+    terminals.push([x, z])
     const sag: XYZ = [(x * 2 + to[0]) / 3, .0012, hd + .008 + r() * .004]
     const bend: XYZ = [(x + to[0] * 2) / 3 + (r() - .5) * .012, .0011, (hd + to[2]) / 2 + .006]
     rod(g, [x, top, z], [x, top + .0007, z], .0014, f.silver, 8)
@@ -147,4 +146,5 @@ function leads(g: T.Group, r: () => number, top: number, hd: number) {
   run(-.004, [.004, .0011, hd + .036], '#c8a42c')
   run(.004, [.03, .0011, hd + .03], '#c8a42c')
   run(.018, [.048, .0011, hd + .042], '#e6e0cf')
+  return terminals
 }
