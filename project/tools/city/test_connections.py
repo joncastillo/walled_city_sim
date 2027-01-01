@@ -1,4 +1,6 @@
+import sqlite3
 import unittest
+from pathlib import Path
 
 import connections
 
@@ -58,6 +60,53 @@ class Connections(unittest.TestCase):
     def test_tanks_carry_on_without_power(self):
         off = self.links.stops("supply/power")
         self.assertFalse([p for p in off if self.links.parts[p]["kind"] == "toilet"])
+
+    def test_tank_supplies_ground_level_and_upper_floors(self):
+        tanks = {p["lot"]:p["id"].replace("soil-","tank-") for p in connections.table("pipes") if p["tank"]}
+        off = self.links.working(["supply/power"],stored=False)
+        for b in connections.table("meters"):
+            if b["lot"] in tanks:
+                for level,count in b["serves"]:
+                    for i in range(1,count+1):
+                        stop = f"{b['id']}/{level}-{i}/stop-valve"
+                        self.assertNotIn(stop,off)
+        self.assertTrue(any(p["kind"]=="unlocated delivery" for p in self.net.parts.values()))
+        self.assertFalse([name for name,p in self.net.parts.items()
+                          if p["kind"]=="water pipe" and not self.links.after.get(name)])
+
+    def test_rain_outlet_follows_the_mouth_and_preserves_channel_holes(self):
+        net = connections.Net(set())
+        outer = [-1,-1,1,-1,1,1,-1,1]
+        hole = [-.2,-.2,-.2,.2,.2,.2,.2,-.2]
+        target = connections.channels(net,[
+            dict(id="far",shape=[[10,10,11,10,11,11,10,11]]),
+            dict(id="here",shape=[outer,hole])])
+        p = dict(id="test/soil-1",at=[-.07,-.1],out=[1,0],side=1)
+        self.assertEqual(target(p),"test/runoff-1")
+        self.assertEqual(target(dict(p,side=-1)),"here")
+        self.assertEqual(target(dict(p,at=[10,10])),"far")
+
+    def test_rain_and_waste_have_separate_outlets(self):
+        rain = {name for name,p in self.net.parts.items() if p["kind"]=="rain pipe"}
+        self.assertTrue(rain.issubset(self.links.stops("outfall/rain")))
+        self.assertFalse(rain.intersection(self.links.stops("supply/sewer")))
+        observed = {s for p,k,s in self.net.feeds if p in rain and s.startswith("drain/")}
+        self.assertGreater(len(observed),1)
+        self.assertTrue(any(p["kind"]=="surface runoff" for p in self.net.parts.values()))
+
+    def test_refresh_comparison_without_replacing_services(self):
+        root = connections.ROOT
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.executescript((root/"tools/workflow/021.sql").read_text())
+        db.execute("insert into service_parts(id,kind,basis,action) values ('p','pump','estimated','none')")
+        db.execute("insert into service_feeds values ('p','water','inlet')")
+        db.execute("create view kowloon_service_evidence as select 1")
+        sql = Path(connections.__file__).with_name("utility_evidence.sql").read_text()
+        for _ in range(2):
+            db.executescript(sql)
+            row = db.execute("select comparison,connection_basis from kowloon_service_evidence").fetchone()
+            self.assertEqual(row,("library/city-1993/topic-36","estimated"))
 
     def test_valves_in_series(self):
         toilet = next(p for p in self.net.parts if p.endswith("/floor-1") and "/toilet-" in p and "tank" not in p)

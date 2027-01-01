@@ -35,22 +35,23 @@ street supply
 ## Water
 
 ```text
-street supply
+private supply
   lane main and its stop valve     lanes follow one another, so these valves are in series
     building stop valve
       water pipe up the wall
-        floor valve                first four floors, straight from the street
-          tap, toilet, basin, shower
         pump                       needs power from the stairs meter
           roof tank                keeps a store of water
             tank valve
               floor valve          every floor
-                tap, toilet, basin, shower
+                unit valve
+                  wet branch and fixture
 ```
 
 - Closing any valve stops everything after it.
 - With no power the pump stops. The taps carry on until the tank is empty.
-- The first four floors have two sources, so they need both to stop.
+- Where the drawing has no tank, an unlocated delivery records the missing link.
+  It gives no assurance about pressure or storage.
+- The public standpipe and food factory hoses are separate from this network.
 
 ## Drains
 
@@ -62,12 +63,14 @@ sewer
     first floor length             the first floor toilet joins here
       second floor length          the second floor toilet joins here
         and so on, up to an open vent above the roof
-  lane drain
+unlocated rain outfall
+  lane drain or surface runoff
     rain pipe
       roof gutter
 ```
 
-A blockage stops the toilets above it. The ones below still work. Rain and sewage never share a pipe.
+A blockage stops the toilets above it. The ones below still work. Rain and sewage have separate
+endpoints in this model. The historical outfalls remain uncertain.
 
 ## Gas and television
 

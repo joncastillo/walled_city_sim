@@ -14,7 +14,7 @@ import re
 import sys
 
 import shapely as sh
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT/"tools/workflow")]
@@ -23,7 +23,6 @@ from service_links import COLUMNS, Links      # noqa: E402
 from services import levels, main_at, tap     # noqa: E402
 
 DATA = ROOT/"project/world/kowloon/ground/city/data"
-PRESSURE = 4          # storeys the street main can reach without the pump, an estimate
 SCENE = "lane-20261220"
 MEI_TOP = 11          # the roof storey of Mei's building, "top" in its plan.ts
 STREET = SCENE+"/street-board"
@@ -108,9 +107,38 @@ def mains(net, runs, kind):
     return lambda p:rows[int(tree.nearest(Point(p)))]["id"]
 
 
+def delivery(net, lot, inlet):
+    """An unresolved supplier link. Do not allocate a public tap or a neighbour's tank."""
+    return net.add(lot + "/delivery", "unlocated delivery", water=inlet, basis="estimated")
+
+
+def channels(net, rows):
+    """Match the mouth drawn in services.ts to the actual channel bed, including holes."""
+    beds, names = [], []
+    for row in rows:
+        rings = [list(zip(r[::2],r[1::2],strict=True)) for r in row["shape"]]
+        bed = Polygon(rings[0],rings[1:])
+        if not bed.is_valid or bed.is_empty:
+            raise ValueError("Invalid channel bed " + row["id"])
+        beds.append(bed)
+        names.append(net.add(row["id"],"lane drain",rain="outfall/rain"))
+    tree = sh.STRtree(beds)
+
+    def outlet(p):
+        (x,z),(nx,nz),side = p["at"],p["out"],p["side"]
+        mouth = Point(x+nx*.07-nz*side*.1, z+nz*.07+nx*side*.1)
+        near = tree.query(mouth, predicate="dwithin", distance=.034)
+        if len(near) == 1:
+            return names[near[0]]
+        # Water can run along a lane, but its fall and destination are unverified.
+        return net.add(p["id"].replace("soil-","runoff-"),"surface runoff",rain="outfall/rain")
+    return outlet
+
+
 def city(net):
     runs,pipes,boards = table("runs"),table("pipes"),table("meters")
-    for name,kind in (("supply/power","power supply"),("supply/water","water supply"),("supply/sewer","sewer"),("supply/air","broadcast")):
+    for name,kind in (("supply/power","power supply"), ("supply/water","private water supply"),
+                      ("supply/sewer","sewer"), ("outfall/rain","unlocated rain outfall"), ("supply/air","broadcast")):
         net.add(name,kind)
     cable,pipe = mains(net,runs,"power"),mains(net,runs,"water")
     stairs = {}
@@ -129,34 +157,37 @@ def city(net):
             for k in range(b["rows"]):
                 lamp = net.add(f"{lot}/stair-lamp/{k}","lamp",lot+"/stairs",power=stairs[lot])
                 net.switch(lamp,f"{lot}/stair-switch/{k}-below",f"{lot}/stair-switch/{k}-above")
-    drains = [(LineString(list(zip(d["shape"][::2],d["shape"][1::2]))),d["id"]) for d in table("drains")]
-    for _,name in drains:
-        net.add(name,"lane drain",rain="supply/sewer")
+    outlet = channels(net,table("drains"))
     tanks = {p["lot"]:p["id"].replace("soil-","tank-") for p in pipes if p["tank"]}
     branches = defaultdict(list)
     for p in pipes:
         lot = "building/"+p["lot"]
         part = lambda kind: p["id"].replace("soil-",kind+"-")
-        riser = net.add(part("water")+"/valve","valve",action="cut",water=pipe(tap(p)))
+        tank_out = tanks.get(p["lot"])
+        feed = tank_out+"/valve" if tank_out and not p["tank"] else pipe(tap(p))
+        riser = net.add(part("water")+"/valve","valve",action="cut",water=feed)
         riser = net.add(part("water"),"water pipe",water=riser)
-        branches[lot,0].append(riser)
         if p["tank"]:
-            # A building without its own board borrows the stair meter next door.
-            power = stairs.get(lot) or stairs["building/"+min(boards,key=lambda b:math.dist(b["at"],p["at"]))["lot"]]
+            if lot not in stairs:
+                raise ValueError("Missing shared pump circuit for " + lot)
+            power = stairs[lot]
             pump = net.add(part("pump"),"pump",lot+"/stairs",water=riser,power=power)
             tank = net.add(part("tank"),"roof tank",stores=1,water=pump)
             net.add(tank+"/valve","valve",action="cut",water=tank)
+        # City of Darkness pp. 37-38 describes pumped storage and downfeeds.
+        # The drawing has no evidence for a four-storey bypass from the street.
+        source = riser if tank_out else delivery(net,part("water"),riser)
+        if p["tank"]:
+            source = tank+"/valve"
+        branches[lot,0].append(source)
         below = net.add(p["id"],"sewage pipe",sewage="supply/sewer")
         for k,_ in enumerate(levels(p["h"],p["rows"]),1):
-            sources = [riser] if k <= PRESSURE or p["lot"] not in tanks else []
-            sources += [tanks[p["lot"]]+"/valve"] if p["lot"] in tanks else []
-            valve = net.add(f"{part('water')}/floor-{k}","valve",action="cut",water=sources)
+            valve = net.add(f"{part('water')}/floor-{k}","valve",action="cut",water=source)
             branches[lot,k].append(valve)
             below = net.add(f"{p['id']}/floor-{k}","sewage pipe",sewage=below)
             net.add(f"{part('toilet')}/floor-{k}","toilet",water=valve,sewage=below)
         if p["eave"]:
-            at = Point(p["at"])
-            rain = net.add(part("rain"),"rain pipe",rain=min(drains,key=lambda d:d[0].distance(at))[1])
+            rain = net.add(part("rain"),"rain pipe",rain=outlet(p))
             net.add(part("gutter"),"gutter",rain=rain)
     # A board slot represents an estimated home, not a surveyed subdivision.
     # Share one isolation point per unit, not one meter per room.
@@ -172,7 +203,11 @@ def city(net):
                 if valves:
                     source = valves[i % len(valves)]
                 else:
-                    source = net.add(lot+"/estimated-inlet","valve",action="cut",water=pipe(b["at"]))
+                    if b["lot"] in tanks:
+                        source = tanks[b["lot"]]+"/valve"
+                    else:
+                        main = net.add(lot+"/estimated-inlet","valve",action="cut",water=pipe(b["at"]))
+                        source = delivery(net,lot,main)
                 stops[source].append(net.add(unit+"/stop-valve","valve",unit,"cut",water=source))
     # Where a floor stack has a matching unit, put the modelled fixture
     # downstream of exactly one stop. Unmatched stacks remain communal.
@@ -362,16 +397,20 @@ def publish(net):
 
     sql = (ROOT/"tools/workflow/021.sql").read_text(encoding="ascii")
     service.query(sql)
-    service.query(Path(__file__).with_name("utility_evidence.sql").read_text(encoding="ascii"))
-    kept = dict(service.query("select id,state from service_parts")[0]["rows"])
-    rows = [dict(p,state=kept.get(p["id"],p["state"])) for p in net.parts.values()]
+    evidence = Path(__file__).with_name("utility_evidence.sql").read_text(encoding="ascii")
     def insert(table, values):
         return [f"insert into {table} values "+",".join("("+",".join(map(d1.literal,v))+")" for v in values[at:at+500])
                 for at in range(0,len(values),500)]
-    # One script, so a reader never sees half of the network.
-    service.query(";\n".join(["delete from service_parts","delete from service_feeds","delete from service_flips",
-        *insert("service_parts",[[p[c] for c in COLUMNS] for p in rows]),
-        *insert("service_feeds",sorted(net.feeds)),*insert("service_flips",sorted(net.flips))]))
+    # The scene server runs each script in a transaction. Keep switch states
+    # inside that transaction so a concurrent flip survives a rebuild.
+    service.query(";\n".join([
+        "create temp table previous_states as select id,state from service_parts",
+        "create unique index previous_id on previous_states(id)",
+        "delete from service_parts","delete from service_feeds","delete from service_flips",
+        *insert("service_parts",[[p[c] for c in COLUMNS] for p in net.parts.values()]),
+        "update service_parts set state=coalesce((select state from previous_states where id=service_parts.id),state)",
+        *insert("service_feeds",sorted(net.feeds)),*insert("service_flips",sorted(net.flips)),
+        evidence]))
 
 
 if __name__ == "__main__":

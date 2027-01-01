@@ -11,12 +11,43 @@ records resident accounts of metering and water charges. Compare
 The latter show drainage separately from overhead cables and low suspended
 supply pipes. The archive IDs are in [the plate guide](../../tools/city-book/README.md).
 
-A suspended pipe could supply a building. A visible hose does not tell us
-which household paid for water or whether it fed a tank. Keep collected
-water, private supply, rain and waste separate. The November 1989 survey
-11-NW-15B edition 10 labels an electric substation west of Carpenter Road
-Park. There is no verified route from it to a particular meter. Keep the
-city sources logical and the local ties estimated.
+## What to trace
+
+The printed profiles and image captions in *City of Darkness* separate
+several networks that look similar in photographs.
+
+- **Drinking water.** Pages 36-39 and the p. 215 key identify No. 30 as
+  the public standpipe. People carried water away in containers. The hoses
+  around this tap periodically refilled small tanks at local food factories
+  (p. 38). Keep each hose end open unless the image shows its connection.
+  Use 036-P0 and the 039-P0 details for the tap, fittings and paving.
+  The cage on the wall does not identify a well pump.
+- **Private supply.** The book reports 67 working wells in the 1987 survey.
+  The two well symbols near Tai Chang are a small subset. Page 37 describes
+  a common sequence of pump, roof storage and descending branches. Pumping
+  was intermittent. Suppliers could compete in one building (p. 38).
+  Do not place a pump at every public tap or assume a direct mains bypass.
+  The p. 37 well rim and buckets are useful comparisons. The p. 215 key
+  assigns No. 34 to a well. Keep both nearby survey circles in the audit.
+- **Electricity.** CLP engineer Mok Chung Yuk describes three early supply
+  points on Tung Tau Village Road and United Road, then the wider rollout
+  from 1977. Some cables went under raised paving. Others followed walls.
+  A church provided space for a transformer. Two additional substations
+  took several years to set up after permission in 1984 (pp. 46-47).
+  The account does not locate those sites precisely.
+- **Street equipment.** The 1987 and 1989 eastern sheets show an ET
+  (electric transformer) south of Lung Chun Road. The footprints differ.
+  Use the 1989 outline for context. The November 1989 western sheet
+  11-NW-15B edition 10 labels a substation west of Carpenter Road Park.
+  Neither establishes a feed to any particular building.
+- **Meters.** 046-P0 shows a narrow stair position. 047-P0 shows a
+  corridor bank. 047-P1 shows exposed connections and boards. The caption
+  describes ground-floor distribution with wires fixed to exterior walls.
+  Check both faces of a passage before placing meter rows. Some owners
+  continued a lower connection upstairs. Count units separately from rooms.
+- **Rain and waste.** Page 37 describes an earlier open waste system and
+  later sewage mains. Do not join a toilet to a rain channel by proximity.
+  Check Ho 058 against the local view before tracing a branch.
 
 ## What is stored
 
@@ -41,9 +72,13 @@ and rule per feed. A logical edge does not mean a wire mesh has been drawn.
   available and depleted. A dry room gets no invented tap.
 - An estimated board slot represents one prospective unit. A drawn stack
   may serve several units. Assigning the first matching unit to a modelled
-  toilet is provisional. Unmatched fixtures stay communal. The four-storey
-  pressure assumption is a simulation parameter. South facade studies
+  toilet is provisional. Unmatched fixtures stay communal. The 86
+  unlocated delivery links have no identified pump or tank. South facade studies
   have no known street connection. Do not treat any of these as measurements.
+- For rain, compare the pipe mouth in services.ts with the channel
+  polygon, including its holes. Of 265 outlets, 145 overlap a single
+  bed in plan and 120 have unresolved surface runoff. The elevation,
+  fall, blockages and actual water path still need checking in the scene.
 - Inspect .local/places/source-gaps.jsonl before placing an item. Link its
   actual evidence in object_sources. Record place and look independently.
   A rule, a shared module and a comparison cannot verify a specific sighting.

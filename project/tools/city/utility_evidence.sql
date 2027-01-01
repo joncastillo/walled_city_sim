@@ -1,14 +1,28 @@
 -- The physical arrangement is a reconstruction, even when the part is drawn.
-CREATE VIEW IF NOT EXISTS kowloon_service_evidence AS
+DROP VIEW IF EXISTS kowloon_service_evidence;
+CREATE VIEW kowloon_service_evidence AS
 SELECT f.part,f.service,f.source,p.home,p.basis AS geometry,
  'estimated' AS connection_basis,
  CASE
   WHEN p.kind='meter' THEN 'library/city-1993/047-P0'
-  WHEN p.kind='pump' THEN 'library/city-1993/036-P0'
-  WHEN f.service='power' THEN 'library/ho-1986/059'
-  WHEN f.service='water' THEN 'library/ho-1986/059-2'
-  WHEN f.service IN ('rain','sewage') THEN 'library/ho-1986/058'
+  WHEN p.kind IN ('pump','unlocated delivery') THEN 'library/city-1993/topic-36'
+  WHEN p.kind='roof tank' THEN 'library/city-1993/199-P0'
+  WHEN p.kind='main cable' THEN 'library/ho-1986/059'
+  WHEN p.kind IN ('building cable','main fuse') THEN 'library/city-1993/047-P1'
+  WHEN p.kind='main pipe' THEN 'library/ho-1986/059-2'
+  WHEN p.kind IN ('lane drain','sewage pipe') THEN 'library/ho-1986/058'
   WHEN f.service='signal' THEN 'library/city-1993/206-P1'
  END AS comparison,
- 'project/tools/city/connections.py' AS rule
+ 'project/tools/city/connections.py' AS rule,
+ CASE
+  WHEN p.kind IN ('pump','unlocated delivery') THEN 'private well supply and storage, pp. 37-38'
+  WHEN p.kind='roof tank' THEN 'roof storage, downfeed estimated'
+  WHEN p.kind='meter' THEN 'ground floor bank, pp. 46-47'
+  WHEN p.kind IN ('main fuse','building cable') THEN 'wall wiring, protection inferred'
+  WHEN p.kind='surface runoff' THEN 'no unique channel below pipe mouth'
+  WHEN p.kind='lane drain' THEN 'outfall unverified'
+  WHEN p.kind='main cable' THEN 'street supply, station unknown'
+  WHEN p.kind='main pipe' THEN 'overhead pipe, supplier unknown'
+  ELSE 'route unverified'
+ END AS context
 FROM service_feeds f JOIN service_parts p ON p.id=f.part;

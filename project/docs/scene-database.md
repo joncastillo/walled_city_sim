@@ -321,9 +321,9 @@ an appliance has no meter.
 
     python project/tools/city/connections.py --publish
 
-Limits: the game does not read these tables yet. Homes on the mapped city plan stop at the fuse box, because their rooms
-are not furnished. Shops outside Mei's building and Kwong Wing hang from one street board. Mains pressure reaching four
-storeys is an estimate. The Fable zone is left out.
+Limits: the game does not read these tables yet. Each estimated unit has a circuit and a stop valve.
+Detailed rooms can share a panel. Some shops have a street board. Unknown delivery and runoff endpoints
+are explicit. The Fable zone is left out. See the [source review](research/services-and-surroundings.md).
 
 ## Tries and finished objects
 
