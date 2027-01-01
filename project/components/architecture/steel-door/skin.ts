@@ -163,6 +163,18 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
     for (const rail of fit.rails) for (const edge of [-.025, .025])
       for (let i = 0; i < fit.width * 90; i++)
         blot(c, x(anywhere() * .93), y(rail + edge + (next() - .5) * .003), (.01 + next() * .03) * ppm, (.003 + next() * .004) * ppm, '34,24,14', .12 + next() * .2)
+    // Dirt traps where the raised stiles and vent surround meet the sheet.
+    const dirt = random(801)
+    for (const sign of [-1, 1]) {
+      const seam = sign * (half - .042)
+      for (let i = 0; i < fit.height * 85; i++) {
+        const up = dirt() * fit.height
+        blot(c, x(seam - sign * dirt() * .005), y(up), .013 * ppm, (.02 + dirt() * .09) * ppm, '29,24,18', .16)
+      }
+      const corner = sign * (fit.width * .25 + .012)
+      blot(c, x(corner), y(fit.vent - .082), .034 * ppm, .024 * ppm, '57,34,18', .75)
+      blot(c, x(corner), y(fit.vent - .108), .006 * ppm, .085 * ppm, '114,54,22', .6)
+    }
     // A dark seat round every rivet. Those that have lost their paint bleed down the door.
     for (const [mx, my, , radius, bare] of fit.rivets) {
       blot(c, x(mx), y(my - radius * .3), radius * 2.1 * ppm, radius * 2.1 * ppm, bare ? '92,46,20' : '30,24,16', bare ? .85 : .5)
@@ -196,7 +208,10 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
     // Paint grain and orange peel.
     for (let i = 0; i < w * h / 34; i++) {
       c.fillStyle = next() < .55 ? 'rgba(20,18,12,.11)' : 'rgba(230,226,208,.055)'
-      c.fillRect(next() * w, next() * h, 1, 1)
+      const u = next() * w, v = next() * h
+      c.fillRect(u, v, 1, 1)
+      r.fillStyle = 'rgba(119,210,0,.38)'
+      r.fillRect(u, v, 1, 1)
     }
   }
 
@@ -209,6 +224,12 @@ export function doorSkin(finish: Finish, tint: string, fit: Fittings) {
       const tile = 1.25 * ppm
       for (let i = 0; i < w; i += tile) for (let j = 0; j < h; j += tile) coat.drawImage(picture, i, j, tile, tile)
     }
+    // The old finish shows through a thin repaint, most clearly at the damp foot.
+    const enamel = coat.createLinearGradient(0, h, 0, y(.72))
+    enamel.addColorStop(0, coats[finish] + '18')
+    enamel.addColorStop(1, coats[finish] + (finish === 'gate' ? 'cf' : '66'))
+    coat.fillStyle = enamel
+    coat.fillRect(0, 0, w, h)
     coat.globalCompositeOperation = 'multiply'
     coat.fillStyle = tint; coat.fillRect(0, 0, w, h)
     coat.globalCompositeOperation = 'source-over'

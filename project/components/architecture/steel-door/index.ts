@@ -277,7 +277,7 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
     for (const x of [-1, 1]) head(x * (vw / 2 + .007), vent + s * .073, .0352, .0042, stud)
   }
   // Behind the bars, a rusted wire mesh stapled inside the sheet: two layers of strands crossing on the slant.
-  const strands: T.BufferGeometry[] = [], half = vw / 2 - .001, high = .063
+  const ventIron: T.BufferGeometry[] = [], half = vw / 2 - .001, high = .063
   for (const slope of [-1, 1]) for (let c = -half - high; c < half + high; c += tier === 'low' ? .032 : .016) {
     // The strand is x = c + slope * y, cut off at the sides of the opening.
     const ends = [-half, half].map(x => (x - c) * slope).sort((a, b) => a - b)
@@ -285,13 +285,26 @@ export function steelDoor(width = .9, height = 2.1, finish: 'teal' | 'gate' = 't
     if (y1 - y0 < .006) continue
     const strand = new T.BoxGeometry(.0013, (y1 - y0) * Math.SQRT2, .0008)
     strand.rotateZ(-slope * Math.PI / 4).translate(c + slope * (y0 + y1) / 2, vent + (y0 + y1) / 2, -.005 + slope * .0006)
-    strands.push(strand)
+    ventIron.push(strand)
   }
-  g.add(new T.Mesh(mergeGeometries(strands), rust))
   for (let k = -4; k <= 4; k++) {
     // One bar has been sprung sideways.
     const x = k * vw * .104, bend = k === 2 ? .009 : 0
-    wire(g, [[x, vent - .066, .027], [x + bend, vent - .004, .027], [x, vent + .066, .027]], .0052, stud)
+    // Short tapered welds seat the bars inside the opening. Keep the bent ends square to the seats.
+    for (const sign of [-1, 1]) {
+      const seat = new T.CylinderGeometry(.0056, .008, .004, tier === 'low' ? 6 : 10)
+      seat.rotateZ(sign < 0 ? 0 : Math.PI)
+      seat.translate(x, vent + sign * .0618, .0262)
+      ventIron.push(seat)
+    }
+    const barAt = (dy: number, offset = 0): XYZ => [x + offset, vent + dy, .0262]
+    const upright = bend
+      ? wire(g, [barAt(-.0596), barAt(-.047), barAt(-.004, bend), barAt(.047), barAt(.0596)], .0052, stud)
+      : rod(g, barAt(-.0596), barAt(.0596), .0052, stud, 8)
+    // Equal lengths otherwise sample the same streaks of rust.
+    const uv = upright.geometry.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + x, uv.getY(i) + k * .137)
   }
+  g.add(new T.Mesh(mergeGeometries(ventIron), rust))
   return g
 }
