@@ -1,6 +1,7 @@
 // Keep this list narrow: a client release keeps the packed object and texture layout.
 const clientFiles = new Set([
   'README.md', 'package.json',
+  'project/apps/graphics-setup.ts', 'project/tools/graphics-setup.test.mjs',
   'project/apps/weather.ts',
   'project/components/weather/rain/index.ts',
   'project/engine/fixture-lights.ts', 'project/engine/lighting/look.ts',

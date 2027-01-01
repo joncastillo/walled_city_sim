@@ -82,7 +82,8 @@ export function showGraphicsSetup(status: HTMLElement) {
   // A desktop export is optional. Losing it must never lower the requested texture resolution.
   const available = new Map<string, boolean>()
   const checking = new Set<string>()
-  let requestedReady = ready.value
+  // An absent preference used to mean Assemble. Only an explicit opt-out should select it now.
+  let requestedReady = (params.get('ready') ?? previous.get('ready')) === 'off' ? 'off' : 'on'
   let stoppedScenery: string | null = null, stoppedTextures: string | null = null
   try {
     stoppedScenery = sessionStorage.getItem('loading-phone-scenery')
@@ -157,8 +158,8 @@ export function showGraphicsSetup(status: HTMLElement) {
     })
   }
   function update() {
-    const tier = textures.value
-    const desktopAssets = textures.value === 'mid' || textures.value === 'high'
+    const tier = textures.value === 'auto' && !mobile ? (detected ??= autoTextures()) : textures.value
+    const desktopAssets = tier === 'mid' || tier === 'high'
     ready.disabled = mobile || !desktopAssets || available.get(tier) === false
     ready.value = mobile ? 'on' : ready.disabled ? 'off' : requestedReady
     room.disabled = ready.disabled || ready.value !== 'on'
@@ -266,6 +267,8 @@ export function showGraphicsSetup(status: HTMLElement) {
       // The URL and crash report say what actually starts. Remember the choice
       // separately so Auto can adapt when the hardware or asset set changes.
       selected.set('engine', renderer.value)
+      // A missing pack may force assembly for this launch. Preserve the player's choice for next time.
+      if (!mobile) selected.set('ready', requestedReady)
       saveGraphics(selected)
       next.searchParams.set('graphics', 'play')
     }

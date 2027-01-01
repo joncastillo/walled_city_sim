@@ -216,7 +216,9 @@ They share one clock per frame. After 350 ms without walking or turning, protect
 structures can use up to 5 ms if the normal limit is lower. A single job can run over.
 Add `&pieceWorker=off` to keep decompression in the worker but parse geometry on the page.
 
-On desktop, **Stream scenery** downloads prepared sections of the city as you explore.
+On desktop, Mid and Ultra default to **Stream scenery** when the pack is available,
+including when Auto selects either quality. This downloads prepared sections of the city as you explore.
+The launcher remembers an explicit choice to assemble instead.
 **Assemble on device** builds the scene in the browser from source assets and may take
 longer to start. **Stream scenery** offers three choices in Graphics settings.
 

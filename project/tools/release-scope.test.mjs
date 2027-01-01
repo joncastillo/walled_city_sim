@@ -5,6 +5,7 @@ import { assertClientOnly } from './release-scope.mjs'
 import { checkLightingOnly, checkSceneManifest, sceneManifest, withLighting } from './chunks/scene-manifest.mjs'
 
 test('a client release accepts runtime changes and rejects scenery and pack format changes', () => {
+  assert.doesNotThrow(() => assertClientOnly(['project/apps/graphics-setup.ts', 'project/tools/graphics-setup.test.mjs']))
   assert.doesNotThrow(() => assertClientOnly(['project/apps/weather.ts', 'project/engine/lighting/look.ts']))
   assert.throws(() => assertClientOnly(['project/world/kowloon/room/surface-light.webp']), /full scenery release/)
   assert.throws(() => assertClientOnly(['engine/ready-made/format.ts']), /full scenery release/)
