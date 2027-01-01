@@ -10,7 +10,14 @@ export function cityIds(table) {
   for (const { id, top } of data('finishes')) if (top.length) ids.add(id)
   for (const { id } of data('fixtures')) ids.add(id)
   for (const name of ['drains', 'runs', 'pipes', 'meters', 'party', 'aerials', 'leads', 'crossings', 'roof-life']) for (const { id } of data(name)) ids.add(id)
-  for (const { id } of data('pipes')) for (const part of ['water-', 'gutter-', 'rain-', 'vent-', 'tank-']) ids.add(id.replace('soil-', part))
+  for (const { id, tank, inside, eave } of data('pipes')) {
+    const add = part => ids.add(id.replace('soil-', part+'-'))
+    add('water')
+    if (tank) add('tank')
+    if (!inside) add('vent')
+    if (eave?.length) { add('gutter'); add('rain') }
+  }
+  if (data('settings').tap) ids.add('street/tai-chang/standpipe')
   for (const { id, levels } of data('balconies')) for (const level of levels) ids.add(id + '-' + level)
   for (const { id, serves } of data('meters')) {
     ids.add(id.replace('meters', 'main'))
@@ -22,6 +29,8 @@ export function cityIds(table) {
     if (i && rail.length) ids.add('building/' + lot + '/stair-rail/' + i)
   }
   for (const { id, lot, windows } of data('compound')) {
+    // These six gabled buildings have no flat roof mesh under the tiles.
+    ids.delete('building/' + lot + '/roof')
     ids.add(id)
     windows.forEach((_, i) => ids.add('building/' + lot + '/walls/window-' + (i + 1)))
   }

@@ -41,6 +41,7 @@ RULES = {
     "roof-life":("Stair heads, huts, washing and castoffs placed on the roofs",CODE+"roof_life.py"),
     "faces":("Balconies, doors and side walls fitted to each building",CODE+"faces.py"),
     "paths":("Ground between the buildings",CODE+"paths.py"),
+    "standpipe":("Provisional public tap by 8 Tai Chang Street","project/world/kowloon/ground/city/street.ts"),
     "greenery":("Plants near the places where photographs show them",CODE+"greenery.py"),
     "own-building":("Our own building, made up for the game","project/world/kowloon/buildings"),
     "unrecorded":("Built for the game. Nobody recorded which reference was used",None),
@@ -49,6 +50,7 @@ RULES = {
 
 # The end of the ID, then pictures of the same sort of thing, then the rule that placed it.
 KINDS = [
+    (r"^street/tai-chang/standpipe$",[BOOK+"036-P0",BOOK+"039-P0-1/standpipe"],"standpipe"),
     (r"/meters(-\d+)?(/.*)?$|/main(-\d+)?$",[BOOK+"046-P0/meter-bank",BOOK+"047-P0/meter-rows"],"services"),
     (r"/house-cable(-\d+)?/",[FILM+"t01281/power-tails"],"services"),
     (r"/pipes/soil-",["library/lane/girard-DTbaR0cEq4z-02/corner-pipe",FILM+"t00267/ground-pipe"],"services"),

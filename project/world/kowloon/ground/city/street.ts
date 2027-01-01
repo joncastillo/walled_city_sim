@@ -32,22 +32,24 @@ export function ground(out: Blocks) {
         const low = a+(b-a)*t/run, high = a+(b-a)*u/run
         strip.cap([[x+t,low, x+u,high, x+u,high+width, x+t,low+width]],.001,1,color)
       }
+      // The far kerb can be in a different batch from the near one.
+      strip.mark('ground/marks/'+i,[x,a,x1,b],0)
     }
     stripe(s-.32,s1-.32,.09,ochre)
     stripe(n+.24,n1+.24,.09,ochre)
     stripe(s,s1,.15,stone)
     stripe(n-.15,n1-.15,.15,stone)
     for (const f of [.25,.5,.75]) stripe(n+f*(s-n),n1+f*(s1-n1),.075,line,true)
-    out.at('marks',[x,s]).mark('ground/marks/'+i,[x,s],0)
   }
 }
 
 // A fitting study only. Keep the working tap, its water, can and delivery
 // trigger in the original spot until the replacement passes review.
+export const postId = surveyId + 'street/tai-chang/standpipe'
 export function taiChangPost() {
   const post = new T.Group()
   post.name = 'Tai Chang / beside No. 8 / provisional mounting'
-  post.userData.doc = surveyId + 'street/tai-chang/standpipe'
+  post.userData.doc = postId
   const [x,z] = settings.tap
   post.position.set(x,0,z)
   post.rotation.y = 1.4

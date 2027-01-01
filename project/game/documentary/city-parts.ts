@@ -39,6 +39,7 @@ const grounds: Record<string, string> = {
 
 export function cityEntry(id: string) {
   if (!id.startsWith(CITY)) return
+  if (id === CITY+'street/tai-chang/standpipe') return 'tap'
   const [family, lot, named, ...rest] = id.slice(CITY.length).split('/')
   // A large building has several meter boards: meters, meters-2 and so on.
   const part = named?.replace(/^(meters|main|house-cable)-\d+$/, '$1')
