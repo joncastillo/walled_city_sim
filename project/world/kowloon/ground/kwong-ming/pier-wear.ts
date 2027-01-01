@@ -14,42 +14,46 @@ import { noise, peel, split } from './pier-damage'
 
 // A point of one level of a casting: where it lies, what the face from it to the next point is made of, and how
 // much dirt has dulled it there.
-type Point = { x: number, z: number, skin: number, tone: [number, number, number] }
-const plain: Point['tone'] = [1, 1, 1]
+type Point = { lift?: number, x: number, z: number, skin: number, tone: [number, number, number] }
 // A block lofted through its levels, every level with the same count of points running round it. Faces are flat.
 // One geometry for each material (skin), so that broken places can show what is under the coat.
 function loft(levels: number[], ring: (y: number) => Point[], skins: number, top = false) {
   const made = Array.from({ length: skins }, () => ({ position: [] as number[], uv: [] as number[], color: [] as number[] }))
   const put = (skin: number, p: Point, y: number, u: number, v: number) => {
-    made[skin].position.push(p.x, y, p.z)
-    made[skin].uv.push(u, v)
+    made[skin].position.push(p.x, y + (p.lift ?? 0), p.z)
+    made[skin].uv.push(u, v + (p.lift ?? 0))
     made[skin].color.push(...p.tone)
   }
-  const rings = levels.map(ring)
+  const rings = levels.map(y => ring(y))
   // A level that the levels either side of it already draw, to the millimetre and the shade, is left out.
   const drawn = (from: number, to: number) => rings.slice(from + 1, to).every((points, n) => {
     const t = (levels[from + 1 + n] - levels[from]) / (levels[to] - levels[from])
     return points.every((p, i) => {
       const a = rings[from][i], b = rings[to][i], near = (u: number, v: number, w: number, most: number) =>
         Math.abs(T.MathUtils.lerp(u, v, t) - w) < most
-      return p.skin === a.skin && p.skin === b.skin && near(a.x, b.x, p.x, .0012) && near(a.z, b.z, p.z, .0012)
+      return p.lift === undefined && p.skin === a.skin && p.skin === b.skin && near(a.x, b.x, p.x, .0012) && near(a.z, b.z, p.z, .0012)
         && p.tone.every((tone, c) => near(a.tone[c], b.tone[c], tone, .045))
     })
   })
   for (let from = 0, to = 1; to < levels.length; from = to++) {
     while (to + 1 < levels.length && levels[to + 1] - levels[from] < .2 && drawn(from, to + 1)) to++
     const y0 = levels[from], y1 = levels[to], low = rings[from], high = rings[to]
-    let along = 0
+    let along = 0, above = 0
     for (let i = 0; i < low.length; i++) {
       const k = (i + 1) % low.length, a = low[i], b = low[k], c = high[k], e = high[i]
       const skin = Math.max(a.skin, e.skin), u0 = along, u1 = along += Math.hypot(b.x - a.x, b.z - a.z)
-      put(skin, a, y0, u0, y0); put(skin, b, y0, u1, y0); put(skin, c, y1, u1, y1)
-      put(skin, a, y0, u0, y0); put(skin, c, y1, u1, y1); put(skin, e, y1, u0, y1)
+      const v0 = above, v1 = above += Math.hypot(c.x - e.x, c.z - e.z)
+      put(skin, a, y0, u0, y0); put(skin, b, y0, u1, y0); put(skin, c, y1, v1, y1)
+      put(skin, a, y0, u0, y0); put(skin, c, y1, v1, y1); put(skin, e, y1, v0, y1)
     }
   }
-  const low = rings[rings.length - 1]
-  if (top) for (let i = 1; i < low.length - 1; i++)
-    for (const p of [low[0], low[i], low[i + 1]]) put(0, p, levels[levels.length - 1], p.x, p.z)
+  if (top) {
+    const rim = rings[rings.length - 1], y = levels[levels.length - 1]
+    const centre: Point = { x: 0, z: 0, skin: 0, tone: [.65, .64, .6] }
+    rim.forEach((p, i) => {
+      for (const v of [centre, p, rim[(i + 1) % rim.length]]) put(0, v, y, v.x, v.z)
+    })
+  }
   return made.map(({ position, uv, color }) => {
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(position, 3))
@@ -94,11 +98,11 @@ function knocks(seed: number, d: number, keep: [from: number, to: number, most: 
 // Cover blown off the steel: a ragged hollow in one flank, from its foot at low to its head at low + long.
 type Hollow = { low: number, long: number, mid: number, wide: number, deep: number }
 
-// One level of the shaft, 160 by 180 mm. h is the height over the lane, out the way the cables run.
-function shaftRing(seed: number, d: number, way: number, hollows: Hollow[], keep: Parameters<typeof knocks>[2], foot: number) {
+// One level of the shaft, 160 by 180 mm. h is the height over the lane, foot is the mesh origin.
+function shaftRing(seed: number, d: number, hollows: Hollow[], keep: Parameters<typeof knocks>[2], foot: number) {
   const cuts = knocks(seed, d, keep), edge = noise(seed + 7), mottle = noise(seed + 8), streak = noise(seed + 9)
   const half = .09, deepest = .08
-  return (h: number): Point[] => {
+  return (h: number, collar = false): Point[] => {
     const y = h + foot, cut = cuts(y)
     // Dirt: damp and splash at the foot, the grease of passing hands, soot under the cap, rust running from the
     // strap on the side the drain leaks, and the general blotching of old paint.
@@ -127,7 +131,7 @@ function shaftRing(seed: number, d: number, way: number, hollows: Hollow[], keep
       const sink = deep * Math.min(1, open * 1.7), inset = Math.min(.007, (right - left) / 4)
       // Rust washes down the concrete under the hole.
       const wash = y < low + .03 ? (1 - step(low - y, 0, .4)) * (.35 + .65 * streak(y * 7 + side * 3)) : 0
-      const at = [left, left + inset, (left + right) / 2, right - inset, right]
+      const at = open ? [left, left + inset, (left + right) / 2, right - inset, right] : [-.04, -.02, mid, .02, .04]
       const skin = open ? [1, 2, 2, 1, 0] : [0, 0, 0, 0, 0]
       const points = at.map((x, i) => {
         const inner = i > 0 && i < 4, depth = inner ? sink * (.82 + .3 * edge(y * 53 + i * 7 + side)) : 0
@@ -156,31 +160,49 @@ function shaftRing(seed: number, d: number, way: number, hollows: Hollow[], keep
     // d turns the lane face to +x or -x. The order round stays the same, so the arrises trade their knocks.
     const west = Math.min(near, far), east = Math.max(near, far)
     const a = corner(0, east, half), b = corner(1, east, -half), c = corner(2, west, -half), e = corner(3, west, half)
-    // The front and back faces carry a middle point for the streaks under the drain clips.
-    const clip = (x: number) => point(x, way * .012)
-    return [...flank(1), ...a, clip(east), ...b, ...flank(-1), ...c, clip(west), ...e]
+    // Extra samples at the foot trace the pipe skirt and the two edges of the riser.
+    const clip = (x: number) => {
+      if (!collar) return [point(x, .01)]
+      const strip = x === east ? [.054, .03, .01, -.022, -.054] : [-.054, -.022, .01, .03, .054]
+      return strip.map(z => point(x, z))
+    }
+    return [...flank(1), ...a, ...clip(east), ...b, ...flank(-1), ...c, ...clip(west), ...e]
   }
 }
 
 let coat: T.Material | undefined
+let cement: T.MeshStandardMaterial | undefined
+
+function collarFinish() {
+  if (!cement) {
+    cement = mortar('#aaa293').clone()
+    const grit = cement.map!.clone()
+    grit.repeat.set(4, 4)
+    cement.map = cement.bumpMap = grit
+    cement.bumpScale = .0016
+  }
+  return cement
+}
 
 // A concrete pier: cast footing and cap block, knocked arrises, and cover blown off the steel where the drain
 // beside it leaks, all cut into the casting itself. Damage and dirt are invented.
 export function pierWear(g: T.Group, pier: T.Mesh, side: number, z: number) {
   const x = pier.position.x, seed = Math.round(Math.abs(z * 37 + side * 11)), d = -side
-  const r = random(seed), concrete = mortar('#8f897d'), rust = aged('#73422a')
+  const r = random(seed), concrete = collarFinish(), rust = aged('#73422a')
   const ground = laneHeight(x, z), way = z === -4.38 ? -1 : 1
   // The drain stands before the lane face, so the damage is on the flanks seen walking past.
   const hollows: Hollow[] = [1, -1].map(() => ({
     low: Math.max(.5, ground + .36) + r() * .5, long: .34 + r() * .34, mid: (r() - .5) * .018, wide: .038 + r() * .012,
     deep: .022,
   }))
-  const rise = tier === 'low' ? .045 : .016, count = Math.ceil(3.22 / rise)
-  const levels = Array.from({ length: count + 1 }, (_, i) => 3.22 * i / count - pier.position.y)
+  const sill = ground + .152, head = 3.14
+  const rise = tier === 'low' ? .045 : .016, count = Math.ceil((head - sill) / rise)
+  const levels = Array.from({ length: count + 1 }, (_, i) => T.MathUtils.lerp(sill, head, i / count) - pier.position.y)
   // Shallow where the drain clips and the strap sit on the arrises.
   const keep: Parameters<typeof knocks>[2] =
     [[.47, .53, .009], [1.27, 1.33, .009], [2.07, 2.13, .009], [2.87, 2.93, .009], [2.19, 2.31, .0042], [ground + .15, 1.8, .024]]
-  const [skin, scars, core] = loft(levels, shaftRing(seed, d, way, hollows, keep, pier.position.y), 3)
+  const shaft = shaftRing(seed, d, hollows, keep, pier.position.y)
+  const [skin, scars, core] = loft(levels, shaft, 3)
   // The same coat as the lane walls, its own copy so that it can take the dirt.
   coat ??= Object.assign(wallFinish('plaster', 45, '#b9b1a1'), { vertexColors: true })
   pier.geometry.dispose()
@@ -235,27 +257,32 @@ export function pierWear(g: T.Group, pier: T.Mesh, side: number, z: number) {
       lay(curl, coat)
     }
   }
-  // The footing: a cement haunch, weathered to a slope on top, chipped and black with damp. It stops inside the
-  // lane face, where the drain stands, and just short of the wall behind.
-  const block = (ys: number[], half: number, edge: number[], shade: (i: number) => number) => {
-    const chips = noise(seed + ys.length + Math.round(half * 1000))
-    const ring = (y: number): Point[] => {
-      const i = ys.indexOf(y), e = edge[i], back = .079, front = .0815
-      const worn = (e - .006) * .4, west = (d > 0 ? -back : -front) + worn, east = (d > 0 ? front : back) - worn, side = half - worn
-      const xs = [west + e, (west * 2 + east) / 3, (west + east * 2) / 3, east - e]
-      const zs = [side - e, side / 3, -side / 3, -side + e]
-      const flat: [number, number][] = [...xs.map(px => [px, side] as [number, number]), ...zs.map(pz => [east, pz] as [number, number]),
-        ...[...xs].reverse().map(px => [px, -side] as [number, number]), ...[...zs].reverse().map(pz => [west, pz] as [number, number])]
-      return flat.map(([px, pz], k) => {
-        const chip = 1 - chips(k * 3.7 + i * .9) * e * 1.4, t = shade(i) * (.75 + .45 * chips(k * 1.9 + i * 5.1))
-        return { x: px * chip, z: pz * chip, skin: 0, tone: [t, t * .99, t * .93] }
+  // Grow each collar from the exact rim of the shaft. Only the flanks flare out.
+  // The foot follows the paving, including the step across the pier at -7.42 m.
+  function collar(join: number, rows: [height: number, flare: number, shade: number][], cap: boolean) {
+    const rim = shaft(join - pier.position.y, true), chips = noise(seed + (cap ? 32 : 31))
+    const heights = rows.map(([height]) => height)
+    const ring = (height: number): Point[] => {
+      const i = heights.indexOf(height), [, flare, shade] = rows[i]
+      return rim.map(({ x: px, z: pz }, k) => {
+        const grain = chips(k * 3.7 + i * .9), worn = chips(k * 1.9 + i * 5.1)
+        const chip = chips(px * 38 + Math.sign(pz) * 9 + i * .6)
+        const side = pz + Math.sign(pz) * flare * (.68 + .32 * chip) * step(Math.abs(pz), .054, .09)
+        const foot = !cap && i < 2
+        // Leave a recess behind the drain's mortar skirt.
+        const recess = foot && ground === 0 && px * d > .075 ? .037 * (1 - step(Math.abs(pz), .01, .065)) : 0
+        const across = px * (1 - flare * .65) - d * recess
+        const lift = foot ? laneHeight(x + across, z + side) - ground : flare * (chip - .5) * .38
+        const wet = cap ? 0 : (1 - step(height - ground, .01, .12)) * (.55 + .45 * grain)
+        const t = shade * (.72 + .52 * worn) * (1 - .48 * wet)
+        return { x: across, z: side, lift, skin: 0, tone: [t, t * .99, t * (.94 - .12 * wet)] }
       })
     }
-    piece(loft(ys, ring, 1, true)[0], concrete)
+    piece(loft(heights, ring, 1, cap)[0], concrete)
   }
-  block([ground - .03, ground + .05, ground + .108, ground + .127, ground + .152], .116, [.006, .008, .012, .016, .024],
-    i => [.42, .55, .78, 1.05, .9][i])
-  block([3.14, 3.154, 3.232, 3.26], .11, [.016, .007, .009, .028], i => [.62, .72, .7, .6][i])
+  collar(sill, [[ground + .003, .026, .46], [ground + .048, .024, .76], [ground + .104, .023, .88],
+    [ground + .119, .021, 1.1], [ground + .137, .009, 1.22], [sill, 0, .74]], false)
+  collar(head, [[head, 0, .53], [3.154, .018, .71], [3.232, .02, .77], [3.26, .009, .64]], true)
   // The cables take the flank away from the meter beside a pier.
   services(g, x, z, d, way, seed)
 }
