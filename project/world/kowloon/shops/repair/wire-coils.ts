@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { tier } from '../../../../../engine/quality'
 import { random, wire } from '../../../../../engine/objects'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { shelfTag } from '../../../../components/retail/shelf-tag'
@@ -13,28 +14,35 @@ function finish(color: string, roughness: number, metalness = 0, surface?: 'cott
     c.fillStyle = '#ede7db'
     c.fillRect(0, 0, 128, 64)
     if (surface === 'cotton') {
+      // Each bundle crosses over one neighbour, then under the next.
       for (let x = -64; x < 192; x += 16) for (const lean of [-64, 64]) {
-        c.strokeStyle = '#4e3828'
-        c.lineWidth = 5
-        c.setLineDash([13, 9.63])
-        c.lineDashOffset = lean > 0 ? 0 : 11
-        c.beginPath()
-        c.moveTo(x, 0)
-        c.lineTo(x + lean, 64)
-        c.stroke()
+        c.setLineDash([12, Math.sqrt(512) - 12])
+        c.lineDashOffset = lean > 0 ? 6 : 6 - Math.sqrt(128)
+        for (let thread = -4; thread <= 4; thread++) {
+          const dark = lean > 0 && x % 64 === 0
+          c.strokeStyle = dark ? '#563e2b' : '#ede1c9'
+          if (Math.abs(thread) === 4) c.strokeStyle = dark ? '#35251b' : '#ab9675'
+          else if (thread % 2) c.strokeStyle = dark ? '#795a40' : '#d5c5a9'
+          c.lineWidth = 1.4
+          c.beginPath()
+          c.moveTo(x + thread * 1.8, 0)
+          c.lineTo(x + thread * 1.8 + lean, 64)
+          c.stroke()
+        }
       }
     } else if (surface === 'tape') {
       c.fillStyle = '#51351c55'
       c.fillRect(0, 0, 128, 3)
       c.fillRect(0, 62, 128, 2)
     }
+    c.setLineDash([])
     for (let i = 0; i < 650; i++) {
       c.fillStyle = r() < .6 ? '#40291830' : '#ffffff6a'
       c.fillRect(r() * 128, r() * 64, 1 + r() ** 5 * 23, 1)
     }
   })
-  if (map && surface !== 'tape') map.repeat.x = surface === 'cotton' ? 74 : 26
   made = new T.MeshStandardMaterial({ color, roughness, metalness, map, bumpMap: map, bumpScale: .00018 })
+  made.vertexColors = surface === 'cotton' || surface === 'vinyl'
   finishes.set(key, made)
   return made
 }
@@ -98,6 +106,63 @@ function bind(g: T.Group, at: Winding, a: number, count: number, radius: number,
   return front
 }
 
+// Darken only the sides facing a nearby turn. The loose loops below the
+// bindings separate, so use the actual distance one revolution away.
+function dressJacket(tube: T.TubeGeometry, curve: T.CatmullRomCurve3, cotton: boolean) {
+  const { tubularSegments, radialSegments, radius } = tube.parameters
+  const { normal, uv } = tube.attributes
+  const colors = new Float32Array(normal.count * 3)
+  const turn = 32 / (curve.points.length - 1)
+  const repeats = curve.getLength() / (cotton ? 2 * circle * radius : .16)
+  const n = new T.Vector3()
+  for (let i = 0; i <= tubularSegments; i++) {
+    const t = curve.getUtoTmapping(i / tubularSegments, 0)
+    const here = curve.getPoint(t)
+    const neighbours = [t - turn, t + turn].filter(u => u >= turn / 8 && u <= 1 - turn / 8)
+      .map(u => curve.getPoint(u).sub(here))
+    for (let j = 0; j <= radialSegments; j++) {
+      const k = i * (radialSegments + 1) + j
+      n.fromBufferAttribute(normal, k)
+      let shade = 1
+      for (const v of neighbours) {
+        const distance = v.length()
+        const facing = Math.max(0, n.dot(v) / distance)
+        shade -= .64 * facing ** 3 * Math.min(1, (2 * radius / distance) ** 2)
+      }
+      colors.fill(Math.max(.25, shade), k * 3, k * 3 + 3)
+      uv.setX(k, repeats * i / tubularSegments)
+    }
+  }
+  tube.setAttribute('color', new T.BufferAttribute(colors, 3))
+}
+
+// Start square to the cut jacket and continue along the exit tangent
+// of each inner sleeve with three fine, slightly splayed copper strands.
+function strippedEnd(g: T.Group, tip: T.Vector3, radius: number, r: () => number) {
+  for (const side of [-1, 1]) {
+    const start = tip.clone()
+    start.x += side * radius * .4
+    const end = start.clone().add(new T.Vector3(side * (.003 + r() * .004), -.011 - r() * .009, -.002 * r()))
+    const path = new T.QuadraticBezierCurve3(start, start.clone().setY(start.y - .007), end)
+    const sleeve = new T.TubeGeometry(path, 10, radius * .36, 8)
+    cap(sleeve)
+    g.add(new T.Mesh(sleeve, finish(side < 0 ? '#413933' : '#973521', .48)))
+    const along = path.getTangent(1)
+    const across = new T.Vector3(-along.y, along.x, 0).normalize()
+    const depth = across.clone().cross(along)
+    for (let i = 0; i < 3; i++) {
+      const angle = i * circle / 3
+      const out = across.clone().multiplyScalar(Math.cos(angle)).addScaledVector(depth, Math.sin(angle))
+      const root = end.clone().addScaledVector(out, .00032)
+      const cut = root.clone().addScaledVector(along, .005 + .004 * r()).addScaledVector(out, .0011 * r())
+      const strand = new T.QuadraticBezierCurve3(root, root.clone().addScaledVector(along, .003), cut)
+      const copper = new T.TubeGeometry(strand, 4, .00025, 5)
+      cap(copper)
+      g.add(new T.Mesh(copper, finish('#c47c4e', .43, .64)))
+    }
+  }
+}
+
 // Stall coordinates in metres. The dividing wall faces -Z below the radio shelf.
 export function flexHank(g: T.Group, index: number, x: number, wall: number, size: number, lay: number[]) {
   const r = random(911 + index * 37)
@@ -134,17 +199,14 @@ export function flexHank(g: T.Group, index: number, x: number, wall: number, siz
   }
   const curve = new T.CatmullRomCurve3(points)
   curve.arcLengthDivisions = points.length * 5
-  const jacket = new T.TubeGeometry(curve, turns * 68, radius, 8)
+  const low = tier === 'low'
+  const jacket = new T.TubeGeometry(curve, turns * (low ? 68 : 92), radius, low ? 8 : 10)
+  dressJacket(jacket, curve, cotton)
   cap(jacket, true)
   cap(jacket)
   g.add(new T.Mesh(jacket, flex))
-  for (const { x, y, z } of tips) {
-    for (const s of [-1, 1]) {
-      const core = wire(g, [[x + s * .00125, y, z], [x + s * .00125, y - .004, z], [x + s * .003, y - .009, z],
-        [x + s * .007, y - .019 - r() * .006, z - .003]], .00085, finish('#ba733e', .36, .8))
-      cap(core.geometry as T.TubeGeometry)
-    }
-  }
+  const strip = random(317 + index)
+  for (const tip of tips) strippedEnd(g, tip, radius, strip)
 
   const tape = finish(index % 3 ? '#d5c6a0' : '#272523', .56, 0, 'tape')
   bind(g, at, circle - 1.25 - r() * .32, turns - 1, radius, tape)
@@ -155,7 +217,7 @@ export function flexHank(g: T.Group, index: number, x: number, wall: number, siz
     slip.rotation.y = Math.PI
     g.add(slip)
     wire(g, [tie.toArray(), [tie.x + .002, tie.y - .009, tie.z - .006], [tie.x + .004, tie.y - .030, tie.z - .01]],
-      .00065, '#c9b990')
+      .00065, finish('#b79f78', .89))
   }
   const y = top - radius - .0046, z = at(last).z - .012
   const hook = wire(g, [[x, y, wall - .0003], [x, y, z + .016], [x, y, z], [x, y + .005, z - .006], [x, y + .019, z - .007]],
@@ -163,20 +225,26 @@ export function flexHank(g: T.Group, index: number, x: number, wall: number, siz
   cap(hook.geometry as T.TubeGeometry)
 
   const map = canvasMap(128, 128, c => {
-    c.filter = 'blur(6px)'
-    c.strokeStyle = '#1c100977'
-    c.lineWidth = 10
-    c.beginPath()
-    for (let i = 0; i <= 64; i++) {
-      const p = at(i * circle / 64)
-      c.lineTo(64 + (p.x - x) * 45 / size, 108 - (top - p.y) * 90 / length)
+    // The rear turns sit close to the wall. The front ones cast a softer,
+    // wider shadow, especially where the bottom of the bundle fans out.
+    for (let j = 0; j < turns - 1; j++) {
+      const depth = j / (turns - 2)
+      c.filter = 'blur(' + (2 + 5 * depth) + 'px)'
+      c.strokeStyle = '#1c1009'
+      c.globalAlpha = .23 - .15 * depth
+      c.lineWidth = 2 * radius * 45 / size + 2 + depth * 4
+      c.beginPath()
+      for (let i = 0; i <= 64; i++) {
+        const p = at((j + i / 64) * circle)
+        c.lineTo(64 + (p.x - x) * 45 / size, 108 - (top - p.y) * 90 / length - 3 * depth)
+      }
+      c.stroke()
     }
-    c.stroke()
   })
   const shade = new T.Mesh(new T.PlaneGeometry(size * 128 / 45, length * 128 / 90),
     new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
   shade.rotation.x = Math.PI
-  shade.position.set(x + .007, top - length / 2 - .012, wall - .001 - index * .00005)
+  shade.position.set(x + .003, top - length / 2 - .005, wall - .001 - index * .00005)
   shade.userData.contact = true
   g.add(shade)
 }
