@@ -4,6 +4,10 @@
 
 /goal Build and verify the full assigned architecture scope from its source plans.
 
+Run [03B, landmarks, public spaces and street infrastructure](subtasks/03B-places.md)
+after tracing and before handing any area to cutouts. Include it in the
+layout checker for both named areas and city runs.
+
 ## Select the run
 
 For Kowloon, run Architecture or Layout without a named area to build the

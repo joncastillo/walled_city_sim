@@ -1,0 +1,45 @@
+# 03B. Landmarks, public spaces and street infrastructure
+
+Compare two independent lists. First read the sources without filtering
+by what the model can represent. Then list the current scene and compare
+in both directions. A blank street number is valid.
+
+Give each feature a stable ID, type, names, target year, source IDs with
+page or frame, and a street, court, wall, stair, room or standalone context.
+Record existence, position, dimensions, appearance and period confidence
+separately. Include contents, conflicting readings, state and next check.
+Keep the source mark separate from the proposed position. A map dot can
+refer to a person, a story or several premises. Never snap it to a lot.
+
+Walk both sides of each route on the plan. Check thresholds, covered
+passages, gaps between plots, spaces under stairs, gardens, roof access,
+wall recesses and courtyard edges. Look for public toilets, wells, shrines,
+schools, clinics, markets, signs, bins, lights, drains and service entries.
+Distinguish a public site from a household or workshop installation.
+
+Reserve supported footprints in the layout overlay. Use a simple envelope
+until dimensions are checked. Keep unknown locations in the register only.
+Test the occupied envelope and the space people need to use it. Inspect
+approach and departure at walking height, including turns with a load.
+Record visibility and collision results separately in each direction.
+
+## Handoff by area
+
+Record the checked scope, counts, evidence and outstanding IDs for each
+line. Use checked, partial, unknown or excluded with a reason. A zero count
+without a source pass stays unknown.
+
+1. Classify survey symbols, including isolated marks.
+2. Register named places and unresolved addresses.
+3. Account for building outlines, shared footprints and overhead spans.
+4. Match or flag each historical map marker.
+5. Inspect public spaces and hidden recesses.
+6. Inventory street furniture and small assemblies.
+7. Trace utility endpoints or mark the last visible point.
+8. Link photographs to specific places or retain as comparisons.
+9. Record conflicts and which decisions depend on them.
+10. Check physical access and sight lines in both directions.
+
+Pass supported views to extraction. Hold only assignments that depend
+on an unresolved fact. Keep open checks in the scene database. Repeat the
+affected checks when geometry, dates or source links change.

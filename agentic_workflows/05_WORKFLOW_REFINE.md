@@ -4,6 +4,12 @@
 
 /goal Process every required cutout and keep the best independently checked version.
 
+Carry the [place record](subtasks/03B-places.md), assembly and wide view
+through every revision. Score placement separately from appearance.
+Check support, scale, orientation, use, clearance and period in context.
+A wrong site or obstruction fails placement even for a perfect close-up.
+Keep unresolved locations provisional and recheck after moving any part.
+
 Compare the same surface while moving. Check thickness, wear, pattern scale, contact and whether highlights follow the relief.
 
 Before a new baseline, check for gaps in the source photos. Prepare

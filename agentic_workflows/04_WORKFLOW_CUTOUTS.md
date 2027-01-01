@@ -4,6 +4,15 @@
 
 /goal Saturate every initial scene photo and verify a walkable draft.
 
+Use the [03B inventory](subtasks/03B-places.md) to select views. Check
+above eye level, beneath counters and stairs, behind people, inside niches
+and along cropped edges. Look for partly hidden signs and religious objects,
+public uses in ordinary rooms and services disappearing into walls.
+Link each assembly to its parts, for example a shrine, shelf, burner and
+offerings. Mark hidden connections unknown. Keep the wide view and site ID
+on each crop. Extract comparison views without assigning them a street.
+The checker reconciles missing parts and unassigned views against 03B.
+
 Keep a context crop with each close-up. Include the support, a scale cue and any hand or tool that shows how the object works.
 
 Start with research photos and a verified [layout](03_WORKFLOW_LAYOUT.md).

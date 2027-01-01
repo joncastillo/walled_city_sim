@@ -4,6 +4,12 @@
 
 /goal Verify the location, period and visual evidence for the agreed scene.
 
+Build the [place inventory](subtasks/03B-places.md) alongside the photo list.
+Read map keys, numbered markers, addresses, signs, accounts and photo
+backgrounds. Record small features even when no building owns them.
+Keep publication, observation and target dates separate. Preserve the
+original spelling and script alongside aliases and translated names.
+
 Identify what a resident touched, carried or repaired. Separate observed details from inferred use and record the source of each.
 
 Check both [photo queues](subtasks/photo-research.md) on each research pass.
