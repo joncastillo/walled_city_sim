@@ -26,7 +26,22 @@ export function fruitDress(g: T.Group, kind: Produce, at: [number, number, numbe
   }
   if (kind === 'pear') {
     // Kept inside the slats. The foam nets are fitted to each pear in pears.ts.
-    woodWool(g, [x, y, z], [.3, .23], random, 260)
+    const packing = woodWool(g, [x, y, z], [.3, .23], random, 260)
+    // Each pear rests 5 mm above the boards. Press the curls flat under
+    // the fruit and let them spring up in the spaces between sleeves.
+    const points = packing.geometry.attributes.position
+    for (let i = 0; i < points.count; i++) {
+      let gap = Infinity
+      for (const pear of fruit) {
+        const distance = Math.hypot(points.getX(i) - pear.position.x, points.getZ(i) - pear.position.z)
+        gap = Math.min(gap, distance - .04 * pear.scale.x)
+      }
+      const lift = T.MathUtils.smoothstep(gap, 0, .015)
+      const height = Math.max(0, points.getY(i) - y)
+      const pressed = .0025 + .0024 * Math.tanh((height - .01) / .006)
+      points.setY(i, y + T.MathUtils.lerp(pressed, height, lift))
+    }
+    packing.geometry.computeVertexNormals()
   }
   if (kind === 'onion') skins(g, [x, y + .004, z], size, random, 40)
   // What works out through the gap in the front boards of the .325 m deep tray.

@@ -9,7 +9,7 @@ import { canvasMap } from '../../../../materials/canvas-map'
 // Everything is measured from the pear geometry, whose stalk points up and whose foot is at its origin.
 
 type Shape = { low: number, high: number, wide: number, table: number[][] }
-const ANGLES = 16, LEVELS = 13
+const ANGLES = 32, LEVELS = 17
 const shapes = new Map<string, Shape>()
 
 // The outline of one scan, found by casting rays at it from all round.
@@ -19,16 +19,19 @@ function shapeOf(geometry: T.BufferGeometry) {
   const key = [geometry.attributes.position.count, ...min.toArray(), ...max.toArray()].join()
   let shape = shapes.get(key)
   if (shape) return shape
+  // The upright scans are round, about 69 mm across. Exclude the long bent stalk
+  // when sampling the shoulder, fitting the sleeve and distributing skin pores.
+  const high = min.y + max.x - min.x
   const probe = new T.Mesh(geometry, new T.MeshBasicMaterial({ side: T.DoubleSide }))
   const ray = new T.Raycaster(), from = new T.Vector3(), way = new T.Vector3()
   const table = Array.from({ length: LEVELS }, (_, level) => Array.from({ length: ANGLES }, (_, i) => {
     const a = i / ANGLES * Math.PI * 2, t = .02 + .96 * level / (LEVELS - 1)
-    from.set(Math.cos(a) * .3, min.y + (max.y - min.y) * t, Math.sin(a) * .3)
+    from.set(Math.cos(a) * .3, min.y + (high - min.y) * t, Math.sin(a) * .3)
     ray.set(from, way.set(-Math.cos(a), 0, -Math.sin(a)))
     const hit = ray.intersectObject(probe)[0]
     return hit ? .3 - hit.distance : 0
   }))
-  shape = { low: min.y, high: max.y, wide: Math.max(...table.flat()), table }
+  shape = { low: min.y, high, wide: Math.max(...table.flat()), table }
   shapes.set(key, shape)
   return shape
 }
@@ -57,6 +60,20 @@ function balls(piece: T.Mesh, { table, low, high }: Shape): Ball[] {
 // Pears that find no place are taken off. Returns those left, bottom layer first.
 export function stackPears(g: T.Group, fruit: T.Object3D[], [x, floor, z]: [number, number, number]) {
   const pieces = fruit as T.Mesh[], r = random(4621)
+  // One of the three produce scans lies on its side with a long leaf. Its
+  // bounds include the leaf, so radial fitting would put foam over the crown.
+  const upright = pieces.filter(piece => {
+    piece.geometry.computeBoundingBox()
+    const size = piece.geometry.boundingBox!.getSize(new T.Vector3())
+    return size.y > Math.max(size.x, size.z)
+  })
+  if (!upright.length) {
+    pieces.forEach(piece => g.remove(piece))
+    return []
+  }
+  pieces.forEach((piece, i) => {
+    if (!upright.includes(piece)) piece.geometry = upright[i % upright.length].geometry.clone()
+  })
   const halfX = .186, halfZ = .149, net = .004
   const wide = Math.max(...pieces.map(p => shapeOf(p.geometry).wide * p.scale.x)) + net
   const cols = Math.max(2, Math.floor(halfX / wide)), rows = Math.max(2, Math.floor(halfZ / wide))
@@ -69,6 +86,13 @@ export function stackPears(g: T.Group, fruit: T.Object3D[], [x, floor, z]: [numb
   }
   // Only one on the very top, as a heap is left part way through the day's selling.
   if (cols > 2 && rows > 2) spots.length -= (cols - 2) * (rows - 2) - 1
+  // Seven left in this tray. Stagger them so the front rail does not hide
+  // a whole row and there is room to take one out by hand.
+  if (pieces.length === 7 && cols >= 4) {
+    spots.length = 0
+    for (let i = 0; i < 4; i++) spots.push([(i - 1.5) * .089, .058, 0])
+    for (let i = 0; i < 3; i++) spots.push([(i - 1) * .095, -.038, 0])
+  }
   const down: Ball[] = [], placed: T.Mesh[] = [], v = new T.Vector3()
   pieces.forEach((piece, n) => {
     if (n >= spots.length) { g.remove(piece); return }
@@ -116,7 +140,9 @@ export function stackPears(g: T.Group, fruit: T.Object3D[], [x, floor, z]: [numb
 function skinned(source: T.BufferGeometry, shape: Shape) {
   const geometry = source.index ? source.toNonIndexed() : source
   const at = geometry.attributes.position, uv = new Float32Array(at.count * 2), colour = new Float32Array(at.count * 3)
-  const white = new T.Color('#ffffff'), russet = new T.Color('#85582c'), eye = new T.Color('#5a4024'), tint = new T.Color()
+  const white = new T.Color('#ffffff'), russet = new T.Color('#c99860'), eye = new T.Color('#5a4024'), tint = new T.Color()
+  const tip = source.boundingBox!.max.y
+  const bark = new T.Color('#624021'), cut = new T.Color('#bd8844')
   const clamp = T.MathUtils.clamp
   for (let i = 0; i < at.count; i += 3) {
     const u = [0, 1, 2].map(k => Math.atan2(at.getZ(i + k), at.getX(i + k)) / (Math.PI * 2))
@@ -125,9 +151,14 @@ function skinned(source: T.BufferGeometry, shape: Shape) {
     for (let k = 0; k < 3; k++) {
       const x = at.getX(i + k), y = at.getY(i + k), z = at.getZ(i + k)
       const t = (y - shape.low) / (shape.high - shape.low), out = Math.hypot(x, z) / shape.wide
-      uv.set([u[k], t], (i + k) * 2)
-      tint.copy(white).lerp(russet, clamp((t - .76) / .1, 0, 1) * clamp((.45 - out) / .22, 0, 1))
+      uv.set([u[k], Math.min(.995, t)], (i + k) * 2)
+      tint.copy(white).lerp(russet, clamp((t - .76) / .1, 0, 1) * clamp((.42 - out) / .22, 0, 1))
       tint.lerp(eye, clamp((.09 - t) / .06, 0, 1) * clamp((.3 - out) / .15, 0, 1))
+      // Both stalks lean well off axis. Follow their height past the lip.
+      const stalk = t > 1.04 ? 1 : clamp((t - .96) / .06, 0, 1) * clamp((.49 - out) / .16, 0, 1)
+      tint.lerp(bark, stalk)
+      if (t > 1 && y > tip - .0012) tint.copy(cut)
+      tint.multiplyScalar(.55 + .45 * T.MathUtils.smoothstep(t, .03, .47))
       tint.toArray(colour, (i + k) * 3)
     }
   }
@@ -136,27 +167,37 @@ function skinned(source: T.BufferGeometry, shape: Shape) {
   return geometry
 }
 
-// A foam net: two sets of slanting strands round the lower part of the pear, ending in a stretched lip.
+// Each opening owns half the foam around it. Adjacent diamonds share the
+// raised crest of the strand, including at the fused four-way junctions.
 function foamNet(shape: Shape, scale: number, top: number, r: () => number) {
-  const strands = lightGraphics ? 9 : 14, steps = lightGraphics ? 6 : 10
-  const out = .0018 / scale, thick = .001 / scale, turn = r() * 6.28
-  const point = (t: number, a: number) => {
-    const radius = reach(shape, t, a) + out
-    return new T.Vector3(Math.cos(a) * radius, shape.low + (shape.high - shape.low) * t, Math.sin(a) * radius)
+  const count = lightGraphics ? 12 : 14, rows = top < .4 ? 3 : 5
+  const turn = r() * Math.PI * 2
+  const positions: number[] = [], faces: number[] = []
+  const point = (x: number, y: number, depth: number) => {
+    const a = turn + x * Math.PI / count
+    const lip = top + .026 * Math.sin(3 * a) + .014 * Math.sin(5 * a + turn)
+    const t = .16 + (lip - .16) * y / rows
+    const radius = reach(shape, t, a) + depth / scale
+    positions.push(Math.cos(a) * radius, shape.low + (shape.high - shape.low) * t, Math.sin(a) * radius)
   }
-  const run = (points: T.Vector3[], segments: number, closed = false) =>
-    new T.TubeGeometry(new T.CatmullRomCurve3(points, closed), segments, thick, 3, closed)
-  const parts: T.BufferGeometry[] = []
-  for (let k = 0; k < strands; k++) for (const way of [1, -1]) {
-    const start = turn + k / strands * Math.PI * 2
-    parts.push(run(Array.from({ length: steps + 1 }, (_, s) =>
-      point(.08 + (top - .08) * s / steps, start + way * 1.1 * s / steps)), steps))
+  for (let row = 0; row <= rows; row++) for (let i = 0; i < count; i++) {
+    const x = i * 2 + row % 2
+    // Half openings at either end leave a continuous narrow cuff.
+    const corners = [[-1, 0], [0, 1], [1, 0], [0, -1]].filter(([, y]) => row + y >= 0 && row + y <= rows)
+    const start = positions.length / 3, n = corners.length
+    const centre = row === 0 ? .55 : row === rows ? -.55 : 0
+    for (const [width, depth] of [[1, .0024], [.8, .002], [.75, .0016]]) {
+      for (const [dx, dy] of corners) point(x + dx * width, row + centre + (dy - centre) * width, depth)
+    }
+    for (let j = 0; j < 2; j++) for (let k = 0; k < n; k++) {
+      const a = start + j * n + k, b = start + j * n + (k + 1) % n
+      faces.push(a, b, b + n, a, b + n, a + n)
+    }
   }
-  // Both sets end where they cross on the rim.
-  for (const t of [.08, top]) parts.push(run(Array.from({ length: strands * 2 }, (_, k) =>
-    point(t, turn + 1.1 + k / strands * Math.PI)), strands * 4, true))
-  const net = mergeGeometries(parts)
-  parts.forEach(part => part.dispose())
+  const net = new T.BufferGeometry()
+  net.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  net.setIndex(faces)
+  net.computeVertexNormals()
   return net
 }
 
@@ -166,7 +207,8 @@ function leafFinish() {
   return leaf ??= new T.MeshLambertMaterial({ side: T.DoubleSide, map: canvasMap(128, 64, c => {
     const r = random(5077)
     const ground = c.createLinearGradient(0, 0, 0, 64)
-    for (const [at, colour] of [[0, '#8a7a30'], [.2, '#4e6228'], [.5, '#5c7030'], [.8, '#48582a'], [1, '#7a5a26']] as const) ground.addColorStop(at, colour)
+    const stops = [[0, '#8a7a30'], [.2, '#4e6228'], [.5, '#5c7030'], [.8, '#48582a'], [1, '#7a5a26']] as const
+    for (const [at, colour] of stops) ground.addColorStop(at, colour)
     c.fillStyle = ground
     c.fillRect(0, 0, 128, 64)
     c.strokeStyle = '#a8ac68'
@@ -183,7 +225,7 @@ function leafFinish() {
 
 // A leaf left on the stalk. It rises from the stalk's tip, so it lies clear of the fruit below.
 function stalkLeaf(g: T.Group, tip: T.Vector3, turn: number) {
-  const stem = .014, long = .056, along = new T.Vector3(Math.cos(turn), 0, Math.sin(turn))
+  const stem = .009, long = .043, along = new T.Vector3(Math.cos(turn), 0, Math.sin(turn))
   const end = tip.clone().addScaledVector(along, stem).setY(tip.y + .006)
   rod(g, tip.toArray(), end.toArray(), .0011, '#6a5428', 5)
   const blade = new T.PlaneGeometry(long, long * .56, 16, 4), at = blade.attributes.position
@@ -202,6 +244,7 @@ function stalkLeaf(g: T.Group, tip: T.Vector3, turn: number) {
 
 // Skins, nets and leaves for pears already set down by stackPears.
 export function dressPears(g: T.Group, pears: T.Mesh[]) {
+  if (!pears.length) return
   const r = random(733), nets: T.BufferGeometry[] = [], tips: T.Vector3[] = []
   pears.forEach((piece, n) => {
     const shape = shapeOf(piece.geometry)
@@ -214,8 +257,10 @@ export function dressPears(g: T.Group, pears: T.Mesh[]) {
     for (let i = 0; i < at.count; i++) if (v.fromBufferAttribute(at, i).applyMatrix4(piece.matrix).y > tip.y) tip.copy(v)
     tips.push(tip)
   })
-  g.add(new T.Mesh(mergeGeometries(nets), new T.MeshLambertMaterial({ color: '#e4d6c0', emissive: '#e4d6c0', emissiveIntensity: .05 })))
+  g.add(new T.Mesh(mergeGeometries(nets), new T.MeshStandardMaterial({
+    color: '#e8dfd1', roughness: .86, side: T.DoubleSide,
+  })))
   nets.forEach(net => net.dispose())
   // Leaves on the two highest stalks only, turned to the walker's side.
-  tips.sort((a, b) => b.y - a.y).slice(0, 2).forEach((tip, i) => stalkLeaf(g, tip, i ? -2.5 : -.7))
+  tips.sort((a, b) => b.y - a.y).slice(0, 2).forEach((tip, i) => stalkLeaf(g, tip, i ? -2.1 : -1.1))
 }
