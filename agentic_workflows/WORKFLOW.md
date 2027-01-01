@@ -23,6 +23,15 @@ Continue until the goal or a stopping condition is reached.
 For architecture, fixtures and lighting, follow the host project's
 [electrical continuity checks](../project/docs/scene-workflow.md#electrical-continuity).
 
+## Save tokens
+
+Prioritize Python scripts whenever they reduce token use. Check for an
+existing tool first. Batch repeated lookups, compare records by stable ID
+and filter logs before reading them. Keep full reports under `.local/`.
+Print counts, changes, failures and the path to the report. On resume,
+reuse valid results and rerun checks affected by changed inputs. Inspect
+the original evidence for decisions that still need visual judgment.
+
 ## Checker
 
 | Check | Evidence to record |
