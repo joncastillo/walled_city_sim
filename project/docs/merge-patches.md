@@ -70,6 +70,15 @@ publish. Check the command, commit and destination before confirming.
 - **Cancel** asks before stopping the running job and its child processes.
   A cancelled job may leave incomplete files. Published changes stay live.
 
+The **Mode** dropdown applies to the browser stages of **Build** and
+**Build & Deploy**. **Resume** is the default. It checks the clean commit,
+build settings and output hashes before reusing the browser build or a
+completed Phone, Mid or Ultra pack. The current pack starts over after an
+interruption and can reuse cached pieces. Checkpoints survive an Admin restart
+in the same checkout. A dirty checkout or missing checkpoint needs a rebuild.
+**Clean** replaces the browser output and reruns selected exports without
+the compressed piece cache. **Deploy** only checks and uploads existing files.
+
 Game releases can push the confirmed commit to main. Watch the log in the
 card. See [releases](releases.md) for prerequisites and verification.
 

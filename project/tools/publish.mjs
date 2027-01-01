@@ -55,7 +55,8 @@ if (prepared) {
   checkPrepared(prepared)
 }
 const keepReport = manual && process.argv.includes('--keep-public-report')
-const reuseSeams = manual && process.argv.includes('--skip-seams')
+const buildMode = manual && !prepared && !clientOnly && process.env.KOWLOON_BUILD_MODE
+const reuseSeams = manual && (process.argv.includes('--skip-seams') || buildMode === 'resume')
 // Refresh the public board from the scene database on every release.
 total = prepared ? 4 + Number(reuseBuild) : clientOnly ? 9 : 8
 if (dryRun) total--
@@ -91,6 +92,9 @@ if (prepared) {
   // The checked index and complete packs are already present for this published source.
 } else if (clientOnly) {
   run('npm --prefix .. --ignore-scripts run build -- --outDir ' + dist + ' --emptyOutDir false')
+} else if (buildMode) {
+  run('node tools/build-stage.mjs browser')
+  run('node tools/build-stage.mjs scenery')
 } else {
   const useBakedLightmaps = manual && process.argv.includes('--use-baked-lightmaps')
   run(useBakedLightmaps ? 'npm --prefix .. --ignore-scripts run build' : 'npm --prefix .. run build')

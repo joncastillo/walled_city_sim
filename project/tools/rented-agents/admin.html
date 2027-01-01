@@ -23,7 +23,7 @@
   section { margin-top: 1.6rem; }
   .build-card { margin-top: 1.6rem; }
   .build-card .controls { margin: .75rem 0; }
-  #job-actions select { flex: 1 1 16rem; min-width: 0; }
+  #job-actions #build-target { flex: 1 1 16rem; min-width: 0; }
   #stop-job, #confirm-stop { color: #ffb79b; border-color: #b36c53; background: #38211a; }
   #deploy-detail { font-size: .94rem; }
   #job-steps .cancelled { color: #ffb79b; }
@@ -65,11 +65,17 @@
       <div class="controls" id="job-actions">
         <label for="build-target">Target</label>
         <select id="build-target" disabled></select>
+        <label for="build-mode">Mode</label>
+        <select id="build-mode" disabled aria-describedby="mode-detail">
+          <option value="resume" selected>Resume</option>
+          <option value="clean">Clean</option>
+        </select>
         <button type="button" id="build-start" disabled>Build</button>
         <button type="button" id="deploy" disabled>Deploy</button>
         <button type="button" id="build-deploy" disabled>Build &amp; Deploy</button>
         <button type="button" id="stop-job" disabled>Cancel</button>
       </div>
+      <p id="mode-detail"></p>
       <p id="deploy-detail"></p>
       <dialog id="stop-dialog" aria-labelledby="stop-title">
         <h2 id="stop-title">Cancel this job?</h2>
@@ -117,6 +123,17 @@
 <script>
   const token = '__TOKEN__'
   const buildTarget = document.querySelector('#build-target')
+  const buildMode = document.querySelector('#build-mode')
+  const modeDetail = document.querySelector('#mode-detail')
+  const supportsMode = () => ['browser-full', 'browser', 'all'].includes(buildTarget.value)
+  function describeMode() {
+    const packs = buildTarget.value !== 'browser'
+    modeDetail.hidden = !supportsMode()
+    modeDetail.textContent = buildMode.value === 'clean'
+      ? 'Clean rebuilds the browser game' + (packs ? ' and all scenery packs' : '') + '. It replaces the previous browser output.'
+      : 'Resume reuses a verified browser build' + (packs ? ' and completed scenery packs. An interrupted pack restarts with cached pieces.' : '.')
+  }
+  buildMode.onchange = describeMode
   const buildStart = document.querySelector('#build-start')
   const buildStatus = document.querySelector('#build-status')
   const buildPath = document.querySelector('#build-path')
@@ -139,12 +156,14 @@
     const key = buildTarget.value
     const locked = busy || !!currentJob || !key
     buildStart.disabled = buildTarget.disabled = locked
+    buildMode.disabled = locked || !supportsMode()
     deploy.disabled = locked || key !== 'browser-full' || !deployments['deploy-prepared']
     buildDeploy.disabled = locked || !deployments[releases[key]]
     stopJob.disabled = busy || !currentJob?.jobId
   }
   buildTarget.onchange = () => {
     const key = buildTarget.value
+    describeMode()
     detail.textContent = key === 'browser-full' ? descriptions['deploy-prepared'] :
       releases[key] ? 'Build runs a dry run. Use Build & Deploy to build and publish this target.' :
       'Build only. This target has no deployment command.'
@@ -198,11 +217,12 @@
       }
     }
     Array.from(jobSteps.children).forEach((row, i) => {
-      const done = success || i < p.index
+      const reused = p.reused?.includes(p.steps[i])
+      const done = success || i < p.index || reused
       const active = i === p.index
       row.className = done ? 'done' : active ? build.state : ''
       row.children[1].value = done ? 100 : active ? p.stepPercent : 0
-      row.lastChild.textContent = done ? 'Done' : active ?
+      row.lastChild.textContent = reused ? 'Reused' : done ? 'Done' : active ?
         (running ? 'Running ' + p.stepPercent + '% - ' + duration(p.stepElapsed) : cancelled ? 'Cancelled' : 'Failed') : running ? 'Waiting' : 'Skipped'
     })
   }
@@ -236,6 +256,10 @@
         buildTarget.onchange()
       }
       if (currentJob) {
+        if (build.mode && build.mode !== buildMode.value) {
+          buildMode.value = build.mode
+          describeMode()
+        }
         const active = { 'deploy-prepared': 'browser-full', deploy: 'browser-full',
           'deploy-client': 'client-check', 'deploy-site': 'website' }[build.target] || build.target
         if (buildTarget.value !== active) {
@@ -274,6 +298,7 @@
     if (checkingBuild || currentJob || !deployments[target]) return
     checkingBuild = true
     const [label, script] = deployments[target]
+    const mode = target === 'deploy' ? buildMode.value : 'resume'
     const original = button.textContent
     updateActions(true)
     deployError.hidden = true
@@ -288,11 +313,12 @@
       document.querySelector('#release-command').textContent = 'npm run ' + script
       document.querySelector('#destination').textContent = 'kowloon.joncastillo.dev' + (site ? '' : '/play')
       document.querySelector('#release-detail').textContent = descriptions[target] +
+        (target === 'deploy' ? ' ' + modeDetail.textContent : '') +
         (site ? '' : ' This can push the commit to main.')
       release.showModal()
       document.querySelector('#publish').onclick = () => {
         release.close()
-        checkBuild('/api/deploy', { confirm: data.commit, target })
+        checkBuild('/api/deploy', { confirm: data.commit, target, mode })
       }
     } catch (error) {
       showDeployError(error)
@@ -303,7 +329,9 @@
     }
   }
   document.querySelector('#cancel').onclick = () => release.close()
-  buildStart.onclick = () => checkBuild('/api/build', { target: buildTarget.value })
+  buildStart.onclick = () => checkBuild('/api/build', {
+    target: buildTarget.value, mode: supportsMode() ? buildMode.value : 'resume',
+  })
   deploy.onclick = () => reviewDeployment('deploy-prepared', deploy)
   buildDeploy.onclick = () => reviewDeployment(releases[buildTarget.value], buildDeploy)
   stopJob.onclick = () => {

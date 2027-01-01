@@ -45,7 +45,7 @@ class Deploy(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.jobs.start(target)
                 self.jobs.deploy(self.head, target)
-                start.assert_called_with(target, self.head)
+                start.assert_called_with(target, self.head, mode='resume')
 
     def test_missing_build_stops_at_review_without_starting_a_rebuild(self):
         (self.root / 'project').mkdir()
@@ -68,6 +68,18 @@ class Deploy(unittest.TestCase):
         (self.root / 'changes.txt').touch()
         with self.assertRaisesRegex(ValueError, 'changes.txt'):
             self.jobs.deploy(self.head, 'deploy')
+
+    def test_build_mode_defaults_to_resume_and_accepts_only_known_modes(self):
+        with patch('admin_builds.release_head', return_value=self.head), patch('admin_builds.subprocess.Popen') as run:
+            with self.assertRaises(ValueError):
+                self.jobs.start('browser-full', 'unknown')
+            run.assert_not_called()
+            run.return_value.poll.return_value = 0
+            self.jobs.start('browser-full')
+            self.assertEqual(run.call_args.kwargs['env']['KOWLOON_BUILD_MODE'], 'resume')
+            self.jobs.deploy(self.head, 'deploy', 'clean')
+            self.assertEqual(run.call_args.kwargs['env']['KOWLOON_BUILD_MODE'], 'clean')
+            self.assertEqual(self.jobs.status()['mode'], 'clean')
 
     def test_release_blocks_other_jobs(self):
         with patch('admin_builds.release_head', return_value=self.head), patch('admin_builds.subprocess.Popen') as run:

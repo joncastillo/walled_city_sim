@@ -165,10 +165,10 @@ class Panel(BaseHTTPRequestHandler):
                 builds.cancel(body.get('jobId'))
                 return self.reply(builds.status())
             if self.path == '/api/build':
-                builds.start(body.get('target'))
+                builds.start(body.get('target'), body.get('mode', 'resume'))
                 return self.reply(builds.status(), 202)
             if self.path == '/api/deploy':
-                builds.deploy(body.get('confirm'), body.get('target'))
+                builds.deploy(body.get('confirm'), body.get('target'), body.get('mode', 'resume'))
                 return self.reply(builds.status(), 202)
             port = port_of(body.get('port'))
             return self.reply({'state': start(port)})

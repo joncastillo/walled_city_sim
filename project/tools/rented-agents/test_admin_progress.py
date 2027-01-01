@@ -27,6 +27,13 @@ class ProgressTests(unittest.TestCase):
         for _, script in DEPLOYMENTS.values():
             self.assertTrue(Progress([script]).steps)
 
+    def test_resume_reports_reused_stages(self):
+        job = Progress(['build', 'ready:all'], 0)
+        p = self.observe(job, 15, 'Reused checkpoint: browser\nReused checkpoint: low\n'
+                                  '> cd project && node tools/make-ready.mjs --tier=mid\n')
+        self.assertEqual(p['steps'][p['index']], 'Mid scenery')
+        self.assertCountEqual(p['reused'], ['Bake lighting', 'Build browser game', 'Phone scenery'])
+
     def test_prepared_plan_excludes_exports(self):
         job = Progress(['release:prepared'], 0)
         p = self.observe(job, 10, '[....] Step 1 of 5: npm --prefix .. run check:seams -- --reuse-passed (0m03s so far)\n')

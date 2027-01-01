@@ -5,12 +5,12 @@ import time
 
 # Starting estimates in seconds. Scenery timings come from a full local export.
 # A marker means the step started. Only a later step or a clean exit completes it.
-LIGHTS = ('Bake lighting', 480, r'node tools/bake-surfaces\.mjs|run build$')
+LIGHTS = ('Bake lighting', 480, r'build-stage\.mjs browser|node tools/bake-surfaces\.mjs|run build$')
 BROWSER = ('Build browser game', 120, r'run check:modules|vite .*building for production|--ignore-scripts run build')
 PACKS = [
-    ('Phone scenery', 765, r'run ready:all|make-ready\.mjs --tier=low'),
-    ('Mid scenery', 2171, r'make-ready\.mjs --tier=mid'),
-    ('Ultra scenery', 2406, r'make-ready\.mjs --tier=high'),
+    ('Phone scenery', 765, r'build-stage\.mjs scenery|Reused checkpoint: low|run ready:all|make-ready\.mjs --tier=low'),
+    ('Mid scenery', 2171, r'Reused checkpoint: mid|make-ready\.mjs --tier=mid'),
+    ('Ultra scenery', 2406, r'Reused checkpoint: high|make-ready\.mjs --tier=high'),
 ]
 CHECKS = [
     ('Validate world', 745, r'run check:seams'),
@@ -55,6 +55,7 @@ class Progress:
         self.detail = ''
         self.finished = None
         self.units = None
+        self.reused = set()
 
     def _line(self, line, now):
         # publish.mjs includes its own elapsed clock on each command.
@@ -69,6 +70,11 @@ class Progress:
                 self.detail = ''
                 self.units = None
                 break
+        if line.startswith('Reused checkpoint: '):
+            stage = line.split(': ')[-1]
+            names = {'browser': [LIGHTS[0], BROWSER[0]], 'low': [PACKS[0][0]],
+                     'mid': [PACKS[1][0]], 'high': [PACKS[2][0]]}
+            self.reused.update(names.get(stage, []))
         # Pack timers continue while the Admin tab is closed or in the background.
         timer = re.match(r'^(\d+) s: ', line)
         if timer and self.steps[self.index][0].endswith(' scenery'):
@@ -118,7 +124,7 @@ class Progress:
         remaining = left + sum(durations[self.index + 1:])
         share = (sum(durations[:self.index]) + budget * fraction) / sum(durations)
         return {
-            'steps': [name for name, _, _ in self.steps], 'index': self.index,
+            'steps': [name for name, _, _ in self.steps], 'index': self.index, 'reused': sorted(self.reused),
             'elapsed': elapsed, 'stepElapsed': current, 'detail': self.detail,
             'remaining': remaining if code is None else None,
             'overdue': not self.units and current >= budget, 'stepPercent': min(99, round(fraction * 100)),

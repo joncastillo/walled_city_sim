@@ -94,9 +94,20 @@ def run_build(root, target, commit=None):
             scripts = (DEPLOYMENTS[target][1],)
         else:
             scripts = RECIPES[target][1]
+        mode = os.environ.get('KOWLOON_BUILD_MODE', 'resume')
+        if mode not in ('resume', 'clean'):
+            raise ValueError('Choose Resume or Clean.')
+        env = dict(os.environ, KOWLOON_BUILD_MODE=mode)
+        if mode == 'clean':
+            env['READY_CACHE'] = 'off'
         for script in scripts:
             print('\n> npm run ' + script, flush=True)
-            result = subprocess.run([npm, 'run', script], cwd=root, stdin=subprocess.DEVNULL)
+            if script in ('build', 'ready:all'):
+                stage = 'browser' if script == 'build' else 'scenery'
+                result = subprocess.run(['node', 'tools/build-stage.mjs', stage], cwd=root / 'project',
+                                        env=env, stdin=subprocess.DEVNULL)
+            else:
+                result = subprocess.run([npm, 'run', script], cwd=root, env=env, stdin=subprocess.DEVNULL)
             if result.returncode:
                 return result.returncode
         if target in ('deploy-prepared', 'deploy', 'deploy-client'):
@@ -114,19 +125,21 @@ class Builds:
         self.job = None
         self.cancelled = False
 
-    def start(self, target):
+    def start(self, target, mode='resume'):
         if not isinstance(target, str) or target not in RECIPES:
             raise ValueError('Choose a build target available on this computer.')
-        self._start(target)
+        self._start(target, mode=mode)
 
-    def deploy(self, commit, target):
+    def deploy(self, commit, target, mode='resume'):
         if not isinstance(target, str) or target not in DEPLOYMENTS:
             raise ValueError('Choose a deployment target.')
         if not commit or commit != release_head(self.root):
             raise ValueError('Review the current main commit and confirm deployment again.')
-        self._start(target, commit)
+        self._start(target, commit, mode=mode)
 
-    def _start(self, target, commit=None):
+    def _start(self, target, commit=None, mode='resume'):
+        if mode not in ('resume', 'clean'):
+            raise ValueError('Choose Resume or Clean.')
         with self.lock:
             if self.job and self.job[2].poll() is None:
                 raise ValueError('A build or deployment is already running.')
@@ -139,10 +152,12 @@ class Builds:
                 command = [sys.executable, '-B', '-u', str(Path(__file__).resolve()), target]
                 if commit:
                     command.append(commit)
-                process = subprocess.Popen(command, cwd=self.root, stdin=subprocess.DEVNULL, stdout=output,
+                process = subprocess.Popen(command, cwd=self.root, env=dict(os.environ, KOWLOON_BUILD_MODE=mode),
+                                           stdin=subprocess.DEVNULL, stdout=output,
                                            stderr=subprocess.STDOUT, start_new_session=os.name != 'nt',
                                            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
             self.cancelled = False
+            self.mode = mode if target in ('browser', 'browser-full', 'all', 'deploy') else None
             self.progress = progress
             self.job = (target, log, process)
 
@@ -170,6 +185,7 @@ class Builds:
             target, log, process = self.job
             code = process.poll()
             progress = self.progress.read(log, code)
+            mode = self.mode
             state = 'running' if code is None else 'succeeded' if code == 0 else 'failed'
             if self.cancelled:
                 state = 'cancelled'
@@ -181,7 +197,7 @@ class Builds:
                 output.readline()
             tail = output.read(24000).decode('utf-8', errors='replace')
         return {
-            'state': state, 'jobId': log.name,
+            'state': state, 'jobId': log.name, 'mode': mode,
             'target': target, 'label': (DEPLOYMENTS if target in DEPLOYMENTS else RECIPES)[target][0], 'exitCode': code,
             'log': str(log.relative_to(self.root)), 'tail': tail, 'progress': progress,
         }
