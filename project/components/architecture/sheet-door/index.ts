@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random, rod, wire } from '../../../../engine/objects'
 import { tier } from '../../../../engine/quality'
+import { hangPadlock } from './padlock'
 import { dressJamb } from './jamb'
 import { cementGrain, iron, RIBS, scrapTin, timber, zinc } from './textures'
 
@@ -374,11 +375,8 @@ export function sheetDoor(o: T.Object3D, { height = 2.2, seed = 41, gap = true }
   block(.062, .026, .004, .279, lockY, .0506, rust)
   rod(o, [.249, lockY - .016, .051], [.249, lockY + .016, .051], .0045, rust, 8)
   for (const x of [.258, .271]) nail(x, lockY, .0526, .0036)
-  wire(o, [[.301, lockY + .006, .0525], [.301, lockY + .004, .063], [.301, lockY - .008, .061], [.301, lockY - .006, .0525]], .003, rust)
+  hangPadlock(o, .301, lockY, .0526, rust, dark, seed + 7)
   const steel = new T.MeshStandardMaterial({ map: rustMap, color: '#c8c6ba', roughness: .36, metalness: .7 })
-  wire(o, [[.291, lockY - .034, .062], [.291, lockY - .012, .063], [.295, lockY - .001, .064], [.303, lockY - .001, .064], [.311, lockY - .012, .063], [.311, lockY - .034, .062]], .0032, steel)
-  block(.034, .032, .016, .301, lockY - .046, .062, new T.MeshStandardMaterial({ map: rustMap, color: '#c9a45c', roughness: .42, metalness: .72 }), .3)
-  rod(o, [.301, lockY - .052, .0695], [.301, lockY - .052, .0712], .0035, dark, 8)
   // A bent bar pull below the lock, on two small plates.
   for (const y of [.845, .952]) { block(.022, .026, .005, .262, y, .0352, rust); nail(.262, y + (y < .9 ? -.008 : .008), .038, .0036) }
   wire(o, [[.262, .845, .037], [.262, .851, .05], [.261, .874, .057], [.261, .923, .057], [.262, .946, .05], [.262, .952, .037]], .0048, steel)
