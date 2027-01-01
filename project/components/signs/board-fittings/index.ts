@@ -78,7 +78,50 @@ function cloth(base: string) {
   }) })
 }
 
-const cord = new T.MeshLambertMaterial({ color: '#99896b' })
+// Cord lay and the exposed layers at the spindle ends are inferred.
+const cord = new T.MeshStandardMaterial({
+  roughness: .92,
+  map: canvasMap(256, 24, c => {
+    const r = random(92)
+    c.fillStyle = '#887354'
+    c.fillRect(0, 0, 256, 24)
+    for (let x = -16; x < 256; x += 4) {
+      c.fillStyle = r() < .5 ? '#453324aa' : '#41322588'
+      for (let y = 0; y < 24; y++) c.fillRect(x + y / 2, y, 1 + r(), 1)
+    }
+  }),
+})
+
+const sides = 32, core = .011
+function radius(u: number, across: number, seed: number) {
+  const slack = Math.cos(u * Math.PI * 3) ** 2
+  return .06 * (1 + slack * (.19 + .04 * Math.sin(u * 37 + seed + across * 90)))
+}
+
+// Recess the grooves between turns. Match the outer ring to the roll
+// and leave the bore open for the spindle.
+function rollEnd(side: number, seed: number) {
+  const steps = 24
+  const end = new T.RingGeometry(core, .06, sides, steps)
+  const p = end.attributes.position, uv = end.attributes.uv
+  const colors = new T.BufferAttribute(new Float32Array(3 * p.count), 3)
+  end.setAttribute('color', colors)
+  for (let i = 0; i < p.count; i++) {
+    const row = Math.floor(i / (sides + 1)), t = row / steps
+    const angle = (i % (sides + 1)) * Math.PI * 2 / sides
+    const a = Math.cos(angle), b = Math.sin(angle)
+    const outer = radius((1 + side) / 2, .06 * b, seed)
+    const ripple = Math.sin(3 * angle + seed + row * .45)
+    const r = core + (outer - core) * t + .0007 * ripple * Math.sin(Math.PI * t)
+    const recess = row % 2 ? .0022 + .0005 * ripple : .001 * (1 - t)
+    const shade = row % 2 ? .32 : 1.15 + ripple * .12
+    colors.setXYZ(i, shade, shade, shade)
+    p.setXYZ(i, a * r, b * r, -recess)
+    uv.setXY(i, .5 + a * r * 3, .5 + b * r * 5)
+  }
+  end.computeVertexNormals()
+  return end
+}
 
 // The ends of a roll can lie over different shop fronts. Give each bracket its own fixing depth.
 export function rolledAwning(
@@ -87,12 +130,13 @@ export function rolledAwning(
   const g = new T.Group(), long = east - west, iron = aged('#565349'), mat = cloth(color)
   const mid = (west + east) / 2
   // Put a ring of vertices under each binding. The cloth swells in the spaces between.
-  const roll = new T.CylinderGeometry(.06, .06, long, 16, 36)
-  const p = roll.attributes.position
+  const roll = new T.CylinderGeometry(.06, .06, long, sides, 36, true)
+  const p = roll.attributes.position, tex = roll.attributes.uv
   for (let i = 0; i < p.count; i++) {
     const u = .5 - p.getY(i) / long
-    const slack = Math.cos(u * Math.PI * 3) ** 2
-    const scale = 1 + slack * (.19 + .04 * Math.sin(u * 37 + seed + p.getX(i) * 90))
+    const scale = radius(u, p.getX(i), seed) / .06
+    // Carry the folds across the roll and reserve the painted hem for the skirt.
+    tex.setXY(i, u, .06 + tex.getX(i) * .84)
     p.setX(i, p.getX(i) * scale)
     p.setZ(i, p.getZ(i) * scale)
   }
@@ -102,7 +146,7 @@ export function rolledAwning(
   body.position.set(mid, y, z)
   g.add(body)
   for (const x of [west + long / 6, mid, east - long / 6]) {
-    const tie = new T.Mesh(new T.TorusGeometry(.066, .0045, 6, 16), cord)
+    const tie = new T.Mesh(new T.TorusGeometry(.0647, .0045, 8, sides), cord)
     tie.rotation.y = Math.PI / 2
     tie.position.set(x, y, z)
     g.add(tie)
@@ -124,6 +168,8 @@ export function rolledAwning(
   flap.position.set(mid, y, z)
   g.add(flap)
 
+  const edges = mat.clone()
+  edges.vertexColors = true
   for (const side of [-1, 1]) {
     const end = side < 0 ? west : east, x = end + side * .02
     const face = typeof wall === 'number' ? wall : wall(x)
@@ -132,7 +178,11 @@ export function rolledAwning(
     const tip = z - .015
     box(g, [x, y, (tip + back) / 2], [.018, .025, back - tip], iron)
     rod(g, [x, y - .25, back - .002], [x, y - .021, z + .18], .008, iron, 6)
-    rod(g, [end + side * .001, y, z], [end + side * .01, y, z], .011, iron, 8)
+    const layers = new T.Mesh(rollEnd(side, seed), edges)
+    layers.rotation.y = side * Math.PI / 2
+    layers.position.set(end, y, z)
+    g.add(layers)
+    rod(g, [end - side * .003, y, z], [end + side * .01, y, z], core - .0002, iron, sides)
   }
   return g
 }
