@@ -50,13 +50,34 @@ Unreal build scripts for this checkout. It shows the current job and the end
 of its log. Build logs are under `.local/admin-builds/`. The website option
 packages and checks the site.
 
-Start Admin in a clean main worktree. Choose a **Deploy target** independently
-of the build target. Select **Review deployment** and check the command,
-commit and destination before clicking **Deploy to production**.
+The current job shows elapsed time, estimated local finish time and one
+bar per major step. Admin reads the log for step changes and counts rooms
+and uploaded files when available. Other percentages use estimated durations.
+The full release separates lighting, the browser build and each scenery tier,
+so the number of bars differs from the command count in the log. Refreshing
+the page keeps progress while the same Admin server is running. Only a
+successful exit completes the job.
 
-- **Full game and scenery packs** rebuilds the game and all packs.
-- **Browser client only** reuses live packs and rejects scenery changes.
-- **Website only** publishes the welcome page and development log.
+Choose one **Target** for the four actions. Start Admin on clean main to
+publish. Check the command, commit and destination before confirming.
+
+- **Build** prepares the selected target locally. Client-only and website
+  builds run the release checks without publishing.
+- **Deploy** requires a completed **Browser game and scenery packs** build
+  for the current commit. It verifies and uploads the files without rebuilding.
+- **Build & Deploy** builds and publishes the game, client or website.
+  Client-only releases reuse live packs and reject scenery changes.
+- **Cancel** asks before stopping the running job and its child processes.
+  A cancelled job may leave incomplete files. Published changes stay live.
+
+The **Mode** dropdown applies to the browser stages of **Build** and
+**Build & Deploy**. **Resume** is the default. It checks the clean commit,
+build settings and output hashes before reusing the browser build or a
+completed Phone, Mid or Ultra pack. The current pack starts over after an
+interruption and can reuse cached pieces. Checkpoints survive an Admin restart
+in the same checkout. A dirty checkout or missing checkpoint needs a rebuild.
+**Clean** replaces the browser output and reruns selected exports without
+the compressed piece cache. **Deploy** only checks and uploads existing files.
 
 Game releases can push the confirmed commit to main. Watch the log in the
 card. See [releases](releases.md) for prerequisites and verification.

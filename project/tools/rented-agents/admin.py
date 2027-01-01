@@ -14,7 +14,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from admin_builds import Builds, DEPLOYMENTS, RECIPES, release_head, run_build
+from admin_builds import Builds, DEPLOYMENTS, RECIPES, review_release, run_build
 
 
 TOOLS = Path(__file__).resolve().parent
@@ -128,7 +128,8 @@ class Panel(BaseHTTPRequestHandler):
                 return self.reply({'error': 'Open the local Admin page to view builds.'}, 403)
             if url.path == '/api/deploy':
                 try:
-                    return self.reply({'commit': release_head(ROOT)})
+                    target = parse_qs(url.query).get('target', ['deploy'])[0]
+                    return self.reply({'commit': review_release(ROOT, target)})
                 except (ValueError, OSError, subprocess.TimeoutExpired) as problem:
                     return self.reply({'error': str(problem)}, 400)
             return self.reply({
@@ -151,7 +152,7 @@ class Panel(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.authorized():
             return self.reply({'error': 'Open the local Admin page to start a tool.'}, 403)
-        if self.path not in ('/api/controller', '/api/build', '/api/deploy'):
+        if self.path not in ('/api/controller', '/api/build', '/api/deploy', '/api/cancel'):
             return self.reply({'error': 'Unknown tool.'}, 404)
         try:
             length = int(self.headers.get('Content-Length', '0'))
@@ -160,11 +161,14 @@ class Panel(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length))
             if not isinstance(body, dict):
                 raise ValueError('Expected a JSON object.')
+            if self.path == '/api/cancel':
+                builds.cancel(body.get('jobId'))
+                return self.reply(builds.status())
             if self.path == '/api/build':
-                builds.start(body.get('target'))
+                builds.start(body.get('target'), body.get('mode', 'resume'))
                 return self.reply(builds.status(), 202)
             if self.path == '/api/deploy':
-                builds.deploy(body.get('confirm'), body.get('target'))
+                builds.deploy(body.get('confirm'), body.get('target'), body.get('mode', 'resume'))
                 return self.reply(builds.status(), 202)
             port = port_of(body.get('port'))
             return self.reply({'state': start(port)})

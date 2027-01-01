@@ -23,13 +23,32 @@
   section { margin-top: 1.6rem; }
   .build-card { margin-top: 1.6rem; }
   .build-card .controls { margin: .75rem 0; }
-  .deploy { border-top: 1px solid #654f36; padding-top: .85rem; }
-  .deploy span { color: #d5c3a5; }
+  #job-actions #build-target { flex: 1 1 16rem; min-width: 0; }
+  #stop-job, #confirm-stop { color: #ffb79b; border-color: #b36c53; background: #38211a; }
+  #deploy-detail { font-size: .94rem; }
+  #job-steps .cancelled { color: #ffb79b; }
   #deploy-error { white-space: pre-wrap; overflow-wrap: anywhere; color: #ffb79b; }
   dialog { max-width: min(26rem, 80vw); background: #261e16; color: inherit; border: 1px solid #987449; border-radius: .5rem; }
   dialog::backdrop { background: #000a; }
   #cancel { background: transparent; color: inherit; }
   #build-status { margin-bottom: .4rem; }
+  #job-progress { margin: .8rem 0 1.3rem; }
+  .job-summary { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .4rem; }
+  #job-time, #job-detail { color: #d5c3a5; font-size: .92rem; overflow-wrap: anywhere; }
+  #job-progress progress { display: block; width: 100%; height: .7rem; accent-color: #e6b56e; }
+  #job-progress > progress { height: 1.1rem; margin: .35rem 0; }
+  #job-steps { margin: 1rem 0 .5rem; padding: 0; list-style: none; font-size: .9rem; }
+  #job-steps li { display: grid; grid-template-columns: 12rem 1fr 11rem; gap: .6rem; align-items: center;
+    padding: .26rem 0; color: #bfaf96; }
+  #job-steps span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  #job-steps .running { color: #ffd99e; font-weight: 600; }
+  #job-steps .done progress { accent-color: #8fc39a; }
+  #job-steps .failed { color: #ffb79b; }
+  #job-steps .failed progress { accent-color: #ff947a; }
+  @media (max-width: 620px) {
+    #job-steps li { grid-template-columns: 1fr auto; gap: .1rem; }
+    #job-steps progress { grid-row: 2; grid-column: 1 / -1; }
+  }
   .log-path { font-size: .85rem; overflow-wrap: anywhere; }
   pre { margin: .8rem 0 0; padding: .85rem; min-height: 5rem; max-height: 23rem; overflow: auto;
     background: #14110e; border: 1px solid #654f36; border-radius: .35rem; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -43,17 +62,28 @@
   <section aria-label="Builds">
     <article class="build-card">
       <h2>Build and deploy</h2>
-      <div class="controls">
-        <label for="build-target">Build target</label>
+      <div class="controls" id="job-actions">
+        <label for="build-target">Target</label>
         <select id="build-target" disabled></select>
-        <button type="button" id="build-start" disabled>Start build</button>
+        <label for="build-mode">Mode</label>
+        <select id="build-mode" disabled aria-describedby="mode-detail">
+          <option value="resume" selected>Resume</option>
+          <option value="clean">Clean</option>
+        </select>
+        <button type="button" id="build-start" disabled>Build</button>
+        <button type="button" id="deploy" disabled>Deploy</button>
+        <button type="button" id="build-deploy" disabled>Build &amp; Deploy</button>
+        <button type="button" id="stop-job" disabled>Cancel</button>
       </div>
-      <div class="controls deploy">
-        <label for="deploy-target">Deploy target</label>
-        <select id="deploy-target" disabled></select>
-        <button type="button" id="deploy" disabled>Review deployment</button>
-        <span id="deploy-detail"></span>
-      </div>
+      <p id="mode-detail"></p>
+      <p id="deploy-detail"></p>
+      <dialog id="stop-dialog" aria-labelledby="stop-title">
+        <h2 id="stop-title">Cancel this job?</h2>
+        <p id="stop-name"></p>
+        <p>Stopping may leave incomplete files. Any changes already published will stay live.</p>
+        <button type="button" id="keep-job" autofocus>Keep running</button>
+        <button type="button" id="confirm-stop">Cancel job</button>
+      </dialog>
       <p id="deploy-error" role="alert" hidden></p>
       <dialog id="release" aria-labelledby="release-title">
         <h2 id="release-title"></h2>
@@ -61,11 +91,17 @@
           and publish to <strong id="destination"></strong>?</p>
         <p id="release-detail"></p>
         <div class="controls">
-          <button type="button" id="cancel" autofocus>Cancel</button>
+          <button type="button" id="cancel" autofocus>Go back</button>
           <button type="button" id="publish">Deploy to production</button>
         </div>
       </dialog>
       <p id="build-status" role="status">Loading build targets...</p>
+      <div id="job-progress" hidden>
+        <div class="job-summary"><strong id="job-title"></strong><span id="job-time"></span></div>
+        <progress max="100" id="job-total" aria-label="Overall progress"></progress>
+        <div id="job-detail"></div>
+        <ol id="job-steps" aria-label="Build and deployment steps"></ol>
+      </div>
       <code id="build-path" class="log-path" hidden></code>
       <pre id="build-log" aria-label="Build log" tabindex="0" hidden></pre>
     </article>
@@ -87,56 +123,155 @@
 <script>
   const token = '__TOKEN__'
   const buildTarget = document.querySelector('#build-target')
+  const buildMode = document.querySelector('#build-mode')
+  const modeDetail = document.querySelector('#mode-detail')
+  const supportsMode = () => ['browser-full', 'browser', 'all'].includes(buildTarget.value)
+  function describeMode() {
+    const packs = buildTarget.value !== 'browser'
+    modeDetail.hidden = !supportsMode()
+    modeDetail.textContent = buildMode.value === 'clean'
+      ? 'Clean rebuilds the browser game' + (packs ? ' and all scenery packs' : '') + '. It replaces the previous browser output.'
+      : 'Resume reuses a verified browser build' + (packs ? ' and completed scenery packs. An interrupted pack restarts with cached pieces.' : '.')
+  }
+  buildMode.onchange = describeMode
   const buildStart = document.querySelector('#build-start')
   const buildStatus = document.querySelector('#build-status')
   const buildPath = document.querySelector('#build-path')
   const buildLog = document.querySelector('#build-log')
   const deploy = document.querySelector('#deploy')
-  const deployTarget = document.querySelector('#deploy-target')
+  const buildDeploy = document.querySelector('#build-deploy')
+  const stopJob = document.querySelector('#stop-job')
+  const stopDialog = document.querySelector('#stop-dialog')
+  const releases = { 'browser-full': 'deploy', 'client-check': 'deploy-client', website: 'deploy-site' }
+  let deployments = {}
+  let currentJob = null
   const detail = document.querySelector('#deploy-detail')
   const descriptions = {
+    'deploy-prepared': 'Deploy requires a completed build for this commit. Click Build first to prepare the game and all three scenery packs. Deploy verifies and uploads those files without rebuilding.',
     deploy: 'Rebuilds and publishes the game and all scenery packs.',
     'deploy-client': 'Reuses live scenery packs. Changes to scenery or lighting require a full release.',
     'deploy-site': 'Publishes the welcome page and development log. Leaves the game unchanged.',
   }
-  deployTarget.onchange = () => {
-    detail.textContent = descriptions[deployTarget.value]
+  function updateActions(busy = false) {
+    const key = buildTarget.value
+    const locked = busy || !!currentJob || !key
+    buildStart.disabled = buildTarget.disabled = locked
+    buildMode.disabled = locked || !supportsMode()
+    deploy.disabled = locked || key !== 'browser-full' || !deployments['deploy-prepared']
+    buildDeploy.disabled = locked || !deployments[releases[key]]
+    stopJob.disabled = busy || !currentJob?.jobId
+  }
+  buildTarget.onchange = () => {
+    const key = buildTarget.value
+    describeMode()
+    detail.textContent = key === 'browser-full' ? descriptions['deploy-prepared'] :
+      releases[key] ? 'Build runs a dry run. Use Build & Deploy to build and publish this target.' :
+      'Build only. This target has no deployment command.'
     deployError.hidden = true
+    updateActions()
   }
   const release = document.querySelector('#release')
   const deployError = document.querySelector('#deploy-error')
   const headers = { 'X-Token': token }
+  const jobProgress = document.querySelector('#job-progress')
+  const jobSteps = document.querySelector('#job-steps')
+  function duration(seconds) {
+    const hours = Math.floor(seconds / 3600)
+    const minutes = Math.floor(seconds / 60) % 60
+    return hours ? hours + 'h ' + minutes + 'm' : minutes + 'm ' + seconds % 60 + 's'
+  }
+  function showProgress(build) {
+    const p = build.progress
+    jobProgress.hidden = !p
+    if (!p) return
+    const running = build.state === 'running'
+    const cancelled = build.state === 'cancelled'
+    const success = build.state === 'succeeded'
+    const step = (p.index + 1) + ' of ' + p.steps.length + ' - ' + p.steps[p.index]
+    document.querySelector('#job-title').textContent = success ? 'All steps complete' :
+      (running ? 'Step ' : cancelled ? 'Cancelled at step ' : 'Failed at step ') + step
+    document.querySelector('#job-total').value = p.percent
+    let timing = duration(p.elapsed) + ' elapsed'
+    if (running) {
+      const finish = new Date(Date.now() + p.remaining * 1000)
+      const tomorrow = finish.toDateString() !== new Date().toDateString()
+      const time = finish.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...(tomorrow ? { weekday: 'short' } : {}) })
+      timing += ' | Est. finish ' + time + ' (' + duration(p.remaining) + ' left)'
+    }
+    document.querySelector('#job-time').textContent = timing
+    document.querySelector('#job-detail').textContent = running ?
+      ['Est. ' + p.percent + '% overall', p.overdue ? 'Step taking longer than estimated' : '', p.detail].filter(Boolean).join(' | ') :
+      success ? '100% complete' : cancelled ? 'Cancelled. Output may be incomplete.' : 'See the log below for the error.'
+    if (jobSteps.dataset.log !== build.log) {
+      jobSteps.dataset.log = build.log
+      jobSteps.replaceChildren()
+      for (const name of p.steps) {
+        const row = document.createElement('li')
+        const label = document.createElement('span')
+        label.textContent = name
+        const bar = document.createElement('progress')
+        bar.setAttribute('aria-label', name)
+        bar.max = 100
+        row.append(label, bar, document.createElement('span'))
+        jobSteps.append(row)
+      }
+    }
+    Array.from(jobSteps.children).forEach((row, i) => {
+      const reused = p.reused?.includes(p.steps[i])
+      const done = success || i < p.index || reused
+      const active = i === p.index
+      row.className = done ? 'done' : active ? build.state : ''
+      row.children[1].value = done ? 100 : active ? p.stepPercent : 0
+      row.lastChild.textContent = reused ? 'Reused' : done ? 'Done' : active ?
+        (running ? 'Running ' + p.stepPercent + '% - ' + duration(p.stepElapsed) : cancelled ? 'Cancelled' : 'Failed') : running ? 'Waiting' : 'Skipped'
+    })
+  }
   let checkingBuild = false
-  async function checkBuild(launch = false, commit = null, target = null) {
+  let refreshing = null
+  function refreshBuild() {
+    if (checkingBuild || release.open || stopDialog.open) return
+    refreshing = checkBuild().finally(() => { refreshing = null })
+  }
+  async function checkBuild(path = '/api/build', body = null) {
+    // A click during a status poll must still reach the server.
+    if (body && refreshing) await refreshing
     if (checkingBuild) return
     checkingBuild = true
-    buildStart.disabled = deploy.disabled = true
+    if (body) {
+      updateActions(true)
+      deployError.hidden = true
+      if (path === '/api/cancel') buildStatus.textContent = 'Cancelling job...'
+    }
     try {
-      const request = launch
-        ? { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
-          body: JSON.stringify(commit ? { confirm: commit, target } : { target: buildTarget.value }) }
+      const request = body
+        ? { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
         : { headers }
-      const reply = await fetch(commit ? '/api/deploy' : '/api/build', request)
+      const reply = await fetch(path, request)
       const build = await reply.json()
       if (!reply.ok) throw Error(build.error || 'Could not read build status.')
+      if (build.deployments) deployments = build.deployments
+      currentJob = build.state === 'running' ? build : null
       if (!buildTarget.options.length && build.targets) {
         for (const [key, label] of Object.entries(build.targets)) buildTarget.add(new Option(label, key))
+        buildTarget.onchange()
       }
-      if (!deployTarget.options.length && build.deployments) {
-        for (const [key, [label, script]] of Object.entries(build.deployments)) {
-          const option = new Option(label, key)
-          option.dataset.script = script
-          deployTarget.add(option)
+      if (currentJob) {
+        if (build.mode && build.mode !== buildMode.value) {
+          buildMode.value = build.mode
+          describeMode()
         }
-        deployTarget.onchange()
+        const active = { 'deploy-prepared': 'browser-full', deploy: 'browser-full',
+          'deploy-client': 'client-check', 'deploy-site': 'website' }[build.target] || build.target
+        if (buildTarget.value !== active) {
+          buildTarget.value = active
+          buildTarget.onchange()
+        }
       }
-      const running = build.state === 'running'
-      buildTarget.disabled = running || !buildTarget.options.length
-      buildStart.disabled = buildTarget.disabled
-      deploy.disabled = deployTarget.disabled = running || !deployTarget.options.length
+      updateActions()
       const message = build.state === 'idle' ? 'Ready to build.' : build.label + ' - ' +
-        (running ? 'running' : build.state === 'succeeded' ? 'finished' : 'failed (exit ' + build.exitCode + ')')
+        (build.state === 'failed' ? 'failed (exit ' + build.exitCode + ')' : build.state)
       if (buildStatus.textContent !== message) buildStatus.textContent = message
+      showProgress(build)
       buildPath.hidden = !build.log
       buildPath.textContent = build.log || ''
       buildLog.hidden = !build.log
@@ -147,8 +282,9 @@
         if (following) buildLog.scrollTop = buildLog.scrollHeight
       }
     } catch (error) {
-      if (commit) showDeployError(error)
+      if (body) showDeployError(error)
       else buildStatus.textContent = error.message
+      updateActions()
     } finally {
       checkingBuild = false
     }
@@ -157,40 +293,60 @@
     deployError.hidden = false
     deployError.textContent = error.message
   }
-  deploy.onclick = async () => {
-    if (checkingBuild) return
+  async function reviewDeployment(target, button) {
+    if (refreshing) await refreshing
+    if (checkingBuild || currentJob || !deployments[target]) return
     checkingBuild = true
-    const option = deployTarget.selectedOptions[0]
-    const target = option.value
-    deployTarget.disabled = deploy.disabled = buildStart.disabled = true
+    const [label, script] = deployments[target]
+    const mode = target === 'deploy' ? buildMode.value : 'resume'
+    const original = button.textContent
+    updateActions(true)
     deployError.hidden = true
+    button.textContent = target === 'deploy-prepared' ? 'Checking build...' : 'Checking main...'
     try {
-      const reply = await fetch('/api/deploy', { headers })
+      const reply = await fetch('/api/deploy?target=' + encodeURIComponent(target), { headers })
       const data = await reply.json()
       if (!reply.ok || !data.commit) throw Error(data.error || 'Could not verify main.')
       document.querySelector('#revision').textContent = data.commit.slice(0, 9)
       const site = target === 'deploy-site'
-      document.querySelector('#release-title').textContent = option.text
-      document.querySelector('#release-command').textContent = 'npm run ' + option.dataset.script
+      document.querySelector('#release-title').textContent = label
+      document.querySelector('#release-command').textContent = 'npm run ' + script
       document.querySelector('#destination').textContent = 'kowloon.joncastillo.dev' + (site ? '' : '/play')
       document.querySelector('#release-detail').textContent = descriptions[target] +
+        (target === 'deploy' ? ' ' + modeDetail.textContent : '') +
         (site ? '' : ' This can push the commit to main.')
       release.showModal()
       document.querySelector('#publish').onclick = () => {
         release.close()
-        checkBuild(true, data.commit, target)
+        checkBuild('/api/deploy', { confirm: data.commit, target, mode })
       }
     } catch (error) {
       showDeployError(error)
     } finally {
       checkingBuild = false
-      deployTarget.disabled = deploy.disabled = buildStart.disabled = false
+      button.textContent = original
+      updateActions()
     }
   }
   document.querySelector('#cancel').onclick = () => release.close()
-  buildStart.onclick = () => checkBuild(true)
-  setInterval(() => { if (!release.open) checkBuild() }, 1600)
-  checkBuild()
+  buildStart.onclick = () => checkBuild('/api/build', {
+    target: buildTarget.value, mode: supportsMode() ? buildMode.value : 'resume',
+  })
+  deploy.onclick = () => reviewDeployment('deploy-prepared', deploy)
+  buildDeploy.onclick = () => reviewDeployment(releases[buildTarget.value], buildDeploy)
+  stopJob.onclick = () => {
+    if (!currentJob) return
+    const { jobId, label } = currentJob
+    document.querySelector('#stop-name').textContent = label
+    document.querySelector('#confirm-stop').onclick = () => {
+      stopDialog.close()
+      checkBuild('/api/cancel', { jobId })
+    }
+    stopDialog.showModal()
+  }
+  document.querySelector('#keep-job').onclick = () => stopDialog.close()
+  setInterval(refreshBuild, 1600)
+  refreshBuild()
 
   const port = document.querySelector('#port'), start = document.querySelector('#start')
   const status = document.querySelector('#status'), links = document.querySelectorAll('[data-route]')
