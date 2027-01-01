@@ -1,5 +1,8 @@
 # Kowloon footprint and roof comparison
 
+The [20-building pilot](height-pilot.md) checks individual matches against
+1989 imagery and tests how sensitive the results are to alignment.
+
 This compares the [public reconstruction](https://kowloon.wangyufeng.org/en/)
 and its [base data](https://kowloon.wangyufeng.org/assets/city-base-sQROaLPE.json)
 with our resident plan and generated city records. Use disagreements to
