@@ -439,16 +439,31 @@ function paperOn(slab: T.Group, cover: ReturnType<typeof ground.footprint>, wide
   // The height of the slabs, or the floor, below a point given in the slab's own frame.
   // The wider reach bridges a narrow crack, so nothing dips into it.
   const top = (x: number, z: number) => cover.under(x, z, .018) ?? .004
+  const reserved: [number, number, number][] = []
   // Two lie on the slab and one has rolled off beside it.
   for (let k = 0; k < 3; k++) {
     const x = -wide * (k < 2 ? .14 + r() * .24 : .58), z = (k - 1) * long * .24 + r() * .06
     const ball = ground.wad(.036 - k * .006, k ? '#98958a' : '#857f6f', seed + k)
     ball.traverse(o => { if (o instanceof T.Mesh) crease(o.geometry, seed + k) })
-    ball.position.set(x, top(x, z), z)
+    ball.position.set(x, 0, z)
     ball.rotation.y = r() * 6
     // Stiff paper keeps its creases and stands higher than a soft bag.
     ball.scale.y = 2
     ball.traverse(o => { if (o instanceof T.Mesh) Object.assign(o.material as T.MeshStandardMaterial, { flatShading: true, envMap: skySlot(), envMapIntensity: .5 }) })
+    // Settle the lowest crease against the concrete, including where a wad straddles a break.
+    ball.updateMatrix()
+    const at = new T.Vector3()
+    let lift = -Infinity
+    ball.traverse(o => {
+      if (!(o instanceof T.Mesh)) return
+      const p = o.geometry.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        at.fromBufferAttribute(p, i).applyMatrix4(ball.matrix)
+        lift = Math.max(lift, top(at.x, at.z) - at.y)
+      }
+    })
+    ball.position.y = lift + .0005
+    reserved.push([x, z, (.036 - k * .006) * 2])
     slab.add(ball)
   }
   // Pressed flat and soaked, it takes the shape of what it lies on.
@@ -462,6 +477,8 @@ function paperOn(slab: T.Group, cover: ReturnType<typeof ground.footprint>, wide
   // Lit like the wet slab under it: without the sky it would show as a black hole at night.
   const { map } = newsprint(seed % 2)
   slab.add(new T.Mesh(geo, new T.MeshStandardMaterial({ map, color: '#cfc9bd', roughness: .55, alphaTest: .5, side: T.DoubleSide, envMap: skySlot(), envMapIntensity: .5 })))
+  reserved.push([x, z, .17])
+  return reserved
 }
 
 // The lane floor as P22 and P24 show it: pale grey concrete under a film of water that throws back the
@@ -507,35 +524,40 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
   shell.add(tag(rubbleRing, 'lane-wet-grit'))
 
   // Stained, pitted and wet in patches, the broken faces showing their stones (P24).
-  const { slab: old, chips: rubble, bed } = ground.brokenConcrete(skySlot())
+  const { slab: concrete, chips: rubble, bed } = ground.brokenConcrete(skySlot())
+  const surface = ground.dampPlateMaterial(concrete)
 
   // Heaved plates lying askew in the walkway (P24), big and small and unevenly spaced, most of them a thick
   // snapped one with a thinner piece slumped beside it. Under eight centimetres, so Mei steps over them.
-  // Each row: x, z, width, length, turn, thickness, and the thinner piece's share of the width, shift and turn.
+  // The broadest break lies south of the litter spill. Sizes are estimates in metres.
+  // x, z, width, length, yaw, height, then the loose piece's width, depth, offset and yaw.
   const heaved = [
-    [.02, 5.08, .98, .96, .21, .078, .65, .105, -.065], [-.03, 3.05, .82, .8, -.2, .064, .94, -.04, .07],
-    [.24, 2.02, .46, .62, .5, .05, .55, .1, .3], [-.07, .32, .94, .88, .1, .072, .8, -.09, -.1],
-    [.22, -.68, .4, .5, -.5, .044, 0, 0, 0], [-.08, -5.9, .6, .74, .24, .06, .7, .08, .2],
+    [.01, 5.34, 1.12, 1.13, .16, .078, .72, .29, .14, -.13],
+    [-.03, 3.05, .82, .8, -.2, .064, .77, .32, -.04, .07],
+    [.24, 2.02, .46, .62, .5, .05, .25, .25, .1, .3],
+    [-.07, .32, .94, .88, .1, .072, .75, .35, -.09, -.1],
+    [.22, -.68, .4, .5, -.5, .044, 0, 0, 0, 0],
+    [-.08, -5.9, .6, .74, .24, .06, .42, .3, .08, .2],
   ]
-  for (const [i, [x, z, wide, long, yaw, high, share, shift, turn]] of heaved.entries()) {
+  for (const [i, [x, z, wide, long, yaw, high, width, depth, shift, turn]] of heaved.entries()) {
     const slab = new T.Group(), r = random(610 + i)
     slab.position.set(x, .003, z)
     slab.rotation.y = yaw
     // The first is the thick block of P24, heaved clear of the floor along its near edge.
     const block = i === 0
-    const plate = new T.Mesh(ground.brokenPlate(wide, long * .68, high, 140 + i, block ? .03 : 0), old)
+    const plate = new T.Mesh(ground.dampPlate(wide, long * .68, high, 140 + i, block ? .03 : 0), surface)
     plate.position.z = -long * .14
     const parts = [plate]
     slab.add(plate)
-    if (share) {
-      const flat = new T.Mesh(ground.brokenPlate(wide * share, long * .4, .03, 170 + i), old)
-      flat.position.set(shift, 0, long * .43)
+    if (width) {
+      const flat = new T.Mesh(ground.dampPlate(width, depth, .03, 170 + i), surface)
+      flat.position.set(shift, 0, long * .23 + depth / 2)
       flat.rotation.y = turn
       // Slid away from the thick piece until a finger's width is clear between them.
       const thick = ground.footprint([plate]), p = flat.geometry.attributes.position, at = new T.Vector3()
       const runsInto = () => {
         flat.updateMatrix()
-        for (let k = 0; k < p.count; k += 7) {
+        for (let k = 0; k < p.count; k++) {
           at.fromBufferAttribute(p, k).applyMatrix4(flat.matrix)
           if (thick.under(at.x, at.z, .012) !== undefined) return true
         }
@@ -554,7 +576,7 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     const radii: number[] = []
     for (let c = 0; c < 40 && lumps.length < 3 + i % 3; c++) {
       const across = .07 + r() * r() * .12, deep = across * (.6 + r() * .3)
-      const lump = new T.Mesh(ground.brokenPlate(across, deep, .022 + r() * .026, 320 + i * 41 + c), old)
+      const lump = new T.Mesh(ground.dampPlate(across, deep, .022 + r() * .026, 320 + i * 41 + c), surface)
       const side = r() < .5 ? -1 : 1, atEnd = r() < .35
       lump.position.set(atEnd ? (r() - .5) * wide : side * (wide * .5 + r() * .08), 0,
         atEnd ? -long * .5 - r() * .09 : (r() - .5) * long * .8)
@@ -580,25 +602,47 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
       for (let k = 0; k < p.count; k += 3) if (p.getY(k) < .004) found.push(new T.Vector3().fromBufferAttribute(p, k).applyMatrix4(part.matrix))
       return found
     })
+    // Follow the actual broken edge. Reserve room for each wedge before scattering the fine grit.
+    if (block) for (let c = 0; c < 5; c++) {
+      const cx = (c - 2) * wide * .16, size = .018 + r() * .018
+      const radius = size * 1.35
+      let edge = -Infinity
+      const rim = plate.geometry.attributes.position
+      for (let k = 0; k < rim.count; k++) {
+        if (Math.abs(rim.getX(k) - cx) < radius + .012) edge = Math.max(edge, rim.getZ(k) + plate.position.z)
+      }
+      if (!Number.isFinite(edge)) continue
+      const cz = edge + radius + .021
+      if (all.under(cx, cz, radius + .009) !== undefined) continue
+      const wedge = ground.shard(size, size * .84, size * .72, 880 + c, rubble)
+      wedge.position.set(cx, .0005, cz)
+      wedge.rotation.y = r() * 6
+      slab.add(wedge)
+      placed.push([cx, cz, radius])
+    }
     for (let c = 0; c < 260; c++) {
       const s = .006 + r() * r() * r() * .034, joint = c < 70
       const from = feet[Math.floor(r() * feet.length)], way = r() * 6.3, out = s + r() * r() * .1
       const cx = joint ? (r() - .5) * wide : from.x + Math.cos(way) * out
       const cz = joint ? long * .22 + (r() - .5) * .14 : from.z + Math.sin(way) * out
-      if (all.under(cx, cz, s * 1.2) !== undefined || placed.some(([px, pz, ps]) => Math.hypot(cx - px, cz - pz) < (s + ps) * 1.15)) continue
-      placed.push([cx, cz, s])
+      const radius = s * 1.5
+      if (all.under(cx, cz, radius + .009) !== undefined) continue
+      if (placed.some(([px, pz, ps]) => Math.hypot(cx - px, cz - pz) < radius + ps)) continue
+      placed.push([cx, cz, radius])
       const chunk = ground.shard(s, s * (.45 + r() * .5), s * (.6 + r() * .4), 700 + i * 300 + c, rubble)
       chunk.position.set(cx, .0005, cz)
       chunk.rotation.y = r() * 6
       slab.add(chunk)
     }
-    // Grit left lying on top.
+    // Leave the space occupied by the paper clear of grit.
+    const reserved = i === 0 || i === 2 || i === 5 ? paperOn(slab, cover, wide, long, 940 + i * 10) : []
     for (let c = 0; c < 40; c++) {
       const s = .0025 + r() * r() * .006, cx = (r() - .5) * wide, cz = (r() - .5) * long
       const y = cover.under(cx, cz, s * 1.5)
-      if (y === undefined || y < .012) continue
+      if (y === undefined || y < .012 || reserved.some(([x, z, radius]) => Math.hypot(x - cx, z - cz) < radius + s * 1.5)) continue
+      reserved.push([cx, cz, s * 1.5])
       const bit = ground.shard(s, s * .7, s, 2400 + i * 50 + c, rubble)
-      bit.position.set(cx, y, cz)
+      bit.position.set(cx, y + .0004, cz)
       bit.rotation.y = r() * 6
       slab.add(bit)
     }
@@ -606,15 +650,6 @@ export function wetLane(shell: T.Group, pavement: T.Mesh) {
     const pool = ground.puddle(wide * 1.1, long * .42, 230 + i, .5)
     pool.position.set((r() - .5) * .2, -.0065, long * .46) // The sheet starts 4 mm above its origin.
     slab.add(pool)
-    // The block stands on the lumps that broke out from under it, wedged below its raised edge.
-    if (block) for (let c = 0; c < 4; c++) {
-      const tall = .012 + r() * .008
-      const chunk = ground.shard(.018 + r() * .02, tall, .014 + r() * .012, 880 + c, rubble)
-      chunk.position.set(((c + r() * .8) / 4 - .5) * wide * .7, .001, plate.position.z + long * .27 + (r() - .5) * .035)
-      chunk.rotation.y = r() * 6
-      slab.add(chunk)
-    }
-    if (i === 0 || i === 2 || i === 5) paperOn(slab, cover, wide, long, 940 + i * 10)
     shell.add(tag(slab, 'lane-broken-slab'))
   }
 }

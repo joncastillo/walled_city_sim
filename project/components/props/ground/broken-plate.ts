@@ -561,6 +561,54 @@ function gloss() {
   return map
 }
 
+// Keep the same patch of worn surface across a break. Smaller pieces can use
+// different parts of the atlas without wrapping into the broken face below.
+export function dampPlate(wide: number, long: number, high: number, seed: number, undercut = 0) {
+  const geo = brokenPlate(wide, long, high, seed, undercut)
+  const { position, uv } = geo.attributes
+  const r = random(seed + 725)
+  const dx = (r() - .5) * Math.max(0, SPAN - wide - .05)
+  const dz = (r() - .5) * Math.max(0, SPAN - long - .05)
+  for (let i = 0; i < uv.count; i++) {
+    if (uv.getY(i) < .25) continue
+    uv.setXY(i, .5 + (position.getX(i) + dx) / SPAN, .63 + (position.getZ(i) + dz) * .72 / SPAN)
+  }
+  return geo
+}
+
+// A film left on the trowelled surface. Use the same water boundary for darkening
+// and reflection, leaving the exposed aggregate in the bottom strip dry.
+export function dampPlateMaterial(base: T.MeshStandardMaterial) {
+  const material = base.clone()
+  const size = lightGraphics ? 192 : 512
+  const mask = document.createElement('canvas')
+  mask.width = mask.height = size
+  const brush = mask.getContext('2d')!, water = brush.createImageData(size, size)
+  const roughness = canvasMap(size, size, c => {
+    const pixels = c.createImageData(size, size)
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const u = x / size, v = y / size, i = y * size + x
+      const depth = fbm(u * 5, v * 4 + 35) + .17 * fbm(u * 39, v * 31) + .08 * noise(u * 151, v * 117)
+      const wet = (1 - smooth(v, .71, .75)) * smooth(depth, .53, .68)
+      water.data[i * 4 + 3] = Math.round(wet * 80)
+      const value = Math.round(214 - 115 * wet)
+      pixels.data.fill(value, i * 4, i * 4 + 3)
+      pixels.data[i * 4 + 3] = 255
+    }
+    c.putImageData(pixels, 0, 0)
+  })
+  roughness.colorSpace = T.NoColorSpace
+  const source = base.map!.image as HTMLCanvasElement
+  const colour = canvasMap(source.width, source.height, c => {
+    c.drawImage(source, 0, 0)
+    brush.putImageData(water, 0, 0)
+    c.drawImage(mask, 0, 0, source.width, source.height)
+  })
+  material.map = colour
+  material.roughnessMap = roughness
+  return material
+}
+
 let made: { slab: T.MeshStandardMaterial, chips: T.MeshStandardMaterial, bed: T.MeshStandardMaterial } | undefined
 // `slab` is for brokenPlate, `chips` for the fragments broken off it, `bed` for brokenBed. `sky` is what the wet surfaces mirror.
 export function brokenConcrete(sky: T.Texture) {
