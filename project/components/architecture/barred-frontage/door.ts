@@ -19,6 +19,8 @@ const NAILS = [-.14, -.094, -.047, 0, .047, .094, .14].flatMap(u => [FOOT + .012
 const PANELS = [[BOTTOM, RAIL[0]], [RAIL[1], HEAD]]
 const KNOB = { x: LEAF / 2 - .03, y: .775 }
 
+const STRIP = { w: .132, h: .6, x: (HINGE + LOCK) / 2, y: (RAIL[1] + HEAD) / 2, angle: -.012 }
+
 type Ctx = CanvasRenderingContext2D
 
 // Soft round stain or rubbed patch.
@@ -40,7 +42,7 @@ function chip(c: Ctx, x: number, y: number, size: number, q: () => number) {
 }
 
 // The whole leaf is painted as one sheet, so wear runs across rails, mouldings and panels.
-function leafPaint(base: string, seed: number) {
+function leafPaint(base: string, seed: number, paper: HTMLCanvasElement) {
   // Painted in units of 800 to the metre, at twice that in pixels, as it is read from arm's length.
   const S = 800, FINE = 2
   return canvasMap(Math.round(LEAF * S) * FINE, Math.round(TOP * S) * FINE, c => {
@@ -147,6 +149,30 @@ function leafPaint(base: string, seed: number) {
     }
     for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(28,24,14,' + q() * .4 + ')'; c.fillRect(q() * W, q() * H, 1.4, 1.4) }
     for (let i = 0; i < 5200; i++) { c.fillStyle = i % 3 ? 'rgba(28,24,14,.26)' : 'rgba(220,222,200,.2)'; c.fillRect(q() * W, q() * H, .6, .5 + q() * 1.6) }
+    // Use the torn outline as a mask. The loose foot casts a softer shadow down the panel.
+    c.save()
+    c.translate(px(STRIP.x), py(STRIP.y))
+    c.rotate(-STRIP.angle)
+    const width = STRIP.w * S, height = STRIP.h * S
+    const shadow = (blur: number, down: number, alpha: number) => {
+      c.shadowColor = `rgba(28,18,10,${alpha})`
+      c.shadowBlur = blur * FINE
+      // Draw the source outside the leaf so only its shadow reaches the paint.
+      c.shadowOffsetX = (W * 2 + down * .35) * FINE
+      c.shadowOffsetY = down * FINE
+      c.save()
+      c.rotate(STRIP.angle)
+      c.translate(-W * 2, 0)
+      c.rotate(-STRIP.angle)
+      c.drawImage(paper, -width / 2, -height / 2, width, height)
+      c.restore()
+    }
+    shadow(2, 1, .52)
+    c.beginPath()
+    c.rect(-width, height / 2 - 46, width * 2, 80)
+    c.clip()
+    shadow(10, 9, .44)
+    c.restore()
   })
 }
 
@@ -213,6 +239,48 @@ function timberPaint(base: string, seed: number) {
     for (let i = 0; i < 20; i++) chip(c, q() < .5 ? q() * 8 : 64 - q() * 8, 512 - q() * q() * 512, 1 + q() * 4, q)
     const foot = c.createLinearGradient(0, 400, 0, 512); foot.addColorStop(0, 'rgba(32,24,12,0)'); foot.addColorStop(1, 'rgba(26,20,10,.85)')
     c.fillStyle = foot; c.fillRect(0, 400, 64, 112)
+  })
+}
+
+// One strip per length of timber. Run the grain along the head and keep mop stains on the uprights.
+function framePaint(seed: number) {
+  return canvasMap(400, 1536, c => {
+    const q = random(seed)
+    for (let i = 0; i < 5; i++) {
+      const bead = i % 2 === 1, head = i === 4
+      c.save()
+      c.translate(i * 80, 0)
+      c.beginPath()
+      c.rect(0, 0, 80, 1536)
+      c.clip()
+      c.fillStyle = bead ? '#93917d' : '#858571'
+      c.fillRect(0, 0, 80, 1536)
+      for (let k = 0; k < 80; k++) {
+        blot(c, q() * 80, q() * 1536, 5 + q() * 30, 15 + q() * 94, k % 3 ? '44,32,17' : '225,216,186', .23)
+      }
+      for (let k = 0; k < 1300; k++) {
+        c.fillStyle = q() < .55 ? 'rgba(42,35,23,.14)' : 'rgba(231,224,199,.12)'
+        c.fillRect(q() * 80, q() * 1536, .4 + q() * 1.4, 3 + q() ** 2 * 105)
+      }
+      if (!head) {
+        const foot = c.createLinearGradient(0, 1300, 0, 1536)
+        foot.addColorStop(0, 'rgba(44,32,18,0)')
+        foot.addColorStop(1, 'rgba(24,19,12,.85)')
+        c.fillStyle = foot
+        c.fillRect(0, 1300, 80, 236)
+        for (let k = 0; k < 140; k++) {
+          blot(c, q() * 80, 1536 - q() ** 2 * 160, 2 + q() * 6, 3 + q() * 18, '52,39,20', .36)
+        }
+      }
+      // Hands rub the inner edge beside the lock.
+      const inner = i < 2 ? 72 : 8
+      if (i === 2) blot(c, inner, 770, 36, 136, '65,43,23', .66)
+      for (let k = 0; k < 65; k++) {
+        const y = i === 2 && k < 24 ? 660 + q() * 190 : 1536 - q() ** 2 * 1536
+        chip(c, (q() < .6 ? inner : 80 - inner) + (q() - .5) * 14, y, 1 + q() ** 2 * 6, q)
+      }
+      c.restore()
+    }
   })
 }
 
@@ -288,11 +356,18 @@ function field(x0: number, x1: number, y0: number, y1: number) {
 
 // Pasted paper: it ripples between the dabs of paste, and one lower corner has let go and curled out.
 function cockled(w: number, h: number, seed: number) {
-  const q = random(seed), g = new T.PlaneGeometry(w, h, 8, 36), at = g.attributes.position
+  const g = new T.PlaneGeometry(w, h, 16, 72), at = g.attributes.position
+  const phase = random(seed)() * Math.PI
   for (let i = 0; i < at.count; i++) {
     const u = at.getX(i) / w + .5, v = at.getY(i) / h + .5
-    const curl = Math.max(0, 1 - Math.hypot((1 - u) * w, v * h) / .11)
-    at.setZ(i, .0006 + Math.sin(v * 41 + u * 3) * .0006 + q() * .0007 + curl * curl * .017)
+    // Bend the lower right edge around a diagonal fold, preserving its length.
+    const loose = Math.max(0, .061 - ((1 - u) * w * .6 + v * h * .8))
+    const radius = .037, angle = loose / radius
+    const retreat = loose - radius * Math.sin(angle)
+    const ripple = .00055 * Math.sin(v * 54 + u * 4 + phase) + .0003 * Math.cos(u * 16 - v * 29)
+    const crease = .002 * Math.exp(-(((v - .338 + .024 * u) / .012) ** 2))
+    at.setXYZ(i, at.getX(i) - retreat * .6, at.getY(i) + retreat * .8,
+      .0009 + ripple + crease + radius * (1 - Math.cos(angle)))
   }
   g.computeVertexNormals()
   return g
@@ -410,25 +485,36 @@ export function frontageDoor(o: T.Object3D, { x, text, seed, paint, iron }: { x:
     const at = g.attributes.position, uv = g.attributes.uv
     for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / LEAF + .5, at.getY(i) / TOP)
   }
-  join(woodwork, painted(leafPaint(paint, seed)))
-
-  const strip = .132, high = .6
-  const paper = couplet(text, strip, high, seed + 2)
-  const sheet = add(cockled(strip, high, seed + 9), new T.MeshStandardMaterial({ map: paper, alphaTest: .5, roughness: .9, side: T.DoubleSide }))
-  sheet.position.set(x + (HINGE + LOCK) / 2, (RAIL[1] + HEAD) / 2, .0092)
-  sheet.rotation.z = -.012
+  const paper = couplet(text, STRIP.w, STRIP.h, seed + 2)
+  join(woodwork, painted(leafPaint(paint, seed, paper.image)))
+  const sheet = add(cockled(STRIP.w, STRIP.h, seed + 9),
+    new T.MeshStandardMaterial({ map: paper, alphaTest: .5, roughness: .9, side: T.DoubleSide }))
+  sheet.position.set(x + STRIP.x, STRIP.y, .0092)
+  sheet.rotation.z = STRIP.angle
 
   // Jambs and head, with a stop bead standing proud of each. Their edges are rounded by years of repainting.
   // The jambs stop under the head, and no two of the pieces share a face.
-  const eased = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
-    new RoundedBoxGeometry(x1 - x0, y1 - y0, z1 - z0, 2, Math.min(.0045, (z1 - z0) * .45)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
-  join([
-    ...[-1, 1].flatMap(s => [
-      eased(s * .18 - .0225, s * .18 + .0225, 0, TOP + .0045, -.015, .03),
-      eased(s * .188 - .012, s * .188 + .012, 0, TOP + .004, .029, .037),
-    ]),
-    eased(-.205, .205, TOP + .003, TOP + .048, -.0147, .035),
-  ], painted(timberPaint('#8a8a76', seed + 3), .6))
+  const frame: T.BufferGeometry[] = []
+  const member = (cx: number, cy: number, z: number, w: number, h: number, d: number) => {
+    const part = new RoundedBoxGeometry(w, h, d, 2, Math.min(.0045, d * .45))
+    const uv = part.attributes.uv
+    for (let i = 0; i < uv.count; i++) {
+      const u = uv.getX(i), v = uv.getY(i)
+      const across = w > h ? v : u
+      const along = w > h ? .38 + u * w / TOP : v
+      uv.setXY(i, (frame.length + .04 + across * .92) / 5, .002 + along * .996)
+    }
+    frame.push(part.translate(cx, cy, z))
+  }
+  const height = TOP + .0025
+  for (const side of [-1, 1]) {
+    member(side * .18, height / 2, .0075, .045, height, .045)
+    member(side * .188, height / 2, .0343, .024, height, .008)
+  }
+  member(0, TOP + .0255, .01015, .41, .045, .0497)
+  const frameFinish = painted(framePaint(seed + 3), .62)
+  frameFinish.bumpScale = .32
+  join(frame, frameFinish)
 
   const stone = painted(sillMap(seed + 4), .86)
   stone.bumpScale = .22
