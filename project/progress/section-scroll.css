@@ -88,7 +88,7 @@
     box-shadow: var(--glass-rim), 0 .55rem 2rem rgb(0 0 0 / 24%);
   }
   .welcome-glass .city-view, .welcome-glass .city-entry { background: var(--glass-card); }
-  .welcome-glass .city-view::before { content: none; }
+  .welcome-glass .city-sketch { opacity: .91; }
   .welcome-glass .city-page :is(section, .city-preview, .chapter-block, .support-credits) {
     box-shadow: var(--glass-rim);
   }
