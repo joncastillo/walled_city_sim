@@ -112,6 +112,7 @@ function fill(size: number) {
 
   // Hollows are shaded. Water stands in the lower ones, inside broad damp patches: level, with a crisp edge round
   // whatever stands out of it, and brown with the silt in it. Black water read as holes through the floor.
+  const submerged = new Float32Array(size * size)
   const rough = new Float32Array(size * size), silty: RGB = [40, 33, 22]
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const i = y * size + x
@@ -129,10 +130,11 @@ function fill(size: number) {
       const depth = T.MathUtils.clamp((waterAt - height[i]) / .006, 0, 1)
       colour[i * 3 + k] = T.MathUtils.lerp(bed, silty[k], pool * (.35 + .4 * depth))
     }
+    submerged[i] = pool
     rough[i] = T.MathUtils.lerp(.96 - damp * .24 - soaked * .24, .12, pool)
     height[i] = T.MathUtils.lerp(height[i], waterAt, pool)
   }
-  return { height, colour, rough }
+  return { height, colour, rough, submerged }
 }
 
 function paint(size: number, pixel: (i: number, x: number, y: number) => RGB) {
@@ -283,27 +285,31 @@ function unrepeated(material: T.MeshStandardMaterial) {
         diffuseColor.rgb *= .75 + .5 * siltNoise(vMapUv * .83 + 5.);
         // Gritty in some patches and washed smooth in others.
         float siltSand = siltSandAt(vMapUv + siltShift);
-        float siltDry = smoothstep(.3, .7, roughness * scattered(roughnessMap, vMapUv + siltShift).g);
-        diffuseColor.rgb *= 1. + (siltSand * .6 + siltCrumbAt(vMapUv + siltShift) * .7) * siltDry;
+        // Wet grit still breaks up highlights until water covers it.
+        vec2 siltFinish = scattered(roughnessMap, vMapUv + siltShift).gb;
+        float siltExposed = 1. - siltFinish.y;
+        float siltDry = smoothstep(.3, .85, siltFinish.x);
+        float siltDetail = siltExposed * mix(.55, 1., siltDry);
+        diffuseColor.rgb *= 1. + (siltSand * .6 + siltCrumbAt(vMapUv + siltShift) * .7) * siltDetail;
         vec3 siltSmall = siltChip(vMapUv + siltShift, .014), siltLarge = siltChip(vMapUv + siltShift + .37, .033);
         vec3 siltPiece = siltLarge.x > 0. ? siltLarge : siltSmall;
         // Silted grey mortar and concrete mostly, a few dark or brick red. None shows through standing water.
         vec3 siltStone = mix(vec3(.034, .028, .018), vec3(.105, .09, .064), siltPiece.y * siltPiece.y);
         if (siltPiece.y > .94) siltStone = vec3(.065, .029, .018);
-        diffuseColor.rgb *= 1. - .3 * max(siltSmall.z, siltLarge.z) * siltDry;
+        diffuseColor.rgb *= 1. - .3 * max(siltSmall.z, siltLarge.z) * siltDetail;
         // Its face is mottled, and silt still lies over part of it.
         vec2 siltFace = (vMapUv + siltShift) * ${tile.toFixed(2)};
         siltStone *= 1. + siltSand * .9 + (siltNoise(siltFace * 410.) - .5) * .5;
         float siltBare = .3 + .5 * smoothstep(.3, .65, siltNoise(siltFace * 190. + 7.));
-        diffuseColor.rgb = mix(diffuseColor.rgb, siltStone, smoothstep(0., .45, siltPiece.x) * siltDry * siltBare);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, siltStone, smoothstep(0., .45, siltPiece.x) * siltDetail * siltBare);`)
       // The grains stand up to the light too, except under water, which lies level over them.
       .replace('#include <lights_physical_fragment>', `{
           // Its slope is read from the height at each pixel. dFdx of the height is shared by blocks of four
           // pixels, which drew the grit as a cross-hatch of little squares close up.
           vec2 at = vMapUv + siltShift;
           float e = max(.5 * max(length(siltDx), length(siltDy)), 1e-5);
-          float here = siltRelief(at), wet = smoothstep(.3, .7, roughnessFactor);
-          vec2 slope = vec2(siltRelief(at + vec2(e, 0)) - here, siltRelief(at + vec2(0, e)) - here) / e * wet;
+          float here = siltRelief(at);
+          vec2 slope = vec2(siltRelief(at + vec2(e, 0)) - here, siltRelief(at + vec2(0, e)) - here) / e * siltDetail;
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
           vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
           float det = dot(sx, r1);
@@ -318,7 +324,7 @@ export function subgrade() {
   if (made) return made
   // Phones keep the colour alone, at half the size.
   const size = lightGraphics ? 512 : 768
-  const { height, colour, rough } = fill(size)
+  const { height, colour, rough, submerged } = fill(size)
   const map = paint(size, i => [colour[i * 3], colour[i * 3 + 1], colour[i * 3 + 2]])
   made = new T.MeshStandardMaterial({ map, roughness: lightGraphics ? .95 : 1, metalness: 0 })
   // box() lays the maps at true scale from this width.
@@ -332,8 +338,12 @@ export function subgrade() {
     const k = 127.5 / Math.hypot(u, v, 1)
     return [127.5 + u * k, 127.5 + v * k, 127.5 + k]
   })
-  // Shine in green, where Three reads it, and height in red for the parallax.
-  const gloss = paint(size, i => [T.MathUtils.clamp((height[i] - floorAt) / (topAt - floorAt), 0, 1) * 255, rough[i] * 255, 0])
+  // Red stores height for parallax, green is Three's roughness and blue marks standing water.
+  const gloss = paint(size, i => [
+    T.MathUtils.clamp((height[i] - floorAt) / (topAt - floorAt), 0, 1) * 255,
+    rough[i] * 255,
+    submerged[i] * 255,
+  ])
   normal.colorSpace = gloss.colorSpace = T.NoColorSpace
   // Seen mostly at a slant, from standing height.
   map.anisotropy = normal.anisotropy = gloss.anisotropy = 8
