@@ -1,5 +1,5 @@
 import { markMaterial } from '../../kwong-ming/object-wear'
-import { filmHandle, mouthEdge, vestBagShape } from './carrier-bag'
+import { filmHandle, vestBagShape } from './carrier-bag'
 import { newsRoll, scallions } from './bag-shopping'
 import { fanCarton } from './fan-carton'
 import { paintedMap } from '../../../../../materials/painted'
@@ -216,23 +216,17 @@ export function carrierBags() {
     for (const side of [-1, 1]) wire(g, [[x + side * .014, neck - .04, z], [x + side * .02, neck + .02, z], [x + side * .004, neck + .045, z]], .008, material)
     hung(x, neck, z, width, material, seed)
   }
-  // The grocer's printed carrier: its mouth gapes round the shopping and both handles go over the hook.
+  // The grocer's printed carrier: its mouth gapes round the shopping and the gathered film rests on the hook.
   // 'neck' is where the hook holds it (the bottom of the hook); the mouth hangs a handle's length below.
   const lee = (x: number, neck: number, z: number) => {
-    const skin = { bumpMap: mirroredMap('redfilm'), bumpScale: 4, roughness: .37, side: T.DoubleSide, vertexColors: true }
+    const skin = { bumpMap: mirroredMap('redfilm'), bumpScale: 2, roughness: .31, side: T.DoubleSide, vertexColors: true }
     const printed = new T.MeshStandardMaterial({ map: artMap('bagleeman'), ...skin })
-    const plain = new T.MeshStandardMaterial({ color: '#c8b985', ...skin })
+    const plain = new T.MeshStandardMaterial({ color: '#e8dab2', ...skin })
     const rim = neck - .08
     const body = vestBagShape(.265, .235, .17, .07, 12)
-    mesh(g, mouthEdge(body), plain, x, rim, z)
     mesh(g, body, printed, x, rim, z)
-    // Up from each side of the mouth, over the hook and a short way down the far side.
-    for (const s of [-1, 1]) {
-      const lift = s * .0075
-      mesh(g, filmHandle([[s * .07, -.094, 0], [s * .068, -.058, s * .002], [s * .034, -.018, lift], [s * .009, .0075, lift],
-        [-s * .005, .008, lift], [-s * .016, -.01, lift * 1.4], [-s * .022, -.038 - s * .006, lift * 1.8]], .054, .019, s * 1.1), plain, x, neck, z)
-    }
-    // This hook turns front to back, so the two handles lie across the bottom of it.
+    mesh(g, filmHandle(body, neck - rim), plain, x, rim, z)
+    // This hook turns front to back, so the handle lies across the bottom of it.
     wire(g, [[x, neck + .115, z - .022], [x, neck + .022, z - .022], [x, neck - .003, z - .017], [x, neck - .005, z], [x, neck - .003, z + .017], [x, neck + .018, z + .023]], .005, steel)
     wire(g, [[x, neck + .115, z - .022], [x, 1.845, .3]], .0035, steel)
   }

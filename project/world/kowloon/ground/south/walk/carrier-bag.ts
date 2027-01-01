@@ -1,11 +1,13 @@
 import * as T from 'three'
 import { random } from '../../../../../../engine/objects'
 
+const around = 192
+
 // A thin vest carrier with shopping in it. The open mouth is at y = 0 and the bag hangs down, facing +z.
 // Its handles rise from the two sides of the mouth (see filmHandle).
 // The map wraps once round it: u = .25 is the front, v runs from the base up to the mouth.
 export function vestBagShape(width: number, drop: number, depth: number, mouth: number, seed: number) {
-  const around = 192, down = 128, r = random(seed * 13)
+  const down = 128, r = random(seed * 13)
   const phase = [r() * 6, r() * 6, r() * 6, r() * 6]
   // Things inside press out: round fruit and tins mostly low down.
   const lumps = Array.from({ length: 8 }, () => ({ a: r() * Math.PI * 2 - Math.PI, t: .5 + r() * .34, k: .035 + r() * .07, w: .22 + r() * .22 }))
@@ -77,7 +79,7 @@ export function vestBagShape(width: number, drop: number, depth: number, mouth: 
       const shade = 1 + Math.min(0, drag + gusset * .5 + crease * 3) * .55 - .16 * smooth(Math.max(0, (t - .72) / .28)) * (.7 + .3 * Math.sin(a * 13 + t * 40))
       // Stretched film over a load is thinner and paler.
       const pressed = T.MathUtils.smoothstep(base, .03, .1)
-      const lit = shade * (1 + Math.max(0, lump) * .35) * (.87 + .13 * pressed)
+      const lit = (j === 0 ? .82 : 1) * shade * (1 + Math.max(0, lump) * .35) * (.87 + .13 * pressed)
       colours.push(lit * (1 - .2 * leaf - .13 * tin - .2 * packet), lit * .992 * (1 - .05 * leaf - .12 * tin - .24 * packet), lit * .975 * (1 - .27 * leaf - .07 * tin - .22 * packet))
     }
   }
@@ -140,36 +142,51 @@ function facets(width: number, drop: number, depth: number, seed: number) {
   }
 }
 
-// The cut edge round the open mouth, doubled enough to catch the light. It follows the first row of the bag.
-export function mouthEdge(bag: T.BufferGeometry) {
-  const at = bag.attributes.position, uv = bag.attributes.uv, points: T.Vector3[] = []
-  for (let i = 0; uv.getY(i) === 1 && i < at.count; i++) points.push(new T.Vector3().fromBufferAttribute(at, i))
-  points.pop() // the last point of the row repeats the first
-  const geometry = new T.TubeGeometry(new T.CatmullRomCurve3(points, true), points.length, .0011, 5, true)
-  geometry.setAttribute('color', new T.Float32BufferAttribute(new Array(geometry.attributes.position.count * 3).fill(1), 3))
-  return geometry
-}
-
-// A carrier's handle: a band of film, wide and flat front to back where it leaves the bag, bunched into a
-// narrow pleated cord towards the top. 'points' run from the root to the free end.
-export function filmHandle(points: [number, number, number][], root: number, tip: number, turn: number) {
-  const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)))
-  const across = 12, along = 40
-  const geometry = new T.PlaneGeometry(1, 1, across, along), at = geometry.attributes.position
+// Carry each strip of film from the actual cut edge up to the wire and down
+// to the opposite edge. The gathered film follows the bend of the hook.
+export function filmHandle(body: T.BufferGeometry, height: number) {
+  const rim = body.attributes.position
+  const half = 16, rise = 28, bend = 12
+  const geometry = new T.PlaneGeometry(1, 1, half * 2, rise * 2 + bend)
+  const at = geometry.attributes.position, uv = geometry.attributes.uv
   const colours: number[] = []
-  for (let i = 0; i < at.count; i++) {
-    const t = .5 - at.getY(i), s = at.getX(i) // s runs from -.5 to .5 across the band
-    const centre = curve.getPoint(t)
-    const bunched = Math.min(1, t / .65)
-    const width = root + (tip - root) * Math.pow(bunched, .6)
-    // Pleats deepen as the band is drawn together.
-    // The band turns part of its face to the front on the way up, and lies flat again over the hook.
-    const q = turn * Math.sin(Math.PI * Math.min(1, t / .62))
-    const pleat = Math.abs(((s * 4 + 8.25) % 1) - .5) - .25
-    const deep = .0025 + .0065 * bunched * (1 - .5 * Math.max(0, t - .7) / .3)
-    at.setXYZ(i, centre.x + s * width * Math.sin(q) + pleat * deep * Math.cos(q), centre.y + .002 * Math.sin(s * 19 + t * 31), centre.z + s * width * Math.cos(q) - pleat * deep * Math.sin(q))
-    const shade = 1 + Math.min(0, pleat) * .4
-    colours.push(shade, shade * .992, shade * .975)
+  const angle = .62
+  for (let i = -half; i <= half; i++) {
+    const s = i / half
+    const pleat = Math.abs(Math.sin(s * 8 + .7 * Math.sin(5 * s))) - .5
+    const z = .011 * s
+    const radius = .0053 + .00055 * (pleat + .5)
+    const onHook = (a: number) => new T.Vector3(
+      radius * Math.sin(a), height - .005 + radius * Math.cos(a) + .0011 * s * s, z
+    )
+    const write = (row: number, point: T.Vector3, shade: number) => {
+      const v = row * (2 * half + 1) + i + half
+      at.setXYZ(v, point.x, point.y, point.z)
+      uv.setXY(v, .5 + s * .03, row * .009)
+      colours[v * 3] = shade
+      colours[v * 3 + 1] = shade
+      colours[v * 3 + 2] = shade
+    }
+    for (const side of [-1, 1]) {
+      const root = side < 0 ? (around + i) % around : around / 2 - i
+      const foot = new T.Vector3().fromBufferAttribute(rim, root)
+      const top = onHook(side * angle)
+      const curve = new T.CubicBezierCurve3(
+        foot,
+        new T.Vector3(side * (.072 + .004 * pleat), .046, foot.z * .72 - .004),
+        new T.Vector3(side * .026, top.y - .016, z - .003),
+        top
+      )
+      for (let j = 0; j < rise; j++) {
+        const t = j / rise, point = curve.getPoint(t)
+        const gathered = Math.sin(Math.PI * t)
+        const fold = .004 * gathered * pleat
+        point.x += side * fold * (1 - t)
+        point.y += fold * t
+        write(side < 0 ? j : 2 * rise + bend - j, point, .94 + .26 * pleat * gathered - .14 * t ** 5)
+      }
+    }
+    for (let j = 0; j <= bend; j++) write(rise + j, onHook(angle * (2 * j / bend - 1)), .8)
   }
   geometry.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
   geometry.computeVertexNormals()
