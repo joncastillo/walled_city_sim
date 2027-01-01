@@ -10,8 +10,7 @@ import { wad } from '../../../../components/props/ground'
 import { canvasMap } from '../../../../materials/canvas-map'
 import { aged } from '../../../../materials/oxidation'
 import { wallFinish } from '../../../../materials/wall-finish'
-
-const wetStep = .14
+import { wetLedge, wetStep } from './standpipe-ledge'
 
 // study-14: the narrow grille beside the pier. Leave the workshop visible through it.
 // The rear straps stop short of the worn door jamb at z = .819.
@@ -111,20 +110,7 @@ export function standpipeYard(g: T.Group) {
     return m
   }
   shadeLift(slab(.757, .956, .11, .27, .84, concrete), .07)
-  // Grime-black concrete under a skin of water: blotched, with grit showing through.
-  const grime = canvasMap(256, 256, c => {
-    const q = random(144)
-    c.fillStyle = '#2b2924'; c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 90; i++) {
-      const x = q() * 256, y = q() * 256, R = 6 + q() * q() * 60, s = c.createRadialGradient(x, y, 0, x, y, R)
-      s.addColorStop(0, ['rgba(6,6,5,.75)', 'rgba(104,96,78,.45)', 'rgba(72,52,32,.5)'][i % 3]); s.addColorStop(1, 'rgba(30,28,22,0)')
-      c.fillStyle = s; c.fillRect(x - R, y - R, R * 2, R * 2)
-    }
-    for (let i = 0; i < 500; i++) { c.fillStyle = i % 3 ? 'rgba(160,152,132,.22)' : 'rgba(0,0,0,.6)'; c.fillRect(q() * 256, q() * 256, 1 + q() * 2, 1 + q() * 2) }
-  })
-  const wet = new T.MeshStandardMaterial({ map: grime, bumpMap: grime, bumpScale: 2.5, roughness: .2, metalness: .25, emissive: '#ffffff', emissiveMap: grime, emissiveIntensity: .06 })
-  // It runs back to the wall at this end, under the stacked crates.
-  slab(1.59, .7, wetStep, .3675, 1.035, wet)
+  g.add(wetLedge())
   const r = random(142)
   for (let i = 0; i < 42; i++) {
     const crumb = wad(.006 + r() * r() * .012, ['#8b8474', '#5c5446', '#aaa391'][i % 3], i + 7)
