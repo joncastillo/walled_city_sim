@@ -1,10 +1,12 @@
 import * as T from 'three'
 import { random } from '../../../../engine/objects'
+import { paintStrip } from './stair-strip'
 import { canvasMap } from '../../../materials/canvas-map'
 
 // Small square stair tiles (P38): glaze that differs tile to tile, sunk dark joints, lost and cracked
 // tiles, a pale rubbed way up the middle and black dirt packed into the back and sides.
 
+const BAND = 68
 const SIDE = 30 // one 30 px cell to a tile
 
 // `bare` leaves out the painted footway, for a caller that lays its own worn line step by step.
@@ -26,7 +28,15 @@ const layWarp = (x: number, y: number) => [2.8 * Math.sin(y * .023) + 1.4 * Math
   2.4 * Math.sin(x * .019 + y * .011) + 1.2 * Math.sin(x * .047)]
 
 // `at` is how far down a shared picture this run starts, so the wander carries on from the runs above.
-export function paintTiles(c: CanvasRenderingContext2D, w: number, h: number, { cols, rows, seed, riser, bare }: TileRun, at = 0) {
+export function paintTiles(
+  c: CanvasRenderingContext2D, w: number, h: number, run: TileRun, at = 0, relief?: CanvasRenderingContext2D
+) {
+  const { cols, rows, seed, riser, bare } = run
+  const finish = random(seed + 125)
+  if (relief) {
+    relief.fillStyle = '#30ed00'
+    relief.fillRect(0, 0, w, h)
+  }
   const r = random(seed), cw = w / cols, ch = h / rows
   // Old grout varies in long patches. Keep the dark, open joints near the walls
   // and let fine dust soften the grid where feet cross it.
@@ -66,6 +76,21 @@ export function paintTiles(c: CanvasRenderingContext2D, w: number, h: number, { 
     face.lineTo(l + edge(), -t - e); face.lineTo(l + edge(), t + a); face.closePath()
     c.fillStyle = lost ? (r() < .5 ? '#645e4b' : '#544d39') : '#' + tone.getHexString()
     c.fill(face)
+    // Red holds height, green holds roughness. Dirt and firing colour should not lift the surface.
+    if (relief && !lost) {
+      const wear = riser ? 0 : Math.exp(-(((mid / w - .48) / .23) ** 2)) * (y + 1) / rows
+      const glaze = Math.round(157 + finish() * 45 - 54 * wear)
+      const height = Math.round(180 + finish() * 38)
+      relief.save()
+      relief.setTransform(c.getTransform())
+      relief.clip(face)
+      relief.fillStyle = `rgb(${height},${glaze},0)`
+      relief.fill(face)
+      relief.strokeStyle = '#72d000'
+      relief.lineWidth = 2.6
+      relief.stroke(face)
+      relief.restore()
+    }
     c.clip(face)
     // Glaze that pooled and pinholed in the firing, or the ragged mortar bed where a tile has gone.
     for (let i = 0; i < (lost ? 34 : 12); i++) {
@@ -152,21 +177,40 @@ export function paintTiles(c: CanvasRenderingContext2D, w: number, h: number, { 
   for (let i = 0; i < 46; i++) blot(r() * w, riser ? h - r() * h * .18 : r() * r() * h * .26, 12 + r() * 40, 6 + r() * 20, '18,13,4', riser ? .3 : .4)
   for (let i = 0; i < 40; i++) blot(i % 2 ? r() ** 2 * w * .1 : w - r() ** 2 * w * .1, r() * h, 12 + r() * 34, 14 + r() * 40, '18,13,4', .45)
   for (let i = 0; i < w * h / 260; i++) { c.fillStyle = i % 4 ? `rgba(22,16,6,${.2 + r() * .4})` : 'rgba(216,206,172,.4)'; c.fillRect(r() * w, r() * h, 1 + r() ** 3 * 5, 1 + r() ** 3 * 3) }
+  // Fine pores and a dirt line where the tile bed meets the upright face.
+  const grain = random(seed + 271)
+  const pixels = c.getImageData(0, at, w, h)
+  const data = pixels.data
+  for (let y = 0; y < h; y++) {
+    const distance = riser ? h - y - 1 : y
+    const contact = 1 - .45 * Math.exp(-distance / 4)
+    for (let x = 0; x < w; x++) {
+      const i = 4 * (y * w + x)
+      const grit = (grain() - .5) * 17
+      for (let channel = i; channel < i + 3; channel++) data[channel] = data[channel] * contact + grit
+    }
+  }
+  c.putImageData(pixels, 0, at)
   // Water run off the edge of a riser.
   if (riser) for (let i = 0; i < 16; i++) blot(r() * w, r() * h * .4, 3 + r() * 9, 20 + r() * h, '24,20,8', .34)
 }
 
-export function tileMap(run: TileRun) {
-  const w = run.cols * SIDE, h = run.rows * SIDE, band = run.grooves ? 68 : 0
+export function tileMap(run: TileRun, relief?: CanvasRenderingContext2D) {
+  const w = run.cols * SIDE, h = run.rows * SIDE, band = run.grooves ? BAND : 0
   return canvasMap(w, h + band, c => {
-    paintTiles(c, w, h, run)
-    if (!band) return
-    // The grooved strip along the front edge of a tread.
-    c.fillStyle = '#8d8670'; c.fillRect(0, h, w, band)
-    for (const y of [12, 31, 50]) { c.fillStyle = '#1b180f'; c.fillRect(0, h + y, w, 7); c.fillStyle = 'rgba(224,214,182,.35)'; c.fillRect(0, h + y + 7, w, 3) }
-    const r = random(run.seed + 5)
-    for (let i = 0; i < w / 4; i++) { c.fillStyle = `rgba(24,18,6,${.2 + r() * .5})`; c.fillRect(r() * w, h + r() * band, 2 + r() * r() * 30, 2 + r() * 9) }
+    paintTiles(c, w, h, run, 0, relief)
+    if (band) paintStrip(c, h, band, run.seed, relief)
   })
+}
+
+export function stairMaps(run: TileRun) {
+  let map!: T.CanvasTexture
+  const relief = canvasMap(run.cols * SIDE, run.rows * SIDE + (run.grooves ? BAND : 0), c => {
+    map = tileMap(run, c)
+  })
+  relief.colorSpace = T.NoColorSpace
+  for (const texture of [map, relief]) texture.wrapS = texture.wrapT = T.ClampToEdgeWrapping
+  return { map, relief }
 }
 
 // One picture for the modelled flights: four treads of 288 rows over four risers of 160, 1024 wide.

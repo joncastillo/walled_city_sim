@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { box, random, rod } from '../../../../engine/objects'
 import { canvasMap } from '../../../materials/canvas-map'
-import { tileMap } from './stair-tiles'
+import { stairLip } from './stair-strip'
+import { stairMaps } from './stair-tiles'
 import { fbm, grit, indoorSkin, lump, scrap, stone } from './index'
 
 const smooth = T.MathUtils.smoothstep
@@ -46,21 +47,30 @@ function stairTiles(cols: number, rows: number, grooves: boolean, base: string, 
 // step's front edge, which faces +Z; the tread runs toward -Z and the riser hangs below.
 const treadSkins = new Map<string, T.MeshStandardMaterial>()
 export function stairTread(wide: number, run: number, rise: number, variant = 0) {
-  const skin = (key: string, rows: number, grooves: boolean, tone: string, roughness: number) => {
+  const skin = (key: string, rows: number, grooves: boolean) => {
     let made = treadSkins.get(key)
     if (!made) {
-      const map = tileMap({ cols: Math.round(wide / .03), rows, seed: 3 + rows + variant, riser: !grooves, grooves })
-      treadSkins.set(key, made = new T.MeshStandardMaterial({ map, color: '#b8b4a8', bumpMap: map, bumpScale: 1.4, roughness, metalness: .02 }))
+      const { map, relief } = stairMaps({ cols: Math.round(wide / .03), rows, seed: 3 + rows + variant, riser: !grooves, grooves })
+      made = new T.MeshStandardMaterial({
+        map, color: '#cdc9bd', bumpMap: relief, bumpScale: .82, roughnessMap: relief, roughness: 1
+      })
+      treadSkins.set(key, made)
     }
     return made
   }
-  const g = new T.Group(), at = [wide.toFixed(2), variant].join()
-  const tread = new T.Mesh(new T.PlaneGeometry(wide, run), skin('t' + at, Math.round(run / .033), true, '#696250', .58))
+  const g = new T.Group(), at = [wide.toFixed(2), Math.round(run / .033), variant].join()
+  const tread = new T.Mesh(new T.PlaneGeometry(wide, run), skin('t' + at, Math.round(run / .033), true))
   tread.rotation.x = -Math.PI / 2; tread.position.set(0, .002, -run / 2)
-  const riser = new T.Mesh(new T.PlaneGeometry(wide, rise - .02), skin('r' + at, 5, false, '#55503f', .7))
+  const riser = new T.Mesh(new T.PlaneGeometry(wide, rise - .02), skin('r' + at, 5, false))
   riser.position.set(0, -rise / 2 - .008, .002)
   g.add(tread, riser)
-  rod(g, [-wide / 2, -.008, -.004], [wide / 2, -.008, -.004], .011, stone('#77705c', .5, 5), 8)
+  let lip = treadSkins.get('lip')
+  if (!lip) {
+    lip = stone('#aaa28c', .64, 5).clone()
+    lip.vertexColors = true
+    treadSkins.set('lip', lip)
+  }
+  g.add(new T.Mesh(stairLip(wide, variant), lip))
   return g
 }
 
