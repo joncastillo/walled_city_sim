@@ -52,6 +52,31 @@ To recheck this scan with PyMuPDF, run
 `python project/tools/city-book/import_ho.py PATH_TO_PDF` from the repository
 root. Add `--publish` for the private image and vector import.
 
+## Chung Hwa comparisons
+
+Use `library/kowloon-chung-hwa/v1/` in the private library. The
+[publisher's article](https://www.chunghwabook.com.hk/blog/detail/id/404)
+and [illustrated edition](https://www.chunghwabookstore.com/pages/%E5%9F%8E%E5%B8%82%E6%8B%BE%E9%81%BA)
+give a second source for the resident drawing. The 850 by 672 RGB image
+matches study-3.png exactly. The plan record links to the existing photo.
+Use front, signs, yamen (dated 1990), cannons, tin-hau and model.
+Only the model shows the later study. Never use it as a dated photograph.
+
+The [preview on PDF page 10](https://www.chunghwabook.com.hk/upload/files/2026/07_09/8961d31fc1bbfcc1dbd8f8cb3e13d50a.pdf#page=10)
+adds dim-sum, food-lane and tables from printed p. 98, and fuk-tak and
+tin-hau-front from p. 99. Compare the lettering, posts and offset altar
+with Ho 114-2. The roadside shrine is Fuk Tak. The enclosed doorway and
+columns match Ho 114-1 at Tin Hau. Verify orientation separately.
+
+Recheck with `python project/tools/city-book/import_chung_hwa.py SOURCE`.
+Keep the preview as chung-hwa-preview.pdf and the article images as
+ch-N.img using the numbered links in ARTICLE_KEYS and SAMPLES. Use
+pdfimages from Poppler or MiKTeX. The importer checks the PDF and
+each original image. Only --publish changes the private database.
+Keep photographs and plates out of the build.
+
+## Other studies
+
 Under `library/kowloon-studies/`, `revisited-01` through `revisited-06`
 are six [publisher samples](https://watermarkpublications.co.uk/books/city-of-darkness-revisited).
 Use `revisited-04` for caged balconies. Keep these separate from the 1993 edition.
