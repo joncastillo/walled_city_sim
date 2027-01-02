@@ -53,7 +53,7 @@ def coverage(mapped,nodes,links,labels):
         row["no_place"] += "place" in gaps
         row["no_look"] += "look" in gaps
         row["place_and_look"] += not gaps
-        # Never embed an individual photo, a file URL or a service address.
+        # Keep photos, file URLs and service addresses out of the report.
         entries.append((key,group,state,gaps,name or kind or "",file or "",sorted(items)))
     return dict(summary=summary,areas=dict(areas.most_common()),modules=dict(modules.most_common()),
                 sources=[(s,*titles[s]) for s in sources],entries=entries)

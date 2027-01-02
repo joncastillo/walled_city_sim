@@ -1,4 +1,4 @@
-"""Find candidate repeat photographs for a private visual check. Never merge from a score."""
+"""Find possible repeat photographs by score and leave each match for visual review."""
 import argparse
 from collections import Counter, defaultdict
 import json

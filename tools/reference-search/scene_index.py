@@ -28,8 +28,8 @@ def search_rows(rows, catalogue, which):
         if note:
             if note["omit"]:
                 continue
-            # Boxed readings have their own digest. Never use the old whole-page
-            # label or its text vector for the picture once reviewed.
+            # Boxed readings have their own digest. Use the reviewed subject
+            # and its vector in place of the original whole-page label.
             if row["image"] or not row["readings"]:
                 row["description"] = "\n".join([note["subject"],*row["readings"]])
                 row["text"] = vectors_by_note[note["id"]]

@@ -66,7 +66,7 @@ def update(previous,desired,adopt=None):
     for table in ("object_sources","kowloon_generated_links"):
         yield (f"delete from {table} where (object,source,tells,basis) in "
                "(select object,source,tells,basis from retiring);")
-    # Source titles may still be used by other objects. Never remove one.
+    # Preserve all source titles in case another object still uses them.
     old = {row[0]:row[1:] for row in known}
     for row in sorted(names-titles):
         key,title,link,kind = map(literal,row)

@@ -5,7 +5,7 @@ import re
 
 EDITIONS = Path(__file__).resolve().parents[2]/"project/docs/research/repeated-photos.json"
 # Ho's 'parent' is a multi-photo page. A period import's 'parent' is the
-# asset of one photo. Never fold an entire page into its first photograph.
+# asset of one photo. Keep the photographs on each page separate.
 QUERY = """with pictures as (
  select c.id,a.hash,o.photo,case when json_valid(l.metadata) then l.metadata end as info
  from catalog c join assets a on c.asset=a.id and a.status='ready'
