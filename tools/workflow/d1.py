@@ -28,11 +28,13 @@ class Constraint(ValueError):
 
 
 def stop():
-    global process
-    if process:
-        process.stdin.close()
-        process.wait()
-        process = None
+    global process, current
+    with LOCK:
+        if process:
+            process.communicate()
+            process = None
+        # The cached revision or sandbox belongs to the discarded binding.
+        current = None
 
 
 atexit.register(stop)

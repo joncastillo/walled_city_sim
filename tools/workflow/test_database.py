@@ -39,6 +39,15 @@ class DatabaseTest(unittest.TestCase):
             with patch.dict("os.environ", bad), self.assertRaisesRegex(ValueError, "401"):
                 service.query("SELECT 1")
 
+    def test_preview_restart_reloads_same_revision(self):
+        for _ in range(2):
+            with d1.Connection() as db:
+                self.assertEqual(db.execute("SELECT revision FROM scene_revision").fetchone()[0], 0)
+            child = d1.process
+            d1.stop()
+            self.assertTrue(child.stdin.closed and child.stdout.closed)
+            self.assertEqual(child.returncode, 0)
+
     def test_named_map(self):
         folder = self.folder/"maps"
         folder.mkdir()
