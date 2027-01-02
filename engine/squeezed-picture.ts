@@ -175,12 +175,42 @@ export function squeezer() {
   }
 }
 
+// The cards of most computers do not know the blocks, and have room for the picture as it is. S3TC tells a computer's card
+// from a phone's, which would run out of memory.
+const ofComputer = () => {
+  const gl = document.createElement('canvas').getContext('webgl2'), known = !!gl?.getExtension('WEBGL_compressed_texture_s3tc')
+  gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  return known
+}
+async function plainPicture(strips: string[]) {
+  const images = await Promise.all(strips.map(async strip => createImageBitmap(await (await fetch(strip)).blob(),
+    { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })))
+  const sheet = document.createElement('canvas'), paper = sheet.getContext('2d')!
+  sheet.width = images[0].width
+  sheet.height = images.reduce((sum, image) => sum + image.height, 0)
+  let y = 0
+  for (const image of images) { paper.drawImage(image, 0, y); y += image.height; image.close() }
+  const map = new T.Texture(sheet)
+  map.flipY = false
+  map.generateMipmaps = false
+  // The graphics card has it then.
+  map.onUpdate = () => { sheet.width = sheet.height = 0; map.onUpdate = null }
+  return map
+}
+
 // One picture from strips that lie under each other. Sides are whole blocks of 4 points. One strip at a time is held in full.
-// Gives null where the graphics card does not know the format or draws it wrong.
+// Gives null where a phone does not know the format or draws it wrong.
 export async function squeezedPictures(lists: string[][], spaces: T.ColorSpace[]) {
   const own = squeezer()
-  if (!own) return null
-  const out: T.CompressedTexture[] = []
+  if (!own) return ofComputer() ? Promise.all(lists.map(async (strips, i) => {
+    const map = await plainPicture(strips)
+    map.colorSpace = spaces[i]
+    map.userData.keepSize = true
+    map.minFilter = map.magFilter = T.LinearFilter
+    map.needsUpdate = true
+    return map
+  })) : null
+  const out: T.Texture[] = []
   for (const [i, strips] of lists.entries()) {
     const parts: Uint8Array[] = []
     let width = 0, height = 0
