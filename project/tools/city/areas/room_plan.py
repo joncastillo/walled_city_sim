@@ -4,6 +4,7 @@ from copy import deepcopy
 from areas import boundary as fit, evidence, stages, store
 from inventory import SCENE
 from reservations import slab
+import room_services
 
 
 def measured(plan):
@@ -55,12 +56,15 @@ def room_scope(parent,plan):
     if use and use!=plan.get("use"):
         raise ValueError("Keep the documented room use")
     layout = measured(plan)
+    binding = {"connection","meter","unit","serviceReview","serviceAuthor","serviceReviewer","serviceGap"}
+    research = {k:v for k,v in plan.items() if k not in binding}
+    feeds = {k:v for k,v in plan.items() if k in binding}
     return dict(scene=SCENE,area=area,kind="room",lot=plan["lot"],floor=plan["floor"],parent=parent["area"],
                 period=parent["period"],brief=plan["brief"],view=plan["view"],test=parent["test"],
                 map=parent["map"],references=parent["references"],basis=basis,layout=layout,plan=plan,
                 use=use or plan.get("use"),useBasis="observed" if use else "fictional",
-                inputs={"02":dict(parent=parent["inputs"]["02"],plan=stages.digest(plan)),
-                        "03":stages.digest([parent["inputs"]["03"],layout])})
+                inputs={"02":dict(parent=parent["inputs"]["02"],plan=stages.digest(research)),
+                        "03":stages.digest([parent["inputs"]["03"],layout,feeds])})
 
 
 def register(db,plan,save=False):
@@ -71,11 +75,13 @@ def register(db,plan,save=False):
     parent = rows[lot]["record"]
     if parent["scope"]["kind"]!="building" or not any(s["stage"]=="03B" and s["state"]=="done" for s in parent["steps"]):
         raise ValueError("Review the building shell and its access before adding rooms")
-    if stages.current(parent) and stages.current(parent)["stage"]>="09" or not stages.current(parent):
+    step = stages.current(parent)
+    if not step or step["stage"]>="09":
         raise ValueError("Reopen the building layout before changing a tested interior")
     if not plan.get("review") or stages.key(plan["author"])==stages.key(plan["reviewer"]):
         raise ValueError("Review the plan independently")
-    scope = room_scope(parent["scope"],plan)
+    link = room_services.resolve(db,plan)
+    scope = room_scope(parent["scope"],dict(plan,connection=link))
     volume = fit.solid(scope["layout"]["limit"])
     for name,row in rows.items():
         other = row["record"]["scope"]
@@ -86,6 +92,6 @@ def register(db,plan,save=False):
     if save:
         after = deepcopy(rows)
         after[scope["area"]] = dict(wave=rows[lot]["wave"],priority=30000+rows[lot]["priority"],record=stages.refresh(scope))
-        store.change(db,h,rows,after,"register-room")
+        store.change(db,h,rows,after,"register-room",accepted=room_services.assertion(link))
     return dict(area=scope["area"],floor=scope["floor"],basis=scope["basis"],use=scope["use"],
-                useBasis=scope["useBasis"],saved=save)
+                useBasis=scope["useBasis"],connection=link,saved=save)

@@ -1,4 +1,6 @@
 """Use an image worker for a recorded material defect after checking the underlying shape."""
+import re
+
 from .stages import digest
 
 CHANNELS = {"albedo","height","normal","roughness","metalness"}
@@ -29,7 +31,7 @@ def route(problem):
         raise ValueError("Pin a material, its UV guide and the editable region")
     if not problem.get("model") or type(problem.get("memoryGiB")) is not int or problem["memoryGiB"]<=0:
         raise ValueError("Name the installed image model and its measured working memory")
-    if not 1<=problem.get("maxPixels",0)<=16777216:
+    if type(problem.get("maxPixels")) is not int or problem["maxPixels"]<=0:
         raise ValueError("Choose a texture size within the target profile")
     identity = {k:problem.get(k) for k in ("material","baseline","guide","mask","model","defect","reliefMm")}
     return dict(action="compare material candidates",worker=True,model=problem["model"],
@@ -53,7 +55,7 @@ def check_result(problem,reply):
         raise ValueError("Unexpected material channels")
     size = None
     for name,row in reply["channels"].items():
-        if row["space"]!=SPEC[name] or not row.get("asset") or len(row.get("hash",""))!=64:
+        if row["space"]!=SPEC[name] or not row.get("asset") or not re.fullmatch("[0-9a-f]{64}",row.get("hash","")):
             raise ValueError("Check the stored map hash and colour space")
         w,h = row["size"]
         if type(w) is not int or type(h) is not int or min(w,h)<1 or w*h>problem["maxPixels"] or size and size!=(w,h):

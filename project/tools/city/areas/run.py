@@ -11,6 +11,7 @@ sys.path[:0] = [str(ROOT/"tools/workflow"),str(HERE.parent),str(HERE.parent/"rev
 from areas.store import Database, scratch
 from inventory import SCENE
 import queue_map
+import coordinator
 
 
 def parser():
@@ -30,10 +31,13 @@ def parser():
     ls = cmd.add_parser("list",help="Find an area, route or exterior site")
     ls.add_argument("text",nargs="?",default="")
     ls.add_argument("--kind")
+    coordinator.commands(cmd)
     return p
 
 
 def run(args,db):
+    if db.map_name is not None and db.map_name!=SCENE:
+        raise ValueError("Use the persistent database for this map")
     if args.command=="expand":
         return queue_map.expand(scratch() if args.offline else db,args.apply,args.count,args.from_area,args.surrounding)
     h,rows = db.snapshot(SCENE)
@@ -58,11 +62,11 @@ def run(args,db):
             if args.text.lower() in (name+" "+title).lower():
                 for_area.append(dict(area=name,kind=scope["kind"],name=title,state=r["state"]))
         return sorted(for_area,key=lambda r:r["area"])
-    raise ValueError("Unknown command")
+    return coordinator.command(args,db,rows)
 
 
 if __name__=="__main__":
     try:
         print(json.dumps(run(parser().parse_args(),Database(map_name=SCENE)),indent=2,ensure_ascii=True))
-    except (ValueError,FileNotFoundError) as exc:
+    except (ValueError,FileNotFoundError,KeyError,TypeError) as exc:
         raise SystemExit(str(exc)) from None

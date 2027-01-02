@@ -16,10 +16,12 @@ def event(header,packet,action,payload):
                (header["scene"],packet["area"],header["revision"]+1,packet["task"],action,encode(payload)))
 
 
-def offer(db,work,save=False):
+def offer(db,work,save=False,expected_revision=None):
     h,rows = db.snapshot(work["scene"])
     if not h or work["area"] not in rows:
         raise ValueError("Unknown map job")
+    if expected_revision is not None and h["revision"]!=expected_revision:
+        raise ValueError("The map queue changed during preparation")
     row = rows[work["area"]]
     packet = packets.make(row,work)
     if not save:
@@ -104,10 +106,9 @@ def receive(db,scene,result,verify=None):
     if not db.rows("select task from area_packets where task=? and expires>unixepoch()",p["task"]):
         raise ValueError("The assignment expired")
     checks = packets.validate(p,result)
-    if verify:
-        verify(p,rows,result["output"])
+    extra = verify(p,rows,result["output"]) if verify else ()
     data = result["output"]
-    lines = guard(h)
+    lines = guard(h)+list(extra or ())
     lines += [sql("""update area_packets set state='returned',result=?,result_hash=?,ticket=null,updated=current_timestamp
               where task=? and state='leased' and expires>unixepoch()""",(encode(data),digest(data),p["task"])),ONE,
               sql("update tasks set status='review',updated=current_timestamp where id=? and status='working'",(p["task"],)),ONE,

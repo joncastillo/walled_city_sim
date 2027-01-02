@@ -26,8 +26,9 @@ def register(after,scope,wave=None,priority=None):
     old = after.get(name,{})
     if old:
         previous = old["record"]["scope"]
-        if "needs" in previous:
-            scope["needs"] = previous["needs"]
+        for field in ("needs","extra"):
+            if field in previous:
+                scope[field] = previous[field]
         for code,value in previous["inputs"].items():
             if code not in {"01","02","03"}:
                 scope["inputs"].setdefault(code,value)

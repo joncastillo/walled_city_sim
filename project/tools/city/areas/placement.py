@@ -87,6 +87,7 @@ def contract(db,scope,request):
         if choice["source"]:
             used.append(choice["source"])
     work = dict(area=name,kind=scope["kind"],limit=limit,year=1989,objects=request["objects"],
+                bounds=request["bounds"],attempt=request.get("attempt",1),reserve=request.get("reserve",[]),
                 evidence=list(items.values()),use=request["use"],useBasis=request["useBasis"],
                 search=request.get("search"),nearby=nearby,variants=designs,fixed=fixed+access,
                 fixturesChecked=request["fixturesChecked"],walkChecked=request["walkChecked"],
@@ -95,6 +96,11 @@ def contract(db,scope,request):
                     row["id"].startswith(("water/","power/")) or "/pipes/" in row["id"]))
     if scope["kind"]=="wall":
         work["wall"] = name
+    if scope["kind"]=="room":
+        from room_services import verified
+        link = verified(db,scope)
+        work["connection"] = link
+        work["joints"] = sorted(set(work["joints"])|{link[k] for k in ("meter","fuse_box","circuit","stop_valve")})
     fit.prepare(work)
     evidence.check_objects(work)
     return json.loads(encode(work))
