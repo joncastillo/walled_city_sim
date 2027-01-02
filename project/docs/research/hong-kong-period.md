@@ -54,11 +54,20 @@ documents washing on a balcony in 1985. A balcony photograph alone cannot
 identify the support behind a shirt. These sources leave the frequency of
 each arrangement, the material at a given window and the households open.
 
-The four trial blocks use two inferred fittings. A cross pole sits on
-short arms, sometimes with a second pole behind it. The deeper rack
-supports rods pointing out from the wall. Their sizes, garments and exact
-locations are estimates. Each object links a visual example to its placement
-rule. Leave tight gaps clear. Treat washing on roofs as a separate study.
+[Greg Girard's 1987 Tung Tau Tsuen Road facade](https://www.mplus.org.hk/en/collection/objects/kowloon-walled-citytung-tau-tsuen-road-facade-20184/)
+shows triangular supports below the windows on the pale wall left of
+centre. Some are empty. In Ian Lambot's *Caged Balconies #1* (1990),
+shown by [Blue Lotus Gallery](https://bluelotus-gallery.com/new-events/exhibition-kowloon-walled-city),
+look at the top right. Several long poles run across the front of the
+grille. The washing hangs at different distances from the bars.
+
+The four trial blocks use two inferred fittings. Ten windows have 13
+bamboo cross poles on short arms. Three of those windows have a second
+pole behind the first. Five deeper racks carry seven outward rods each.
+Count fittings separately from individual poles. Their sizes, garments
+and exact locations are estimates. Each fitting links a visual example
+to its placement rule. Leave tight gaps clear. Treat washing on roofs as
+a separate study.
 
 ## Balcony doors and projecting poles
 
