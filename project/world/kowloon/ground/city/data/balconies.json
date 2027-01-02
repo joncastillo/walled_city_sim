@@ -237,7 +237,7 @@
 {"id":"building/west-60/balcony/1","lot":"west-60","h":26.55,"rows":9,"levels":[1,2,3,4,5,6,7],"at":[-164.2636,-31.6309,-161.5902,-31.5404],"tint":3,"open":[6]},
 {"id":"building/west-72/balcony/1","lot":"west-72","h":26.55,"rows":9,"levels":[1,3,4,5,6,7,8],"at":[-174.1904,-28.5196,-173.9779,-31.1636],"tint":3,"open":[1,7]},
 {"id":"building/west-inner-2/balcony/1","lot":"west-inner-2","h":26.78,"rows":9,"levels":[1,2,3,5,7,8],"at":[-119.0091,-50.0273,-118.7643,-52.5236],"tint":2,"open":[1,2,8]},
-{"id":"building/yi-hok/balcony/1","lot":"yi-hok","h":27.6,"rows":9,"levels":[2,4,5,6,7,8],"at":[-82.7299,-16.6548,-83.2417,-13.9947],"tint":2,"open":[4,6,7,8]},
+{"id":"building/yi-hok/balcony/1","lot":"yi-hok","h":27.6,"rows":9,"levels":[2,4,5,6,7,8],"at":[-78.9417,-36.3456,-79.3792,-34.0717],"tint":2,"open":[4,6,7,8],"guideAt":[-82.7299,-16.6548,-83.2417,-13.9947]},
 {"id":"building/yi-hok-west-13a/balcony/1","lot":"yi-hok-west-13a","h":28.21,"rows":9,"levels":[2,3,4,5,6,8],"at":[-108.1567,-27.4487,-107.659,-29.653],"tint":3,"open":[2,4,8]},
 {"id":"building/yi-hok-west-13a/balcony/2","lot":"yi-hok-west-13a","h":28.21,"rows":9,"levels":[1,2,3,4,5,6,7,8],"at":[-106.4126,-34.6295,-104.891,-34.4068],"tint":5,"open":[5,6,7]}
 ]

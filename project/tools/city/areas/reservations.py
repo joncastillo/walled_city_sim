@@ -7,10 +7,11 @@ from shapely.geometry import LineString, Point, Polygon, box
 
 from areas import boundary as fit
 from areas.stages import digest
-from facade_clearance import columns, panels
 from inventory import by_lot, data, local, outskirts
 from roof_clearance import footprint, tank
-from window_units import pairs, reserve, envelope
+from window_units import pairs, reserve, envelope, openings, toilet_space
+from window_drying import clearance as drying_clearance
+from balcony_doors import reserve as balcony_access
 
 
 def shape(rings):
@@ -82,23 +83,9 @@ def windows(k,pieces):
         if shell["kind"]!="wall":
             continue
         for side in shell["side"]:
-            x,z,u,v,lo,hi = side
-            length = math.hypot(u-x,v-z)
-            if hi<5 or length<1.75:
-                continue
             key = "building/"+k+"/opening/"+digest(side)[:12]
-            count = columns(length)
-            axis = ((v-z)/length,(x-u)/length)
-            a = dict(floor)
-            if hi!=a["h"]:
-                a.update(h=hi,rows=max(1,math.floor(.5+(hi-3.25)/2.74)))
-            for i,_,_,bottom,top in panels(a,added if hi==floor["h"] else []):
-                if top<lo:
-                    continue
-                for j in range(count):
-                    left,right = ((j+f)*length/count for f in (.0147*4,(.0147+.2126)*4))
-                    p = envelope((x,z),axis,left,right,.36,.36)
-                    yield key+f"/{i+1}/{j+1}",p,bottom-.03,top+.09
+            for level,bay,p,bottom,top in openings(side,floor,added):
+                yield key+f"/{level}/{bay}",p,bottom,top
 
 
 def fixtures(k,pieces):
@@ -111,6 +98,8 @@ def fixtures(k,pieces):
                 continue
             face = fit.wall_face((x,z),(u,v),lo,hi,.12,-1)
             yield "building/"+k+"/fixed-wall/"+digest(side)[:12],fit.polygon(face["outline"]),lo,hi
+    for r in pieces.get("window-drying",[]):
+        yield r["id"],*drying_clearance(r)
     for r in pieces.get("window-units",[]):
         yield r["id"],reserve(r),r["y"]-.61,r["y"]+.3
     for r in pieces.get("pipes",[]):
@@ -123,8 +112,7 @@ def fixtures(k,pieces):
         for i,y in enumerate(levels(r)):
             yield key+f"/supply/{i}",envelope(r["at"],r["out"],-.19,.19,.47,.03),y+.45,y+.8
             if i:
-                centre = (x-.705*u-.30*v*r["side"],z-.705*v+.30*u*r["side"])
-                yield key.replace("soil-","toilet-")+f"/floor-{i}",envelope(centre,r["out"],-.38,.38,.67,.39),y-.48,y+1
+                yield key.replace("soil-","toilet-")+f"/floor-{i}",toilet_space(r),y-.48,y+1
     for r in pieces.get("meters",[]):
         half = (.46+.17*r["columns"])/2
         for i,y in enumerate(levels(r)):
@@ -137,10 +125,24 @@ def fixtures(k,pieces):
             p = LineString(pairs(r["rail"])).buffer(.09)
             for i,y in enumerate(levels(r)[1:],1):
                 yield r["id"]+f"/guard/{i}",p,y,y+1
+    fitted = {r["balcony"] for r in pieces.get("balcony-doors",[])}
+    for r in pieces.get("balcony-doors",[]):
+        foot = r["y"]-r["size"][1]/2
+        yield r["id"],balcony_access(r),foot,foot+r["size"][1]
     for r in pieces.get("balconies",[]):
+        # Balcony indices start at the first upper slab. This list also has the street at zero.
+        line = LineString(pairs(r["at"]))
+        x,z,u,v = r["at"]
+        out = ((v-z)/line.length,(x-u)/line.length)
         for i in r["levels"]:
-            y = levels(r)[i]
-            yield r["id"]+"-"+str(i),LineString(pairs(r["at"])).buffer(.78),y,y+2.36
+            key = r["id"]+"-"+str(i)
+            y = levels(r)[i+1]
+            if key in fitted:
+                # The folded cover projects beyond the cage and rises at the wall.
+                reach = envelope((x,z),out,-.025,line.length+.025,.02,.80)
+                yield key,reach,y,y+(1.07 if i in r["open"] else 2.515)
+            else:
+                yield key,line.buffer(.78),y,y+2.36
     for r in pieces.get("leads",[]):
         path = list(zip(r["at"][::3],r["at"][1::3],r["at"][2::3],strict=True))
         for i,((x,y,z),(a,b,c)) in enumerate(zip(path,path[1:])):

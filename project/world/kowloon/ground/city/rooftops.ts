@@ -1,6 +1,8 @@
 import * as T from 'three'
 import aerials from './data/aerials.json'
 import balconies from './data/balconies.json'
+import access from './data/balcony-doors.json'
+import { balconyMetal } from './balcony-metal'
 import crossings from './data/crossings.json'
 import leads from './data/leads.json'
 import { levels } from './services'
@@ -11,6 +13,7 @@ const tint = (color: string) => new T.Color(color)
 const paints = ['#4c6a5d','#456470','#6e4236','#8d8a7e','#5a5f56','#5f6b53'].map(tint)
 const slab = tint('#a8a296'), pole = tint('#8b8069'), rod = tint('#a9aba6'), rust = tint('#8a5a3c')
 const board = tint('#a88a5e'), tin = tint('#b6b8b2'), wire = tint('#2a2a2c'), pale = tint('#b5a878')
+const fitted = new Set(access.map(r => r.balcony))
 const deep = .75, up = new T.Vector3(0,1,0)
 
 export function rooftops(out: Blocks, fine = true) {
@@ -44,13 +47,19 @@ function balcony(out: Blocks, { id, h, rows, levels: at, open, tint: paint, at: 
   const outline = [ax,az,bx,bz,bx+nx,bz+nz,ax+nx,az+nz]
   for (const level of at) {
     // An open balcony has a rail. A cage reaches the balcony above.
-    const y = heights[level], high = y+((open as number[]).includes(level) ? 1.05 : 2.35)
+    const close = fitted.has(id+'-'+level), cage = !(open as number[]).includes(level)
+    const y = heights[level], high = y+(cage ? 2.35 : 1.05)
     floor.cap([outline],y,2,slab)
     floor.cap([outline],y-.1,2,slab,true)
     const sides = [[ax,az,ax+nx,az+nz],[ax+nx,az+nz,bx+nx,bz+nz],[bx+nx,bz+nz,bx,bz]]
     for (const [px,pz,qx,qz] of sides) {
-      floor.side(px,pz,qx,qz,y-.1,y+(fine ? .02 : .5),slab)
-      if (fine) bars.side(px,pz,qx,qz,y,high,color,.5,0,Math.round((high-y)/1.05))
+      floor.side(px,pz,qx,qz,y-.1,y+(fine || close ? .02 : .5),slab)
+      if (fine !== close) bars.side(px,pz,qx,qz,y,high,color,.5,0,Math.round((high-y)/1.05))
+    }
+    if (close && (fine || cage)) {
+      const batch = out.at('thin',[ax,az])
+      balconyMetal(batch,[ax,az,bx,bz],y,cage,color,fine)
+      batch.mark(id+'-'+level,[ax,az],y+1)
     }
     floor.mark(id+'-'+level,[ax,az],y)
     bars.mark(id+'-'+level,[ax,az],y+1)

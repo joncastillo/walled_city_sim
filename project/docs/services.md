@@ -102,8 +102,31 @@ Provisional window units use a local circuit on their own floor. A firm room ass
 reviewed floor plan. Reserve both faces and access to the control panel before furnishing a room.
 The [window study](research/hong-kong-period.md#window-air-conditioners) explains the mounting.
 When a wall changes, regenerate the placements with `window_units.py` through the city build.
-Run `python -m unittest discover -s project/tools/city -p test_facade_clearance.py` and
-`node project/tools/city/mesh-check.mjs` to check the sill height, opening and two faces.
+An AC, its lead and the switched plate share a pick ID. Its `/isolator`
+record feeds the case from the estimated local circuit. Where the painted
+position blocks access, `guideAt` records that original coordinate. Keep the
+ID with its circuit. Use `at`, `out` and `bay` for the actual opening.
+
+The [drying study](research/hong-kong-period.md#drying-clothes-outside-windows)
+uses the same openings. `window_drying.py` reserves the supports and hanging
+cloth after the cases and the wires have been fitted.
+
+`balcony_doors.py` fits a closed door in each pilot balcony bay. It scans
+the wall for a clear approach on both sides, away from fuse boards, pipes
+and aerial leads. The balcony index starts at zero on the first upper
+slab. The room floor number includes the ground floor at zero. Match by
+slab height. Reserve the threshold, door swing, guard and cover before
+placing furniture. The doors are fixed in the current walk.
+
+When moving a stack, keep `guideAt` for the old painted bay and use
+`at` for the actual slab. Regenerate the leads and check their full paths.
+Run these checks from the checkout root.
+
+    python project/tools/city/build.py --check
+    python -m unittest discover -s project/tools/city -p "test_*.py"
+    python -m unittest discover -s project/tools/city/areas -p "test_*.py"
+    node project/tools/city/check-objects.mjs
+    node project/tools/city/mesh-check.mjs
 
 ## What is known and what is estimated
 

@@ -44,7 +44,7 @@ class Limits(unittest.TestCase):
             for part in res.reserved(limit):
                 fit.solid(part)
                 found.add(part["id"])
-        for name in ("/toilet-","/meters","walk/","water/","power/","/window-ac-","/opening/","/ladder-"):
+        for name in ("/toilet-","/meters","walk/","water/","power/","/window-ac-","/drying-","/opening/","/ladder-"):
             self.assertTrue(any(name in s for s in found),name)
 
     def test_real_window_units(self):
@@ -55,6 +55,49 @@ class Limits(unittest.TestCase):
             portion = p.intersection(Point(x-.27*u,z-.27*v).buffer(.18))
             narrow = fit.volume("test",portion,lo,hi)
             self.assertIn(r["id"],{slot["id"] for slot in res.reserved(narrow)})
+
+    def test_ac_leaves_meter_access_and_facing_sashes_clear(self):
+        for r in inventory.data("window-units"):
+            limit = fit.volume("check",res.reserve(r),r["y"]-.61,r["y"]+.3)
+            lot = "building/"+r["lot"]
+            own = (lot+"/fixed-wall/",lot+"/opening/")
+            hits = [s["id"] for s in res.reserved(limit) if not s["id"].startswith(own)]
+            self.assertEqual(hits,[r["id"]])
+
+    def test_drying_clearance_and_opposing_windows(self):
+        for r in inventory.data("window-drying"):
+            check = fit.volume("check",*res.drying_clearance(r))
+            self.assertEqual([part["id"] for part in res.reserved(check)],[r["id"]])
+
+    def test_balconies_and_their_doors_share_the_room_slab(self):
+        from balcony_doors import doors
+        from window_units import PILOT
+        data = {name:inventory.data(name) for name in ("floors","walls","balconies","pipes","meters","leads")}
+        drawn = inventory.data("balcony-doors")
+        self.assertEqual(list(doors(data)),drawn)
+        self.assertEqual({r["balcony"] for r in drawn},
+                         {b["id"]+"-"+str(i) for b in data["balconies"] if b["lot"] in PILOT for i in b["levels"]})
+        open_rails = {b["id"]+"-"+str(i) for b in data["balconies"] for i in b["open"]}
+        for r in drawn:
+            lot = r["lot"]
+            inside,foot,_ = res.slab(lot,r["floor"])
+            self.assertAlmostEqual(foot,r["y"]-r["size"][1]/2,places=4)
+            slots = {key:(p,lo,hi) for key,p,lo,hi in res.permanent(lot)}
+            self.assertAlmostEqual(foot,slots[r["balcony"]][1])
+            x,z = r["at"]
+            nx,nz = r["out"]
+            balcony,_,top = slots[r["balcony"]]
+            self.assertTrue(balcony.covers(Point(x+nx*.787,z+nz*.787)))
+            self.assertGreater(top-foot,1.05 if r["balcony"] in open_rails else 2.503)
+            space = Point(x-nx*.6,z-nz*.6).buffer(.24)
+            self.assertTrue(inside.covers(space))
+            self.assertTrue(slots[r["id"]][0].covers(space))
+            self.assertEqual(r["basis"],"inferred")
+            self.assertEqual(r["source"],"158-P0-2")
+            check = fit.volume("door",res.balcony_access(r),foot+.05,foot+2)
+            allow = ("building/"+lot+"/fixed-wall/","building/"+lot+"/opening/")
+            hits = {p["id"] for p in res.reserved(check) if not p["id"].startswith(allow)}
+            self.assertEqual(hits,{r["id"],r["balcony"]})
 
     def test_cpu_drafts(self):
         for kind in ("building","wall","alley","roof","surrounding"):

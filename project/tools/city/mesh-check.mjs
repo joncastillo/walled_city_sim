@@ -63,8 +63,8 @@ try {
     return hits[0]
   }
   // Probe the generated geometry separately from the painted transparency.
-  const cases = read('window-units')
-  const fitted = new Set(cases.map(row=>row.lot))
+  const cases = read('window-units'), doors = read('balcony-doors')
+  const fitted = new Set([...cases,...doors].map(row=>row.lot))
   for (const fine of [false,true]) {
     const section = new Blocks()
     shells(section,k=>fitted.has(k),fine)
@@ -82,8 +82,28 @@ try {
           id+' is missing an appliance face')
       }
     }
+    for (const {id,at:[x,z],out:[nx,nz],y,size:[w,h]} of doors) {
+      const hit = (u,v,parts) => ray(parts,x-nz*u+.12*nx,y+v,z+nx*u+.12*nz,-nx,0,-nz,.35)
+      for (const side of [-1,1]) {
+        const u = side*(w/2-.007)
+        // Door bottoms cross the joins between some runs of painted storeys.
+        for (const v of [-h/2+.01,-.18,h/2-.01]) {
+          assert(!hit(u,v,panes),id+' is still inside the facade')
+          assert(hit(side*(w/2+.007),v,panes),id+' has an open jamb')
+        }
+        for (const v of [-.7,-.16,.34]) {
+          const leaf = hit(side*.16,v,trim)
+          const own = leaf?.object.userData.docs.find(([end]) => leaf.faceIndex<end)
+          assert(own?.[1].endsWith('/'+id),id+' leaf obstructed')
+        }
+      }
+      for (const d of [-.127,-.065,.035]) {
+        assert(ray(trim,x+nx*d,y-h/2+.2,z+nz*d,0,-1,0,.22),id+' broken threshold')
+      }
+    }
     for (const piece of pieces) piece.geometry.dispose()
   }
+  count.balconyDoors = doors.length
   count.windowUnits = cases.length
   // Sample the shared end of the new estate against the exact profile
   // of the existing party wall, deck trim and two stair detail levels.

@@ -14,6 +14,7 @@ export class Surface {
   private colors: number[] = []
   private indices: number[] = []
   private parts: Marks = []
+  private smooth = false
 
   private point(x: number, y: number, z: number, nx: number, ny: number, nz: number,
     u: number, v: number, color: T.Color, shade: number) {
@@ -72,6 +73,19 @@ export class Surface {
       const up = corners[b].clone().sub(corners[a]).cross(corners[c].clone().sub(corners[a])).y > 0
       this.indices.push(start+a,start+(up ? b : c),start+(up ? c : b))
     }
+  }
+
+  // Keep a connected grid for each fold. The cloth solver pins the top edge of
+  // each connected piece and the thread directions follow its texture coordinates.
+  grid(across: number, down: number, sample: (u: number,v: number) => [T.Vector3,T.Color,number,number,number]) {
+    const stride = across+1
+    for (let j=0; j<=down; j++) for (let i=0; i<=across; i++) {
+      const [p,dye,shade,u,v] = sample(i/across,j/down)
+      const k = this.positions.length/3
+      this.point(p.x,p.y,p.z,0,0,0,u,v,dye,shade)
+      if (i && j) this.indices.push(k-stride-1,k-1,k-stride, k-stride,k-1,k)
+    }
+    this.smooth = true
   }
 
   // A flat picture, such as a bunch of leaves. u and v run from its middle to the right and to the top.
@@ -177,7 +191,7 @@ export class Surface {
   }
 
   // A pipe or cable through several points, round enough to read from the lane.
-  tube(points: T.Vector3[], radius: number, color: T.Color, sides = 6, scale = .5) {
+  tube(points: T.Vector3[], radius: number, color: T.Color, sides = 6, scale = .5, caps = false) {
     for (let i=1; i<points.length; i++) {
       const a = points[i-1], b = points[i], along = b.clone().sub(a), length = along.length()
       if (length < .001) continue
@@ -189,6 +203,10 @@ export class Surface {
         for (const [end,t] of [[a,0],[b,length]] as [T.Vector3,number][])
           this.point(end.x+n.x*radius,end.y+n.y*radius,end.z+n.z*radius,n.x,n.y,n.z,k/sides*radius*6.3/scale,t/scale,color,1)
         if (k < sides) this.indices.push(start+k*2,start+k*2+2,start+k*2+3,start+k*2,start+k*2+3,start+k*2+1)
+        if (caps && k>1 && k<sides) {
+          if (i===1) this.indices.push(start,start+k*2,start+k*2-2)
+          if (i===points.length-1) this.indices.push(start+1,start+k*2-1,start+k*2+1)
+        }
       }
     }
   }
@@ -211,6 +229,7 @@ export class Surface {
     geo.setAttribute('uv', new T.Float32BufferAttribute(this.uv,2))
     geo.setAttribute('color', new T.Float32BufferAttribute(this.colors,3))
     geo.setIndex(this.indices)
+    if (this.smooth) geo.computeVertexNormals()
     geo.computeBoundingBox()
     geo.computeBoundingSphere()
     const object = new T.Mesh(geo,material)

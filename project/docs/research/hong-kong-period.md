@@ -30,6 +30,62 @@ support it outside. The photo leaves the method of installation unknown.
 Keep the household, dimensions and bracket shape marked as estimates.
 Use a separate wall opening only where evidence for that location shows one.
 
+The power lead runs from the room side to a switched plate below the
+window. The bend, switch and mounting height are inferred. A later
+[Hong Kong window-unit manual][cord]
+illustrates a lead at the front cover. Use it for the relationship of the
+parts only. The period photos do not identify the socket or the meter.
+
+[cord]: https://www.hitachi-homeappliances.com.hk/filemanager/common/2019_WindowAC/UM_%20RA-08-10-13QDF%20(EN)%20with%20Remote.pdf#page=2
+
+## Drying clothes outside windows
+
+The private 1993 edition of *City of Darkness* shows more than one
+arrangement. In `013-P0`, look at the lower right for washing across a
+window and at the left for cloth on balcony rails. In `158-P0-2`, the
+open window to the right of the cage has a deep rack with diagonal
+braces, parallel rods, a shirt and trousers. The wider view `157-P0`
+overlaps this elevation. Count it as another view of the same place.
+
+[City in Time](https://www.cityintime.hk/en/article/sham-shui-po-lui-seng-chun-ca-1950/)
+describes bamboo poles on Hong Kong tenements. [Pok Chi Lau's photograph
+of the Walled City](https://spencerart.ku.edu/art/collections-online/object/43238)
+documents washing on a balcony in 1985. A balcony photograph alone cannot
+identify the support behind a shirt. These sources leave the frequency of
+each arrangement, the material at a given window and the households open.
+
+[Greg Girard's 1987 Tung Tau Tsuen Road facade](https://www.mplus.org.hk/en/collection/objects/kowloon-walled-citytung-tau-tsuen-road-facade-20184/)
+shows triangular supports below the windows on the pale wall left of
+centre. Some are empty. In Ian Lambot's *Caged Balconies #1* (1990),
+shown by [Blue Lotus Gallery](https://bluelotus-gallery.com/new-events/exhibition-kowloon-walled-city),
+look at the top right. Several long poles run across the front of the
+grille. The washing hangs at different distances from the bars.
+
+The four trial blocks use two inferred fittings. Ten windows have 13
+bamboo cross poles on short arms. Three of those windows have a second
+pole behind the first. Five deeper racks carry seven outward rods each.
+Count fittings separately from individual poles. Their sizes, garments
+and exact locations are estimates. Each fitting links a visual example
+to its placement rule. Leave tight gaps clear. Treat washing on roofs as
+a separate study.
+
+## Balcony doors and projecting poles
+
+In the same book, see the bracket and cross pole at the right window
+of `079-P0`. The outward rods in `158-P0-2` rest on a braced frame.
+[Singapore's housing history](https://biblioasia.nlb.gov.sg/all-sections/vol-12-issue-3-oct-dec-2016-public-housing-private-lives/)
+also describes poles outside kitchen windows. [HK01](https://www.hk01.com/18%E5%8D%80%E6%96%B0%E8%81%9E/284689)
+shows a three-socket system in Hong Kong public housing. Keep individual
+wall sockets as a possibility until the Walled City photographs show them.
+
+In `158-P0-2` the blue lower panel looks like a room door behind a
+continuous outer guard. In `158-P0-1` look for curved iron strips and a
+folded metal cover. Compare [Ian Lambot's 1990 photograph at M+](https://www.mplus.org.hk/en/collection/objects/kowloon-walled-citycaged-balconies-2017410/).
+For the pilot, fit a closed door at floor level, keep the adjacent window
+and leave the street side guarded. The locations, sizes, hinge side and
+paint are inferred. The picture cannot establish which households had a
+door or whether a panel in the outer cage opened.
+
 ## Nathan Road, 1987
 
 [Street view](https://commons.wikimedia.org/wiki/File:Nathan_Road_in_Hong_Kong_in_1987.jpg)
