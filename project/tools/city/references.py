@@ -1,9 +1,11 @@
 """Link every object to the pictures, plans and rules it comes from. The records are in the scene database.
 
     python references.py            count the links and check that no object is left out
-    python references.py --publish  sync the generated links in the scene database
+    python references.py --publish  sync only the persistent map
+    python references.py --legacy   inspect detailed scenes in the archived catalog
     python references.py ID         the sources of one object
 """
+import argparse
 from collections import Counter, defaultdict
 import json
 from pathlib import Path
@@ -11,7 +13,8 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path[:0] = [str(ROOT/"tools/workflow")]
+sys.path[:0] = [str(ROOT/"tools/workflow"),str(Path(__file__).parent/"areas")]
+from inventory import SCENE as MAP, PROJECT_ID
 import register                                # noqa: E402
 import detail_evidence                         # noqa: E402
 from plan import SURVEY, entrances             # noqa: E402
@@ -359,13 +362,29 @@ def gaps(links):
 
 def main():
     import service
+    import d1
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("object",nargs="?")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--legacy",action="store_true")
+    mode.add_argument("--publish",action="store_true")
+    parser.add_argument("--gaps",action="store_true")
+    args = parser.parse_args()
     query = lambda sql: service.query(sql)[0]["rows"]
-    if len(sys.argv) > 1 and sys.argv[1] not in ("--publish","--gaps"):
-        name = sys.argv[1].replace("'","''")
-        for tells,basis,title,link in query(f"select tells,basis,title,coalesce(s.link,s.id) from object_sources o join sources s on s.id=o.source where object='{name}' order by 1,2"):
+    target = lambda sql: service.query(sql,map_name=MAP)
+    mapped = lambda sql: target(sql)[0]["rows"]
+    if args.object:
+        if args.publish or args.gaps:
+            parser.error("Use an object ID alone to look up its sources")
+        lookup = query if args.legacy else mapped
+        name = args.object if args.legacy else args.object.removeprefix(RESIDENT+"/").removeprefix(MAP+"/resident/")
+        found = lookup(d1.statement("select tells,basis,title,coalesce(s.link,s.id) from object_sources o join sources s on s.id=o.source where object=? order by 1,2",(name,)))
+        if not found:
+            raise SystemExit("No source entry on this map")
+        for tells,basis,title,link in found:
             print(f"{tells} ({basis}): {title[:90]} [{link}]")
         return
-    book = register.inventory(SCENE)
+    book = register.inventory(SCENE if args.legacy else MAP)
     links,everything = city(book),ids()
     bare = set(everything)-{r[0] for r in links}
     assert not bare,f"{len(bare)} objects have no source: {sorted(bare)[:8]}"
@@ -373,25 +392,28 @@ def main():
     pictured = {r[0] for r in links if r[3] != "rule"}
     print(f"mapped city: {len(everything)} objects, {len(links)} links. {len(seen)} read from a source, "
           f"{len(pictured-seen)} from an example, {len(everything)-len(pictured)} from our own rule only")
-    more,count,without,fictional = detailed(query,links,book)
-    print(f"detailed scenes: {count} objects, {len(more)} links, {fictional} in the two made-up buildings, {without} with no recorded reference")
-    links |= more
+    if args.legacy:
+        more,count,without,fictional = detailed(query,links,book)
+        print(f"detailed scenes: {count} objects, {len(more)} links, {fictional} in the two made-up buildings, {without} with no recorded reference")
+        links |= more
     check_primary(links,query)
-    if "--gaps" in sys.argv:
-        target = ROOT/".local/places/source-gaps.jsonl"
-        target.parent.mkdir(exist_ok=True,parents=True)
+    if args.gaps:
+        file = ROOT/".local/places"/("source-gaps.jsonl" if args.legacy else "persistent-gaps.jsonl")
+        file.parent.mkdir(exist_ok=True,parents=True)
         counts = Counter()
-        with target.open("w",encoding="ascii") as out:
+        with file.open("w",encoding="ascii") as out:
             for row in gaps(links):
                 out.write(json.dumps(row,sort_keys=True)+"\n")
                 counts.update(row["missing"])
-        print("Missing direct evidence",dict(counts),target.name)
+        print("Missing direct evidence",dict(counts),file.name)
     rows = titles({r[1] for r in links},query)
     print("sources",len(rows),dict(Counter(r[3] for r in rows)))
-    if "--publish" not in sys.argv:
+    if not args.publish:
         return
     from source_links import publish
-    print("published",publish(links,rows,query,service.query))
+    if mapped("select id,project from scenes") != [[MAP,PROJECT_ID]]:
+        raise ValueError("Check the destination map database")
+    print("published",MAP,publish(links,rows,mapped,target))
 
 
 if __name__ == "__main__":
