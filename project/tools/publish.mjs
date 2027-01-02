@@ -4,7 +4,7 @@ import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, 
 import { unexpectedFiles } from './deploy-files.mjs'
 import { checkPrepared } from './prepared-build.mjs'
 import { readyFiles } from './ready-manifest.mjs'
-import { simpleFiles } from './simple-files.mjs'
+import { simpleFiles } from './simple-street/files.mjs'
 import { assertClientOnly } from './release-scope.mjs'
 
 function git(...args) {

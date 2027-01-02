@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { unexpectedFiles } from './deploy-files.mjs'
-import { simpleFiles } from './simple-files.mjs'
+import { simpleFiles } from './simple-street/files.mjs'
 
 test('the shared release check identifies every unexpected file in a staged build', t => {
   const cwd = process.cwd()

@@ -2,7 +2,7 @@
 import { build } from 'esbuild'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
-import { simpleFile } from './simple-files.mjs'
+import { simpleFile } from './simple-street/files.mjs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 

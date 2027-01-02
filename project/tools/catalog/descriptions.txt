@@ -135,6 +135,7 @@ transport/lighting.hpp||Share lighting calculations across the pavement bake and
 transport/probes.cpp||Sample bounced illumination at points in the alley.
 transport/scene.hpp||Describe the geometry used in the offline light calculation.
 simple-street/bake.ts||Prepare the simplified street representation for lower detail levels.
+simple-street/files.mjs||List the files of the simplified street for the bake and the release.
 simple-street/join.ts||Combine nearby parts of simplified street geometry.
 simple-street/seen.ts||Decide which simplified surfaces remain visible.
 simple-street/shapes.ts||Collect the geometry used by the simplified street.

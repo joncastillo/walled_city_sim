@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { simpleFile } from './simple-files.mjs'
+import { simpleFile } from './simple-street/files.mjs'
 
 // The merge worker and publisher must apply exactly the same rules.
 export function* unexpectedFiles(dist) {
