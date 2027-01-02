@@ -276,6 +276,27 @@ Open the private `.local/places/sources.html` or use the small
 `sources.json` summary beside it. The HTML reads no remote resources.
 See [source coverage](research/source-coverage.md) for the review order.
 
+## Extraction sources
+
+For a `city-04/` task, load the exact original, parent image, review and
+view key. The `task_photos` table covers scene photographs. Use the full
+list below to include library records, maps and written accounts.
+
+    SELECT x.purpose, x.source, x.parent, x.review, f.view_key, c.description
+    FROM kowloon_extraction_sources x
+    JOIN catalog c ON c.id=x.source
+    LEFT JOIN assets a ON c.asset=a.id AND a.status='ready'
+    LEFT JOIN kowloon_reference_frames f ON f.id=x.source AND f.digest=x.digest
+    WHERE x.task='city-04/01-fuk-tak' AND a.hash IS x.digest
+    ORDER BY x.purpose, x.source;
+
+Read `study` as a lead and `compare` as an appearance study only.
+Use `map`, `context` and `note` to check the details. The parent ID
+keeps the whole image with its crops. Open the review for the checked
+description and placement limits. A shared view key counts once.
+Recheck a changed digest before use. See the
+[extraction checklist](research/places.md#extraction-order).
+
 ## Task statuses
 
 A task is `open`, `working`, `blocked`, `stalled`, `review`, `done` or `superseded`. The database refuses any

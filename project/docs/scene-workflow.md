@@ -32,10 +32,15 @@ From the checkout root run these checks once per source revision.
     python project/tools/city/roof_review.py --photos
     python project/tools/city/district_review.py --photos
     python project/tools/city/frame_review.py --verify
+    python project/tools/city/handoff.py --verify
 
 Use the [site register and extraction queue](research/places.md) to split
 the work. Keep unresolved assignments in the register when handing over
 the supported crops. Repeat after a survey, route or mesh change.
+For a `city-04/` task, read its entries in
+[`kowloon_extraction_sources`](scene-database.md#extraction-sources).
+Check the full photograph and review before extracting each detail.
+Use a shared view once when counting independent evidence.
 
 Before placing or moving a venue, room or object, check the following sources.
 Save one set of notes per site and reuse it for the objects inside.

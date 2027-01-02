@@ -17,6 +17,7 @@ From the repository root run
     python project/tools/city/roof_review.py --photos
     python project/tools/city/district_review.py --photos
     python project/tools/city/frame_review.py --verify
+    python project/tools/city/handoff.py --verify
     python project/tools/city/place_audit.py --find "Fuk Tak"
 
 The audit runs the static walker and mesh checks first. Open
@@ -68,6 +69,19 @@ It changes no game collision or destination.
 
 ## Extraction order
 
+The private [task list](../../tools/city/cutout_sources.py) has 11 batches.
+Run `python project/tools/city/handoff.py` to build
+`.local/places/extraction.html` and extraction.json. Use `--verify`
+to check this handoff against the scene database before work starts.
+Use `--publish` once for a reviewed handoff. It saves the assignments
+and checks them without claiming work. If an original or task has
+changed, review the change first. See the
+[database query](../scene-database.md#extraction-sources).
+
+The queue has 340 book records and 22 other studies and comparisons.
+They show 338 distinct views. Keep the 29 excluded book records out
+of extraction. Use the two end maps as location aids only.
+
 Use the full plate with every detail. Keep the source ID, a context crop,
 support, scale cue and relationship to other parts. Record missing views.
 The book IDs below start with `library/city-1993/`. The Ho pages start
@@ -109,12 +123,22 @@ with `library/ho-1986/`. See the [plate index](../../tools/city-book/README.md).
    open at its last visible point. The model's 534 water runs, 547 power
    runs, 294 meter banks and 228 drain sections are design records.
    They cannot establish historical connections or drainage destinations.
-6. **Thresholds and roof access.** Keep individual mailboxes at 94 Lung Chun
-   Road on p. 59 separate from the bank on p. 58. Use pp. 106-107 for the
-   third-floor connection between buildings. Check both landings before
-   drawing a stair or one of the metal ladders described on p. 203.
+6. **Roofs.** Check both landings before drawing one of the metal ladders
+   described on p. 203. Check tank access, the mast and the aerial lead.
    The raised opening in 205-P4 needs clear access. Panels and corrugated
    sheet in 203-P0 and 205-P0 do not identify the frame or a specific roof.
+7. **Address leads.** Check the named profiles against street numbers,
+   signs and thresholds. Keep the conflicts at 17, 24 and 40 unresolved.
+   The Tai Chang addresses are in batch 2.
+8. **Outskirts.** Check [the two markets, sports grounds and cemetery](services-and-surroundings.md#matching-the-outskirts).
+   Retain the survey year. Verify any doorway or building height separately.
+9. **Streets.** Keep individual mailboxes at 94 Lung Chun Road on p. 59
+   separate from the bank on p. 58. Use pp. 106-107 for the third-floor
+   connection between buildings. Include landings, mounts and supports.
+10. **Trades.** Compare stock, work surfaces and tools. Keep each shop's
+    original context even when an object appears in several photographs.
+11. **Rooms.** Separate partitions, fittings and activities. Use the
+    published plan as a comparison. Verify the floor and address separately.
 
 ## Coverage and remaining work
 
