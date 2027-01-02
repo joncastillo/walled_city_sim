@@ -1,0 +1,201 @@
+"""Read placement limits and obstacles from the game tables in local metres."""
+from functools import lru_cache
+import math
+
+import shapely as sh
+from shapely.geometry import LineString, Point, Polygon, box
+
+from areas import boundary as fit
+from areas.stages import digest
+from facade_clearance import columns, panels
+from inventory import by_lot, data, local, outskirts
+from roof_clearance import footprint, tank
+from window_units import pairs, reserve, envelope
+
+
+def shape(rings):
+    return Polygon(pairs(rings[0]),[pairs(r) for r in rings[1:]])
+
+
+def levels(r):
+    return [.03]+[2.45+(r["h"]-3.25)/r["rows"]*i for i in range(r["rows"])]
+
+
+def slab(lot,level):
+    floors = by_lot()[lot].get("floors",[])
+    if len(floors)!=1 or type(level) is not int or not 0<=level<=floors[0]["rows"]:
+        raise ValueError("Select a level with a drawn slab")
+    row = floors[0]
+    if not level and lot.startswith("over-"):
+        raise ValueError("There is a lane below this floor")
+    y = levels(row)+[row["h"]]
+    return shape(row["shape"]),y[level],y[level+1]-.12
+
+
+def area_limit(scope,request):
+    """The host sets the outer limit. A request may narrow the floor area."""
+    kind = scope["kind"]
+    lot = scope.get("lot")
+    if kind=="wall":
+        x,z,u,v,lo,hi = scope["face"]
+        return fit.wall_face((x,z),(u,v),lo,hi,request.get("depth",.25))
+    if kind=="room":
+        return scope["layout"]["limit"]
+    if kind=="building":
+        p,lo,hi = slab(lot,request["floor"])
+    elif kind=="roof":
+        deck, = by_lot()[lot]["decks"]
+        p = sh.union_all([shape(r) for r in deck["polygons"]])
+        lo,hi = deck["y"],deck["y"]+request["height"]
+    elif kind=="alley":
+        seg = LineString(pairs(scope["segment"]))
+        region = seg.buffer(2.25,cap_style="flat")
+        tiles = [shape(g) for r in data("ground") if
+                 region.intersects(box(12*r["x"]-1,12*r["z"]-1,12*r["x"]+13,12*r["z"]+13))
+                 for g in r["shapes"]]
+        p = sh.union_all(tiles).intersection(region)
+        lo,hi = 0,request["height"]
+        for r in data("covers"):
+            if p.intersects(shape(r["shape"])):
+                hi = min(hi,r["y"]-.05)
+    elif kind=="surrounding":
+        row = dict(outskirts())[scope["area"]]
+        p = Polygon([local(*pair) for pair in pairs(row["path"])])
+        lo,hi = 0,request["height"]
+    else:
+        raise ValueError("Choose a registered placement area")
+    if "outline" in request:
+        part = fit.polygon(request["outline"])
+        if not p.buffer(fit.EPS).covers(part):
+            raise ValueError("The requested boundary crosses a hole or a site edge")
+        p = part
+    return fit.volume(scope["area"],p,lo,hi)
+
+
+def windows(k,pieces):
+    """The opening and the space needed to swing or reach it on either side."""
+    if not pieces.get("floors"):
+        return
+    floor = pieces["floors"][0]
+    added = next((r["top"] for r in pieces.get("finishes",[])),[])
+    for shell in pieces.get("walls",[]):
+        if shell["kind"]!="wall":
+            continue
+        for side in shell["side"]:
+            x,z,u,v,lo,hi = side
+            length = math.hypot(u-x,v-z)
+            if hi<5 or length<1.75:
+                continue
+            key = "building/"+k+"/opening/"+digest(side)[:12]
+            count = columns(length)
+            axis = ((v-z)/length,(x-u)/length)
+            a = dict(floor)
+            if hi!=a["h"]:
+                a.update(h=hi,rows=max(1,math.floor(.5+(hi-3.25)/2.74)))
+            for i,_,_,bottom,top in panels(a,added if hi==floor["h"] else []):
+                if top<lo:
+                    continue
+                for j in range(count):
+                    left,right = ((j+f)*length/count for f in (.0147*4,(.0147+.2126)*4))
+                    p = envelope((x,z),axis,left,right,.36,.36)
+                    yield key+f"/{i+1}/{j+1}",p,bottom-.03,top+.09
+
+
+def fixtures(k,pieces):
+    for shell in pieces.get("walls",[]):
+        if shell["kind"] not in ("wall","enclosure","estate","cover","parapet"):
+            continue
+        for side in shell["side"]:
+            x,z,u,v,lo,hi = side
+            if hi-lo<.001 or math.hypot(u-x,v-z)<.001:
+                continue
+            face = fit.wall_face((x,z),(u,v),lo,hi,.12,-1)
+            yield "building/"+k+"/fixed-wall/"+digest(side)[:12],fit.polygon(face["outline"]),lo,hi
+    for r in pieces.get("window-units",[]):
+        yield r["id"],reserve(r),r["y"]-.61,r["y"]+.3
+    for r in pieces.get("pipes",[]):
+        x,z = r["at"]
+        u,v = r["out"]
+        key = r["id"]
+        yield key,Point(x,z).buffer(.24,quad_segs=4),-.2,r["h"]+1.04
+        if r["tank"]:
+            yield key.replace("soil-","tank-"),tank(r),r["h"],r["h"]+1.55
+        for i,y in enumerate(levels(r)):
+            yield key+f"/supply/{i}",envelope(r["at"],r["out"],-.19,.19,.47,.03),y+.45,y+.8
+            if i:
+                centre = (x-.705*u-.30*v*r["side"],z-.705*v+.30*u*r["side"])
+                yield key.replace("soil-","toilet-")+f"/floor-{i}",envelope(centre,r["out"],-.38,.38,.67,.39),y-.48,y+1
+    for r in pieces.get("meters",[]):
+        half = (.46+.17*r["columns"])/2
+        for i,y in enumerate(levels(r)):
+            yield r["id"]+f"/clear/{i}",envelope(r["at"],r["out"],-half,half,.75,.24),y,y+2.9 if not i else y+2
+    for r in pieces.get("doors",[]):
+        x,z,u,v,w,d,h = r["at"]
+        yield "building/"+k+"/walls/"+r["id"],envelope((x,z),(v,-u),-w/2-.12,w/2+.12,w+d,.65),0,h+.05
+    for r in pieces.get("floors",[]):
+        if len(r["rail"])>3:
+            p = LineString(pairs(r["rail"])).buffer(.09)
+            for i,y in enumerate(levels(r)[1:],1):
+                yield r["id"]+f"/guard/{i}",p,y,y+1
+    for r in pieces.get("balconies",[]):
+        for i in r["levels"]:
+            y = levels(r)[i]
+            yield r["id"]+"-"+str(i),LineString(pairs(r["at"])).buffer(.78),y,y+2.36
+    for r in pieces.get("leads",[]):
+        path = list(zip(r["at"][::3],r["at"][1::3],r["at"][2::3],strict=True))
+        for i,((x,y,z),(a,b,c)) in enumerate(zip(path,path[1:])):
+            yield r["id"]+f"/{i}",LineString([(x,z),(a,c)]).buffer(.07),min(y,b)-.07,max(y,b)+.07
+    for r in pieces.get("roof-life",[]):
+        if r["kind"]!="weeds":
+            yield r["id"],footprint(r),r["y"],r["y"]+r.get("rise",2.2)
+    for r in pieces.get("aerials",[]):
+        x,z = r["at"]
+        u,v = r["lean"]
+        yield r["id"],LineString([(x,z),(x+u,z+v)]).buffer(.165),r["y"],r["y"]+r["h"]+.2
+    for r in pieces.get("links",[]):
+        yield r["id"],LineString(pairs(r["at"])).buffer(.46),min(r["y"])-.12,max(r["y"])+2.15
+    yield from windows(k,pieces)
+
+
+@lru_cache(None)
+def street():
+    items = []
+    for r in data("runs"):
+        p = LineString(pairs(r["at"])).buffer(.21,quad_segs=3)
+        lo = (2.17 if r["kind"]=="water" else 2.26) if r["indoor"] else r["y"]-.14
+        items.append((r["id"],p,lo-.05,r["y"]+.10))
+    for r in data("drains"):
+        items.append((r["id"],shape(r["shape"]),-.5,.12))
+    for r in data("paths"):
+        items.append(("walk/"+r["id"],LineString(pairs(r["at"])).buffer(.27),-.04,2.11))
+    return items
+
+
+@lru_cache(None)
+def nearby_lots():
+    boxes = {}
+    for k,pieces in by_lot().items():
+        points = [p for r in pieces.get("walls",[]) for f in r["side"] for p in (f[:2],f[2:4])]
+        if points:
+            boxes[k] = sh.MultiPoint(points).envelope.buffer(2)
+    return boxes
+
+
+@lru_cache(maxsize=32)
+def permanent(lot):
+    return list(fixtures(lot,by_lot()[lot]))
+
+
+def reserved(limit):
+    p,low,high = fit.solid(limit)
+    rows = {}
+    def take(items):
+        for name,part,lo,hi in items:
+            if name not in rows and min(high,hi)>max(low,lo) and p.intersects(part):
+                rows[name] = fit.volume(name,part,lo,hi)
+    if low<4:
+        take(street())
+    for k,extent in nearby_lots().items():
+        if p.intersects(extent):
+            take(permanent(k))
+    return [rows[k] for k in sorted(rows)]

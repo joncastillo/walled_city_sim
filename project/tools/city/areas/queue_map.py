@@ -24,6 +24,13 @@ def done_through(row,code):
 def register(after,scope,wave=None,priority=None):
     name = scope["area"]
     old = after.get(name,{})
+    if old:
+        previous = old["record"]["scope"]
+        if "needs" in previous:
+            scope["needs"] = previous["needs"]
+        for code,value in previous["inputs"].items():
+            if code not in {"01","02","03"}:
+                scope["inputs"].setdefault(code,value)
     after[name] = dict(wave=old.get("wave") or wave,priority=old.get("priority") or priority,
                        record=refresh(scope,old.get("record")))
 
@@ -80,6 +87,12 @@ def arrange(header,before,amount=3,origin=None,exterior=None):
         seen.add(sub["area"])
         ready = all(done_through(active[k],"03B") for k in sub["lots"])
         register(after,sub,wave if ready else None,50000+i if ready else None)
+    for row in before.values():
+        if kind(row)=="room":
+            from room_plan import room_scope
+            scope = row["record"]["scope"]
+            parent = after[scope["parent"]]["record"]["scope"]
+            register(after,room_scope(parent,scope["plan"]))
     removed = {k for k in before if kind(before[k]) in ("alley","roof","wall")}-seen
     if removed:
         raise ValueError("Review a changed boundary before retiring "+sorted(removed)[0])
@@ -93,6 +106,8 @@ def brief(rows,limit=8):
         stage,state,task,hold = describe(row,rows)
         if state=="done":
             continue
+        if state=="open" and row.get("dispatch") in ("ready","leased","returned"):
+            state = row["dispatch"]
         tasks.append(dict(area=name,stage=stage,state=state,task=task,**({"reason":hold} if hold else {})))
     return dict(indexed=dict(Counter(map(kind,rows.values()))),active=len(active),pending=len(tasks),
                 states=dict(Counter(t["state"] for t in tasks)),next=tasks[:limit])
