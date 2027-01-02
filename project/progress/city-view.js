@@ -47,7 +47,7 @@ export function cityView(review) {
   const back = document.getElementById('back-to-apartments')
   const picker = document.getElementById('view-quality')
   const [low, high] = picker.querySelectorAll('button')
-  const origin = 'https://kowloon-test.joncastillo.dev'
+  const origin = 'https://kowloon.joncastillo.dev'
   // When the film itself is the top page, draw only these layers on its existing canvas.
   if (parent !== window && location.hash === '#over-film') {
     const local = 'http://127.0.0.1:5460'
@@ -87,7 +87,7 @@ export function cityView(review) {
     back.hidden = !mode
     back.removeAttribute('aria-busy')
     scene.classList.remove('ready')
-    scene.src = origin + '/?intro' + (mode ? '&' + mode : '') + (recorded ? '&mobile' : '')
+    scene.src = origin + '/film/?intro' + (mode ? '&' + mode : '') + (recorded ? '&mobile' : '')
     if (!scene.isConnected) backdrop.append(scene)
   }
   function quality(live, initial = false) {

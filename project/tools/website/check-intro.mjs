@@ -1,4 +1,4 @@
-// Run after the site build. Exercise the cross-origin exchange without a GPU or a network.
+// Run after the site build. Exercise the exchange with the film without a GPU or a network.
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, webkit } from 'playwright'
 
 const dist = fileURLToPath(new URL('../../.local/site-dist/', import.meta.url))
-const site = 'https://kowloon.joncastillo.dev', film = 'https://kowloon-test.joncastillo.dev'
+const site = 'https://kowloon.joncastillo.dev', film = site + '/film/'
 const wk = process.argv.includes('--webkit')
 const browser = wk ? await webkit.launch() : await chromium.launch({ channel: 'chrome' })
 const liveDevice = { gpu: {}, hardwareConcurrency: 8, deviceMemory: 8 }
@@ -34,7 +34,7 @@ async function visit(hash = '', low = false, device) {
   }, { low, device })
   await page.route('**/*', route => {
     const url = new URL(route.request().url())
-    if (url.origin === film) return route.fulfill({ contentType: 'text/html', body: '<body>Film</body>' })
+    if (url.href.startsWith(film)) return route.fulfill({ contentType: 'text/html', body: '<body>Film</body>' })
     if (url.origin !== site || route.request().method() !== 'GET') return route.abort()
     if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 401, json: {} })
     const file = join(dist, url.pathname === '/' ? 'progress/welcome.html' : url.pathname)
@@ -63,7 +63,7 @@ try {
   await fast.page.close()
   const first = await visit('', false, liveDevice)
   await first.page.waitForTimeout(700)
-  assert.equal(await first.page.locator('.page-backdrops iframe').getAttribute('src'), film + '/?intro')
+  assert.equal(await first.page.locator('.page-backdrops iframe').getAttribute('src'), film + '?intro')
   await first.send('kowloon-intro')
   await first.page.waitForSelector('.playing iframe.ready')
   await first.page.waitForTimeout(650)
@@ -79,7 +79,7 @@ try {
     ['kowloon-seen', { deviceMemory: 2 }],
   ]) {
     const viewer = await visit('', false, { ...liveDevice, ...limit })
-    assert.equal(await viewer.page.locator('.page-backdrops iframe').getAttribute('src'), film + '/?intro&mobile')
+    assert.equal(await viewer.page.locator('.page-backdrops iframe').getAttribute('src'), film + '?intro&mobile')
     await viewer.send(signal)
     await viewer.visible()
     await viewer.page.close()
