@@ -34,6 +34,37 @@ try {
   for (const fine of [false,true]) checkServices(services,name => read('ground/city/data/'+name),fine)
   const { Blocks,surveyId } = await load('surfaces')
   const mat = new MeshBasicMaterial()
+  const { windowUnits } = await load('window-units')
+  const units = new Map(read('ground/city/data/window-units').map(row => [surveyId+row.id,row]))
+  for (const fine of [false,true]) {
+    const batch = new Blocks(), fitted = new Set()
+    windowUnits(batch,undefined,fine)
+    let count = 0
+    for (const mesh of batch.finish('units',() => mat).children) {
+      const { index,attributes:{position} } = mesh.geometry
+      let start = 0
+      for (const [end,id] of mesh.userData.docs) {
+        assert(units.has(id) && !fitted.has(id),id)
+        fitted.add(id)
+        const { at:[x,z],out:[nx,nz],size:[,h,outside,inside],y } = units.get(id)
+        let low = 0, high = 0
+        for (let j=start*3; j<end*3; j++) {
+          const v = index.getX(j)
+          const depth = (position.getX(v)-x)*nx+(position.getZ(v)-z)*nz
+          // The rubber seal projects 24 mm below the case on both sides.
+          if (position.getY(v)<y-h/2-.025) assert(depth>=-.00001,id+' support at '+depth+' m')
+          low = Math.min(low,depth)
+          high = Math.max(high,depth)
+        }
+        assert(low<=-inside && high>=outside && low>=-inside-.05 && high<=outside+.05,id+' faces')
+        start = end
+      }
+      count += start
+      mesh.geometry.dispose()
+    }
+    assert.equal(fitted.size,units.size)
+    console.log(fine?'Full':'Low',fitted.size,'two-sided window units,',count,'triangles')
+  }
   const seen = new Set()
   let triangles = 0
   for (const [file,draw] of [['masonry','shells'],['street','ground'],['compound','yamen'],['greenery','plants'],

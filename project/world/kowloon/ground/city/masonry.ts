@@ -6,6 +6,7 @@ import finishes from './data/finishes.json'
 import { Blocks, type Surface } from './surfaces'
 import { fittings } from './fittings'
 import { windowUnits } from './window-units'
+import { frames, framesOn } from './facade'
 import { old, plaster } from './compound'
 
 const tint = (value: string) => new T.Color(value)
@@ -63,6 +64,7 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
     // Ledges are bare weathered concrete, unlike the painted walls below.
     const rough = parapet ? out.at('ledge',ring) : foot
     const high = lot.h > 3.25 ? out.at(face,ring) : undefined
+    const trim = raisedScreen && lot.kind === 'wall' && framesOn(lot.id) ? out.at('thin',ring) : undefined
     const wall = coats.get(lot.like ?? lot.id)
     const painted = { old:wall && !estate ? shade(wall.base) : white, added:wall && !estate ? wall.top : [] }
     const extra = painted.added.reduce((sum,[storeys]) => sum+Number(storeys),0)
@@ -100,6 +102,7 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
         for (let j=from; j<to; j+=rows) {
           const part = Math.min(rows,to-j)
           const lo = base+size*j, hi = lo+size*part
+          if (trim) frames(trim,ax,az,(bx-ax)/units,(bz-az)/units,lo,size,units,part,n+j)
           for (let k=0; k<units; k+=shown) {
             const dx = (bx-ax)/units, dz = (bz-az)/units, end = Math.min(units,k+shown)
             const start = estate ? 0 : .154
@@ -121,6 +124,7 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
     // A span borrows the adjoining finish, but has no independent addition record.
     newer?.mark(lot.like ? part : building+'/added-storeys',ring,lot.h-extra*1.37)
     foot.mark(part,ring,(lot.y+lot.h)/2)
+    trim?.mark(part,ring,(lot.y+lot.h)/2)
     if (parapet) rough.mark(part,ring,(lot.y+lot.h)/2)
     high?.mark(part,ring,(lot.y+lot.h)/2)
   }

@@ -8,6 +8,7 @@ import { estateTile } from '../../north-block/farside'
 import { tenement } from '../tung-tau-tsuen/shops/distance'
 import { Blocks } from './surfaces'
 import { shells } from './masonry'
+import { closeRender } from './facade'
 import { plants } from './greenery'
 import { lanesides } from './yards'
 import { yamen } from './compound'
@@ -122,7 +123,7 @@ function finish(key: string) {
     mat.alphaMap = openWindows(key.slice(-1))
     mat.alphaTest = .5
     mat.side = T.DoubleSide
-    return mat
+    return tier === 'low' ? mat : closeRender(mat,paintedMap('stairplaster','color'))
   }
   if (key === 'asphalt' || key === 'paving') {
     const mat = key === 'asphalt' ? paintedAsphalt() : paintedPaving()
