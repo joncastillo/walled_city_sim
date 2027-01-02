@@ -67,7 +67,7 @@ export function crossingPath(pos:RoofFoot,yaw:number,exit:Landing) {
     }
     if (done) herePoint.copy(vec(there))
     const view = smoothstep(time,0,approach)*smoothstep(total-time,0,finish)
-    return {point:herePoint,yaw:facing,weight,phase,up,done,rungs,base:a.y,top:rails.y,front,view}
+    return {point:herePoint,yaw:facing,weight,phase,up,descending:up && end===1,done,rungs,base:a.y,top:rails.y,front,view}
   }
   return {sample,total,exit}
 }

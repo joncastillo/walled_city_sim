@@ -359,7 +359,14 @@ footer {
   }
 }
 @media (max-width: 520px) {
-  #roof-cross { bottom: calc(132px + var(--bottom)); white-space: nowrap }
+  #roof-cross {
+    bottom: calc(18px + var(--bottom));
+    left: auto;
+    right: var(--right);
+    max-width: calc(100vw - 164px);
+    transform: none;
+    padding: 10px 15px;
+  }
 }
 .no-subtitles #caption, .no-subtitles #talk, .no-subtitles #chat, .no-subtitles #thought, .no-subtitles #broadcast span,
 #caption span:empty { display:none }

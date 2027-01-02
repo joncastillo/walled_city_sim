@@ -621,6 +621,8 @@ export async function explore(
     if (crossing) {
       pos.copy(crossing.point)
       girl.model.rotation.y = crossing.yaw
+      // On the lower landing the old bearing would put the camera inside the wall.
+      if (crossing.descending && crossing.view===1 && !firstPerson()) input.face(crossing.front+.34,.24)
     }
     const nextY = crossing?.point.y ?? walkingHeight(pos.x, pos.z, pos.y)
     if (!crossing && waitAtEntry && ready && !pos.equals(last) && placeAt(pos.x, pos.z, nextY) !== placeAt(last.x, last.z, last.y)) {

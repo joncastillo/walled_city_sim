@@ -66,7 +66,8 @@ export function weather(scene: T.Scene, low: boolean, blackHorizon = false,
   const select = document.querySelector<HTMLSelectElement>('#weather')!
   const clock=document.querySelector<HTMLSelectElement>('#time')!
   const url=new URL(location.href)
-  clock.value=url.searchParams.get('time')==='day' ? 'day' : 'night'
+  const roofStart = url.searchParams.get('start')==='yiHokRoof'
+  clock.value=(url.searchParams.get('time') ?? (roofStart ? 'day' : 'night'))==='day' ? 'day' : 'night'
   clock.onchange=()=>{
     const current=new URL(location.href)
     current.searchParams.set('time',clock.value)
