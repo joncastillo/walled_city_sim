@@ -95,7 +95,10 @@ function link(gl: WebGL2RenderingContext, text: string) {
     gl.attachShader(program, part)
   }
   gl.linkProgram(program)
-  return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null
+  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program
+  // Without a word here, a shader that fails looks like a card that lacks the format.
+  if (!gl.isContextLost()) console.warn('Squeezing pictures', ...(gl.getAttachedShaders(program) ?? []).map(part => gl.getShaderInfoLog(part)))
+  return null
 }
 
 // Some say that they know the format and then draw noise, as Apple's iPhone simulator does. So two pictures with known colours

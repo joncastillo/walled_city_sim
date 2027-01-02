@@ -4,7 +4,8 @@ export const bc1Shader = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform sampler2D picture; out vec4 bytes;
 const vec3 fine = vec3(31, 63, 31);
-int packed(vec3 colour) { ivec3 c = ivec3(clamp(colour, 0., 1.) * fine + .5); return c.r << 11 | c.g << 5 | c.b; }
+// Green has a step more than the others. Rounded by itself it tints what is dark and grey, so it takes the same steps.
+int in565(vec3 colour) { ivec3 c = ivec3(clamp(colour, 0., 1.) * 31. + .5); return c.r << 11 | (c.g << 1 | c.g >> 4) << 5 | c.b; }
 vec3 opened(int c) { return vec3(c >> 11, c >> 5 & 63, c & 31) / fine; }
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy), corner = ivec2(at.x >> 1, at.y) * 4;
@@ -14,10 +15,10 @@ void main() {
   mat3 spread = mat3(0);
   for (int i = 0; i < 16; i++) { vec3 off = points[i] - middle; spread += outerProduct(off, off); }
   vec3 way = vec3(.577);
-  for (int i = 0; i < 6; i++) { vec3 next = spread * way; float long = length(next); if (long > 1e-9) way = next / long; }
+  for (int i = 0; i < 6; i++) { vec3 next = spread * way; float reach = length(next); if (reach > 1e-9) way = next / reach; }
   float low = 1e9, high = -1e9;
   for (int i = 0; i < 16; i++) { float along = dot(points[i] - middle, way); low = min(low, along); high = max(high, along); }
-  int a = packed(middle + way * high), b = packed(middle + way * low);
+  int a = in565(middle + way * high), b = in565(middle + way * low);
   // The larger number stands first, or the card reads the last step as black.
   if (a < b) { int c = a; a = b; b = c; }
   if ((at.x & 1) == 0) { bytes = vec4(a & 255, a >> 8, b & 255, b >> 8) / 255.; return; }
