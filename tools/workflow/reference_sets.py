@@ -48,22 +48,25 @@ def read(text):
         return {}
 
 
-QUERY = """select c.id,c.description,l.metadata,o.id from catalog c
- left join library l on l.id=c.id left join objects o on o.id=c.id"""
+QUERY = """select c.id,c.description,l.metadata,o.id,a.hash from catalog c
+ left join library l on l.id=c.id left join objects o on o.id=c.id
+ left join assets a on a.id=c.asset and a.status='ready'"""
 
 
 def catalogue(db_rows):
     known = rules()
     # The picture of an object record is always our own render.
-    return {key:"ours" if own else sort(key,text,read(meta),known) for key,text,meta,own in db_rows}
+    return {key:"ours" if own else sort(key,text,read(meta),known) for key,text,meta,own,*_ in db_rows}
 
 
 def reviews(db_rows):
     """Read only the project's selected edition. One reviewed label per source."""
-    config = json.loads(RULES.read_text(encoding="utf8")).get("reviews",{}) if RULES.exists() else {}
-    result = {}
-    for key,_,raw,own in db_rows:
-        for prefix,rule in config.items():
+    config = json.loads(RULES.read_text(encoding="utf8")) if RULES.exists() else {}
+    result, files = {}, {}
+    for key,_,raw,own,*version in db_rows:
+        if not own and version and version[0]:
+            files[key] = version[0]
+        for prefix,rule in config.get("reviews",{}).items():
             if own or not key.startswith(prefix):
                 continue
             source = rule["sources"]+key[len(prefix):]
@@ -73,6 +76,18 @@ def reviews(db_rows):
                 raise ValueError("Check the source review for "+key)
             result[source] = dict(id=key,subject=note["subject"],placement=note["placement"],
                                   check=note["check"],omit=note.get("type") in rule.get("omit",[]))
+    if config.get("copyReviews"):
+        import reference_frames
+        # Only transfer a subject where both exact editions were visually
+        # compared and selected. Crops from a common photo can show other things.
+        editions = [dict(g) for g in reference_frames.reviewed()]
+        for copy,original in config["copyReviews"].items():
+            if copy in result:
+                raise ValueError("Duplicate source review for "+copy)
+            if original in result and any(
+                    copy in g and original in g and g[copy]==files.get(copy) and g[original]==files.get(original)
+                    for g in editions):
+                result[copy] = dict(result[original])
     return result
 
 

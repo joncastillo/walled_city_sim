@@ -29,6 +29,22 @@ class ReferenceSets(unittest.TestCase):
             keys = {key for key,_ in g}
             self.assertFalse({"library/city-1993/038-P1","library/city-1993/180-P1"}<=keys)
 
+    def test_roof_photograph_filed_as_standpipe(self):
+        source = "library/city-1993/207-P0"
+        copy = "lane-20261220/photo/ec9b0cb0c8fe68a499ffebb1"
+        files = next(dict(g) for g in reference_frames.reviewed() if source in dict(g))
+        detail = '{"reviewOf":"library/city-1993/207-P0","subject":"Roof","placement":"hold","check":"Roof life"}'
+        rows = [("library/kowloon-views/v1/207-P0","Note",detail,None,None),
+                (source,"Girl",None,None,files[source]), (copy,"Standpipe",None,None,files[copy]),
+                ("lane-20261220/rest-1","Cushion",None,None,"b"*64)]
+        checked = reviews(rows)
+        self.assertEqual(set(checked),{source,copy})
+        self.assertEqual(checked[copy]["subject"],"Roof")
+        for i in (1,2):
+            changed = rows.copy()
+            changed[i] = (*rows[i][:-1],"a"*64)
+            self.assertNotIn(copy,reviews(changed))
+
     def test_sets(self):
         self.assertEqual(sort("library/city-1993/001-Bg","Street at night"),"primary")
         self.assertEqual(sort("library/photo/ab","Nathan Road",{"kind":"period"}),"comparison")

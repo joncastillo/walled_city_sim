@@ -212,3 +212,7 @@ on a scanned page do not inherit the page as their shared view.
    when adding another version. Run `frame_review.py --publish` after
    checking new groups. It verifies the source revisions and reads the
    saved rows back. The underlying photos and cutouts stay unchanged.
+5. A rooftop photograph imported as `P12-standpipe-corner` belongs with
+   206-P1 and 207-P0. It cannot identify a standpipe. Search uses the
+   reviewed 207-P0 subject only for the checked copy in
+   [copyReviews](reference-sets.json). The cushion detail keeps its own label.

@@ -3,6 +3,9 @@
  "reviews": {
   "library/kowloon-views/v1/": {"sources":"library/city-1993/", "omit":["panel edge","personal account"]}
  },
+ "copyReviews": {
+  "lane-20261220/photo/ec9b0cb0c8fe68a499ffebb1":"library/city-1993/207-P0"
+ },
  "rules": [
   ["ours", "id", "^library/object-review/|^library/kowloon-(roofs|surroundings)/v1/|/object/|/meis-building/|/kwong-wing/|/component/"],
   ["ours", "text", "^(Original in-game|First person|Draft |Reviewed |Matched proposal|Survey v1|Second reading|324 eligible|Pre-story check|The projected outlines|wall paint and surfaces|Face study)"],
