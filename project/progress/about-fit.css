@@ -432,13 +432,19 @@
 /* Moving words. Narrated text fades in. Silent text moves like the step it names. */
 .build-copy .word { display: inline-block; animation: word-fade .8s both; }
 .study-panel:not(.spoken) .build-copy .word { animation: word-fade .65s calc(var(--i) * 65ms) cubic-bezier(.2, .9, .3, 1.15) both; }
-.study-panel:not(.spoken) .build-copy[data-move=sources] .word { animation-name: word-gather; }
-.study-panel:not(.spoken) .build-copy[data-move=sources] .word:nth-child(even) { --side: -1; }
-.study-panel:not(.spoken) .build-copy[data-move=trace] .word { animation-name: word-trace; animation-timing-function: linear; }
-.study-panel:not(.spoken) .build-copy[data-move=rise] .word { animation-name: word-rise; transform-origin: bottom; }
-.study-panel:not(.spoken) .build-copy[data-move=crop] .word { animation-name: word-focus; }
+.study-panel:not(.spoken) .build-copy[data-move=sources] .word,
+.study-panel:not(.spoken) .build-copy[data-move=team] .word { animation-name: word-gather; }
+.study-panel:not(.spoken) .build-copy[data-move=sources] .word:nth-child(even),
+.study-panel:not(.spoken) .build-copy[data-move=team] .word:nth-child(even) { --side: -1; }
+.study-panel:not(.spoken) .build-copy[data-move=trace] .word,
+.study-panel:not(.spoken) .build-copy[data-move=gaps] .word { animation-name: word-trace; animation-timing-function: linear; }
+.study-panel:not(.spoken) .build-copy[data-move=rise] .word,
+.study-panel:not(.spoken) .build-copy[data-move=play] .word { animation-name: word-rise; transform-origin: bottom; }
+.study-panel:not(.spoken) .build-copy[data-move=crop] .word,
+.study-panel:not(.spoken) .build-copy[data-move=survey] .word { animation-name: word-focus; }
 .study-panel:not(.spoken) .build-copy[data-move=check] .word { animation-name: word-turn; }
-.study-panel:not(.spoken) .build-copy[data-move=score] .word { animation-name: word-hop; }
+.study-panel:not(.spoken) .build-copy[data-move=score] .word,
+.study-panel:not(.spoken) .build-copy[data-move=people] .word { animation-name: word-hop; }
 .study-panel:not(.spoken) .build-copy[data-move=light] .word { animation-name: word-light; animation-duration: 1.1s; }
 .study-panel:not(.spoken) .build-copy[data-move=feedback] .word { animation-name: word-unfold; }
 @keyframes word-fade { from { opacity: 0; } }

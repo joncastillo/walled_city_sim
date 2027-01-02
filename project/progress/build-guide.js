@@ -3,6 +3,7 @@
 import { steps } from './build-steps.js'
 import { photos, worksheet } from './build-worksheet.js'
 import { streetFrames, streetView } from './build-street.js'
+import { loadRoofs, scenes } from './build-scenes.js'
 import { libraryFrame, pictureCount, pictureWall } from './build-library.js'
 import blocks from './build-study/steps.json'
 import plan from './build-study/plan.webp'
@@ -144,7 +145,8 @@ export function buildGuide(panel) {
     const action = steps[stage][2]
     const t = clamp(progress*1.35)
     ctx.clearRect(0,0,784,784)
-    if (action === 'trace') trace(t)
+    if (scenes[action]) scenes[action](ctx,frames,t)
+    else if (action === 'trace') trace(t)
     else if (action === 'rise') rise(ease(t))
     else if (action === 'light') {
       paint('colour')
@@ -241,6 +243,7 @@ export function buildGuide(panel) {
         voiceButton.disabled = false
         draw()
         sync()
+        loadRoofs().then(draw).catch(() => {})
         for (const set of [libraryFrame,photos,streetFrames]) load(set).then(draw).catch(() => {})
       }).catch(() => { detail.hidden = true; playing = false; play.hidden = true })
     }
