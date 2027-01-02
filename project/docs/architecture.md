@@ -28,6 +28,62 @@ The game uses TypeScript and Three.js. Vite builds the browser app.
 - `world/kowloon/` assembles objects into places. Each building groups its floors and roof in one folder.
 - `game/documentary/` holds the narration: one narrator, a comment for each kind of thing. There is no story or mission.
 
+## Repos
+
+The project is being split into five repos. Each folder keeps its name and its
+place inside the new repo, so paths in this document still work after the move.
+Work in `walled_city_sim` until the switch is announced.
+
+| Repo | Folders |
+| --- | --- |
+| `fragmentry-engine` | `engine/`, `apps/`, `port/` and the tests that only use them |
+| `fragmentry-workflows` | The workflow guides, `docs/` and `tools/` |
+| `fragmentry-project-assets-kowloon` | `project/components/`, `project/materials/`, `project/world/`, `project/engine/`, voices, surface pictures and the tools that make them |
+| `fragmentry-project-website-kowloon` | `project/apps/`, `project/game/`, `project/progress/`, `project/public/` and the publishing tools |
+| `fragmentry-project-main-kowloon` | `project/docs/`, `unreal/`, the map tools and the setup script |
+
+The website may use assets and the engine. Assets may use the engine. The engine
+uses neither of them.
+
+Only scripts that the project uses are copied. Trials, one-time imports and
+old shortcuts stay in `walled_city_sim`, which becomes the archive.
+
+## Tool folders
+
+New tools follow this layout. Older tools move to it before the switch.
+
+    tools/
+      _read_glb/                          helper shared by several tools
+        README.md
+        read_glb.py
+      FACE_IMPROVER/                      a tool you run
+        README.md
+        face_improver.py
+        face_improver.test.py
+        _face_improver_subroutine/        helper used only by this tool
+          README.md
+          face_improver_subroutine.py
+
+1. Give each tool its own folder, named in capitals.
+2. Start a helper's folder with `_` and use small letters. A helper is code that
+   other scripts call and nobody runs directly.
+3. Put a helper inside the tool that uses it. When a second tool needs it, move
+   it up beside the tools.
+4. Keep tests beside the script they check.
+5. Join words with `_`. Python cannot import a name that contains `-`.
+6. Keep trial scripts in `.local/`, which Git ignores.
+
+Each tool and helper has a README with these parts, in this order:
+
+| Part | What to write |
+| --- | --- |
+| Goal | One sentence on what it is for |
+| Type | `Tool you run` or `Helper` |
+| Used by | The commands, tools or people that use it |
+| Run it | A command ready to copy. Leave this out for a helper |
+| What it needs | Programs, files and settings |
+| What it changes | The files it writes, deletes or publishes. Say `Nothing` if it only reads |
+
 ## Adding a place
 
 Work under `world/kowloon/`. Keep the existing URL and review IDs.
