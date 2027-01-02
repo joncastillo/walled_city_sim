@@ -12,6 +12,9 @@ Link each assembly to its parts, for example a shrine, shelf, burner and
 offerings. Mark hidden connections unknown. Keep the wide view and site ID
 on each crop. Extract comparison views without assigning them a street.
 The checker reconciles missing parts and unassigned views against 03B.
+Read the latest handoff state before using an earlier report. Follow changed
+source IDs back to the affected crops and their parent photographs. Keep
+unaffected assignments and flag stale ones for review.
 
 Keep a context crop with each close-up. Include the support, a scale cue and any hand or tool that shows how the object works.
 

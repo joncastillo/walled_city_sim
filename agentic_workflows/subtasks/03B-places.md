@@ -54,6 +54,13 @@ Pass supported views to extraction. Hold only assignments that depend
 on an unresolved fact. Keep open checks in the scene database. Repeat the
 affected checks when geometry, dates or source links change.
 
+Use the host's place checker when available. Keep a private baseline
+indexed by stable IDs. Compare source views, routes, services and
+task assignments against the previous verified run. Save counts and
+changed IDs. Check the affected evidence and any dependent placements.
+Keep draft results separate from the last verified handoff. An unchanged
+ID still needs review if its photograph, date or recorded use changed.
+
 For each building, follow every room circuit back through the unit panel,
 meter, shared protection and supply. Trace wet fixtures back through the
 unit valve, riser or tank and supply. Record missing endpoints and test

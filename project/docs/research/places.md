@@ -7,7 +7,17 @@ This is the 2 January 2027 review. No private images go into the build.
 
 ## Repeat the check
 
-From the repository root run
+From the repository root, run the [place checker](../../tools/city/review-places/README.md).
+
+    python project/tools/city/review-places/run.py
+
+Use `--draft` when the database still holds the previous revision.
+Read the state and count in `.local/places/review-status.json` first.
+Use `changes.json` to find the affected IDs. Check the original views
+before deciding a location. A full comparison also covers the route
+tests, the object registry and the stored service graph.
+
+For a focused check, the individual commands include
 
     python project/tools/city/verify.py --report .local/places/plan.json
     python project/tools/city/place_audit.py --photos
@@ -38,7 +48,7 @@ notes resolve some of the earlier questions. The offline register includes
 
 Open markers.html to follow each of the 40 circles to its profile or
 topic. See views.html for 13 sheets with an entry for every layer or
-detail. Rerun place_audit.py --photos last to link the reports. Publish
+detail. The place checker links the reports at the end. Publish
 markers before views with --publish. The private IDs use
 `library/kowloon-markers/v1/marker-NN` and `library/kowloon-views/v1/PLATE`.
 PLATE includes the crop suffix. Match the full source ID in reviewOf.

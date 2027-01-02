@@ -7,6 +7,8 @@
 Run [03B, landmarks, public spaces and street infrastructure](subtasks/03B-places.md)
 after tracing and before handing any area to cutouts. Include it in the
 layout checker for both named areas and city runs.
+Run the host's repeatable checks on the current revision. Pass the
+changed IDs, their source links and any open issues to the next stage.
 
 ## Select the run
 

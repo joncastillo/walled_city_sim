@@ -158,17 +158,22 @@ def publish(records):
     index(rows, None, PREFIX)
 
 
-def report(out, records, summary):
+def report(out, records, summary, draft=False):
     body = ['<!doctype html><meta name="viewport" content="width=device-width"><meta charset="utf-8">',
             '<style>body{font:16px/1.5 system-ui;max-width:64rem;margin:auto;padding:1rem;overflow-wrap:anywhere}img{width:100%}</style>',
             '<h1>1989 place review</h1><h2>Current progress</h2>',
             '<p>Extract context and parts. Check location before placing. All views unscored.</p>']
+    if (out/"review-status.json").is_file():
+        body.append('<p><a href="review-status.json">Latest run</a> / '
+                    '<a href="changes.json">Changes since the previous verified run</a></p>')
+    if draft:
+        body.append('<p>Draft. The stored assignments have not been checked.</p>')
     for key,title in [("extraction","Extraction checklist and sources"),
                       ("survey","Survey symbols and access checks"), ("surroundings","Outside streets and park"),
                       ("markers","Book map locations"),
                       ("views","Photo review"), ("frames","Repeated images"),
                       ("roofs","Rooftop evidence"), ("sources","Object source coverage")]:
-        if (out/(key+".html")).is_file():
+        if (out/(key+".html")).is_file() and not (draft and key=="extraction"):
             body.append(f'<p><a href="{key}.html">{title}</a></p>')
     for name in PACKS:
         if (out/(name+".jpg")).exists():
