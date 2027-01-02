@@ -1,3 +1,6 @@
+import { canDraw } from './can-draw.js'
+import { crashNote } from './crash-note.js'
+
 const pictures = {
   city: new URL('./backgrounds/arrival.webp', import.meta.url),
   about: new URL('./backgrounds/survey.webp', import.meta.url),
@@ -63,10 +66,15 @@ export function cityView(review) {
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
   const limited = !motion || navigator.connection?.saveData
   // The film plays as a recording where it cannot be drawn live. It also finds that out by itself as it plays.
-  const recorded = !navigator.gpu || navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2
+  let recorded = !navigator.gpu || navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2
   const key = 'kowloon.quality'
   let preference
   try { preference = localStorage.getItem(key) } catch { /* Storage is optional. */ }
+  function prefer(choice) {
+    preference = choice
+    try { localStorage.setItem(key, choice) } catch { /* Use it for this page. */ }
+  }
+  const note = crashNote()
   const scene = document.createElement('iframe')
   scene.title = 'Rebuilding Kowloon Walled City'
   scene.tabIndex = -1
@@ -89,6 +97,7 @@ export function cityView(review) {
     scene.classList.remove('ready')
     scene.src = origin + '/film/?intro' + (mode ? '&' + mode : '') + (recorded ? '&mobile' : '')
     if (!scene.isConnected) backdrop.append(scene)
+    note.playing(true)
   }
   function quality(live, initial = false) {
     low.setAttribute('aria-pressed', String(!live))
@@ -108,17 +117,16 @@ export function cityView(review) {
       back.hidden = true
       present(false)
       scene.remove()
+      note.playing(false)
     }
   }
   function choose(live) {
     if (live === scene.isConnected) return
-    preference = live ? 'high' : 'low'
-    try { localStorage.setItem(key, preference) } catch { /* Use it for this page. */ }
+    prefer(live ? 'high' : 'low')
     quality(live)
   }
   low.onclick = () => choose(false)
   high.onclick = () => choose(true)
-  picker.hidden = false
   back.onclick = () => {
     // An early click should land on the menu as soon as its first frame is ready.
     if (!scene.classList.contains('ready')) {
@@ -155,8 +163,18 @@ export function cityView(review) {
   })
   const still = location.hash.startsWith('#review-scene') || ['#low', '#still'].includes(location.hash)
   if (location.hash === '#low') {
-    try { localStorage.setItem(key, 'low') } catch { /* Storage is optional. */ }
+    prefer('low')
     history.replaceState(null, '', '/#city')
   }
-  quality(!still && (preference === 'high' || (!limited && preference !== 'low')), true)
+  // After a crash stay on Low, also on later visits, until the visitor chooses High.
+  if (note.crashed) prefer('low')
+  function start(live) {
+    quality(live, true)
+    picker.hidden = false
+  }
+  // Without WebGPU the page starts on Low. High still plays the recorded film for anyone who chooses it.
+  const drawable = canDraw()
+  drawable.then(yes => { if (!yes) recorded = true })
+  if (still || preference === 'low' || (limited && preference !== 'high')) start(false)
+  else drawable.then(yes => start(yes || preference === 'high'))
 }
