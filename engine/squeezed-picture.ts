@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { bc1Shader } from './squeeze-bc1.ts'
+import { bc7Shader } from './squeeze-bc7.ts'
 
 // Squeezes pictures on the graphics chip into ETC2 blocks, which phones and Apple computers draw from as they are:
 // half a byte a point in place of four. The files stay small WebP pictures, and no copy is needed for each kind of device.
@@ -148,16 +149,20 @@ function drawsTrue(gl: WebGL2RenderingContext, format: number) {
 }
 
 // Null where the graphics card does not know the format, or draws it wrong. Works in a worker as well.
-// With 'computers' it makes BC1 blocks where the card knows those and not ETC2, as most computers do.
+// With 'computers' it makes BC7 blocks where the card knows those and not ETC2, as most computers do, or else BC1.
 export function squeezer(computers = false) {
   const sheet = typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas')
   const gl = (sheet as HTMLCanvasElement).getContext('webgl2', { antialias: false, depth: false })
   // A card without this format cannot draw from the blocks.
   const known = gl?.getExtension('WEBGL_compressed_texture_etc')
   const etc2 = gl && known && drawsTrue(gl, known.COMPRESSED_RGB8_ETC2)
-  if (!gl || !etc2 && !(computers && gl.getExtension('WEBGL_compressed_texture_s3tc'))) return null
+  if (!gl) return null
+  const kind = etc2 ? { format: T.RGB_ETC2_Format, text: shader, size: 8 }
+    : computers && gl.getExtension('EXT_texture_compression_bptc') ? { format: T.RGBA_BPTC_Format, text: bc7Shader, size: 16 }
+    : computers && gl.getExtension('WEBGL_compressed_texture_s3tc') ? { format: T.RGB_S3TC_DXT1_Format, text: bc1Shader, size: 8 } : null
+  if (!kind) return null
   // three.js is not used for the squeezing: a context of its own is thrown away with all that it held.
-  const program = link(gl, etc2 ? shader : bc1Shader)
+  const program = link(gl, kind.text)
   if (!program) return null
   gl.useProgram(program)
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
@@ -167,9 +172,10 @@ export function squeezer(computers = false) {
   const paper = gl.createRenderbuffer()
   gl.bindRenderbuffer(gl.RENDERBUFFER, paper)
   return {
-    format: etc2 ? T.RGB_ETC2_Format : T.RGB_S3TC_DXT1_Format,
+    format: kind.format,
     blocks(image: ImageBitmap) {
-      const wide = image.width / 2, high = image.height / 4, out = new Uint8Array(wide * high * 4)
+      // A point of the drawing holds four bytes of a block.
+      const wide = image.width / 4 * kind.size / 4, high = image.height / 4, out = new Uint8Array(wide * high * 4)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image)
       gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, wide, high)
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, paper)
@@ -199,7 +205,7 @@ export async function squeezedPictures(lists: string[][], spaces: T.ColorSpace[]
       height += image.height
       image.close()
     }
-    const data = new Uint8Array(width * height / 2)
+    const data = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0))
     let at = 0
     for (const part of parts) { data.set(part, at); at += part.length }
     const map = new T.CompressedTexture([{ data, width, height }], width, height, own.format)

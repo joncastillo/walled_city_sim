@@ -43,6 +43,6 @@ export async function joined() {
     })
   }
   const starts = Array.from({ length: Math.ceil(colours.height / strip) }, (_, i) => i * strip)
-  return { colours: await Promise.all(starts.map(y => cut(colours, y, .8))), glow: await Promise.all(starts.map(y => cut(glow, y, .7))) }
+  return { colours: await Promise.all(starts.map(y => cut(colours, y, .8))), glow: await Promise.all(starts.map(y => cut(glow, y, .92))) }
 }
 Object.assign(window, { rows, startJoin, join, joined })

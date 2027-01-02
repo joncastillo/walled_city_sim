@@ -61,7 +61,7 @@ Drawing less
   brings what moves. simple.ts shows a simple street with one picture until a piece arrives, and rough.ts and
   blocks.ts plain boxes where a release has no simple street.
 - squeezed-picture.ts: packs pictures into the graphics card's own format while the game loads, an eighth of the memory. It first draws two known pictures, and is off where they come out wrong.
-- squeeze-bc1.ts: the same for computers, whose cards know other blocks than phones.
+- squeeze-bc7.ts, squeeze-bc1.ts: the same for computers, whose cards know other blocks than phones. The second is for old cards.
 - let-go.ts: takes a finished part out of the scene and gives its memory back. old-shaders.ts does so for its shaders.
 - load-mode.ts, load-zones.ts: the loading setting, and unloading by zone or by distance with a crossfade.
 - stream-detail.ts: fetches fine geometry near the player and frees it again.
