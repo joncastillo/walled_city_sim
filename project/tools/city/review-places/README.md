@@ -38,8 +38,13 @@ inventory to see how much has actually been checked. A candidate is one
 description on one tile. Two tiles can show the same object.
 
     python project/tools/city/review-places/photo_index.py list
+    python project/tools/city/review-places/photo_index.py source NAME.jpg
     python project/tools/city/review-places/photo_index.py packet NAME.jpg 1
     python project/tools/city/review-places/photo_index.py review .local/check.json
+
+Read the credits and check the original page. Distinguish a link inferred
+from a file name from a matching picture. A missing link stays open. The
+worker gets catalog IDs. Keep private credits and source URLs on the host.
 
 Compare the packet with the original at full size. Save the packet's
 `photo`, `records`, `original` and `batch` in the report. Include `author`,
@@ -104,7 +109,7 @@ Example from the checkout root
 
 - [find.py](find.py) Find an exact source or search reviewed photo titles for one role at a time.
 - [packet.py](packet.py) Read one verified task and group repeated views without losing source IDs.
-- [photo_index.py](photo_index.py) Retain tile evidence with stable IDs and offer small review batches from a verified source.
+- [photo_index.py](photo_index.py) Find the source of a photograph, inspect up to 50 candidates and record crop decisions.
 - [run.py](run.py) Run the historical review and compare changes with the last verified handoff.
 
 [Browse the group and check its usage](../../../../tools/index.html#folder=project/tools/city/review-places).

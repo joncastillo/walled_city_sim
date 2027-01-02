@@ -3,6 +3,9 @@
 Use the [shared workflow](../../agentic_workflows/WORKFLOW.md) and [conventions](../../docs/conventions.md).
 Start with the [current plan](plan.md) and the [persistent map queue](../tools/city/areas/README.md).
 Use `python project/tools/city/areas/run.py status` for the current assignment.
+Read [the stage decisions and verification results](workflow-review.md)
+when choosing the next step. Retain each source and design decision in
+the active map. Use the old map only to find comparisons and reusable assets.
 The original lane and north block are for comparison. Their work lists stay closed to new map jobs.
 The legacy renter, feeder and keeper start disabled. They read a different queue.
 Keep `KOWLOON_LEGACY_QUEUE` unset. Use the area coordinator for new work.

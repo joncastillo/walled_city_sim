@@ -38,6 +38,7 @@ capture/capture-plan.mjs||Select which places to recapture from the files change
 capture/compare-renderers.mjs||Capture comparable scenes in the available renderers.
 city/check-objects.mjs||Match generated object IDs, service geometry and source links with the city tables.
 city/review-places/packet.py||Read one verified task and group repeated views without losing source IDs.
+city/review-places/photo_index.py||Find the source of a photograph, inspect up to 50 candidates and record crop decisions.
 city/review-places/run.py||Run the historical review and compare changes with the last verified handoff.
 city/review-places/route_sample.py||Prepare private titles and withheld assignment labels for a routing trial.
 city/review-places/find.py||Find an exact source or search reviewed photo titles for one role at a time.
@@ -99,7 +100,8 @@ rented-agents/fleet.py||Inspect machines and collect or stop legacy jobs. New wo
 rented-agents/feeder.py||Archived lane queue. Disabled for persistent map work.
 rented-agents/rent.py||Archived lane rental command. Disabled for persistent map work.
 city/areas/split.py||One-time migration of a verified map into separate storage. Ordinary work uses run.py.
-city/areas/run.py||Show the current map, preview an expansion or coordinate the next task.
+city/areas/run.py||Resume near Mei, review room connections, choose designs and coordinate workers on the persistent map.
+city/areas/study_worker.py||Generate three fictional studies of a fixed view on a worker with local ComfyUI.
 city/references.py||Check the source links for the active map. Read archived details with --legacy.
 rented-agents/from_tx2.py||Retrieve work and held changes from the helper machine.
 rented-agents/onstart.sh||Retire an idle instance when its inactivity checks pass.

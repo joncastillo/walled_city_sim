@@ -19,11 +19,11 @@ separate from plausible details borrowed from elsewhere.
    baked shadows and geometry that fails in the second view. Keep the model,
    prompt, seed and input IDs with the guide. Follow local privacy rules.
 4. Register the chosen files as supporting assets with scene.py asset.
-   Record their IDs and use in the capture note. Never add them to the list
-   of original scene photos. Hold the guide fixed through all attempts.
+   Record their IDs and use in the capture note. Keep supporting assets
+   separate from original scene photos. Hold the guide fixed through all attempts.
 5. Check the playable render independently before consulting either guide.
    Record the defect, evidence used and remaining uncertainty. Apply the
-   host project's lighting exclusions. Never score a guide as the output.
+   host project's lighting exclusions. Score the playable result.
 
 ## Blank scenes and variations
 
@@ -34,14 +34,16 @@ already have. It comes last, after primary pictures and period comparisons.
 2. Start from our own render of the empty room, so the walls, doors, windows and
    camera stay fixed. Describe the household, trade and year in the prompt.
    Use primary and comparison pictures to describe materials.
-3. Make three to five pictures. Keep the objects that a primary or comparison
-   picture also shows. Drop anything newer than the scene.
+3. Make three to five pictures. Keep the known features fixed. Reject
+   anachronisms and designs that obstruct access or conflict with a fixture.
 4. Treat the result as a list of ideas. Build each object from its own evidence.
    For a variation, change wear, colour, contents or arrangement. Keep the size
    and construction of the evidenced design.
-5. Register the picture as `generated` with its model, prompt, seed and inputs.
-   Mark every object placed from it as inferred. It never enters the primary or
-   comparison set.
+5. Register the picture as `generated` with its model, workflow, prompt,
+   seed, camera, empty view, exact text and input IDs. Mark the study and
+   every object invented from it as `fictional`. Keep real period
+   comparisons and historical observations separate. Use `inferred`
+   for a conclusion drawn from real evidence.
 6. When a real picture turns up, it replaces the AI picture and the object is
    reviewed again.
 
