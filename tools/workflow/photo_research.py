@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import quote_plus
 
 import reference_sets
+import reference_frames
 from visual_reference import FIRST_YEAR, LAST_YEAR
 
 
@@ -75,7 +76,8 @@ def search(db, terms, track=None):
         else:
             item["kind"] = "verify date and origin"
         results.append(item)
-    return sorted(results,key=lambda r:(-r["hits"],r["id"]))[:10]
+    results.sort(key=lambda r:(-r["hits"],r["id"]))
+    return reference_frames.results(db,results,10)
 
 
 def request(db, scene, subject, question, track=None):

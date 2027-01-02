@@ -165,7 +165,8 @@ def report(out, records, summary):
             '<p>Extract context and parts. Check location before placing. All views unscored.</p>']
     for key,title in [("survey","Survey symbols and access checks"), ("surroundings","Outside streets and park"),
                       ("markers","Book map locations"),
-                      ("views","Photo review"), ("roofs","Rooftop evidence"), ("sources","Object source coverage")]:
+                      ("views","Photo review"), ("frames","Repeated images"),
+                      ("roofs","Rooftop evidence"), ("sources","Object source coverage")]:
         if (out/(key+".html")).is_file():
             body.append(f'<p><a href="{key}.html">{title}</a></p>')
     for name in PACKS:

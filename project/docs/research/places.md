@@ -15,6 +15,8 @@ From the repository root run
     python project/tools/city/marker_review.py --photos
     python project/tools/city/view_review.py --photos
     python project/tools/city/roof_review.py --photos
+    python project/tools/city/district_review.py --photos
+    python project/tools/city/frame_review.py --verify
     python project/tools/city/place_audit.py --find "Fuk Tak"
 
 The audit runs the static walker and mesh checks first. Open
@@ -179,3 +181,34 @@ photograph has no visible pump pipe across the rim. Neither physical
 well has an assigned pump, customer or supplier. Keep both separate
 from the standpipe. No match to the three wells in the preservation
 account has been established.
+
+## Repeated images
+
+The private review groups 1,208 records for 1,042 image files into 656
+views. These include printed illustrations, stills and comparison material.
+167 groups have more than one record. A shared file, an explicit crop
+parent or a visually checked match can join two records. Two photographs
+on a scanned page do not inherit the page as their shared view.
+
+1. Use the first result per view. Keep the detail ID when citing a crop.
+   Search returns its short `view` key and up to four other matching
+   IDs from that search in `sameView`. In the database, join
+   `kowloon_reference_frames` to the catalog on record ID and current
+   asset hash. Count distinct `view_key` values. Preserve the role and
+   date of each record. No class is promoted by sharing a frame.
+2. Rebuild the private list with `python project/tools/city/frame_review.py`.
+   Compare the key in `.local/places/frames.html`. For example, the
+   clinic-1 cutout and 193-P0 share a view. The barber in study 9 has
+   turned in 181-P0. The two visits to the doorway in 038-P1 and 180-P1
+   show different people. Keep both photographs in each case.
+3. When files change, run `python project/tools/city/photo_repeats.py --scan`
+   once with OpenCV, NumPy and Pillow. Reuse the local feature files.
+   Review the strongest pairs in `.local/places/repeat-candidates.json`
+   against the originals. Each line gives two IDs, fitted points and
+   candidate points. Repeated panes, poses, page corners and successive
+   video frames can all match. Never accept a pair by score alone.
+4. The [checked editions](repeated-photos.json) bind 149 files in 54
+   groups by ID and full file digest. Keep the first member stable
+   when adding another version. Run `frame_review.py --publish` after
+   checking new groups. It verifies the source revisions and reads the
+   saved rows back. The underlying photos and cutouts stay unchanged.

@@ -12,7 +12,10 @@ Keep the source mark separate from the proposed position. A map dot can
 refer to a person, a story or several premises. Never snap it to a lot.
 
 Check each picture against the full page, facing page and caption. Link
-each detail back to its parent. Keep corrections alongside the original
+each detail back to its parent. Count matching view keys once. Verify
+different keys by comparing the actual angle, date and visible objects.
+Two photographs taken a moment apart can establish a change of use or
+position without supplying an independent address. Keep corrections alongside the original
 labels and use the reviewed subject in the extraction list. Record why a
 view is excluded. A shared spread, a contact address or a visible building
 number alone does not locate a business. Retain conflicts for a second

@@ -30,6 +30,8 @@ From the checkout root run these checks once per source revision.
     python project/tools/city/marker_review.py --photos
     python project/tools/city/view_review.py --photos
     python project/tools/city/roof_review.py --photos
+    python project/tools/city/district_review.py --photos
+    python project/tools/city/frame_review.py --verify
 
 Use the [site register and extraction queue](research/places.md) to split
 the work. Keep unresolved assignments in the register when handing over
@@ -53,7 +55,10 @@ Save one set of notes per site and reuse it for the objects inside.
    view is missing, label any illustrative placement as inferred.
    For utility, facade and trade cutouts, check the [1986 plates and publisher
    samples](../tools/city-book/README.md#additional-cutout-sources).
-   Inspect the parent plate before using a detail crop. Read the reviewed
+   Inspect the parent plate before using a detail crop. Count each view
+   once, even when the same image appears in several collections. Check
+   [repeated views](research/places.md#repeated-images) before treating a
+   second result as independent evidence. Read the reviewed
    subject and exclusions in handoff.json under views. The older labels
    grouped some pictures by the text on the opposite page. Keep a comparison
    as a design example. Check a held address independently. Skip excluded

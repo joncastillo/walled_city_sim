@@ -2,6 +2,7 @@
 
 import re
 import reference_sets
+import reference_frames
 import vectors
 import captions
 import encoder
@@ -132,8 +133,8 @@ def index(db, config, mode, text="", image=None, limit=10, which="primary"):
         for r in rows
         if r["matches"] and (mode!="labels" or r["matches"][0]>0)
     ]
-    # A caption and a boxed reading can both find the same photograph.
-    best = {}
-    for hit in sorted(hits, key=lambda h: -h["score"]):
-        best.setdefault(hit["id"], hit)
-    return list(best.values())[:limit]
+    # Keep independent views in the shortlist. Include IDs for matching detail crops.
+    hits.sort(key=lambda h: -h["score"])
+    if which in ("primary","comparison"):
+        return reference_frames.results(db,hits,limit)
+    return reference_frames.distinct(hits,{},limit)

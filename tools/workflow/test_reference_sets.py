@@ -1,9 +1,34 @@
 import unittest
 
+import reference_frames
 from reference_sets import catalogue, reviews, sort
 
 
 class ReferenceSets(unittest.TestCase):
+    def test_copy_and_detail_keep_one_rank(self):
+        groups = [[["plate","a"*64],["scan","b"*64]]]
+        rows = [("plate","a"*64,None,None), ("scan","b"*64,None,None),
+                ("copy","b"*64,None,None), ("detail","c"*64,"scan",None),
+                ("second","d"*64,None,None), ("crop","e"*64,None,"d"*64)]
+        frames = reference_frames.frames(rows,groups)
+        hits = [dict(id=k) for k in ["detail","scan","plate","copy","scan","second","crop","other"]]
+        ranked = reference_frames.distinct(hits,frames,2)
+        self.assertEqual([r["id"] for r in ranked],["detail","second"])
+        self.assertEqual(ranked[0]["sameView"],["scan","plate","copy"])
+        self.assertEqual(ranked[1]["sameView"],["crop"])
+        self.assertEqual(ranked[0]["view"],"a"*16)
+        self.assertNotIn("sameView",hits[0])
+        fresh = reference_frames.frames([("scan","f"*64,None,None)],groups)
+        self.assertNotEqual(fresh["scan"],frames["scan"])
+        with self.assertRaises(ValueError):
+            reference_frames.frames([("A","a","B",None),("B","b","A",None)],[])
+
+    def test_two_visits_to_one_place(self):
+        groups = reference_frames.reviewed()
+        for g in groups:
+            keys = {key for key,_ in g}
+            self.assertFalse({"library/city-1993/038-P1","library/city-1993/180-P1"}<=keys)
+
     def test_sets(self):
         self.assertEqual(sort("library/city-1993/001-Bg","Street at night"),"primary")
         self.assertEqual(sort("library/photo/ab","Nathan Road",{"kind":"period"}),"comparison")

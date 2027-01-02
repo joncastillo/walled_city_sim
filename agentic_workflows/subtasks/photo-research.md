@@ -86,6 +86,12 @@ before importing. Check source rights yourself. The flags record your review.
     python tools/workflow/scene.py research import .local/photos.json
     python tools/workflow/scene.py research find "yellow projecting sign"
 
+Read `view` as the key of the original image. Repeated scans and its
+detail crops count as one view. Search returns the best match and up
+to four other matching IDs in `sameView`. Keep the exact crop ID when
+recording a detail. Use another angle or a different kind of record to
+verify location. Separate keys alone do not establish independence.
+
 Import registers up to 20 originals per batch in the shared library. It
 reuses matching file hashes, links crops to the original and stores captions
 and provenance. It leaves scene saturation and scores untouched. Apply the

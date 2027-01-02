@@ -54,6 +54,9 @@ class PhotoResearch(unittest.TestCase):
         self.batch(self.fixture())
         self.assertEqual(run("research", "site", "find", "brace")["matches"], [])
         self.assertEqual(run("research", "period", "find", "brace")["matches"][0]["kind"], "period")
+        combined = run("research","period","find","Awning brace")["matches"]
+        self.assertEqual(len(combined),1)
+        self.assertEqual(len(combined[0]["sameView"]),1)
         for track in ("site", "period"):
             run("research", track, "request", "demo", "Brace", "How is it attached?")
         self.assertEqual(len(run("research", "pending", "demo")), 2)
