@@ -46,7 +46,14 @@ async function wholePictures(root: T.Object3D) {
       if (!(map instanceof T.Texture) || !isTiny(map)) continue
       const { file } = pictureAddress(map)!
       if (!images.has(file)) images.set(file, sceneImage(file).then(image => new T.Source(image)))
-      waiting.push(images.get(file)!.then(source => { map.onUpdate = null; map.source = source; map.needsUpdate = true }))
+      waiting.push(images.get(file)!.then(source => {
+        // A neighbour that stayed open may already show it. Swapped without letting go first, three.js loses count of its users.
+        if (map.source === source) return
+        map.dispose()
+        map.onUpdate = null
+        map.source = source
+        map.needsUpdate = true
+      }))
     }
   })
   await Promise.all(waiting)
