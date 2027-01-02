@@ -222,7 +222,6 @@ function faces(ctx, frames, t) {
 }
 
 // A person walks in, leaving the poses we check, and then speaks.
-const tongues = ['English','廣東話','Tagalog']
 function people(ctx, frames, t) {
   backdrop(ctx)
   ctx.fillStyle = paper
@@ -241,14 +240,13 @@ function people(ctx, frames, t) {
     stand(walked,1)
     ctx.globalAlpha = 1
   }
-  for (const [i,tongue] of tongues.entries()) {
+  for (let i=0; i<3; i++) {
     const on = ease(t*5-1.6-i*.9), y = 540+i*78
     ctx.globalAlpha = on
-    say(ctx,tongue,34,y+11,34,gold)
     ctx.fillStyle = i === 1 ? clay : '#4f9d8c'
-    for (let bar=0; bar<46*on; bar++) {
+    for (let bar=0; bar<60*on; bar++) {
       const loud = Math.abs(Math.sin(bar*.9+i*2)*Math.sin(bar*.23+i+t*9))
-      ctx.fillRect(206+bar*12,y-4-loud*29,7,8+loud*58)
+      ctx.fillRect(34+bar*12,y-4-loud*29,7,8+loud*58)
     }
   }
   ctx.globalAlpha = 1

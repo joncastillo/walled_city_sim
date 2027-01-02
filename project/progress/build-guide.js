@@ -41,7 +41,11 @@ export function buildGuide(panel) {
   const voiceButton = panel.querySelector('[data-voice]')
   const voice = new Audio()
   voice.preload = 'none'
-  let narration = false, voiceFailed = false, track
+  // Narration is on until the visitor turns it off. The choice is kept for the next visit.
+  const CHOICE = 'kowloon.narration'
+  let narration = true, voiceFailed = false, track
+  try { narration = localStorage.getItem(CHOICE) !== 'off' } catch { /* Storage is closed. Start with the default. */ }
+  voiceButton.setAttribute('aria-pressed', String(narration))
   const prev = panel.querySelector('[data-prev]'), next = panel.querySelector('[data-next]')
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
   const frames = {}
@@ -219,8 +223,24 @@ export function buildGuide(panel) {
     }
     if (!voice.paused) return
     voice.play().catch(error => {
-      if (track === file && error.name !== 'AbortError') voiceFailed = true
+      if (track !== file || error.name === 'AbortError') return
+      voiceFailed = true
+      if (error.name === 'NotAllowedError') awaitTouch()
     })
+  }
+  // A browser allows sound only after the first touch or key. Run without it until then, and start the step again with it.
+  let waiting = false
+  function awaitTouch() {
+    if (waiting) return
+    waiting = true
+    const start = event => {
+      for (const kind of ['pointerup','keydown']) removeEventListener(kind,start,true)
+      waiting = false
+      if (!narration || !playing || !visible || event.target.closest?.('.build-controls')) return
+      select(stage,0)
+      sync()
+    }
+    for (const kind of ['pointerup','keydown']) addEventListener(kind,start,true)
   }
   voice.addEventListener('error', () => { if (track) voiceFailed = true })
 
@@ -269,6 +289,7 @@ export function buildGuide(panel) {
   voiceButton.onclick = () => {
     narration = !narration
     voiceButton.setAttribute('aria-pressed', String(narration))
+    try { localStorage.setItem(CHOICE,narration ? 'on' : 'off') } catch { /* The choice lasts for this visit. */ }
     if (narration) {
       select(stage,0)
       playing = true

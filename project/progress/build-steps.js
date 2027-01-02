@@ -34,7 +34,7 @@ export const steps = [
     'The people are fictional. Their eyes blink, and their lips follow the words.'],
   ['Characters', 'Bring them to life', 'people',
     'We animate how people move, and check each step against the floor.',
-    'Then we record voices in English, Cantonese and Tagalog.'],
+    'Then we record voices in different languages.'],
   ['Lighting', 'Light the city', 'light',
     'We place each lamp and calculate how its light spreads.',
     'It reaches through the rooms and out into the lanes.'],

@@ -499,7 +499,12 @@
 .build-controls button:disabled { opacity: .45; cursor: default; }
 .build-controls button:enabled:hover { background: #33291e; }
 .build-controls [data-play] { font-size: .83rem; font-weight: 600; min-width: 4.7rem; }
-.build-controls [data-voice] { font-size: .77rem; padding-inline: .48rem; }
+.build-controls [data-voice] svg { width: 1.55rem; height: 1.55rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.build-controls [data-voice] .speaker { fill: currentColor; stroke-linejoin: round; }
+/* A red circle with a bar crosses out the speaker while the narration is off. */
+.build-controls [data-voice] .crossed { display: none; stroke: #ff4d42; stroke-width: 2.1; }
+.build-controls [data-voice][aria-pressed=false] .crossed { display: inline; }
+.build-controls [data-voice][aria-pressed=false] .waves { display: none; }
 .build-controls [data-voice][aria-pressed=true] { border-color: #edbb79; color: #ffe0af; }
 .build-controls input { flex: 1; min-width: 0; max-width: 24rem; height: 2.6rem; accent-color: #edbb79; }
 @container about (max-width: 38rem) and (min-height: 27rem) {
