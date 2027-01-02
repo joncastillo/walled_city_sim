@@ -1,0 +1,218 @@
+# Relative file | folder override | purpose
+backup.js|releases|Receive off-site database backups and retain recovery copies.
+build-stage.mjs|releases|Build one browser or scenery checkpoint for the release administrator.
+build-steps.mjs|releases|Report elapsed time and progress for build and lighting steps.
+check-ready.mjs|releases|Check published scene files and compare them with a prepared export.
+check-wing.ts|scene-checks|Validate the original Kwong Wing construction before geometry is batched.
+daily_board.py|website|Prepare the daily record of project activity for the public site.
+debug-report.js|website|Accept debug information that a visitor chooses to submit.
+debug-reports.py|website|Read and filter reports submitted through the game.
+deploy-files.mjs|releases|Find files that fall outside the release allowlist.
+fable-shot.mjs|capture|Reserved for Claude Fable. Capture a protected zone object for its owner.
+feedback-worker.js|website|Serve visitor feedback and the owner chat.
+keep_public_report.py|website|Carry forward published totals on a build machine without the private usage records.
+live_scene_progress.py|website|Update the scene progress feed independently of a game build.
+make-ready.mjs|releases|Prebuild the scene packs for a selected detail tier.
+make-simple.mjs|releases|Build the simplified street used for lighter graphics.
+prepared-build.mjs|releases|Confirm that a prepared export is complete and matches its commit.
+public-board.mjs|website|Prepare the reviewed public gallery and board files for publication.
+public-checklist.mjs|website|Read checklist information for the public progress view.
+public_report.py|website|Build the public aggregate report from private totals.
+publish-site.mjs|releases|Build and deploy the welcome page, developer notes and progress board.
+publish.mjs|releases|Check the release source and publish the game and verified scenery.
+ready-cache.mjs|releases|Reuse compressed packs when the source bytes are unchanged.
+ready-manifest.mjs|releases|Validate an exported scene against its list of files and content hashes.
+release-scope.mjs|releases|Decide whether a client release can safely reuse the existing scenery.
+room-geometry.ts|scene-checks|Compare room boundaries with actual building geometry.
+seam-validation.mjs|scene-checks|Run structural, lighting and browser checks before a release.
+shared-source.mjs|releases|Resolve the shared engine and project modules inside local preview servers.
+site-worker.js|website|Route public site pages, contributors and media requests.
+street_tiers.py|textures|Build floor atlases and phone copies of Building 1 surfaces.
+texture_previews.py|textures|Write tiny previews for game surfaces while full textures load.
+texture_tiers.py|textures|Prepare content-addressed texture variants for lighter graphics settings.
+timeline.py|website|Select named game captures for the public development timeline.
+unreal-preview.mjs|website|Choose available Unreal preview assets for the site.
+capture/capture.mjs||Save dated views of the game for the current revision.
+capture/capture-cast.mjs||Capture the current cast for a character review.
+capture/capture-plan.mjs||Select which places to recapture from the files changed since a previous revision.
+capture/compare-renderers.mjs||Capture comparable scenes in the available renderers.
+city/check-objects.mjs||Match generated object IDs, service geometry and source links with the city tables.
+city/review-places/packet.py||Read one verified task and group repeated views without losing source IDs.
+city/review-places/run.py||Run the historical review and compare changes with the last verified handoff.
+city/review-places/route_sample.py||Prepare private titles and withheld assignment labels for a routing trial.
+city/review-places/find.py||Find an exact source or search reviewed photo titles for one role at a time.
+finish-check/compare-finishes.mjs||Capture repeatable comparisons of selected room finishes.
+lighting/bake-areas.mjs||Refresh the path-traced light for changed building areas.
+lighting/bake-area.mjs||Bake path-traced light for one selected building area.
+lighting/bake-surfaces.mjs||Plan or perform surface lighting bakes and reuse unchanged lightmaps.
+lighting/bake-salon.mjs||Prepare the dedicated salon lighting bake.
+performance/speed-walk.mjs||Walk a repeatable route and record timing and memory samples.
+performance/phone-crowd-check.mjs||Check the prepared crowd scene with mobile browser settings.
+placement/placement_gap.mjs||Measure distances to nearby surfaces to find unsupported objects.
+placement/placement_rooms.mjs||Export room boundaries for placement checks.
+placement/placement_harvest.mjs||Collect the positions and bounds of scene objects in a running game.
+placement/placement_support.mjs||Test support and contact against geometry in the browser.
+placement/placement_record.py||Report unsupported objects and optionally save reviewed placement checks.
+scene-checks/check-fabric.mjs||Check the geometry of cloth against its supports.
+scene-checks/check-room-geometry.mjs||Check the planned list of rooms against the actual building.
+scene-checks/check-seams.mjs||Inspect exposed surfaces and verify the compact map starts on a phone profile.
+scene-checks/check-narration.mjs||Check coverage of the recorded game narration.
+website/check-intro.mjs||Check fast and delayed film startup, the apartment controls, deep links and still mode.
+website/check-swipes.mjs||Test touch gestures, card navigation and nested scrolling on the welcome page.
+city/check-guide.mjs||Check the map guide against current pages, example pictures and map controls.
+city/check-map.mjs||Exercise the walking map at different browser sizes.
+city/check-sources.mjs||Validate mapped object evidence against the saved source records.
+city/city-objects.mjs||Export mapped object IDs into the survey register and compare revisions.
+city/finishes.py||Choose the surface treatments for the generated city model.
+city/roof_life.py||Place rooftop features and keep walking access to stairs and equipment.
+city/traverse.mjs||Walk the generated routes in both directions and report obstructions.
+scene-checks/check-areas.mjs||Load every registered place with the phone settings and report failures.
+scene-checks/check-b1-cloth.mjs||Measure how the shirt and towel sit on the handrail in Building 1.
+scene-checks/check-building.mjs||Walk Mei's building and its apartments without starting the browser.
+scene-checks/check-proximity.mjs||Check how close a visitor can get to nearby surfaces and objects.
+scene-checks/check-runoff.mjs||Confirm that rainwater routes exist in the prepared streets.
+scene-checks/check-shop-turn.mjs||Check the view and load after turning into a shop.
+map-trace/block-shot.mjs||Capture a block for comparison with its footprint.
+map-trace/cells.py||Split the reference plan into areas for tracing.
+map-trace/check-shop-routes.mjs||Check that shop routes connect to the street.
+map-trace/discover.py||Find candidate features on the reference plan for inspection.
+map-trace/judge.py||Compare the proposed traces with the plan.
+map-trace/lots.py||Prepare lot outlines for the traced map.
+map-trace/refine.py||Adjust candidate outlines against the reference plan.
+map-trace/snap-alleys.py||Align alley traces to nearby building edges.
+placement/harvest.mjs||Export the ownership hierarchy of the scene and its objects.
+finish-check/browser.mjs||Open a repeatable browser view for surface comparisons.
+finish-check/materials.mjs||Collect reference material and export notes for a finish study.
+finish-check/samples.mjs||Select and validate the images used in finish comparisons.
+lighting/measure.py||Record lighting measurements for the selected view.
+contribute/accounts.js||Handle contributor accounts and access.
+contribute/api.js||Dispatch contributor requests to the site's handlers.
+contribute/community.js||Prepare community activity and contributor information.
+contribute/evidence.js||Record and retrieve evidence for submissions.
+contribute/recollections.js||Store corrections that visitors mark on a picture.
+contribute/recollection_worker.py||Process submitted recollections for review.
+rented-agents/admin_builds.py||Handle build requests and release review from the private administrator.
+rented-agents/build-server.sh||Prepare the remote build server and its environment.
+rented-agents/cpu_recipe.py||Run the CPU worker setup steps.
+rented-agents/fleet.js||Display fleet controls and machine activity in the administrator.
+rented-agents/fleet.py||Read machine state and coordinate rented workers.
+rented-agents/from_tx2.py||Retrieve work and held changes from the helper machine.
+rented-agents/onstart.sh||Retire an idle instance when its inactivity checks pass.
+rented-agents/post_progress.py||Publish the selected progress update and picture.
+rented-agents/refine_queue.py||Collect previous attempts and prepare the object refinement queue.
+rented-agents/retire.py||Check retirement conditions, remove worker data and release rented machines.
+rented-agents/send-patches.sh||Transfer prepared patches from a worker.
+rented-agents/setup-claude.sh||Prepare the worker account and local Claude tools.
+rented-agents/wipe.sh||Remove working data from a rented machine before release.
+rented-agents/fleet-motion-check.mjs||Check returned animation work in the local viewer.
+chunks/cast-attachments.ts||Collect props and attachments that travel with characters.
+chunks/cast-samples.ts||Sample the character state used by the exported scene.
+chunks/collect.ts||Collect the meshes and instances in one export area.
+chunks/glb.ts||Write geometry and materials in the binary glTF format.
+chunks/height.ts||Read the ground and floor heights used during scene export.
+chunks/lane-pools.ts||Group reusable meshes from the street for export.
+chunks/lights.ts||Export light sources with the surrounding geometry.
+chunks/look.ts||Collect appearance settings for the exported view.
+chunks/merge.ts||Combine scene data for the prepared export.
+chunks/page-entry.ts||Start the export code in the browser page.
+chunks/page.ts||Set up the browser page that exposes the scene to the exporter.
+chunks/people-file.ts||Write the character data used by the external viewer.
+chunks/pictures.ts||Prepare image assets for the exported scene.
+chunks/shader-tone.ts||Translate shader colour settings for the exported materials.
+chunks/subjects.ts||Select the scene subjects to include in an export.
+transport/bake.cpp||Compute bounced lighting for Kwong Ming pavement.
+transport/export.mjs||Export street geometry for the lighting tools.
+transport/lighting.hpp||Share lighting calculations across the pavement bake and probes.
+transport/probes.cpp||Sample bounced illumination at points in the alley.
+transport/scene.hpp||Describe the geometry used in the offline light calculation.
+simple-street/bake.ts||Prepare the simplified street representation for lower detail levels.
+simple-street/join.ts||Combine nearby parts of simplified street geometry.
+simple-street/seen.ts||Decide which simplified surfaces remain visible.
+simple-street/shapes.ts||Collect the geometry used by the simplified street.
+object-review/catalog.ts||List objects and their available captures for review.
+object-review/controls.ts||Manage camera and selection controls in the review viewer.
+object-review/evidence.ts||Show the sources and evidence associated with the selected object.
+object-review/history.ts||Load previous versions and their review history.
+object-review/interface.ts||Build the controls and information panels in the object viewer.
+object-review/main.ts||Start the private object comparison page.
+visual-review/deploy.sh||Publish the configured visual review service.
+visual-review/face-capture.mjs||Capture matched face views for comparison.
+visual-review/host.Dockerfile||Supply the browser and assets needed for visual checks.
+visual-review/viewer.sh||Bundle the 3D viewer for the review page.
+shop-view/main.ts||Start the local browser view of the selected shop.
+shop-view/corner-art.mjs||Prepare the artwork for the corner shop.
+shop-view/passage-art.mjs||Prepare the artwork visible from the passage.
+signs/cut_shop_font.py||Isolate reusable lettering from the source shop signs.
+signs/guide-dentist-ng.mjs||Prepare the letter placement guide for the dentist's sign.
+signs/guide-lo-heung-chai.mjs||Prepare the letter placement guide for the Lo Heung Chai sign.
+kowloon-finder/extension/finder.js||Collect candidate posts and captions on the active source page.
+kowloon-finder/extension/start.js||Start the photo finder in its browser extension.
+realism/capture.mjs||Capture a fixed comparison view for a realism study.
+blender/b1/couch-even.py||Even out broad marks that repeat across the tiled sofa fabric.
+blender/b1/herb-cabinet-guide.py||Draw the reference layout for the herbal medicine cabinet.
+blender/wah-sing/capture.mjs||Capture the Wah Sing store from the reference views.
+blender/wah-sing/export.py||Export the assembled shop from Blender for the game.
+blender/wah-sing/krea.py||Prepare the image generation request for the shop study.
+faces/hair-light.mjs||Measure light on the hair in the rendered Mei stage.
+faces/portrait-shade.mjs||Bake portrait shading into the character assets.
+faces/seats.mjs||Check the seat coordinates for resident portraits and update older records.
+faces/residents-check.mjs||Check the game portraits against the resident records.
+faces/shade.mjs||Update shading for the neutral head and hair assets.
+faces/metahuman/measure.py||Locate facial landmarks in the orthographic reference for fitting.
+materials/review/objects.ts||Load test objects that use the selected material.
+materials/review/review.ts||Show the surface and object examples for a material review.
+materials/wet_floor.py||Prepare the wet floor surface study.
+motion/bike-stage.html||Open the bicycle motion preview.
+motion/bike-stage.ts||Assemble the bicycle stage and its rider.
+motion/eye-light-check.mjs||Check reflections and light on the eyes during a performance.
+motion/mum-stage.ts||Stage the mother's actions for review.
+motion/noodle-stage.html||Open the noodle workshop animation preview.
+motion/noodle-stage.ts||Assemble the noodle workshop action and props.
+motion/packing-stage.ts||Show the packing action with its work surface and objects.
+motion/rooms-stage.html||Open the apartment action preview.
+motion/stage.html||Open the character motion stage.
+motion/wrapping-check.mjs||Verify the wrapping action across graphics tiers.
+motion/mum-check.mjs||Inspect the mother's animation across graphics tiers.
+motion/mei-check.mjs||Check Mei's movement in the live scene.
+motion/sweet-check.mjs||Check the sweet shop action across graphics tiers.
+motion/waiting-check.mjs||Check seated waiting poses against the actual seats.
+motion/city/catalogue.mjs||List available character motions for use across the city.
+motion/city/errand.mjs||Coordinate the street activity for Mei's errand.
+motion/city/map.mjs||Match city movement routes to the current street map.
+motion/city/market.mjs||Arrange market activities for customers and sellers.
+motion/city/neighbours.mjs||Set up neighbour and visitor actions.
+motion/city/pavement.mjs||Assign the actions seen on the pavement.
+motion/city/rooms.mjs||Set up character actions inside the apartments.
+motion/city/shops.mjs||Set up the salon, packing and workshop performances.
+motion/city/prepare.mjs||Prepare a group of recorded takes for the selected route list.
+motion/city/receipts.mjs||Check the recorded movement results for assigned takes.
+period-variants/build.py||Generate Blender objects from the comparison profiles and inferred dimensions.
+references/archive.js||Browse the reference catalog and open the selected record.
+keung-motion/stage.html||Open the character stage for Keung's motion checks.
+blender/b1/acu_maps.py||Prepare the refrigerator door, counter, badge and carrier textures for the acupuncturist.
+blender/b1/acu-stock.py||Populate the acupuncturist's shelves with medicine containers.
+blender/b1/acu.py||Create the acupuncturist's furniture as individual models for the room.
+blender/b1/clinic-small.py||Build the small objects in the clinic.
+blender/b1/clinic-door-maps.py||Paint the door face, health poster and name plaque for the clinic.
+blender/b1/rail.py||Model the red enamel handrail along the first two flights of stairs.
+blender/b1/towel-map.py||Prepare the washstand towel texture.
+blender/b1/wc.py||Build two first-floor toilets for Mei's building using reference U15.
+keung-motion/measure.py||Measure foot sliding, jumps and pauses in a movement capture.
+lighting/grade.py||Compare the light in captured scenes with brightness ranges in the reference photos.
+rented-agents/review.py||Show original and revised objects, scores and changes for the owner's patch review.
+rented-agents/merge_page.py||Display the local queue of changes submitted by contributors.
+object-review/start.mjs||Start an isolated local preview for inspecting objects.
+object-review/check.mjs||Test the object viewer after starting its local server.
+city/build.py||Build the street plan and footprint outlines in metres for the 3D city and walking map.
+city/connections.py||Trace water pipes, pumps, valves, electrical wiring, fuses and meters between sources and rooms in the scene database.
+city/check-services.mjs||Check water pipe and electrical cable routes in the 3D scene, including bends hidden on the plan.
+city/service_units.py||Match each unit to a meter board and keep the estimated location of the room separate.
+city/service_units.sql||Store meter slots, unit estimates and their links to buildings.
+city/utility_evidence.sql||Show source evidence for water and electrical components and flag estimated connections.
+city/outer_sites.py||Trace nearby buildings, courts, paths and public facilities on the 1989 survey.
+city/handoff.py||Prepare supported cutout tasks from the layout review and leave them unclaimed.
+city/roof_review.py||Compare proposed rooftop shanties with historical photos side by side.
+city/register.py||Store map coordinates for lookup and redrawing without the source image.
+city/rooftops.py||Place balcony cages, stair rails, TV antennas and estimated ladders and crossings between roofs.
+city/roof_wires.py||Fit antenna bases and cable routes around rooftop structures.
+city/place_audit.py||Check the layout handoff against the recorded sources for places and buildings.

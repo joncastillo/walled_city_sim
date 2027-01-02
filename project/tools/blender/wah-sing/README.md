@@ -10,3 +10,16 @@ Run `sh make.sh` to rebuild `world/kowloon/shops/shared/original/sundry.glb`. It
 - `capture.mjs <outdir>` - game captures from a dev server on port 5181. Cameras follow the room if the shop moves.
 
 All brands are invented.
+
+<!-- tool directory -->
+
+## Find a command
+
+Reconstruct the shop and capture comparable views for inspection.
+
+- [capture.mjs](capture.mjs) Capture the Wah Sing store from the reference views.
+- [export.py](export.py) Export the assembled shop from Blender for the game.
+- [krea.py](krea.py) Prepare the image generation request for the shop study.
+- [make.sh](make.sh) Paint the labels, build the store (Cycles on the GPU), export the model into the game.
+
+[Browse the group and check its usage](../../../../tools/index.html#folder=project/tools/blender/wah-sing).

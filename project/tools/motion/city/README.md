@@ -106,3 +106,16 @@ node tools/motion/city/visit-check.mjs
 node tools/motion/mum-check.mjs high low
 node tools/motion/waiting-check.mjs
 ```
+
+<!-- tool directory -->
+
+## Find a command
+
+Place residents on routes and check their actions against the map and rooms.
+
+- [audit.py](audit.py) Review the individual measurements on returned clips.
+- [collect.py](collect.py) Fetch finished pairs from a saved list of requests.
+- [offline.py](offline.py) Generate missing city motion takes on this computer, with no queue or network.
+- [visit.py](visit.py) Keep Mei's checked root paths and timing.
+
+[Browse the group and check its usage](../../../../tools/index.html#folder=project/tools/motion/city).

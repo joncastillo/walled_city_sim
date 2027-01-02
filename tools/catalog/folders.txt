@@ -1,0 +1,16 @@
+# Folder | section | tool | purpose | example from the checkout root
+catalog|Manage|Tool directory|Find a command, follow its callers and check whether the guide still matches the checkout.|python tools/catalog/build.py --check
+workflow|Manage|Scene workflow|Track tasks, claims, limits and evidence across the twelve reconstruction stages.|python tools/workflow/scene.py scan RUN --brief
+workflow/brief|Manage|Queue reports|Read state counts and a few matching tasks for one exact target.|python tools/workflow/scene.py scan RUN --brief --target ID
+workflow/board|Manage|Progress board|Display current tasks, evidence and history for an active scene.|
+workflow/database|Manage|Scene database|Set up private storage, local access and verified backup copies.|
+reference-search|Research|Reference search|Find sources by subject, image or lettering. Keep site photos separate from comparisons.|python tools/workflow/scene.py index SCENE labels "water tank"
+reference-search/route-check|Research|Local model trial|Compare a local model with reviewed assignments before delegating any decisions.|python tools/reference-search/route-check/run.py --help
+period-variants|Research|Period alternatives|Choose a period reference or a fresh draft and preserve the choice for review.|
+realism|Review|Realism comparison|Put a source photo and a scene capture side by side for a reviewer.|python tools/realism/compare.py REFERENCE CAPTURE OUTPUT.png
+visual-review|Review|Visual review|Compare rendered versions, collect feedback and check visible geometry.|
+visual-review/objects|Review|Object viewer|Load saved models with fixed lights, camera views and review records.|
+visual-review/progress|Review|Review history|Browse batches, compare shapes and follow changes across submissions.|
+scene-checks|Checks|Shared scene checks|Test seams, cloth and hair movement before accepting a scene.|npm run check:worn
+build-plugins|Release|Build plugins|Pack reusable models and lightmaps and adapt renderer code during a build.|
+usage-reports|Manage|Usage reports|Measure local project usage and export aggregate counts for the progress board.|npm run usage

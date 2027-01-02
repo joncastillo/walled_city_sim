@@ -12,3 +12,14 @@ Reusable tool for colour, normal and roughness maps. Colour is sRGB, normals are
 - materials/pbr/maps.ts: runtime loader (tiers, anisotropy, shared textures). Provenance is in materials/pbr/manifest.json.
 
 Add an object: write a recipe, register it in make.py, load it with pbrFinish(), add an entry to review/objects.ts and a row in docs/textures/pending.md. Keep raw scans in .local/scans.
+
+<!-- tool directory -->
+
+## Find a command
+
+Build material sets and check surface naming and texture conventions.
+
+- [make.py](make.py) Build runtime maps for one asset or all.
+- [check_convention.py](check_convention.py) Check that height_to_normal agrees with a scan's OpenGL normal map (both correlations should be positive).
+
+[Browse the group and check its usage](../../../tools/index.html#folder=project/tools/materials).

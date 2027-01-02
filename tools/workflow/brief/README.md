@@ -19,3 +19,15 @@ with `--after` and the last ID returned as `after`. Limits range from 1 to
 other pages. A new scan reflects changes since the prior page.
 Rerun from the first page before declaring a queue clear. The normal
 claim, eligibility and independent review rules still apply.
+
+<!-- tool directory -->
+
+## Find a command
+
+Read state counts and a few matching tasks for one exact target.
+
+Example from the checkout root
+
+    python tools/workflow/scene.py scan RUN --brief --target ID
+
+[Browse the group and check its usage](../../index.html#folder=tools/workflow/brief).

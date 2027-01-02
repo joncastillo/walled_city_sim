@@ -25,8 +25,9 @@ For architecture, fixtures and lighting, follow the host project's
 
 ## Save tokens
 
-Prioritize Python scripts whenever they reduce token use. Check for an
-existing tool first. Batch repeated lookups, compare records by stable ID
+Prioritize Python scripts whenever they reduce token use. Find an existing
+tool with `python tools/catalog/build.py --find "task words"` or the
+[tool directory](../tools/README.md). Batch repeated lookups, compare records by stable ID
 and filter logs before reading them. Keep full reports under `.local/`.
 Print counts, changes, failures and the path to the report. On resume,
 reuse valid results and rerun checks affected by changed inputs. Inspect

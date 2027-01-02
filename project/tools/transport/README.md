@@ -25,3 +25,16 @@ g++ -O2 -std=c++17 -pthread tools/transport/probes.cpp -o .local/transport/probe
 .local/transport/probes.exe .local/transport/alley.bin .local/transport/probes.rgb 384
 python tools/transport/pack.py .local/transport/probes.rgb --probes
 ```
+
+<!-- tool directory -->
+
+## Find a command
+
+Bake and check bounced light on the pavement and nearby objects.
+
+- [bake.cpp](bake.cpp) Compute bounced lighting for Kwong Ming pavement.
+- [export.mjs](export.mjs) Export street geometry for the lighting tools.
+- [pack.py](pack.py) Encode linear irradiance in an sRGB PNG for hardware decoding.
+- [probes.cpp](probes.cpp) Sample bounced illumination at points in the alley.
+
+[Browse the group and check its usage](../../../tools/index.html#folder=project/tools/transport).

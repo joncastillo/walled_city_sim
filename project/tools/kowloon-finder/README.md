@@ -66,3 +66,13 @@ A changed scan is a new snapshot.
 
 Run `python project/tools/kowloon-finder/test_archive_capture.py` to exercise
 the storage and verification path in memory without a login.
+
+<!-- tool directory -->
+
+## Find a command
+
+Register historic image leads with their original captions and source pages.
+
+- [archive_capture.py](archive_capture.py) Store a private, deduplicated reference index.
+
+[Browse the group and check its usage](../../../tools/index.html#folder=project/tools/kowloon-finder).

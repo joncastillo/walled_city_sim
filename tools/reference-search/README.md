@@ -127,3 +127,15 @@ after 15 and 60 seconds. After three failures fix the cause, run
 `index SCENE retry` then drain. Retry clears failures for the selected
 models across the shared catalog. Stop with Ctrl+C or .local/STOP.
 Use build or rebuild for manual vector maintenance with watchers stopped.
+
+<!-- tool directory -->
+
+## Find a command
+
+Find sources by subject, image or lettering. Keep site photos separate from comparisons.
+
+Example from the checkout root
+
+    python tools/workflow/scene.py index SCENE labels "water tank"
+
+[Browse the group and check its usage](../index.html#folder=tools/reference-search).

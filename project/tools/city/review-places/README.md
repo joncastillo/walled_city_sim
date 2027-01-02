@@ -59,3 +59,20 @@ It caches vectors by content and model version under `.local/places/`.
 Use one role at a time. The default is study. Open the photograph and
 its parent for any decision. The last command checks both lists on 26
 example queries. It requires the local model.
+
+<!-- tool directory -->
+
+## Find a command
+
+Compare surveys, routes and services with the stored extraction tasks. Find a photo by ID or subject.
+
+Example from the checkout root
+
+    python project/tools/city/review-places/run.py
+
+- [find.py](find.py) Find an exact source or search reviewed photo titles for one role at a time.
+- [packet.py](packet.py) Read one verified task and group repeated views without losing source IDs.
+- [run.py](run.py) Run the historical review and compare changes with the last verified handoff.
+- [route_sample.py](route_sample.py) Prepare private titles and withheld assignment labels for a routing trial.
+
+[Browse the group and check its usage](../../../../tools/index.html#folder=project/tools/city/review-places).

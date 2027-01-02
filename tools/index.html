@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Tool directory | Kowloon Walled City</title>
+  <link rel="stylesheet" href="catalog/directory.css">
+  <script defer src="catalog/data.js"></script>
+  <script defer src="catalog/directory.js"></script>
+  <script defer src="catalog/events.js"></script>
+</head>
+<body>
+<header class="mast"><div>
+  <a class="brand" href="#" aria-label="Kowloon Walled City, all tools">
+    <svg width="39" height="38" viewBox="0 0 39 38" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M2 32V13l8-4v6l6 2V6l8-4 7 3v12l6 2v13l-15 4zM16 6l7 3 8-4M10 9v21l12 3 15-5M23 9v24"/>
+      <path d="M5 16v8m8-6v5m6-13v16m7-14v4m2-5v4m-2 5v6m5-9v10m3-6v3"/>
+    </svg>
+    <span>Kowloon Walled City</span>
+  </a>
+  <button id="guide" class="outline">Directory guide</button>
+</div></header>
+<div class="layout">
+  <aside>
+    <h1>Tool directory</h1>
+    <p id="total"></p>
+    <nav id="areas" aria-label="Tasks"></nav>
+    <div class="key"><b>Working locally</b>
+      <p>Copy a command and check its guide before running it. This page runs no tools.</p>
+      <a href="README.md">Maintenance notes</a>
+    </div>
+  </aside>
+  <main>
+    <div class="search">
+      <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true">
+        <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+      </svg>
+      <input type="search" id="search" placeholder="Task, command or filename" aria-label="Search tools" autocomplete="off">
+      <kbd>/</kbd>
+    </div>
+    <div class="filters">
+      <div id="mode" role="group" aria-label="View">
+        <button data-mode="groups">Groups</button><button data-mode="files">Files</button>
+      </div>
+      <select id="scope" aria-label="Tool set"><option value="">All sets</option>
+        <option>Shared</option><option>Kowloon</option>
+      </select>
+      <select id="kind" aria-label="File type"><option value="">All types</option></select>
+      <select id="status" aria-label="Use in this checkout"><option value="">All usage</option></select>
+      <button id="reset" hidden>Reset</button>
+    </div>
+    <div id="summary"></div>
+    <div id="results"></div>
+    <button id="more" hidden>Show more files</button>
+    <span class="sr" id="matches" role="status"></span>
+    <noscript>Enable JavaScript for search or use the README in each folder.</noscript>
+  </main>
+</div>
+<dialog aria-labelledby="heading">
+  <form method="dialog"><button aria-label="Close details">&times;</button></form>
+  <div id="detail"></div>
+</dialog>
+</body>
+</html>

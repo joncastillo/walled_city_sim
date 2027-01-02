@@ -1,0 +1,43 @@
+# Folder | section | tool | purpose | example from the checkout root
+city|Map|City survey|Build the street plan, verify access and trace the sources behind each mapped object.|python project/tools/city/build.py --check
+city/review-places|Research|Place and source review|Compare surveys, routes and services with the stored extraction tasks. Find a photo by ID or subject.|python project/tools/city/review-places/run.py
+city/film|Map|Map film|Make four silent films and posters from a saved survey of the city.|python project/tools/city/film/make.py --help
+city-book|Research|Book archive|Register private book pages and details with stable links to their original plates.|
+references|Research|Reference library|Inspect the catalog and look up visually related cutouts by ID.|python project/tools/references/cutout-search.py --help
+period-variants|Research|Kowloon period studies|List the current component tree for period research, down to individual tableware.|python project/tools/period-variants/catalogue.py
+kowloon-finder|Research|Photo finder|Register historic image leads with their original captions and source pages.|
+kowloon-finder/extension|Research|Browser capture|Collect image leads from a source page for later review in the photo finder.|
+map-trace|Map|Street tracing|Inspect building cells and trace shop access against the plan.|
+placement|Map|Object placement|Check room ownership, find floating objects and record support and clearance checks.|python project/tools/placement/placement_record.py --help
+transport|Make|Kwong Ming pavement|Bake and check bounced light on the pavement and nearby objects.|
+simple-street|Map|Distant streets|Prepare simplified street geometry and visibility for distant views.|
+chunks|Release|Scene exports|Export parts of the city, lights and characters for the Unreal viewer.|
+blender|Make|Blender studies|Prepare geometry, materials and reference views for selected scene assets.|
+blender/b1|Make|Building 1 details|Prepare furniture, cloth and small interior details for Building 1 in Blender.|
+blender/wah-sing|Make|Wah Sing store|Reconstruct the shop and capture comparable views for inspection.|
+materials|Make|Surface library|Build material sets and check surface naming and texture conventions.|
+materials/review|Review|Surface viewer|Inspect material samples and judge how they look on scene objects.|
+textures|Make|Texture studies|Prepare surface images and compare finish trials before using them in the game.|
+lighting|Make|Lighting and shadows|Plan, bake and inspect the lighting on rooms and outdoor surfaces.|npm run bake:plan
+signs|Make|Shop lettering|Recreate the lettering for specific signs from the reference photographs.|
+shop-view|Make|Shop views|Stage pictures and views used to inspect the shops and passage walls.|
+faces|Characters|Resident faces|Prepare heads, hair and facial details for the character pipeline.|
+faces/metahuman|Characters|Head conversion|Convert a head mesh and its blend shapes and inspect the fit for the game.|
+keung-motion|Characters|Keung and dialogue|Prepare gestures, check movement and capture examples for conversation scenes.|
+motion|Characters|Character movement|Stage and test character actions, from walking to working at a shop counter.|
+motion/city|Characters|City activity|Place residents on routes and check their actions against the map and rooms.|
+voices|Characters|Dialogue and narration|Prepare speech, pronunciation notes and recordings for the game.|
+sounds|Characters|Airliner sound|Synthesize the sound of a low flight past a rooftop listener.|cd project && python tools/sounds/airliner.py OUT.wav
+capture|Review|Scene captures|Take comparable screenshots of the game, the cast and alternative renderers.|npm run capture
+object-review|Review|Object review|Open the local object viewer to compare geometry, source images and versions.|npm run review:objects
+visual-review|Review|Scene review|Inspect cutouts, character comparisons and the progress of household objects.|npm run review:progress
+finish-check|Review|Finish comparisons|Compare finish samples and lighting under repeatable viewing conditions.|
+realism|Review|Kowloon realism studies|Capture a reference viewpoint and prepare the evidence for an independent score.|
+scene-checks|Checks|Building and street checks|Verify entrances, stairs, floor geometry, runoff and continuity across the street.|npm run check:modules
+performance|Checks|Performance and phones|Measure loading time, memory and frame delays on repeatable routes.|npm run speed
+tests|Checks|Game tests|Run focused regression tests for controls, streaming, lighting and release behaviour.|node --test project/tools/speed-report.test.mjs
+website|Release|Website and intro|Build study assets and test the welcome page, intro and touch controls.|node project/tools/website/check-intro.mjs
+releases|Release|Game and site releases|Prepare scenery, validate delivery files and publish reviewed builds.|npm run release:site:check
+contribute|Manage|Contributors|Manage contributor accounts, submissions, evidence, feedback and private review.|
+contribute/migrations|Manage|Contributor schema|Track database changes for accounts and contributions in migration order.|
+rented-agents|Manage|Fleet administration|Inspect worker queues, machine status, reviews and build handoffs.|npm run admin

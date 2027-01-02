@@ -63,6 +63,9 @@ Vite prints the local address. For scene automation, start with the
 
 ### Build and Admin tools
 
+Open `tools/index.html` in your checkout to [find tools by task](tools/README.md).
+Each group has a short guide with its purpose and starting points.
+
 Run `npm run admin` from the repository root. Open the local address it
 prints to start a build or open Merge Review and Vast Fleet. For terminal
 builds and port options, see the [Admin guide](project/docs/merge-patches.md#start).

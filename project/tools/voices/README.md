@@ -34,3 +34,16 @@ in the scene and run `node tools/scene-checks/check-narration.mjs`. Then run
 `python tools/voices/narration_records.py <id>` to save the lines and clips in the scene database; add
 `--languages hi` to save one language only. See the
 [narration guide](../../game/documentary/README.md) for lines, triggers and clip names.
+
+<!-- tool directory -->
+
+## Find a command
+
+Prepare speech, pronunciation notes and recordings for the game.
+
+- [record.py](record.py) Record story lines with invented voices and time mouth shapes to the sound.
+- [documentary.py](documentary.py) Record the narration with Fish Audio's free model.
+- [elevenlabs.py](elevenlabs.py) Record the Tagalog narration with ElevenLabs v4 and the clone of Mei's voice.
+- [film.py](film.py) Record the narration of the short film for new contributors with Fish Audio, in the voice the owner chose.
+
+[Browse the group and check its usage](../../../tools/index.html#folder=project/tools/voices).

@@ -1,0 +1,43 @@
+# Relative file | folder override | purpose
+usage.py|usage-reports|Calculate local token and cost totals for the progress board.
+claude_usage.py|usage-reports|Read the local project usage records that contribute to totals.
+claude_usage_test.py|usage-reports|Test that session costs are attributed to the right project.
+pack_surfaces.py|build-plugins|Pack baked surface lightmaps into images for the game.
+pack-models.ts|build-plugins|Convert imported models to the packed browser format.
+occlusion.mjs|build-plugins|Measure how nearby meshes block ambient light in a character's resting pose.
+plain-code.ts|build-plugins|Keep bundled browser code compact when it contains Chinese text.
+three-patch.ts|build-plugins|Apply the shared rendering changes during the Three.js build.
+webgpu-patch.ts|build-plugins|Apply browser compatibility fixes for WebGPU.
+publish.mjs|build-plugins|Forward the Git release hook to the active project's publisher.
+index.html|catalog|Browse the tool directory without a server.
+catalog/events.js||Handle directory search, keyboard shortcuts, filters and clipboard actions.
+catalog/directory.js||Display searchable program groups, usage and linked source files.
+catalog/check-directory.mjs||Test the directory offline in Chrome and WebKit on wide and small screens.
+catalog/test_catalog.py||Check coverage, guide links, search, aliases and generated files.
+scene-checks/check-worn.mjs||Check that hair and clothing move without stretching or entering the body.
+scene-checks/check-scene-seams.mjs||Check a host scene for visible seams between components.
+scene-checks/score-study.mjs||Read a legacy review manifest. Use the scene workflow for new scores.
+workflow/scene.py||Run the scene database commands for setup, research, review and task management.
+workflow/d1.py||Keep database requests consistent across local tests and shared storage.
+workflow/brief/__init__.py||Filter one scan by exact target or task and return counts and a short page.
+reference-search/related.py||Reuse local text embeddings for optional suggestions without changing the original hits.
+reference-search/route-check/run.py||Replay a labelled sample against a local model and count mismatches and abstentions.
+visual-review/viewer.html||Display paired reference and render images for independent review.
+visual-review/blind-page.mjs||Show paired images with identifying information withheld.
+visual-review/blind-server.mjs||Serve the private comparison page and its image pairs.
+visual-review/check-feedback.mjs||Validate the feedback returned by a visual review.
+visual-review/objects/lighting.ts||Set up repeatable lighting for a model inspection.
+visual-review/objects/models.ts||Load saved models and their materials into the review viewer.
+visual-review/objects/records.ts||Read the saved objects and review information for the viewer.
+visual-review/objects/stage.ts||Set up the scene, interaction and camera for the selected model.
+visual-review/progress/review.gallery.js||Present captured versions of objects for comparison.
+visual-review/progress/review.js||Open the batch review and connect it to the available captures.
+workflow/board/history.js||Build the list of previous events on the scene board.
+workflow/importer.py||Import existing project records into the scene database.
+workflow/object-server.ts||Serve registered object files in the local review tools.
+workflow/report.py||Summarize scene progress, blockers and remaining work.
+workflow/scoring.ts||Share review grades and scoring definitions between the scene tools.
+workflow/storage.py||Locate and verify registered assets and open scene storage.
+workflow/worker.py||Reserve work and start the requested scene workflow worker.
+workflow/database/start.sh||Set up the scene storage service on its host.
+workflow/board/board.js||Display active jobs, progress and outcomes for the selected scene.

@@ -95,3 +95,15 @@ The following are citations only. They do not supply pixels for cutouts.
 - [Lai and Chua](https://hub.hku.hk/bitstream/10722/245207/1/content.pdf) cite the 1972 multistorey study (HKRS 163-9-233 Part II) and 1975 height cases (HKRS 396). Check the original files and dates before assigning heights.
 - [Lau, Lai and Ho](https://hub.hku.hk/bitstream/10722/259448/1/Content.pdf#page=4) reproduce flat plans in Fig. 1.
 - [The 1997 Japanese guide](https://ndlsearch.ndl.go.jp/en/books/R100000002-I000002622642) credits the exploration team, Hitomi Terasawa and Hiroaki Kani. Search for `grand-panorama-whole` and the five separate panels for existing section studies.
+
+<!-- tool directory -->
+
+## Find a command
+
+Register private book pages and details with stable links to their original plates.
+
+- [import_book.py](import_book.py) Private City of Darkness index.
+- [import_chung_hwa.py](import_chung_hwa.py) Index reviewed publisher samples.
+- [import_ho.py](import_ho.py) Register selected existing-city plates from Betty Ho's 1986 HKU study.
+
+[Browse the group and check its usage](../../../tools/index.html#folder=project/tools/city-book).

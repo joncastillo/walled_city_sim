@@ -1,5 +1,9 @@
 # Find shared code by task
 
+Open the [tool directory](../tools/index.html) in your local checkout to
+search shared and Kowloon tools by task, filename or package command.
+The [tool guide](../tools/README.md) describes terminal search and usage labels.
+
 Start with the row for the feature you need. Paths are relative to the
 project root. The browser starter uses viewport sizing and the seam check
 immediately. Add other features when the scene needs them.
