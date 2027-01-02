@@ -30,7 +30,10 @@
 }
 .page-backdrops.playing { pointer-events: auto; }
 .page-backdrops.playing iframe { transition: none; }
-.welcome-glass > :is(main, .welcome-news, #news-and-chat-panel, #back-to-apartments) { transition: opacity .55s; }
+/* A fast film can answer while WebKit is still fading out the panels. Only animate later visits. */
+html:not(.intro-pending) .welcome-glass > :is(main, .welcome-news, #news-and-chat-panel, #back-to-apartments) {
+  transition: opacity .55s;
+}
 .page-backdrops.playing ~ :is(main, .welcome-news, #news-and-chat-panel, #back-to-apartments) { opacity: 0; pointer-events: none; }
 #view-quality:not([hidden]) {
   position: fixed; top: .65rem; left: .75rem; z-index: 15; display: flex;
@@ -48,7 +51,9 @@
 }
 .page-backdrops:not(.still) > img { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .welcome-glass > :is(main, .welcome-news, #news-and-chat-panel, #back-to-apartments) { transition: none; }
+  html:not(.intro-pending) .welcome-glass > :is(main, .welcome-news, #news-and-chat-panel, #back-to-apartments) {
+    transition: none;
+  }
 }
 .welcome-glass [data-site-header] { display: none; }
 .welcome-news .site-header-short-label { display: none; }

@@ -50,6 +50,13 @@ async function visit(hash = '', low = false) {
   return { page, send, visible }
 }
 try {
+  const fast = await visit()
+  assert.equal(await fast.page.locator('main').evaluate(main => getComputedStyle(main).transitionDuration), '0s')
+  await fast.send('kowloon-intro')
+  await fast.page.waitForSelector('.playing iframe.ready')
+  await fast.page.waitForTimeout(600)
+  assert.deepEqual(await fast.page.evaluate(() => window.flashes), [])
+  await fast.page.close()
   const first = await visit()
   await first.page.waitForTimeout(700)
   assert.equal(await first.page.locator('.page-backdrops iframe').getAttribute('src'), film + '/?intro')
