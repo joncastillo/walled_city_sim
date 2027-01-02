@@ -269,8 +269,8 @@ on an old plan does not establish the appearance of a street fixture.
 `kowloon_generated_links` and `kowloon_generated_titles` record what this
 importer last wrote. If a person changes a link, its current value wins.
 Retiring a generated object leaves other sources and manual corrections
-alone. Keep the ledger with database backups. Never seed it by assuming
-every object in a shared database belongs to this script.
+alone. Keep the ledger with database backups. Seed it only with records
+verified against the importer's previous output.
 
 Open the private `.local/places/sources.html` or use the small
 `sources.json` summary beside it. The HTML reads no remote resources.

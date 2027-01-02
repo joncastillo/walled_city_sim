@@ -206,7 +206,7 @@ on a scanned page do not inherit the page as their shared view.
    Review the strongest pairs in `.local/places/repeat-candidates.json`
    against the originals. Each line gives two IDs, fitted points and
    candidate points. Repeated panes, poses, page corners and successive
-   video frames can all match. Never accept a pair by score alone.
+   video frames can all match. Confirm each pair by eye before accepting it.
 4. The [checked editions](repeated-photos.json) bind 149 files in 54
    groups by ID and full file digest. Keep the first member stable
    when adding another version. Run `frame_review.py --publish` after

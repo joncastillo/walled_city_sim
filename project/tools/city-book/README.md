@@ -69,7 +69,7 @@ and [illustrated edition](https://www.chunghwabookstore.com/pages/%E5%9F%8E%E5%B
 give a second source for the resident drawing. The 850 by 672 RGB image
 matches study-3.png exactly. The plan record links to the existing photo.
 Use front, signs, yamen (dated 1990), cannons, tin-hau and model.
-Only the model shows the later study. Never use it as a dated photograph.
+Use the later model as a comparison only. Check dates against photographs of the site.
 
 The [preview on PDF page 10](https://www.chunghwabook.com.hk/upload/files/2026/07_09/8961d31fc1bbfcc1dbd8f8cb3e13d50a.pdf#page=10)
 adds dim-sum, food-lane and tables from printed p. 98, and fuk-tak and

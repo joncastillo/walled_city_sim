@@ -84,8 +84,8 @@ See [films shot in the City](research/films.md) for moving pictures.
 Use 1987-1990 evidence for occupancy around 1989. Keep later material studies
 separate. Fit confirmed nearby tenants into the correct frontage and floor.
 For distant examples keep a compact illustrative placement and label it.
-Reuse walls, passage widths and door openings. Never infer a business address
-from a generated study.
+Reuse walls, passage widths and door openings. Verify a business address
+in historical records. Use generated studies for appearance only.
 
 ## Private object viewer
 
@@ -174,8 +174,8 @@ For concealed runs, document where they enter and exit and mark inferred
 sections as provisional.
 
 A switch controls its fixture or documented group on the supply side of that
-branch. The model keeps a continuous return to the same circuit. Never create
-a short path between supply and return or between separate circuits. Check
+branch. The model keeps a continuous return to the same circuit. Prevent
+shorts between supply and return and keep separate circuits isolated. Check
 that the intended fixtures turn off and back on, that other circuits stay
 unchanged, and that moving a fixture leaves no orphaned wire or hidden cable
 that cuts through a doorway. An object-level rework must preserve its circuit
@@ -617,8 +617,8 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    - The words say the object in plain English and the last score, at most 140 characters:
      "the street lamp in the Fable-only zone, after scoring four pedestrians 74 of 100".
    - A new bubble shows only when the words change, so change them when the worker moves to its
-     next object. When a worker stops, the script says it finished. Never put keys, file paths,
-     machine addresses or research material in the words: they are public.
+     next object. When a worker stops, the script says it finished. The words are public.
+     Keep keys, file paths, machine addresses and research material private.
    - A count lapses five minutes after its last report. If no bubbles show, check that the script
      still runs (`.local/fable-fleet/report.log`) and read `/api/contribute/working`.
 8. **Keep every machine busy.** Run `python tools/rented-agents/feeder.py`. It hands the next batch from
@@ -627,7 +627,7 @@ environment (`APIKEY_VAST_AI`, `CLAUDE_OAUTH_TOKEN`) and are never written to a 
    may take a Fable batch. Any other machine takes a Sonnet batch from the ordinary queue, and speaks as
    "Vast Sonnet PLACE". When nothing fits, the machine only merges main (`tasks/reconcile-task.md`). Entries are
    marked Processing on the review page as they are handed out. The review queue has no model tag: the person who
-   fills `queue.json` chooses the model. Never put objects that live in one file on two machines.
+   fills `queue.json` chooses the model. Assign all objects in one file to the same machine.
    Keys that start with `queue/` are open tasks of the [contributor service](contributors.md). They cannot be
    held there, so the feeder leaves out any that are no longer open when it hands the batch out. Tell the session
    that runs the helpers which title groups you took. Mark them done in the service after the merge.

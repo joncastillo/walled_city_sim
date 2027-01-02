@@ -1,6 +1,7 @@
 # Working instructions
 
 Write in plain English. Use ASCII. Keep steps short and check claims against the code.
+Avoid "Never X" phrasing. Tell the reader what to do instead.
 
 - Follow the [project goals](project/docs/plan.md#project-goals) in order
   for every scene, object and review.
@@ -9,7 +10,7 @@ Write in plain English. Use ASCII. Keep steps short and check claims against the
 - For scene work, follow [the shared workflow](agentic_workflows/WORKFLOW.md) and
   the host project's settings in `project/docs/scene-workflow.md` when present.
 - Scene records, files and vectors live in the [scene database](project/docs/scene-database.md).
-  Set its login in the environment. Never commit the address or password.
+  Set its login in the environment. Keep the address and password out of Git.
 - Keep shared instructions in `agentic_workflows/`. Put reusable tools and engine
   code in `tools/` and `engine/`, project-specific code in `project/tools/`
   and `project/engine/`, and private work under `.local/`.

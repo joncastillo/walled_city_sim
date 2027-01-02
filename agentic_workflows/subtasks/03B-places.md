@@ -9,7 +9,7 @@ page or frame, and a street, court, wall, stair, room or standalone context.
 Record existence, position, dimensions, appearance and period confidence
 separately. Include contents, conflicting readings, state and next check.
 Keep the source mark separate from the proposed position. A map dot can
-refer to a person, a story or several premises. Never snap it to a lot.
+refer to a person, a story or several premises. Keep the dot at its original coordinates.
 
 Check each picture against the full page, facing page and caption. Link
 each detail back to its parent. Count matching view keys once. Verify
