@@ -118,7 +118,7 @@ try {
     return full
   }
   const full = all.filter(one => one.wide), page = await opened('join.ts')
-  const { places, high } = await page.evaluate(sizes => window.rows(sizes), full.map(one => [one.wide, one.high]))
+  const { places, wide: across, high } = await page.evaluate(sizes => window.rows(sizes), full.map(one => [one.wide, one.high]))
   await page.evaluate(high => startJoin(high), high)
   const points = [], spots = [], order = [], ranges = {}
   for (const [i, one] of full.entries()) {
@@ -127,7 +127,7 @@ try {
     await page.evaluate(([one, x, y]) => window.join(one, x, y), [{ wide, high: tall, colours, glow }, x, y])
     for (let k = 0; k < one.points.length; k += 3) points.push(one.points[k], one.points[k + 1], one.points[k + 2], 0)
     for (let k = 0; k < one.places.length; k += 2)
-      spots.push(Math.round((x + one.places[k]) / 4096 * 65535), Math.round((y + one.places[k + 1]) / high * 65535))
+      spots.push(Math.round((x + one.places[k]) / across * 65535), Math.round((y + one.places[k + 1]) / high * 65535))
     ranges[one.file] = [order.length, one.order.length]
     for (const n of one.order) order.push(start + n)
   }
@@ -142,7 +142,7 @@ try {
     return write(kind + '-' + i, 'webp', data)
   })
   writeFileSync(folder + '/street.json', JSON.stringify({ file: street, ...names, corners: points.length / 4, pieces: ranges }))
-  said(`shapes ${(file.length / 2 ** 20).toFixed(1)} MB, pictures 4096 x ${high}, in all ${(load / 2 ** 20).toFixed(1)} MB to download`)
+  said(`shapes ${(file.length / 2 ** 20).toFixed(1)} MB, pictures ${across} x ${high}, in all ${(load / 2 ** 20).toFixed(1)} MB to download`)
 } finally {
   await browser.close()
   await server.close()

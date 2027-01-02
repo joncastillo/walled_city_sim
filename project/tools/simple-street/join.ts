@@ -2,7 +2,8 @@ import type { bakePiece } from './bake'
 
 // Puts the pictures of all pieces on one large picture, and their corners in one list.
 export type Baked = Awaited<ReturnType<typeof bakePiece>>
-const wide = 4096
+// Some phones take no picture longer than this on any side.
+const wide = 8192
 // Rows of them, the tallest first.
 export function rows(sizes: [number, number][]) {
   const order = [...sizes.keys()].sort((a, b) => sizes[b][1] - sizes[a][1]), places: [number, number][] = []
@@ -13,7 +14,8 @@ export function rows(sizes: [number, number][]) {
     places[i] = [x, y]
     x += sizes[i][0]
   }
-  return { places, high: y + row }
+  if (y + row > wide) throw Error('The simple street needs a picture ' + (y + row) + ' points high')
+  return { places, wide, high: y + row }
 }
 
 const bytes = (text: string) => Uint8ClampedArray.from(atob(text), one => one.charCodeAt(0))
@@ -28,7 +30,7 @@ export function join(one: Baked, x: number, y: number) {
     canvas.getContext('2d')!.putImageData(new ImageData(bytes(text), one.wide, one.high), x, y)
 }
 // Each picture as strips, so that a phone never holds all of it in full.
-const strip = 1024
+const strip = 512
 export async function joined() {
   const cut = async (canvas: OffscreenCanvas, y: number, quality: number) => {
     const part = new OffscreenCanvas(wide, Math.min(strip, canvas.height - y))
