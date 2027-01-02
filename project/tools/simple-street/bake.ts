@@ -51,6 +51,17 @@ function ownPictures(material: T.Material) {
   material.onBeforeCompile(shader as never, renderer)
   return Object.values(shader.uniforms).flatMap(one => one.value)
 }
+// On a canvas, as three.js can still turn that one over where a picture stands on its head.
+function smaller(image: HTMLImageElement) {
+  const part = largest / Math.max(image.naturalWidth, image.naturalHeight)
+  if (part >= 1) return image
+  const canvas = document.createElement('canvas'), pen = canvas.getContext('2d')!
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * part))
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * part))
+  pen.imageSmoothingQuality = 'high'
+  pen.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return canvas
+}
 async function wholePictures(root: T.Object3D) {
   const waiting: Promise<void>[] = []
   root.traverse(object => {
@@ -60,7 +71,7 @@ async function wholePictures(root: T.Object3D) {
       // Those that a piece brings itself have no address.
       const file = map instanceof T.Texture && isTiny(map) && pictureAddress(map)?.file
       if (!file) continue
-      const image = images.get(file) ?? sceneImage(file).then(image => new T.Source(image))
+      const image = images.get(file) ?? sceneImage(file).then(image => new T.Source(smaller(image)))
       // Last in line again, as the first ones close first.
       images.delete(file)
       images.set(file, image)
