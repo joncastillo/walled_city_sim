@@ -9,19 +9,23 @@ const dist = fileURLToPath(new URL('../../.local/site-dist/', import.meta.url))
 const site = 'https://kowloon.joncastillo.dev', film = site + '/film/'
 const wk = process.argv.includes('--webkit')
 const browser = wk ? await webkit.launch() : await chromium.launch({ channel: 'chrome' })
-const liveDevice = { gpu: {}, hardwareConcurrency: 8, deviceMemory: 8 }
+// 'gpu' says whether the browser offers WebGPU, and 'card' whether a graphics card answers.
+const liveDevice = { gpu: {}, card: true, hardwareConcurrency: 8, deviceMemory: 8 }
 
-async function visit(hash = '', low = false, device) {
+async function visit(hash = '', low = false, device, { chosen = true, crashed = false } = {}) {
   const page = await browser.newPage({
     hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference'
   })
   page.setDefaultTimeout(6000)
-  await page.addInitScript(({ low, device }) => {
+  await page.addInitScript(({ low, device, chosen, crashed }) => {
     if (top !== window) return
     for (const [name, value] of Object.entries(device ?? {})) {
+      if (name === 'card') continue
       Object.defineProperty(navigator, name, { value, configurable: true })
     }
-    localStorage.setItem('kowloon.quality', low ? 'low' : 'high')
+    if (device?.gpu) navigator.gpu.requestAdapter = async () => device.card ? {} : null
+    if (chosen) localStorage.setItem('kowloon.quality', low ? 'low' : 'high')
+    if (crashed) sessionStorage.setItem('kowloon.film-open', '1')
     window.flashes = []
     function check() {
       const main = document.querySelector('body > main')
@@ -31,7 +35,7 @@ async function visit(hash = '', low = false, device) {
       requestAnimationFrame(check)
     }
     requestAnimationFrame(check)
-  }, { low, device })
+  }, { low, device, chosen, crashed })
   await page.route('**/*', route => {
     const url = new URL(route.request().url())
     if (url.href.startsWith(film)) return route.fulfill({ contentType: 'text/html', body: '<body>Film</body>' })
@@ -75,6 +79,7 @@ try {
   await first.page.close()
   for (const [signal, limit] of [
     ['kowloon-unavailable', { gpu: null }],
+    ['kowloon-unavailable', { card: false }],
     ['kowloon-ready', { hardwareConcurrency: 2 }],
     ['kowloon-seen', { deviceMemory: 2 }],
   ]) {
@@ -84,6 +89,28 @@ try {
     await viewer.visible()
     await viewer.page.close()
   }
+  // Without WebGPU, and after a crash, the page starts on Low at once. High still opens the film.
+  for (const [limit, crashed, live] of [
+    [{ gpu: null }, false, false], [{ card: false }, false, false], [{}, true, false], [{}, false, true],
+  ]) {
+    const viewer = await visit('', false, { ...liveDevice, ...limit }, { chosen: crashed, crashed })
+    const frame = viewer.page.locator('.page-backdrops iframe'), [low, high] = await viewer.page.$$('#view-quality button')
+    assert.equal(await frame.count(), live ? 1 : 0)
+    assert.equal(await low.getAttribute('aria-pressed'), String(!live))
+    if (!live) {
+      await viewer.visible()
+      await high.click()
+      assert.equal((await frame.getAttribute('src')).endsWith('&mobile'), !crashed)
+    } else {
+      // An ordinary reload is no crash.
+      await viewer.page.reload()
+      await frame.waitFor({ state: 'attached' })
+      await viewer.send('kowloon-unavailable')
+      await viewer.visible()
+      assert.equal(await viewer.page.evaluate(() => sessionStorage.getItem('kowloon.film-open')), null)
+    }
+    await viewer.page.close()
+  }
   for (const low of [true, false]) {
     const viewer = await visit(low ? '' : '#city', low)
     await viewer.visible()
@@ -91,7 +118,7 @@ try {
     else assert.match(await viewer.page.locator('.page-backdrops iframe').getAttribute('src'), /apartment&behind/)
     await viewer.page.close()
   }
-  console.log(wk ? 'WebKit' : 'Chrome', 'passed live and recorded intro, apartment, back, still, seen, failure and deep link checks')
+  console.log(wk ? 'WebKit' : 'Chrome', 'passed live and recorded intro, apartment, back, still, no WebGPU, crash, seen, failure and deep link checks')
 } finally {
   await browser.close()
 }
