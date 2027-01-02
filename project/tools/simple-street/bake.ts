@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { unpack } from '../../../engine/ready-made/unpack'
+import { forget, unpack } from '../../../engine/ready-made/unpack'
 import { isTiny, pictureAddress } from '../../../engine/view-pictures'
 import { liveUniform } from '../../../engine/ready-made/live-uniforms'
 import { sceneImage } from '../../../engine/scene-image'
@@ -24,7 +24,14 @@ async function finished(file: string): Promise<T.Group> {
   }
 }
 
-const images = new Map<string, Promise<T.Source>>()
+// The large pictures opened last. Neighbouring pieces share many, and all of them together would fill the computer.
+const images = new Map<string, Promise<T.Source>>(), opened = 40
+function closeOldPictures() {
+  for (const file of images.keys()) {
+    if (images.size <= opened) return
+    images.delete(file)
+  }
+}
 // A finish with a shader of its own may have pictures that only the shader knows.
 function ownPictures(material: T.Material) {
   const shader = { vertexShader: '', fragmentShader: '', uniforms: {} as Record<string, T.IUniform> }
@@ -165,13 +172,19 @@ function trianglesOf({ order, both }: Patch, start: number) {
   if (both) for (let i = 0; i < order.length; i += 3) out.push(...[0, 2, 1].map(k => start + order[i + k]))
   return out
 }
+// Gives back all that a piece held, on the graphics card too. Without this, 1,822 pieces filled 32 GB.
 function released(root: T.Object3D) {
   root.traverse(object => {
     const mesh = object as T.Mesh
     if (!mesh.isMesh) return
     mesh.geometry.dispose()
-    for (const material of [mesh.material].flat()) material.dispose()
+    for (const material of [mesh.material].flat()) {
+      for (const map of [...Object.values(material), ...ownPictures(material)]) if (map instanceof T.Texture) map.dispose()
+      material.dispose()
+    }
   })
+  forget(root, true)
+  closeOldPictures()
 }
 
 // 'near' tells for each patch how near she gets to it, or 0 for one that is never seen (seen.ts).
