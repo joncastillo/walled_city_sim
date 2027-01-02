@@ -19,8 +19,12 @@ const still = new Set<string>()
 // No patch gets more than 'most' points, so larger pictures than this only fill the computer.
 const largest = 1024
 async function finished(file: string, pictures = largest): Promise<T.Group> {
-  const data = await (await fetch('/ready/' + file + '.bin')).arrayBuffer()
-  for (;;) try { return await unpack(data, pictures) } catch (error) {
+  // The browser drops what is on its way when the computer's network changes, though these files come from the same computer.
+  for (let tries = 0; ;) try { return await unpack(await (await fetch('/ready/' + file + '.bin')).arrayBuffer(), pictures) } catch (error) {
+    if (String(error).includes('Failed to fetch') && tries++ < 5) {
+      await new Promise(resolve => setTimeout(resolve, 2000))
+      continue
+    }
     const name = String(error).match(/No live uniform is called (.+)$/)?.[1]
     if (!name) throw error
     // Pieces open side by side, so another may have met this name first.
