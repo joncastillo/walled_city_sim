@@ -72,7 +72,9 @@ def main():
     sys.path.insert(0,str(references.ROOT/"tools/workflow"))
     import service
     def query(sql):
-        return service.query(sql)[0]["rows"]
+        return service.query(sql,map_name=references.MAP)[0]["rows"]
+    if query("select id,project from scenes")!=[[references.MAP,references.PROJECT_ID]]:
+        raise ValueError("Select the persistent project map before checking its objects")
     labels = query("select id,title,kind from sources where id not like '%fable%'")
     links = query("select object,source,tells,basis from object_sources where object not like '%fable%'")
     nodes = {i:(k,n,f) for i,k,n,f in query("select id,kind,name,module from nodes where id not like '%fable%'")}

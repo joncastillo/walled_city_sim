@@ -25,7 +25,7 @@ strong{font-weight:650}b{color:#205b52}ul{padding-left:1.5em}
 <p>A direct reading applies only to the detail it names. A photographed meter case does not establish its address. A rule explains how the model was built. Check the original before placing an object.</p>
 <p id="stats"></p>
 <form>
-<label>Find an object or source<input id="query" type="search" placeholder="Try tai-chang, 047-P1 or noodle-roller"></label>
+<label>Find an object or source<input id="query" type="search" placeholder="Try tai-chang, yi-hok or window-ac"></label>
 <label>Collection<select id="collection">
 <option value="all">All records</option><option value="map">Mapped objects</option>
 <option value="scene">Detailed scene</option><option value="aliases">Map aliases and groups</option>
@@ -49,8 +49,11 @@ const get = id => document.getElementById(id)
 const {summary,entries,sources} = JSON.parse(get("catalog").textContent)
 const labels = {reading:"Direct reading",rule:"Rule only",comparison:"Comparison",fictional:"Fictional",unrecorded:"No usable source"}
 const fmt = n => n.toLocaleString("en")
-get("stats").textContent = fmt(summary.map.records)+" map objects. "+fmt(summary.map.place_and_look)+" have both a location and an appearance reading. "+
-  fmt(summary.scene.unrecorded)+" detailed scene records still need a usable source. Aliases and studies are counted separately."
+get("stats").textContent = fmt(summary.map.records)+" persistent map objects. "+fmt(summary.map.place_and_look)+" have both a location and an appearance reading. "+
+  fmt(summary.map.no_place)+" lack a direct location. "+fmt(summary.map.no_look)+" lack a direct appearance reference."
+for (const opt of Array.from(get("collection").options)) {
+  if (opt.value!=="all" && !summary[opt.value]) opt.remove()
+}
 const main=document.querySelector("main"), size=24
 function add(parent,tag,text){
   const element=document.createElement(tag)
