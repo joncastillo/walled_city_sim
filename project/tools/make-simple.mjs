@@ -9,6 +9,8 @@ const dist = process.argv[2] ?? 'dist', only = process.env.NEAR?.split(',').map(
 const fine = +(process.env.FINE ?? 24)
 // How many pages bake side by side. Fewer need less memory.
 const side = +(process.env.PAGES ?? 4)
+// A page is closed after this many pieces, as that alone gives all its memory back.
+const batch = +(process.env.BATCH ?? 100)
 const said = what => console.log(((Date.now() - began) / 1000).toFixed(0) + ' s: ' + what)
 const bundled = async name => (await build({
   entryPoints: ['tools/simple-street/' + name], bundle: true, write: false, format: 'iife',
@@ -41,30 +43,31 @@ try {
     await page.addScriptTag({ content: await bundled(name) })
     return page
   }
-  const pages = await Promise.all(Array.from({ length: side }, () => opened('bake.ts'))), look = await opened('seen.ts')
-  const waiting = [...pieces], shapes = new Map(), made = new Map()
-  // A page keeps the shapes it made, so it also paints them.
-  const own = await Promise.all(pages.map(async page => {
-    const mine = []
-    for (let one = waiting.shift(); one; one = waiting.shift()) {
-      const { points, owners, order, patches, before } = await page.evaluate(file => shapePiece(file), one.file)
-      const first = await look.evaluate(all => addShape(...all), [points, owners, order, patches])
-      shapes.set(one.file, { first, patches, before })
-      mine.push(one.file)
-    }
-    return mine
-  }))
+  const look = await opened('seen.ts'), shapes = new Map(), made = new Map()
+  async function eachPiece(work) {
+    const waiting = pieces.map(one => one.file)
+    await Promise.all(Array.from({ length: side }, async () => {
+      while (waiting.length) {
+        const page = await opened('bake.ts')
+        for (const file of waiting.splice(0, batch)) await work(page, file)
+        await page.close()
+      }
+    }))
+  }
+  await eachPiece(async (page, file) => {
+    const { points, owners, order, patches, before } = await page.evaluate(file => shapePiece(file), file)
+    const first = await look.evaluate(all => addShape(...all), [points, owners, order, patches])
+    shapes.set(file, { first, patches, before })
+  })
   said(shapes.size + ' shapes')
   const nears = await look.evaluate(eyes => nearest(eyes), eyes)
   await look.close()
   said(`looked round from ${eyes.length / 3} places: ${nears.filter(Boolean).length} of ${nears.length} patches are seen`)
-  await Promise.all(pages.map(async (page, i) => {
-    for (const file of own[i]) {
-      const { first, patches } = shapes.get(file)
-      made.set(file, await page.evaluate(all => bakePiece(...all), [file, fine, nears.slice(first, first + patches)]))
-    }
-    await page.close()
-  }))
+  await eachPiece(async (page, file) => {
+    const { first, patches } = shapes.get(file)
+    made.set(file, await page.evaluate(all => bakePiece(...all), [file, fine, nears.slice(first, first + patches)]))
+    if (made.size % 300 === 0) said(made.size + ' pieces painted')
+  })
   const all = pieces.map(one => made.get(one.file)), sum = of => all.reduce((n, one) => n + (of(one) ?? 0), 0)
   const whole = [...shapes.values()].reduce((n, one) => n + one.before, 0), left = sum(one => one.order?.length / 3 || 0)
   said(`${all.length} pieces, ${whole} triangles became ${left}, ` +

@@ -153,11 +153,9 @@ const base64 = (bytes: Uint8Array) => {
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(text)
 }
-const shapes = new Map<string, Patch[]>()
-// The simple shape of a piece, kept for bakePiece: corners in metres, the patch of each, and the triangles.
+// The simple shape of a piece: corners in metres, the patch of each, and the triangles.
 export async function shapePiece(file: string) {
   const root = await finished(file), { patches, before } = await simpleShape(root)
-  shapes.set(file, patches)
   released(root)
   const points: number[] = [], owners: number[] = [], order: number[] = []
   patches.forEach((patch, owner) => {
@@ -190,9 +188,11 @@ function released(root: T.Object3D) {
 // 'near' tells for each patch how near she gets to it, or 0 for one that is never seen (seen.ts).
 // Gives the corners in centimetres, their places on the picture, and both pictures with four bytes a point.
 export async function bakePiece(file: string, fine: number, near: number[]) {
-  const all = shapes.get(file)!, patches = all.filter((_, i) => near[i]), far = new Map(all.map((patch, i) => [patch, near[i]]))
-  if (!patches.length) return { file, wide: 0, high: 0 }
+  if (!near.some(Boolean)) return { file, wide: 0, high: 0 }
   const root = await finished(file)
+  // Worked out again, as the page that looked at it first may be closed. It always comes out the same.
+  const { patches: all } = await simpleShape(root)
+  const patches = all.filter((_, i) => near[i]), far = new Map(all.map((patch, i) => [patch, near[i]]))
   await wholePictures(root)
   // What a surface reflects changes with where she stands, so it is not painted on.
   root.traverse(object => {
