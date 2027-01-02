@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-HK">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f4ead6" />
+    <title>Did you live in Kowloon Walled City?</title>
+    <meta name="description" content="Former residents can tell us what they remember, in Cantonese or English. No sign-up." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./lived-there.css" />
+    <script type="module" src="./lived-there.js"></script>
+  </head>
+  <!-- For former residents. One thing at a time, large words, no account. Elements with data-say get their words from
+       lived-there-words.json. lived-there.js shows one section at a time. -->
+  <body>
+    <header>
+      <button type="button" id="back" data-say="back" hidden></button>
+      <button type="button" id="language" data-say="other"></button>
+    </header>
+    <main>
+      <section data-step="start">
+        <h1 data-say="title"></h1>
+        <p class="lead" data-say="lead"></p>
+        <button type="button" class="speak" id="speak">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          <span data-say="speak"></span>
+        </button>
+        <p><span data-say="easy"></span> <span data-say="longest"></span></p>
+        <button type="button" class="plain" id="add" data-say="photo"></button>
+        <p class="problem" id="startProblem" role="alert"></p>
+        <button type="button" class="plain" id="look" data-say="look"></button>
+        <button type="button" class="plain" id="write" data-say="write"></button>
+      </section>
+      <section data-step="recording" hidden>
+        <h1 tabindex="-1"><i class="dot" aria-hidden="true"></i><span data-say="recording"></span> <time id="time">0:00</time></h1>
+        <div id="level" aria-hidden="true"><i></i></div>
+        <p data-say="think"></p>
+        <ul id="ideas"></ul>
+        <button type="button" class="big" id="done" data-say="done"></button>
+      </section>
+      <section data-step="scenes" hidden>
+        <h1 tabindex="-1" data-say="wrongWhere"></h1>
+        <button type="button" class="scene" id="view"><img alt="" width="1280" height="800" draggable="false" /><i class="pin" hidden></i></button>
+        <p><b id="scene"></b> <span id="count"></span></p>
+        <p class="private" id="guess" data-say="guess"></p>
+        <p id="noted" role="status"></p>
+        <div id="pinned">
+          <button type="button" class="big" id="sayWrong" data-say="sayWrong"></button>
+          <button type="button" class="plain" id="typeWrong" data-say="write"></button>
+        </div>
+        <button type="button" class="big" id="right" data-say="right"></button>
+        <div class="pair">
+          <button type="button" class="plain" id="previous" data-say="previous"></button>
+          <button type="button" class="plain" id="next" data-say="next"></button>
+        </div>
+      </section>
+      <section data-step="tell" hidden>
+        <div id="shown">
+          <h1 tabindex="-1" id="about"></h1>
+          <div class="scene" id="marked"><img alt="" id="markedImage" /><i class="pin"></i></div>
+          <ul id="tray"></ul>
+          <button type="button" class="plain" id="addMore" data-say="addMore"></button>
+          <div id="offer">
+            <button type="button" class="big" id="speakAbout" data-say="speak"></button>
+            <button type="button" class="plain" id="typeAbout" data-say="write"></button>
+          </div>
+        </div>
+        <div id="spoken">
+          <h1 tabindex="-1" data-say="heard"></h1>
+          <audio id="audio"></audio>
+          <div class="pair">
+            <button type="button" class="plain" id="play"></button>
+            <button type="button" class="plain" id="again" data-say="again"></button>
+          </div>
+        </div>
+        <div id="written">
+          <h1><label for="text" data-say="writing"></label></h1>
+          <textarea id="text" rows="6" maxlength="4000"></textarea>
+        </div>
+        <form id="details">
+          <p class="private" id="private" data-say="private"></p>
+          <button type="submit" class="big" id="send" data-say="send"></button>
+          <p class="problem" id="problem" role="alert"></p>
+          <button type="button" class="plain" id="clear" data-say="clear"></button>
+          <label class="tick" id="showPhotos"><input type="checkbox" name="show_photos" value="1" /><span data-say="showPhotos"></span></label>
+          <p data-say="more"></p>
+          <label><span data-say="place"></span><input name="place" maxlength="200" autocomplete="off" /></label>
+          <label><span data-say="period"></span><input name="period" maxlength="80" autocomplete="off" /></label>
+          <label><span data-say="name"></span><input name="name" maxlength="80" autocomplete="name" /></label>
+          <label><span data-say="contact"></span><input name="contact" maxlength="120" autocomplete="off" /></label>
+          <label class="tick"><input type="checkbox" name="quote" value="1" /><span data-say="quote"></span></label>
+          <button type="submit" class="big" data-say="send"></button>
+        </form>
+      </section>
+      <section data-step="thanks" hidden>
+        <h1 tabindex="-1" id="thanks" data-say="thanks"></h1>
+        <p class="lead" id="used" data-say="used"></p>
+        <button type="button" class="big" id="another" data-say="another"></button>
+        <a class="plain" href="/#city" data-say="city"></a>
+        <button type="button" class="quiet" id="remove" data-say="remove"></button>
+      </section>
+    </main>
+    <dialog id="warning" aria-labelledby="warningTitle">
+      <h1 id="warningTitle" data-say="startOver"></h1>
+      <p data-say="startOverLoses"></p>
+      <button type="button" class="big" id="keep" data-say="keep"></button>
+      <button type="button" class="plain" id="startOver" data-say="startOverYes"></button>
+    </dialog>
+    <input type="file" id="photos" accept="image/*" multiple hidden />
+  </body>
+</html>

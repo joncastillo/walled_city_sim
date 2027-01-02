@@ -1,4 +1,5 @@
 """Check the self-hosted scene database through the client the scene tools use."""
+import gzip
 import hashlib
 import sqlite3
 from contextlib import closing
@@ -15,6 +16,7 @@ import service
 import d1
 import server
 import local_backup
+import offsite
 
 
 class DatabaseTest(unittest.TestCase):
@@ -66,11 +68,24 @@ class DatabaseTest(unittest.TestCase):
     def test_snapshot_roundtrip(self):
         folder = self.folder/"maps"
         folder.mkdir()
-        service.query("create table work(id)")
+        service.query("insert into projects values('project'); insert into scenes values('lane','project')")
         server.execute(folder/"study.sqlite","create table work(id); insert into work values(71)")
+        (self.folder/"required-maps.txt").write_text("study\n")
         server.backup(self.path,self.folder)
-        saved = next(self.folder.glob("scenes-*.sqlite"))
-        self.assertTrue(local_backup.healthy(saved.read_bytes()))
+        archive, = self.folder.glob("scenes-*.sqlite.gz")
+        records = gzip.decompress(archive.read_bytes())
+        saved = self.folder/"archive.sqlite"
+        saved.write_bytes(records)
+        self.assertEqual(local_backup.check_records(records), ["study"])
+        target = self.folder/"unpacked"
+        with patch.object(sys, "argv", ["local_backup.py", "restore", str(target), "--records", str(archive)]):
+            local_backup.main()
+        with closing(sqlite3.connect(target/"data/scenes.sqlite")) as db:
+            self.assertEqual(db.execute("select id from scenes").fetchone(), ("lane",))
+            self.assertFalse(db.execute("select name from sqlite_master where name='map_snapshots'").fetchone())
+        self.assertEqual((target/"data/required-maps.txt").read_text(), "study\n")
+        server.snapshot(target/"data/scenes.sqlite", self.folder/"next.sqlite")
+        self.assertEqual(local_backup.checked_maps(self.folder/"next.sqlite"), ["study"])
         out = self.folder/"restored"
         local_backup.restore_maps(saved,out)
         with closing(sqlite3.connect(out/"study.sqlite")) as db:
@@ -81,6 +96,47 @@ class DatabaseTest(unittest.TestCase):
         server.execute(saved,"update map_snapshots set digest='damaged'")
         with self.assertRaises(ValueError):
             local_backup.restore_maps(saved,self.folder/"bad")
+
+    def test_incomplete_daily_keeps_the_last_good_copy(self):
+        service.query("insert into projects values('project'); insert into scenes values('lane','project')")
+        old = self.folder / "scenes-19991231.sqlite.gz"
+        old.write_bytes(b"earlier")
+        (self.folder / "required-maps.txt").write_text("study\n")
+        with self.assertRaisesRegex(ValueError, "Missing required map"):
+            server.backup(self.path, self.folder, keep=1)
+        self.assertEqual(list(self.folder.glob("scenes-*.sqlite.gz")), [old])
+        (self.folder / "maps").mkdir()
+        (self.folder / "maps/study.sqlite").touch()
+        with self.assertRaisesRegex(ValueError, "Map integrity"):
+            server.backup(self.path, self.folder, keep=1)
+        server.execute(self.folder / "maps/study.sqlite", "create table houses(id)")
+        server.backup(self.path, self.folder, keep=1)
+        self.assertFalse(old.exists())
+        self.assertEqual(len(list(self.folder.glob("scenes-*.sqlite.gz"))), 1)
+
+    def test_offsite_fallback_handles_both_formats_and_preserves_newer_records(self):
+        state = {"db": {}}
+        name = "scenes-20261206.sqlite"
+        (self.folder / name).write_bytes(b"old")
+        (self.folder / "data").mkdir()
+        self.enterContext(patch.object(offsite, "ROOT", self.folder))
+        self.enterContext(patch.object(offsite, "COPIES", self.folder))
+        self.enterContext(patch.object(offsite, "records", return_value=False))
+        listed = self.enterContext(patch.object(offsite, "listed", return_value=[]))
+        upload = self.enterContext(patch.object(offsite, "call"))
+        offsite.send_records(state, [])
+        self.assertEqual(gzip.decompress(upload.call_args.args[2]), b"old")
+        newer = "scenes-20261207.sqlite.gz"
+        (self.folder / newer).write_bytes(gzip.compress(b"with maps"))
+        (self.folder / "scenes-20261208.sqlite.partial").touch()
+        listed.return_value = ["db/" + newer]
+        offsite.send_records(state, [])
+        self.assertEqual(upload.call_count, 1)
+        listed.return_value = []
+        offsite.send_records(state, [])
+        self.assertEqual(gzip.decompress(upload.call_args.args[2]), b"with maps")
+        offsite.send_records(state, [])
+        self.assertEqual(upload.call_count, 2)
 
     def test_second_login(self):
         first = self.server.credentials
@@ -239,8 +295,11 @@ class DatabaseTest(unittest.TestCase):
             service.nearest("other", [1.0], 5)
 
     def test_backup(self):
+        service.query("insert into projects values('project'); insert into scenes values('lane','project')")
         server.backup(self.path, self.folder)
-        copy, = self.folder.glob("scenes-*.sqlite")
+        archive, = self.folder.glob("scenes-*.sqlite.gz")
+        copy = self.folder / "archive.sqlite"
+        copy.write_bytes(gzip.decompress(archive.read_bytes()))
         with server.closing(server.sqlite3.connect(copy)) as db:
             self.assertEqual(db.execute("select revision from scene_revision").fetchone(), (0,))
 

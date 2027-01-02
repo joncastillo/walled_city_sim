@@ -1,0 +1,51 @@
+[
+  {
+    "id": "covered-alley",
+    "start": "boards",
+    "guess": true,
+    "yue": "\u6709\u84cb\u5605\u5df7",
+    "en": "A covered alley"
+  },
+  {
+    "id": "water-taps",
+    "start": "water",
+    "guess": true,
+    "yue": "\u8857\u5589",
+    "en": "The water taps"
+  },
+  {
+    "id": "family-home",
+    "start": "familyHome",
+    "guess": true,
+    "yue": "\u4e00\u5bb6\u4eba\u5605\u5c4b\u4f01",
+    "en": "A family home"
+  },
+  {
+    "id": "provisions-shop",
+    "start": "keeper",
+    "guess": true,
+    "yue": "\u58eb\u591a",
+    "en": "A provisions shop"
+  },
+  {
+    "id": "noodle-workshop",
+    "start": "partition",
+    "guess": true,
+    "yue": "\u6574\u9eb5\u5de5\u5834",
+    "en": "A noodle workshop"
+  },
+  {
+    "id": "repair-stall",
+    "start": "repair",
+    "guess": true,
+    "yue": "\u4fee\u7406\u96fb\u5668\u6a94",
+    "en": "A repair stall"
+  },
+  {
+    "id": "dentist",
+    "start": "dentistInside",
+    "guess": true,
+    "yue": "\u7259\u91ab",
+    "en": "A dentist"
+  }
+]

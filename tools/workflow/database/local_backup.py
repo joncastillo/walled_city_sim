@@ -5,12 +5,14 @@
     python tools/workflow/database/local_backup.py --full                    start again with a full backup
     python tools/workflow/database/local_backup.py check                     read every backup and check it
     python tools/workflow/database/local_backup.py restore FOLDER [--at ZIP] rebuild the data in a new folder
+    python tools/workflow/database/local_backup.py restore FOLDER --records FILE   daily or off-site records
 
 The first zip is full. Each later one is a patch: the files that are new and the parts of the records that
 changed since the zip before it. A patch needs every zip back to its full backup.
 See docs/scene-database.md#copy-to-this-computer.
 """
 import argparse
+import gzip
 import hashlib
 import json
 import re
@@ -37,17 +39,12 @@ TRIES = 8
 
 # SQLite makes the copy, so it is whole even while the database is in use.
 # It runs in the container because the TX2's own SQLite is too old to read the records.
-COPY = '''import os, sqlite3, sys
+COPY = '''import os, sys
+sys.path.insert(0, '/app')
+from server import snapshot
 made = "/data/local-backup-%d.sqlite" % os.getpid()
 try:
-    live = sqlite3.connect("file:/data/scenes.sqlite?mode=ro", uri=True, timeout=60)
-    copy = sqlite3.connect(made)
-    live.backup(copy)
-    if os.path.isdir('/data/maps'):
-        sys.path.insert(0, '/app')
-        from server import include_maps
-        include_maps('/data/scenes.sqlite',copy)
-    copy.close()
+    snapshot('/data/scenes.sqlite', made)
     with open(made, "rb") as source:
         while part := source.read(1 << 20):
             sys.stdout.buffer.write(part)
@@ -211,28 +208,37 @@ def map_snapshots(db):
             path = Path(folder,"map.sqlite")
             path.write_bytes(data)
             with closing(sqlite3.connect(path)) as child:
-                if child.execute("pragma quick_check").fetchone()!=("ok",) or child.execute("pragma foreign_key_check").fetchone():
+                if (not child.execute("select 1 from sqlite_master where type='table'").fetchone() or
+                        child.execute("pragma quick_check").fetchone()!=("ok",) or child.execute("pragma foreign_key_check").fetchone()):
                     raise ValueError("Invalid map snapshot "+name)
         yield name,data
 
 
-def restore_maps(source,folder):
+def restore_maps(source, folder):
     """Restore alongside a new database. Refuse to overwrite a live map."""
-    with closing(sqlite3.connect(source.resolve().as_uri()+"?mode=ro",uri=True)) as db:
-        for name,data in map_snapshots(db):
-            folder.mkdir(parents=True,exist_ok=True)
-            with (folder/(name+".sqlite")).open("xb") as dest:
-                dest.write(data)
+    return checked_maps(source, folder)
 
 
-def healthy(data):
+def checked_maps(path, folder=None):
+    with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as db:
+        if (not db.execute("select 1 from sqlite_master where type='table'").fetchone() or
+                db.execute("pragma quick_check").fetchone() != ("ok",) or db.execute("pragma foreign_key_check").fetchone()):
+            raise ValueError("Scene records failed the backup check")
+        names = []
+        for name, data in map_snapshots(db):
+            if folder is not None:
+                folder.mkdir(parents=True, exist_ok=True)
+                with (folder / (name + ".sqlite")).open("xb") as dest:
+                    dest.write(data)
+            names.append(name)
+        return sorted(names)
+
+
+def check_records(data):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder, "scenes.sqlite")
         path.write_bytes(data)
-        with closing(sqlite3.connect(path)) as db:
-            for _ in map_snapshots(db):
-                pass
-            return db.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+        return checked_maps(path)
 
 
 def backup(remote, folder, full=False):
@@ -244,11 +250,12 @@ def backup(remote, folder, full=False):
         chain(base)  # A patch on a broken chain could not be restored.
     # The records come first, so every file they name is already in the list that follows.
     records = remote.records()
-    if not healthy(records):
-        raise SystemExit("The copy of the records failed its check. Nothing was saved.")
+    maps = check_records(records)
+    if old and set(old.get("maps", ())) - set(maps):
+        raise SystemExit("A map from the previous backup is missing. Check the database host.")
     names = remote.names()
     have = set(old["files"]) if old else set()
-    if old and old["records"]["sha256"] == sha(records) and names == have:
+    if old and old["records"]["sha256"] == sha(records) and names == have and old.get("maps", []) == maps:
         print("Nothing changed since", base.name)
         return None
     parts = blocks(records)
@@ -285,7 +292,7 @@ def backup(remote, folder, full=False):
             archive.writestr("manifest.json", json.dumps({
                 "format": 1, "made": now.isoformat(), "base": base.name if base else None, "base_id": identity,
                 "records": {"size": len(records), "sha256": sha(records), "blocks": parts, "changed": changed},
-                "files": sorted(names - set(damaged)), "damaged": damaged}))
+                "files": sorted(names - set(damaged)), "damaged": damaged, "maps": maps}))
         partial.replace(path)
     finally:
         partial.unlink(missing_ok=True)
@@ -308,24 +315,47 @@ def check(folder):
                     raise SystemExit(f"{name} in {path.name} is damaged.")
     for path in paths:
         needed = chain(path)
-        missing = set(manifest(path)[0]["files"]) - set().union(*(held[item] for item in needed))
-        if missing or not healthy(rebuild(needed)):
+        info = manifest(path)[0]
+        missing = set(info["files"]) - set().union(*(held[item] for item in needed))
+        maps = check_records(rebuild(needed))
+        if info.get("maps", maps) != maps:
+            raise SystemExit(f"{path.name} has a different set of maps from its manifest.")
+        if missing:
             raise SystemExit(f"{path.name} cannot be restored. {len(missing)} files are missing.")
-        print("Good:", path.name)
+        print("Good:", path.name, "scenes.sqlite", *maps)
     if not paths:
         raise SystemExit(f"No backups in {folder}")
 
 
-def restore(path, target):
-    """Write the data folder as it was. The target must be new, so live data is never overwritten."""
+def unpack(records, target, expected=None):
+    """Extract a backup into a fresh data directory. Leave archive tables out of the running database."""
     if target.exists() and any(target.iterdir()):
         raise SystemExit(f"{target} is not empty")
+    target.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target) as stage:
+        data = Path(stage) / "data"
+        data.mkdir()
+        shared = data / "scenes.sqlite"
+        shared.write_bytes(records)
+        names = restore_maps(shared, data / "maps")
+        if expected is not None and names != expected:
+            raise ValueError("Backup map list does not match its manifest")
+        if names:
+            (data / "required-maps.txt").write_text("".join(name + "\n" for name in names), encoding="ascii")
+            with closing(sqlite3.connect(shared)) as db:
+                db.execute("drop table map_snapshots")
+        data.rename(target / "data")
+    print("Restored scenes.sqlite and", ", ".join(names) or "no separate maps")
+
+
+def restore(path, target):
+    """Restore the database, files, vectors and extras from a PC backup chain."""
     paths = chain(path)
+    info = manifest(path)[0]
+    unpack(rebuild(paths), target, info.get("maps"))
     files = target / "data" / "files"
-    files.mkdir(parents=True)
-    (target / "data" / "scenes.sqlite").write_bytes(rebuild(paths))
-    restore_maps(target/"data"/"scenes.sqlite",target/"data"/"maps")
-    wanted = set(manifest(path)[0]["files"])
+    files.mkdir()
+    wanted = set(info["files"])
     for item in paths:
         with zipfile.ZipFile(item) as archive:
             for name in archive.namelist():
@@ -349,8 +379,16 @@ def main():
     parser.add_argument("--to", type=Path, default=Path(FOLDER), help=f"backup folder, {FOLDER} by default")
     parser.add_argument("--host", help="SSH address, USER@TX2_ADDRESS. Remembered in the backup folder")
     parser.add_argument("--full", action="store_true", help="make a full backup instead of a patch")
-    parser.add_argument("--at", help="restore this zip instead of the newest")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--at", help="restore this zip instead of the newest")
+    source.add_argument("--records", type=Path, help="restore a daily or off-site .sqlite or .sqlite.gz file without media")
     options = parser.parse_args()
+    if options.records:
+        if options.action != "restore" or not options.target:
+            parser.error("--records needs restore and a new folder")
+        reader = gzip.open if options.records.suffix == ".gz" else open
+        with reader(options.records, "rb") as records:
+            return unpack(records.read(), options.target)
     if options.action == "check":
         return check(options.to)
     if options.action == "restore":

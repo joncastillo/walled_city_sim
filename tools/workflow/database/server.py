@@ -60,17 +60,38 @@ def map_files(database):
 
 def include_maps(database,copy):
     """Keep older backup readers working. Only the backup copy contains embedded snapshots."""
-    for name,path in map_files(database):
+    installed = dict(map_files(database))
+    required = Path(database).with_name("required-maps.txt")
+    expected = set(required.read_text(encoding="ascii").split()) if required.exists() else set()
+    # A copy restored by an older client can still have the archive table.
+    if copy.execute("select 1 from sqlite_master where type='table' and name='map_snapshots'").fetchone():
+        expected.update(row[0] for row in copy.execute("select name from map_snapshots"))
+    missing = expected - installed.keys()
+    if missing:
+        raise ValueError("Missing required map: " + ", ".join(sorted(missing)))
+    for name,path in installed.items():
         with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True,timeout=60)) as live, \
                 closing(sqlite3.connect(":memory:")) as snap:
             live.backup(snap)
-            if snap.execute("pragma quick_check").fetchone()!=("ok",) or snap.execute("pragma foreign_key_check").fetchone():
+            if (not snap.execute("select 1 from sqlite_master where type='table'").fetchone() or
+                    snap.execute("pragma quick_check").fetchone()!=("ok",) or snap.execute("pragma foreign_key_check").fetchone()):
                 raise ValueError("Map integrity check failed for "+name)
             data = snap.serialize()
         with copy:
             copy.execute("""create table if not exists map_snapshots(
                          name text primary key,digest text not null,records blob not null)""")
             copy.execute("insert or replace into map_snapshots values(?,?,?)",(name,hashlib.sha256(data).hexdigest(),data))
+
+
+def snapshot(database, destination):
+    """Use the same checked records for the daily, PC and off-site copies."""
+    uri = Path(database).resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True, timeout=60)) as live, closing(sqlite3.connect(destination)) as copy:
+        live.backup(copy)
+        if (not copy.execute("select 1 from scenes").fetchone() or
+                copy.execute("pragma quick_check").fetchone() != ("ok",) or copy.execute("pragma foreign_key_check").fetchone()):
+            raise ValueError("Scene records failed the backup check")
+        include_maps(database, copy)
 
 
 def guard(action, *_):
@@ -130,16 +151,22 @@ def load(path, dump):
 
 def backup(path, folder, keep=14):
     folder = Path(folder)
-    target = folder / time.strftime("scenes-%Y%m%d.sqlite", time.gmtime())
-    if not Path(path).exists() or target.exists():
+    target = folder / time.strftime("scenes-%Y%m%d.sqlite.gz", time.gmtime())
+    if target.exists():
         return
-    partial = target.with_suffix(".partial")
-    partial.unlink(missing_ok=True)
-    with closing(sqlite3.connect(path)) as db, closing(sqlite3.connect(partial)) as copy:
-        db.backup(copy)
-        include_maps(path,copy)
-    partial.rename(target)
-    for old in sorted(folder.glob("scenes-*.sqlite"))[:-keep]:
+    # Keep temporary SQLite pages on the larger data disk. Check the compressed
+    # file before rotating a single day on the smaller internal disk.
+    with tempfile.TemporaryDirectory(dir=Path(path).parent) as work, tempfile.TemporaryDirectory(dir=folder) as staging:
+        raw, packed = Path(work) / "records.sqlite", Path(staging) / target.name
+        snapshot(path, raw)
+        with raw.open("rb") as source, gzip.open(packed, "wb", compresslevel=6) as dest:
+            shutil.copyfileobj(source, dest)
+        with raw.open("rb") as source, gzip.open(packed, "rb") as check:
+            if hashlib.file_digest(source, "sha256").digest() != hashlib.file_digest(check, "sha256").digest():
+                raise ValueError("Daily backup failed its checksum")
+        packed.replace(target)
+    copies = sorted(p for p in folder.glob("scenes-*.sqlite.gz") if re.fullmatch(r"scenes-[0-9]{8}\.sqlite\.gz", p.name))
+    for old in copies[:-keep]:
         old.unlink()
 
 
@@ -163,7 +190,7 @@ def backups(path, files, folder):
         try:
             backup(path, folder)
             mirror(files, folder)
-        except (OSError, sqlite3.Error, ValueError) as error:
+        except (OSError, EOFError, sqlite3.Error, ValueError) as error:
             print("Backup failed:", error, file=sys.stderr, flush=True)
         time.sleep(3600)
 
