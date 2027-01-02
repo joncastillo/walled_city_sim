@@ -7,6 +7,14 @@
     <title>Rebuilding Kowloon Walled City</title>
     <meta name="description" content="Walk through Kowloon Walled City, the City of Darkness, as AI agents and volunteers rebuild it room by room." />
     <link rel="icon" href="data:," />
+    <script>
+      // Hold the very first paint until the film or the still view is chosen.
+      // Deep links open the page directly. Allow the page through if the module fails.
+      if (!location.hash && !location.search) {
+        document.documentElement.classList.add('intro-pending')
+        setTimeout(() => document.documentElement.classList.remove('intro-pending'), 12000)
+      }
+    </script>
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./city-entrances.css" />
     <link rel="stylesheet" href="./section-scroll.css" />

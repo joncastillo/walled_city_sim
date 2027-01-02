@@ -22,7 +22,14 @@
 }
 .page-backdrops iframe { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border: none; opacity: 0; transition: opacity .4s; }
 .page-backdrops iframe.ready { opacity: 1; }
+.intro-pending .page-backdrops, .page-backdrops.playing { background: #0c1214; }
+.intro-pending .welcome-glass > :not(.page-backdrops) {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
 .page-backdrops.playing { pointer-events: auto; }
+.page-backdrops.playing iframe { transition: none; }
 .welcome-glass > :is(main, .welcome-news, #news-and-chat-panel, #back-to-apartments) { transition: opacity .55s; }
 .page-backdrops.playing ~ :is(main, .welcome-news, #news-and-chat-panel, #back-to-apartments) { opacity: 0; pointer-events: none; }
 #view-quality:not([hidden]) {

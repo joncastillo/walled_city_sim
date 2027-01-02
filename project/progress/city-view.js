@@ -36,6 +36,13 @@ function stillPictures(backdrop) {
 
 // Keep the renderer at the same size and stacking level. Only the panels above it fade.
 export function cityView(review) {
+  const root = document.documentElement
+  const waiting = () => root.classList.contains('intro-pending')
+  let timeout
+  function ready() {
+    clearTimeout(timeout)
+    root.classList.remove('intro-pending')
+  }
   const backdrop = document.querySelector('.page-backdrops')
   const back = document.getElementById('back-to-apartments')
   const picker = document.getElementById('view-quality')
@@ -89,8 +96,12 @@ export function cityView(review) {
       showPicture()
     }
     if (live) {
-      load(initial && !location.hash && !location.search ? '' : 'apartment&behind')
+      const intro = initial && waiting() && !location.hash && !location.search
+      if (intro) timeout = setTimeout(() => quality(false), 10000)
+      else ready()
+      load(intro ? '' : 'apartment&behind')
     } else {
+      ready()
       returnRequested = false
       back.hidden = true
       present(false)
@@ -124,7 +135,10 @@ export function cityView(review) {
     if (event.origin !== origin || !scene.isConnected || event.source !== scene.contentWindow) return
     if (event.data === 'kowloon-unavailable' || (event.data === 'kowloon-slow' && preference !== 'high')) {
       quality(false)
+    } else if (event.data === 'kowloon-seen') {
+      ready()
     } else if (event.data === 'kowloon-close') {
+      ready()
       present(false)
       load('apartment&behind')
     } else if (event.data === 'kowloon-ready' || event.data === 'kowloon-intro') {
@@ -134,6 +148,7 @@ export function cityView(review) {
       back.removeAttribute('aria-busy')
       if (event.data === 'kowloon-intro') present(true)
       else if (returnRequested) back.click()
+      ready()
       returnRequested = false
     } else if (event.data === 'kowloon-review' || event.data === 'kowloon-apartment') {
       present(false)
