@@ -15,21 +15,32 @@ const target = new T.WebGLRenderTarget(block, block, { type: T.HalfFloatType, mi
 
 // What the game changes while it runs stands still here: a dry street by night. A name that is not listed stands at 0.
 liveUniform('rain-light', 1)
+const still = new Set<string>()
 async function finished(file: string): Promise<T.Group> {
   const data = await (await fetch('/ready/' + file + '.bin')).arrayBuffer()
   for (;;) try { return await unpack(data) } catch (error) {
     const name = String(error).match(/No live uniform is called (.+)$/)?.[1]
     if (!name) throw error
-    liveUniform(name, 0)
+    // Pieces open side by side, so another may have met this name first.
+    if (!still.has(name)) liveUniform(name, 0)
+    still.add(name)
   }
 }
 
 // The large pictures opened last. Neighbouring pieces share many, and all of them together would fill the computer.
+// The maps of the game stay for good, so each gets its small copy back when its large one closes.
 const images = new Map<string, Promise<T.Source>>(), opened = 40
-function closeOldPictures() {
-  for (const file of images.keys()) {
+const small = new Map<T.Texture, T.Source>()
+async function closeOldPictures() {
+  for (const [file, waiting] of images) {
     if (images.size <= opened) return
     images.delete(file)
+    const source = await waiting
+    for (const [map, tiny] of small) if (map.source === source) {
+      map.dispose()
+      map.source = tiny
+      small.delete(map)
+    }
   }
 }
 // A finish with a shader of its own may have pictures that only the shader knows.
@@ -41,16 +52,21 @@ function ownPictures(material: T.Material) {
 async function wholePictures(root: T.Object3D) {
   const waiting: Promise<void>[] = []
   root.traverse(object => {
+    if (!object.visible) return
     const materials = [(object as T.Mesh).material ?? []].flat()
     for (const map of materials.flatMap(one => [...Object.values(one), ...ownPictures(one)])) {
       if (!(map instanceof T.Texture) || !isTiny(map)) continue
       const { file } = pictureAddress(map)!
-      if (!images.has(file)) images.set(file, sceneImage(file).then(image => new T.Source(image)))
-      waiting.push(images.get(file)!.then(source => {
+      const image = images.get(file) ?? sceneImage(file).then(image => new T.Source(image))
+      // Last in line again, as the first ones close first.
+      images.delete(file)
+      images.set(file, image)
+      waiting.push(image.then(source => {
         // A neighbour that stayed open may already show it. Swapped without letting go first, three.js loses count of its users.
         if (map.source === source) return
         map.dispose()
         map.onUpdate = null
+        if (!small.has(map)) small.set(map, map.source)
         map.source = source
         map.needsUpdate = true
       }))
@@ -180,8 +196,7 @@ const isClear = (object: T.Object3D) =>
 // The last few stay, as the next piece often has the same neighbours.
 const neighbours = new Map<string, Promise<T.Group>>(), open = 24
 function onWalls(file: string) {
-  const known = neighbours.get(file), root = known ?? finished(file).then(async root => {
-    await wholePictures(root)
+  const known = neighbours.get(file), root = known ?? finished(file).then(root => {
     root.traverse(object => {
       if ((object as T.Mesh).isMesh && !isClear(object)) object.visible = false
       for (const material of [(object as T.Mesh).material ?? []].flat()) if ('envMap' in material) material.envMap = null
@@ -217,7 +232,6 @@ function released(root: T.Object3D) {
     }
   })
   forget(root, true)
-  closeOldPictures()
 }
 
 // 'besides' are the pieces around it with see-through things.
@@ -231,6 +245,8 @@ export async function bakePiece(file: string, fine: number, near: number[], besi
   const patches = all.filter((_, i) => near[i]), far = new Map(all.map((patch, i) => [patch, near[i]]))
   await wholePictures(root)
   const others = await Promise.all(besides.map(onWalls))
+  // Each time, as what stayed open may have lost its large pictures since.
+  await Promise.all(others.map(wholePictures))
   // What a surface reflects changes with where she stands, so it is not painted on.
   root.traverse(object => {
     for (const material of [(object as T.Mesh).material ?? []].flat()) if ('envMap' in material) material.envMap = null
@@ -262,6 +278,7 @@ export async function bakePiece(file: string, fine: number, near: number[], besi
   }
   released(root)
   await closeNeighbours()
+  await closeOldPictures()
   return { file, wide, high, patches: patches.length, points, places, order, colours: base64(colours), glow: base64(glow) }
 }
 Object.assign(window, { shapePiece, bakePiece })
