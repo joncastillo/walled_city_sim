@@ -61,5 +61,5 @@ add(north, 'northPassage', 'North passage')
 
 for (const { key, name, ...point } of visits) {
   addresses.set(key,point)
-  add('City survey',key,name,'G/F')
+  add('City survey',key,name,point.y>0 ? 'Roof' : 'G/F')
 }

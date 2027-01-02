@@ -259,17 +259,19 @@ export function gait(model: T.Object3D, bones: Bones, sole: number) {
   const x = new T.Vector3(), y = new T.Vector3(), z = new T.Vector3(), basis = new T.Matrix4()
   const chain = new T.Quaternion(), foot = new T.Quaternion(), tip = new T.Quaternion()
   // Two bone solve from the hips as posed, with the knee leading the way the foot points.
-  function legs(hips: T.Object3D) {
+  function legs(hips: T.Object3D, targets?: T.Vector3[], weight = 0) {
     for (const f of feet) {
       const side = f.side < 0 ? 'L' : 'R'
       const hip = bones[`hip${side}`], knee = bones[`knee${side}`], ankle = bones[`ankle${side}`]
       to.copy(hip.position).applyQuaternion(hips.quaternion).add(hips.position)
-      to.subVectors(f.ankle, to)
+      if (targets) to.negate().addScaledVector(f.ankle,1-weight).addScaledVector(targets[f.side<0 ? 0 : 1],weight)
+      else to.subVectors(f.ankle, to)
       const length = T.MathUtils.clamp(to.length(), .1, thigh + shin - .001)
       to.normalize()
       const bend = Math.acos(T.MathUtils.clamp((length * length - thigh * thigh - shin * shin) / (2 * thigh * shin), -1, 1))
       const lead = Math.atan2(shin * Math.sin(bend), thigh + shin * Math.cos(bend))
       pole.copy(ahead).applyAxisAngle(up, T.MathUtils.clamp(f.out, -.9, .9) * .6)
+      if (targets) pole.x+=f.side*weight*.52
       pole.addScaledVector(to, -pole.dot(to)).normalize()
       y.copy(to).multiplyScalar(-Math.cos(lead)).addScaledVector(pole, -Math.sin(lead))
       z.copy(to).multiplyScalar(Math.sin(lead)).addScaledVector(pole, -Math.cos(lead))

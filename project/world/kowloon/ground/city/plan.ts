@@ -9,7 +9,7 @@ const tile = settings.size
 const key = (x: number, z: number) => x * 65536 + z
 const grid = new Map(cells.map(c => [key(c.x, c.z), c.shapes]))
 
-function clears(rings: number[][], x: number, z: number, radius: number) {
+export function clears(rings: number[][], x: number, z: number, radius: number) {
   let inside = false
   for (const ring of rings) {
     for (let j = ring.length - 2, i = 0; i < ring.length; j = i, i += 2) {

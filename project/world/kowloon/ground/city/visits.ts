@@ -1,4 +1,6 @@
 import routes from './data/paths.json'
+import settings from './data/settings.json'
+import { roofAt } from './roof-plan'
 import { cityAt } from './plan'
 
 type Visit = { key: string, name: string, x: number, z: number, y: number, yaw: number, pitch: number }
@@ -11,6 +13,7 @@ function onPath(key: string, name: string, id: string, point: number, facing?: n
 }
 
 export const visits = [
+  { ...settings.roofStart, key:'yiHokRoof', name:'Yi Hok / above the Yamen', yaw:-2.55, pitch:.18 },
   onPath('taiChang','Tai Chang / near No. 8','tai-chang-tap-to-lung-chun',0,-2.12,.28),
   onPath('taiChangShops','Tai Chang / shop fronts','tai-chang-shop-spur',3,-.48),
   onPath('lungChun','Lung Chun Road','lung-chun-road',3,0),
@@ -24,5 +27,6 @@ export const visits = [
 ]
 
 export function validVisits() {
-  return visits.every(p => Number.isFinite(p.yaw) && cityAt(p.x,p.z))
+  return visits.every(p => Number.isFinite(p.yaw) && (p.y>0
+    ? roofAt(p.x,p.z,p.y)?.lot===settings.roofStart.lot : cityAt(p.x,p.z)))
 }

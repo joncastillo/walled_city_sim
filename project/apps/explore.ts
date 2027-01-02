@@ -92,6 +92,7 @@ import { controls } from '../../apps/controls'
 import { cameraBoom } from '../../engine/boom'
 import { startAt, starts } from '../world/kowloon/starts'
 import { bindCityVersion, experimentalCity, surveyDestination, surveyStart } from './city-version'
+import { loadDecks, onDeck, roofAt } from '../world/kowloon/ground/city/roof-plan'
 import { weather } from './weather'
 import { canvasMap } from '../materials/surfaces'
 
@@ -122,6 +123,7 @@ export async function explore(
   const params = new URLSearchParams(location.search)
   const survey = !making && !params.has('studyCapture') && experimentalCity(params)
   useCitySurvey(survey)
+  if (survey) await loadDecks()
   if (!making) bindCityVersion(survey)
   announce()
   camera.layers.enable(1)
@@ -419,11 +421,16 @@ export async function explore(
   if (import.meta.env.DEV) (window as unknown as {__scene:T.Scene}).__scene = scene
   const girl = mei({ schoolbag: false }),
     pos = girl.model.position
+  const roof = survey ? (await import('./roof-crossing')).roofCrossing(girl) : undefined
   const move = travel(girl.model)
   const peopleCloseBy = nearbyPeople(scene, girl.model)
   const pass = passingStep<ReturnType<typeof peopleCloseBy>[number]>()
   const posePass = passingPose(girl.person, side => girl.hands.now[side])
-  const clearFixed = (x: number, z: number) => openAt(x, z, .21, pos.y) && drive.clear(x, z)
+  const clearFixed = (x: number, z: number) => {
+    const deck = roof && roofAt(pos.x,pos.z,pos.y)
+    if (deck) return onDeck(pos,x,z,deck.lot)
+    return openAt(x, z, .21, pos.y) && drive.clear(x, z)
+  }
   pos.set(start.x, elevation(start.x, start.z, 'y' in start && typeof start.y === 'number' ? start.y : undefined) + 0.006, start.z)
   girl.model.rotation.y = start.yaw
   scene.add(girl.model)
@@ -488,6 +495,7 @@ export async function explore(
   if (ready) downloadsCard(ready.files)
   const card = locationsCard(async key => {
     trip?.cancel()
+    roof?.cancel()
     const to = startAt(key)
     const arrival = covered(feet(to)), absent = ahead.missing(arrival, true)
     if (absent) {
@@ -596,9 +604,11 @@ export async function explore(
     const yaw = heading + (sample?.offset ?? 0)
     // She waits at the edge of an area that does not stand yet.
     let absent = ahead.missing({ x: pos.x + direction.x, z: pos.z + direction.z, y: pos.y })
-    if (objects.busy || card.open || map?.open || panel.page || arriving || absent) direction.set(0,0,0)
+    const paused = objects.busy || card.open || !!map?.open || !!panel.page || !!arriving || !!absent
+    const crossing = roof?.advance(dt,paused)
+    if (paused || crossing) direction.set(0,0,0)
     const walking = direction.lengthSq() > .01
-    const climbing = isClimbing(pos.x, pos.z)
+    const climbing = !(roof && roofAt(pos.x,pos.z,pos.y)) && isClimbing(pos.x, pos.z)
     const step = move(direction, dt, running && !guide, climbing)
     const last = pos.clone()
     const nearby = walking && !climbing ? peopleCloseBy() : []
@@ -608,8 +618,12 @@ export async function explore(
     const nextZ = pos.z + step.z
     if (step.z && clearFixed(pos.x, nextZ) && personClear(pos, pos.x, nextZ, nearby)) pos.z = nextZ
     if (waitAtEntry) ahead.clearEntry()
-    const nextY = walkingHeight(pos.x, pos.z, pos.y)
-    if (waitAtEntry && ready && !pos.equals(last) && placeAt(pos.x, pos.z, nextY) !== placeAt(last.x, last.z, last.y)) {
+    if (crossing) {
+      pos.copy(crossing.point)
+      girl.model.rotation.y = crossing.yaw
+    }
+    const nextY = crossing?.point.y ?? walkingHeight(pos.x, pos.z, pos.y)
+    if (!crossing && waitAtEntry && ready && !pos.equals(last) && placeAt(pos.x, pos.z, nextY) !== placeAt(last.x, last.z, last.y)) {
       const destination = covered({ x: pos.x, z: pos.z, y: nextY })
       for (const index of ready.structure(destination, true) ?? []) {
         const piece = ready.areas[index]
@@ -620,21 +634,24 @@ export async function explore(
       }
     }
     const speed = dt ? pos.distanceTo(last) / dt : 0
-    pos.y = absent ? last.y : nextY
-    if (time > 0 && (!trip || trip.state === 'cancelled')) {
+    pos.y = absent && !crossing ? last.y : nextY
+    if (time > 0 && !crossing && (!trip || trip.state === 'cancelled')) {
       remember(performance.now(), { x: pos.x, y: pos.y, z: pos.z, yaw: heading, pitch })
     }
     const rain = updateWeather(time, pos, air)
-    girl.animate(time, dt, speed, air)
+    girl.animate(time, dt, speed * (1-(crossing?.weight ?? 0)), air)
     posePass(speed > .03 && !guide && !led ? passing : undefined, dt)
+    shadow.visible = !crossing || crossing.weight<.1
+    if (crossing) roof?.pose(crossing,dt)
     trip?.act(girl.person)
     // After everyone has moved, so that a turned head and moving lips stay.
     talks.update(dt)
     fabric(time)
-    const place = placeAt(pos.x, pos.z, pos.y)
+    const place = crossing && !crossing.done ? (crossing.up ? 'Rooftop ladder' : 'Roof crossing') : placeAt(pos.x, pos.z, pos.y)
     map?.update(pos.x, pos.z, pos.y, yaw, place, now)
     if (label.textContent !== place) label.textContent = place
-    const hint = arriving || (absent ? 'Building ' + absent.name + '...' : roadHint(pos.x, pos.z, yaw))
+    const aloft = crossing || (roof && roofAt(pos.x,pos.z,pos.y))
+    const hint = arriving || (absent ? 'Building ' + absent.name + '...' : aloft ? '' : roadHint(pos.x, pos.z, yaw))
     if (route.textContent !== hint) {
       route.textContent = hint
       route.hidden = !hint
@@ -645,7 +662,7 @@ export async function explore(
     ground = T.MathUtils.damp(ground, pos.y, 12, dt)
     if (firstPerson()) {
       floorBehind = ground
-      eyeView(camera, girl.model, ground, yaw, pitch, ceilingAt(pos.x, pos.z, pos.y))
+      eyeView(camera, girl.model, ground, yaw, pitch, aloft ? Infinity : ceilingAt(pos.x, pos.z, pos.y))
       inspector.update()
       objects.update(dt,place,false,walking)
       return
@@ -659,10 +676,10 @@ export async function explore(
     const distance = boom(pos.x, pos.z, yaw, reach, dt)
     camera.position.copy(pos).addScaledVector(behind, distance)
     const close = 1 - T.MathUtils.smoothstep(distance, 0.08, 1.75)
-    floorBehind = T.MathUtils.damp(floorBehind, elevation(camera.position.x, camera.position.z, pos.y), 9, dt)
+    floorBehind = T.MathUtils.damp(floorBehind, aloft ? pos.y : elevation(camera.position.x, camera.position.z, pos.y), 9, dt)
     const slope = (floorBehind - ground) * 0.74
     camera.position.y = Math.min(
-      ceilingAt(camera.position.x, camera.position.z, pos.y) - 0.12,
+      aloft ? Infinity : ceilingAt(camera.position.x, camera.position.z, pos.y) - 0.12,
       floorBehind + 2.33,
       ground + T.MathUtils.lerp(1.33 + distance * pitch + close * .82, 1.49, lookingUp) + slope,
     )
@@ -672,6 +689,7 @@ export async function explore(
     const tilt = pitch + 0.045 + Math.atan2(slope, distance + 0.12)
     camera.rotation.set(-T.MathUtils.lerp(tilt, down, close * (1 - lookingUp)*(1-edge)), yaw, 0)
     trip?.frame(camera, pos, keeper.conversation())
+    if (crossing) roof?.frame(camera,crossing)
     inspector.update()
     objects.update(dt,place,false,walking)
   }

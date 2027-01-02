@@ -20,6 +20,7 @@ from plan import WORLD, entrances, lots, local
 from finishes import finishes
 import roof_clearance
 import roof_life
+import roof_walk
 import roof_wires
 import rooftops
 import services
@@ -161,6 +162,8 @@ def encode(m, walk):
     cages,poles = list(rooftops.balconies(m)),list(rooftops.aerials(m,roof_life.taken(life)))
     leads = list(rooftops.leads(m,faces,poles,cages))
     roof_wires.move_aerials(m,life,ways,pipes,poles,leads)
+    routes = roof_walk.encode(m,life,ways,pipes,poles,rings,rounded)
+    output["roof-walk"] = '{"decks":'+compact(routes["decks"]).rstrip()+',"links":'+compact(routes["links"]).rstrip()+'}\n'
     for name,rows in (("balconies",cages),("aerials",poles),("leads",leads),("crossings",ways)):
         output[name] = compact([{k:rounded(v) for k,v in r.items()} for r in rows])
     output["compound"] = compact([{k:rounded(v) for k,v in r.items()} for r in compound.roofs(m)])
@@ -185,6 +188,8 @@ def encode(m, walk):
     lines = sorted({x for x,z in estate.near+estate.far})
     settings = dict(map=json.loads((WORLD/"survey/city/revisions.json").read_text())["current"],size=TILE,overlap=SKIRT,tap=rounded(TAP),kerbs=rounded([
         [x,estate.profile(estate.near,x),estate.profile(estate.far,x)] for x in lines]))
+    x,z = roof_walk.ENTRY
+    settings["roofStart"] = dict(lot=roof_walk.START,x=x,z=z,y=rounded(m.buildings[roof_walk.START].h))
     output["settings"] = json.dumps(settings,separators=(",",":"))+"\n"
     output["chart"] = json.dumps(chart(m),separators=(",",":"))+"\n"
     return output

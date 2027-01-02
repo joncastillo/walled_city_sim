@@ -334,6 +334,33 @@ footer {
     transform: none;
   }
 }
+#roof-cross {
+  bottom: max(8%, calc(16px + env(safe-area-inset-bottom, 0px)));
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  min-height: 44px;
+  border: 1px solid #ffce81;
+  color: #fff3d5;
+  background: #171812ed;
+  border-radius: 24px;
+  padding: 10px 20px;
+  box-shadow: 0 3px 15px #0004;
+}
+@media (pointer: fine) {
+  #roof-cross::after {
+    content: "Space";
+    border: 1px solid #ffce8180;
+    color: #ffd69d;
+    border-radius: 4px;
+    padding: 2px 6px;
+    margin-left: 12px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 520px) {
+  #roof-cross { bottom: calc(132px + var(--bottom)); white-space: nowrap }
+}
 .no-subtitles #caption, .no-subtitles #talk, .no-subtitles #chat, .no-subtitles #thought, .no-subtitles #broadcast span,
 #caption span:empty { display:none }
 /* A storm's driven rain across the view (apps/weather.ts sets how strongly). */

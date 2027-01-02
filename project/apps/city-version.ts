@@ -1,6 +1,6 @@
 import { visits } from '../world/kowloon/ground/city/visits'
 
-export const surveyStart = 'taiChang'
+export const surveyStart = 'yiHokRoof'
 const surveyKeys = new Set(visits.map(place => place.key))
 
 export function surveyDestination(key: string | null) {

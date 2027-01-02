@@ -1,5 +1,6 @@
 import { inWellEntry, wellEntry } from './buildings/kwong-wing/site'
 import { cityAt, cityCeiling, cityPlace } from './ground/city/plan'
+import { roofAt, roofName } from './ground/city/roof-plan'
 import { link, onLink } from './crossing'
 import { sites } from './ground/sites'
 import { businesses } from './ground/tung-tau-tsuen/shops/plan'
@@ -18,6 +19,7 @@ export function useCitySurvey(enabled: boolean) {
 }
 
 export function ceilingAt(x: number, z: number, y = 0) {
+  if (survey && roofAt(x,z,y)) return Infinity
   if (onLink(x, z, y)) return link.y + link.head
   const site = sites.find(s => s.contains(x,z))?.ceiling(x,z,y) ?? Infinity
   // The rooms built across the lane hang over it, at street level only.
@@ -29,6 +31,8 @@ export function isClimbing(x: number, z: number) {
 }
 
 export function elevation(x: number, z: number, y = 0) {
+  const roof = survey && roofAt(x,z,y)
+  if (roof) return roof.y
   if (onLink(x, z, y)) return link.y
   return laneHeight(x,z) || sites.find(s => s.contains(x,z))?.elevation(x,z,y) || 0
 }
@@ -48,6 +52,7 @@ export function atHome(_x: number, _z: number, _y?: number) {
 const routes = [inAlley, outsideAt, northAt]
 
 export function openAt(x: number, z: number, radius = 0.21, y = 0) {
+  if (survey && roofAt(x,z,y,radius)) return true
   if (onLink(x, z, y, radius)) return true
   if (sites.some(s => s.contains(x,z) && s.open(x,z,radius,y))) return true
   // Upstairs there is only the building to stand in.
@@ -56,6 +61,8 @@ export function openAt(x: number, z: number, radius = 0.21, y = 0) {
 }
 
 export function placeAt(x: number, z: number, y = elevation(x,z)) {
+  const roof = survey && roofAt(x,z,y)
+  if (roof) return roofName(roof.lot)
   if (onLink(x, z, y)) return '9 / F workshop crossing'
   for (const site of sites) {
     const room = site.place(x,z,y)

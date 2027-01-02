@@ -11,6 +11,7 @@ const result = await build({
     export {default as paths} from './world/kowloon/ground/city/data/paths.json'
     export {cityAt,cityCeiling,cityPlace} from './world/kowloon/ground/city/plan'
     export {visits,validVisits} from './world/kowloon/ground/city/visits'
+    export {loadDecks} from './world/kowloon/ground/city/roof-plan'
     export {inAlley} from './world/kowloon/ground/kwong-ming/plan'
     export {outsideAt} from './world/kowloon/ground/south/walk/plan'
     export {northAt,gate} from './world/kowloon/ground/tung-tau-tsuen/approach/plan'
@@ -25,6 +26,7 @@ const result = await build({
 const mod = { exports:{} }
 new Function('require','module','exports',result.outputFiles[0].text)(createRequire(import.meta.url),mod,mod.exports)
 const { paths,cityAt,cityCeiling,cityPlace,visits,validVisits,inAlley,outsideAt,northAt,gate,takeStep } = mod.exports
+await mod.exports.loadDecks()
 const openAt = (x,z,r) => {
   if (x>=gate.x+17.20 && x<=gate.x+45.30 && z>=gate.z-24 && z<=gate.z+14) throw new Error('Reserved')
   return inAlley(x,z,r) || outsideAt(x,z,r) || northAt(x,z,r) || cityAt(x,z,r)
@@ -45,5 +47,5 @@ for (const {id,at,street} of paths) {
 console.log(rows.length,'directions,',rows.reduce((n,r) => n+r.steps,0),'static steps,',blocked.length,'blocked')
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(rows,null,2))
 if (blocked.length) console.log(blocked.slice(0,12))
-if (!validVisits()) console.log('Bad start',visits.filter(p => !cityAt(p.x,p.z)))
+if (!validVisits()) console.log('Check the survey starting points, including the rooftop')
 if (blocked.length || !validVisits()) process.exitCode = 1
