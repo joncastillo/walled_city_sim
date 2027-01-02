@@ -1,6 +1,6 @@
 import math
 import json
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Polygon
 from surroundings import region, PROJECT
 import unittest
 
@@ -22,13 +22,31 @@ class WalkingMap(unittest.TestCase):
             years = {GRID["sheets"][s][0][:4] for s in r["sheet"].split("+")}
             self.assertEqual(r["years"]," and ".join(sorted(years)))
             self.assertTrue(years.issubset({"1987","1989"}))
-            if r["path"] and r["kind"] not in ("road","track","flight","terrace"):
+            if r["path"] and r["kind"] not in ("road","track","flight","terrace","ride","rim","flyover"):
                 shape = Polygon(list(zip(r["path"][::2],r["path"][1::2])))
                 self.assertTrue(shape.is_valid and shape.area>0)
                 if r["kind"] in ("building","row"):
                     for other in blocks:
                         self.assertLess(shape.intersection(other).area,.02*min(shape.area,other.area))
                     blocks.append(shape)
+
+    def test_park(self):
+        def points(r):
+            return [hk(p) for p in zip(r["path"][::2],r["path"][1::2],strict=True)]
+        features = region()
+        park = Polygon(points(next(r for r in features if r["kind"]=="park")))
+        cycling = {r["id"]:r for r in features if r.get("view")}
+        self.assertEqual(len(cycling),6)
+        self.assertEqual(sum(r["name"]=="Cycling track" for r in cycling.values()),1)
+        pad = Polygon(points(cycling.pop("carpenter-practice")))
+        self.assertTrue(350<pad.area<450 and park.contains(pad))
+        paths = {key:LineString(points(r)) for key,r in cycling.items()}
+        for path in paths.values():
+            self.assertTrue(path.is_simple and park.contains(path))
+        bridge = paths["carpenter-bridge"]
+        for key in ("carpenter-east","carpenter-bend"):
+            self.assertTrue(bridge.crosses(paths[key]))
+            self.assertFalse(set(bridge.coords) & set(paths[key].coords))
 
     def test_hill(self):
         features = region()

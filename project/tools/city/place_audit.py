@@ -163,7 +163,8 @@ def report(out, records, summary):
             '<style>body{font:16px/1.5 system-ui;max-width:64rem;margin:auto;padding:1rem;overflow-wrap:anywhere}img{width:100%}</style>',
             '<h1>1989 place review</h1><h2>Current progress</h2>',
             '<p>Extract context and parts. Check location before placing. All views unscored.</p>']
-    for key,title in [("survey","Survey symbols and access checks"), ("markers","Book map locations"),
+    for key,title in [("survey","Survey symbols and access checks"), ("surroundings","Outside streets and park"),
+                      ("markers","Book map locations"),
                       ("views","Photo review"), ("roofs","Rooftop evidence"), ("sources","Object source coverage")]:
         if (out/(key+".html")).is_file():
             body.append(f'<p><a href="{key}.html">{title}</a></p>')

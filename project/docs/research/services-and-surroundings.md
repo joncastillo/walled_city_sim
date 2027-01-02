@@ -126,7 +126,7 @@ and rule per feed. A logical edge does not mean a wire mesh has been drawn.
 ## Map context
 
 Run `python project/tools/city/surroundings.py` to rebuild the walking
-map overlay. Use **Places** on the full map to see each site's survey year.
+map overlay. Use **Places** on the full map to see the year and source.
 The circles locate approximate readings. They do not move the player, add
 collisions, show a doorway or extend the playable area. The eight interior
 marks are two temples, two smaller shrines, two wells and two latrines on
@@ -163,3 +163,38 @@ Source coordinates are in [survey_marks.py](../../tools/city/survey_marks.py),
 [surroundings.py](../../tools/city/surroundings.py). Preserve the crop
 scales when checking a mark. Keep the original scans private. The public
 file holds only the drawn overlay and source sheet identifiers and years.
+
+## Matching the outskirts
+
+The walking map includes 71 separate building outlines and 44 contiguous
+rows outside the core. The two estate buildings across Tung Tau Tsuen Road
+are already in the main drawing. Do not trace them a second time.
+
+- Compare the October 1982 orthophoto with November 1984, May 1987 and
+  October 1989. The earlier roofs south of Lung Chun Road do not belong in
+  the 1989 park. The southeast courts span roughly 73 by 32 m, the field
+  48 by 65 m and the western field 38 by 54 m. These are outline spans.
+  Piles on the courts vary between views. Do not bake them into the ground.
+- The October survey gives the park label and a detached building at the
+  south bend. The [Lambot aerial](https://commons.wikimedia.org/wiki/File:Kowloon_Walled_City_-_1989_Aerial.jpg)
+  shows a small flat roof there. Leave the building unnamed. It also
+  shows the pair of white roofs beside the west frontage. Only the first
+  survey outline says Lat. The two smaller open pavilions are farther south.
+- The raised crossing, round pad and lower bends on the
+  [Cobb aerial](https://www.natgeomedia.com/book-news/content-photo-9405-15749.html)
+  are consistent with the [park's cycling track](https://www.vairhk.org/places/carpenter-road-park).
+  The [March view](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Kowloon_Walled_City_in_Hong_Kong_on_1989-03-27.jpg)
+  shows an earlier state. Use [park_track.py](../../tools/city/park_track.py)
+  for the six visible pieces, projected to an estimated 8 mPD with a rise
+  of up to 3 m at the crossing. Do not connect the lower bends to the
+  bridge. Stop at the frame edge. Edition 15 (1997) checks alignment only.
+- East of the city the staggered apartment slabs match the plan. Their
+  bases are partly hidden. North of the estate, the slope and long slab
+  hide much of the Pui Man frontage. The centre of the cemetery label
+  falls outside all three views. Keep these as map context until a
+  second angle resolves the doors, storeys and access.
+
+Run `python project/tools/city/district_review.py --photos` to rebuild the
+private district comparisons in `.local/places/surroundings.html`. The ten
+notes in `library/kowloon-surroundings/v1/` are review records. Use the
+original photos and sheets linked from each note for extraction.

@@ -77,6 +77,7 @@ try {
  await visit('Tin Hau Temple','1987')
  await visit('Well beside 8 Tai Chang Street','1987')
  await visit('Hau Wong Temple','1989')
+ await visit('Cycling track','1989 aerial')
  await visit('New Kowloon Cemetery No. 1','1989')
  await sheet.locator('[data-all]').click()
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))

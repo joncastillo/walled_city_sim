@@ -1,6 +1,8 @@
 import unittest
 from copy import deepcopy
 
+import district_review
+from geodesy import GRID
 from place_audit import audit, data
 from places import catalog, SHEET, HO
 from review_index import CH, validate
@@ -47,5 +49,18 @@ class SiteReviewTests(unittest.TestCase):
         self.assertTrue(any(s["clear24cm"] and not s["clear45cm"] for s in samples))
         self.assertTrue(all(s["shrineGap"]>=.45 for s in samples if s["clear45cm"]))
         blocks = self.details["districts"]
-        self.assertEqual(sum(v["counts"]["building"] for v in blocks.values()),70)
+        self.assertEqual(sum(v["counts"]["building"] for v in blocks.values()),71)
         self.assertEqual(blocks["area-north"]["counts"]["height"],30)
+
+    def test_outside_photos_are_comparisons(self):
+        rows,details = district_review.review()
+        validate(rows)
+        for r in rows:
+            self.assertEqual(r["placement"],"hold")
+            self.assertTrue({details["views"][k] for k in r["views"]}<=set(r["sources"]))
+            self.assertTrue(set(r["sheets"])<=GRID["sheets"].keys())
+        cycling = next(r for r in rows if r["id"]=="cycling")
+        self.assertEqual(set(cycling["pieces"]),{r["id"] for r in district_review.region() if r.get("view")})
+        self.assertEqual(cycling["comparisonOnly"],[GRID["sourcePrefix"]+"11-NE-11A-15"])
+        self.assertEqual(len(details["surveySpansMetres"]),3)
+        self.assertEqual(details["counts"]["row"],44)

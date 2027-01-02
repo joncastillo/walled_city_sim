@@ -4,7 +4,7 @@
   "library/kowloon-views/v1/": {"sources":"library/city-1993/", "omit":["panel edge","personal account"]}
  },
  "rules": [
-  ["ours", "id", "^library/object-review/|^library/kowloon-roofs/v1/|/object/|/meis-building/|/kwong-wing/|/component/"],
+  ["ours", "id", "^library/object-review/|^library/kowloon-(roofs|surroundings)/v1/|/object/|/meis-building/|/kwong-wing/|/component/"],
   ["ours", "text", "^(Original in-game|First person|Draft |Reviewed |Matched proposal|Survey v1|Second reading|324 eligible|Pre-story check|The projected outlines|wall paint and surfaces|Face study)"],
   ["generated", "text", "AI resident recollection|^AI picture"],
   ["comparison", "id", "^library/(city-1993/|kowloon-views/v1/)(06[1-9]|07[01]|123|20[89]|21[0-2])-|^library/city-1993/topic-(60|208)$"],

@@ -63,7 +63,7 @@ const stairs = dots(chart.stairs,1.95)
 const exits = arrows(chart.exits,8.6)
 const leads = strokes(chart.exits)
 const tap = dots([chart.tap],2.25)
-const lines = new Set(['road','track','flight','terrace'])
+const lines = new Set(['road','track','flight','terrace','ride','flyover','rim'])
 const context = surroundings.map(r=>({...r,shape:r.path.length ? strokes([r.path],!lines.has(r.kind)) : dots([r.at],2)}))
 const heights = context.filter(r=>r.kind==='height').sort((a,b)=>parseFloat(a.name)-parseFloat(b.name))
 const extremes = [heights[0],heights[heights.length-1]]
@@ -116,6 +116,21 @@ export function ink(c: Ink, zoom: number, small: boolean) {
     if (kind==='hill') {
       fill(shape,'#d3dcbd')
       stroke(shape,'#718267',1.2,[4,2])
+      continue
+    }
+    if (kind==='pad') {
+      fill(shape,'#ece2c8')
+      stroke(shape,'#ada789',1.4)
+      continue
+    }
+    if (kind==='rim') {
+      stroke(shape,'#9b9071',2.4)
+      continue
+    }
+    if (kind==='ride' || kind==='flyover') {
+      if (kind==='flyover') stroke(shape,'#72806b',13)
+      stroke(shape,'#f8f1dc',kind==='flyover'?10:9)
+      stroke(shape,'#958767',1.2,kind==='flyover'?[]:[3,4])
       continue
     }
     if (kind==='terrace') {

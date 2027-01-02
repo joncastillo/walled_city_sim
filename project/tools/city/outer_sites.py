@@ -77,3 +77,5 @@ def traces():
         source,left,top,scale = VIEWS[crop]
         xy = [(round(left+x/scale),round(top+y/scale)) for x,y in zip(points[::2],points[1::2],strict=True)]
         yield source,kind,name,xy
+    # Detached rectangle by the south bend. No use marked on the October sheet.
+    yield EAST,"building","",[(4031,5353),(4181,5433),(4126,5536),(3977,5456)]

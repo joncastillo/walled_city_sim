@@ -14,7 +14,7 @@ function list() {
   const services:Place[] = []
   for (const {id,kind,name,at,years} of surroundings) {
     if (!name || kind==='height' || name==='Factory') continue
-    const source = years + (years.includes(' and ') ? ' surveys' : ' survey')
+    const source = kind==='ride' ? '1989 aerial photograph' : years + (years.includes(' and ') ? ' surveys' : ' survey')
     const [x,y] = at
     if (kind==='mark' && id) {
       inside.push({name:marks[id] || name, at, source, span:105})
@@ -32,6 +32,8 @@ function list() {
       services.push({name:name+' / '+near, at, source, span:240})
     } else if (name==='Pump house' || name==='Water tank or tower') {
       services.push({name,at,source,span:240})
+    } else if (kind==='ride') {
+      outside.push({name,at,source,span:550})
     } else if (kind==='field' || kind==='court') {
       const near = kind==='field' ? x<0?'West':'Southeast' : name==='Badminton court' ? y<300?'North':'South' : ''
       outside.push({name:near ? name+' / '+near : name, at, source, span:480})

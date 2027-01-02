@@ -3,6 +3,7 @@ import json
 from geodesy import GRID, drawing, grid
 from hillside import hillside
 from outer_sites import traces
+from park_track import track
 from plan import PROJECT
 from survey_marks import EAST, WEST, marks, project
 
@@ -11,7 +12,7 @@ CROPS = {EAST:(500,700,6600/900), WEST:(8250,750,5610/840)}
 # Readings from October and November. The park label is not a surveyed boundary.
 SHAPES = [
     (EAST,"park","",[31,290,42,290,52,329,49,354,88,451,134,504,182,550,212,566,285,536,
-                      377,498,445,447,478,438,522,538,584,645,493,657,31,663]),
+                      377,498,445,447,478,438,522,538,584,645,493,671,306,673,31,663]),
     (WEST,"park","",[256,300,313,300,488,316,577,329,639,318,639,712,350,712,
                       354,500,242,498,242,349]),
     (EAST,"road","",[31,683,300,692,543,698,617,696,649,685,700,639,811,532,824,509,819,486,
@@ -63,6 +64,7 @@ def region():
         pairs = [project(sheet,pt) for pt in outline]
         at = [round(sum(v)/len(v),1) for v in zip(*pairs)] if pairs else project(sheet,point)
         rows.append(dict(id=key,sheet=sheet,kind="mark",name=name,at=at,path=[v for pair in pairs for v in pair]))
+    rows.extend(track())
     for r in rows:
         years = sorted({GRID["sheets"][sheet][0][:4] for sheet in r["sheet"].split("+")})
         r["years"] = " and ".join(years)
@@ -71,4 +73,4 @@ def region():
 
 if __name__ == "__main__":
     target = PROJECT/"apps/walking-map/surroundings.json"
-    target.write_text(json.dumps(region(),indent=2)+"\n",encoding="ascii")
+    target.write_text(json.dumps(region(),indent=2)+"\n",encoding="ascii",newline="\n")
