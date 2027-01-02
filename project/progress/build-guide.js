@@ -12,6 +12,7 @@ import colour from './build-study/colour.webp'
 
 // Long enough to read one line. With narration the recording sets the pace.
 const seconds = 3.6
+const fadeTime = 900   // one picture dissolving into the next, in milliseconds
 const tracks = import.meta.glob('./build-study/narration/*.mp3', { eager: true, import: 'default', query: '?url' })
 const model = { plan, shells, openings, colour }
 const clamp = n => Math.min(1, Math.max(0,n))
@@ -21,7 +22,7 @@ export function buildGuide(panel) {
   const canvas = panel.querySelector('canvas')
   const ctx = canvas.getContext('2d')
   const title = panel.querySelector('h3'), copy = panel.querySelectorAll('p')
-  const chapter = panel.querySelector('[data-chapter]')
+  const chapter = panel.querySelector('[data-chapter]'), words = panel.querySelector('.build-copy')
   const slider = panel.querySelector('input')
   slider.max = steps.length-1
   const detail = panel.querySelector('.build-detail')
@@ -43,6 +44,10 @@ export function buildGuide(panel) {
   const prev = panel.querySelector('[data-prev]'), next = panel.querySelector('[data-next]')
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
   const frames = {}
+  const before = document.createElement('canvas')
+  before.width = canvas.width
+  before.height = canvas.height
+  let fadeStart = -Infinity, fading = false, shown = false
   let stage = -1, progress = 1, visible = false, playing = !calm.matches
   let timer, last, ready = false, loading = false
 
@@ -93,6 +98,49 @@ export function buildGuide(panel) {
 
   function draw() {
     if (!ready) return
+    drawStep()
+    const left = 1-ease((performance.now()-fadeStart)/fadeTime)
+    if (!left) return
+    ctx.globalAlpha = left
+    ctx.drawImage(before,0,0)
+    ctx.globalAlpha = 1
+  }
+
+  // Keeps the last picture and lets it dissolve, also while the guide is paused.
+  function crossfade() {
+    if (!ready) return
+    const copyOf = before.getContext('2d')
+    copyOf.clearRect(0,0,before.width,before.height)
+    copyOf.drawImage(canvas,0,0)
+    fadeStart = performance.now()
+    if (fading) return
+    fading = true
+    const step = () => {
+      draw()
+      fading = performance.now() < fadeStart+fadeTime
+      if (fading) requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }
+
+  // Each word is its own piece, so the style sheet can move it. See "Moving words" in about-fit.css.
+  function write(line, text) {
+    line.replaceChildren(...text.split(' ').flatMap((word,i) => {
+      const piece = document.createElement('span')
+      piece.className = 'word'
+      piece.style.setProperty('--i',i)
+      piece.textContent = word
+      return [piece,' ']
+    }))
+  }
+  function say() {
+    const [,,move,first,second] = steps[stage]
+    words.dataset.move = move
+    write(copy[0],first)
+    write(copy[1],second)
+  }
+
+  function drawStep() {
     const action = steps[stage][2]
     const t = clamp(progress*1.35)
     ctx.clearRect(0,0,784,784)
@@ -111,6 +159,7 @@ export function buildGuide(panel) {
   }
 
   function select(i, position) {
+    crossfade()
     stage = Math.max(0,Math.min(steps.length-1,i))
     progress = position
     voice.pause()
@@ -120,11 +169,10 @@ export function buildGuide(panel) {
     }
     voiceFailed = false
     track = undefined
-    const [section,label,,first,second] = steps[stage]
+    const [section,label,,first] = steps[stage]
     chapter.textContent = section + '  /  ' + (stage+1) + ' of ' + steps.length
     title.textContent = label
-    copy[0].textContent = first
-    copy[1].textContent = second
+    say()
     slider.value = stage
     slider.setAttribute('aria-valuetext', (stage+1) + ' of ' + steps.length + ', ' + section + ', ' + label)
     canvas.setAttribute('aria-label', label + '. ' + first)
@@ -180,6 +228,9 @@ export function buildGuide(panel) {
     const end = stage === steps.length-1 && progress >= 1
     // A paused step has time for the second line too.
     panel.classList.toggle('unhurried',narration || !playing)
+    panel.classList.toggle('spoken',narration)
+    if (active && !shown) say()
+    shown = active
     play.textContent = playing ? 'Pause' : end ? 'Replay' : 'Play'
     if (!active || !playing || !narration) voice.pause()
     if (!active) return
