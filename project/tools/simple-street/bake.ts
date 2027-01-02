@@ -3,7 +3,7 @@ import { forget, unpack } from '../../../engine/ready-made/unpack'
 import { isTiny, pictureAddress } from '../../../engine/view-pictures'
 import { liveUniform } from '../../../engine/ready-made/live-uniforms'
 import { sceneImage } from '../../../engine/scene-image'
-import { simpleShape, solid, type Patch } from './shapes'
+import { cubesOf, simpleShape, solid, type Patch } from './shapes'
 
 // Paints the simple shape of a finished piece: each flat patch gets a photograph of the real piece, taken straight on.
 // Two are taken: one by even light, for the colours, and one in the dark, for the light that is baked into the piece.
@@ -155,26 +155,42 @@ const base64 = (bytes: Uint8Array) => {
 }
 // The simple shape of a piece: corners in metres, the patch of each, and the triangles.
 export async function shapePiece(file: string) {
-  const root = await finished(file), { patches, before } = await simpleShape(root)
-  // Lettering and stains are see-through, and often a piece of their own. 'clear' says that this piece has some.
-  let clear = false
-  root.traverse(object => { if (isClear(object)) clear = true })
+  const root = await finished(file), { patches, before, clear } = await simpleShape(root)
   released(root)
   const points: number[] = [], owners: number[] = [], order: number[] = []
   patches.forEach((patch, owner) => {
     order.push(...trianglesOf(patch, owners.length))
     for (const point of patch.points) { points.push(...point.toArray()); owners.push(owner) }
   })
-  return { points, owners, order, patches: patches.length, before, clear }
+  // Lettering and stains are see-through, and often a piece of their own. 'clear' says where this piece has some, and 'walls'
+  // where it could carry those of another.
+  const walls = cubesOf(order.flatMap(n => points.slice(n * 3, n * 3 + 3)))
+  return { points, owners, order, patches: patches.length, before, clear, walls }
 }
 const isClear = (object: T.Object3D) =>
   (object as T.Mesh).isMesh && ![(object as T.Mesh).material].flat().some(solid)
 // What is see-through in a neighbouring piece, to be photographed on the walls of this one.
-async function onWalls(file: string) {
-  const root = await finished(file)
-  await wholePictures(root)
-  root.traverse(object => { if ((object as T.Mesh).isMesh && !isClear(object)) object.visible = false })
+// The last few stay, as the next piece often has the same neighbours.
+const neighbours = new Map<string, Promise<T.Group>>(), open = 24
+function onWalls(file: string) {
+  const known = neighbours.get(file), root = known ?? finished(file).then(async root => {
+    await wholePictures(root)
+    root.traverse(object => {
+      if ((object as T.Mesh).isMesh && !isClear(object)) object.visible = false
+      for (const material of [(object as T.Mesh).material ?? []].flat()) if ('envMap' in material) material.envMap = null
+    })
+    return root
+  })
+  neighbours.delete(file)
+  neighbours.set(file, root)
   return root
+}
+async function closeNeighbours() {
+  for (const [file, root] of neighbours) {
+    if (neighbours.size <= open) return
+    neighbours.delete(file)
+    released(await root)
+  }
 }
 // Seen from both sides, it needs each triangle twice.
 function trianglesOf({ order, both }: Patch, start: number) {
@@ -209,7 +225,7 @@ export async function bakePiece(file: string, fine: number, near: number[], besi
   await wholePictures(root)
   const others = await Promise.all(besides.map(onWalls))
   // What a surface reflects changes with where she stands, so it is not painted on.
-  for (const one of [root, ...others]) one.traverse(object => {
+  root.traverse(object => {
     for (const material of [(object as T.Mesh).material ?? []].flat()) if ('envMap' in material) material.envMap = null
   })
   const scene = new T.Scene(), light = new T.AmbientLight(0xffffff, Math.PI)
@@ -237,7 +253,8 @@ export async function bakePiece(file: string, fine: number, near: number[], besi
     }
     order.push(...trianglesOf(patch, start))
   }
-  for (const one of [root, ...others]) released(one)
+  released(root)
+  await closeNeighbours()
   return { file, wide, high, patches: patches.length, points, places, order, colours: base64(colours), glow: base64(glow) }
 }
 Object.assign(window, { shapePiece, bakePiece })

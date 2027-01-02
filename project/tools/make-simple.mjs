@@ -76,9 +76,9 @@ try {
   const { found, nears } = await onceOnly(keptAs('seen', code, scripts['seen.ts'], files, eyes), async () => {
     const look = await opened('seen.ts'), found = {}
     await eachPiece(files, async (page, file) => {
-      const { points, owners, order, patches, before, clear } = await page.evaluate(file => shapePiece(file), file)
+      const { points, owners, order, patches, before, clear, walls } = await page.evaluate(file => shapePiece(file), file)
       const first = await look.evaluate(all => addShape(...all), [points, owners, order, patches])
-      found[file] = { first, patches, before, clear }
+      found[file] = { first, patches, before, clear, walls }
     })
     said(files.length + ' shapes')
     const nears = await look.evaluate(eyes => nearest(eyes), eyes)
@@ -89,9 +89,11 @@ try {
   said(`looked round from ${eyes.length / 3} places: ${nears.filter(Boolean).length} of ${nears.length} patches are seen`)
   const nearOf = file => nears.slice(shapes.get(file).first, shapes.get(file).first + shapes.get(file).patches)
   // The pieces with lettering or stains that reach this one.
-  const boxes = new Map(pieces.map(one => [one.file, one.box])), marked = files.filter(file => shapes.get(file).clear)
-  const touch = (a, b) => [0, 1, 2].every(n => a[n] < b[n + 3] + .1 && b[n] < a[n + 3] + .1)
-  const beside = new Map(files.map(file => [file, marked.filter(one => one !== file && touch(boxes.get(one), boxes.get(file)))]))
+  const marks = new Map()
+  for (const file of files) for (const cube of shapes.get(file).clear) marks.set(cube, [...marks.get(cube) ?? [], file])
+  const beside = new Map(files.map(file =>
+    [file, [...new Set(shapes.get(file).walls.flatMap(cube => marks.get(cube) ?? []))].filter(one => one !== file).sort()]))
+  said([...beside.values()].reduce((sum, list) => sum + list.length, 0) + ' neighbours with lettering or stains')
   const nameOf = file => keep && keptAs('piece', code, file, fine, nearOf(file), beside.get(file))
   const done = files.filter(file => keep && existsSync(nameOf(file)))
   for (const file of done) made.set(file, JSON.parse(readFileSync(nameOf(file), 'utf8')))

@@ -19,9 +19,29 @@ export function solid(material: T.Material) {
   return !material.transparent && !(material.alphaTest > 0) && !(material as T.MeshStandardMaterial).alphaMap
 }
 
-// All triangles in metres of the world, those with one side apart from those with two.
+// The cubes of half a metre that triangles reach into, as names. Two things can only touch if they share one.
+const cube = .5, margin = .1
+export function cubesOf(list: ArrayLike<number>) {
+  const out = new Set<string>(), at = (i: number) => new T.Vector3(list[i], list[i + 1], list[i + 2])
+  const add = (a: T.Vector3, b: T.Vector3, c: T.Vector3) => {
+    const sides = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)], longest = Math.max(...sides)
+    if (longest > cube) {
+      const [p, q, r] = longest === sides[0] ? [a, b, c] : longest === sides[1] ? [b, c, a] : [c, a, b], half = p.clone().lerp(q, .5)
+      add(p, half, r)
+      add(half, q, r)
+      return
+    }
+    const low = a.clone().min(b).min(c).subScalar(margin).divideScalar(cube).floor()
+    const high = a.clone().max(b).max(c).addScalar(margin).divideScalar(cube).floor()
+    for (let x = low.x; x <= high.x; x++) for (let y = low.y; y <= high.y; y++) for (let z = low.z; z <= high.z; z++) out.add([x, y, z].join())
+  }
+  for (let i = 0; i < list.length; i += 9) add(at(i), at(i + 3), at(i + 6))
+  return [...out]
+}
+
+// All triangles in metres of the world, those with one side apart from those with two, and the see-through ones.
 function gather(root: T.Object3D) {
-  const lists = { one: [] as number[], both: [] as number[] }, at = new T.Vector3(), place = new T.Matrix4()
+  const lists = { one: [] as number[], both: [] as number[], clear: [] as number[] }, at = new T.Vector3(), place = new T.Matrix4()
   root.updateMatrixWorld(true)
   root.traverse(object => {
     const mesh = object as T.Mesh
@@ -31,8 +51,7 @@ function gather(root: T.Object3D) {
     const groups = Array.isArray(mesh.material) ? mesh.geometry.groups : [{ start: 0, count, materialIndex: 0 }]
     for (const { start, count: long, materialIndex = 0 } of groups) {
       const material = [mesh.material].flat()[materialIndex]
-      if (!solid(material)) continue
-      const list = material.side === T.DoubleSide ? lists.both : lists.one
+      const list = !solid(material) ? lists.clear : material.side === T.DoubleSide ? lists.both : lists.one
       for (let n = 0; n < copies; n++) {
         place.copy(mesh.matrixWorld)
         if (mesh instanceof T.InstancedMesh) { mesh.getMatrixAt(n, place); place.premultiply(mesh.matrixWorld) }
@@ -68,7 +87,7 @@ export async function simpleShape(root: T.Object3D) {
   await MeshoptSimplifier.ready
   // Leaving out small things ('Prune') still counts as an experiment there.
   MeshoptSimplifier.useExperimentalFeatures = true
-  const { one, both } = gather(root), patches: Patch[] = []
+  const { one, both, clear } = gather(root), patches: Patch[] = []
   let before = 0, after = 0
   for (const list of [one, both]) {
     const { points, order } = welded(list)
@@ -81,7 +100,7 @@ export async function simpleShape(root: T.Object3D) {
     after += less.length / 3
     patches.push(...cut(points, less, list === both))
   }
-  return { patches, before, after }
+  return { patches, before, after, clear: cubesOf(clear) }
 }
 
 // The triangles of each long thing of which nothing is left.
