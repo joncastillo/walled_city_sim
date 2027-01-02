@@ -619,8 +619,9 @@ Add the columns once with `migrations/2026-12-27-ai-limits.sql`. Rented machines
 `/progress/lived-there.html` lets a former resident speak for up to five
 minutes, write, add up to five photos, or mark what is wrong in our pictures,
 in Cantonese or English. It needs no account. Place, years, name, contact and
-the two permissions (quote my words, show my photos) are optional. The welcome
-page links to it under Share a memory.
+the two permissions (quote my words, show my photos) are optional. The main
+page links to it with the first button, in both languages, and again under
+Share a memory. The end of the opening film links to it too.
 
 - The words are in `progress/lived-there-words.json`, the steps in
   `progress/lived-there.js` and the microphone in `progress/recorder.js`. The
