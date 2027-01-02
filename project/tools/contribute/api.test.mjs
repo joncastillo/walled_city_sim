@@ -2114,11 +2114,11 @@ test('a former resident speaks without an account, only the owner listens, and t
   assert.equal(sent.status, 201)
   assert.equal(files.size, 1)
   assert.equal((await call('GET', 'memories')).status, 401)
-  assert.equal((await call('GET', 'memories/sound?id=' + sent.data.id)).status, 401)
+  assert.equal((await call('GET', 'memories/file?id=' + sent.data.id + '&name=' + sent.data.id + '.webm')).status, 401)
   assert.equal((await call('DELETE', 'memories?id=' + sent.data.id)).status, 401)
   const [row] = (await call('GET', 'memories', { token: 'owner-key' })).data.memories
   assert.deepEqual([row.language, row.place, row.quote, row.key_hash], ['yue', 'Lung Chun Road', 1, undefined])
-  assert.equal((await call('GET', 'memories/sound?id=' + row.id, { token: 'owner-key' })).status, 200)
+  assert.equal((await call('GET', 'memories/file?id=' + row.id + '&name=' + row.id + '.webm', { token: 'owner-key' })).status, 200)
   assert.equal((await call('POST', 'memories/remove', { body: { id: row.id, key: 'guess' } })).status, 404)
   assert.equal((await call('POST', 'memories/remove', { body: sent.data })).status, 200)
   assert.equal(files.size, 0)
@@ -2133,4 +2133,71 @@ test('a memory must say something, come from the page and stay within the daily 
   assert.equal((await send({ text }, 'https://elsewhere.example')).status, 403)
   for (let n = 0; n < 20; n++) assert.equal((await send({ text })).status, 201)
   assert.equal((await send({ text })).status, 429)
+})
+
+const jpeg = (...more) => new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8, ...more])])
+
+test('photos of a former resident stay private, open for the owner and go when the memory is removed', async () => {
+  const { call, files } = site(), origin = 'https://x', token = 'owner-key', form = fields({ show_photos: '1' })
+  for (const n of [1, 2]) form.append('photo', jpeg(n))
+  const sent = await call('POST', 'memories', { origin, form })
+  assert.equal(sent.status, 201)
+  const [row] = (await call('GET', 'memories', { token })).data.memories
+  assert.deepEqual([row.photos.length, row.show_photos, row.trust, row.person], [2, 1, 'unchecked', 'unknown'])
+  const photo = 'memories/file?id=' + row.id + '&name=' + row.photos[1].split('/')[1]
+  assert.equal((await call('GET', photo)).status, 401)
+  assert.equal((await call('GET', photo, { token })).status, 200)
+  assert.equal((await call('GET', 'memories/file?id=' + row.id + '&name=other.jpg', { token })).status, 404)
+  assert.equal((await call('POST', 'memories/remove', { body: sent.data })).status, 200)
+  assert.equal(files.size, 0)
+  assert.equal((await call('POST', 'memories', { origin, form: fields({ photo: png }) })).status, 415)
+  const six = new FormData()
+  for (let n = 0; n < 6; n++) six.append('photo', jpeg(n))
+  assert.equal((await call('POST', 'memories', { origin, form: six })).status, 400)
+})
+
+test('a mark on a picture needs a pin and words, and looks right needs neither', async () => {
+  const { call } = site(), origin = 'https://x', text = 'The tap was on the other side'
+  const send = values => call('POST', 'memories', { origin, form: fields({ scene: 'water-taps', ...values }) })
+  assert.equal((await send({ verdict: 'right' })).status, 201)
+  assert.equal((await send({ verdict: 'wrong', text })).status, 400)
+  assert.equal((await send({ verdict: 'wrong', text, x: '1001', y: '4' })).status, 400)
+  assert.equal((await send({ verdict: 'wrong', x: '620', y: '410' })).status, 400)
+  assert.equal((await send({ verdict: 'wrong', text, x: '620', y: '410' })).status, 201)
+  const rows = (await call('GET', 'memories', { token: 'owner-key' })).data.memories.filter(row => row.verdict === 'wrong')
+  assert.deepEqual(rows.map(row => [row.scene, row.x, row.y]), [['water-taps', 620, 410]])
+})
+
+test('only the owner can say how far a memory is trusted', async () => {
+  const { call } = site(), token = 'owner-key'
+  const { data: { id } } = await call('POST', 'memories', { origin: 'https://x', form: fields({ text: 'We lived on the sixth floor' }) })
+  const judge = (trust, who) => call('POST', 'memories/trust?id=' + id, { token: who, body: { trust, note: 'Two photos agree' } })
+  assert.equal((await judge('supported')).status, 401)
+  assert.equal((await judge('certain', token)).status, 400)
+  assert.equal((await judge('supported', token)).status, 200)
+  const [row] = (await call('GET', 'memories', { token })).data.memories
+  assert.deepEqual([row.trust, row.trust_note], ['supported', 'Two photos agree'])
+})
+
+test('a sender who fails the person check is kept but noted', async () => {
+  const { call, env } = site(), real = globalThis.fetch, form = more => fields({ text: 'We lived above the noodle shop', ...more })
+  assert.equal((await call('GET', 'memories/check')).data.siteKey, null)
+  Object.assign(env, { TURNSTILE_SECRET: 'secret', TURNSTILE_SITE_KEY: 'public' })
+  assert.equal((await call('GET', 'memories/check')).data.siteKey, 'public')
+  globalThis.fetch = async (_, { body }) => Response.json({ success: JSON.parse(body).response === 'good' })
+  try {
+    for (const more of [{}, { 'cf-turnstile-response': 'bad' }, { 'cf-turnstile-response': 'good' }])
+      assert.equal((await call('POST', 'memories', { origin: 'https://x', form: form(more) })).status, 201)
+  } finally { globalThis.fetch = real }
+  const people = (await call('GET', 'memories', { token: 'owner-key' })).data.memories.map(row => row.person).sort()
+  assert.deepEqual(people, ['doubtful', 'doubtful', 'likely'])
+})
+
+test('the live database gains the same memory columns as a new one', () => {
+  const read = name => readFileSync(new URL(name, import.meta.url), 'utf8'), columns = scripts => {
+    const db = new DatabaseSync(':memory:')
+    for (const script of scripts) db.exec(script)
+    return db.prepare('pragma table_info(memories)').all().map(({ name, type, notnull, dflt_value }) => [name, type, notnull, dflt_value])
+  }
+  assert.deepEqual(columns([read('./migrations/2027-01-02-memories.sql'), read('./migrations/2027-01-02-memory-photos.sql')]), columns([read('./schema.sql')]))
 })

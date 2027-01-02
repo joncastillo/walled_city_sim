@@ -26,6 +26,9 @@
           <span data-say="speak"></span>
         </button>
         <p><span data-say="easy"></span> <span data-say="longest"></span></p>
+        <button type="button" class="plain" id="add" data-say="photo"></button>
+        <p class="problem" id="startProblem" role="alert"></p>
+        <button type="button" class="plain" id="look" data-say="look"></button>
         <button type="button" class="plain" id="write" data-say="write"></button>
       </section>
       <section data-step="recording" hidden>
@@ -35,7 +38,33 @@
         <ul id="ideas"></ul>
         <button type="button" class="big" id="done" data-say="done"></button>
       </section>
+      <section data-step="scenes" hidden>
+        <h1 tabindex="-1" data-say="wrongWhere"></h1>
+        <button type="button" class="scene" id="view"><img alt="" width="1280" height="800" draggable="false" /><i class="pin" hidden></i></button>
+        <p><b id="scene"></b> <span id="count"></span></p>
+        <p class="private" id="guess" data-say="guess"></p>
+        <p id="noted" role="status"></p>
+        <div id="pinned">
+          <button type="button" class="big" id="sayWrong" data-say="sayWrong"></button>
+          <button type="button" class="plain" id="typeWrong" data-say="write"></button>
+        </div>
+        <button type="button" class="big" id="right" data-say="right"></button>
+        <div class="pair">
+          <button type="button" class="plain" id="previous" data-say="previous"></button>
+          <button type="button" class="plain" id="next" data-say="next"></button>
+        </div>
+      </section>
       <section data-step="tell" hidden>
+        <div id="shown">
+          <h1 tabindex="-1" id="about"></h1>
+          <div class="scene" id="marked"><img alt="" id="markedImage" /><i class="pin"></i></div>
+          <ul id="tray"></ul>
+          <button type="button" class="plain" id="addMore" data-say="addMore"></button>
+          <div id="offer">
+            <button type="button" class="big" id="speakAbout" data-say="speak"></button>
+            <button type="button" class="plain" id="typeAbout" data-say="write"></button>
+          </div>
+        </div>
         <div id="spoken">
           <h1 tabindex="-1" data-say="heard"></h1>
           <audio id="audio"></audio>
@@ -51,7 +80,9 @@
         <form id="details">
           <p class="private" id="private" data-say="private"></p>
           <button type="submit" class="big" id="send" data-say="send"></button>
-          <p id="problem" role="alert"></p>
+          <p class="problem" id="problem" role="alert"></p>
+          <button type="button" class="plain" id="clear" data-say="clear"></button>
+          <label class="tick" id="showPhotos"><input type="checkbox" name="show_photos" value="1" /><span data-say="showPhotos"></span></label>
           <p data-say="more"></p>
           <label><span data-say="place"></span><input name="place" maxlength="200" autocomplete="off" /></label>
           <label><span data-say="period"></span><input name="period" maxlength="80" autocomplete="off" /></label>
@@ -69,5 +100,12 @@
         <button type="button" class="quiet" id="remove" data-say="remove"></button>
       </section>
     </main>
+    <dialog id="warning" aria-labelledby="warningTitle">
+      <h1 id="warningTitle" data-say="startOver"></h1>
+      <p data-say="startOverLoses"></p>
+      <button type="button" class="big" id="keep" data-say="keep"></button>
+      <button type="button" class="plain" id="startOver" data-say="startOverYes"></button>
+    </dialog>
+    <input type="file" id="photos" accept="image/*" multiple hidden />
   </body>
 </html>

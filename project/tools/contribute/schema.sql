@@ -180,5 +180,7 @@ CREATE TABLE IF NOT EXISTS recollection_worker (
 -- What former residents tell on /progress/lived-there.html, without an account. key_hash lets the sender remove it.
 CREATE TABLE IF NOT EXISTS memories(id TEXT PRIMARY KEY, at TEXT NOT NULL, language TEXT NOT NULL, text TEXT NOT NULL,
   place TEXT NOT NULL, period TEXT NOT NULL, name TEXT NOT NULL, contact TEXT NOT NULL, quote INTEGER NOT NULL DEFAULT 0,
-  sound TEXT, key_hash TEXT NOT NULL);
+  sound TEXT, key_hash TEXT NOT NULL, photos TEXT NOT NULL DEFAULT '[]', show_photos INTEGER NOT NULL DEFAULT 0,
+  scene TEXT, verdict TEXT, x INTEGER, y INTEGER, sender TEXT NOT NULL DEFAULT '', digest TEXT NOT NULL DEFAULT '',
+  person TEXT NOT NULL DEFAULT 'unknown', trust TEXT NOT NULL DEFAULT 'unchecked', trust_note TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS memories_at ON memories(at);

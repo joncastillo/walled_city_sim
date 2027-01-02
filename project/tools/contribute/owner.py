@@ -9,8 +9,11 @@
     python tools/contribute/owner.py cpu-result JOB_ID   save one private result for review
     python tools/contribute/owner.py pending
     python tools/contribute/owner.py feedback            visitor reports that wait for you, and what agents decided on the others
-    python tools/contribute/owner.py memories            what former residents told; saves the recordings under .local/memories/
-    python tools/contribute/owner.py memory-remove ID    remove one memory and its recording for good
+    python tools/contribute/owner.py memories            what former residents sent, probable junk last; saves files under .local/memories/
+    python tools/contribute/owner.py memory-remove ID    remove one memory and its files for good
+    python tools/contribute/owner.py memory-trust ID supported [--note TEXT]
+                                                  say how far to trust it: unchecked, plausible, supported or contradicted.
+                                                  Only supported ones change what a photo or plan shows.
     python tools/contribute/owner.py pictures            contributors' own pictures that wait for you; look at one with get FILE
     python tools/contribute/owner.py picture USERNAME yes     or no: show that picture to everyone, or refuse it
     python tools/contribute/owner.py apply ID            commit a pending patch on its own branch, under your name
@@ -62,7 +65,7 @@ def call(method, path, body=None, raw=False, content_type='application/json'):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['task', 'tasks', 'motion', 'cpu', 'cpu-result', 'feedback', 'memories', 'memory-remove', 'pictures', 'picture', 'pending', 'apply', 'daily', 'get', 'evidence', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
+    parser.add_argument('command', choices=['task', 'tasks', 'motion', 'cpu', 'cpu-result', 'feedback', 'memories', 'memory-remove', 'memory-trust', 'pictures', 'picture', 'pending', 'apply', 'daily', 'get', 'evidence', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
     parser.add_argument('words', nargs='*')
     for flag in ('brief', 'brief-file', 'needs', 'kind', 'model', 'priority', 'previous', 'completed', 'note', 'cores', 'ram', 'vram', 'disk', 'programs', 'source', 'doing', 'object'):
         parser.add_argument('--' + flag)
@@ -78,30 +81,14 @@ if __name__ == '__main__':
             saved = call('POST', 'compute/jobs', {'name': name, 'spec': spec})
             print(name, 'CPU only', 'queued' if saved['added'] else 'already registered', saved['motion'])
     elif args.command == 'memories':
-        folder = Path(__file__).resolve().parents[3] / '.local' / 'memories'
-        folder.mkdir(parents=True, exist_ok=True)
-        found = call('GET', 'memories')['memories']
-        # Other languages than English need UTF-8, whatever the terminal uses.
-        sys.stdout.reconfigure(encoding='utf-8')
-        for row in found:
-            print('\n%s  %s  %s' % (row['id'], row['at'][:16], 'may be quoted' if row['quote'] else 'do not quote'))
-            for name in ('place', 'period', 'name', 'contact', 'text'):
-                if row[name]:
-                    print('  %-8s %s' % (name, row[name]))
-            if row['sound']:
-                target = folder / row['sound'].split('/')[-1]
-                if not target.exists():
-                    target.write_bytes(call('GET', 'memories/sound?id=' + row['id'], raw=True))
-                print('  sound    %s' % target)
-        # A memory that its sender removed also goes from this computer. The list holds the latest 200 at most.
-        kept = {row['sound'].split('/')[-1] for row in found if row['sound']}
-        for old in folder.glob('*-*-*-*-*.*') if len(found) < 200 else ():
-            if old.name not in kept:
-                old.unlink()
-                print('  removed by its sender: %s' % old.name)
-        print('\n%s memories' % len(found))
+        from resident_memories import report
+        report(call)
     elif args.command == 'memory-remove':
         print(call('DELETE', 'memories?id=' + first))
+    elif args.command == 'memory-trust':
+        if len(args.words) != 2:
+            parser.error('Give the memory and how far to trust it')
+        print(call('POST', 'memories/trust?id=' + first, {'trust': args.words[1], 'note': args.note or ''}))
     elif args.command == 'cpu':
         report = call('GET', 'compute/jobs')
         for row in report['machines']:

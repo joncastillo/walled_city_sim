@@ -37,6 +37,20 @@ input:not([type=checkbox]), textarea { width: 100%; min-height: 56px; padding: .
 h1 label { display: inline; }
 .tick { grid-template-columns: auto 1fr; align-items: center; gap: .7rem; min-height: 56px; }
 .tick input { width: 1.5rem; height: 1.5rem; accent-color: var(--red); }
-#problem { color: var(--red); font-weight: 700; }
-#problem:empty { display: none; }
+.problem { color: var(--red); font-weight: 700; }
+.problem:empty, #noted:empty { display: none; }
+#noted { font-weight: 700; }
+#shown, #offer, #pinned { display: grid; gap: .7rem; }
+.scene { position: relative; padding: 0; border: 0; border-radius: .8rem; overflow: hidden; }
+#view { cursor: crosshair; touch-action: pan-y pinch-zoom; user-select: none; }
+.scene img { display: block; width: 100%; height: auto; }
+dialog { width: min(92vw, 28rem); padding: 1.2rem; border: 3px solid var(--red); border-radius: 1rem; background: var(--paper); color: inherit; }
+dialog[open] { display: grid; gap: 1rem; }
+dialog::backdrop { background: #231a12b3; }
+.pin { position: absolute; width: 2.4rem; aspect-ratio: 1; transform: translate(-50%, -50%); border: 5px solid #fff; border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--red), inset 0 0 0 3px var(--red); pointer-events: none; }
+#count { white-space: nowrap; }
+#tray { display: grid; gap: .7rem; padding: 0; list-style: none; }
+#tray li { display: grid; gap: .4rem; }
+#tray img { width: 100%; max-height: 60dvh; object-fit: contain; border-radius: .6rem; background: #dccdb1; }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none; } #level i { transition: none; } }

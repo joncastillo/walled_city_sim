@@ -1902,7 +1902,7 @@ export async function websiteContributor(request, env, now = new Date().toISOStr
     }
     if (memory) {
       return await memoryRoute(request, env, now, path.slice('/api/contribute/memories'.length),
-        () => websiteOwner(request, env), { json, fail, clean, count, sha })
+        () => websiteOwner(request, env), { json, fail, clean, count, sha, imageType })
     }
     if (comments) return await publicComments(env, url.searchParams.get('reference'))
     if (inspect) return await publicObject(env, path.slice('/api/contribute/object/'.length), url)
