@@ -102,6 +102,7 @@ rented-agents/rent.py||Archived lane rental command. Disabled for persistent map
 city/areas/split.py||One-time migration of a verified map into separate storage. Ordinary work uses run.py.
 city/areas/run.py||Resume near Mei, review room connections, choose designs and coordinate workers on the persistent map.
 city/areas/study_worker.py||Generate three fictional studies of a fixed view on a worker with local ComfyUI.
+city/areas/board.html||Private checklist template. Run run.py board to fill it with current work and local map views.
 city/references.py||Check the source links for the active map. Read archived details with --legacy.
 rented-agents/from_tx2.py||Retrieve work and held changes from the helper machine.
 rented-agents/onstart.sh||Retire an idle instance when its inactivity checks pass.

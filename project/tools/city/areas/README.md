@@ -138,5 +138,6 @@ Example from the checkout root
 - [run.py](run.py) Resume near Mei, review room connections, choose designs and coordinate workers on the persistent map.
 - [split.py](split.py) One-time migration of a verified map into separate storage. Ordinary work uses run.py.
 - [study_worker.py](study_worker.py) Generate three fictional studies of a fixed view on a worker with local ComfyUI.
+- [board.html](board.html) Private checklist template. Run run.py board to fill it with current work and local map views.
 
 [Browse the group and check its usage](../../../../tools/index.html#folder=project/tools/city/areas).
