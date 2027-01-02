@@ -1,6 +1,7 @@
 // node tools/make-simple.mjs [dist] : makes the simple street from the finished pieces in dist/ready.
 import { build } from 'esbuild'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 
@@ -11,6 +12,19 @@ const fine = +(process.env.FINE ?? 24)
 const side = +(process.env.PAGES ?? 4)
 // A page is closed after this many pieces, as that alone gives all its memory back.
 const batch = +(process.env.BATCH ?? 100)
+// KEEP=folder saves what is done, so a bake that was stopped goes on from there. Work made by other code is not used again.
+const keep = process.env.KEEP
+if (keep) mkdirSync(keep, { recursive: true })
+const keptAs = (...of) => keep + '/' + createHash('sha256').update(JSON.stringify(of)).digest('hex').slice(0, 24) + '.json'
+async function onceOnly(name, make) {
+  if (!keep) return make()
+  if (existsSync(name)) return JSON.parse(readFileSync(name, 'utf8'))
+  const value = await make()
+  // Written beside it first, so a stop halfway leaves no broken file.
+  writeFileSync(name + '.part', JSON.stringify(value))
+  renameSync(name + '.part', name)
+  return value
+}
 const said = what => console.log(((Date.now() - began) / 1000).toFixed(0) + ' s: ' + what)
 const bundled = async name => (await build({
   entryPoints: ['tools/simple-street/' + name], bundle: true, write: false, format: 'iife',
@@ -28,6 +42,7 @@ const wanted = ({ seen }) => {
 }
 const eyes = world.spots.filter((_, k) => !only || near(Math.floor(k / 3)))
 const pieces = only ? world.pieces.filter(wanted) : world.pieces
+const scripts = { 'bake.ts': await bundled('bake.ts'), 'seen.ts': await bundled('seen.ts'), 'join.ts': await bundled('join.ts') }
 const server = await preview({ build: { outDir: dist }, preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 // Without these, headless Chrome draws on the processor, which is slow and holds up everything else.
 const args = { darwin: ['--use-angle=metal'], win32: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] }[process.platform] ?? []
@@ -40,12 +55,12 @@ try {
     page.on('console', message => { if (/error|warning/.test(message.type())) said(message.text().slice(0, 300)) })
     await page.route('**/blank', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }))
     await page.goto(address + '/blank')
-    await page.addScriptTag({ content: await bundled(name) })
+    await page.addScriptTag({ content: scripts[name] })
     return page
   }
-  const look = await opened('seen.ts'), shapes = new Map(), made = new Map()
-  async function eachPiece(work) {
-    const waiting = pieces.map(one => one.file)
+  const made = new Map()
+  async function eachPiece(files, work) {
+    const waiting = [...files]
     await Promise.all(Array.from({ length: side }, async () => {
       while (waiting.length) {
         const page = await opened('bake.ts')
@@ -54,18 +69,28 @@ try {
       }
     }))
   }
-  await eachPiece(async (page, file) => {
-    const { points, owners, order, patches, before } = await page.evaluate(file => shapePiece(file), file)
-    const first = await look.evaluate(all => addShape(...all), [points, owners, order, patches])
-    shapes.set(file, { first, patches, before })
+  const files = pieces.map(one => one.file), code = scripts['bake.ts']
+  const { found, nears } = await onceOnly(keptAs('seen', code, scripts['seen.ts'], files, eyes), async () => {
+    const look = await opened('seen.ts'), found = {}
+    await eachPiece(files, async (page, file) => {
+      const { points, owners, order, patches, before } = await page.evaluate(file => shapePiece(file), file)
+      const first = await look.evaluate(all => addShape(...all), [points, owners, order, patches])
+      found[file] = { first, patches, before }
+    })
+    said(files.length + ' shapes')
+    const nears = await look.evaluate(eyes => nearest(eyes), eyes)
+    await look.close()
+    return { found, nears }
   })
-  said(shapes.size + ' shapes')
-  const nears = await look.evaluate(eyes => nearest(eyes), eyes)
-  await look.close()
+  const shapes = new Map(Object.entries(found))
   said(`looked round from ${eyes.length / 3} places: ${nears.filter(Boolean).length} of ${nears.length} patches are seen`)
-  await eachPiece(async (page, file) => {
-    const { first, patches } = shapes.get(file)
-    made.set(file, await page.evaluate(all => bakePiece(...all), [file, fine, nears.slice(first, first + patches)]))
+  const nearOf = file => nears.slice(shapes.get(file).first, shapes.get(file).first + shapes.get(file).patches)
+  const nameOf = file => keep && keptAs('piece', code, file, fine, nearOf(file))
+  const done = files.filter(file => keep && existsSync(nameOf(file)))
+  for (const file of done) made.set(file, JSON.parse(readFileSync(nameOf(file), 'utf8')))
+  if (done.length) said(done.length + ' pieces were painted before')
+  await eachPiece(files.filter(file => !made.has(file)), async (page, file) => {
+    made.set(file, await onceOnly(nameOf(file), () => page.evaluate(all => bakePiece(...all), [file, fine, nearOf(file)])))
     if (made.size % 300 === 0) said(made.size + ' pieces painted')
   })
   const all = pieces.map(one => made.get(one.file)), sum = of => all.reduce((n, one) => n + (of(one) ?? 0), 0)
