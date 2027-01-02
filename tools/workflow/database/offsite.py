@@ -4,7 +4,7 @@ It makes a fresh copy of the records, zips it and sends it under the day's name,
 copy of each day. It sends only the files the store does not have yet. Files are named by their content, so a
 name that was sent never needs sending again. Works with Python 3.6 and nothing else installed.
 """
-import gzip, hashlib, json, os, shutil, subprocess, sys, time, urllib.error, urllib.request
+import gzip, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -46,15 +46,11 @@ def listed(prefix):
 
 
 # The copy is made inside the database's own container. Its SQLite reads the records. The TX2's older one cannot.
-COPY = '''import os, sqlite3, sys
-live = sqlite3.connect('file:/data/scenes.sqlite?mode=ro', uri=True, timeout=60)
-copy = sqlite3.connect('/data/offsite-records.sqlite')
-live.backup(copy)
-if os.path.isdir('/data/maps'):
-    sys.path.insert(0, '/app')
-    from server import include_maps
-    include_maps('/data/scenes.sqlite',copy)
-print(copy.execute('pragma quick_check').fetchone()[0])
+COPY = '''import sys
+sys.path.insert(0, '/app')
+from server import snapshot
+snapshot('/data/scenes.sqlite', '/data/offsite-records.sqlite')
+print('ok')
 '''
 
 
@@ -74,6 +70,37 @@ def records(target):
     return False
 
 
+def send_records(state, said):
+    day = time.strftime('%Y%m%d', time.gmtime())
+    try:
+        with tempfile.TemporaryDirectory(dir=str(ROOT / 'data')) as work:
+            copy = Path(work) / 'records.sqlite'
+            fresh = records(copy)
+            if fresh:
+                data = copy.read_bytes()
+    except (OSError, subprocess.SubprocessError) as error:
+        fresh = False
+        print('Fresh copy failed, using the daily one:', error, file=sys.stderr)
+    if not fresh:
+        daily = max((p for p in COPIES.glob('scenes-*') if re.fullmatch(
+            r'scenes-[0-9]{8}\.sqlite(?:\.gz)?', p.name)), default=None)
+        if not daily:
+            return
+        day = daily.name[7:15]
+        # An hourly copy already stored for this date may be newer than the daily one.
+        if day in state['db'] or 'db/scenes-%s.sqlite.gz' % day in listed('db/'):
+            return
+        data = daily.read_bytes()
+        if daily.suffix == '.gz':
+            data = gzip.decompress(data)
+    digest = hashlib.sha256(data).hexdigest()
+    if state['db'].get(day) != digest:
+        packed = gzip.compress(data, 6)
+        call('PUT', '/db/scenes-%s.sqlite.gz' % day, packed)
+        state['db'] = {day: digest}
+        said.append('records sent, %.1f MB zipped' % (len(packed) / 2 ** 20))
+
+
 def main():
     HOME.mkdir(parents=True, exist_ok=True)
     try:
@@ -82,26 +109,7 @@ def main():
         # The list of what was sent is rebuilt from the store itself.
         state = {'files': [name[6:] for name in listed('files/')], 'db': {}}
     said = []
-    copy, day = HOME / 'records.sqlite', time.strftime('%Y%m%d', time.gmtime())
-    try:
-        fresh = records(copy)
-    except (OSError, subprocess.SubprocessError) as error:
-        fresh = False
-        print('Fresh copy failed, using the daily one:', error, file=sys.stderr)
-    if not fresh:
-        daily = sorted(COPIES.glob('scenes-*.sqlite'))
-        if daily:
-            shutil.copyfile(str(daily[-1]), str(copy))
-            day = daily[-1].stem[7:]
-    if copy.exists():
-        data = copy.read_bytes()
-        digest = hashlib.sha256(data).hexdigest()
-        if state['db'].get(day) != digest:
-            packed = gzip.compress(data, 6)
-            call('PUT', '/db/scenes-%s.sqlite.gz' % day, packed)
-            state['db'] = {day: digest}
-            said.append('records sent, %.1f MB zipped' % (len(packed) / 2 ** 20))
-        copy.unlink()
+    send_records(state, said)
     have = set(state['files'])
     todo = sorted(name for name in os.listdir(str(FILES)) if len(name) == 64 and name not in have)
 

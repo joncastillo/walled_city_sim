@@ -11,7 +11,7 @@ export default defineConfig({
     outDir: '.local/site-dist',
     assetsDir: 'site-assets',
     rollupOptions: {
-      input: ['index', 'compare', 'material-study', 'reconstruction/full-city/reading', 'contributions', 'shop', 'welcome', 'how-to-help']
+      input: ['index', 'compare', 'material-study', 'reconstruction/full-city/reading', 'contributions', 'shop', 'welcome', 'how-to-help', 'lived-there']
         .map(page => 'progress/' + page + '.html'),
     },
   },

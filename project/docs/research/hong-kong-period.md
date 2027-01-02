@@ -15,6 +15,21 @@ by Jidanni, CC BY-SA 3.0. Library asset `b01258cc1b9e5d7b1397cb7c`.
 Check roof density and the stepped perimeter. An aerial cannot establish
 interior layouts or the location of a specific shop.
 
+## Window air conditioners
+
+In [question 6 on 13 June 1984](https://www.legco.gov.hk/yr83-84/english/lc_sitg/hansard/h840613.pdf#page=7),
+Hong Kong's Secretary for Lands and Works described two common locations for
+room coolers. Some occupied window openings. Others used openings made for
+them in the building. This account covers Hong Kong as a whole.
+
+In the private City of Darkness reference `013-P0`, a box occupies the
+bottom of the right window, level with the next sill. Use this arrangement
+for the trial units near Yi Hok. The indoor controls and outdoor grille
+belong to one case. Fit the case in the lower pane above the rail and
+support it outside. The photo leaves the method of installation unknown.
+Keep the household, dimensions and bracket shape marked as estimates.
+Use a separate wall opening only where evidence for that location shows one.
+
 ## Nathan Road, 1987
 
 [Street view](https://commons.wikimedia.org/wiki/File:Nathan_Road_in_Hong_Kong_in_1987.jpg)

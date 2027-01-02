@@ -71,6 +71,7 @@ scene-checks/check-areas.mjs||Load every registered place with the phone setting
 scene-checks/check-b1-cloth.mjs||Measure how the shirt and towel sit on the handrail in Building 1.
 scene-checks/check-building.mjs||Walk Mei's building and its apartments without starting the browser.
 scene-checks/check-proximity.mjs||Check how close a visitor can get to nearby surfaces and objects.
+scene-checks/check-rooftop.mjs||Follow both New Map links, climb the Yi Hok ladder, rotate the phone view and climb back.
 scene-checks/check-runoff.mjs||Confirm that rainwater routes exist in the prepared streets.
 scene-checks/check-shop-turn.mjs||Check the view and load after turning into a shop.
 map-trace/block-shot.mjs||Capture a block for comparison with its footprint.

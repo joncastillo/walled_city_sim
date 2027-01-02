@@ -29,6 +29,26 @@ from approved public studies when neither image is private.
 - This releases `kowloon.joncastillo.dev`. The project card on `joncastillo.dev`
   is deployed separately from the home website checkout.
 
+### Check the New Map entrance
+
+When a link needs a new starting point, publish the game first. The welcome
+page and Developer Notes can reach players while the game is still building.
+A successful HTTP response alone can still open an older street.
+
+From the checkout root, run
+`node project/tools/scene-checks/check-rooftop.mjs` after the phone pack
+is built. An optional path selects a different game `dist` directory.
+The check compares both links, selects WebGL and Low textures, climbs
+down the ladder at Yi Hok, turns the phone view sideways and climbs back.
+It checks that the game used the phone pack. Captures go to
+`project/.local/rooftop/`.
+
+After publishing both parts, run
+`node project/tools/scene-checks/check-rooftop.mjs --live`.
+Add `--desktop` to check the space bar in a desktop window.
+Chrome's touch emulation checks the controls and layout. Measure memory
+and frame time on a physical phone for a device performance review.
+
 ## Publish only the browser client
 
 Run `npm run release:client:check` to stage and validate a client update.

@@ -9,6 +9,11 @@
     python tools/contribute/owner.py cpu-result JOB_ID   save one private result for review
     python tools/contribute/owner.py pending
     python tools/contribute/owner.py feedback            visitor reports that wait for you, and what agents decided on the others
+    python tools/contribute/owner.py memories            what former residents sent, probable junk last; saves files under .local/memories/
+    python tools/contribute/owner.py memory-remove ID    remove one memory and its files for good
+    python tools/contribute/owner.py memory-trust ID supported [--note TEXT]
+                                                  say how far to trust it: unchecked, plausible, supported or contradicted.
+                                                  Only supported ones change what a photo or plan shows.
     python tools/contribute/owner.py pictures            contributors' own pictures that wait for you; look at one with get FILE
     python tools/contribute/owner.py picture USERNAME yes     or no: show that picture to everyone, or refuse it
     python tools/contribute/owner.py apply ID            commit a pending patch on its own branch, under your name
@@ -60,14 +65,14 @@ def call(method, path, body=None, raw=False, content_type='application/json'):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['task', 'tasks', 'motion', 'cpu', 'cpu-result', 'feedback', 'pictures', 'picture', 'pending', 'apply', 'daily', 'get', 'evidence', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
+    parser.add_argument('command', choices=['task', 'tasks', 'motion', 'cpu', 'cpu-result', 'feedback', 'memories', 'memory-remove', 'memory-trust', 'pictures', 'picture', 'pending', 'apply', 'daily', 'get', 'evidence', 'accept', 'reject', 'gift', 'hide', 'block', 'unblock', 'working'])
     parser.add_argument('words', nargs='*')
     for flag in ('brief', 'brief-file', 'needs', 'kind', 'model', 'priority', 'previous', 'completed', 'note', 'cores', 'ram', 'vram', 'disk', 'programs', 'source', 'doing', 'object'):
         parser.add_argument('--' + flag)
     parser.add_argument('--done', action='store_true')
     args = parser.parse_args()
     first = args.words[0] if args.words else ''
-    if args.command not in ('pending', 'daily', 'tasks', 'pictures', 'feedback', 'motion', 'cpu') and not first:
+    if args.command not in ('pending', 'daily', 'tasks', 'pictures', 'feedback', 'memories', 'motion', 'cpu') and not first:
         parser.error('This command needs a value. See the examples above.')
     if args.command == 'motion':
         # Only route data is submitted. The SOMA model never goes to the public site.
@@ -75,6 +80,15 @@ if __name__ == '__main__':
         for name, spec in walks(first).items():
             saved = call('POST', 'compute/jobs', {'name': name, 'spec': spec})
             print(name, 'CPU only', 'queued' if saved['added'] else 'already registered', saved['motion'])
+    elif args.command == 'memories':
+        from resident_memories import report
+        report(call)
+    elif args.command == 'memory-remove':
+        print(call('DELETE', 'memories?id=' + first))
+    elif args.command == 'memory-trust':
+        if len(args.words) != 2:
+            parser.error('Give the memory and how far to trust it')
+        print(call('POST', 'memories/trust?id=' + first, {'trust': args.words[1], 'note': args.note or ''}))
     elif args.command == 'cpu':
         report = call('GET', 'compute/jobs')
         for row in report['machines']:

@@ -53,9 +53,9 @@ class LocalBackupTest(unittest.TestCase):
         self.enterContext(contextlib.redirect_stderr(io.StringIO()))
         self.to = self.folder / "backup"
         self.live = Fake(self.folder)
-        self.live.run("CREATE TABLE tasks(id INTEGER PRIMARY KEY, body TEXT)")
-        for _ in range(300):
-            self.live.run("INSERT INTO tasks(body) VALUES(?)", "x" * 3000)
+        with closing(sqlite3.connect(self.live.path)) as db, db:
+            db.execute("CREATE TABLE tasks(id INTEGER PRIMARY KEY, body TEXT)")
+            db.executemany("INSERT INTO tasks(body) VALUES(?)", [("x" * 3000,)] * 300)
         self.live.add(b"first")
 
     def save(self, full=False):
@@ -124,6 +124,35 @@ class LocalBackupTest(unittest.TestCase):
         with self.assertRaises(ZeroDivisionError):
             self.save()
         self.assertEqual(list(self.to.iterdir()), [])
+
+    def test_patch_adds_an_independent_map_and_detects_its_loss(self):
+        self.save()
+        other = Fake(self.folder / "independent")
+        other.path.parent.mkdir()
+        other.run("CREATE TABLE areas(id INTEGER PRIMARY KEY)")
+        other.run("INSERT INTO areas VALUES(37)")
+        records = other.records()
+        self.live.run("CREATE TABLE map_snapshots(name,digest,records)")
+        self.live.run("INSERT INTO map_snapshots VALUES(?,?,?)", "city", local_backup.sha(records), records)
+        packed, _ = self.save()
+        self.assertEqual(local_backup.manifest(packed)[0]["maps"], ["city"])
+        local_backup.check(self.to)
+        target = self.folder / "restored"
+        local_backup.restore(packed, target)
+        self.assertEqual((target / "data/maps/city.sqlite").read_bytes(), records)
+        with closing(sqlite3.connect(target / "data/scenes.sqlite")) as db:
+            self.assertEqual(db.execute("select count(*) from tasks").fetchone()[0], 300)
+            self.assertFalse(db.execute("select 1 from sqlite_master where name='map_snapshots'").fetchone())
+        self.live.run("DELETE FROM map_snapshots")
+        with self.assertRaisesRegex(SystemExit, "previous backup"):
+            self.save()
+        self.assertEqual(local_backup.newest(self.to), packed)
+
+    def test_invalid_recovery_leaves_destination_empty(self):
+        target = self.folder / "invalid"
+        with self.assertRaisesRegex(ValueError, "map list"):
+            local_backup.unpack(self.live.records(), target, ["missing"])
+        self.assertEqual(list(target.iterdir()), [])
 
     def test_restore_never_overwrites(self):
         path, _ = self.save()

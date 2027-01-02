@@ -1,4 +1,4 @@
-// Run after the site build. Exercise the cross-origin exchange without a GPU or a network.
+// Run after the site build. Exercise the exchange with the film without a GPU or a network.
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -6,17 +6,21 @@ import { fileURLToPath } from 'node:url'
 import { chromium, webkit } from 'playwright'
 
 const dist = fileURLToPath(new URL('../../.local/site-dist/', import.meta.url))
-const site = 'https://kowloon.joncastillo.dev', film = 'https://kowloon-test.joncastillo.dev'
+const site = 'https://kowloon.joncastillo.dev', film = site + '/film/'
 const wk = process.argv.includes('--webkit')
 const browser = wk ? await webkit.launch() : await chromium.launch({ channel: 'chrome' })
+const liveDevice = { gpu: {}, hardwareConcurrency: 8, deviceMemory: 8 }
 
-async function visit(hash = '', low = false) {
+async function visit(hash = '', low = false, device) {
   const page = await browser.newPage({
     hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference'
   })
   page.setDefaultTimeout(6000)
-  await page.addInitScript(low => {
+  await page.addInitScript(({ low, device }) => {
     if (top !== window) return
+    for (const [name, value] of Object.entries(device ?? {})) {
+      Object.defineProperty(navigator, name, { value, configurable: true })
+    }
     localStorage.setItem('kowloon.quality', low ? 'low' : 'high')
     window.flashes = []
     function check() {
@@ -27,10 +31,10 @@ async function visit(hash = '', low = false) {
       requestAnimationFrame(check)
     }
     requestAnimationFrame(check)
-  }, low)
+  }, { low, device })
   await page.route('**/*', route => {
     const url = new URL(route.request().url())
-    if (url.origin === film) return route.fulfill({ contentType: 'text/html', body: '<body>Film</body>' })
+    if (url.href.startsWith(film)) return route.fulfill({ contentType: 'text/html', body: '<body>Film</body>' })
     if (url.origin !== site || route.request().method() !== 'GET') return route.abort()
     if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 401, json: {} })
     const file = join(dist, url.pathname === '/' ? 'progress/welcome.html' : url.pathname)
@@ -57,9 +61,9 @@ try {
   await fast.page.waitForTimeout(600)
   assert.deepEqual(await fast.page.evaluate(() => window.flashes), [])
   await fast.page.close()
-  const first = await visit()
+  const first = await visit('', false, liveDevice)
   await first.page.waitForTimeout(700)
-  assert.equal(await first.page.locator('.page-backdrops iframe').getAttribute('src'), film + '/?intro')
+  assert.equal(await first.page.locator('.page-backdrops iframe').getAttribute('src'), film + '?intro')
   await first.send('kowloon-intro')
   await first.page.waitForSelector('.playing iframe.ready')
   await first.page.waitForTimeout(650)
@@ -69,8 +73,13 @@ try {
   await first.page.click('#back-to-apartments')
   await first.page.waitForSelector('.playing iframe.ready')
   await first.page.close()
-  for (const signal of ['kowloon-unavailable', 'kowloon-ready', 'kowloon-seen']) {
-    const viewer = await visit()
+  for (const [signal, limit] of [
+    ['kowloon-unavailable', { gpu: null }],
+    ['kowloon-ready', { hardwareConcurrency: 2 }],
+    ['kowloon-seen', { deviceMemory: 2 }],
+  ]) {
+    const viewer = await visit('', false, { ...liveDevice, ...limit })
+    assert.equal(await viewer.page.locator('.page-backdrops iframe').getAttribute('src'), film + '?intro&mobile')
     await viewer.send(signal)
     await viewer.visible()
     await viewer.page.close()
@@ -82,7 +91,7 @@ try {
     else assert.match(await viewer.page.locator('.page-backdrops iframe').getAttribute('src'), /apartment&behind/)
     await viewer.page.close()
   }
-  console.log(wk ? 'WebKit' : 'Chrome', 'passed intro, apartment, back, still, seen, failure and deep link checks')
+  console.log(wk ? 'WebKit' : 'Chrome', 'passed live and recorded intro, apartment, back, still, seen, failure and deep link checks')
 } finally {
   await browser.close()
 }

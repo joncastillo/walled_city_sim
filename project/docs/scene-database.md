@@ -40,12 +40,10 @@ comparisons, source records and the files used by playable scenes.
   link stays unresolved. A changed feed needs review before publication.
 
 Daily, off-site and PC copies include each independent SQLite file in the
-backup's `map_snapshots` table with its digest. Ordinary PC restores unpack it
-under `data/maps`. For a decompressed off-site copy use `restore_maps` from
-[`local_backup.py`](../../tools/workflow/database/local_backup.py) with the
-source path and a fresh destination directory. Keep the old copy until
-both integrity checks and the area counts match. The older single-database
-backups contain no map snapshots.
+backup's `map_snapshots` table with its SHA-256 digest. The
+[restore command](#backups) unpacks the maps into `data/maps` and removes
+the archive table from the restored catalog. Backups made before the split
+contain only the original database.
 
 Paths are under `/mnt/sda/kowloon-db`. Qdrant runs in its own container
 on an internal Docker network. It has no published port, so all access
@@ -178,10 +176,32 @@ Set `SCENE_ROOT` and `SCENE_BACKUPS` to change the folders.
 
 ## Backups
 
-The service copies the database once per UTC day to
-`~/kowloon-db-backups` on the internal storage and keeps 14 copies. New
-files are copied to `files` in the same folder each hour while at least
-2 GB stays free. The live data is on the external disk.
+The original map and shared catalog are in `data/scenes.sqlite`. New work is
+in `data/maps/kowloon-persistent.sqlite`. All three backup routes use the
+same snapshot command in the database container. It checks SQLite integrity
+and foreign keys and includes every installed map. List required map names
+one per line without extensions in `data/required-maps.txt`. This host lists
+`kowloon-persistent`. A missing required file stops the snapshot.
+
+The service keeps 14 daily copies as `scenes-YYYYMMDD.sqlite.gz` in
+`~/kowloon-db-backups` on internal storage. Each date is in UTC. It checks
+the decompressed bytes against the original before retiring the oldest
+day. Temporary SQLite files stay on the larger external data disk. New
+media are copied to `files` on internal storage each hour while at least
+2 GiB stays free.
+
+To recover a daily or off-site copy, use Python 3.11 or later. Supply a
+new destination and either a compressed or plain SQLite backup.
+
+    python tools/workflow/database/local_backup.py restore D:/recovery --records D:/backup/scenes-YYYYMMDD.sqlite.gz
+
+Check the two recovered files before switching databases. The catalog
+should contain the original `lane-20261220` scene. The persistent database
+should contain its own `area_progress` rows, source links and current
+assignments. Compare them with the inventory for the backup date. Restore
+the matching media to `data/files` and rebuild the vectors with
+`index SCENE rebuild`. Keep the live data until the restored copy passes
+those checks. Stop the database service before switching folders.
 
 ### Off-site copy
 
@@ -189,10 +209,10 @@ Both disks are in one place, so the TX2 also sends a copy off site every
 hour, to the private R2 bucket `kowloon-db-backup` on Cloudflare.
 [offsite.py](../../tools/workflow/database/offsite.py) does it from cron.
 
-- Records: it asks the `kowloon-db` container for a fresh copy of
-  `scenes.sqlite`, safe to take while the database is in use. The TX2's
-  own SQLite is too old to read the records. If that fails it uses the
-  newest daily copy. It zips the copy and sends it as
+- The `kowloon-db` container makes a fresh snapshot with both maps
+  while the service is in use. If that fails, the newest daily copy
+  can fill an empty date. It preserves a newer hourly copy already
+  stored on that date. The records are sent as
   `db/scenes-YYYYMMDD.sqlite.gz`. A later
   hour replaces the same day's copy, so the bucket holds the newest copy
   of each day. The bucket deletes copies older than 30 days.
@@ -219,10 +239,8 @@ To get a copy back, on any machine that has the key:
     curl -H "authorization: Bearer KEY" -o scenes.sqlite.gz https://kowloon.joncastillo.dev/api/backup/db/scenes-YYYYMMDD.sqlite.gz
     curl -H "authorization: Bearer KEY" -o NAME https://kowloon.joncastillo.dev/api/backup/files/NAME
 
-To restore records, stop `kowloon-db`, replace `data/scenes.sqlite` with a
-backup, delete any `scenes.sqlite-journal` file beside it and start the
-container. Copy missing files back to `data/files`. These two copies do not
-hold vectors. Rebuild them with `index SCENE rebuild`.
+Use the [two-map restore command](#backups) above on the downloaded
+`.sqlite.gz` file. The compressed records and media are stored separately.
 
 ### Copy to this computer
 
@@ -238,6 +256,9 @@ folder. Each later run makes a small `.patch.zip` with the new files and
 the changed parts of the records. Nothing is saved when nothing changed.
 
 - Keep every zip. A patch needs all the zips back to its full backup.
+- The ZIP manifest lists the independent maps. An incremental backup
+  stops if a map has disappeared since the last manifest. The last line of
+  `check` should include both `scenes.sqlite` and `kowloon-persistent`.
 - Run it with `--full` now and then, such as monthly. When that zip passes
   `check`, older zips can go.
 - Vectors and `extras` are only in full zips. After restoring a patch,

@@ -85,6 +85,11 @@ html:has(.home-layout ~ dialog:modal) { overflow-y: hidden; }
 }
 .city-entry:is(:hover, :focus-visible) { border-color: var(--color-muted); background: #171717; }
 button.city-entry { grid-column: 1 / -1; }
+/* Former residents come first: one wide, warm button in both of their languages. */
+.city-entrances a.city-resident { grid-column: 1 / -1; column-gap: .7rem; border-color: #ffdf9e; background: #ffdf9e; color: #231a12;
+  font-size: clamp(.8rem, 4vw, 1rem); white-space: nowrap; }
+.city-entrances a.city-resident:is(:hover, :focus-visible) { border-color: #fff; background: #fff0cc; }
+.city-resident [lang] { font-size: 1.15em; }
 @media (prefers-reduced-motion: no-preference) {
   .city-explore:not(:hover, :focus-visible) { animation: explore-pulse 4s ease-in-out infinite; }
   @keyframes explore-pulse {

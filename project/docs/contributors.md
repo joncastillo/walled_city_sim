@@ -614,6 +614,47 @@ The helper reads Claude Code's `/usage` page (it costs no tokens) before each ta
 Add the columns once with `migrations/2026-12-27-ai-limits.sql`. Rented machines follow the box of the account marked
 `owner` (`update contributors set owner=1 where name='...'`, set once by hand).
 
+### Former residents without an account
+
+`/progress/lived-there.html` lets a former resident speak for up to five
+minutes, write, add up to five photos, or mark what is wrong in our pictures,
+in Cantonese or English. It needs no account. Place, years, name, contact and
+the two permissions (quote my words, show my photos) are optional. The main
+page links to it with the first button, in both languages, and again under
+Share a memory. The end of the opening film links to it too.
+
+- The words are in `progress/lived-there-words.json`, the steps in
+  `progress/lived-there.js` and the microphone in `progress/recorder.js`. The
+  `progress/resident-*.js` files each hold one part: photos, pictures, the
+  saved draft, the person check and sending.
+- Typed words are saved on the visitor's own device until they are sent or
+  cleared, so a reload keeps them. Recordings and photos are not saved.
+- Photos are drawn again as JPEG before sending. That removes their hidden
+  details, such as the location.
+- The pictures are listed in `progress/resident-scenes.json`. Each `start`
+  opens the same place in the game with `/play?area=lane&start=NAME`. Set
+  `guess` when we made up part of the view.
+- `tools/contribute/memories.js` keeps each memory in the `memories` table and
+  its files under `memories/` in the private file store. Only the owner key
+  can list or open them.
+- After sending, the page offers to delete the memory for good.
+- Read them with `python tools/contribute/owner.py memories`. Silent, very
+  short, repeated and mass-sent ones are listed last as probably junk. The
+  command deletes only local copies of memories that their senders removed.
+  Remove one on request with `owner.py memory-remove ID`.
+- Treat a memory as a claim to check against photographs, then record the
+  result with `owner.py memory-trust ID supported --note "WHY"`. Let only
+  supported memories change what a photo or plan shows. A plausible one may
+  fill a part we made up, labelled "from a resident's memory".
+- Quote or show one only when the list says so. Keep names, contacts and
+  files out of Git.
+- To add the person check, set `TURNSTILE_SITE_KEY` in `wrangler.site.jsonc`
+  and the secret `TURNSTILE_SECRET`. A failed check is noted, and the memory
+  is still kept.
+- Before a release, apply the new `memor*` files in `tools/contribute/migrations/`.
+- Check the built page with `node tools/website/check-lived-there.mjs`, and the
+  list with `python tools/contribute/test_resident_memories.py`.
+
 ### Resident recollections
 
 The welcome page offers "Did you live in Kowloon?" for scenes, products and
