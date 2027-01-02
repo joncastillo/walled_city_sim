@@ -60,7 +60,9 @@ class Database:
         if not self.available():
             return None,{}
         header,rows = self.script("select * from area_queue where scene="+q(scene)+";"+
-            "select area,wave,priority,stamp,state,record,task from area_progress where scene="+q(scene))
+            """select a.area,a.wave,a.priority,a.stamp,a.state,a.record,a.task,p.state dispatch
+               from area_progress a left join area_packets p on p.task=a.task and p.scene=a.scene
+               where a.scene="""+q(scene))
         for row in rows:
             row["record"] = json.loads(row["record"])
         return (header[0] if header else None),{r["area"]:r for r in rows}
@@ -123,10 +125,10 @@ def describe(row,all_rows):
     return step["stage"],"blocked" if hold else "open",task_id(record),hold
 
 
-def change(db,header,before,after,action,anchor=None,wave=None):
+def change(db,header,before,after,action,anchor=None,wave=None,*,accepted=()):
     """Do not reset worker claims or rewrite a completed review during a refresh."""
     scene = header["scene"]
-    lines = guard(header)
+    lines = guard(header)+list(accepted)
     if anchor:
         lines.append(statement("update area_queue set wave=?,anchor=? where scene=?",(wave,key(anchor),scene)))
     count = 0
@@ -170,6 +172,6 @@ def change(db,header,before,after,action,anchor=None,wave=None):
             (scene,name,scope["kind"],row["wave"],row["priority"],scope.get("parent"),stage,state,task,encode(rec),stamp)))
         lines.append(statement("insert into area_history(scene,area,revision,task,action,data) values(?,?,?,?,?,?)",
                      (scene,name,header["revision"]+1,task,action,encode(rec))))
-    if count:
+    if count or accepted:
         publish(db,lines)
     return count
