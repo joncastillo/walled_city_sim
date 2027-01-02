@@ -61,7 +61,9 @@ export function cityView(review) {
   }
   const showPicture = stillPictures(backdrop)
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
-  const limited = !motion || navigator.connection?.saveData || navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2
+  const limited = !motion || navigator.connection?.saveData
+  // The film plays as a recording where it cannot be drawn live. It also finds that out by itself as it plays.
+  const recorded = !navigator.gpu || navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2
   const key = 'kowloon.quality'
   let preference
   try { preference = localStorage.getItem(key) } catch { /* Storage is optional. */ }
@@ -85,7 +87,7 @@ export function cityView(review) {
     back.hidden = !mode
     back.removeAttribute('aria-busy')
     scene.classList.remove('ready')
-    scene.src = origin + '/?intro' + (mode ? '&' + mode : '')
+    scene.src = origin + '/?intro' + (mode ? '&' + mode : '') + (recorded ? '&mobile' : '')
     if (!scene.isConnected) backdrop.append(scene)
   }
   function quality(live, initial = false) {
@@ -116,10 +118,6 @@ export function cityView(review) {
   }
   low.onclick = () => choose(false)
   high.onclick = () => choose(true)
-  // The film also serves an inline video on phones without WebGPU.
-  const phone = matchMedia('(pointer: coarse) and (max-width: 700px), (pointer: coarse) and (max-height: 500px)')
-  high.disabled = !navigator.gpu && !phone.matches
-  if (high.disabled) high.title = 'Live 3D needs WebGPU'
   picker.hidden = false
   back.onclick = () => {
     // An early click should land on the menu as soon as its first frame is ready.
@@ -160,5 +158,5 @@ export function cityView(review) {
     try { localStorage.setItem(key, 'low') } catch { /* Storage is optional. */ }
     history.replaceState(null, '', '/#city')
   }
-  quality(!still && !high.disabled && (preference === 'high' || (!limited && preference !== 'low')), true)
+  quality(!still && (preference === 'high' || (!limited && preference !== 'low')), true)
 }
