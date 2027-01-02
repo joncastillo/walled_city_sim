@@ -16,9 +16,11 @@ const target = new T.WebGLRenderTarget(block, block, { type: T.HalfFloatType, mi
 // What the game changes while it runs stands still here: a dry street by night. A name that is not listed stands at 0.
 liveUniform('rain-light', 1)
 const still = new Set<string>()
-async function finished(file: string): Promise<T.Group> {
+// No patch gets more than 'most' points, so larger pictures than this only fill the computer.
+const largest = 1024
+async function finished(file: string, pictures = largest): Promise<T.Group> {
   const data = await (await fetch('/ready/' + file + '.bin')).arrayBuffer()
-  for (;;) try { return await unpack(data) } catch (error) {
+  for (;;) try { return await unpack(data, pictures) } catch (error) {
     const name = String(error).match(/No live uniform is called (.+)$/)?.[1]
     if (!name) throw error
     // Pieces open side by side, so another may have met this name first.
@@ -55,8 +57,9 @@ async function wholePictures(root: T.Object3D) {
     if (!object.visible) return
     const materials = [(object as T.Mesh).material ?? []].flat()
     for (const map of materials.flatMap(one => [...Object.values(one), ...ownPictures(one)])) {
-      if (!(map instanceof T.Texture) || !isTiny(map)) continue
-      const { file } = pictureAddress(map)!
+      // Those that a piece brings itself have no address.
+      const file = map instanceof T.Texture && isTiny(map) && pictureAddress(map)?.file
+      if (!file) continue
       const image = images.get(file) ?? sceneImage(file).then(image => new T.Source(image))
       // Last in line again, as the first ones close first.
       images.delete(file)
@@ -178,7 +181,8 @@ const base64 = (bytes: Uint8Array) => {
 }
 // The simple shape of a piece: corners in metres, the patch of each, and the triangles.
 export async function shapePiece(file: string) {
-  const root = await finished(file), { patches, before, clear } = await simpleShape(root)
+  // The shape alone needs no pictures.
+  const root = await finished(file, 4), { patches, before, clear } = await simpleShape(root)
   released(root)
   const points: number[] = [], owners: number[] = [], order: number[] = []
   patches.forEach((patch, owner) => {

@@ -166,7 +166,7 @@ export async function readyWorld(tier: Tier = 'low', drawDistance?: () => number
     for (let k = 0; k < seen.length; k += 2) for (let n = 0; n < seen[k + 1]; n++) from.push(3 * (seen[k] + n))
     // Asked for every piece whenever she moves, so it is worked out again only after a step.
     let was = [NaN, 0, 0], away = 0
-    const own = simple?.has(i)
+    const staysSimple = (at: Spot) => reach < Infinity && !!simple?.has(i) && toBox(box, at) > reach
     inView[i] = ({ x, z, y = 0 }) => distance(x, z, y)
     return { id: 'piece-' + i, name: 'the street', file, box, mb,
       get near() { return tier !== 'low' && (drawDistance?.() ?? 0) > 70 ? 100 : near },
@@ -183,8 +183,8 @@ export async function readyWorld(tier: Tier = 'low', drawDistance?: () => number
           return at.faceX || at.faceY || at.faceZ ? streetAhead(box, at) : toBox(box, at)
         },
       }),
-      ...(structure && { essential: (at: Spot) => structure(at).has(i) }),
-      away: (x, z, y) => distance(x, z, y) + (own ? Math.max(0, toBox(box, { x, z, y }) - reach) : 0) }
+      ...(structure && { essential: (at: Spot) => structure(at).has(i) && !staysSimple(at) }),
+      away: (x, z, y) => staysSimple({ x, z, y }) ? Infinity : distance(x, z, y) }
     function distance(x: number, z: number, y: number) {
       if (tier !== 'low') return toBox(box, { x, z, y })
       if (Math.abs(x - was[0]) + Math.abs(z - was[1]) + Math.abs(y - was[2]) < .3) return away

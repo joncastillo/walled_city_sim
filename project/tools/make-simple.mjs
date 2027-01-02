@@ -33,16 +33,21 @@ const bundled = async name => (await build({
   define: { 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true', 'import.meta.env.BASE_URL': '"/"',
     // A finished piece already names its pictures, so the build's own tables stay empty.
     __TEXTURE_TIERS__: '{}', __TEXTURE_PREVIEWS__: '{}', __SURFACE_HASHES__: '{}' } })).outputFiles[0].text
-const world = JSON.parse(readFileSync(dist + '/ready/' + (tier === 'low' ? 'phone' : tier) + '.json', 'utf8'))
+const listOf = name => JSON.parse(readFileSync(dist + '/ready/' + name + '.json', 'utf8'))
+const world = listOf(tier === 'low' ? 'phone' : tier)
+// Only the phone's list names the places to stand, and they are the same for all.
+const { spots } = listOf('phone')
+if (!spots.length) throw Error('The phone pack names no places to stand. Make it first with npm run ready -- --tier=low')
 // NEAR=x,z,r takes only what is seen from within r metres of a place, for a trial.
 const near = i => {
-  const [x, z, r] = only, [px, py, pz] = world.spots.slice(i * 3, i * 3 + 3)
+  const [x, z, r] = only, [px, py, pz] = spots.slice(i * 3, i * 3 + 3)
   return Math.hypot(px - x, pz - z) < r && py < 1.5
 }
-const wanted = ({ seen }) => {
+const wanted = ({ seen, box }) => {
+  if (!seen.length) return Math.hypot(...[[0, only[0]], [2, only[1]]].map(([n, at]) => Math.max(box[n] - at, 0, at - box[n + 3]))) < only[2]
   for (let k = 0; k < seen.length; k += 2) for (let n = 0; n < seen[k + 1]; n++) if (near(seen[k] + n)) return true
 }
-const eyes = world.spots.filter((_, k) => !only || near(Math.floor(k / 3)))
+const eyes = spots.filter((_, k) => !only || near(Math.floor(k / 3)))
 const pieces = only ? world.pieces.filter(wanted) : world.pieces
 const scripts = { 'bake.ts': await bundled('bake.ts'), 'seen.ts': await bundled('seen.ts'), 'join.ts': await bundled('join.ts') }
 const server = await preview({ build: { outDir: dist }, preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
@@ -76,7 +81,8 @@ try {
   const { found, nears } = await onceOnly(keptAs('seen', code, scripts['seen.ts'], files, eyes), async () => {
     const look = await opened('seen.ts'), found = {}
     await eachPiece(files, async (page, file) => {
-      const { points, owners, order, patches, before, clear, walls } = await page.evaluate(file => shapePiece(file), file)
+      const { points, owners, order, patches, before, clear, walls } =
+        await onceOnly(keep && keptAs('shape', code, file), () => page.evaluate(file => shapePiece(file), file))
       const first = await look.evaluate(all => addShape(...all), [points, owners, order, patches])
       found[file] = { first, patches, before, clear, walls }
     })
