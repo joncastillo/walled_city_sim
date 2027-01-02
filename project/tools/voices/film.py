@@ -17,7 +17,7 @@ from pathlib import Path
 # The game's narrator is another voice.
 SETS = {
     'help': ('progress/how-to-help.json', 'public/help-film', '9321f32f19dd4ff290b3d19317802d9e', 's3-pro'),
-    'build': ('progress/build-voice.json', 'progress/build-study/narration', 'bddf65d5a84c4a9aa36b7136bdac57a9', 'drama-3'),
+    'build': ('progress/build-voice.json', 'progress/build-study/narration', '871ca1f6cfe84fa28cfd389f4a3d41ed', 'drama-3'),
 }
 ask = argparse.ArgumentParser()
 ask.add_argument('set', choices=SETS)
