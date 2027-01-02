@@ -13,6 +13,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import run
 import assignments
 import artifacts
+import board
 import controls
 import inventory
 import placement
@@ -55,6 +56,21 @@ class Coordinator(unittest.TestCase):
         proof = dict(result=summary["result"],checks=["Compare"],integration="notes",sources=job["work"]["sources"])
         result = dispatch.review(self.db,MAP,p["task"],"verifier",proof,True,verify=check)
         self.assertEqual(result["next"]["stage"],"03")
+
+    def test_private_board_keeps_tickets_off_the_page(self):
+        assignments.prepare(self.db,self.area,save=True)
+        job = dispatch.claim(self.db,MAP,PROFILE)
+        state = board.snapshot(self.db,*self.db.snapshot(MAP))
+        self.assertEqual(len(state["groups"]["Current progress"]),1)
+        self.assertEqual(len(state["groups"]["Pending"]),3)
+        self.assertEqual(state["counters"]["active"],4)
+        state["groups"]["Pending"][0]["hold"] = "<untrusted>"
+        with tempfile.TemporaryDirectory() as folder:
+            page = board.draw(state,Path(folder))
+        self.assertIn("&lt;untrusted&gt;",page)
+        self.assertNotIn(job["ticket"],page)
+        self.assertNotIn(stages.digest(job["ticket"]),page)
+        self.assertNotIn("{{",page)
 
     def advance(self,until):
         h,current = self.db.snapshot(MAP)

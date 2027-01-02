@@ -5,6 +5,7 @@ from where we are working". Use the project's authenticated scene login on the
 coordinator. Keep the original lane queue separate.
 
     python project/tools/city/areas/run.py status
+    python project/tools/city/areas/run.py board
     python project/tools/city/areas/run.py show yi-hok
     python project/tools/city/areas/run.py expand
     python project/tools/city/areas/run.py expand --apply
@@ -15,6 +16,10 @@ first wave in memory. Live work needs the named database. The initial wave
 starts at Mei's building above the Yamen and adds three adjoining lots.
 Repetition resumes outstanding work. Use `--from-area ID` for another active
 starting building. Check any change to source or boundary IDs before saving.
+
+Open `.local/places/field-review.html` for the private checklist, latest
+events, source IDs and any available local captures. Run `board` after a
+change to refresh the snapshot. Its date records when the board was saved.
 
 - `planned` means the boundary is indexed. Only active areas have work tickets.
 - `show` lists stage versions and their checks. A source change invalidates

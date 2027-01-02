@@ -25,6 +25,7 @@ def parser():
     choice.add_argument("--offline",action="store_true",help="Preview a first wave from the local verified inventory")
     choice.add_argument("--apply",action="store_true",help="Record the preview in the scene database")
     cmd.add_parser("status",help="Show pending work in priority order")
+    cmd.add_parser("board",help="Write a private checklist with evidence links and available game captures")
     cmd.add_parser("retirement",help="Count shared source and asset dependencies without modifying the old scene")
     one = cmd.add_parser("show",help="Show one area's evidence and complete stage record")
     one.add_argument("area")
@@ -48,6 +49,9 @@ def run(args,db):
         return report(db)
     if args.command=="status":
         return dict(scene=SCENE,wave=h["wave"],focus=h["anchor"],**queue_map.brief(rows))
+    if args.command=="board":
+        import board
+        return board.publish(db,h,rows)
     if args.command=="show":
         if args.area not in rows:
             raise ValueError("Choose an indexed area ID from list")
