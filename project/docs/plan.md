@@ -15,11 +15,18 @@ location. A good camera match cannot verify hidden surfaces. Use the
 
 ## Current scope
 
-**The experimental north block is paused (owner, 2026-12-24). All main work happens on the original scene**, the one
-that opens with no `preview` in the address. Do not add to `?preview=block`: it will be removed. Work that was done
-there is moved into the original scene instead, as the [road](research/tung-tau-tsuen-road.md#original-scene-2026-12-24) was.
+Start on the [persistent map](../tools/city/areas/README.md). Mei begins above
+the Yamen at `?city=experimental&area=lane&start=yiHokRoof`. Read the next
+assignment before changing a building. A request to expand starts at the
+current work area and adds up to three nearby buildings by default.
+Keep the original lane and the retired north block available for comparison.
 
 One stretch of the road is a [Fable-only zone](fable-zone.md): no other model works there.
+
+### Original lane brief for comparison
+
+The following instructions describe the earlier work. Use them to understand
+an existing module or reproduce an old view when requested.
 
 Refine the original 26 m of Kwong Ming Street between the two junctions.
 Start in the playable lane with `?area=lane`. Keep the north passage open to Tung Tau Tsuen Road.

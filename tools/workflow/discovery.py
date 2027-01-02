@@ -466,9 +466,12 @@ def reconcile(db, run, bootstrap=False):
 
 
 def available(db, scene, workflow, agent, task=None, run=None):
+    # An area lease also reserves its wall, fixtures and shared connections.
+    # The area coordinator owns those leases. The regular task board shows progress.
     return db.execute(
         """select t.id from tasks t left join discovered_tasks d on d.task=t.id
         where t.scene=? and t.workflow=? and t.status='open' and d.exclude_agent is not ?
+        and t.id not like 'area/%'
         and (? is null or t.id=?)
         and (d.phase is not 'judge' or not exists(select 1 from inventory i where i.object=d.target and i.owner=?))
         and (d.kind is not 'integration' or exists(select 1 from assemblies where run=? and valid=1))

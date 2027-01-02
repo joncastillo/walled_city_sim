@@ -9,6 +9,10 @@ Avoid "Never X" phrasing. Tell the reader what to do instead.
 - Before building a feature, check the [shared code guide](docs/shared-code.md) for an existing tool or module.
 - For scene work, follow [the shared workflow](agentic_workflows/WORKFLOW.md) and
   the host project's settings in `project/docs/scene-workflow.md` when present.
+- Start Kowloon work on the [persistent map](project/tools/city/areas/README.md).
+  Run `python project/tools/city/areas/run.py status` to find the next stage.
+  For "expand the map", preview `expand`, then use `expand --apply`.
+  Keep the original lane and north block as reference material.
 - Scene records, files and vectors live in the [scene database](project/docs/scene-database.md).
   Set its login in the environment. Keep the address and password out of Git.
 - Keep shared instructions in `agentic_workflows/`. Put reusable tools and engine

@@ -6,8 +6,10 @@
 
 For a named room, [limit every stage to its contents](subtasks/_workflow_shared_run.md#named-scope).
 Start new scenes with Setup. Otherwise choose any stage with ready inputs.
-In Kowloon, an unqualified Architecture or Layout request uses the
-[full-city scope](../project/docs/scene-workflow.md#full-city-architecture).
+In Kowloon, start with the [persistent map queue](../project/tools/city/areas/README.md).
+Use the [full-city survey](../project/docs/scene-workflow.md#full-city-architecture)
+for context. Work within the assigned area. For a request to expand, resume
+the active group or add adjacent buildings after its checks pass.
 
 - [Setup](01_WORKFLOW_SETUP.md) / [Research](02_WORKFLOW_RESEARCH.md) / [Layout](03_WORKFLOW_LAYOUT.md) / [Cutouts](04_WORKFLOW_CUTOUTS.md)
 - [Refine](05_WORKFLOW_REFINE.md) / [Characters](06_WORKFLOW_CHARACTERS.md)

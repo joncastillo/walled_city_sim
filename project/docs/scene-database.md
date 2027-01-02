@@ -7,10 +7,24 @@ loads its own assets and runs without this service.
 
 | Store | Contents |
 | --- | --- |
-| SQLite, `data/scenes.sqlite` | Tasks, leases, scores, references, settings and asset hashes |
+| SQLite, `data/maps/kowloon-persistent.sqlite` | Active area stages, assignments, reviews and worker reservations |
+| SQLite, `data/scenes.sqlite` | Shared catalog, source records, asset hashes and older scenes |
 | Files, `data/files` | Registered assets named by SHA-256 |
 | Qdrant, `scene-image` | 768-dimensional DINOv2 vectors, cosine similarity |
 | Qdrant, `scene-text` | 1024-dimensional Qwen vectors, cosine similarity |
+
+The private service opens an installed map through `/maps/kowloon-persistent/raw`.
+Use [the area coordinator](../tools/city/areas/README.md). Missing maps stop
+the request. The shared catalog stays on `/raw`. Keep pictures, files and
+vectors in their shared stores. A source link records the ID and revision.
+
+Daily, off-site and PC copies include each independent SQLite file in the
+backup's `map_snapshots` table with its digest. Ordinary PC restores unpack it
+under `data/maps`. For a decompressed off-site copy use `restore_maps` from
+[`local_backup.py`](../../tools/workflow/database/local_backup.py) with the
+source path and a fresh destination directory. Keep the old copy until
+both integrity checks and the area counts match. The older single-database
+backups contain no map snapshots.
 
 Paths are under `/mnt/sda/kowloon-db`. Qdrant runs in its own container
 on an internal Docker network. It has no published port, so all access

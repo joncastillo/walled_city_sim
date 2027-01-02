@@ -1,8 +1,9 @@
 # Kowloon scene settings
 
 Use the [shared workflow](../../agentic_workflows/WORKFLOW.md) and [conventions](../../docs/conventions.md).
-Start with the [current plan](plan.md) and [original lane brief](../world/kowloon/ground/kwong-ming/original-lane-run.md).
-The north block is paused (2026-12-24) and main work happens on the original scene. Do not take north-block assignments: see the [north-block brief](../progress/updates/archive/2026-12-24-north-block-brief.md).
+Start with the [current plan](plan.md) and the [persistent map queue](../tools/city/areas/README.md).
+Use `python project/tools/city/areas/run.py status` for the current assignment.
+The original lane and north block are for comparison. Their work lists stay closed to new map jobs.
 
 ## Progress on every run
 
@@ -378,7 +379,7 @@ Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only
 ### Full-city architecture
 
 Build the [full-city blockout](plan.md#full-city-blockout-and-rebuild-order)
-in the original scene. Preserve detailed rooms, existing IDs, links and
+in the persistent scene. Preserve detailed rooms, existing IDs, links and
 usable modules. Respect the existing Fable-only zone ownership.
 
 1. Register the whole resident plan and adjoining ground in one metric
@@ -420,7 +421,8 @@ usable modules. Respect the existing Fable-only zone ownership.
   [map notes](research/map-block.md) and [street sources](research/street-life.md).
   For U-series photos, use the [photo guide](research/photo-guide.md).
 - Use the scene database for assignments, reviews and evidence. Read historical ledgers
-  and manifests only for migration. Use lane-20261220 for the original lane.
+  and manifests only for migration. Use `kowloon-persistent` for new work.
+  Older `city-04/` records in `lane-20261220` supply source links for comparison.
 - Follow the [Kowloon architecture](architecture.md) for file ownership. For Blender and
   textures, use the [material guide](textures/common.md). The active Codex or Claude Code
   session reviews each painting. Give one session at a time access to shared ComfyUI files.
