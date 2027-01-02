@@ -23,6 +23,7 @@ def commands(group):
     make = change("prepare","Prepare one current stage. Research starts with checked leads")
     make.add_argument("area")
     make.add_argument("--brief",type=Path)
+    make.add_argument("--guide",type=Path,help="Save the original empty view used for these studies")
     fit = group.add_parser("fit",help="Check a placement brief and propose layouts without assigning a worker")
     fit.add_argument("file",type=Path)
     units = group.add_parser("units",help="Inspect estimated unit feeds for a building and floor")
@@ -75,11 +76,24 @@ def transfer(args,db):
     if not dest.is_relative_to((PROJECT.parent/".local").resolve()) or dest.exists():
         raise ValueError("Choose a new private job file under .local")
     dest.parent.mkdir(exist_ok=True,parents=True)
-    job = dispatch.claim(db,SCENE,profile(args),args.task,args.minutes,verify=assignments.checks(db))
+    checks = assignments.checks(db)
+    locked = dest.with_suffix(".guide.png")
+    def verify(packet,rows):
+        checks(packet,rows)
+        if "studies" in packet["work"]:
+            from artifacts import saved_guide
+            data = saved_guide(db,packet,download=True)
+            if locked.exists() and (locked.is_symlink() or locked.read_bytes()!=data):
+                raise ValueError("Choose a fresh destination for the locked view")
+            if not locked.exists():
+                with locked.open("xb") as f:
+                    f.write(data)
+    job = dispatch.claim(db,SCENE,profile(args),args.task,args.minutes,verify=verify)
     if not job:
         return dict(available=False)
     worker.save(dest,job)
-    return dict(available=True,task=job["task"],worker=job["worker"],saved=str(dest),minutes=args.minutes)
+    return dict(available=True,task=job["task"],worker=job["worker"],saved=str(dest),minutes=args.minutes,
+                **({"guide":str(locked)} if "studies" in job["work"] else {}))
 
 
 def command(args,db,rows):
@@ -90,7 +104,7 @@ def command(args,db,rows):
     if cmd=="connect":
         return room_services.bind(db,read(args.file),args.apply)
     if cmd=="prepare":
-        return assignments.prepare(db,args.area,read(args.brief) if args.brief else None,args.apply)
+        return assignments.prepare(db,args.area,read(args.brief) if args.brief else None,args.apply,args.guide)
     if cmd=="capacity":
         return assignments.capacity(db,profile(args))
     if cmd=="claim":

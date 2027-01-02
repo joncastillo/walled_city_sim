@@ -11,6 +11,49 @@ import service
 from inventory import SCENE
 
 
+def guide(packet):
+    study = packet["work"]["studies"]
+    row = next(r for r in study["evidence"] if r["id"]==study["guide"])
+    return dict(row,asset=SCENE+"/guide/"+row["hash"])
+
+
+def saved_guide(db,packet,download=False):
+    row = guide(packet)
+    saved = db.rows("select hash from assets where id=? and status='ready'",row["asset"])
+    if saved!=[dict(hash=row["hash"])]:
+        raise ValueError("Supply the exact locked PNG with --guide")
+    if download:
+        return service.download(row["hash"])
+
+
+def register_guide(db,packet,path):
+    """Store the clean view under a separate asset ID in the same transaction as the offer."""
+    if "studies" not in packet["work"]:
+        if path:
+            raise ValueError("Attach a locked image only to a fictional study")
+        return []
+    if not path:
+        saved_guide(db,packet)
+        return []
+    from areas.image_files import png
+    row = guide(packet)
+    path = Path(path)
+    row["size"] = png(path.read_bytes())
+    inspect(path,row,"study")
+    if db.local is None:
+        service.upload(path,row["hash"])
+        service.download(row["hash"])
+    return register(row)
+
+
+def register(row):
+    return [statement("""insert into assets(id,path,hash,status) values(?,?,?,'ready')
+                  on conflict(id) do update set status='ready'
+                  where assets.hash=excluded.hash and assets.path=excluded.path""",
+                  (row["asset"],row["asset"]+".png",row["hash"])),
+            "insert into area_guard values(changes())"]
+
+
 def inspect(path,row,channel):
     if path.is_symlink() or not path.is_file() or sha256(path.read_bytes()).hexdigest()!=row["hash"]:
         raise ValueError("Provide a local image matching the submitted hash")
@@ -66,9 +109,8 @@ def confirm(db,p,output,files):
         if db.local is None:
             service.upload(path,row["hash"])
             service.download(row["hash"])
-        lines.append(statement("""insert into assets(id,path,hash,status) values(?,?,?,'ready')
-                                  on conflict(id) do update set status='ready'
-                                  where assets.hash=excluded.hash and assets.path=excluded.path""",
-                               (row["asset"],row["asset"]+".png",row["hash"])))
-        lines.append("insert into area_guard values(changes())")
+        lines.extend(register(row))
+        if p["work"].get("studies",{}).get("guide"):
+            lines.append(statement("""insert into dependencies(input,output) values(?,?)
+                                   on conflict(input,output) do nothing""",(guide(p)["asset"],row["asset"])))
     return lines

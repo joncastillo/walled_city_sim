@@ -136,3 +136,36 @@ class Coordinator(unittest.TestCase):
                 artifacts.confirm(self.db,p,dict(images=[dict(data,size=[8,16])]),tmp)
             with self.assertRaisesRegex(ValueError,"hash"):
                 artifacts.confirm(self.db,p,dict(images=[dict(data,hash="a"*64,asset=MAP+"/image/"+"a"*64)]),tmp)
+
+    def test_pinned_empty_view(self):
+        self.advance("04")
+        self.db.script("""create table assets(id text primary key,path text,hash text,status text);
+          create table dependencies(input text references assets,output text references assets,primary key(input,output))""")
+        with tempfile.TemporaryDirectory() as tmp:
+            guide = Path(tmp)/"front.png"
+            Image.new("RGB",(64,32),"white").save(guide)
+            source = hashlib.sha256(guide.read_bytes()).hexdigest()
+            study = room()
+            study.update(area=self.area,guide="front",place="Hong Kong",activity="Preparing a meal")
+            study["evidence"].append(dict(id="front",hash=source,type="render",role="ours",locator="test",
+                                     claim="Empty",camera="A"))
+            brief = dict(scene=MAP,area=self.area,stage="04",instructions="Render",model="local",
+                         memoryGiB=10,studies=study)
+            with self.assertRaisesRegex(ValueError,"--guide"):
+                assignments.prepare(self.db,self.area,brief,True)
+            self.assertFalse(self.db.rows("select 1 from area_packets"))
+            assignments.prepare(self.db,self.area,brief,True,guide)
+            verify = assignments.checks(self.db)
+            profile = dict(PROFILE,models=["local"],freeGpuGiB=12,capabilities=["image"])
+            p = dispatch.claim(self.db,MAP,profile,verify=verify)
+            self.assertEqual(artifacts.guide(p)["asset"],MAP+"/guide/"+source)
+            proposals = []
+            for i,plan in enumerate(p["work"]["plans"]):
+                path = Path(tmp)/f"study-{i}.png"
+                Image.new("RGB",(64,32),(i+1,40,10)).save(path)
+                h = hashlib.sha256(path.read_bytes()).hexdigest()
+                path.rename(Path(tmp)/(h+".png"))
+                proposals.append(dict(plan,size=[64,32],id="image-"+str(i),type="image",model="local",
+                                      workflow="test",hash=h,locator="check",asset=MAP+"/image/"+h,claim="fictional"))
+            dispatch.receive(self.db,MAP,worker.reply(p,dict(images=proposals)),assignments.checks(self.db,tmp))
+            self.assertEqual(len(self.db.rows("select output from dependencies where input=?",MAP+"/guide/"+source)),3)

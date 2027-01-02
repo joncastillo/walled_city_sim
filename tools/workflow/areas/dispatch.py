@@ -16,7 +16,7 @@ def event(header,packet,action,payload):
                (header["scene"],packet["area"],header["revision"]+1,packet["task"],action,encode(payload)))
 
 
-def offer(db,work,save=False,expected_revision=None):
+def offer(db,work,save=False,expected_revision=None,*,register=None):
     h,rows = db.snapshot(work["scene"])
     if not h or work["area"] not in rows:
         raise ValueError("Unknown map job")
@@ -26,7 +26,7 @@ def offer(db,work,save=False,expected_revision=None):
     packet = packets.make(row,work)
     if not save:
         return packet
-    lines = guard(h)
+    lines = guard(h)+list(register(packet) if register else ())
     lines += [sql("""insert into area_packets(task,scene,area,stamp,packet,state) values(?,?,?,?,?,'ready')
                on conflict(task) do update set stamp=excluded.stamp,packet=excluded.packet,state='ready',
                owner=null,ticket=null,result=null,result_hash=null,expires=null,updated=current_timestamp

@@ -70,19 +70,44 @@ def make(path,out):
     return records
 
 
+def catalog(hashes):
+    """Match by image bytes. A photo and a catalog entry can share the same asset."""
+    keys = ",".join("?" for _ in hashes)
+    sql = f"""with originals as (select id,hash from assets where hash in ({keys})
+                 and lower(path) not like '%fable%'),
+                 evidence as (
+                 select a.hash,l.id,'library' kind,l.metadata info from originals a join library l on l.asset=a.id
+                 union all
+                 select a.hash,p.id,'photo',p.source from originals a join photos p on p.asset=a.id)
+               select distinct e.hash,e.id,e.kind,s.name,e.info from evidence e
+               left join reference_sets s on s.id=e.id order by 1,2,3"""
+    return service.query(statement(sql,hashes))[0]["rows"]
+
+
 def parents(records):
     hashes = [r["original"] for r in records.values()]
-    keys = ",".join("?" for _ in hashes)
-    sql = f"""select distinct a.hash,coalesce(l.id,p.id),s.name from assets a
-               left join library l on l.asset=a.id left join photos p on p.asset=a.id
-               left join reference_sets s on s.id=coalesce(l.id,p.id)
-               where a.hash in ({keys}) and lower(a.path) not like '%fable%'
-               and coalesce(l.id,p.id) is not null order by 1,2"""
     result = defaultdict(list)
-    for h,key,role in service.query(statement(sql,hashes))[0]["rows"]:
-        result[h].append(dict(id=key,role=role or "unclassified"))
+    for h,key,kind,role,_ in catalog(hashes):
+        result[h].append(dict(id=key,kind=kind,role=role or "unclassified"))
     if set(hashes)!=set(result):
         raise ValueError("Register the missing original images before importing inventories")
+    return result
+
+
+def source(db,photo):
+    """Resolve private credits and provenance for a reviewer. Workers receive only IDs."""
+    rows = db.rows("select original from area_photo_current where scene=? and photo=?",SCENE,photo)
+    if len(rows)!=1:
+        raise ValueError("Choose a registered photo")
+    result = []
+    for h,key,kind,role,info in catalog([rows[0]["original"]]):
+        item = dict(id=key,kind=kind,role=role or "unclassified",hash=h)
+        if kind=="photo":
+            item["source"] = info or None
+        else:
+            metadata = json.loads(info or "{}")
+            item.update({k:metadata.get(k) for k in ("url","urlBasis","credit")})
+        result.append(item)
     return result
 
 
@@ -153,6 +178,7 @@ def main():
     build.add_argument("--backup",type=Path,default=BACKUP)
     group.add_parser("publish",help="Validate catalog IDs and store private inventories on the persistent map")
     group.add_parser("list",help="List registered source inventories and independent review counts")
+    group.add_parser("source",help="Read the catalog credits, links and how each link was found").add_argument("photo")
     packet = group.add_parser("packet",help="Read up to 50 candidates from a registered source")
     packet.add_argument("photo")
     packet.add_argument("number",type=int)
@@ -163,6 +189,8 @@ def main():
     db = store.Database(map_name=SCENE)
     if args.action=="packet":
         return fetch(db,args.photo,args.number)
+    if args.action=="source":
+        return source(db,args.photo)
     if args.action=="list":
         return tile_reviews.progress(db,SCENE)
     if args.action=="review":

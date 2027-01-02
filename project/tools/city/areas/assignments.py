@@ -135,6 +135,9 @@ def checks(db,files=None,*,checked_rows=None):
             from photo_index import fetch
             if fetch(db,source["photo"],source["batch"])!=source:
                 raise ValueError("Refresh the checked source inventory")
+        if "studies" in work:
+            from artifacts import saved_guide
+            saved_guide(db,p)
         if p["stage"]=="04P":
             contract = work["placement"]
             fields = ("area","bounds","objects","evidence","use","useBasis","search",
@@ -149,13 +152,15 @@ def checks(db,files=None,*,checked_rows=None):
     return verify
 
 
-def prepare(db,area,brief=None,save=False):
+def prepare(db,area,brief=None,save=False,guide=None):
     h,rows = db.snapshot(SCENE)
     if area not in rows:
         raise ValueError("Choose a registered area")
     current_map(h,rows)
     work = request(db,rows[area],brief)
-    p = dispatch.offer(db,work,save,expected_revision=h["revision"])
+    from artifacts import register_guide
+    p = dispatch.offer(db,work,save,expected_revision=h["revision"],
+                       register=lambda packet:register_guide(db,packet,guide))
     return dict(area=area,task=p["task"],stage=p["stage"],profile=p["requires"],sources=len(work["sources"]),
                 stamp=p["stamp"],saved=save,**({"preview":work} if not save else {}))
 
