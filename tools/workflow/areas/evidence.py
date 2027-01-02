@@ -123,7 +123,7 @@ def studies(brief):
         raise ValueError("Record the text brief")
     if any(supports(row,brief["area"],"layout",brief["year"]) for row in items.values()):
         raise ValueError("Use the known layout. Request a study only for an uncovered detail")
-    base = ("A fictional study of "+brief["use"]+" in "+brief["place"]+", "+str(brief["year"])+". "+
+    base = ("Edit <Picture 1>. A fictional study of "+brief["use"]+" in "+brief["place"]+", "+str(brief["year"])+". "+
             brief["activity"]+". Preserve the camera, shell, openings, fixtures and route. "+
             "Limit changes to "+brief["search"]["gap"]+". ")
     variants = ("Show preparations for this activity and where equipment is stored.",

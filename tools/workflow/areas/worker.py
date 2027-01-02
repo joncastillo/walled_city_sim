@@ -6,14 +6,19 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile
 
 
+def include(z):
+    root = Path(__file__).resolve().parent
+    z.writestr("areas/__init__.py","")
+    for name in ("boundary","evidence","image_files","layout","materials","packets","stages","worker"):
+        z.write(root/(name+".py"),"areas/"+name+".py")
+
+
 def package(destination):
     """Copy just the data validators into a portable Python application."""
     root = Path(__file__).resolve().parent
     with ZipFile(destination,"x",ZIP_DEFLATED) as z:
         z.write(root/"worker.py","__main__.py")
-        z.writestr("areas/__init__.py","")
-        for name in ("boundary","evidence","layout","materials","packets","stages"):
-            z.write(root/(name+".py"),"areas/"+name+".py")
+        include(z)
     return dict(path=str(destination),dependency="Python 3.11+ and Shapely 2")
 
 
@@ -44,7 +49,11 @@ def summary(job):
         result.update(use=r["use"],basis=r["useBasis"],reserved=len(r["fixed"]),
                       editable=[{k:o[k] for k in ("id","basis","family","mount","size")} for o in r["objects"]])
     elif "plans" in work:
-        result.update(studies=work["plans"])
+        result.update(studies=work["plans"],guide=next(r for r in work["studies"]["evidence"]
+                      if r["id"]==work["studies"]["guide"]))
+    elif "material" in work:
+        from areas.materials import route
+        result.update(material=work["material"],checks=route(work["material"]))
     elif "context" in work:
         result.update(context=work["context"])
     return result
@@ -75,7 +84,7 @@ def main():
     if not getattr(sys,"frozen",False) and Path(__file__).name=="worker.py":
         sub.add_parser("pack").add_argument("file",type=Path)
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-    for name in ("view","draft","reply"):
+    for name in ("view","draft","reply","images"):
         cmd = sub.add_parser(name)
         cmd.add_argument("job")
         if name=="draft":
@@ -83,6 +92,9 @@ def main():
         if name=="reply":
             cmd.add_argument("answer")
             cmd.add_argument("out")
+        if name=="images":
+            cmd.add_argument("source",type=Path)
+            cmd.add_argument("destination",type=Path)
     args = p.parse_args()
     if args.action=="pack":
         return package(args.file)
@@ -92,6 +104,9 @@ def main():
         return summary(job)
     if args.action=="draft":
         return draft(job,args.attempt)
+    if args.action=="images":
+        from areas.image_files import collect
+        return collect(job,args.source,args.destination)
     save(args.out,reply(job,read(args.answer)))
     return dict(task=job["task"],saved=args.out)
 
