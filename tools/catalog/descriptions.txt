@@ -1,5 +1,7 @@
 # Relative file | folder override | purpose
 workflow/areas/worker.py||Package a worker, draft legal placements and return checked findings or image files.
+workflow/database/local_backup.py||Back up and check the catalog and separate maps. Restore a PC archive, daily copy or off-site copy into a new folder.
+workflow/database/offsite.py||Send a checked snapshot of the catalog and all maps to private storage, then copy new media.
 usage.py|usage-reports|Calculate local token and cost totals for the progress board.
 claude_usage.py|usage-reports|Read the local project usage records that contribute to totals.
 claude_usage_test.py|usage-reports|Test that session costs are attributed to the right project.
