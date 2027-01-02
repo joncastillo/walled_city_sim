@@ -100,6 +100,10 @@ Use the persistent map's service records. Run the following commands from the ch
 The default writes only the persistent map. `--legacy` reads the archived layout for comparison.
 Provisional window units use a local circuit on their own floor. A firm room assignment needs a
 reviewed floor plan. Reserve both faces and access to the control panel before furnishing a room.
+The [window study](research/hong-kong-period.md#window-air-conditioners) explains the mounting.
+When a wall changes, regenerate the placements with `window_units.py` through the city build.
+Run `python -m unittest discover -s project/tools/city -p test_facade_clearance.py` and
+`node project/tools/city/mesh-check.mjs` to check the sill height, opening and two faces.
 
 ## What is known and what is estimated
 

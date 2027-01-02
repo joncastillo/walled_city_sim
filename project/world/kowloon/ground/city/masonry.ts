@@ -6,7 +6,7 @@ import finishes from './data/finishes.json'
 import { Blocks, type Surface } from './surfaces'
 import { fittings } from './fittings'
 import { windowUnits } from './window-units'
-import { frames, framesOn } from './facade'
+import { frames, framesOn, panel } from './facade'
 import { old, plaster } from './compound'
 
 const tint = (value: string) => new T.Color(value)
@@ -106,8 +106,8 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
           for (let k=0; k<units; k+=shown) {
             const dx = (bx-ax)/units, dz = (bz-az)/units, end = Math.min(units,k+shown)
             const start = estate ? 0 : .154
-            surface.side(ax+dx*k,az+dz*k,ax+dx*end,az+dz*end,lo,hi,paint,
-              width/units*shown,start,start+part*(estate ? .25 : .123),.64+.36*lo/h,.64+.36*hi/h)
+            panel(surface,lot.id,ax+dx*k,az+dz*k,ax+dx*end,az+dz*end,lo,hi,paint,
+              width/units*shown,start,start+part*(estate ? .25 : .123),h)
           }
         }
       }
