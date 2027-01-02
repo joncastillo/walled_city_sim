@@ -13,10 +13,33 @@ review = importlib.util.module_from_spec(spec)
 with patch.object(sys,"path",[str(FOLDER),*sys.path]):
     spec.loader.exec_module(review)
     from packet import packet, read
+    from find import search
 from changes import changes, compare, fingerprint
 
 
 class ReviewRun(unittest.TestCase):
+    def test_title_search_stays_inside_the_role_and_task(self):
+        rows,views,tasks = [],{},{}
+        for i,(name,role,n) in enumerate([("Aerial","study",1),("TV","study",1),("Dusk","study",1),
+                                          ("Aerial","compare",1),("Aerial","study",2)]):
+            task = "city-04/"+str(n)
+            tasks[task] = {}
+            rows.append(dict(task=task,purpose=role,source=str(i),view=str(i),parent="page",review="note"))
+            views[str(i)] = dict(id="plate"+str(i),name=str(i)+" / "+name)
+        data = tasks,rows,views
+        got = search(data,"aerial",task="city-04/1",related=True,rank=lambda *_:[.2,.8])
+        self.assertEqual([r[0]["source"] for r in got["matches"]],["0"])
+        self.assertEqual([r[0]["source"] for r in got["modelSuggestions"]],["2","1"])
+        self.assertEqual(search(data,"aerial","compare")["total"],1)
+        self.assertEqual(search(data,"plate2")["matches"][0][0]["name"],"Dusk")
+        raw = search(data,"television")
+        self.assertEqual(raw["wordSuggestions"][0][0]["name"],"TV")
+        def offline(*args):
+            raise OSError("offline")
+        result = search(data,"television",related=True,rank=offline)
+        self.assertEqual(result.pop("unavailable"),"OSError")
+        self.assertEqual(result,raw)
+
     def test_one_task_keeps_roles_and_shared_images(self):
         task,other = "city-04/01","city-04/02"
         tasks = {k:dict(id=k,status="open") for k in (task,other)}

@@ -45,3 +45,17 @@ Follow the parent and review links. The same photograph can serve a
 different purpose elsewhere. Keep comparisons separate from studies.
 The command reads the verified local snapshot and checks its fingerprints.
 Use the live database to confirm current task state and ownership.
+
+## Find a photograph
+
+    python project/tools/city/review-places/find.py "well" --task city-04/02-tai-chang
+    python project/tools/city/review-places/find.py "TV antennas" --role compare --related
+    python project/tools/city/review-places/check_search.py
+
+The first command matches IDs and title words. It lists possible
+alternatives separately. The second adds a short list from the local
+[Qwen embedding model](../../../../tools/reference-search/README.md).
+It caches vectors by content and model version under `.local/places/`.
+Use one role at a time. The default is study. Open the photograph and
+its parent for any decision. The last command checks both lists on 26
+example queries. It requires the local model.

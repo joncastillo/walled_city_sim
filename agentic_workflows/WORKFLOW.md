@@ -32,6 +32,18 @@ Print counts, changes, failures and the path to the report. On resume,
 reuse valid results and rerun checks affected by changed inputs. Inspect
 the original evidence for decisions that still need visual judgment.
 
+Use [short queue reports](../tools/workflow/brief/README.md) to choose
+the next task. Carry exact source IDs, previous decisions and changes
+forward. Keep full records on disk. Retrieve the matching evidence
+when checking a decision instead of sending every file to each worker.
+
+Use Python for parsing, grouping, counting and deterministic checks.
+Local embeddings can suggest additional search terms or related views.
+Keep the checked evidence and exact matches available if the model fails.
+Before delegating a decision to a smaller model, [replay reviewed
+examples](../tools/reference-search/route-check/README.md). Retain the
+current process for misses, uncertainty, source disputes and scoring.
+
 ## Checker
 
 | Check | Evidence to record |

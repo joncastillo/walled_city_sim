@@ -216,6 +216,23 @@ well has an assigned pump, customer or supplier. Keep both separate
 from the standpipe. No match to the three wells in the preservation
 account has been established.
 
+## Finding a picture without moving it
+
+Use the [title search](../../tools/city/review-places/README.md#find-a-photograph)
+to look up a source by ID, wording or a related term. The first 12 example
+queries helped tune the word list. A second set contained 14 queries.
+On those two sets Python's four word suggestions found an expected
+photograph 7 and 8 times. Adding up to four local Qwen embedding
+suggestions raised this to 9 and 12. The extra list is optional. This
+measures lookup on a small set with a larger result list.
+
+On 2 January, the [routing check](../../../tools/reference-search/route-check/README.md)
+tested 314 unique titles without their source keys or checked assignments.
+Qwen3 4B matched 126 assignments and Qwen3 8B matched 137. A title can
+describe a bench while the address comes from a different page. Keep
+the reviewed assignments. Leave locations and source roles to the
+evidence review. The pilot reads local data and writes private results.
+
 ## Repeated images
 
 The private review groups 1,208 records for 1,042 image files into 656
