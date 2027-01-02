@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Kowloon | Map review</title>
+<style>
+:root{color-scheme:dark;--line:#35463f;--soft:#b4c2bc;--gold:#f1c979;--dark:#101c19}
+*{box-sizing:border-box}body{margin:0;color:#f4f1e4;background:var(--dark);font:16px/1.55 system-ui,sans-serif}
+main,header,nav{width:min(1180px,92vw);margin:auto}
+header{padding:3rem 0 1.4rem}nav{display:flex;gap:.5rem 1.5rem;flex-wrap:wrap;padding-bottom:1.5rem}
+a,summary{color:var(--gold);text-underline-offset:.25rem;cursor:pointer}a:focus-visible,summary:focus-visible{outline:2px solid}
+h1{font:normal clamp(2.2rem,6vw,4.7rem)/1.06 Georgia,serif;margin:.4rem 0 1rem}
+h2{font:normal 1.7rem Georgia,serif;margin:2.4rem 0 1rem}h3{margin:.25rem 0;font-size:1.3rem}
+h4,.strap{font:600 .79rem/1.6 system-ui;letter-spacing:.11em;color:var(--gold);text-transform:uppercase;margin:0}
+p{max-width:70ch;margin:.65rem 0 1rem;color:#d3ded9}b,strong{display:block;color:#fff5d9}i{color:var(--soft);font-size:1rem}
+small,time{display:block;color:var(--soft);font-size:.87rem}
+ul,ol{list-style:none;padding:0}ul{display:grid;gap:.7rem;grid-template-columns:repeat(4,minmax(0,1fr))}
+ul li{padding:.77rem 0;border-block:1px solid var(--line);color:var(--soft);font-size:.84rem}
+ul b{font-size:1.45rem;font-variant-numeric:tabular-nums}
+.cards,.views{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+article,figure{margin:0;min-width:0;border:1px solid var(--line);background:#172824;overflow-wrap:anywhere;border-radius:.4rem}
+article{padding:1.2rem}details{margin-top:1rem}code{display:block;font-size:.85rem;padding:.45rem 0;color:var(--soft)}
+.views{grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr))}
+figure a{display:block;background:#0b1311}img{display:block;width:100%;aspect-ratio:16/10;object-fit:contain}
+figcaption{display:block;margin:.75rem 1rem 1rem;color:var(--soft);font-size:.92rem}
+figcaption b{font-size:1.12rem;margin-bottom:.28rem}
+ol li{display:grid;gap:.45rem;grid-template-columns:13rem 1fr 1fr;padding:.6rem 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);margin-top:2rem;padding:1rem 0 3rem}
+@media(min-width:1200px){ul{grid-template-columns:repeat(8,1fr)}}
+@media(max-width:600px){header{padding-top:1.6rem}ol li{grid-template-columns:1fr}ul{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+<p class="strap">Kowloon Walled City &nbsp; / &nbsp; Private map review</p>
+<h1>Building around Mei's roof</h1>
+<small>Wave {{wave}} &nbsp; / &nbsp; {{anchor}} &nbsp; / &nbsp; revision {{revision}}</small>
+<small>Snapshot saved {{when}}</small>
+</header>
+<nav aria-label="Review pages">{{navigation}}</nav>
+<main>
+<ul aria-label="Map counts">{{stats}}</ul>
+<div id="work">{{groups}}</div>
+<section id="views">
+<h2>Map views</h2>
+<p>These are unscored game captures, inspection views and plans. The phone layout was tested in a browser.
+Open any view at full resolution. Keep historical source comparisons in the reference sheets.</p>
+<div class="views">{{shots}}</div>
+</section>
+<section id="history">
+<h2>Recent work</h2>
+<p>Up to 25 recorded events, oldest first. These are database save times.</p>
+<ol>{{history}}</ol>
+</section>
+<footer><a href="#work">Back to checklist</a>
+<p>Refresh this private snapshot with</p><code>python project/tools/city/areas/run.py board</code></footer>
+</main>
+</body>
+</html>

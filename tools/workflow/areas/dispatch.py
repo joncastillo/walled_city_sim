@@ -16,15 +16,17 @@ def event(header,packet,action,payload):
                (header["scene"],packet["area"],header["revision"]+1,packet["task"],action,encode(payload)))
 
 
-def offer(db,work,save=False):
+def offer(db,work,save=False,expected_revision=None,*,register=None):
     h,rows = db.snapshot(work["scene"])
     if not h or work["area"] not in rows:
         raise ValueError("Unknown map job")
+    if expected_revision is not None and h["revision"]!=expected_revision:
+        raise ValueError("The map queue changed during preparation")
     row = rows[work["area"]]
     packet = packets.make(row,work)
     if not save:
         return packet
-    lines = guard(h)
+    lines = guard(h)+list(register(packet) if register else ())
     lines += [sql("""insert into area_packets(task,scene,area,stamp,packet,state) values(?,?,?,?,?,'ready')
                on conflict(task) do update set stamp=excluded.stamp,packet=excluded.packet,state='ready',
                owner=null,ticket=null,result=null,result_hash=null,expires=null,updated=current_timestamp
@@ -104,10 +106,9 @@ def receive(db,scene,result,verify=None):
     if not db.rows("select task from area_packets where task=? and expires>unixepoch()",p["task"]):
         raise ValueError("The assignment expired")
     checks = packets.validate(p,result)
-    if verify:
-        verify(p,rows,result["output"])
+    extra = verify(p,rows,result["output"]) if verify else ()
     data = result["output"]
-    lines = guard(h)
+    lines = guard(h)+list(extra or ())
     lines += [sql("""update area_packets set state='returned',result=?,result_hash=?,ticket=null,updated=current_timestamp
               where task=? and state='leased' and expires>unixepoch()""",(encode(data),digest(data),p["task"])),ONE,
               sql("update tasks set status='review',updated=current_timestamp where id=? and status='working'",(p["task"],)),ONE,
@@ -136,13 +137,20 @@ def review(db,scene,task,reviewer,proof,accept,verify=None):
         raise ValueError("Independently check the exact result")
     if not proof.get("sources") or not set(proof["sources"])<=set(p["work"]["sources"]):
         raise ValueError("Reference the assignment's evidence")
-    if accept:
+    keep = proof.get("keepBaseline",False)
+    if keep and (accept or p["stage"]!="05M" or keep is not True):
+        raise ValueError("A baseline decision requires a rejected material comparison")
+    if accept or keep:
         if verify:
             verify(p,rows,json.loads(item["result"]))
         if not proof.get("integration"):
             raise ValueError("Check the integrated result before advancing")
-        if p["stage"]=="05M" and not materials.promote(p["work"]["material"],proof["comparison"]):
-            raise ValueError("Keep the previous material")
+        if p["stage"]=="05M":
+            improved = materials.promote(p["work"]["material"],proof["comparison"])
+            if accept and not improved:
+                raise ValueError("Keep the previous material")
+            if keep and improved and not proof.get("reason"):
+                raise ValueError("Explain why the comparison does not justify the change")
         if p["stage"]=="04P":
             packets.layout.validate(p["work"]["placement"],json.loads(item["result"])["poses"])
             if not all(proof.get(k) for k in ("route","support","neighbours")):
@@ -153,7 +161,7 @@ def review(db,scene,task,reviewer,proof,accept,verify=None):
              sql("delete from area_reservations where task=? and scene=?",(task,scene)),
              event(h,p,verdict,dict(reviewer=reviewer,proof=proof))]
     after = deepcopy(rows)
-    if accept:
+    if accept or keep:
         if p["stage"]=="04P":
             lines.extend(record_poses(p,json.loads(item["result"])))
         decide(after[p["area"]]["record"],p["stage"],p["revision"],reviewer,item["owner"],proof)

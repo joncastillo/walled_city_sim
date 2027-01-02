@@ -2,17 +2,20 @@
 // a study image cannot be fetched.
 import { steps } from './build-steps.js'
 import { photos, worksheet } from './build-worksheet.js'
+import { narrator } from './build-narration.js'
+import { paperModel } from './build-paper.js'
+import { write } from './build-words.js'
 import { streetFrames, streetView } from './build-street.js'
+import { faceFrames, loadRoofs, scenes } from './build-scenes/index.js'
 import { libraryFrame, pictureCount, pictureWall } from './build-library.js'
-import blocks from './build-study/steps.json'
 import plan from './build-study/plan.webp'
 import shells from './build-study/shells.webp'
 import openings from './build-study/openings.webp'
 import colour from './build-study/colour.webp'
 
 // Long enough to read one line. With narration the recording sets the pace.
-const seconds = 3.6
-const fadeTime = 900   // one picture dissolving into the next, in milliseconds
+const seconds = 4.4
+const fadeTime = 1600   // one picture dissolving into the next, in milliseconds
 const tracks = import.meta.glob('./build-study/narration/*.mp3', { eager: true, import: 'default', query: '?url' })
 const model = { plan, shells, openings, colour }
 const clamp = n => Math.min(1, Math.max(0,n))
@@ -38,63 +41,17 @@ export function buildGuide(panel) {
   panel.addEventListener('keydown', event => { if (event.key === 'Escape') enlarge(false) })
   const play = panel.querySelector('[data-play]')
   const voiceButton = panel.querySelector('[data-voice]')
-  const voice = new Audio()
-  voice.preload = 'none'
-  let narration = false, voiceFailed = false, track
+  const voice = narrator(voiceButton)
   const prev = panel.querySelector('[data-prev]'), next = panel.querySelector('[data-next]')
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
   const frames = {}
+  const { paint, rise, trace } = paperModel(ctx,frames)
   const before = document.createElement('canvas')
   before.width = canvas.width
   before.height = canvas.height
   let fadeStart = -Infinity, fading = false, shown = false
   let stage = -1, progress = 1, visible = false, playing = !calm.matches
   let timer, last, ready = false, loading = false
-
-  function paint(name, alpha = 1) {
-    ctx.globalAlpha = clamp(alpha)
-    ctx.drawImage(frames[name],0,0)
-    ctx.globalAlpha = 1
-  }
-
-  function polygon(points, fill) {
-    ctx.fillStyle = ctx.strokeStyle = fill
-    ctx.beginPath()
-    for (const [x,y] of points) ctx.lineTo(x,y)
-    ctx.closePath()
-    ctx.fill()
-    ctx.stroke()
-  }
-
-  function rise(t) {
-    paint('plan')
-    for (const [index, block] of blocks.entries()) {
-      const h = ease(t*1.27 - index*.064) * block.rise
-      if (!h) continue
-      const top = block.shape.map(([x,y]) => [x,y-h])
-      for (const [i,shade] of block.sides) {
-        const j = (i+1) % top.length
-        polygon([block.shape[i],block.shape[j],top[j],top[i]],'rgb('+[shade-20,shade-20,shade-20]+')')
-      }
-      polygon(top, '#b5b4b1')
-    }
-    if (t > .86) paint('shells',ease((t-.86)/.14))
-  }
-
-  function trace(t) {
-    paint('plan')
-    ctx.save()
-    for (const [i,block] of blocks.entries()) {
-      ctx.strokeStyle = '#984123'
-      ctx.lineWidth = 3
-      ctx.beginPath()
-      const count = block.shape.length
-      for (let j=0; j<=count; j++) ctx.lineTo(...block.shape[j%count])
-      ctx.setLineDash([1500*clamp(t*2.5-i*.17),1800])
-      ctx.stroke()
-    }
-    ctx.restore()
-  }
 
   function draw() {
     if (!ready) return
@@ -123,16 +80,6 @@ export function buildGuide(panel) {
     requestAnimationFrame(step)
   }
 
-  // Each word is its own piece, so the style sheet can move it. See "Moving words" in about-fit.css.
-  function write(line, text) {
-    line.replaceChildren(...text.split(' ').flatMap((word,i) => {
-      const piece = document.createElement('span')
-      piece.className = 'word'
-      piece.style.setProperty('--i',i)
-      piece.textContent = word
-      return [piece,' ']
-    }))
-  }
   function say() {
     const [,,move,first,second] = steps[stage]
     words.dataset.move = move
@@ -144,7 +91,8 @@ export function buildGuide(panel) {
     const action = steps[stage][2]
     const t = clamp(progress*1.35)
     ctx.clearRect(0,0,784,784)
-    if (action === 'trace') trace(t)
+    if (scenes[action]) scenes[action](ctx,frames,t)
+    else if (action === 'trace') trace(t)
     else if (action === 'rise') rise(ease(t))
     else if (action === 'light') {
       paint('colour')
@@ -162,13 +110,7 @@ export function buildGuide(panel) {
     crossfade()
     stage = Math.max(0,Math.min(steps.length-1,i))
     progress = position
-    voice.pause()
-    if (track) {
-      voice.removeAttribute('src')
-      voice.load()
-    }
-    voiceFailed = false
-    track = undefined
+    voice.drop()
     const [section,label,,first] = steps[stage]
     chapter.textContent = section + '  /  ' + (stage+1) + ' of ' + steps.length
     title.textContent = label
@@ -185,15 +127,16 @@ export function buildGuide(panel) {
     const now = performance.now(), delta = Math.min(150, now-last)
     last = now
     const previous = progress
-    if (track && !voiceFailed) {
-      if (!Number.isFinite(voice.duration)) return
-      progress = voice.ended ? 1 : clamp(voice.currentTime / voice.duration)
+    if (voice.leads()) {
+      const share = voice.share()
+      if (share === undefined) return
+      progress = share
     } else progress = clamp(progress + delta/(1000*seconds))
     if (previous < 1) draw()
     if (progress < 1) return
     if (stage+1 < steps.length) {
       select(stage+1,0)
-      if (narration) sync()
+      if (voice.on) sync()
     }
     else { playing = false; sync() }
   }
@@ -207,32 +150,24 @@ export function buildGuide(panel) {
     }))
   }
 
-  function syncVoice() {
-    if (voiceFailed) return
-    const file = tracks['./build-study/narration/' + steps[stage][2] + '.mp3']
-    if (!file) return
-    if (track !== file) {
-      track = file
-      voice.src = track
-    }
-    if (!voice.paused) return
-    voice.play().catch(error => {
-      if (track === file && error.name !== 'AbortError') voiceFailed = true
-    })
+  // Sound became allowed after the first touch: start the step again with it.
+  function heard(event) {
+    if (!voice.on || !playing || !visible || event.target.closest?.('.build-controls')) return
+    select(stage,0)
+    sync()
   }
-  voice.addEventListener('error', () => { if (track) voiceFailed = true })
 
   function sync() {
     clearInterval(timer)
     const active = visible && !panel.inert && !document.hidden
     const end = stage === steps.length-1 && progress >= 1
     // A paused step has time for the second line too.
-    panel.classList.toggle('unhurried',narration || !playing)
-    panel.classList.toggle('spoken',narration)
+    panel.classList.toggle('unhurried',voice.on || !playing)
+    panel.classList.toggle('spoken',voice.on)
     if (active && !shown) say()
     shown = active
     play.textContent = playing ? 'Pause' : end ? 'Replay' : 'Play'
-    if (!active || !playing || !narration) voice.pause()
+    if (!active || !playing || !voice.on) voice.pause()
     if (!active) return
     if (!loading) {
       loading = true
@@ -241,11 +176,12 @@ export function buildGuide(panel) {
         voiceButton.disabled = false
         draw()
         sync()
-        for (const set of [libraryFrame,photos,streetFrames]) load(set).then(draw).catch(() => {})
+        loadRoofs().then(draw).catch(() => {})
+        for (const set of [libraryFrame,photos,streetFrames,faceFrames]) load(set).then(draw).catch(() => {})
       }).catch(() => { detail.hidden = true; playing = false; play.hidden = true })
     }
     if (ready && playing) {
-      if (narration) syncVoice()
+      if (voice.on) voice.speak(tracks['./build-study/narration/' + steps[stage][2] + '.mp3'],heard)
       last = performance.now()
       timer = setInterval(tick,1000/24)
     }
@@ -263,18 +199,11 @@ export function buildGuide(panel) {
     if (playing && progress >= 1) select(stage === steps.length-1 ? 0 : stage,0)
     sync()
   }
-  voiceButton.onclick = () => {
-    narration = !narration
-    voiceButton.setAttribute('aria-pressed', String(narration))
-    if (narration) {
+  voice.onturn = () => {
+    if (voice.on) {
       select(stage,0)
       playing = true
-    } else if (track) {
-      voice.pause()
-      voice.removeAttribute('src')
-      voice.load()
-      track = undefined
-    }
+    } else voice.drop()
     sync()
   }
   calm.addEventListener('change', () => { if (calm.matches) choose(stage) })

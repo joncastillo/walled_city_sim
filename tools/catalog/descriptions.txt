@@ -1,5 +1,5 @@
 # Relative file | folder override | purpose
-workflow/areas/worker.py||Package an offline worker, inspect a job, propose placements and validate the result.
+workflow/areas/worker.py||Package a worker, draft legal placements and return checked findings or image files.
 usage.py|usage-reports|Calculate local token and cost totals for the progress board.
 claude_usage.py|usage-reports|Read the local project usage records that contribute to totals.
 claude_usage_test.py|usage-reports|Test that session costs are attributed to the right project.

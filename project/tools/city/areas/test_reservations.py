@@ -14,6 +14,7 @@ import placement
 import queue_map
 import reservations as res
 import room_plan
+import room_services
 from areas import boundary as fit, layout, stages, store
 from areas.test_fit import room
 from areas.test_stages import approve
@@ -78,6 +79,7 @@ class Limits(unittest.TestCase):
         x,z = slab.buffer(-2.2).representative_point().coords[0]
         plan = dict(lot=lot,floor=2,area="room-yi-hok-example",outline=mapping(box(x-1,z-1,x+1,z+1)),
                     fixturesChecked="scan",routes=[dict(points=[[x-1,z],[x+.1,z]],width=.7)],doors=[],
+                    serviceGap="Trace the floor's water branch",
                     basis="fictional",access="study door",gap="Study only",sources=["brief"],
                     author="designer",reviewer="reader",review="Test on local copy",
                     evidence=room()["evidence"],view="test view",brief="Test footprint",use="home")
@@ -107,3 +109,26 @@ class Limits(unittest.TestCase):
         self.assertEqual(stages.current(new["record"])["stage"],"02")
         self.assertEqual(new["record"]["scope"]["useBasis"],"fictional")
         self.assertEqual(stages.current(updated[lot]["record"])["stage"],"04")
+        with self.assertRaisesRegex(ValueError,"Resolve"):
+            room_services.verified(local,new["record"]["scope"])
+        local.script("""create table service_feeds(part text,service text,source text);
+            insert into service_feeds values ('m','power','main'),('f','power','m'),
+            ('m/room-circuit','power','f'),('m/stop-valve','water','line');"""+
+            Path(room_plan.__file__).parents[1].joinpath("service_units.sql").read_text("ascii")+
+            "insert into kowloon_meter_slots values('m','board',1,'yi-hok',2,1)")
+        link = dict(area=plan["area"],unit=1,meter="m",serviceReview="Followed lines to unit 1",
+                    author="builder",reviewer="reviewer")
+        for bad in (dict(link,unit=2),dict(link,meter="wrong"),dict(link,reviewer="builder")):
+            with self.assertRaises(ValueError):
+                room_services.bind(local,bad,True)
+        room_services.bind(local,link,True)
+        queue_map.expand(local,True)
+        linked = local.snapshot(inventory.SCENE)[1][plan["area"]]["record"]
+        self.assertEqual(linked["steps"][1],new["record"]["steps"][1])
+        self.assertEqual(room_services.verified(local,linked["scope"])["meter"],"m")
+        sql = "select location_basis from kowloon_room_connections"
+        self.assertEqual(local.rows(sql),[dict(location_basis="estimated")])
+        local.rows("update kowloon_meter_slots set floor=3")
+        self.assertEqual(local.rows(sql),[dict(location_basis="changed")])
+        with self.assertRaisesRegex(ValueError,"floor"):
+            room_services.verified(local,linked["scope"])

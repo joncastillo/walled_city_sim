@@ -1,8 +1,9 @@
 # Hong Kong object studies for 1989
 
 Follow the [shared workflow](../../agentic_workflows/subtasks/period-variants.md).
-Start with the original lane. Keep period studies in the library, outside the
-playable scene. Do not assign a model to a shop based on a catalogue alone.
+Start with the [active area](../tools/city/areas/README.md). Search the
+original lane and shared library for reusable construction, materials and
+forms. A catalogue alone cannot place a model in a shop.
 
 From the repository root, refresh the candidate list with PowerShell.
 
@@ -22,49 +23,48 @@ decoration and painted flowers need reference checks and refinement.
 
 ## Choose a reference
 
-Before generating a new variation, make a private JSON array with one row
-per design. Use the existing object ID and a fresh generation ID for a
-deliberate new attempt. Include any direct views still awaiting indexing.
+Use the current placement file before generating a new variation. Mark each
+new design with `variation` set to true. Include the area, bounds and attempt
+inside `placement`. Give each object a stable local ID and family. An optional
+`comparisons` list can narrow the [reviewed families](../tools/period-variants/comparisons.json).
 
-    [{"object":"OBJECT_ID","family":"railing","generation":"v1","site":[]}]
+    python project/tools/city/areas/run.py variants .local/place.json
+    python project/tools/city/areas/run.py fit .local/place.json
 
-    python tools/period-variants/choose.py .local/batch.json project/tools/period-variants/comparisons.json --record
+A direct appearance record for this object takes priority. A text source
+that establishes its position alone leaves the appearance open. For an
+eligible missing design, the selector tries a reviewed comparison 65 percent
+of the time. It favours the least used examples nearby. Other attempts call
+for a new fictional study. The same inputs and attempt reproduce the choice.
 
-The tool checks direct appearance links first. It then tries a reviewed
-comparison on 65 percent of eligible generations. It draws from the period
-library, including Nathan Road in 1987 and North Point in 1989. Check
-the parent image and scale. Keep actual names, logos, premises and transport
-routes out of unrelated streets. A candidate is a suggestion only. Reject
-an unsuitable one and make a new study. A new study can use period evidence
-for construction but cannot establish a historical sighting.
+Read the original and judge the visible feature, period, dimensions and use.
+A similar sign from Nathan Road cannot establish a Kowloon shop name.
+Keep transport routes, brands and premises specific to their source.
+For a new attempt, change the attempt ID and record why. If a family has no
+reviewed match, follow [the gap procedure](workflow-review.md#how-much-can-a-source-tell-us).
 
-The database keeps the proposed choice in variation_choices. Store the
-accepted crop separately in object_sources with tells=look and basis=example.
-Keep its placement link independent. Reuse the generation ID on resume.
-Omit --record for a dry run. Only add reviewed family matches to the pool.
+Copy the chosen evidence and its ID into the object brief. Record any
+missing detail. Reuse a model's underlying construction when appropriate
+and vary the contents, wear and arrangement. Check neighbouring layouts
+and the playable route. The accepted packet keeps the choice, source ID,
+content hash, version, bounds and pose. The placement check rejects
+a changed source or a repeated fictional arrangement.
 
-## Run a batch
+## Prepare a new design
 
-Set the [scene login](scene-database.md) and put Blender on PATH. Use a
-fresh folder and a new ID for a revised draft. Copy the manifest format for
-other designs. Each study needs a family, stable ID, source URL, period,
-evidence and refinement note. The example Blender script uses rotational
-profiles. Supply a matching Blender generator for other construction methods.
-Produce FAMILY/ID.blend, .glb, .png and .json (the manifest row) in the batch
-folder. Inspect the outputs before publishing.
+Use an empty private folder for each revision. The example Blender script
+builds rotational profiles. Supply a suitable generator for other methods.
 
-    $queue = 'tools/period-variants/queue_drafts.py'
     $batch = 'project/tools/period-variants/hong-kong.json'
     $dir = '.local/period/v1'
-    python $queue lane-20261220 $batch reserve
     blender -b --factory-startup --python-exit-code 1 --python project/tools/period-variants/build.py -- $batch $dir
-    python $queue lane-20261220 $batch publish --folder $dir
-    python $queue lane-20261220 $batch verify
 
-The library preview and manual refine task share SCENE/period/FAMILY/ID.
-The task lists asset IDs. Use python tools/workflow/scene.py media ASSET_ID
-to fetch each file. The CLI checks upload hashes and commits with the scene
-revision guard. Retry a conflict with the same files. Existing open, claimed
-and finished tasks keep their state. A failed first upload leaves the task
-blocked. Check the [private review page](scene-database.md#open-the-review-page)
-and the verify output before handing off.
+Inspect each source record and the resulting model. Save the model and
+preview as supporting assets. Use the active area's 04P and 05 steps
+for placement and refinement. The earlier shared queue accepts only a
+read-only check for the original map.
+
+    python tools/period-variants/queue_drafts.py lane-20261220 $batch verify
+
+Preserve the old asset IDs and the evidence for any reused study.
+The original tasks stay closed to new drafts.

@@ -18,6 +18,27 @@ Use [the area coordinator](../tools/city/areas/README.md). Missing maps stop
 the request. The shared catalog stays on `/raw`. Keep pictures, files and
 vectors in their shared stores. A source link records the ID and revision.
 
+The active file holds the service graph, object links, estimates by unit,
+photo inventory editions and placement history. The older copy of its
+queue is archived. Its duplicate jobs are superseded. Before retiring
+old content, inspect `run.py retirement` and preserve shared originals,
+comparisons, source records and the files used by playable scenes.
+
+- `area_progress` and `area_steps` show a boundary, its next check,
+  previous results and holds. `area_history` preserves each decision.
+- `area_packets` and `area_reservations` record a worker's assignment and
+  the objects, joints or volumes it holds. `area_placements` records approved
+  transforms. `area_object_sources` resolves their source records.
+- `area_photo_current` selects the indexed edition. `area_photo_checks`
+  records each decision and `area_photo_latest` shows the current one.
+  The source hash, inventory hash and tile/key together identify a crop.
+  The assets table links to the compressed records and generated images.
+  Dependencies link a private empty view to the returned studies.
+- `kowloon_unit_connections` lists each estimated meter, fuse box,
+  circuit, valve and feed. `kowloon_room_connections` joins reviewed
+  rooms to those units by building, floor, unit and meter. A missing
+  link stays unresolved. A changed feed needs review before publication.
+
 Daily, off-site and PC copies include each independent SQLite file in the
 backup's `map_snapshots` table with its digest. Ordinary PC restores unpack it
 under `data/maps`. For a decompressed off-site copy use `restore_maps` from
@@ -273,6 +294,14 @@ them. `tells` is what the source gave: `place`, `height`, `look` or `colour`. `b
     python project/tools/city/references.py --publish  sync generated links
     python project/tools/city/source_review.py         inspect published links offline
     python project/tools/city/references.py ID         the sources of one object
+
+Each reference picture keeps the web page it came from: in `source` for a scene
+photo and in `url` for a library picture. Fill empty ones from the gallery list
+and the research records. It compares the pictures themselves, so a wrong name
+does no harm. Pictures with no known page stay empty and are listed.
+
+    python project/tools/city/provenance.py RECORDS          show the matches
+    python project/tools/city/provenance.py RECORDS --write  store them
 
 A picture's ID is its ID in `library`, `photos` or `cutouts`. Add a map
 family to `KINDS` or a supported older scene comparison to

@@ -448,6 +448,7 @@ def changes(net):
         evidence,units,"delete from kowloon_meter_slots",
         *insert("kowloon_meter_slots",[s.row() for s in net.slots]),
         "insert into map_guard select count(*)="+str(len(net.slots))+" from kowloon_unit_connections",
+        "insert into map_guard select not exists(select 1 from kowloon_room_connections where location_basis='changed')",
         "drop table previous_states","drop table map_guard"])
 
 
@@ -475,6 +476,7 @@ def verify(net,legacy=False):
     match("select meter from kowloon_unit_connections",{(s.meter,) for s in net.slots})
     if not legacy:
         match("select id,project from scenes",{(MAP,PROJECT_ID)})
+        match("select area from kowloon_room_connections where location_basis='changed'",set())
     import d1
     examples = service.query("select distinct comparison from kowloon_service_evidence where comparison is not null",
                              map_name=None if legacy else MAP)[0]["rows"]

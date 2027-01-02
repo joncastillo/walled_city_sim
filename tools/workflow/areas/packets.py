@@ -22,7 +22,8 @@ def make(row,work):
     area = scope["area"]
     needs = dict(capability="cpu")
     locks = {"area/"+area}
-    if not work.get("sources") or not work.get("instructions"):
+    if (not isinstance(work.get("sources"),list) or not work["sources"]
+            or not all(map(evidence.text,work["sources"])) or not evidence.text(work.get("instructions"))):
         raise ValueError("Select the sources and the requested decision")
     if code=="04P":
         contract = work["placement"]
@@ -39,6 +40,9 @@ def make(row,work):
             locks.add("wall/"+contract["wall"])
         for k in contract.get("territories",[]):
             locks.add("territory/"+k)
+    elif code=="04" and work.get("context",{}).get("inventory"):
+        source = work["context"]["inventory"]
+        locks.add("photo/"+source["records"]+"/"+str(source["batch"]))
     elif code=="05M":
         req = materials.route(work["material"])
         if not req["worker"]:
@@ -97,8 +101,10 @@ def validate(packet,result):
                 raise ValueError("A study has lost its link to the original request")
         evidence.sources(work["studies"]["evidence"]+reply["images"])
         return dict(ideas=len(plans))
-    if set(reply)!={"finding","sources","uncertainty"} or not evidence.text(reply["finding"]):
+    if (set(reply)!={"finding","sources","uncertainty"} or not evidence.text(reply["finding"])
+            or not evidence.text(reply["uncertainty"])):
         raise ValueError("Return a finding, source IDs and remaining uncertainty")
-    if not reply["sources"] or not set(reply["sources"])<=set(work["sources"]):
+    if (not isinstance(reply["sources"],list) or not reply["sources"] or not all(map(evidence.text,reply["sources"]))
+            or not set(reply["sources"])<=set(work["sources"])):
         raise ValueError("Cite only a supplied source. Flag missing evidence for the coordinator")
     return dict(sources=len(reply["sources"]))

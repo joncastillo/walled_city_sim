@@ -26,13 +26,16 @@ def register(after,scope,wave=None,priority=None):
     old = after.get(name,{})
     if old:
         previous = old["record"]["scope"]
-        if "needs" in previous:
-            scope["needs"] = previous["needs"]
+        for field in ("needs","extra"):
+            if field in previous:
+                scope[field] = previous[field]
         for code,value in previous["inputs"].items():
             if code not in {"01","02","03"}:
                 scope["inputs"].setdefault(code,value)
     after[name] = dict(wave=old.get("wave") or wave,priority=old.get("priority") or priority,
                        record=refresh(scope,old.get("record")))
+    if old.get("dispatch") and old["record"]==after[name]["record"]:
+        after[name]["dispatch"] = old["dispatch"]
 
 
 def arrange(header,before,amount=3,origin=None,exterior=None):

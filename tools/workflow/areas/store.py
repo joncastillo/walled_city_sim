@@ -100,8 +100,8 @@ def reason(record,all_rows):
     if step.get("blocker"):
         return step["blocker"]
     scope,stage = record["scope"],step["stage"]
-    parent = scope.get("parent")
-    if parent and stage>="03":
+    parents = sorted(set(scope.get("lots",()))|({scope["parent"]} if scope.get("parent") else set()))
+    for parent in parents if stage>="03" else ():
         other = all_rows.get(parent,{}).get("record",{})
         needed = "03" if stage<"04" else "03B"
         if not any(s["stage"]==needed and s["state"]=="done" for s in other.get("steps",[])):
@@ -109,7 +109,8 @@ def reason(record,all_rows):
     if stage>="09":
         for row in all_rows.values():
             child = row["record"]
-            if child["scope"].get("parent")==scope["area"] and row["wave"] and current(child):
+            depends = child["scope"].get("parent")==scope["area"] or scope["area"] in child["scope"].get("lots",())
+            if depends and row["wave"] and current(child):
                 if current(child)["stage"]<"09" or (stage=="11" and current(child)["stage"]<"11"):
                     return "Waiting for "+child["scope"]["area"]+" / "+current(child)["stage"]
 

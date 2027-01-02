@@ -47,6 +47,16 @@
 }
 .survey-films video { display: block; width: 100%; border-radius: .55rem; background: #101010; }
 .survey-films figcaption { margin-top: .35rem; }
+.map-study {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: .9rem;
+  margin-block: .9rem;
+}
+.map-study a { display: block; border-radius: .5rem; }
+.map-study a:focus-visible { outline: 2px solid #ffd78e; outline-offset: .18rem; }
+.map-study img { display: block; width: 100%; height: auto; border-radius: inherit; }
+.map-study figcaption { margin-top: .35rem; line-height: 1.45; }
 .developer-note-card h3 { margin-top: 1rem; font-size: 1.1rem; font-weight: 600; }
 .developer-note-card details { margin-block: .75rem; overflow-x: auto; }
 .developer-note-card details p { margin-block: .55rem; }

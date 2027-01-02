@@ -1,6 +1,7 @@
 """Separate location, use and appearance. Hold an unlocated report at its stated scale."""
 from collections import Counter
 from functools import lru_cache
+from hashlib import sha256
 from pathlib import Path
 import re
 import runpy
@@ -13,20 +14,24 @@ def selector():
     return runpy.run_path(str(Path(__file__).resolve().parents[2]/"period-variants/choose.py"))["choose"]
 
 
-def choose_variant(target,family,attempt,direct,comparisons,nearby):
+def choose_variant(target,family,attempt,direct,comparisons,nearby,percent=65):
     """Keep the existing 65 percent choice. Prefer less used comparison designs."""
     counts = Counter(nearby)
     pool = sorted(set(comparisons))
     if pool:
         least = min(counts[n] for n in pool)
         pool = [n for n in pool if counts[n]==least]
-    choice = selector()(target,family,attempt,direct,pool)
+    choice = selector()(target,family,attempt,direct,pool,percent)
     choice["basis"] = "observed" if direct else "fictional" if choice["mode"]=="new-study" else "inferred"
     return choice
 
 
 def text(s):
     return isinstance(s,str) and bool(s.strip())
+
+
+def text_hash(words):
+    return sha256(words.encode("utf8")).hexdigest()
 
 
 def sources(rows):
@@ -41,9 +46,13 @@ def sources(rows):
             raise ValueError("Pin the source file or text revision")
         if r["type"]=="text" and not text(r.get("extract")):
             raise ValueError("Keep the exact text or a reviewed transcription")
+        if r["type"]=="text" and r["role"]=="ours" and text_hash(r["extract"])!=r["hash"]:
+            raise ValueError("Pin the exact UTF-8 text of the design brief")
         items[r["id"]] = r
     for r in rows:
         if r["role"]=="generated":
+            if r.get("basis")!="fictional" or r["type"]!="image":
+                raise ValueError("Mark generated images as fictional studies")
             if not all(text(r.get(k)) for k in ("asset","model","prompt","workflow","camera","guide")):
                 raise ValueError("Record the model, workflow, prompt, output, guide and camera")
             if type(r.get("seed")) is not int or not r.get("inputs"):
@@ -80,7 +89,11 @@ def check_objects(contract):
         raise ValueError("Respect the documented use of this area")
     if not intended and contract.get("useBasis")!="fictional":
         raise ValueError("Mark an invented activity as fictional")
+    if intended and contract.get("useBasis")!="observed":
+        raise ValueError("Record the direct source for this activity")
     for obj in contract["objects"]:
+        if obj.get("basis") not in ("observed","inferred","fictional"):
+            raise ValueError("Record how this object was placed")
         cited = [items.get(s) for s in obj["sources"]]
         if not cited or None in cited:
             raise ValueError("Resolve every object back to its evidence")
@@ -110,7 +123,7 @@ def studies(brief):
         raise ValueError("Record the text brief")
     if any(supports(row,brief["area"],"layout",brief["year"]) for row in items.values()):
         raise ValueError("Use the known layout. Request a study only for an uncovered detail")
-    base = ("A fictional study of "+brief["use"]+" in "+brief["place"]+", "+str(brief["year"])+". "+
+    base = ("Edit <Picture 1>. A fictional study of "+brief["use"]+" in "+brief["place"]+", "+str(brief["year"])+". "+
             brief["activity"]+". Preserve the camera, shell, openings, fixtures and route. "+
             "Limit changes to "+brief["search"]["gap"]+". ")
     variants = ("Show preparations for this activity and where equipment is stored.",

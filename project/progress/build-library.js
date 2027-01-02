@@ -1,4 +1,5 @@
 import library from './build-study/library.webp'
+import sources from './build-study/sources.json'
 
 export const libraryFrame = { library }
 
@@ -23,6 +24,13 @@ export function pictureWall(ctx, image, t, shade = 0) {
     ctx.globalAlpha = fresh
     ctx.drawImage(image,picture%ACROSS*WIDE,Math.floor(picture/ACROSS)*TALL,WIDE,TALL,
       GAP+i%COLUMNS*width-(w-width+GAP)/2,y-(h-height+GAP)/2,w,h)
+    // The website that the picture came from.
+    if (!sources[picture] || fresh < 1) continue
+    ctx.fillStyle = '#14100ccc'
+    ctx.fillRect(GAP+i%COLUMNS*width,y+height-GAP-21,width-GAP,21)
+    ctx.fillStyle = '#f4eee5'
+    ctx.font = '13px sans-serif'
+    ctx.fillText(sources[picture],GAP+i%COLUMNS*width+6,y+height-GAP-6,width-GAP-12)
   }
   ctx.globalAlpha = 1
   ctx.fillStyle = `rgba(20,14,8,${shade})`

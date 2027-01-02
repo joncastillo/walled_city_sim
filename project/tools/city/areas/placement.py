@@ -8,6 +8,7 @@ from areas import boundary as fit, evidence, layout
 from areas.stages import digest, encode
 from fit import RESTRICTED
 from inventory import SCENE
+import variations
 from reservations import area_limit, reserved
 
 
@@ -69,24 +70,9 @@ def contract(db,scope,request):
         fit.solid(row)
         access.append(row)
     items = evidence.sources(request["evidence"])
-    designs = []
-    for spec in request["objects"]:
-        if "comparisons" not in spec:
-            continue
-        comparisons = spec["comparisons"]
-        if any(k not in items or items[k]["role"]!="comparison" for k in comparisons):
-            raise ValueError("Choose registered comparisons for this family")
-        direct = [k for k in spec["sources"] if k in items and
-                  evidence.supports(items[k],name,"place/"+spec["id"],1989)]
-        choice = evidence.choose_variant(spec["id"],spec["family"],request.get("attempt",1),direct,comparisons,used)
-        if choice["mode"]=="new-study" and spec["basis"]!="fictional":
-            raise ValueError("This variation needs a new fictional study")
-        if choice["source"] and choice["source"] not in spec["sources"]:
-            raise ValueError("Include the selected source "+choice["source"])
-        designs.append(choice)
-        if choice["source"]:
-            used.append(choice["source"])
+    designs = variations.select(request,used,confirm=True)
     work = dict(area=name,kind=scope["kind"],limit=limit,year=1989,objects=request["objects"],
+                bounds=request["bounds"],attempt=request.get("attempt",1),reserve=request.get("reserve",[]),
                 evidence=list(items.values()),use=request["use"],useBasis=request["useBasis"],
                 search=request.get("search"),nearby=nearby,variants=designs,fixed=fixed+access,
                 fixturesChecked=request["fixturesChecked"],walkChecked=request["walkChecked"],
@@ -95,6 +81,11 @@ def contract(db,scope,request):
                     row["id"].startswith(("water/","power/")) or "/pipes/" in row["id"]))
     if scope["kind"]=="wall":
         work["wall"] = name
+    if scope["kind"]=="room":
+        from room_services import verified
+        link = verified(db,scope)
+        work["connection"] = link
+        work["joints"] = sorted(set(work["joints"])|{link[k] for k in ("meter","fuse_box","circuit","stop_valve")})
     fit.prepare(work)
     evidence.check_objects(work)
     return json.loads(encode(work))

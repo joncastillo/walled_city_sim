@@ -43,7 +43,7 @@ been available. Only local evidence can establish placement in a room.
 5. Inspect the preview and compare the model with the evidence. Publish
    the files to the private scene service and verify the task and asset IDs.
    Preserve each revision. A missing or inaccessible source photo stays a
-   research gap. Never register a generated preview as a historical photo.
+   research gap. Register a generated preview as a fictional study.
 6. Claim the refinement task, retrieve its assets and check the source.
    Prioritise silhouette and fit, then finishes and signs of use. Record
    unknowns, material and camera tests. Follow the normal independent

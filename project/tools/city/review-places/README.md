@@ -31,6 +31,43 @@ For a single place, use
 `python project/tools/city/place_audit.py --find "Fuk Tak"`.
 Use the component commands in the research notes for a focused recheck.
 
+## Check an existing photo inventory
+
+Start with the shared image catalog. Use the persistent map's private
+inventory to see how much has actually been checked. A candidate is one
+description on one tile. Two tiles can show the same object.
+
+    python project/tools/city/review-places/photo_index.py list
+    python project/tools/city/review-places/photo_index.py source NAME.jpg
+    python project/tools/city/review-places/photo_index.py packet NAME.jpg 1
+    python project/tools/city/review-places/photo_index.py review .local/check.json
+
+Read the credits and check the original page. Distinguish a link inferred
+from a file name from a matching picture. A missing link stays open. The
+worker gets catalog IDs. Keep private credits and source URLs on the host.
+
+Compare the packet with the original at full size. Save the packet's
+`photo`, `records`, `original` and `batch` in the report. Include `author`,
+an independent `reviewer`, the exact `view` checked and an `items` array.
+Each decision needs the item's `key`, current `revision`, `status` and `why`.
+
+- Use `retain` for a verified observation. For a flagged box give the
+  corrected `crop` as left, top, width and height in fractions of the photo.
+- Use `duplicate` with `sameAs` pointing to a retained key in `compare`.
+  Keep distinct items that overlap. Use `exclude` for a false detection.
+- Use `hold` for unclear items. Both held and unchecked items stay open.
+  A partial report is fine. Add `--apply` after checking the preview.
+
+The history belongs to that image and inventory revision. A reviewed crop
+can support appearance. To establish a room's position or activity, check
+the place and date separately. Keep provisional room labels out of the plan.
+
+For a new import, run `photo_index.py build --backup PATH` on the archive
+of tile results, inspect the private manifest, then run `photo_index.py
+publish`. Matching grids need a single consistent result per tile. The
+publisher checks the original files by hash and reads every saved copy
+back. It leaves the old scene and its work queue alone.
+
 ## Read a small source report
 
     python project/tools/city/review-places/packet.py
@@ -72,7 +109,7 @@ Example from the checkout root
 
 - [find.py](find.py) Find an exact source or search reviewed photo titles for one role at a time.
 - [packet.py](packet.py) Read one verified task and group repeated views without losing source IDs.
+- [photo_index.py](photo_index.py) Find the source of a photograph, inspect up to 50 candidates and record crop decisions.
 - [run.py](run.py) Run the historical review and compare changes with the last verified handoff.
-- [route_sample.py](route_sample.py) Prepare private titles and withheld assignment labels for a routing trial.
 
 [Browse the group and check its usage](../../../../tools/index.html#folder=project/tools/city/review-places).

@@ -20,7 +20,7 @@ def room():
     return dict(area="one",year=1989,use="home",useBasis="fictional",limit=fit.volume("room",box(0,0,4,4),0,2.7),
                 walkChecked="test-route",fixturesChecked="test-scan",objects=items,fixed=parts,
                 search=dict(primary="book",comparison="catalogue",gap="the movable furnishings"),
-                evidence=[dict(id="brief",type="text",role="ours",locator="study/brief",hash="1"*64,
+                evidence=[dict(id="brief",type="text",role="ours",locator="study/brief",hash=evidence.text_hash("A fictional home"),
                                extract="A fictional home",claim="Propose a plausible household")])
 
 
@@ -84,6 +84,8 @@ class Fit(unittest.TestCase):
 
     def test_trace(self):
         r = room()
+        with self.assertRaisesRegex(ValueError,"UTF-8"):
+            evidence.sources([dict(r["evidence"][0],extract="Edited after submission")])
         r.update(guide="empty",place="Hong Kong",activity="Clothes are folded")
         r["evidence"].append(dict(id="empty",hash="2"*64,type="render",role="ours",camera="view1",
                                   locator="locked",claim="Empty draft"))

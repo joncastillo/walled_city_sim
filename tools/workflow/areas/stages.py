@@ -82,10 +82,13 @@ def refresh(scope,old=None):
     prefix = digest(common)
     inputs = scope["inputs"]
     stages = plan(scope)
-    if set(inputs)-set(stages):
+    extra = scope.get("extra",{})
+    if (set(inputs)|set(extra))-set(stages):
         raise ValueError("An input references a missing step")
     for code in stages:
         prefix = digest([prefix,code,instruction(scope,code),inputs.get(code)])
+        if code in extra:
+            prefix = digest([prefix,extra[code]])
         saved = before.get(code)
         if saved and saved["version"]==prefix:
             steps.append(saved.copy())
