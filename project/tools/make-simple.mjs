@@ -7,10 +7,14 @@ import { preview } from 'vite'
 const dist = process.argv[2] ?? 'dist', only = process.env.NEAR?.split(',').map(Number), began = Date.now()
 // Points of picture a metre, close by.
 const fine = +(process.env.FINE ?? 24)
+// How many pages bake side by side. Fewer need less memory.
+const side = +(process.env.PAGES ?? 4)
 const said = what => console.log(((Date.now() - began) / 1000).toFixed(0) + ' s: ' + what)
 const bundled = async name => (await build({
   entryPoints: ['tools/simple-street/' + name], bundle: true, write: false, format: 'iife',
-  define: { 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true', 'import.meta.env.BASE_URL': '"/"' } })).outputFiles[0].text
+  define: { 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true', 'import.meta.env.BASE_URL': '"/"',
+    // A finished piece already names its pictures, so the build's own tables stay empty.
+    __TEXTURE_TIERS__: '{}', __TEXTURE_PREVIEWS__: '{}', __SURFACE_HASHES__: '{}' } })).outputFiles[0].text
 const world = JSON.parse(readFileSync(dist + '/ready/phone.json', 'utf8'))
 // NEAR=x,z,r takes only what is seen from within r metres of a place, for a trial.
 const near = i => {
@@ -23,7 +27,8 @@ const wanted = ({ seen }) => {
 const eyes = world.spots.filter((_, k) => !only || near(Math.floor(k / 3)))
 const pieces = only ? world.pieces.filter(wanted) : world.pieces
 const server = await preview({ build: { outDir: dist }, preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
-const args = process.platform === 'darwin' ? ['--use-angle=metal'] : []
+// Without these, headless Chrome draws on the processor, which is slow and holds up everything else.
+const args = { darwin: ['--use-angle=metal'], win32: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] }[process.platform] ?? []
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args })
 try {
   const address = 'http://127.0.0.1:' + server.httpServer.address().port
@@ -36,7 +41,7 @@ try {
     await page.addScriptTag({ content: await bundled(name) })
     return page
   }
-  const pages = await Promise.all(Array.from({ length: 4 }, () => opened('bake.ts'))), look = await opened('seen.ts')
+  const pages = await Promise.all(Array.from({ length: side }, () => opened('bake.ts'))), look = await opened('seen.ts')
   const waiting = [...pieces], shapes = new Map(), made = new Map()
   // A page keeps the shapes it made, so it also paints them.
   const own = await Promise.all(pages.map(async page => {
