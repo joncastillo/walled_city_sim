@@ -56,7 +56,7 @@ New tools follow this layout. Older tools move to it before the switch.
       _read_glb/                          helper shared by several tools
         README.md
         read_glb.py
-      FACE_IMPROVER/                      a tool you run
+      face_improver/                      a tool you run
         README.md
         face_improver.py
         face_improver.test.py
@@ -64,13 +64,14 @@ New tools follow this layout. Older tools move to it before the switch.
           README.md
           face_improver_subroutine.py
 
-1. Give each tool its own folder, named in capitals.
-2. Start a helper's folder with `_` and use small letters. A helper is code that
-   other scripts call and nobody runs directly.
+1. Give each tool its own folder.
+2. Start a helper's folder with `_`. A helper is code that other scripts call
+   and nobody runs directly.
 3. Put a helper inside the tool that uses it. When a second tool needs it, move
    it up beside the tools.
 4. Keep tests beside the script they check.
-5. Join words with `_`. Python cannot import a name that contains `-`.
+5. Name folders and files in lowercase, with `_` between words. Python cannot
+   import a name that contains `-`. `README.md` keeps its usual name.
 6. Keep trial scripts in `.local/`, which Git ignores.
 
 Each tool and helper has a README with these parts, in this order:
