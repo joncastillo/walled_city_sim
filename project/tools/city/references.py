@@ -300,7 +300,8 @@ def detailed(query,mapped=None,book=None):
             out |= {(name,s,"look",basis(name,s)) for s in own} or {(name,s,"look","example") for s in shared}
         out.update(inherited)
         if not own and not shared and not inherited:
-            made_up = "/meis-building" in name or "/kwong-wing" in name
+            made_up = ("/meis-building" in name or "/kwong-wing" in name or
+                       detail_evidence.legacy_shell(name,file))
             out.add((name,"rule/own-building" if made_up else "rule/unrecorded","look","rule"))
             without += not made_up
             fictional += made_up

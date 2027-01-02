@@ -54,6 +54,31 @@ class References(unittest.TestCase):
         self.assertFalse(any(r[-1]=="read" for r in rows))
         self.assertFalse(see(ref,"world/kowloon/studies/shops/another.ts"))
 
+    def test_legacy_shell_needs_parent_module_and_piece(self):
+        shell = references.detail_evidence.legacy_shell
+        root = "lane-20261220/kwong-ming-street/build"
+        path = "world/kowloon/kwong-ming/wing-on/build.ts"
+        for end in ("","/wing-walls-99","/wing-walls","/wing-roof","/wing-street-door"):
+            self.assertTrue(shell(root+end,path))
+        for key in (root+"/wing-walls-other",root+"/wing-fan",root+"-2/wing-walls","shop/wing-roof"):
+            self.assertFalse(shell(key,path))
+        self.assertFalse(shell(root+"/wing-walls","build.ts"))
+
+    def test_shop_studies_keep_their_site_separate(self):
+        see = references.detail_evidence.comparisons
+        clinic = "lane-20261220/north-block-views/original-shops/shop-dentist-casts"
+        refs = see(clinic,"world/kowloon/north-block/original-shops.ts")
+        self.assertIn((clinic,"lane-20261220/clinic-3","look","example"),refs)
+        self.assertIn((clinic,"rule/north-shops","place","rule"),refs)
+        hood = "north-block/north-block/hairdresser/shop-hood-dryer"
+        refs = see(hood,"world/kowloon/studies/hairdresser/hood.ts")
+        self.assertIn((hood,references.BOOK+"181-P0","look","example"),refs)
+        self.assertFalse(any(r[-1]=="read" for r in refs))
+        self.assertFalse(see(hood,"world/kowloon/studies/hairdresser/fable-zone/hood.ts"))
+        repair = "lane-20261220/kwong-ming-street/repair-stall/shop-open-set"
+        refs = see(repair,"world/kowloon/kwong-ming/workshop/repair-stall.ts")
+        self.assertEqual({r[-1] for r in refs},{"rule"})
+
     def test_shared_module_needs_matching_room_and_part(self):
         def query(sql):
             if "from reference_sets" in sql:
