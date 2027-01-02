@@ -2106,3 +2106,31 @@ test('the signed in admin can change the Vast default from the dashboard', async
   await call('POST', 'helper', { cookie, body: { refine_limit: 3 } })
   assert.equal((await call('GET', 'refine-rule')).data.tries, 3)
 })
+
+test('a former resident speaks without an account, only the owner listens, and the sender can remove it', async () => {
+  const { call, files } = site(), origin = 'https://x'
+  const sound = new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4, 5, 6, 7, 8])])
+  const sent = await call('POST', 'memories', { origin, form: fields({ sound, language: 'yue', place: 'Lung Chun Road', quote: '1' }) })
+  assert.equal(sent.status, 201)
+  assert.equal(files.size, 1)
+  assert.equal((await call('GET', 'memories')).status, 401)
+  assert.equal((await call('GET', 'memories/sound?id=' + sent.data.id)).status, 401)
+  assert.equal((await call('DELETE', 'memories?id=' + sent.data.id)).status, 401)
+  const [row] = (await call('GET', 'memories', { token: 'owner-key' })).data.memories
+  assert.deepEqual([row.language, row.place, row.quote, row.key_hash], ['yue', 'Lung Chun Road', 1, undefined])
+  assert.equal((await call('GET', 'memories/sound?id=' + row.id, { token: 'owner-key' })).status, 200)
+  assert.equal((await call('POST', 'memories/remove', { body: { id: row.id, key: 'guess' } })).status, 404)
+  assert.equal((await call('POST', 'memories/remove', { body: sent.data })).status, 200)
+  assert.equal(files.size, 0)
+  assert.equal((await call('GET', 'memories', { token: 'owner-key' })).data.memories.length, 0)
+})
+
+test('a memory must say something, come from the page and stay within the daily limit', async () => {
+  const { call } = site(), origin = 'https://x', text = 'We lived above the noodle shop'
+  const send = (values, from = origin) => call('POST', 'memories', { origin: from, form: fields(values) })
+  assert.equal((await send({ text: ' ' })).status, 400)
+  assert.equal((await send({ sound: new Blob(['not a recording']) })).status, 415)
+  assert.equal((await send({ text }, 'https://elsewhere.example')).status, 403)
+  for (let n = 0; n < 20; n++) assert.equal((await send({ text })).status, 201)
+  assert.equal((await send({ text })).status, 429)
+})

@@ -12,6 +12,7 @@ import { isSiteAdmin, accounts, signedIn } from './accounts.js'
 import { clearQuestions, questionRoute, incompleteReview, pendingReviews, parkedReview, REVIEW_LIMIT } from './questions.js'
 import creatures from '../rented-agents/creatures.json' with { type: 'json' }
 import { recollectionRoute } from './recollections.js'
+import { memoryRoute } from './memories.js'
 import { objectEvidence, recentRenders } from './evidence.js'
 import { community } from './community.js'
 
@@ -1887,16 +1888,21 @@ export async function websiteContributor(request, env, now = new Date().toISOStr
   const recollection = path === '/api/contribute/recollections' || path.startsWith('/api/contribute/recollections/')
   const question = path === '/api/contribute/question' || path.startsWith('/api/contribute/question/') ||
     path.startsWith('/api/contribute/question-media/')
+  const memory = path === '/api/contribute/memories' || path.startsWith('/api/contribute/memories/')
   const comments = route === 'GET /api/contribute/reference-comments'
   const counts = route === 'GET /api/contribute/task-counts'
   const board = route === 'PUT /api/contribute/work/board'
   const inspect = route.startsWith('GET /api/contribute/object/')
-  if (!respond && !admin && !recollection && !board && !counts && !inspect && !comments && !question) return null
+  if (!respond && !admin && !recollection && !memory && !board && !counts && !inspect && !comments && !question) return null
   try {
     if (!env.DB) fail(503, 'Contributions are unavailable')
     if (question) {
       const who = await member(request, env, now)
       return await questionRoute(request, env, who, now, path.slice('/api/contribute/'.length), json, fail)
+    }
+    if (memory) {
+      return await memoryRoute(request, env, now, path.slice('/api/contribute/memories'.length),
+        () => websiteOwner(request, env), { json, fail, clean, count, sha })
     }
     if (comments) return await publicComments(env, url.searchParams.get('reference'))
     if (inspect) return await publicObject(env, path.slice('/api/contribute/object/'.length), url)

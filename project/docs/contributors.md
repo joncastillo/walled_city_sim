@@ -614,6 +614,26 @@ The helper reads Claude Code's `/usage` page (it costs no tokens) before each ta
 Add the columns once with `migrations/2026-12-27-ai-limits.sql`. Rented machines follow the box of the account marked
 `owner` (`update contributors set owner=1 where name='...'`, set once by hand).
 
+### Former residents without an account
+
+`/progress/lived-there.html` lets a former resident speak for up to five
+minutes, or write, in Cantonese or English. It needs no account. Place, years,
+name, contact and permission to quote are optional. The welcome page links to
+it under Share a memory.
+
+- The words are in `progress/lived-there-words.json`, the steps in
+  `progress/lived-there.js` and the microphone in `progress/recorder.js`.
+- `tools/contribute/memories.js` keeps each memory in the `memories` table and
+  its recording under `memories/` in the private file store. Only the owner key
+  can list or play them.
+- After sending, the page offers to delete the memory for good.
+- Read them with `python tools/contribute/owner.py memories`. Remove one on
+  request with `owner.py memory-remove ID`.
+- Treat a memory as a claim to check against photographs. Quote one only when
+  the list says "may be quoted". Keep names and contacts out of Git.
+- Before the first release, apply `migrations/2027-01-02-memories.sql`.
+- Check the built page with `node tools/website/check-lived-there.mjs`.
+
 ### Resident recollections
 
 The welcome page offers "Did you live in Kowloon?" for scenes, products and
