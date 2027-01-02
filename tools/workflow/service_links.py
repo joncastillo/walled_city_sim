@@ -1,6 +1,6 @@
 """Follow power, water, gas and drains from the street to each lamp and tap.
 
-    python tools/workflow/service_links.py off PART [PART ...]   what stops when these are switched off
+    python tools/workflow/service_links.py [--map NAME] off PART [PART ...]   what stops when these are switched off
     python tools/workflow/service_links.py cuts PART             every switch or valve that stops this part
     python tools/workflow/service_links.py tree PART [DEPTH]     everything after this part, as a tree
 
@@ -96,22 +96,29 @@ class Links:
         return lines
 
 
-def read(service):
+def read(service,map_name=None):
+    target = {"map_name":map_name} if map_name else {}
     parts,feeds,flips = service.query(f"select {','.join(COLUMNS)} from service_parts;"
-        "select part,service,source from service_feeds;select lamp,switch from service_flips")
+        "select part,service,source from service_feeds;select lamp,switch from service_flips",**target)
     return Links([dict(zip(COLUMNS,row)) for row in parts["rows"]],feeds["rows"],flips["rows"])
 
 
 def main():
     import service
 
-    if len(sys.argv) < 3 or sys.argv[1] not in ("off","cuts","tree"):
+    argv = sys.argv[1:]
+    target = None
+    if argv[:1]==["--map"] and len(argv)>=2:
+        target,argv = argv[1],argv[2:]
+        if not target:
+            raise SystemExit("Select a map ID")
+    if len(argv) < 2 or argv[0] not in ("off","cuts","tree"):
         raise SystemExit(__doc__)
-    links,names = read(service),sys.argv[2:]
-    if sys.argv[1] == "tree":
+    links,names = read(service,target),argv[1:]
+    if argv[0] == "tree":
         print("\n".join(links.tree(names[0],int(names[1]) if len(names) > 1 else 6)))
         return
-    if sys.argv[1] == "cuts":
+    if argv[0] == "cuts":
         print(json.dumps(links.cuts(names[0]),indent=1))
         return
     now,later = links.stops(*names),links.stops(*names,stored=False)

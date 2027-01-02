@@ -363,24 +363,25 @@ A part works when it is on and each service it needs arrives from at least one s
 | Case | Result |
 | --- | --- |
 | Valves or fuses in series | Closing any one stops everything after it |
-| A meter switched off | Everything in that home stops |
+| A meter switched off | Its own electrical loads stop. Other units and the shared stair circuit stay live |
 | Two switches on one lamp | Either one changes it |
 | Power cut | The pump stops. Taps run until the roof tank is empty |
 | Blocked sewage pipe | The toilets above the block stop, the ones below do not |
 
-Ask what an action would do:
+Trace an estimated unit in the persistent map.
 
-    python tools/workflow/service_links.py off lane-20261220/meis-building/family-home/meter
-    python tools/workflow/service_links.py cuts lane-20261220/meis-building/family-home/5f-main/ceiling-lamp
+    python tools/workflow/service_links.py --map kowloon-persistent off building/yi-hok/meters/0-1
+    python tools/workflow/service_links.py --map kowloon-persistent cuts building/yi-hok/meters/0-1/room-circuit
 
 Rebuild after moving pipes, cables, meters or appliances. The build fails if a part has no supply, a lamp has no switch or
 an appliance has no meter.
 
     python project/tools/city/connections.py --publish
 
-Limits: the game does not read these tables yet. Each estimated unit has a circuit and a stop valve.
-Detailed rooms can share a panel. Some shops have a street board. Unknown delivery and runoff endpoints
-are explicit. The Fable zone is left out. See the [source review](research/services-and-surroundings.md).
+The game draws the geometry from its tables. The database records logical connections for review.
+Each estimated unit has a circuit and a stop valve. Unknown delivery and runoff endpoints
+are explicit. Use `connections.py --legacy` to inspect the original authored interiors separately.
+See the [source review](research/services-and-surroundings.md).
 
 ## Tries and finished objects
 

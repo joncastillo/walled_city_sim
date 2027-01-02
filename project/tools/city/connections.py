@@ -1,8 +1,9 @@
-"""List what supplies what across the city and the detailed buildings, for the scene database.
+"""Check the persistent map's service graph. The old lane is available for comparison.
 
     python connections.py            build, check and count
-    python connections.py --publish  also replace the records in the scene database
+    python connections.py --publish  sync the named map database
     python connections.py --verify   compare live records, ignoring the current switch states
+    python connections.py --legacy   inspect the old map and its authored rooms
 
 The drawn pipes and cables give the order. A switch, valve or pump that nobody has drawn yet is "estimated".
 """
@@ -18,7 +19,8 @@ import shapely as sh
 from shapely.geometry import LineString, Point, Polygon
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path[:0] = [str(ROOT/"tools/workflow")]
+sys.path[:0] = [str(ROOT/"tools/workflow"),str(Path(__file__).parent/"areas")]
+from inventory import SCENE as MAP, PROJECT_ID
 from plan import SURVEY, local, lots          # noqa: E402
 from service_links import COLUMNS, Links      # noqa: E402
 from services import levels, main_at, tap     # noqa: E402
@@ -364,7 +366,7 @@ def check(net):
     off = links.working([p for p,row in net.parts.items() if row["kind"] == "meter"])
     wild = [p for p in off if "power" in links.needs.get(p,{}) and net.parts[p]["home"]]
     circuit = {"switch","socket"}
-    bare = [p for p,row in net.parts.items() if row["kind"] in ("lamp","fan","television","fridge","machine") and p not in switched
+    bare = [p for p,row in net.parts.items() if row["kind"] in ("lamp","fan","television","fridge","machine","window unit") and p not in switched
             and not any(links.parts[s]["kind"] in circuit for s in links.needs[p]["power"])]
     assert not bare,f"{len(bare)} lamps or appliances have no switch: {bare[:5]}"
     assert not wild,f"{len(wild)} appliances have no meter: {wild[:5]}"
@@ -386,31 +388,57 @@ def check(net):
     return links
 
 
-def build():
-    import service
+def appliances(net,units):
+    """Temporary links within one storey. Room plans can identify the actual consumer later."""
+    slots = defaultdict(list)
+    for s in net.slots:
+        if s.lot:
+            slots[s.lot,s.level].append(s)
+    used = Counter()
+    for r in sorted(units,key=lambda r:r["id"]):
+        k = r["lot"],r["floor"]
+        choices = sorted(slots[k],key=lambda slot:slot.number)
+        if not choices:
+            raise ValueError("No local circuit at "+r["id"])
+        meter = choices[used[k]%len(choices)].meter
+        used[k] += 1
+        socket = net.add(r["id"]+"/isolator","socket",meter,"cut",power=meter+"/room-circuit")
+        net.add(r["id"],"window unit",meter,power=socket)
 
+
+def build(legacy=False):
     drawn = {name for rows in json.loads((SURVEY/"objects.json").read_text(encoding="utf8"))["objects"].values() for name in rows}
-    nodes = service.query(f"select id,parent,kind,name,level from nodes where scene='{SCENE}' and id not like '%fable%'")[0]["rows"]
-    drawn |= {r[0] for r in nodes}
+    if legacy:
+        import service
+        nodes = service.query(f"select id,parent,kind,name,level from nodes where scene='{SCENE}' and id not like '%fable%'")[0]["rows"]
+        drawn |= {r[0] for r in nodes}
     net = Net(drawn)
-    rooms(net,nodes,*city(net))
+    cable,pipe = city(net)
+    if legacy:
+        rooms(net,nodes,cable,pipe)
+    else:
+        appliances(net,table("window-units"))
     return net,check(net)
 
 
-def publish(net):
+def changes(net):
     import d1
-    import service
-
-    sql = (ROOT/"tools/workflow/021.sql").read_text(encoding="ascii")
-    service.query(sql)
+    from source_links import literal
+    if any(name.startswith(SCENE+"/") for name in net.parts):
+        raise ValueError("The original lane is read-only")
+    schema = (ROOT/"tools/workflow/021.sql").read_text(encoding="ascii")
     evidence = Path(__file__).with_name("utility_evidence.sql").read_text(encoding="ascii")
     units = Path(__file__).with_name("service_units.sql").read_text(encoding="ascii")
     def insert(table, values):
-        return [f"insert into {table} values "+",".join("("+",".join(map(d1.literal,v))+")" for v in values[at:at+500])
+        return [f"insert into {table} values "+",".join("("+",".join(map(literal,v))+")" for v in values[at:at+500])
                 for at in range(0,len(values),500)]
     # The scene server runs each script in a transaction. Keep switch states
     # inside that transaction so a concurrent flip survives a rebuild.
-    service.query(";\n".join([
+    return ";\n".join([
+        "create temp table map_guard(ok integer not null check(ok=1))",
+        d1.statement("insert into map_guard select count(*) from scenes where id=? and project=?",(MAP,PROJECT_ID)),
+        "insert into map_guard select count(*) from scenes",
+        schema,
         "create temp table previous_states as select id,state from service_parts",
         "create unique index previous_id on previous_states(id)",
         "delete from service_parts","delete from service_feeds","delete from service_flips",
@@ -418,15 +446,22 @@ def publish(net):
         "update service_parts set state=coalesce((select state from previous_states where id=service_parts.id),state)",
         *insert("service_feeds",sorted(net.feeds)),*insert("service_flips",sorted(net.flips)),
         evidence,units,"delete from kowloon_meter_slots",
-        *insert("kowloon_meter_slots",[s.row() for s in net.slots])]))
+        *insert("kowloon_meter_slots",[s.row() for s in net.slots]),
+        "insert into map_guard select count(*)="+str(len(net.slots))+" from kowloon_unit_connections",
+        "drop table previous_states","drop table map_guard"])
 
 
-def verify(net):
+def publish(net):
+    import service
+    service.query(changes(net),map_name=MAP)
+
+
+def verify(net,legacy=False):
     """Compare the topology and ownership. A player can still change a switch."""
     import service
 
     def match(sql,expected):
-        actual = service.query(sql)[0]["rows"]
+        actual = service.query(sql,map_name=None if legacy else MAP)[0]["rows"]
         found = set(map(tuple,actual))
         if len(found)!=len(actual) or found!=expected:
             raise ValueError(f"Changed service data for {sql}: {len(expected-found)} missing, {len(found-expected)} extra")
@@ -438,8 +473,13 @@ def verify(net):
     match("select * from service_flips",net.flips)
     match("select * from kowloon_meter_slots",{s.row() for s in net.slots})
     match("select meter from kowloon_unit_connections",{(s.meter,) for s in net.slots})
-    missing = service.query("select distinct comparison from kowloon_service_evidence where comparison is not null "
-                            "except select id from library")[0]["rows"]
+    if not legacy:
+        match("select id,project from scenes",{(MAP,PROJECT_ID)})
+    import d1
+    examples = service.query("select distinct comparison from kowloon_service_evidence where comparison is not null",
+                             map_name=None if legacy else MAP)[0]["rows"]
+    values = ",".join("("+d1.literal(row[0])+")" for row in examples)
+    missing = service.query("values "+values+" except select id from library")[0]["rows"]
     if missing:
         raise ValueError("Missing source "+str(missing))
     print("Verified all service rows and",len(net.slots),"meter slots")
@@ -447,14 +487,17 @@ def verify(net):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--publish",action="store_true")
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--publish",action="store_true")
+    choice.add_argument("--legacy",action="store_true")
     parser.add_argument("--verify",action="store_true")
     args = parser.parse_args()
-    net,links = build()
+    net,links = build(args.legacy)
+    print("Scene",SCENE if args.legacy else MAP)
     print(len(net.parts),"parts",len(net.feeds),"feeds",len(net.flips),"lamp and switch pairs")
     print(dict(Counter((p["kind"],p["basis"]) for p in net.parts.values())))
     if args.publish:
         publish(net)
         print("published")
     if args.verify or args.publish:
-        verify(net)
+        verify(net,args.legacy)

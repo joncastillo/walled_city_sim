@@ -81,11 +81,11 @@ broadcast > roof aerial > lead down the wall to a window
 
 ## See the real tree
 
-Names come from the scene database.
+Use the persistent map's service records. Run the following commands from the checkout root.
 
-    python tools/workflow/service_links.py tree lane-20261220/meis-building/family-home/meter
-    python tools/workflow/service_links.py cuts lane-20261220/meis-building/family-home/5f-main/tv
-    python tools/workflow/service_links.py off building/lung-chun-108/pipes/water-1/valve
+    python tools/workflow/service_links.py --map kowloon-persistent tree building/yi-hok/meters/0-1
+    python tools/workflow/service_links.py --map kowloon-persistent cuts building/yi-hok/walls/window-ac-9e92737d-2-11
+    python tools/workflow/service_links.py --map kowloon-persistent off building/yi-hok/pipes/water-1/valve
 
 `tree` lists everything after a part. `cuts` lists every switch and valve before it. `off` counts what stops.
 
@@ -94,7 +94,12 @@ Names come from the scene database.
 1. Place the lamp, tap or appliance and give it an ID.
 2. Give it a switch or socket, or a valve. Join that to the home's fuse box or stop valve.
 3. Mark what nobody has drawn yet as `estimated`.
-4. Rebuild with `python project/tools/city/connections.py --publish`. It stops if a lamp or appliance has no switch or meter.
+4. Check with `python project/tools/city/connections.py`. Compare the changes with the map and keep a backup.
+5. Run `python project/tools/city/connections.py --publish`. It checks supplies and isolation and verifies the saved rows.
+
+The default writes only the persistent map. `--legacy` reads the archived layout for comparison.
+Provisional window units use a local circuit on their own floor. A firm room assignment needs a
+reviewed floor plan. Reserve both faces and access to the control panel before furnishing a room.
 
 ## What is known and what is estimated
 

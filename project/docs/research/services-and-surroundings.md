@@ -61,7 +61,7 @@ Run from the repository root with the private scene login.
 
     python project/tools/city/connections.py
     python project/tools/city/connections.py --verify
-    python tools/workflow/service_links.py cuts PART
+    python tools/workflow/service_links.py --map kowloon-persistent cuts PART
     python project/tools/city/references.py --gaps
 
 Use connections.py --publish after reviewing the change. This rebuilds

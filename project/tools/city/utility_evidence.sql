@@ -5,6 +5,7 @@ SELECT f.part,f.service,f.source,p.home,p.basis AS geometry,
  'estimated' AS connection_basis,
  CASE
   WHEN p.kind='meter' THEN 'library/city-1993/047-P0'
+  WHEN p.kind='window unit' THEN 'library/city-1993/013-P0'
   WHEN p.kind IN ('pump','unlocated delivery') THEN 'library/city-1993/topic-36'
   WHEN p.kind='roof tank' THEN 'library/city-1993/topic-36'
   WHEN p.kind='main cable' THEN 'library/ho-1986/059'
@@ -20,6 +21,7 @@ SELECT f.part,f.service,f.source,p.home,p.basis AS geometry,
   WHEN p.kind IN ('pump','unlocated delivery') THEN 'private well supply and storage, pp. 37-38'
   WHEN p.kind='roof tank' THEN 'roof storage p. 37, shape and downfeed estimated'
   WHEN p.kind='meter' THEN 'ground floor bank, pp. 46-47'
+  WHEN p.kind='window unit' THEN 'appearance comparison, estimated circuit on this floor'
   WHEN p.kind IN ('main fuse','building cable') THEN 'wall wiring, protection inferred'
   WHEN p.kind IN ('room circuit','fuse box') THEN 'private circuit inferred, no recorded room trace'
   WHEN p.kind='sewage pipe' THEN 'some open connections in 1986, exact outlet unknown'
