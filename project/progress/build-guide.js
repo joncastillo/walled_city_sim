@@ -3,18 +3,17 @@
 import { steps } from './build-steps.js'
 import { photos, worksheet } from './build-worksheet.js'
 import { streetFrames, streetView } from './build-street.js'
+import { libraryFrame, pictureCount, pictureWall } from './build-library.js'
 import blocks from './build-study/steps.json'
 import plan from './build-study/plan.webp'
 import shells from './build-study/shells.webp'
 import openings from './build-study/openings.webp'
-import balconies from './build-study/balconies.webp'
-import texture from './build-study/texture.webp'
 import colour from './build-study/colour.webp'
 
-const seconds = 7
+// Long enough to read one line. With narration the recording sets the pace.
+const seconds = 3.6
 const tracks = import.meta.glob('./build-study/narration/*.mp3', { eager: true, import: 'default', query: '?url' })
-const model = { plan, shells, openings, balconies, texture, colour }
-const layers = Object.keys(model)
+const model = { plan, shells, openings, colour }
 const clamp = n => Math.min(1, Math.max(0,n))
 const ease = n => { const t = clamp(n); return t*t*(3-2*t) }
 
@@ -92,55 +91,22 @@ export function buildGuide(panel) {
     ctx.restore()
   }
 
-  function route(t) {
-    paint('plan')
-    const path = new Path2D('M690 571 L547 621 L533 593')
-    ctx.save()
-    ctx.setLineDash([192*t,220])
-    ctx.strokeStyle = '#a3381b'
-    ctx.lineCap = 'round'
-    ctx.lineWidth = 7
-    ctx.stroke(path)
-    ctx.setLineDash([])
-    ctx.fillStyle = '#244a3d'
-    ctx.beginPath()
-    ctx.arc(690,571,10,0,Math.PI*2)
-    ctx.fill()
-    ctx.restore()
-  }
-
   function draw() {
     if (!ready) return
     const action = steps[stage][2]
-    const t = ease(progress*2.75)
+    const t = clamp(progress*1.35)
     ctx.clearRect(0,0,784,784)
-    if (action === 'route') route(t)
-    else if (action === 'trace') trace(progress)
-    else if (action === 'rise') rise(t)
-    else if (['cast','walk','audio','light','test'].includes(action)) {
+    if (action === 'trace') trace(t)
+    else if (action === 'rise') rise(ease(t))
+    else if (action === 'light') {
       paint('colour')
-      if (frames.walk && frames.street && frames.dusk) streetView(ctx,frames,action,Math.min(1,progress*1.27))
-    } else if (action === 'speed') {
-      paint('openings')
-      ctx.save()
-      ctx.beginPath()
-      ctx.rect(550*(1-t),0,360,784)
-      ctx.clip()
-      paint('colour')
-      ctx.restore()
-    } else if (layers.includes(action)) {
-      if (t < 1) {
-        paint(layers[layers.indexOf(action)-1])
-        ctx.save()
-        ctx.beginPath()
-        ctx.rect(0,740-t*690,784,t*690)
-        ctx.clip()
-        paint(action)
-        ctx.restore()
-      } else paint(action)
+      if (frames.walk && frames.street && frames.dusk) streetView(ctx,frames,t)
     } else {
-      paint(action === 'sources' ? 'plan' : ['crop','place','claim'].includes(action) ? 'openings' : 'colour')
-      if (frames.source && frames.cutout && frames.sample) worksheet(ctx,frames,action,Math.min(1,progress*1.4))
+      const wall = frames.library && ['sources','crop'].includes(action)
+      if (wall) pictureWall(ctx,frames.library,action === 'crop' ? 1 : progress,action === 'crop' ? .62 : 0)
+      else paint(action === 'sources' || action === 'crop' ? 'plan' : action === 'check' ? 'openings' : 'colour')
+      if (action === 'sources') pictureCount(ctx,progress)
+      else if (frames.source && frames.cutout && frames.sample) worksheet(ctx,frames,action,t)
     }
   }
 
@@ -175,8 +141,7 @@ export function buildGuide(panel) {
       if (!Number.isFinite(voice.duration)) return
       progress = voice.ended ? 1 : clamp(voice.currentTime / voice.duration)
     } else progress = clamp(progress + delta/(1000*seconds))
-    const continuous = ['walk','audio','light','test','claim','check','score','feedback'].includes(steps[stage][2])
-    if (previous < (continuous ? .8 : .7)) draw()
+    if (previous < 1) draw()
     if (progress < 1) return
     if (stage+1 < steps.length) {
       select(stage+1,0)
@@ -213,6 +178,8 @@ export function buildGuide(panel) {
     clearInterval(timer)
     const active = visible && !panel.inert && !document.hidden
     const end = stage === steps.length-1 && progress >= 1
+    // A paused step has time for the second line too.
+    panel.classList.toggle('unhurried',narration || !playing)
     play.textContent = playing ? 'Pause' : end ? 'Replay' : 'Play'
     if (!active || !playing || !narration) voice.pause()
     if (!active) return
@@ -223,7 +190,7 @@ export function buildGuide(panel) {
         voiceButton.disabled = false
         draw()
         sync()
-        for (const set of [photos,streetFrames]) load(set).then(draw).catch(() => {})
+        for (const set of [libraryFrame,photos,streetFrames]) load(set).then(draw).catch(() => {})
       }).catch(() => { detail.hidden = true; playing = false; play.hidden = true })
     }
     if (ready && playing) {

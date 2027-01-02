@@ -19,11 +19,15 @@ Ensure the recordings exist before timing. The older VoxCPM2 fallback can synthe
 
 These are public library IDs. The identities of the original speakers are unverified.
 
-## Record the film for new contributors
+## Record the narration of the public pages
 
-The short film at `progress/how-to-help.html` plays one clip per scene. The words are in `progress/how-to-help.json`.
-After changing them run `python tools/voices/film.py` from the repository root. It records only changed lines,
-in the narrator voice set in the script, into `public/help-film/`.
+| Page | Words | Command, from the project folder |
+| --- | --- | --- |
+| The film for new contributors | `progress/how-to-help.json` | `python tools/voices/film.py help` |
+| How we build the city | `progress/build-voice.json` | `python tools/voices/film.py build` |
+
+Only changed lines are recorded. How we build the city uses Fish's `drama-3`, which needs paid API credit.
+Add `--model s3-pro-free` to record it without credit. Put expressions in the words, such as `[excited]`.
 
 ## Record documentary lines
 
@@ -41,9 +45,9 @@ in the scene and run `node tools/scene-checks/check-narration.mjs`. Then run
 
 Prepare speech, pronunciation notes and recordings for the game.
 
+- [film.py](film.py) Record narration for the public pages with Fish Audio.
 - [record.py](record.py) Record story lines with invented voices and time mouth shapes to the sound.
 - [documentary.py](documentary.py) Record the narration with Fish Audio's free model.
 - [elevenlabs.py](elevenlabs.py) Record the Tagalog narration with ElevenLabs v4 and the clone of Mei's voice.
-- [film.py](film.py) Record the narration of the short film for new contributors with Fish Audio, in the voice the owner chose.
 
 [Browse the group and check its usage](../../../tools/index.html#folder=project/tools/voices).

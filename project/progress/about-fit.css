@@ -426,6 +426,9 @@
 .build-copy { width: 48%; }
 .build-copy h3 { font-size: clamp(1rem, 3.4cqh, 1.7rem); line-height: 1.16; color: var(--accent); }
 #about .build-view p { margin: .65rem 0 0; line-height: 1.45; }
+#about .build-copy p:last-child { color: #d8cdbb; }
+#about .study-panel:not(.unhurried) .build-copy p:last-child { display: none; }
+#about .study-panel:not(.unhurried) .build-copy p { font-size: 1.14em; }
 .build-detail {
   position: absolute;
   inset: 0 0 0 auto;
@@ -469,10 +472,14 @@
 .build-controls [data-voice][aria-pressed=true] { border-color: #edbb79; color: #ffe0af; }
 .build-controls input { flex: 1; min-width: 0; max-width: 24rem; height: 2.6rem; accent-color: #edbb79; }
 @container about (max-width: 38rem) and (min-height: 27rem) {
-  .build-copy { width: 50%; }
-  .build-detail { width: 50%; }
-  .build-copy h3 { font-size: 1.05rem; }
-  #about .build-view p { font-size: clamp(.77rem, 2.15cqh, .93rem); text-wrap: wrap; line-height: 1.32; }
+  #about .study-panel { grid-template-columns: minmax(0, 1fr); }
+  .build-view { flex-direction: column-reverse; justify-content: center; gap: .7rem; min-height: 0; }
+  /* Hold room for the longer text, so the picture keeps its size from step to step. */
+  .build-copy { width: 100%; min-height: 8.6rem; }
+  .build-detail { position: relative; inset: auto; width: min(100%, 38cqh); height: auto; flex: none; align-self: center; aspect-ratio: 1; }
+  .build-view .build-detail[aria-pressed=true] { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+  .build-copy h3 { font-size: 1.15rem; }
+  #about .build-view p { font-size: 1rem; margin-top: .4rem; text-wrap: wrap; line-height: 1.35; }
   .build-controls { gap: .36rem; }
   .build-controls button { min-height: 2.38rem; min-width: 2.32rem; }
   .build-controls [data-play] { min-width: 4rem; }

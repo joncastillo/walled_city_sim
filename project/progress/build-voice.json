@@ -1,0 +1,10 @@
+{
+  "sources": "[excited] Old photos! Faded maps! Somebody's memory of a shop on the corner! [curious] They show us what stood here in 1989. [proud] We've got more than fifteen hundred references, [cheerful] and the pile keeps growing.",
+  "trace": "[bright] First, we draw the outline of every building over an old survey map. [confident] One known distance sets the scale. [playful] The second one catches our mistakes.",
+  "rise": "[excited] Then, up they go! [curious] We count the floors in old photos to work out how tall each one stood. [honest] And when we can't be sure, we write down a range.",
+  "crop": "[whispering, like a detective] Now we search each photo, corner by corner, for things to build. [delighted] A window! A sign! A bucket! [warm] Each one gets its own close-up.",
+  "check": "[energetic] An AI agent builds just one object, and holds it up against the photo. [mischievous] Then a different agent checks the work, and points out everything that's wrong.",
+  "score": "[playful] Every try gets a score, and only the best one stays. [sighs] Three tries with no gain? [satisfied] We stop, and keep the winner.",
+  "light": "[wonder] Then we add people, sound, and light. [cheerful] And we walk Mei through the lanes, to check that every doorway really works. [amused] No bumped heads, please.",
+  "feedback": "[warm] Do you remember it differently? [encouraging] Tell us, and we'll check it again. [smiling] Even the shape of a water tank matters."
+}

@@ -4,8 +4,7 @@ Explore a reconstruction of part of Kowloon Walled City as it stood in 1989.
 Mei, a fictional girl growing up there, guides you through the streets and
 shares stories about everyday life in Hong Kong.
 
-- [Visit the project homepage](https://kowloon.joncastillo.dev)
-- [Follow the project's progress](https://kowloon.joncastillo.dev/development_log)
+Visit [kowloon.joncastillo.dev](https://kowloon.joncastillo.dev)
 
 Press **V** to switch views. On phones, choose **Sharper view** in Controls to
 raise the resolution or **Auto resolution** if movement slows down.

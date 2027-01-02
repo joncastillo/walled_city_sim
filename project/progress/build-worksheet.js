@@ -31,30 +31,26 @@ export function worksheet(ctx, frames, action, t) {
   }
   ctx.save()
   ctx.globalAlpha = ease(t*5)
-  if (action === 'sources' || action === 'crop') {
+  if (action === 'crop') {
     sheet(318,38,390,524,-.063)
     const w=354, h=w*frames.source.height/frames.source.width
     ctx.drawImage(frames.source,18,16,w,h)
     note('Alley study   /   P13',24,502,30)
-    if (action === 'crop') {
-      ctx.strokeStyle = '#ffd668'
-      ctx.lineWidth = 5
-      ctx.strokeRect(18+w*.3,16+h*.26,w*.11,h*.30)
-      ctx.translate(217,72)
-      ctx.rotate(.117)
-      ctx.globalAlpha = ease((t-.19)*3)
-      ctx.fillStyle = '#f9edd6'
-      ctx.fillRect(0,0,130,389)
-      print('cutout',65,12,364)
-    }
-  } else if (action === 'claim' || action === 'feedback') {
+    ctx.strokeStyle = '#ffd668'
+    ctx.lineWidth = 5
+    ctx.strokeRect(18+w*.3,16+h*.26,w*.11,h*.30)
+    ctx.translate(217,72)
+    ctx.rotate(.117)
+    ctx.globalAlpha = ease((t-.19)*3)
+    ctx.fillStyle = '#f9edd6'
+    ctx.fillRect(0,0,130,389)
+    print('cutout',65,12,364)
+  } else if (action === 'feedback') {
     sheet(231,83,491,383,-.041)
-    const report = action === 'feedback'
     print('cutout',66,26,326)
-    note(report ? 'Visitor report' : 'Window frame',146,59,39)
-    note(report ? 'Check the opening' : 'Match the opening',147,105,29,red)
-    const states = report ? ['Locate the view','Check the source','Reopen the task'] :
-      ['Queued','Agent claims it','Sent for review']
+    note('Visitor report',146,59,39)
+    note('Check the opening',147,105,29,red)
+    const states = ['Locate the view','Check the source','Reopen the task']
     states.forEach((text,i)=>{
       const y=170+72*i
       ctx.globalAlpha = .33+.67*ease(t*4-i)
@@ -91,15 +87,13 @@ export function worksheet(ctx, frames, action, t) {
     ctx.globalAlpha = ease((t-.1)*4)
     print('sample',292,22,390)
     note('3D model',222,465)
-    if (action === 'check') {
-      ctx.strokeStyle = '#feb36c'
-      ctx.lineWidth = 5
-      const y = 63+286*ease(t*1.2)
-      ctx.beginPath()
-      ctx.moveTo(39,y)
-      ctx.lineTo(397,y)
-      ctx.stroke()
-    }
+    ctx.strokeStyle = '#feb36c'
+    ctx.lineWidth = 5
+    const y = 63+286*ease(t*1.2)
+    ctx.beginPath()
+    ctx.moveTo(39,y)
+    ctx.lineTo(397,y)
+    ctx.stroke()
   }
   ctx.restore()
 }
