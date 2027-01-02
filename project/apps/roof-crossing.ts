@@ -3,6 +3,7 @@ import { Quaternion, Vector3, type PerspectiveCamera } from 'three'
 import { nearestCrossing } from '../world/kowloon/ground/city/roof-plan'
 import { crossingPath, type RoofStep } from '../world/kowloon/ground/city/roof-path'
 import { ladderPose } from '../components/characters/mei/ladder'
+import { roofViewClear } from '../world/kowloon/ground/city/roof-view'
 import type { mei } from '../components/characters/mei'
 
 export function roofCrossing(girl:ReturnType<typeof mei>) {
@@ -68,5 +69,5 @@ export function roofCrossing(girl:ReturnType<typeof mei>) {
     camera.quaternion.slerp(original,1-t)
     if (t>.2) girl.model.visible = true
   }
-  return {advance,cancel,pose,frame}
+  return {advance,cancel,pose,frame,clear:roofViewClear}
 }

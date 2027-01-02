@@ -9,6 +9,7 @@ const result = await build({
   stdin:{contents:`
     export * from './roof-plan'
     export * from './roof-path'
+    export * from './roof-view'
     export { default as routes } from './data/roof-walk.json'
     export { default as settings } from './data/settings.json'
   `,resolveDir:city,loader:'ts'}, platform:'node',format:'cjs',bundle:true,write:false,packages:'external'
@@ -23,6 +24,16 @@ assert.equal(roofAt(start.x,start.z,0),undefined)
 assert.equal(onDeck(start,start.x+50,start.z,start.lot),false)
 const first = nearestCrossing(start)
 assert.equal(first?.way.kind,'ladder','Mei must start in reach of a clear ladder')
+const upper = first.here, lower = first.there
+const {roofViewClear} = mod.exports
+const reverse = crossingPath(lower,0,{way:first.way,end:0,here:lower,there:upper})
+const yaw = reverse.sample(reverse.total).front+.34
+for (let t=.06; t<2.65; t+=.06) {
+  assert(roofViewClear(upper.x+t*Math.sin(yaw),upper.z+t*Math.cos(yaw),upper.y),'camera pulled in over open air')
+}
+assert(!onDeck(upper,upper.x+2*Math.sin(yaw),upper.z+2*Math.cos(yaw),first.way.lots[1]))
+assert(Array.from({length:32},(_,i) => i*.06).some(t =>
+  !roofViewClear(lower.x-t*Math.sin(yaw),lower.z-t*Math.cos(yaw),lower.y)),'camera passes through upper wall')
 let ladders=0
 for (const way of routes.links) {
   if (way.kind==='ladder') ladders++

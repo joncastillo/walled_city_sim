@@ -482,7 +482,8 @@ export async function explore(
   girl.model.add(shadow)
   const behind = new T.Vector3()
   const fabric = fabricMotion(scene, girl.model, camera, low)
-  const boom = cameraBoom((x, z) => openAt(x, z, .17, pos.y))
+  let onRoof = false
+  const boom = cameraBoom((x,z) => onRoof && roof ? roof.clear(x,z,pos.y) : openAt(x,z,.17,pos.y))
   let ground = pos.y, floorBehind = pos.y
   const remember = keepPlace(canvas)
   let arriving = ''
@@ -675,6 +676,7 @@ export async function explore(
     const edge = 0
     // Looking overhead should not push the camera out through a doorway.
     const reach = T.MathUtils.lerp(2.65, .68, lookingUp) * (1-T.MathUtils.smoothstep(-pitch,.68,1.05))
+    onRoof = !!aloft
     const distance = boom(pos.x, pos.z, yaw, reach, dt)
     camera.position.copy(pos).addScaledVector(behind, distance)
     const close = 1 - T.MathUtils.smoothstep(distance, 0.08, 1.75)
