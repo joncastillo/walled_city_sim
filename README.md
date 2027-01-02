@@ -42,17 +42,10 @@ on 27 December 2026.
 3. Render objects from reference viewpoints, review the results and refine them.
 4. Light and playtest the combined scene, then check performance across devices.
 
-Read the [illustrated reconstruction guide](project/progress/reconstruction/) or the
-[full scene workflow](agentic_workflows/WORKFLOW.md).
-
-### Refining the clinic wall
-
-Two revisions added relief to the peeling paint and depth to the tile grout.
+In the clinic, two revisions added relief to the peeling paint and depth to the tile grout.
 The wall's blind review score rose from **18.5/40** to **28.5/40**.
 
 ![Clinic wall comparison showing the original surface and two revisions from three angles](project/progress/reconstruction/clinic-wall-refinement.gif)
-
-See the [full renders and scores for the wall, paving, kettle and stool](project/progress/reconstruction/refinement-examples.md).
 
 ## Run locally
 
