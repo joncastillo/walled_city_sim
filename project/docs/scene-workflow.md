@@ -37,6 +37,9 @@ the work. Keep unresolved assignments in the register when handing over
 the supported crops. Repeat after a survey, route or mesh change.
 For a `city-04/` task, read its entries in
 [`kowloon_extraction_sources`](scene-database.md#extraction-sources).
+Use `python project/tools/city/review-places/packet.py TASK_ID` to
+read the verified snapshot in small groups. Include the related maps,
+notes and context before deciding what a photo shows.
 Check the full photograph and review before extracting each detail.
 Use a shared view once when counting independent evidence.
 

@@ -30,3 +30,18 @@ A matching database alone cannot confirm a historical claim.
 For a single place, use
 `python project/tools/city/place_audit.py --find "Fuk Tak"`.
 Use the component commands in the research notes for a focused recheck.
+
+## Read a small source report
+
+    python project/tools/city/review-places/packet.py
+    python project/tools/city/review-places/packet.py city-04/01-fuk-tak
+    python project/tools/city/review-places/packet.py city-04/01-fuk-tak --role map
+
+The first command lists tasks and counts. An exact task ID returns four
+groups of photographs at a time. Use `--offset N` with the returned
+`nextOffset`. Choose one source with `--source ID`. For supporting
+records select `--role context`, `--role map` or `--role note`.
+Follow the parent and review links. The same photograph can serve a
+different purpose elsewhere. Keep comparisons separate from studies.
+The command reads the verified local snapshot and checks its fingerprints.
+Use the live database to confirm current task state and ownership.
