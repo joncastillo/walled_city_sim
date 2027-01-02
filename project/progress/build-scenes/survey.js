@@ -1,4 +1,5 @@
 import roofs from '../build-study/roofs.bin?url'
+import { aerials } from './aerials.js'
 import { clamp, ease, backdrop, say, night, gold } from './brush.js'
 
 // The measured park model: six bytes a point, made by tools/website/roof_cloud.py.
@@ -6,8 +7,20 @@ let cloud
 export async function loadRoofs() {
   cloud = new Uint8Array(await (await fetch(roofs)).arrayBuffer())
 }
-const PHOTOS = 33
+const PHOTOS = 33, SWITCH = .62   // when the photographs from the air give way to the model
+
 export function survey(ctx, frames, t) {
+  const blend = ease((t-SWITCH)/.08)
+  if (blend < 1) aerials(ctx,frames,t/SWITCH)
+  if (!blend) return
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0,0,784,784*blend)
+  ctx.clip()
+  model(ctx,clamp((t-SWITCH)/(1-SWITCH)))
+  ctx.restore()
+}
+function model(ctx, t) {
   backdrop(ctx)
   if (!cloud) return
   const turn = -.5+t*.9, cos = Math.cos(turn), sin = Math.sin(turn), points = cloud.length/6
@@ -46,5 +59,5 @@ export function survey(ctx, frames, t) {
     ctx.fill()
   }
   say(ctx,`${Math.min(PHOTOS,Math.ceil(cameras))} photographs`,34,734,38,gold)
-  say(ctx,'one measured model',330,734,30)
+  say(ctx,'one 3D model',330,734,30)
 }

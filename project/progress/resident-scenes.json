@@ -47,5 +47,40 @@
     "guess": true,
     "yue": "\u7259\u91ab",
     "en": "A dentist"
+  },
+  {
+    "id": "small-home",
+    "start": "meiRoom",
+    "guess": true,
+    "yue": "\u4e00\u9593\u7d30\u5c4b",
+    "en": "A small home"
+  },
+  {
+    "id": "clinic",
+    "start": "clinic",
+    "guess": true,
+    "yue": "\u91dd\u7078\u8a3a\u6240",
+    "en": "An acupuncture clinic"
+  },
+  {
+    "id": "rooftop",
+    "start": "roof",
+    "guess": true,
+    "yue": "\u5929\u53f0",
+    "en": "The rooftop"
+  },
+  {
+    "id": "shopfronts",
+    "start": "southShops",
+    "guess": true,
+    "yue": "\u8857\u908a\u8216\u982d",
+    "en": "Shops on the street"
+  },
+  {
+    "id": "sewing-workshop",
+    "start": "sewing",
+    "guess": true,
+    "yue": "\u88fd\u8863\u5de5\u5834",
+    "en": "A sewing workshop"
   }
 ]

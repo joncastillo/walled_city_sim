@@ -6,7 +6,7 @@ import { narrator } from './build-narration.js'
 import { paperModel } from './build-paper.js'
 import { write } from './build-words.js'
 import { streetFrames, streetView } from './build-street.js'
-import { faceFrames, loadRoofs, scenes } from './build-scenes/index.js'
+import { aerialFrame, faceFrames, loadRoofs, scenes } from './build-scenes/index.js'
 import { libraryFrame, pictureCount, pictureWall } from './build-library.js'
 import plan from './build-study/plan.webp'
 import shells from './build-study/shells.webp'
@@ -177,7 +177,7 @@ export function buildGuide(panel) {
         draw()
         sync()
         loadRoofs().then(draw).catch(() => {})
-        for (const set of [libraryFrame,photos,streetFrames,faceFrames]) load(set).then(draw).catch(() => {})
+        for (const set of [libraryFrame,aerialFrame,photos,streetFrames,faceFrames]) load(set).then(draw).catch(() => {})
       }).catch(() => { detail.hidden = true; playing = false; play.hidden = true })
     }
     if (ready && playing) {

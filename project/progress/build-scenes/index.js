@@ -7,6 +7,7 @@ import { faces } from './faces.js'
 import { people } from './people.js'
 import { play } from './play.js'
 
+export { aerialFrame } from './aerials.js'
 export { loadRoofs } from './survey.js'
 export { faceFrames } from './faces.js'
 export const scenes = { survey, gaps, team, faces, people, play }
