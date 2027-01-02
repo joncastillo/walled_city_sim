@@ -2,7 +2,7 @@ import { ink, labels, north, pointer, scale, type XY } from './drawing'
 import { placeMenu } from './places'
 
 type Walker = { x:number, y:number, turn:number, place:string, upper:boolean }
-const bounds = { left:-1040, right:1460, top:-1330, bottom:1320 }
+const bounds = { left:-1340, right:1460, top:-1330, bottom:1840 }
 const clamp = (a:number, lo:number, hi:number) => Math.max(lo,Math.min(hi,a))
 const distance = (a:XY,b:XY) => Math.hypot(b[0]-a[0],b[1]-a[1])
 const middle = (a:XY,b:XY):XY => [(a[0]+b[0])/2,(a[1]+b[1])/2]
@@ -37,7 +37,7 @@ export function sheet(panel:HTMLDialogElement, walker:Walker) {
     c.translate(dx,dy)
     c.scale(zoom,zoom)
     ink(c,zoom,false)
-    labels(c,zoom,selected)
+    labels(c,zoom,dx,dy,w,h,selected)
     c.restore()
     if (selected) {
       c.beginPath()
@@ -92,7 +92,7 @@ export function sheet(panel:HTMLDialogElement, walker:Walker) {
     const ratio=Math.min(2,devicePixelRatio,2048/Math.max(w,h))
     if (canvas.width!==Math.round(w*ratio)) canvas.width=Math.round(w*ratio)
     if (canvas.height!==Math.round(h*ratio)) canvas.height=Math.round(h*ratio)
-    minZoom=Math.min(w/2600,h/2780)
+    minZoom=Math.min(w/(bounds.right-bounds.left),h/(bounds.bottom-bounds.top))
     maxZoom=8
     if (fit) all()
     else {zoom=clamp(zoom,minZoom,maxZoom); refresh()}

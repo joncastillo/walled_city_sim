@@ -49,7 +49,7 @@ class SiteReviewTests(unittest.TestCase):
         self.assertTrue(any(s["clear24cm"] and not s["clear45cm"] for s in samples))
         self.assertTrue(all(s["shrineGap"]>=.45 for s in samples if s["clear45cm"]))
         blocks = self.details["districts"]
-        self.assertEqual(sum(v["counts"]["building"] for v in blocks.values()),71)
+        self.assertEqual(sum(v["counts"]["building"] for v in blocks.values()),97)
         self.assertEqual(blocks["area-north"]["counts"]["height"],30)
 
     def test_outside_photos_are_comparisons(self):
@@ -63,4 +63,9 @@ class SiteReviewTests(unittest.TestCase):
         self.assertEqual(set(cycling["pieces"]),{r["id"] for r in district_review.region() if r.get("view")})
         self.assertEqual(cycling["comparisonOnly"],[GRID["sourcePrefix"]+"11-NE-11A-15"])
         self.assertEqual(len(details["surveySpansMetres"]),3)
-        self.assertEqual(details["counts"]["row"],44)
+        self.assertEqual(details["counts"]["row"],83)
+        market = next(r for r in rows if r["id"]=="market")
+        self.assertEqual(set(market["sheets"]),{"11-NW-15B-9","11-NW-15B-10"})
+        four = next(r for r in rows if r["id"]=="court-count")
+        self.assertTrue(four["comparisonOnly"][0].endswith("/etnet-landsd"))
+        self.assertNotIn("48242",four["sources"])

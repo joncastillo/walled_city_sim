@@ -159,6 +159,7 @@ Places visible on the same sheet can belong to different service networks.
 
 Source coordinates are in [survey_marks.py](../../tools/city/survey_marks.py),
 [outer_sites.py](../../tools/city/outer_sites.py),
+[southern_frontage.py](../../tools/city/southern_frontage.py),
 [hillside.py](../../tools/city/hillside.py) and
 [surroundings.py](../../tools/city/surroundings.py). Preserve the crop
 scales when checking a mark. Keep the original scans private. The public
@@ -166,7 +167,7 @@ file holds only the drawn overlay and source sheet identifiers and years.
 
 ## Matching the outskirts
 
-The walking map includes 71 separate building outlines and 44 contiguous
+The walking map includes 97 separate building outlines and 83 contiguous
 rows outside the core. The two estate buildings across Tung Tau Tsuen Road
 are already in the main drawing. Do not trace them a second time.
 
@@ -175,6 +176,19 @@ are already in the main drawing. Do not trace them a second time.
   the 1989 park. The southeast courts span roughly 73 by 32 m, the field
   48 by 65 m and the western field 38 by 54 m. These are outline spans.
   Piles on the courts vary between views. Do not bake them into the ground.
+- The southeast courts carry four sets of markings. The 1989 aerials
+  and the undated Lands Department view `etnet-landsd` support the
+  layout. Lines are approximate. See the [park history, sections 4.4
+  and 4.5](https://www.mdpi.com/2073-445X/15/12/2442) for what was built.
+  Look for original SMO flights A05121 and A08605. The same paper gives
+  two dates for 48242. Check the catalogue before using it. All three
+  are leads only.
+- Keep the two markets separate. The June 1988 west sheet labels a market
+  east of Holy Family Canossian School. In November 1989 the parcel is
+  outlined with no use given. Leave it unfilled. Across Carpenter Road,
+  October 1989 shows Kowloon City Market beside the maternity home.
+  Follow the southern frontage to Nga Tsin Wai Road, leaving the breaks
+  marked CIP open. These are drawn blocks, not verified walking routes.
 - The October survey gives the park label and a detached building at the
   south bend. The [Lambot aerial](https://commons.wikimedia.org/wiki/File:Kowloon_Walled_City_-_1989_Aerial.jpg)
   shows a small flat roof there. Leave the building unnamed. It also
@@ -195,6 +209,6 @@ are already in the main drawing. Do not trace them a second time.
   second angle resolves the doors, storeys and access.
 
 Run `python project/tools/city/district_review.py --photos` to rebuild the
-private district comparisons in `.local/places/surroundings.html`. The ten
+private district comparisons in `.local/places/surroundings.html`. The 13
 notes in `library/kowloon-surroundings/v1/` are review records. Use the
 original photos and sheets linked from each note for extraction.

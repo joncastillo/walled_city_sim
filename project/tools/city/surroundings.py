@@ -9,12 +9,15 @@ from survey_marks import EAST, WEST, marks, project
 
 # Original TIFF crop (origin, original width / review width), before any rotation.
 CROPS = {EAST:(500,700,6600/900), WEST:(8250,750,5610/840)}
+# November 1989 dashed boundary. June 1988 marks a market within it.
+MARKET_EDGE = [618,712,620,661,613,643,582,622,560,600,548,578,540,522,351,514]
 # Readings from October and November. The park label is not a surveyed boundary.
 SHAPES = [
     (EAST,"park","",[31,290,42,290,52,329,49,354,88,451,134,504,182,550,212,566,285,536,
                       377,498,445,447,478,438,522,538,584,645,493,671,306,673,31,663]),
-    (WEST,"park","",[256,300,313,300,488,316,577,329,639,318,639,712,350,712,
-                      354,500,242,498,242,349]),
+    (WEST,"park","",[256,300,313,300,488,316,577,329,639,318,639,712,*MARKET_EDGE,
+                      337,504,242,499,242,349]),
+    (WEST,"parcel","Former market site",[*MARKET_EDGE,344,720,617,723]),
     (EAST,"road","",[31,683,300,692,543,698,617,696,649,685,700,639,811,532,824,509,819,486,
                       647,348,602,251,549,123,502,58,456,23]),
     (WEST,"road","",[32,731,296,743,640,747]),
@@ -32,10 +35,7 @@ SHAPES = [
     (EAST,"building","Mou Tung House",[655,199,744,202,743,229,791,230,790,252,707,250,708,224,654,221]),
     (EAST,"court","Basketball court",[660,137,740,140,738,189,658,185]),
     (EAST,"court","Badminton court",[692,269,734,270,732,298,691,296]),
-    (EAST,"building","Lee Kee Memorial Dispensary",[42,706,124,709,121,762,97,762,97,774,65,773,65,756,41,754]),
     (WEST,"field","Football field",[80,265,171,266,167,393,78,390]),
-    (WEST,"building","Electric substation",[105,615,138,615,138,682,105,681]),
-    (WEST,"building","Holy Family Canossian School",[238,582,332,585,331,657,235,655]),
 ]
 POINTS = [(EAST,"Carpenter Road Park",359,590),(WEST,"Carpenter Road Park",435,391),
           (EAST,"Carpenter Road",370,697),

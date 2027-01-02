@@ -48,6 +48,20 @@ class WalkingMap(unittest.TestCase):
             self.assertTrue(bridge.crosses(paths[key]))
             self.assertFalse(set(bridge.coords) & set(paths[key].coords))
 
+    def test_southern_blocks(self):
+        features = region()
+        def xy(r):
+            return list(zip(r["path"][::2],r["path"][1::2],strict=True))
+        site = Polygon(xy(next(r for r in features if r["kind"]=="parcel")))
+        roads = [LineString(xy(r)) for r in features if r["kind"]=="road"]
+        for r in features:
+            if r["kind"] in ("building","row","park"):
+                self.assertEqual(site.intersection(Polygon(xy(r))).area,0)
+            if r["kind"] in ("building","row","parcel","field","court"):
+                outline = Polygon(xy(r))
+                self.assertFalse(any(p.intersects(outline) for p in roads),r["name"])
+        self.assertIn("Kowloon City Market",[r["name"] for r in features if r["kind"]=="building"])
+
     def test_hill(self):
         features = region()
         hill = next(f for f in features if f["name"]=="New Kowloon Cemetery No. 1")

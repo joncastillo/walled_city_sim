@@ -106,7 +106,7 @@ with `library/ho-1986/`. See the [plate index](../../tools/city-book/README.md).
    the workshop address nor the product is established.
 5. **Services.** Compare Ho 058-059, pp. 41-47 and U28. Extract low pipes,
    overhead cables, junctions, meters, waste and channels. Keep each run
-   open at its last visible point. The model's 637 water runs, 547 power
+   open at its last visible point. The model's 534 water runs, 547 power
    runs, 294 meter banks and 228 drain sections are design records.
    They cannot establish historical connections or drainage destinations.
 6. **Thresholds and roof access.** Keep individual mailboxes at 94 Lung Chun

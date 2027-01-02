@@ -9,13 +9,15 @@ from hillside import COMPARISONS, EAST_HILL, WEST_HILL
 from park_track import DX, DY, EASTING, NORTHING, LEVEL, WIDTH, HEIGHT, position
 from review_index import OUT, library, select
 from roof_review import VIEWS, photos
-from survey_marks import EARLY, EAST
+from survey_marks import EARLY, EAST, WEST
 from surroundings import region
 
 PICTURES = [
     ("district-cycle.jpg","1989 cycle track / Cobb, Lambot and the trace on Cobb"),
     ("district-courts.jpg","Courts on the same quadrilateral / Lambot and Cobb"),
     ("district-park.jpg","From earlier roofs to park / 1982, 1984, 1987, 1989"),
+    ("district-market.png","Temporary market site / June 1988 and November 1989"),
+    ("district-south.png","First block south of Carpenter Road / November and October 1989"),
     ("district-slope.png","Cemetery / period pair above, other editions below"),
     ("district-edges.jpg","Frontages and surroundings / full masked views A, C and B"),
 ]
@@ -112,6 +114,12 @@ def render():
     park = [(GRID["sheets"][k][0]+" / "+k,crop(k,837580,821427,220,155,4))
             for k in ("T11-NE-11A-82",EARLY,PRIMARY,EAST)]
     tiled("park.jpg",park,880,620,2)
+    market = [(GRID["sheets"][k][0]+" / "+k,crop(k,837300,821395,200,125,4))
+              for k in ("11-NW-15B-9",WEST)]
+    tiled("market.png",market,800,500,2)
+    street = [(GRID["sheets"][k][0]+" / "+k,crop(k,e,821308,300,230,3))
+              for k,e in [(WEST,837200),(EAST,837500)]]
+    tiled("south.png",street,900,690,2)
     pairs = []
     for west,east in [(WEST_HILL,EAST_HILL),(COMPARISONS[WEST_HILL],COMPARISONS[EAST_HILL])]:
         hill = Image.new("L",(1440,1120),255)

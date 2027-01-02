@@ -4,6 +4,7 @@ import chart from '../../world/kowloon/ground/city/data/chart.json'
 import surroundings from './surroundings.json'
 import paths from '../../world/kowloon/ground/city/data/paths.json'
 import { planPixel } from '../../world/kowloon/survey/map'
+import { courtLines } from './court-lines'
 
 export const { north, scale } = chart
 export type XY = [number, number]
@@ -65,6 +66,8 @@ const leads = strokes(chart.exits)
 const tap = dots([chart.tap],2.25)
 const lines = new Set(['road','track','flight','terrace','ride','flyover','rim'])
 const context = surroundings.map(r=>({...r,shape:r.path.length ? strokes([r.path],!lines.has(r.kind)) : dots([r.at],2)}))
+const courts = courtLines(context.find(r=>r.name==='Basketball courts')!.path)
+const surroundingRoads = strokes(context.filter(r=>r.kind==='road').map(r=>r.path))
 const heights = context.filter(r=>r.kind==='height').sort((a,b)=>parseFloat(a.name)-parseFloat(b.name))
 const extremes = [heights[0],heights[heights.length-1]]
 const street = (key:keyof typeof chart.names, x:number, y:number, angle:number,
@@ -112,7 +115,7 @@ export function ink(c: Ink, zoom: number, small: boolean) {
   c.fillStyle = small ? '#293d3c' : '#f1e9d4'
   c.fillRect(-10000,-10000,20000,20000)
   if (!small) for (const {kind,shape} of context) {
-    if (kind==='label' || kind==='mark' || kind==='height') continue
+    if (kind==='label' || kind==='mark' || kind==='height' || kind==='road') continue
     if (kind==='hill') {
       fill(shape,'#d3dcbd')
       stroke(shape,'#718267',1.2,[4,2])
@@ -146,15 +149,17 @@ export function ink(c: Ink, zoom: number, small: boolean) {
       fill(shape,'#dce2c7')
       continue
     }
-    if (kind==='road') {
-      stroke(shape,'#d2c9b3',17)
-      stroke(shape,'#faf5e6',14)
+    if (kind==='parcel') {
+      stroke(shape,'#927a54',1.3,[4,3])
       continue
     }
     fill(shape,kind==='court' || kind==='field'?'#c9d9bd':'#d8cfb9')
     stroke(shape,'#77816d',1.2,[4,2])
   }
   if (!small) {
+    stroke(surroundingRoads,'#d2c9b3',17)
+    stroke(surroundingRoads,'#faf5e6',14)
+    if (zoom>=.35) stroke(courts,'#fffff1',Math.max(.65,.7/zoom))
     c.fillStyle = '#808a701b'
     for (let i=-400; i<950; i+=50) c.fillRect(i,-200,.55,1000)
     for (let j=-150; j<800; j+=50) c.fillRect(-400,j,1350,.55)
@@ -196,7 +201,7 @@ export function ink(c: Ink, zoom: number, small: boolean) {
 }
 
 // Labels stay upright on the large sheet. Omit them from the rotating dial.
-export function labels(c: Ink, zoom: number, selected?:number[]) {
+export function labels(c: Ink, zoom: number, dx:number, dy:number, width:number, height:number, selected?:number[]) {
   c.save()
   c.textAlign = 'center'
   c.textBaseline = 'middle'
@@ -211,6 +216,7 @@ export function labels(c: Ink, zoom: number, selected?:number[]) {
     const length=c.measureText(name).width, u=Math.abs(Math.cos(angle)), v=Math.abs(Math.sin(angle))
     const w=(u*length+v*px+7)/2, h=(v*length+u*px+5)/2
     const a=x*zoom, b=y*zoom
+    if (a+dx<w || a+dx>width-w || b+dy<h || b+dy>height-h) return false
     if (skip && taken.some(([cx,cy,rx,ry])=>Math.abs(cx-a)<rx+w && Math.abs(cy-b)<ry+h)) return false
     taken.push([a,b,w,h])
     c.save()
@@ -241,9 +247,10 @@ export function labels(c: Ink, zoom: number, selected?:number[]) {
     const minor = kind==='mark' && !path.length
     const threshold = minor ? 1.7 : kind==='mark' ? .8 : kind==='building' ? .72 :
       kind==='hill' || kind==='field' || name==='Carpenter Road Park' ? .12 : name.length>21 ? .6 : .28
-    if (zoom<threshold || (park && name==='Carpenter Road Park' && zoom<.55)) continue
+    const focused = selected && x===selected[0] && y===selected[1]
+    if (!focused && (zoom<threshold || (park && name==='Carpenter Road Park' && zoom<.55))) continue
     const sign = id==='tai-shrine' ? -1 : 1
-    const gap = selected && x===selected[0] && y===selected[1] ? 28 : minor ? 19 : kind==='mark' ? 22 : 0
+    const gap = focused ? 28 : minor ? 19 : kind==='mark' ? 22 : 0
     const done = draw(name,x,y+sign*gap/zoom,0,size,true)
     if (done && name==='Carpenter Road Park') park=true
     if (!done && gap) draw(name,x,y-sign*gap/zoom,0,size,true)

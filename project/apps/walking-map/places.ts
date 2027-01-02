@@ -24,8 +24,16 @@ function list() {
       outside.push({name,at,source,span:855})
       continue
     }
-    if (name==='Transformer') {
-      const near = x< -500?'Junction Road':x<0?'West park':x<900?'Lung Chun Road':x<1100?'Ball courts':'Bazaar'
+    if (kind==='parcel') {
+      outside.push({name,at,source:'1988 market, 1989 use unconfirmed',span:690})
+    } else if (name==='Basketball courts') {
+      outside.push({name,at,source:'1989 survey and aerials',span:410})
+    } else if (name==='Church') {
+      outside.push({name:name+(y<0?' / North':' / Grampian Road'), at, source, span:340})
+    } else if (name==='Latrine and refuse point') {
+      outside.push({name:name+(y<900?' / Park':' / South'),at,source,span:300})
+    } else if (name==='Transformer') {
+      const near = y>1000?'Garden':x< -500?'Junction Road':x<0?'West park':x<900?'Lung Chun Road':x<1100?'Ball courts':'Bazaar'
       services.push({name:name+' / '+near, at, source, span:186})
     } else if (name==='Electric substation') {
       const near = x< -500?'Junction Road':x<0?'Carpenter Road':'College'
@@ -37,6 +45,8 @@ function list() {
     } else if (kind==='field' || kind==='court') {
       const near = kind==='field' ? x<0?'West':'Southeast' : name==='Badminton court' ? y<300?'North':'South' : ''
       outside.push({name:near ? name+' / '+near : name, at, source, span:480})
+    } else if (name==='Kowloon City Market') {
+      outside.push({name,at,source,span:670})
     } else if (name==='Carpenter Road Park' && x>0) {
       outside.push({name,at,source,span:950})
     } else if (!['Pavilion','Public latrine','Playground','Car park','Carpenter Road Park'].includes(name)) {

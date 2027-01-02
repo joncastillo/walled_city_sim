@@ -51,6 +51,18 @@ NOTES = [
     ("west","Junction Road and western grounds",[WEST],"AB",
      "Use the November sheet for the western football field, pool, temple, cottages and school. "
      "These views do not isolate their facades. Keep these as map landmarks until there is another angle."),
+    ("market","Former market site by the school",["11-NW-15B-9",WEST],"",
+     "June 1988 labels a market and draws several structures. The November 1989 sheet shows "
+     "the dashed outline without those structures or the label. Leave the use open. The Kowloon "
+     "City Market building across Carpenter Road is a different site on the October east sheet."),
+    ("court-count","Four courts in Carpenter Road Park",[PRIMARY,EAST],"AC",
+     "Four parallel sets of markings fit the southeast court area. The undated Lands Department "
+     "view helps separate them. Draw approximate lines for orientation only. No additional court, "
+     "net, team, equipment or permanent obstruction inferred."),
+    ("south-blocks","Carpenter Road to Nga Tsin Wai Road",[WEST,EAST],"",
+     "The first block includes the dispensary, maternity home, the market, schools, a telephone "
+     "exchange and post office and a transformer by a garden. Continuous runs are outside contours. "
+     "Leave construction gaps open. Roads outside the core are map context only."),
 ]
 
 
@@ -68,6 +80,12 @@ def review():
         if key=="cycling":
             row["pieces"] = [f["id"] for f in features if f.get("view")]
             row["comparisonOnly"] = [GRID["sourcePrefix"]+LATER]
+        if key in {"market","court-count"}:
+            row["study"] = "https://www.mdpi.com/2073-445X/15/12/2442"
+        if key=="court-count":
+            row["sources"].append(GRID["sourcePrefix"]+"etnet-landsd")
+            row["comparisonOnly"] = [row["sources"][-1]]
+            row["unverifiedFlights"] = ["48242","A05121","A08605"]
         rows.append(row)
     spans = {}
     for r in features:
