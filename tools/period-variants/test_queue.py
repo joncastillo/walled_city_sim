@@ -13,6 +13,15 @@ class Local(sqlite3.Connection):
 
 
 class QueueTests(unittest.TestCase):
+    def test_reserved_host_queue(self):
+        before = self.db.execute("select * from tasks").fetchall()
+        rules = self.folder/"host.json"
+        rules.write_text('{"externalQueues":{"lane":"Use the area queue"}}')
+        with patch.object(queue,"HOST",rules):
+            with self.assertRaisesRegex(ValueError,"area queue"):
+                queue.stage(self.db,"lane",dict(self.row,id="second"))
+        self.assertEqual(self.db.execute("select * from tasks").fetchall(),before)
+
     def setUp(self):
         self.db = sqlite3.connect(':memory:', factory=Local)
         self.addCleanup(self.db.close)

@@ -14,14 +14,14 @@ def selector():
     return runpy.run_path(str(Path(__file__).resolve().parents[2]/"period-variants/choose.py"))["choose"]
 
 
-def choose_variant(target,family,attempt,direct,comparisons,nearby):
+def choose_variant(target,family,attempt,direct,comparisons,nearby,percent=65):
     """Keep the existing 65 percent choice. Prefer less used comparison designs."""
     counts = Counter(nearby)
     pool = sorted(set(comparisons))
     if pool:
         least = min(counts[n] for n in pool)
         pool = [n for n in pool if counts[n]==least]
-    choice = selector()(target,family,attempt,direct,pool)
+    choice = selector()(target,family,attempt,direct,pool,percent)
     choice["basis"] = "observed" if direct else "fictional" if choice["mode"]=="new-study" else "inferred"
     return choice
 

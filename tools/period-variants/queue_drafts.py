@@ -13,6 +13,14 @@ import d1
 
 WAIT = "Waiting for checked Blender draft"
 NOTICE = "Period comparison only. Placement and hidden surfaces unverified."
+HOST = Path(__file__).resolve().parents[2]/"project/tools/period-variants/comparisons.json"
+
+
+def check_queue(scene):
+    if HOST.is_file():
+        other = json.loads(HOST.read_text("utf8")).get("externalQueues",{})
+        if scene in other:
+            raise ValueError(other[scene])
 
 
 def load(path):
@@ -35,6 +43,7 @@ def key_for(scene, row):
 
 
 def stage(db, scene, row, folder=None):
+    check_queue(scene)
     key = key_for(scene, row)
     title = f"Refine {row['family']} / {row['id']} ({row['period']}). {row['note']} {NOTICE}"
     spec = json.dumps(row, sort_keys=True)
@@ -86,6 +95,8 @@ def stage(db, scene, row, folder=None):
 
 def batch(args, rows):
     results = []
+    if args.action!="verify":
+        check_queue(args.scene)
     with storage.connect() as db:
         for row in rows:
             key = key_for(args.scene, row)

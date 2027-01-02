@@ -26,6 +26,8 @@ def commands(group):
     make.add_argument("--guide",type=Path,help="Save the original empty view used for these studies")
     fit = group.add_parser("fit",help="Check a placement brief and propose layouts without assigning a worker")
     fit.add_argument("file",type=Path)
+    variants = group.add_parser("variants",help="Choose period comparisons for marked designs before fitting")
+    variants.add_argument("file",type=Path)
     units = group.add_parser("units",help="Inspect estimated unit feeds for a building and floor")
     units.add_argument("lot")
     units.add_argument("floor",type=int)
@@ -132,12 +134,15 @@ def command(args,db,rows):
         plan = read(args.file)
         controls.live(db,plan["lot"])
         return room_plan.register(db,plan,args.apply)
-    if cmd=="fit":
+    if cmd in ("fit","variants"):
         request = read(args.file)["placement"]
         row = rows[request["area"]]
         scope = row["record"]["scope"]
         if not row["wave"]:
             raise ValueError("This area has no reviewed parent")
+        if cmd=="variants":
+            from variations import preview
+            return preview(db,scope,request)
         result = placement.preview(placement.contract(db,scope,request))
         result["placement"] = assignments.placement_hash(request)
         return result

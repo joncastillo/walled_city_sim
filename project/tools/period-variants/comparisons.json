@@ -1,5 +1,9 @@
 {
   "percent": 65,
+  "externalQueues": {
+    "lane-20261220": "The original map is archived. Read existing studies with verify.",
+    "kowloon-persistent": "Use project/tools/city/areas/run.py for current map assignments."
+  },
   "families": {
     "railing": [
       "library/photo/06c8cfedaa92eb05d6612655d4600d77540d12b89340af42fa324fdf56f13c04",
