@@ -251,14 +251,30 @@ them. `tells` is what the source gave: `place`, `height`, `look` or `colour`. `b
 
 - `read`: read off this source for this very object.
 - `example`: the same sort of thing, seen elsewhere.
-- `rule`: our own estimate. `rule/unrecorded` means nobody noted the reference.
+- `rule` explains how the model was made. `rule/unrecorded` means an
+  applicable source has not been found. A common code file is insufficient.
 
     python project/tools/city/references.py            count, and stop if a city object has no source
-    python project/tools/city/references.py --publish  replace the records
+    python project/tools/city/references.py --gaps     write the proposed gap list
+    python project/tools/city/references.py --publish  sync generated links
+    python project/tools/city/source_review.py         inspect published links offline
     python project/tools/city/references.py ID         the sources of one object
 
-A picture's ID is its ID in `library`, `photos` or `cutouts`. When you add a kind of object, add it to `KINDS` in
-the script and publish again.
+A picture's ID is its ID in `library`, `photos` or `cutouts`. Add a map
+family to `KINDS` or a supported older scene comparison to
+`detail_evidence.py`. A direct reading needs a primary reference and a
+specific match. Keep look, place, height and colour separate. A position
+on an old plan does not establish the appearance of a street fixture.
+
+`kowloon_generated_links` and `kowloon_generated_titles` record what this
+importer last wrote. If a person changes a link, its current value wins.
+Retiring a generated object leaves other sources and manual corrections
+alone. Keep the ledger with database backups. Never seed it by assuming
+every object in a shared database belongs to this script.
+
+Open the private `.local/places/sources.html` or use the small
+`sources.json` summary beside it. The HTML reads no remote resources.
+See [source coverage](research/source-coverage.md) for the review order.
 
 ## Task statuses
 

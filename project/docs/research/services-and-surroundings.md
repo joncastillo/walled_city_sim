@@ -27,6 +27,9 @@ several networks that look similar in photographs.
   a common sequence of pump, roof storage and descending branches. Pumping
   was intermittent. Suppliers could compete in one building (p. 38).
   Do not place a pump at every public tap or assume a direct mains bypass.
+  The P50 crop `lane-20261220/ground-15` shows a rectangular cover with
+  beans drying on top. The catalog calls it a tank top. The visible
+  cover does not establish the container below or a universal tank shape.
   The p. 37 well rim and buckets are useful comparisons. The p. 215 key
   assigns No. 34 to a well. Keep both nearby survey circles in the audit.
 - **Electricity.** CLP engineer Mok Chung Yuk describes three early supply

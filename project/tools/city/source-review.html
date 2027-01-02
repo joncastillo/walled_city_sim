@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Object sources | Private research</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:74rem;padding:clamp(.9rem,4vw,2.8rem);background:#f7f5ed;color:#232a28;font:16px/1.55 system-ui}
+a{color:#13594f}h1{font:clamp(2rem,4vw,3.2rem)/1.1 Georgia,serif;margin:.7em 0 .35em}
+p{max-width:75ch}small{color:#5c625e}label{display:grid;gap:.25rem;font-weight:600;min-width:0}
+button,select,input{font:inherit;color:inherit;padding:.55em;border:1px solid #bbbfb4;border-radius:.28rem;background:white;min-width:0;max-width:100%}
+button{cursor:pointer;padding:.4rem .85rem}button:disabled{cursor:default;opacity:.45}
+form{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:.6rem;padding:1em 0}
+div[role=navigation]{display:flex;align-items:center;gap:.4rem;margin:.5rem 0}output{flex:1}
+article{border-top:1px solid #b7c3bc;padding:.75rem 0;overflow-wrap:anywhere}
+summary{cursor:pointer}code{font-size:.93rem}li{padding:.35em 0}
+article p{margin:.3em 0}small,article code{display:block}
+strong{font-weight:650}b{color:#205b52}ul{padding-left:1.5em}
+@media(max-width:48rem){form{grid-template-columns:1fr}body{font-size:15px}div[role=navigation]{flex-wrap:wrap}output{flex-basis:100%}}
+</style>
+<body>
+<nav><a href="index.html">All private checks</a> / 1989 reconstruction</nav>
+<h1>Object sources</h1>
+<p>A direct reading applies only to the detail it names. A photographed meter case does not establish its address. A rule explains how the model was built. Check the original before placing an object.</p>
+<p id="stats"></p>
+<form>
+<label>Find an object or source<input id="query" type="search" placeholder="Try tai-chang, 047-P1 or noodle-roller"></label>
+<label>Collection<select id="collection">
+<option value="all">All records</option><option value="map">Mapped objects</option>
+<option value="scene">Detailed scene</option><option value="aliases">Map aliases and groups</option>
+<option value="studies">Studies</option></select></label>
+<label>Evidence<select id="basis">
+<option value="all">All evidence</option><option value="unrecorded">No usable source</option>
+<option value="place">Missing location</option><option value="look">Missing appearance</option>
+<option value="both">Missing both</option><option value="linked">Both directly sourced</option>
+<option value="comparison">Comparison only</option><option value="rule">Rule only</option>
+<option value="fictional">Fictional building</option><option value="reading">Has a direct reading</option>
+</select></label>
+</form>
+<div role="navigation" aria-label="Results">
+<output id="count"></output>
+<button id="previous">Previous</button><button id="next">Next</button>
+</div>
+<main></main>
+<script type="application/json" id="catalog"><!--DATA--></script>
+<script>
+const get = id => document.getElementById(id)
+const {summary,entries,sources} = JSON.parse(get("catalog").textContent)
+const labels = {reading:"Direct reading",rule:"Rule only",comparison:"Comparison",fictional:"Fictional",unrecorded:"No usable source"}
+const fmt = n => n.toLocaleString("en")
+get("stats").textContent = fmt(summary.map.records)+" map objects. "+fmt(summary.map.place_and_look)+" have both a location and an appearance reading. "+
+  fmt(summary.scene.unrecorded)+" detailed scene records still need a usable source. Aliases and studies are counted separately."
+const main=document.querySelector("main"), size=24
+function add(parent,tag,text){
+  const element=document.createElement(tag)
+  element.textContent=text
+  parent.append(element)
+  return element
+}
+let matches=[], offset=0
+function render(){
+  const end=Math.min(offset+size,matches.length)
+  get("count").textContent=matches.length ? fmt(offset+1)+" to "+fmt(end)+" of "+fmt(matches.length) : "No matches"
+  get("previous").disabled=offset===0
+  get("next").disabled=end===matches.length
+  main.replaceChildren()
+  for (const [id,group,state,gaps,name,file,items] of matches.slice(offset,end)){
+    const row=add(main,"article","")
+    const detail=add(row,"details","")
+    const caption=add(detail,"summary","")
+    add(caption,"strong",id)
+    add(caption,"small",labels[state]+" / "+group+" / "+(gaps.length ? "Needs "+gaps.map(t=>t==="look"?"appearance":"location").join(" and ") : "Both details sourced"))
+    if (name) add(detail,"p",name)
+    if (file) add(detail,"code","Recorded module: "+file)
+    const list=add(detail,"ul","")
+    for (const [i,field,scope] of items){
+      const [key,title,kind]=sources[i]
+      const item=add(list,"li","")
+      add(item,"b",field+" / "+scope+" / "+kind)
+      add(item,"code",key)
+      add(item,"span",title)
+    }
+  }
+}
+const sourceText=sources.map(row=>row.join(" ").toLowerCase())
+function find(){
+  const q=get("query").value.toLowerCase().trim()
+  const type=get("collection").value, mode=get("basis").value
+  const ids=new Set()
+  if(q)sourceText.forEach((text,i)=>{if(text.includes(q))ids.add(i)})
+  matches=entries.filter(([id,group,state,gaps,name,file,items])=>{
+    if(type!=="all" && group!==type)return false
+    if(mode!=="all" && state!==mode && !gaps.includes(mode) &&
+        !(mode==="both" && gaps.length===2) && !(mode==="linked" && gaps.length===0))return false
+    return !q || (id+" "+name+" "+file).toLowerCase().includes(q) || items.some(([i])=>ids.has(i))
+  })
+  offset=0
+  render()
+}
+document.querySelector("form").onsubmit=event=>event.preventDefault()
+for(const id of ["query","collection","basis"])get(id).oninput=find
+get("next").onclick=()=>{offset+=size;render()}
+get("previous").onclick=()=>{offset-=size;render()}
+find()
+</script>
+</body></html>

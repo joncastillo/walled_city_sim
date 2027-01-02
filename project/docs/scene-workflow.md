@@ -150,6 +150,10 @@ photo-match score and exact placement open until direct evidence appears.
 
 ## Electrical continuity
 
+Before placing an object, [check its source record](research/source-coverage.md)
+and the original frame. A comparison or a construction rule supplies
+no verified address. Keep unresolved details in the review queue.
+
 Run the [room and utility checks](research/services-and-surroundings.md)
 after changing occupancy, fixtures, roof tanks or mains. Each room needs
 a circuit even while empty. Each apartment needs a stop valve. Trace wet
