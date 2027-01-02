@@ -3,7 +3,7 @@
 import { steps } from './build-steps.js'
 import { photos, worksheet } from './build-worksheet.js'
 import { streetFrames, streetView } from './build-street.js'
-import { loadRoofs, scenes } from './build-scenes.js'
+import { faceFrames, loadRoofs, scenes } from './build-scenes.js'
 import { libraryFrame, pictureCount, pictureWall } from './build-library.js'
 import blocks from './build-study/steps.json'
 import plan from './build-study/plan.webp'
@@ -12,8 +12,8 @@ import openings from './build-study/openings.webp'
 import colour from './build-study/colour.webp'
 
 // Long enough to read one line. With narration the recording sets the pace.
-const seconds = 3.6
-const fadeTime = 900   // one picture dissolving into the next, in milliseconds
+const seconds = 4.4
+const fadeTime = 1600   // one picture dissolving into the next, in milliseconds
 const tracks = import.meta.glob('./build-study/narration/*.mp3', { eager: true, import: 'default', query: '?url' })
 const model = { plan, shells, openings, colour }
 const clamp = n => Math.min(1, Math.max(0,n))
@@ -244,7 +244,7 @@ export function buildGuide(panel) {
         draw()
         sync()
         loadRoofs().then(draw).catch(() => {})
-        for (const set of [libraryFrame,photos,streetFrames]) load(set).then(draw).catch(() => {})
+        for (const set of [libraryFrame,photos,streetFrames,faceFrames]) load(set).then(draw).catch(() => {})
       }).catch(() => { detail.hidden = true; playing = false; play.hidden = true })
     }
     if (ready && playing) {

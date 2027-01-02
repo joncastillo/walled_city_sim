@@ -441,7 +441,8 @@
 .study-panel:not(.spoken) .build-copy[data-move=rise] .word,
 .study-panel:not(.spoken) .build-copy[data-move=play] .word { animation-name: word-rise; transform-origin: bottom; }
 .study-panel:not(.spoken) .build-copy[data-move=crop] .word,
-.study-panel:not(.spoken) .build-copy[data-move=survey] .word { animation-name: word-focus; }
+.study-panel:not(.spoken) .build-copy[data-move=survey] .word,
+.study-panel:not(.spoken) .build-copy[data-move=faces] .word { animation-name: word-focus; }
 .study-panel:not(.spoken) .build-copy[data-move=check] .word { animation-name: word-turn; }
 .study-panel:not(.spoken) .build-copy[data-move=score] .word,
 .study-panel:not(.spoken) .build-copy[data-move=people] .word { animation-name: word-hop; }
