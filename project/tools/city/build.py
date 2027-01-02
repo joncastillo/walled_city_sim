@@ -24,6 +24,7 @@ import roof_walk
 import roof_wires
 import rooftops
 import services
+import window_units
 from yards import yards, wells
 from shells import Model, clean, pieces
 
@@ -192,6 +193,8 @@ def encode(m, walk):
     settings["roofStart"] = dict(lot=roof_walk.START,x=x,z=z,y=rounded(m.buildings[roof_walk.START].h))
     output["settings"] = json.dumps(settings,separators=(",",":"))+"\n"
     output["chart"] = json.dumps(chart(m),separators=(",",":"))+"\n"
+    drawn = {key:json.loads(output[key]) for key in window_units.TABLES}
+    output["window-units"] = compact(list(window_units.units(drawn)))
     return output
 
 

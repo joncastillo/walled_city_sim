@@ -1,0 +1,56 @@
+import * as T from 'three'
+import type { Blocks } from './surfaces'
+import units from './data/window-units.json'
+
+const enamel = ['#b9b8a7','#c7ba9c','#a5aea6','#c6c7b8'].map(tint => new T.Color(tint))
+const gasket = new T.Color('#46443c'), shadow = new T.Color('#343a3a')
+const steel = new T.Color('#6f736c'), rust = new T.Color('#71503f')
+const vane = new T.Color('#aca99b'), knob = new T.Color('#e2dac5')
+
+// A single appliance crosses the sash. Both faces and the support share an object ID.
+export function windowUnits(out: Blocks, include: ((id: string) => boolean) | undefined, fine: boolean) {
+  for (const row of units) {
+    if (include && !include(row.lot)) continue
+    const [x,z] = row.at, [nx,nz] = row.out
+    const [w,h,back,front] = row.size
+    const surface = out.at('thin',row.at)
+    const normal = new T.Vector3(nx,0,nz)
+    const paint = enamel[(row.paint+row.floor+row.bay)%enamel.length]
+    const at = (u: number, v: number, d: number) => new T.Vector3(x-nz*u+nx*d,row.y+v,z+nx*u+nz*d)
+    function box(u: number,v: number,d: number,width: number,height: number,depth: number,color: T.Color) {
+      surface.member(at(u-width/2,v,d),at(u+width/2,v,d),normal,height,depth,color,1)
+    }
+    box(0,0,0,w+.058,h+.048,.05,gasket)
+    box(0,0,(back-front)/2,w,h,back+front,paint)
+    box(0,.006,back+.004,w-.065,h-.068,.012,shadow)
+    box(-.05,-.06,-front-.004,w-.18,.23,.012,steel)
+    box(0,.142,-front-.004,w-.075,.115,.012,shadow)
+    for (const sign of [-1,1]) {
+      const u = sign*(w/2-.1)
+      box(u,-h/2-.024,back/2,.034,.04,back,steel)
+      box(u,-h/2-.179,.012,.049,.358,.028,steel)
+      surface.member(at(u,-h/2-.31,.012),at(u,-h/2-.04,back-.05),
+        new T.Vector3(-nz,0,nx),.03,.032,rust,1)
+    }
+    const n = fine ? 13 : 5
+    for (let k=0; k<n; k++) {
+      const u = (k/(n-1)-.5)*(w-.094)
+      box(u,.006,back+.016,fine ? .012 : .023,h-.07,.013,steel)
+    }
+    for (const v of [-.084,.089]) box(0,v,back+.027,w-.055,.014,.01,vane)
+    for (let k=0; k<3; k++) box(0,.108+.034*k,-front-.017,w-.08,.011,.019,vane)
+    if (fine) {
+      box(.26,-.058,-front-.009,.102,.232,.018,gasket)
+      for (const v of [-.107,-.012]) {
+        box(.26,v,-front-.029,.047,.052,.024,knob)
+        box(.26,v+.012,-front-.043,.006,.021,.005,shadow)
+      }
+      for (let k=0; k<10; k++) box(-.05,-.154+.021*k,-front-.019,w-.18,.011,.016,paint)
+      for (const sign of [-1,1]) {
+        const u = sign*(w/2+.003)
+        for (let k=0; k<6; k++) box(u,.04,.092+.034*k,.009,.25,.018,gasket)
+      }
+    }
+    surface.mark(row.id,row.at,row.y,row.lot+' '+row.floor+'/F window unit, inferred')
+  }
+}

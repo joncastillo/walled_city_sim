@@ -4,6 +4,7 @@ import floors from './data/floors.json'
 import meters from './data/meters.json'
 import party from './data/party.json'
 import pipes from './data/pipes.json'
+import coats from './data/finishes.json'
 import runs from './data/runs.json'
 import { meterBoard } from './meter-board'
 import { Blocks, edges } from './surfaces'
@@ -91,7 +92,8 @@ export function services(out: Blocks, fine = true) {
 
   for (const bank of meters) meterBoard(out,bank,levels(bank.h,bank.rows),fine)
 
-  pipes.forEach(({ id, at: [x,z], out: [nx,nz], side, h, rows, inside, eave, tank, tankOffset = 0, downfeed }, index) => {
+  const extra = new Map(coats.map(r => [r.lot,r.top]))
+  pipes.forEach(({ id, lot, at: [x,z], out: [nx,nz], side, h, rows, inside, eave, tank, tankOffset = 0, downfeed }, index) => {
     const batch = out.at('metal',[x,z]), along = new T.Vector3(-nz*side,0,nx*side), wall = new T.Vector3(-nx,0,-nz)
     // One wall carries the sewage pipe and a water pipe. Offsets run along the wall and out from it.
     const spot = (y: number, a = 0, o = 0) => new T.Vector3(x+nx*o,y,z+nz*o).addScaledVector(along,a)
@@ -171,11 +173,25 @@ export function services(out: Blocks, fine = true) {
     }
     if (fine && !inside) {
       const thin = out.at('thin',[x,z])
-      // A small vent for each toilet, in the plain band above the windows.
-      for (const y of levels(h,rows)) {
-        const a = spot(y+2.38,.17,-.075), b = spot(y+2.38,.43,-.075), [p,q] = side > 0 ? [a,b] : [b,a]
-        thin.side(p.x,p.z,q.x,q.z,y+2.38,y+2.6,vent)
-        for (const lift of [.05,.11,.17]) thin.side(p.x+nx*.01,p.z+nz*.01,q.x+nx*.01,q.z+nz*.01,y+2.38+lift,y+2.4+lift,zinc)
+      const pitch = (h-3.25)/rows
+      for (const [i,y] of flats.entries()) {
+        // Each added storey group restarts the painted facade. Match masonry.ts and window_holes.py.
+        let start = 0, level = rows
+        for (const [count] of extra.get(lot) ?? []) {
+          level = Math.max(0,level-Number(count))
+          if (i>=level) { start = level; break }
+        }
+        const row = (i-start)%6
+        const windowTop = y+.8+pitch*(1-.0263-(6-row)*.12516-.154-row*.123)/.123
+        const top = (flats[i+1] ?? h)-.145
+        const bottom = Math.max(windowTop+.035,top-.22)
+        if (top-bottom<.08) continue
+        const a = spot(bottom,.17,-.075), b = spot(bottom,.43,-.075), [p,q] = side > 0 ? [a,b] : [b,a]
+        thin.side(p.x,p.z,q.x,q.z,bottom,top,vent)
+        for (const ratio of [.2,.5,.8]) {
+          const lift = bottom+(top-bottom)*ratio
+          thin.side(p.x+nx*.01,p.z+nz*.01,q.x+nx*.01,q.z+nz*.01,lift,lift+.013,zinc)
+        }
       }
       thin.mark(name+'vent-'+n,[x,z],h/2)
     }

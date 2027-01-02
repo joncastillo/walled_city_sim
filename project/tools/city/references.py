@@ -43,6 +43,7 @@ RULES = {
     "levels":("Usual height for a building of this size and position","project/world/kowloon/survey/city/levels.json"),
     "finishes":("Wall colours and later storeys in the same proportions as the buildings we can see",CODE+"finishes.py"),
     "services":("Estimated positions for pipes, meter boards, floors and drains",CODE+"services.py"),
+    "window-units":("Inferred window units fitted to the painted openings. The households are unknown",CODE+"window_units.py"),
     "distribution":("Provisional private supply, unit circuits and isolation points",CODE+"connections.py"),
     "roof-clearance":("Estimated landing space and clearance from other roof fittings",CODE+"roof_clearance.py"),
     "roof-wires":("Estimated positions and routing around occupied parts of the roof",CODE+"roof_wires.py"),
@@ -85,7 +86,8 @@ KINDS = [
     (r"^water/",[HO+"059-2",BOOK+"041-P0/overhead-pipes"],"services"),
     (r"^power/",[HO+"059-2",FILM+"t01129/overhead-cables"],"services"),
     (r"^drain/",[HO+"058-1"],"services"),
-    (r"/walls/window-|/roof/tiles",[BOOK+"124-P0-1"],"compound"),
+    (r"/walls/window-ac-",[BOOK+"013-P0",BOOK+"118-P0","library/hk-period-minden-1993"],"window-units"),
+    (r"/walls/window-\d+|/roof/tiles",[BOOK+"124-P0-1"],"compound"),
     (r"^ground/",[],"paths"),
 ]
 

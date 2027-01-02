@@ -49,6 +49,10 @@ export function owners(scene) {
     if (id.endsWith('/added-storeys'))
       add(buildings + '/' + lot, 'added-storeys', 'wall', words(lot) + ' added storeys', 'masonry.ts')
   }
+  for (const { id, lot, floor } of table('window-units')) {
+    add(buildings + '/' + lot + '/walls', id.split('/').at(-1), 'fixture',
+      words(lot) + ' ' + floor + '/F window air conditioner, inferred', 'window-units.ts', 'prop')
+  }
   for (const { id, lot } of table('doors')) {
     add(buildings + '/' + lot + '/walls', id, 'fixture',
       words(lot) + ' entrance ' + id + ', provisional door', 'masonry.ts', 'prop')

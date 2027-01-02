@@ -5,6 +5,7 @@ import doors from './data/doors.json'
 import finishes from './data/finishes.json'
 import { Blocks, type Surface } from './surfaces'
 import { fittings } from './fittings'
+import { windowUnits } from './window-units'
 import { old, plaster } from './compound'
 
 const tint = (value: string) => new T.Color(value)
@@ -152,5 +153,6 @@ function doorsAtStreet(out: Blocks, include?: (key: string) => boolean) {
 export function shells(out: Blocks, include?: (key: string) => boolean, raisedScreen = true) {
   masonry(out,include,raisedScreen)
   doorsAtStreet(out,include)
+  windowUnits(out,include,raisedScreen)
   fittings(out,include)
 }

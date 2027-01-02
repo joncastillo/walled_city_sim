@@ -94,7 +94,7 @@ def scope(name,kind,ref,topics,fingerprints,source,geometry,parent=None):
 @lru_cache(None)
 def by_lot():
     result = defaultdict(lambda:defaultdict(list))
-    for name in ("walls","floors","roof-life","meters","pipes","aerials","balconies","leads","finishes","doors"):
+    for name in ("walls","floors","roof-life","meters","pipes","aerials","balconies","leads","finishes","doors","window-units"):
         for row in data(name):
             k = row["id"] if name=="walls" else row.get("lot")
             if k:
@@ -139,7 +139,7 @@ def child_scopes(k,fingerprints):
             code = digest([x,z,u,v,y])[:12]
             rec = scope("wall-"+k+"-"+code,"wall",BASE+"walls.json#"+k+"/"+code,
                         ["05-services","09-streets"],fingerprints,lots[k],
-                        [f,pieces.get("pipes"),pieces.get("meters"),pieces.get("balconies")],k)
+                        [f,pieces.get("pipes"),pieces.get("meters"),pieces.get("balconies"),pieces.get("window-units")],k)
             rec.update(lot=k,face=f)
             yield rec
 

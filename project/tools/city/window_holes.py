@@ -5,15 +5,15 @@ only when a facade painting changes.
 """
 from pathlib import Path
 
-import cv2
-import numpy as np
-
 FACADES = Path(__file__).resolve().parents[2]/"materials/facades"
 # Window grid as a share of the painting: first corner, step and size.
 FIRST, STEP, SIZE = (.0147,.0263), (.25,.12516), (.2126,.0663)
 
 
 def openings(picture):
+    import cv2
+    import numpy as np
+
     high,wide = picture.shape[:2]
     grey = cv2.medianBlur(cv2.cvtColor(picture,cv2.COLOR_BGR2GRAY),9)
     holes = np.zeros((high,wide),np.uint8)
@@ -32,6 +32,8 @@ def openings(picture):
 
 
 if __name__ == "__main__":
+    import cv2
+
     for kind in range(4):
         picture = cv2.imread(str(FACADES/f"tenement-{kind}.webp"))
         solid = 255-openings(picture)
