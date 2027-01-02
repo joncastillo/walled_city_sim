@@ -596,13 +596,14 @@ one that does from the finished pieces, for every object by itself:
    patch. Patches that are never seen are left out.
 3. Each patch is photographed straight on, once by even light and once in the
    dark for the baked light. A patch that is always far away gets fewer points.
-4. All photographs go on one large picture, which the phone packs into its
-   graphics card's own format (`engine/squeezed-picture.ts`).
+4. All photographs go on one large picture, which the device packs into its
+   graphics card's own format (`engine/squeezed-picture.ts`): ETC2 on phones,
+   BC7 on computers, and BC1 on old cards.
 
-On 2026-12-26 it took 25.8 million triangles to 261,000, drawn as one object,
-with 10 MB to download. A piece is drawn from it until the real one has faded
+On 2027-01-02 it took the 19.4 million triangles of the phone pack to 336,460,
+drawn as one object, with 13.6 MB to download. Each graphics setting has its own. A piece is drawn from it until the real one has faded
 in. `?simple=off` shows the boxes instead, and `?reach=6` keeps pieces simple
-that are more than 6 m from her. Reflections are not painted on, as they move
+that are more than 6 m from her, on every graphics setting. Reflections are not painted on, as they move
 with her.
 
 On 2026-12-26 a real iPhone lost its graphics on a long run to the main road.

@@ -18,7 +18,8 @@ hand to look right or to fit a phone, the build is wrong: fix the step.
 | 2. Room light | `npm run bake:room -- ROOM_FOLDER` | `surface-light.*` maps, in Git | By itself, at the start of step 3 |
 | 3. The game | `npm run build` | `project/dist/` | Every release |
 | 4. Phone, Mid and Ultra scenery | `npm run ready:all` | `project/dist/ready/` | Every release, after step 3 |
-| 5. Check and publish | `npm run release` | The live site | Runs steps 2 to 4 itself |
+| 5. Simple street | `npm run simple:all` | `project/dist/simple/` | Every release, after step 4 |
+| 6. Check and publish | `npm run release` | The live site | Runs steps 2 to 5 itself |
 
 `dist/` is never in Git. The light maps are, so commit the ones that change.
 
@@ -161,12 +162,15 @@ budget as the scenery. Older phone packs also get these residents.
 From `project/`, run `node tools/performance/phone-crowd-check.mjs PATH_TO_READY` with a
 saved phone pack to check both ends of the pavement in an emulated iPhone.
 
-`npm run simple:all` makes the simple street for each graphics setting from
-the finished pieces. It stands in for what has not arrived yet. Releases do not run it yet. It saves its
-work in `.local/simple-kept`, so a bake that was stopped goes on from there, and
-the next one only paints what changed. `PAGES=1 BATCH=60` needs the least memory, about 4 GB.
+## Step 5: the simple street
 
-## Step 5: check and publish
+`npm run simple:all` makes the simple street for each graphics setting from
+the finished pieces. It stands in for what has not arrived yet. It saves its
+work in `.local/simple-kept`, so a bake that was stopped goes on from there, and
+the next one only paints what changed. `PAGES=1 BATCH=60` needs the least
+memory. Keep 10 GB free, as Mid used up to that on 2027-01-02.
+
+## Step 6: check and publish
 
 For welcome and Progress changes, `npm run release:site` builds and releases the
 website without running game builds or bakes. See the [website release guide](releases.md#publish-the-website-only).
@@ -177,7 +181,8 @@ website without running game builds or bakes. See the [website release guide](re
 2. `npm run report`
 3. `python tools/daily_board.py --release` refreshes the Daily Tracker from the scene database
 4. `npm run build`
-5. `npm run ready:all` checks each pack against the files written in that run.
+5. `npm run ready:all` checks each pack against the files written in that run, and
+   `npm run simple:all` makes the simple street of each.
 6. The public board (`tools/public-board.mjs`)
 7. A check that `dist/` holds only files on its list, then the upload
 
