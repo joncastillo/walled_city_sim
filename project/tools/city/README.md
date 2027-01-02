@@ -10,7 +10,7 @@ Example from the checkout root
 
 - [build.py](build.py) Build the street plan and footprint outlines in metres for the 3D city and walking map.
 - [cobb.py](cobb.py) Locate a roof in the private 1989 Jodi Cobb photograph.
-- [connections.py](connections.py) Trace water pipes, pumps, valves, electrical wiring, fuses and meters between sources and rooms in the scene database.
+- [connections.py](connections.py) Check and publish the persistent map utility graph. Use --legacy for a read-only comparison.
 - [control.py](control.py) Check the grid registration against the May 1987 Lands Department survey.
 
 [Browse the group and check its usage](../../../tools/index.html#folder=project/tools/city).

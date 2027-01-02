@@ -1,5 +1,6 @@
 # Folder | section | tool | purpose | example from the checkout root
 city|Map|City survey|Build the street plan, verify access and trace the sources behind each mapped object.|python project/tools/city/build.py --check
+city/areas|Map|Persistent map queue|Resume from Mei, inspect the next stage and preview work on adjacent buildings or exterior sites.|python project/tools/city/areas/run.py status
 city/review-places|Research|Place and source review|Compare surveys, routes and services with the stored extraction tasks. Find a photo by ID or subject.|python project/tools/city/review-places/run.py
 city/film|Map|Map film|Make four silent films and posters from a saved survey of the city.|python project/tools/city/film/make.py --help
 city-book|Research|Book archive|Register private book pages and details with stable links to their original plates.|

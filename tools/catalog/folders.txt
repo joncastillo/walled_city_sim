@@ -1,6 +1,7 @@
 # Folder | section | tool | purpose | example from the checkout root
 catalog|Manage|Tool directory|Find a command, follow its callers and check whether the guide still matches the checkout.|python tools/catalog/build.py --check
 workflow|Manage|Scene workflow|Track tasks, claims, limits and evidence across the twelve reconstruction stages.|python tools/workflow/scene.py scan RUN --brief
+workflow/areas|Manage|Bounded work assignments|Prepare isolated tasks, validate placement and keep fixture reservations until review.|python tools/workflow/areas/worker.py --help
 workflow/brief|Manage|Queue reports|Read state counts and a few matching tasks for one exact target.|python tools/workflow/scene.py scan RUN --brief --target ID
 workflow/board|Manage|Progress board|Display current tasks, evidence and history for an active scene.|
 workflow/database|Manage|Scene database|Set up private storage, local access and verified backup copies.|

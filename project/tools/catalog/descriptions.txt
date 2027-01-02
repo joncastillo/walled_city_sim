@@ -95,7 +95,12 @@ rented-agents/admin_builds.py||Handle build requests and release review from the
 rented-agents/build-server.sh||Prepare the remote build server and its environment.
 rented-agents/cpu_recipe.py||Run the CPU worker setup steps.
 rented-agents/fleet.js||Display fleet controls and machine activity in the administrator.
-rented-agents/fleet.py||Read machine state and coordinate rented workers.
+rented-agents/fleet.py||Inspect machines and collect or stop legacy jobs. New work uses city/areas.
+rented-agents/feeder.py||Archived lane queue. Disabled for persistent map work.
+rented-agents/rent.py||Archived lane rental command. Disabled for persistent map work.
+city/areas/split.py||One-time migration of a verified map into separate storage. Ordinary work uses run.py.
+city/areas/run.py||Show the current map, preview an expansion or coordinate the next task.
+city/references.py||Check the source links for the active map. Read archived details with --legacy.
 rented-agents/from_tx2.py||Retrieve work and held changes from the helper machine.
 rented-agents/onstart.sh||Retire an idle instance when its inactivity checks pass.
 rented-agents/post_progress.py||Publish the selected progress update and picture.
@@ -204,7 +209,7 @@ rented-agents/merge_page.py||Display the local queue of changes submitted by con
 object-review/start.mjs||Start an isolated local preview for inspecting objects.
 object-review/check.mjs||Test the object viewer after starting its local server.
 city/build.py||Build the street plan and footprint outlines in metres for the 3D city and walking map.
-city/connections.py||Trace water pipes, pumps, valves, electrical wiring, fuses and meters between sources and rooms in the scene database.
+city/connections.py||Check and publish the persistent map utility graph. Use --legacy for a read-only comparison.
 city/check-services.mjs||Check water pipe and electrical cable routes in the 3D scene, including bends hidden on the plan.
 city/service_units.py||Match each unit to a meter board and keep the estimated location of the room separate.
 city/service_units.sql||Store meter slots, unit estimates and their links to buildings.

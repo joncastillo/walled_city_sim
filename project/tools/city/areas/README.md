@@ -32,3 +32,18 @@ starting building. Check any change to source or boundary IDs before saving.
 The one-time split was verified before the duplicate jobs were closed in
 the original database. `split.py` is a migration tool. Restore the current
 map from its [backup](../../../docs/scene-database.md) for disaster recovery.
+
+<!-- tool directory -->
+
+## Find a command
+
+Resume from Mei, inspect the next stage and preview work on adjacent buildings or exterior sites.
+
+Example from the checkout root
+
+    python project/tools/city/areas/run.py status
+
+- [run.py](run.py) Show the current map, preview an expansion or coordinate the next task.
+- [split.py](split.py) One-time migration of a verified map into separate storage. Ordinary work uses run.py.
+
+[Browse the group and check its usage](../../../../tools/index.html#folder=project/tools/city/areas).
