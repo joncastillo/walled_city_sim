@@ -107,12 +107,10 @@ if (prepared) {
 } else if (buildMode) {
   run('node tools/build-stage.mjs browser')
   run('node tools/build-stage.mjs scenery')
-  run('npm --prefix .. run simple:all')
 } else {
   const useBakedLightmaps = manual && process.argv.includes('--use-baked-lightmaps')
   run(useBakedLightmaps ? 'npm --prefix .. --ignore-scripts run build' : 'npm --prefix .. run build')
   run('npm --prefix .. run ready:all')
-  run('npm --prefix .. run simple:all')
 }
 if (keepReport) run('python tools/keep_public_report.py')
 run('node tools/public-board.mjs --release --out-dir=' + dist)
