@@ -33,7 +33,11 @@ export function closeRender(material: T.MeshLambertMaterial, plaster: T.Texture)
   return material
 }
 
-const fitted = new Set(units.map(row => row.lot))
+const fitted = new Map<string,typeof units>()
+for (const row of units) {
+  if (!fitted.has(row.lot)) fitted.set(row.lot,[])
+  fitted.get(row.lot)!.push(row)
+}
 const joinery = ['#514e46','#536059','#3e524d','#604d44'].map(tint => new T.Color(tint))
 const lip = new T.Color('#9d907f')
 
@@ -41,6 +45,39 @@ const lip = new T.Color('#9d907f')
 // timber within the window edges so the narrow service bands remain clear.
 export function framesOn(id: string) {
   return fitted.has(id)
+}
+
+// Keep the original texture coordinates and shading across the cuts. A unit
+// spans the pane in both detail levels, even when raised trim is hidden.
+export function panel(surface: Surface, lot: string, ax: number, az: number, bx: number, bz: number,
+  lo: number, hi: number, paint: T.Color, width: number, v0: number, v1: number, height: number) {
+  const rows = fitted.get(lot)
+  const shade = (y: number) => .64+.36*y/height
+  if (!rows) return surface.side(ax,az,bx,bz,lo,hi,paint,width,v0,v1,shade(lo),shade(hi))
+  const span = Math.hypot(bx-ax,bz-az), dx = (bx-ax)/span, dz = (bz-az)/span
+  const holes = []
+  for (const { at:[x,z], out:[nx,nz], size:[w,h], y } of rows) {
+    if (y-h/2 < lo || y+h/2 > hi || nx*dz-nz*dx < .99999) continue
+    if (Math.abs((x-ax)*dz-(z-az)*dx) > .001) continue
+    const u = (x-ax)*dx+(z-az)*dz
+    if (u-w/2 >= 0 && u+w/2 <= span) holes.push({ l:u-w/2, r:u+w/2, b:y-h/2, t:y+h/2 })
+  }
+  const v = (y: number) => v0+(v1-v0)*(y-lo)/(hi-lo)
+  const strip = (l: number, r: number, b: number, t: number) =>
+    surface.side(ax+dx*l,az+dz*l,ax+dx*r,az+dz*r,b,t,paint,width,v(b),v(t),shade(b),shade(t),l/width)
+  // Several cases may share one window row. Draw the space between them once.
+  const levels = [...new Set([lo,hi,...holes.flatMap(c => [c.b,c.t])])].sort((a,b) => a-b)
+  holes.sort((a,b) => a.l-b.l)
+  for (let i=1; i<levels.length; i++) {
+    const b = levels[i-1], t = levels[i]
+    let left = 0
+    for (const hole of holes) {
+      if (hole.b >= t || hole.t <= b) continue
+      strip(left,hole.l,b,t)
+      left = hole.r
+    }
+    strip(left,span,b,t)
+  }
 }
 
 export function frames(surface: Surface, ax: number, az: number, dx: number, dz: number,

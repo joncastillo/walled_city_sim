@@ -25,14 +25,14 @@ export class Surface {
 
   // The wall is on the left of the directed edge. The exposed face looks right.
   side(ax: number, az: number, bx: number, bz: number, y: number, h: number,
-    color = white, width = 3, low = y/3, high = h/3, bottom = 1, top = 1) {
+    color = white, width = 3, low = y/3, high = h/3, bottom = 1, top = 1, start = 0) {
     const length = Math.hypot(bx-ax,bz-az)
     if (length < .0001 || h <= y) return
     const n = this.positions.length/3, nx = (bz-az)/length, nz = (ax-bx)/length
-    this.point(ax,y,az,nx,0,nz,0,low,color,bottom)
-    this.point(ax,h,az,nx,0,nz,0,high,color,top)
-    this.point(bx,h,bz,nx,0,nz,length/width,high,color,top)
-    this.point(bx,y,bz,nx,0,nz,length/width,low,color,bottom)
+    this.point(ax,y,az,nx,0,nz,start,low,color,bottom)
+    this.point(ax,h,az,nx,0,nz,start,high,color,top)
+    this.point(bx,h,bz,nx,0,nz,start+length/width,high,color,top)
+    this.point(bx,y,bz,nx,0,nz,start+length/width,low,color,bottom)
     this.indices.push(n,n+1,n+2, n,n+2,n+3)
   }
 

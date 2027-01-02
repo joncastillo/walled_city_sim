@@ -26,16 +26,24 @@ export function windowUnits(out: Blocks, include: ((id: string) => boolean) | un
       const [l,r] = d>0 ? [a,b] : [b,a]
       surface.side(l.x,l.z,r.x,r.z,a.y-height/2,a.y+height/2,color)
     }
-    box(0,0,0,w+.058,h+.048,.05,gasket)
+    // The seal surrounds the case. A narrow packing strip sits on the lower rail.
+    for (const sign of [-1,1]) {
+      box(0,sign*(h/2+.012),0,w+.058,.024,.05,gasket)
+      box(sign*(w/2+.0145),0,0,.029,h,.05,gasket)
+    }
+    box(0,-h/2-.0365,.021,w+.058,.025,.038,steel)
     box(0,0,(back-front)/2,w,h,back+front,paint)
     face(0,.006,back+.004,w-.065,h-.068,.012,shadow)
     face(-.05,-.06,-front-.004,w-.18,.23,.012,steel)
     face(0,.142,-front-.004,w-.075,.115,.012,shadow)
     for (const sign of [-1,1]) {
       const u = sign*(w/2-.1)
-      box(u,-h/2-.024,back/2,.034,.04,back,steel)
-      box(u,-h/2-.179,.0141,.049,.358,.028,steel)
-      surface.member(at(u,-h/2-.31,.02),at(u,-h/2-.04,back-.05),
+      // The support steps out over the projecting sill, then anchors below it.
+      box(u,-h/2-.020,(back+.043)/2,.034,.04,back-.043,steel)
+      box(u,-h/2-.202,.057,.049,.324,.028,steel)
+      // Offset the plate 2 mm so its back cannot flicker through the thin wall.
+      box(u,-h/2-.230,.0225,.049,.244,.041,steel)
+      surface.member(at(u,-h/2-.31,.068),at(u,-h/2-.036,back-.05),
         new T.Vector3(-nz,0,nx),.03,.032,rust,1)
     }
     const n = fine ? 13 : 5

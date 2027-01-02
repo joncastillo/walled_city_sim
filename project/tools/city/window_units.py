@@ -7,6 +7,7 @@ from collections import defaultdict
 from shapely.geometry import LineString, Point, Polygon
 
 from facade_clearance import columns, panels
+from window_holes import FIRST, SIZE
 
 # The four paintings in materials/facades, top row first. X is the box centre on a 337-pixel guide.
 # These are registration marks on reconstruction artwork. They do not identify historical flats.
@@ -19,6 +20,10 @@ GUIDE = (
 PILOT = {"yi-hok","back-30","back-4","yi-hok-west-40"}
 TABLES = ("walls","floors","pipes","balconies","finishes","leads","crossings")
 WIDTH,HEIGHT,OUTSIDE,INSIDE = .67,.47,.48,.18
+# Measured from the opening in facade.ts. Leave space for the tray under the box.
+RAIL,JAMB,TRAY = .036,.038,.04
+SEAT = RAIL+TRAY+.009
+EDGE = JAMB+WIDTH/2+.029+.004
 
 
 def seed(name):
@@ -69,22 +74,25 @@ def candidates(data,wall,floor,extra):
             continue
         count = columns(length)
         pitch = length/count
+        left = 4*FIRST[0]*pitch+EDGE
+        right = 4*(FIRST[0]+SIZE[0])*pitch-EDGE
+        if right<left:
+            continue
         nx,nz = (bz-az)/length,(ax-bx)/length
         face = hashlib.sha256(json.dumps([ax,az,bx,bz]).encode()).hexdigest()[:8]
         for i,tile,new,bottom,ceiling in panels(floor,extra):
+            if bottom+SEAT+HEIGHT+.024+RAIL>ceiling:
+                continue
             paint = (seed(lot)+int(new))%4
             for j in range(count):
                 for pixel in GUIDE[paint][tile]:
                     part = pixel*4/337
                     if int(part)!=j%4:
                         continue
-                    # The opaque panel overlaps the lower frame. Leave the next bay and jamb free.
-                    u = pitch*(j+max(.059+.355/pitch,min(.909-.355/pitch,part%1)))
+                    u = pitch*j+max(left,min(right,pitch*(part%1)))
                     at = [round(ax-u*nz,4),round(az+u*nx,4)]
-                    if bottom+.35>ceiling:
-                        continue
                     yield dict(id=f"building/{lot}/walls/window-ac-{face}-{i+1}-{j+1}",lot=lot,floor=i+1,
-                               at=at,y=round(bottom+.10,4),out=[round(nx,6),round(nz,6)],
+                               at=at,y=round(bottom+SEAT+HEIGHT/2,4),out=[round(nx,6),round(nz,6)],
                                size=[WIDTH,HEIGHT,OUTSIDE,INSIDE],paint=paint,tile=tile,bay=j+1,basis="inferred")
 
 

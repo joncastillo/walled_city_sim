@@ -62,6 +62,29 @@ try {
     const hits = new T.Raycaster(origin,direction,0,distance).intersectObjects(objects,false)
     return hits[0]
   }
+  // Probe the generated geometry separately from the painted transparency.
+  const cases = read('window-units')
+  const fitted = new Set(cases.map(row=>row.lot))
+  for (const fine of [false,true]) {
+    const section = new Blocks()
+    shells(section,k=>fitted.has(k),fine)
+    const pieces = section.finish('units',()=>mat).children
+    const panes = pieces.filter(m=>m.name.startsWith('units facade'))
+    const trim = pieces.filter(m=>m.name.startsWith('units thin/'))
+    for (const {id,at:[x,z],y,out:[nx,nz],size:[w,h,back,front]} of cases) {
+      const covered = (u,v) => ray(panes,x-nz*u+.01*nx,y+v,z+nx*u+.01*nz,-nx,0,-nz,.02)
+      assert(!covered(0,0),id+' passes through an uncut pane')
+      for (const sign of [-1,1]) {
+        assert(!covered(sign*(w/2-.005),sign*(h/2-.005)),id+' has an obstructed corner')
+        assert(covered(sign*(w/2+.005),0) && covered(0,sign*(h/2+.005)),id+' has an oversized opening')
+        const d = sign*(sign>0 ? back : front)
+        assert(ray(trim,x+nx*(d+.06*sign),y,z+nz*(d+.06*sign),-nx*sign,0,-nz*sign,.07),
+          id+' is missing an appliance face')
+      }
+    }
+    for (const piece of pieces) piece.geometry.dispose()
+  }
+  count.windowUnits = cases.length
   // Sample the shared end of the new estate against the exact profile
   // of the existing party wall, deck trim and two stair detail levels.
   for (const raised of [true,false]) {
