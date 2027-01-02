@@ -50,7 +50,7 @@ function show(next, wrong = '') {
   trouble = wrong
   $('startProblem').textContent = ''
   for (const part of document.querySelectorAll('[data-step]')) part.hidden = part.dataset.step !== next
-  $('back').hidden = next === 'start' || next === 'thanks'
+  $('back').hidden = next === 'thanks'
   $('shown').hidden = topic === 'story'
   $('tray').hidden = $('addMore').hidden = $('showPhotos').hidden = topic !== 'photo'
   $('marked').hidden = topic !== 'scene'
@@ -247,6 +247,8 @@ $('previous').onclick = () => viewer.go(-1)
 $('next').onclick = () => viewer.go(1)
 $('done').onclick = () => recorder.stop()
 $('back').onclick = () => {
+  // The first step goes back to the website.
+  if (step === 'start') return location.assign('/#city')
   recorder.cancel()
   audio.pause()
   const earlier = topic === 'scene' && step !== 'scenes' ? 'scenes' : topic === 'photo' && step === 'recording' ? 'tell' : 'start'

@@ -17,7 +17,7 @@ async function visit(name, options, { microphone = true } = {}) {
   page.on('pageerror', error => errors.push(error.message))
   page.on('dialog', dialog => dialog.accept())
   if (!microphone) await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError') }
+    if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError') }
   })
   await page.route('**/*', async route => {
     const url = new URL(route.request().url())
@@ -26,7 +26,7 @@ async function visit(name, options, { microphone = true } = {}) {
       sent.push({ path: url.pathname, body: route.request().postDataBuffer()?.toString('latin1') ?? '' })
       return route.fulfill({ status: answer, json: answer === 201 ? { id: 'one', key: 'two' } : { error: 'no' } })
     }
-    const path = join(dist, url.pathname)
+    const path = join(dist, url.pathname === '/' ? 'progress/welcome.html' : url.pathname)
     return path.startsWith(dist) && existsSync(path) ? route.fulfill({ path }) : route.abort()
   })
   await page.goto('http://localhost/progress/lived-there.html')
@@ -108,6 +108,10 @@ async function writes() {
   await page.waitForSelector('[data-step=thanks]:visible')
   assert.match(sent[0].body, /noodle shop/)
   await page.reload()
+  await page.waitForSelector('#speak:visible')
+  await page.click('#back')
+  await page.waitForURL('http://localhost/#city')
+  await page.goBack()
   await page.waitForSelector('#speak:visible')
   const low = await page.locator('button:visible, a:visible').evaluateAll(all => all.filter(one => one.offsetHeight < 56).map(one => one.textContent))
   assert.deepEqual(low, [])
