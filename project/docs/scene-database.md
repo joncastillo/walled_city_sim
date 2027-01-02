@@ -274,6 +274,14 @@ them. `tells` is what the source gave: `place`, `height`, `look` or `colour`. `b
     python project/tools/city/source_review.py         inspect published links offline
     python project/tools/city/references.py ID         the sources of one object
 
+Each reference picture keeps the web page it came from: in `source` for a scene
+photo and in `url` for a library picture. Fill empty ones from the gallery list
+and the research records. It compares the pictures themselves, so a wrong name
+does no harm. Pictures with no known page stay empty and are listed.
+
+    python project/tools/city/provenance.py RECORDS          show the matches
+    python project/tools/city/provenance.py RECORDS --write  store them
+
 A picture's ID is its ID in `library`, `photos` or `cutouts`. Add a map
 family to `KINDS` or a supported older scene comparison to
 `detail_evidence.py`. A direct reading needs a primary reference and a

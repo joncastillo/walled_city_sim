@@ -104,7 +104,7 @@ Example from the checkout root
 
 - [find.py](find.py) Find an exact source or search reviewed photo titles for one role at a time.
 - [packet.py](packet.py) Read one verified task and group repeated views without losing source IDs.
+- [photo_index.py](photo_index.py) Retain tile evidence with stable IDs and offer small review batches from a verified source.
 - [run.py](run.py) Run the historical review and compare changes with the last verified handoff.
-- [route_sample.py](route_sample.py) Prepare private titles and withheld assignment labels for a routing trial.
 
 [Browse the group and check its usage](../../../../tools/index.html#folder=project/tools/city/review-places).
