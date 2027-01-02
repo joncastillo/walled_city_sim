@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bc1Shader } from './squeeze-bc1.ts'
 
 // Squeezes pictures on the graphics chip into ETC2 blocks, which phones and Apple computers draw from as they are:
 // half a byte a point in place of four. The files stay small WebP pictures, and no copy is needed for each kind of device.
@@ -144,14 +145,16 @@ function drawsTrue(gl: WebGL2RenderingContext, format: number) {
 }
 
 // Null where the graphics card does not know the format, or draws it wrong. Works in a worker as well.
-export function squeezer() {
+// With 'computers' it makes BC1 blocks where the card knows those and not ETC2, as most computers do.
+export function squeezer(computers = false) {
   const sheet = typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas')
   const gl = (sheet as HTMLCanvasElement).getContext('webgl2', { antialias: false, depth: false })
   // A card without this format cannot draw from the blocks.
   const known = gl?.getExtension('WEBGL_compressed_texture_etc')
-  if (!gl || !known || !drawsTrue(gl, known.COMPRESSED_RGB8_ETC2)) return null
+  const etc2 = gl && known && drawsTrue(gl, known.COMPRESSED_RGB8_ETC2)
+  if (!gl || !etc2 && !(computers && gl.getExtension('WEBGL_compressed_texture_s3tc'))) return null
   // three.js is not used for the squeezing: a context of its own is thrown away with all that it held.
-  const program = link(gl, shader)
+  const program = link(gl, etc2 ? shader : bc1Shader)
   if (!program) return null
   gl.useProgram(program)
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
@@ -161,6 +164,7 @@ export function squeezer() {
   const paper = gl.createRenderbuffer()
   gl.bindRenderbuffer(gl.RENDERBUFFER, paper)
   return {
+    format: etc2 ? T.RGB_ETC2_Format : T.RGB_S3TC_DXT1_Format,
     blocks(image: ImageBitmap) {
       const wide = image.width / 2, high = image.height / 4, out = new Uint8Array(wide * high * 4)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image)
@@ -175,42 +179,12 @@ export function squeezer() {
   }
 }
 
-// The cards of most computers do not know the blocks, and have room for the picture as it is. S3TC tells a computer's card
-// from a phone's, which would run out of memory.
-const ofComputer = () => {
-  const gl = document.createElement('canvas').getContext('webgl2'), known = !!gl?.getExtension('WEBGL_compressed_texture_s3tc')
-  gl?.getExtension('WEBGL_lose_context')?.loseContext()
-  return known
-}
-async function plainPicture(strips: string[]) {
-  const images = await Promise.all(strips.map(async strip => createImageBitmap(await (await fetch(strip)).blob(),
-    { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })))
-  const sheet = document.createElement('canvas'), paper = sheet.getContext('2d')!
-  sheet.width = images[0].width
-  sheet.height = images.reduce((sum, image) => sum + image.height, 0)
-  let y = 0
-  for (const image of images) { paper.drawImage(image, 0, y); y += image.height; image.close() }
-  const map = new T.Texture(sheet)
-  map.flipY = false
-  map.generateMipmaps = false
-  // The graphics card has it then.
-  map.onUpdate = () => { sheet.width = sheet.height = 0; map.onUpdate = null }
-  return map
-}
-
 // One picture from strips that lie under each other. Sides are whole blocks of 4 points. One strip at a time is held in full.
-// Gives null where a phone does not know the format or draws it wrong.
+// Gives null where the graphics card knows neither format.
 export async function squeezedPictures(lists: string[][], spaces: T.ColorSpace[]) {
-  const own = squeezer()
-  if (!own) return ofComputer() ? Promise.all(lists.map(async (strips, i) => {
-    const map = await plainPicture(strips)
-    map.colorSpace = spaces[i]
-    map.userData.keepSize = true
-    map.minFilter = map.magFilter = T.LinearFilter
-    map.needsUpdate = true
-    return map
-  })) : null
-  const out: T.Texture[] = []
+  const own = squeezer(true)
+  if (!own) return null
+  const out: T.CompressedTexture[] = []
   for (const [i, strips] of lists.entries()) {
     const parts: Uint8Array[] = []
     let width = 0, height = 0
@@ -225,7 +199,7 @@ export async function squeezedPictures(lists: string[][], spaces: T.ColorSpace[]
     const data = new Uint8Array(width * height / 2)
     let at = 0
     for (const part of parts) { data.set(part, at); at += part.length }
-    const map = new T.CompressedTexture([{ data, width, height }], width, height, T.RGB_ETC2_Format)
+    const map = new T.CompressedTexture([{ data, width, height }], width, height, own.format)
     map.colorSpace = spaces[i]
     map.userData.keepSize = true
     map.minFilter = map.magFilter = T.LinearFilter

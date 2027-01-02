@@ -100,7 +100,8 @@ export function plainBlocks(file: ArrayBuffer, pieces: Listed[], simple?: Awaite
       const distant = new Set<number>()
       for (let piece = 0; piece < pieces.length; piece++) {
         const far = away(piece)
-        if (far > near + beyond) {
+        // The simple street looks right from afar as well. Boxes do not.
+        if (far > near + beyond && !simple?.has(piece)) {
           covered[piece] = 0
           continue
         }

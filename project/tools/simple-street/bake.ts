@@ -3,7 +3,7 @@ import { forget, unpack } from '../../../engine/ready-made/unpack'
 import { isTiny, pictureAddress } from '../../../engine/view-pictures'
 import { liveUniform } from '../../../engine/ready-made/live-uniforms'
 import { sceneImage } from '../../../engine/scene-image'
-import { simpleShape, type Patch } from './shapes'
+import { simpleShape, solid, type Patch } from './shapes'
 
 // Paints the simple shape of a finished piece: each flat patch gets a photograph of the real piece, taken straight on.
 // Two are taken: one by even light, for the colours, and one in the dark, for the light that is baked into the piece.
@@ -156,13 +156,25 @@ const base64 = (bytes: Uint8Array) => {
 // The simple shape of a piece: corners in metres, the patch of each, and the triangles.
 export async function shapePiece(file: string) {
   const root = await finished(file), { patches, before } = await simpleShape(root)
+  // Lettering and stains are see-through, and often a piece of their own. 'clear' says that this piece has some.
+  let clear = false
+  root.traverse(object => { if (isClear(object)) clear = true })
   released(root)
   const points: number[] = [], owners: number[] = [], order: number[] = []
   patches.forEach((patch, owner) => {
     order.push(...trianglesOf(patch, owners.length))
     for (const point of patch.points) { points.push(...point.toArray()); owners.push(owner) }
   })
-  return { points, owners, order, patches: patches.length, before }
+  return { points, owners, order, patches: patches.length, before, clear }
+}
+const isClear = (object: T.Object3D) =>
+  (object as T.Mesh).isMesh && ![(object as T.Mesh).material].flat().some(solid)
+// What is see-through in a neighbouring piece, to be photographed on the walls of this one.
+async function onWalls(file: string) {
+  const root = await finished(file)
+  await wholePictures(root)
+  root.traverse(object => { if ((object as T.Mesh).isMesh && !isClear(object)) object.visible = false })
+  return root
 }
 // Seen from both sides, it needs each triangle twice.
 function trianglesOf({ order, both }: Patch, start: number) {
@@ -185,21 +197,23 @@ function released(root: T.Object3D) {
   closeOldPictures()
 }
 
+// 'besides' are the pieces around it with see-through things.
 // 'near' tells for each patch how near she gets to it, or 0 for one that is never seen (seen.ts).
 // Gives the corners in centimetres, their places on the picture, and both pictures with four bytes a point.
-export async function bakePiece(file: string, fine: number, near: number[]) {
+export async function bakePiece(file: string, fine: number, near: number[], besides: string[]) {
   if (!near.some(Boolean)) return { file, wide: 0, high: 0 }
   const root = await finished(file)
   // Worked out again, as the page that looked at it first may be closed. It always comes out the same.
   const { patches: all } = await simpleShape(root)
   const patches = all.filter((_, i) => near[i]), far = new Map(all.map((patch, i) => [patch, near[i]]))
   await wholePictures(root)
+  const others = await Promise.all(besides.map(onWalls))
   // What a surface reflects changes with where she stands, so it is not painted on.
-  root.traverse(object => {
+  for (const one of [root, ...others]) one.traverse(object => {
     for (const material of [(object as T.Mesh).material ?? []].flat()) if ('envMap' in material) material.envMap = null
   })
   const scene = new T.Scene(), light = new T.AmbientLight(0xffffff, Math.PI)
-  scene.add(root, light)
+  scene.add(root, ...others, light)
   const { wide, high, placed } = arranged(patches, patch => fine * Math.min(1, full / far.get(patch)!))
   const [bright, dark] = photographed(scene, placed, wide, high, light)
   for (const one of placed) for (const shot of [bright, dark]) filled(shot, wide, one)
@@ -223,7 +237,7 @@ export async function bakePiece(file: string, fine: number, near: number[]) {
     }
     order.push(...trianglesOf(patch, start))
   }
-  released(root)
+  for (const one of [root, ...others]) released(one)
   return { file, wide, high, patches: patches.length, points, places, order, colours: base64(colours), glow: base64(glow) }
 }
 Object.assign(window, { shapePiece, bakePiece })

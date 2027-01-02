@@ -157,7 +157,7 @@ export async function readyWorld(tier: Tier = 'low', drawDistance?: () => number
   const roughFile = rawBounds?.byteLength === boundsSize ? rawBounds : null
   const structure = tier !== 'low' && roughFile ? structureIndex(roughFile, pieces) : null
   // ?simple=off goes back to the boxes, to compare.
-  const simple = tier !== 'low' || params.get('simple') === 'off' ? null : await simpleStreet(pieces.map(one => one.file)).catch(() => null)
+  const simple = params.get('simple') === 'off' ? null : await simpleStreet(pieces.map(one => one.file), tier).catch(() => null)
   // Farther than this from her a piece stays simple. ?reach= tries another distance in metres.
   const reach = Number(params.get('reach')) || Infinity, inView: ((at: Spot) => number)[] = []
   let coverage: Float32Array | undefined, firstView: Facing | undefined, support: Set<number> | undefined
@@ -219,6 +219,7 @@ export async function readyWorld(tier: Tier = 'low', drawDistance?: () => number
     setBoxDistance(metres?: number) {
       boxReach = metres ?? roughReach
       if (rough) rough.mesh.visible = boxReach > 0
+      if (simple) simple.mesh.visible = boxReach > 0
     },
     fillGaps(at: Spot, time: number, visible: (id: string) => boolean) {
       if (!rough || boxReach === 0) return

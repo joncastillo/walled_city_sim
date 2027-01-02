@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { farther } from '../farther'
 import { squeezedPictures } from '../squeezed-picture'
+import type { Tier } from '../quality'
 
 // A simple street that is always there: every piece with few triangles and one picture for all, painted when the files were
 // made (tools/make-simple.mjs). A piece is drawn from it until the real one has arrived.
@@ -8,8 +9,9 @@ export type SimpleList = { file: string, colours: string[], glow: string[], corn
   // By piece file: the first triangle corner and how many.
   pieces: Record<string, [number, number]> }
 
-const folder = '/simple/'
-export async function simpleStreet(files: (string | undefined)[]) {
+// Each graphics setting has pieces of its own, so it has a simple street of its own.
+export async function simpleStreet(files: (string | undefined)[], tier: Tier) {
+  const folder = '/simple/' + tier + '/'
   const answer = await fetch(folder + 'street.json').catch(() => null)
   if (!answer?.ok || !answer.headers.get('content-type')?.includes('json')) return null
   const { file, colours, glow, corners, pieces }: SimpleList = await answer.json()

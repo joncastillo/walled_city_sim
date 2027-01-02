@@ -1,11 +1,11 @@
-// node tools/make-simple.mjs [dist] : makes the simple street from the finished pieces in dist/ready.
+// node tools/make-simple.mjs [dist] [low|mid|high] : makes the simple street from the finished pieces in dist/ready.
 import { build } from 'esbuild'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 
-const dist = process.argv[2] ?? 'dist', only = process.env.NEAR?.split(',').map(Number), began = Date.now()
+const dist = process.argv[2] ?? 'dist', tier = process.argv[3] ?? 'low', only = process.env.NEAR?.split(',').map(Number), began = Date.now()
 // Points of picture a metre, close by.
 const fine = +(process.env.FINE ?? 24)
 // How many pages bake side by side. Fewer need less memory.
@@ -31,7 +31,7 @@ const bundled = async name => (await build({
   define: { 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true', 'import.meta.env.BASE_URL': '"/"',
     // A finished piece already names its pictures, so the build's own tables stay empty.
     __TEXTURE_TIERS__: '{}', __TEXTURE_PREVIEWS__: '{}', __SURFACE_HASHES__: '{}' } })).outputFiles[0].text
-const world = JSON.parse(readFileSync(dist + '/ready/phone.json', 'utf8'))
+const world = JSON.parse(readFileSync(dist + '/ready/' + (tier === 'low' ? 'phone' : tier) + '.json', 'utf8'))
 // NEAR=x,z,r takes only what is seen from within r metres of a place, for a trial.
 const near = i => {
   const [x, z, r] = only, [px, py, pz] = world.spots.slice(i * 3, i * 3 + 3)
@@ -73,9 +73,9 @@ try {
   const { found, nears } = await onceOnly(keptAs('seen', code, scripts['seen.ts'], files, eyes), async () => {
     const look = await opened('seen.ts'), found = {}
     await eachPiece(files, async (page, file) => {
-      const { points, owners, order, patches, before } = await page.evaluate(file => shapePiece(file), file)
+      const { points, owners, order, patches, before, clear } = await page.evaluate(file => shapePiece(file), file)
       const first = await look.evaluate(all => addShape(...all), [points, owners, order, patches])
-      found[file] = { first, patches, before }
+      found[file] = { first, patches, before, clear }
     })
     said(files.length + ' shapes')
     const nears = await look.evaluate(eyes => nearest(eyes), eyes)
@@ -85,12 +85,16 @@ try {
   const shapes = new Map(Object.entries(found))
   said(`looked round from ${eyes.length / 3} places: ${nears.filter(Boolean).length} of ${nears.length} patches are seen`)
   const nearOf = file => nears.slice(shapes.get(file).first, shapes.get(file).first + shapes.get(file).patches)
-  const nameOf = file => keep && keptAs('piece', code, file, fine, nearOf(file))
+  // The pieces with lettering or stains that reach this one.
+  const boxes = new Map(pieces.map(one => [one.file, one.box])), marked = files.filter(file => shapes.get(file).clear)
+  const touch = (a, b) => [0, 1, 2].every(n => a[n] < b[n + 3] + .1 && b[n] < a[n + 3] + .1)
+  const beside = new Map(files.map(file => [file, marked.filter(one => one !== file && touch(boxes.get(one), boxes.get(file)))]))
+  const nameOf = file => keep && keptAs('piece', code, file, fine, nearOf(file), beside.get(file))
   const done = files.filter(file => keep && existsSync(nameOf(file)))
   for (const file of done) made.set(file, JSON.parse(readFileSync(nameOf(file), 'utf8')))
   if (done.length) said(done.length + ' pieces were painted before')
   await eachPiece(files.filter(file => !made.has(file)), async (page, file) => {
-    made.set(file, await onceOnly(nameOf(file), () => page.evaluate(all => bakePiece(...all), [file, fine, nearOf(file)])))
+    made.set(file, await onceOnly(nameOf(file), () => page.evaluate(all => bakePiece(...all), [file, fine, nearOf(file), beside.get(file)])))
     if (made.size % 300 === 0) said(made.size + ' pieces painted')
   })
   const all = pieces.map(one => made.get(one.file)), sum = of => all.reduce((n, one) => n + (of(one) ?? 0), 0)
@@ -99,7 +103,8 @@ try {
     (sum(one => one.wide * one.high) / 2 ** 20).toFixed(1) + ' million points of picture')
   if (process.env.WHY) for (const one of [...all].sort((a, b) => b.wide * b.high - a.wide * a.high).slice(0, 12))
     said([one.file, one.wide, one.high, one.patches].join(' '))
-  mkdirSync(dist + '/simple', { recursive: true })
+  const folder = dist + '/simple/' + tier
+  mkdirSync(folder, { recursive: true })
   const full = all.filter(one => one.wide), page = await opened('join.ts')
   const { places, high } = await page.evaluate(sizes => window.rows(sizes), full.map(one => [one.wide, one.high]))
   await page.evaluate(high => startJoin(high), high)
@@ -117,15 +122,15 @@ try {
   const strips = await page.evaluate(() => joined()), names = {}
   const file = Buffer.concat([new Int16Array(points), new Uint16Array(spots), new Uint32Array(order)]
     .map(list => Buffer.from(list.buffer)))
-  writeFileSync(dist + '/simple/street.bin', file)
+  writeFileSync(folder + '/street.bin', file)
   let load = file.length
   for (const kind of ['colours', 'glow']) names[kind] = strips[kind].map((text, i) => {
     const name = `${kind}-${i}.webp`, data = Buffer.from(text, 'base64')
-    writeFileSync(dist + '/simple/' + name, data)
+    writeFileSync(folder + '/' + name, data)
     load += data.length
     return name
   })
-  writeFileSync(dist + '/simple/street.json', JSON.stringify({ file: 'street.bin', ...names, corners: points.length / 4, pieces: ranges }))
+  writeFileSync(folder + '/street.json', JSON.stringify({ file: 'street.bin', ...names, corners: points.length / 4, pieces: ranges }))
   said(`shapes ${(file.length / 2 ** 20).toFixed(1)} MB, pictures 4096 x ${high}, in all ${(load / 2 ** 20).toFixed(1)} MB to download`)
 } finally {
   await browser.close()

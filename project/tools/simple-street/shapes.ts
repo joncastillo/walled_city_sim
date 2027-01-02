@@ -4,6 +4,9 @@ import { MeshoptSimplifier } from 'meshoptimizer'
 // The simple shape of a finished piece: far fewer triangles, none of it more than 'error' metres from the real surface.
 // Things smaller than that are left out. It is then cut into flat patches, each of which gets a picture (bake.ts).
 const error = .04, facing = .85
+// A wire or a railing is thinner than that, but many of them together are what the street looks like. What is at least
+// 'long' metres keeps its run, within 'fine' metres.
+const long = .6, fine = .012
 export type Patch = {
   // The way it faces and the two directions of its picture. 'low' and 'high' are how far it goes along those.
   normal: T.Vector3, across: T.Vector3, up: T.Vector3, low: T.Vector2, high: T.Vector2
@@ -70,12 +73,32 @@ export async function simpleShape(root: T.Object3D) {
   for (const list of [one, both]) {
     const { points, order } = welded(list)
     if (!order.length) continue
-    const [less] = MeshoptSimplifier.simplify(order, points, 3, 0, error, ['ErrorAbsolute', 'Prune'])
+    const [body] = MeshoptSimplifier.simplify(order, points, 3, 0, error, ['ErrorAbsolute', 'Prune'])
+    const wires = lostWires(points, order, body)
+    const [thin] = wires.length ? MeshoptSimplifier.simplify(wires, points, 3, 0, fine, ['ErrorAbsolute']) : [wires]
+    const less = new Uint32Array([...body, ...thin])
     before += order.length / 3
     after += less.length / 3
     patches.push(...cut(points, less, list === both))
   }
   return { patches, before, after }
+}
+
+// The triangles of each long thing of which nothing is left.
+function lostWires(points: Float32Array, order: Uint32Array, body: Uint32Array) {
+  const group = Uint32Array.from({ length: points.length / 3 }, (_, i) => i)
+  const head = (i: number) => { while (group[i] !== i) i = group[i] = group[group[i]]; return i }
+  for (let i = 0; i < order.length; i += 3) for (const k of [1, 2]) group[head(order[i + k])] = head(order[i])
+  const kept = new Set(Array.from(body, head)), boxes = new Map<number, T.Box3>(), at = new T.Vector3()
+  for (const i of order) {
+    const one = head(i)
+    if (kept.has(one)) continue
+    if (!boxes.has(one)) boxes.set(one, new T.Box3())
+    boxes.get(one)!.expandByPoint(at.fromArray(points, i * 3))
+  }
+  const wires = new Set([...boxes].filter(([, box]) => box.getSize(at).length() >= long).map(([one]) => one)), out: number[] = []
+  for (let i = 0; i < order.length; i += 3) if (wires.has(head(order[i]))) out.push(order[i], order[i + 1], order[i + 2])
+  return new Uint32Array(out)
 }
 
 // Turned in its own plane so that its picture is as small as can be.
