@@ -7,7 +7,9 @@ import { Blocks, type Surface } from './surfaces'
 import { fittings } from './fittings'
 import { windowUnits, type WindowUnit } from './window-units'
 import { windowDrying, type DryingPlace } from './window-drying'
-import { frames, panel } from './facade'
+import { frames, panel, type Aperture } from './facade'
+import { balconyDoors } from './balcony-doors'
+import access from './data/balcony-doors.json'
 import cases from './data/window-units.json'
 import racks from './data/window-drying.json'
 import { old, plaster } from './compound'
@@ -41,7 +43,7 @@ function seed(key: string) {
 export type WindowFittings = { units: WindowUnit[], drying: DryingPlace[], distant?: string[] }
 
 function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, raisedScreen: boolean,
-  fitted: Map<string,WindowUnit[]>) {
+  fitted: Map<string,Aperture[]>) {
   const decksAt = new Map<string,number>()
   for (const lot of walls) {
     if (lot.kind === 'wall' || lot.kind === 'estate')
@@ -110,7 +112,7 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
         for (let j=from; j<to; j+=rows) {
           const part = Math.min(rows,to-j)
           const lo = base+size*j, hi = lo+size*part
-          if (trim) frames(trim,ax,az,(bx-ax)/units,(bz-az)/units,lo,size,units,part,n+j)
+          if (trim && windows) frames(trim,ax,az,(bx-ax)/units,(bz-az)/units,lo,size,units,part,n+j,windows)
           for (let k=0; k<units; k+=shown) {
             const dx = (bx-ax)/units, dz = (bz-az)/units, end = Math.min(units,k+shown)
             const start = estate ? 0 : .154
@@ -166,12 +168,14 @@ export function shells(out: Blocks, include?: (key: string) => boolean, raisedSc
   // A study can fit another building without changing the persistent map's records.
   const units = extra ? [...cases,...extra.units] : cases
   const drying = extra ? [...racks,...extra.drying] : racks
-  const fitted = new Map<string,WindowUnit[]>()
+  const fitted = new Map<string,Aperture[]>()
   for (const name of extra?.distant ?? []) fitted.set(name,[])
-  for (const { lot } of [...units,...drying]) if (!fitted.has(lot)) fitted.set(lot,[])
-  for (const unit of units) fitted.get(unit.lot)!.push(unit)
+  const holes = [...units,...access]
+  for (const { lot } of [...holes,...drying]) if (!fitted.has(lot)) fitted.set(lot,[])
+  for (const hole of holes) fitted.get(hole.lot)!.push(hole)
   masonry(out,include,raisedScreen,fitted)
   doorsAtStreet(out,include)
+  balconyDoors(out,include,raisedScreen)
   const distant = new Set(extra?.distant)
   const near = (r: { lot: string }) => raisedScreen && !distant.has(r.lot)
   for (const fine of [true,false]) {

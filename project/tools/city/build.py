@@ -26,6 +26,7 @@ import rooftops
 import services
 import window_units
 import window_drying
+import balcony_doors
 from yards import yards, wells
 from shells import Model, clean, pieces
 
@@ -203,6 +204,7 @@ def encode(m, walk):
         if key not in drawn:
             drawn[key] = json.loads(output[key])
     output["window-drying"] = compact(list(window_drying.racks(drawn)))
+    output["balcony-doors"] = compact(list(balcony_doors.doors(drawn)))
     return output
 
 

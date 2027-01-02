@@ -109,12 +109,22 @@ ID with its circuit. Use `at`, `out` and `bay` for the actual opening.
 
 The [drying study](research/hong-kong-period.md#drying-clothes-outside-windows)
 uses the same openings. `window_drying.py` reserves the supports and hanging
-cloth after the cases and the wires have been fitted. Run these checks from
-the checkout root.
+cloth after the cases and the wires have been fitted.
+
+`balcony_doors.py` fits a closed door in each pilot balcony bay. It scans
+the wall for a clear approach on both sides, away from fuse boards, pipes
+and aerial leads. The balcony index starts at zero on the first upper
+slab. The room floor number includes the ground floor at zero. Match by
+slab height. Reserve the threshold, door swing, guard and cover before
+placing furniture. The doors are fixed in the current walk.
+
+When moving a stack, keep `guideAt` for the old painted bay and use
+`at` for the actual slab. Regenerate the leads and check their full paths.
+Run these checks from the checkout root.
 
     python project/tools/city/build.py --check
     python -m unittest discover -s project/tools/city -p "test_*.py"
-    python project/tools/city/areas/test_reservations.py
+    python -m unittest discover -s project/tools/city/areas -p "test_*.py"
     node project/tools/city/check-objects.mjs
     node project/tools/city/mesh-check.mjs
 

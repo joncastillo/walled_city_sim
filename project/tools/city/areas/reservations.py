@@ -11,6 +11,7 @@ from inventory import by_lot, data, local, outskirts
 from roof_clearance import footprint, tank
 from window_units import pairs, reserve, envelope, openings, toilet_space
 from window_drying import clearance as drying_clearance
+from balcony_doors import reserve as balcony_access
 
 
 def shape(rings):
@@ -124,10 +125,24 @@ def fixtures(k,pieces):
             p = LineString(pairs(r["rail"])).buffer(.09)
             for i,y in enumerate(levels(r)[1:],1):
                 yield r["id"]+f"/guard/{i}",p,y,y+1
+    fitted = {r["balcony"] for r in pieces.get("balcony-doors",[])}
+    for r in pieces.get("balcony-doors",[]):
+        foot = r["y"]-r["size"][1]/2
+        yield r["id"],balcony_access(r),foot,foot+r["size"][1]
     for r in pieces.get("balconies",[]):
+        # Balcony indices start at the first upper slab. This list also has the street at zero.
+        line = LineString(pairs(r["at"]))
+        x,z,u,v = r["at"]
+        out = ((v-z)/line.length,(x-u)/line.length)
         for i in r["levels"]:
-            y = levels(r)[i]
-            yield r["id"]+"-"+str(i),LineString(pairs(r["at"])).buffer(.78),y,y+2.36
+            key = r["id"]+"-"+str(i)
+            y = levels(r)[i+1]
+            if key in fitted:
+                # The folded cover projects beyond the cage and rises at the wall.
+                reach = envelope((x,z),out,-.025,line.length+.025,.02,.80)
+                yield key,reach,y,y+(1.07 if i in r["open"] else 2.515)
+            else:
+                yield key,line.buffer(.78),y,y+2.36
     for r in pieces.get("leads",[]):
         path = list(zip(r["at"][::3],r["at"][1::3],r["at"][2::3],strict=True))
         for i,((x,y,z),(a,b,c)) in enumerate(zip(path,path[1:])):

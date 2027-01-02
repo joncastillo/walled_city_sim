@@ -60,6 +60,23 @@ supports rods pointing out from the wall. Their sizes, garments and exact
 locations are estimates. Each object links a visual example to its placement
 rule. Leave tight gaps clear. Treat washing on roofs as a separate study.
 
+## Balcony doors and projecting poles
+
+In the same book, see the bracket and cross pole at the right window
+of `079-P0`. The outward rods in `158-P0-2` rest on a braced frame.
+[Singapore's housing history](https://biblioasia.nlb.gov.sg/all-sections/vol-12-issue-3-oct-dec-2016-public-housing-private-lives/)
+also describes poles outside kitchen windows. [HK01](https://www.hk01.com/18%E5%8D%80%E6%96%B0%E8%81%9E/284689)
+shows a three-socket system in Hong Kong public housing. Keep individual
+wall sockets as a possibility until the Walled City photographs show them.
+
+In `158-P0-2` the blue lower panel looks like a room door behind a
+continuous outer guard. In `158-P0-1` look for curved iron strips and a
+folded metal cover. Compare [Ian Lambot's 1990 photograph at M+](https://www.mplus.org.hk/en/collection/objects/kowloon-walled-citycaged-balconies-2017410/).
+For the pilot, fit a closed door at floor level, keep the adjacent window
+and leave the street side guarded. The locations, sizes, hinge side and
+paint are inferred. The picture cannot establish which households had a
+door or whether a panel in the outer cage opened.
+
 ## Nathan Road, 1987
 
 [Street view](https://commons.wikimedia.org/wiki/File:Nathan_Road_in_Hong_Kong_in_1987.jpg)

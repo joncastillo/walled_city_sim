@@ -12,7 +12,7 @@ import shapely as sh
 from shapely.geometry import LineString, Point
 
 from fit import RESTRICTED
-from services import front, levels, rows_of, solids
+from services import front, levels, rows_of, section, solids
 from shells import MODEL_ROOFS, pieces
 
 BAY = 2.9             # usual width of one balcony
@@ -58,9 +58,30 @@ def balconies(m):
                     continue
                 n += 1
                 half = wide/2-.12
-                yield dict(id=f"building/{key}/balcony/{n}",lot=key,h=b.h,rows=rows,levels=levels,
-                           at=[x-ux*half,z-uz*half,x+ux*half,z+uz*half],
-                           tint=dice.randrange(6),open=[r for r in levels if dice.random() < .3])
+                stack = dict(id=f"building/{key}/balcony/{n}",lot=key,h=b.h,rows=rows,levels=levels,
+                             at=[x-ux*half,z-uz*half,x+ux*half,z+uz*half],
+                             tint=dice.randrange(6),open=[r for r in levels if dice.random() < .3])
+                if key=="yi-hok" and n==1:
+                    fit_yi_hok(m,stack,ax,az,ux,uz,run)
+                yield stack
+
+
+def fit_yi_hok(m,stack,ax,az,ux,uz,run):
+    """The seeded stack blocks meter bank 3. Bay 7 looks over the low centre opposite."""
+    from facade_clearance import columns
+    pitch = run/columns(run)
+    x,z = ax+ux*6.5*pitch,az+uz*6.5*pitch
+    low = levels(stack["h"],stack["rows"])[min(stack["levels"])]
+    across = section(m,low-.1)
+    if not front(across,x,z,uz,-ux):
+        raise ValueError("Check the outlook from the Yi Hok balconies")
+    half = pitch/2-.12
+    reach = LineString([(x+uz*.05,z-ux*.05),(x+uz*1.2,z-ux*1.2)]).buffer(half+.02,cap_style="flat")
+    if across.intersects(reach) or reach.intersects(CLOSED):
+        raise ValueError("Check the Yi Hok balcony projection")
+    # Keep the original guide so a move cannot introduce new appliances or change their circuits.
+    stack["guideAt"] = stack["at"]
+    stack["at"] = [x-ux*half,z-uz*half,x+ux*half,z+uz*half]
 
 
 def hatch_shapes(key):

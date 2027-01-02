@@ -101,7 +101,7 @@ def scope(name,kind,ref,topics,fingerprints,source,geometry,parent=None):
 def by_lot():
     result = defaultdict(lambda:defaultdict(list))
     tables = ("walls","floors","roof-life","meters","pipes","aerials","balconies","leads",
-              "finishes","doors","window-units","window-drying")
+              "finishes","doors","window-units","window-drying","balcony-doors")
     for name in tables:
         for row in data(name):
             k = row["id"] if name=="walls" else row.get("lot")
@@ -146,8 +146,9 @@ def child_scopes(k,fingerprints):
                 continue
             code = digest([x,z,u,v,y])[:12]
             fittings = [f,pieces.get("pipes"),pieces.get("meters"),pieces.get("balconies"),pieces.get("window-units")]
-            if pieces.get("window-drying"):
-                fittings.append(pieces["window-drying"])
+            for table in ("window-drying","balcony-doors"):
+                if pieces.get(table):
+                    fittings.append(pieces[table])
             rec = scope("wall-"+k+"-"+code,"wall",BASE+"walls.json#"+k+"/"+code,
                         ["05-services","09-streets"],fingerprints,lots[k],
                         fittings,k)

@@ -76,22 +76,32 @@ const painted = appliances.map(({cases,header,band},i) => ({
 const joinery = ['#514e46','#536059','#3e524d','#604d44'].map(tint => new T.Color(tint))
 const lip = new T.Color('#9d907f')
 
-// Keep the original texture coordinates and shading across the cuts. A unit
-// spans the pane in both detail levels, even when raised trim is hidden.
-export function panel(surface: Surface, rows: WindowUnit[] | undefined, ax: number, az: number, bx: number, bz: number,
-  lo: number, hi: number, paint: T.Color, width: number, v0: number, v1: number, height: number, painting: number) {
-  const shade = (y: number) => .64+.36*y/height
-  if (!rows) return surface.side(ax,az,bx,bz,lo,hi,paint,width,v0,v1,shade(lo),shade(hi))
+export type Aperture = Pick<WindowUnit,'at'|'out'|'size'|'y'>
+
+// A doorway can straddle two painted storey groups. Trim each group to the
+// part of the same world-space opening that it crosses.
+function openings(rows: Aperture[], ax: number, az: number, bx: number, bz: number, lo: number, hi: number) {
   const span = Math.hypot(bx-ax,bz-az), dx = (bx-ax)/span, dz = (bz-az)/span
   const holes: { l: number, r: number, b: number, t: number }[] = []
   for (const { at:[x,z], out:[nx,nz], size:[w,h], y } of rows) {
-    if (y-h/2 < lo || y+h/2 > hi || nx*dz-nz*dx < .99999) continue
+    if (y+h/2 <= lo || y-h/2 >= hi || nx*dz-nz*dx < .99999) continue
     if (Math.abs((x-ax)*dz-(z-az)*dx) > .001) continue
     const u = (x-ax)*dx+(z-az)*dz
     if (u-w/2 >= 0 && u+w/2 <= span) holes.push({ l:u-w/2, r:u+w/2, b:y-h/2, t:y+h/2 })
   }
+  return holes.sort((a,b) => a.l-b.l)
+}
+
+// Keep the original texture coordinates and shading across the cuts. A unit
+// spans the pane in both detail levels, even when raised trim is hidden.
+export function panel(surface: Surface, rows: Aperture[] | undefined, ax: number, az: number, bx: number, bz: number,
+  lo: number, hi: number, paint: T.Color, width: number, v0: number, v1: number, height: number, painting: number) {
+  const shade = (y: number) => .64+.36*y/height
+  if (!rows) return surface.side(ax,az,bx,bz,lo,hi,paint,width,v0,v1,shade(lo),shade(hi))
+  const span = Math.hypot(bx-ax,bz-az)
+  const dx = (bx-ax)/span, dz = (bz-az)/span
+  const holes = openings(rows,ax,az,bx,bz,lo,hi)
   const altitude = (uv: number) => lo+(uv-v0)*(hi-lo)/(v1-v0)
-  holes.sort((a,b) => a.l-b.l)
   const guide = painted[painting]
   const [left,top,right,foot] = guide.band
   const pitch = width/4
@@ -136,8 +146,9 @@ export function panel(surface: Surface, rows: WindowUnit[] | undefined, ax: numb
 }
 
 export function frames(surface: Surface, ax: number, az: number, dx: number, dz: number,
-  base: number, rise: number, count: number, rows: number, seed: number) {
+  base: number, rise: number, count: number, rows: number, seed: number, cuts: Aperture[]) {
   const pitch = Math.hypot(dx,dz)
+  const holes = openings(cuts,ax,az,ax+count*dx,az+count*dz,base,base+rows*rise)
   const normal = new T.Vector3(dz/pitch,0,-dx/pitch)
   const point = (s: number, y: number, d = 0) =>
     new T.Vector3(ax+dx*s+normal.x*d,y,az+dz*s+normal.z*d)
@@ -149,8 +160,17 @@ export function frames(surface: Surface, ax: number, az: number, dx: number, dz:
       const paint = joinery[(seed+level+k)%joinery.length]
       for (const x of [l+.019/pitch,r-.019/pitch])
         surface.member(point(x,low),point(x,top),normal,.038,.087,paint,1)
-      for (const y of [low+.018,top-.018])
-        surface.member(point(l,y),point(r,y),normal,.036,.082,paint,1)
+      for (const y of [low+.018,top-.018]) {
+        const rail = (a: number, b: number) => {
+          if (b-a>.0001) surface.member(point(a,y),point(b,y),normal,.036,.082,paint,1)
+        }
+        let last = l
+        for (const c of holes) if (c.b<y && y<c.t && c.l<r*pitch && c.r>l*pitch) {
+          rail(last,c.l/pitch)
+          last = c.r/pitch
+        }
+        rail(last,r)
+      }
       surface.member(point(l,top+.03,.04),point(r,top+.03,.04),normal,.053,.146,lip,1)
     }
   }

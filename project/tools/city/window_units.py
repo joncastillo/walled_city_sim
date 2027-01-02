@@ -110,7 +110,10 @@ def keepout(data,lot,y=None):
             yield Point(r["at"]).buffer(.49)
     for r in data["balconies"]:
         if r["lot"]==lot:
-            yield LineString(pairs(r["at"])).buffer(.78)
+            # A corrected balcony releases no new painted appliances at the old position.
+            yield LineString(pairs(r.get("guideAt",r["at"]))).buffer(.78)
+            if "guideAt" in r:
+                yield LineString(pairs(r["at"])).buffer(.78,cap_style="flat")
     for r in data["leads"]:
         if r["lot"]!=lot:
             continue

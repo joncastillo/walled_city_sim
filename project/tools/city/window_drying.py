@@ -31,7 +31,8 @@ def obstacles(data):
     for r in data["pipes"]:
         yield Point(r["at"]).buffer(.51),0,r["h"]+1.04
     for r in data["balconies"]:
-        yield LineString(pairs(r["at"])).buffer(.82),0,r["h"]
+        cap = "flat" if "guideAt" in r else "round"
+        yield LineString(pairs(r["at"])).buffer(.82,cap_style=cap),0,r["h"]
     for r in data["leads"]:
         path = list(zip(r["at"][::3],r["at"][1::3],r["at"][2::3],strict=True))
         for (x,y,z),(a,b,c) in zip(path,path[1:]):

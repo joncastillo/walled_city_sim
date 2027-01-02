@@ -10,7 +10,7 @@ export function cityIds(table) {
   for (const { id, top } of data('finishes')) if (top.length) ids.add(id)
   for (const { id } of data('fixtures')) ids.add(id)
   const fittings = ['drains', 'runs', 'pipes', 'meters', 'party', 'aerials', 'leads', 'crossings',
-    'roof-life', 'window-units', 'window-drying']
+    'roof-life', 'window-units', 'window-drying', 'balcony-doors']
   for (const name of fittings) for (const { id } of data(name)) ids.add(id)
   for (const { id, tank, inside, eave, rows } of data('pipes')) {
     const add = part => ids.add(id.replace('soil-', part+'-'))

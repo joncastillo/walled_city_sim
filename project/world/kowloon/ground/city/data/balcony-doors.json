@@ -1,0 +1,12 @@
+[
+{"id":"building/back-30/walls/balcony-door-1-2","lot":"back-30","balcony":"building/back-30/balcony/1-2","floor":3,"y":9.075,"at":[-83.6017,-12.383],"out":[0.975444,0.220247],"bay":1,"size":[0.82,2.09],"basis":"inferred","source":"158-P0-2"},
+{"id":"building/back-30/walls/balcony-door-1-3","lot":"back-30","balcony":"building/back-30/balcony/1-3","floor":4,"y":11.865,"at":[-83.6017,-12.383],"out":[0.975444,0.220247],"bay":1,"size":[0.82,2.09],"basis":"inferred","source":"158-P0-2"},
+{"id":"building/back-30/walls/balcony-door-1-4","lot":"back-30","balcony":"building/back-30/balcony/1-4","floor":5,"y":14.655,"at":[-83.6017,-12.383],"out":[0.975444,0.220247],"bay":1,"size":[0.82,2.09],"basis":"inferred","source":"158-P0-2"},
+{"id":"building/back-30/walls/balcony-door-1-7","lot":"back-30","balcony":"building/back-30/balcony/1-7","floor":8,"y":23.025,"at":[-83.6017,-12.383],"out":[0.975444,0.220247],"bay":1,"size":[0.82,2.09],"basis":"inferred","source":"158-P0-2"},
+{"id":"building/yi-hok/walls/balcony-door-1-2","lot":"yi-hok","balcony":"building/yi-hok/balcony/1-2","floor":3,"y":8.90611,"at":[-79.2616,-34.6825],"out":[0.981992,0.188924],"bay":7,"size":[0.82,2.09],"basis":"inferred","source":"158-P0-2"},
+{"id":"building/yi-hok/walls/balcony-door-1-4","lot":"yi-hok","balcony":"building/yi-hok/balcony/1-4","floor":5,"y":14.31722,"at":[-79.2616,-34.6825],"out":[0.981992,0.188924],"bay":7,"size":[0.82,2.09],"basis":"inferred","source":"158-P0-2"},
+{"id":"building/yi-hok/walls/balcony-door-1-5","lot":"yi-hok","balcony":"building/yi-hok/balcony/1-5","floor":6,"y":17.02278,"at":[-79.2616,-34.6825],"out":[0.981992,0.188924],"bay":7,"size":[0.82,2.09],"basis":"inferred","source":"158-P0-2"},
+{"id":"building/yi-hok/walls/balcony-door-1-6","lot":"yi-hok","balcony":"building/yi-hok/balcony/1-6","floor":7,"y":19.72833,"at":[-79.2616,-34.6825],"out":[0.981992,0.188924],"bay":7,"size":[0.82,2.09],"basis":"inferred","source":"158-P0-2"},
+{"id":"building/yi-hok/walls/balcony-door-1-7","lot":"yi-hok","balcony":"building/yi-hok/balcony/1-7","floor":8,"y":22.43389,"at":[-79.2616,-34.6825],"out":[0.981992,0.188924],"bay":7,"size":[0.82,2.09],"basis":"inferred","source":"158-P0-2"},
+{"id":"building/yi-hok/walls/balcony-door-1-8","lot":"yi-hok","balcony":"building/yi-hok/balcony/1-8","floor":9,"y":25.13944,"at":[-79.2616,-34.6825],"out":[0.981992,0.188924],"bay":7,"size":[0.82,2.09],"basis":"inferred","source":"158-P0-2"}
+]

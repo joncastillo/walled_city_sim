@@ -364,7 +364,11 @@ Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only
 - Register the visible marks in `window-guide.json` and `drying-guide.json`.
   Clear the printed boxes and laundry on fitted walls. Keep the original
   artwork for background blocks. Use the same glass mask on both faces.
-- Fit the case and indoor lead first. Check both sides, the fuse
+- Check the [balcony](research/hong-kong-period.md#balcony-doors-and-projecting-poles)
+  from inside and outside. Fit the room door on the same slab and keep the
+  outer guard continuous unless a source shows an opening. Protect the
+  approach and check aerial leads above the cover.
+- Fit the case and indoor lead before the laundry. Check both sides, the fuse
   access, the full wire route and any opposing window. Reserve the arms,
   rods and moving hems before workers place objects. Leave the bay clear
   when the short version cannot fit. Keep rooftop washing separate.

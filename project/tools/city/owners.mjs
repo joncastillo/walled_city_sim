@@ -57,6 +57,10 @@ export function owners(scene) {
     add(buildings + '/' + lot + '/walls', id.split('/').at(-1), 'fixture',
       words(lot) + ' ' + floor + '/F window drying ' + kind + ', inferred', 'window-drying.ts', 'prop')
   }
+  for (const { id, lot, floor } of table('balcony-doors')) {
+    add(buildings + '/' + lot + '/walls', id.split('/').at(-1), 'fixture',
+      words(lot) + ' ' + floor + '/F balcony door, inferred', 'balcony-doors.ts', 'prop')
+  }
   for (const { id, lot } of table('doors')) {
     add(buildings + '/' + lot + '/walls', id, 'fixture',
       words(lot) + ' entrance ' + id + ', provisional door', 'masonry.ts', 'prop')
