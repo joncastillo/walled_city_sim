@@ -93,6 +93,12 @@ if __name__ == '__main__':
                 if not target.exists():
                     target.write_bytes(call('GET', 'memories/sound?id=' + row['id'], raw=True))
                 print('  sound    %s' % target)
+        # A memory that its sender removed also goes from this computer. The list holds the latest 200 at most.
+        kept = {row['sound'].split('/')[-1] for row in found if row['sound']}
+        for old in folder.glob('*-*-*-*-*.*') if len(found) < 200 else ():
+            if old.name not in kept:
+                old.unlink()
+                print('  removed by its sender: %s' % old.name)
         print('\n%s memories' % len(found))
     elif args.command == 'memory-remove':
         print(call('DELETE', 'memories?id=' + first))

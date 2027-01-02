@@ -627,7 +627,8 @@ it under Share a memory.
   its recording under `memories/` in the private file store. Only the owner key
   can list or play them.
 - After sending, the page offers to delete the memory for good.
-- Read them with `python tools/contribute/owner.py memories`. Remove one on
+- Read them with `python tools/contribute/owner.py memories`. It also deletes
+  the downloaded copy of a memory that its sender removed. Remove one on
   request with `owner.py memory-remove ID`.
 - Treat a memory as a claim to check against photographs. Quote one only when
   the list says "may be quoted". Keep names and contacts out of Git.
