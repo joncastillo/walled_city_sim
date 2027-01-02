@@ -112,7 +112,7 @@ drawn separately from the existing A-D walk.
 Generate the private source overlay from the repository root with Python
 and Pillow:
 
-    python project/tools/layout-overlay.py .local/full-city/layout-overlay.png
+    python project/tools/city/layout-overlay.py .local/full-city/layout-overlay.png
 
 The overlay includes the 46 prior Kwong Ming trace polygons. They include
 gaps and partial outlines. They provide context for the next inventory

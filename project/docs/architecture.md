@@ -73,7 +73,7 @@ Save the generator and its inputs in Git. Keep review captures in `.local/`.
 
 ## Ownership tree
 
-From the project folder, `node tools/hierarchy.mjs SCENE` prints planned owners for Mei's building and the lane survey. An attic belongs to the home that climbs into it.
+From the project folder, `node tools/placement/hierarchy.mjs SCENE` prints planned owners for Mei's building and the lane survey. An attic belongs to the home that climbs into it.
 
 For a partial addition, keep the existing scene tree. From the repository root run
 
@@ -85,7 +85,7 @@ Run `node project/tools/city/mesh-check.mjs` to check merged triangle ranges,
 door jambs, clear openings, paving and recessed drain beds. The draft leaf
 turns inward. Collision still reserves the interior until access is verified.
 
-`node tools/harvest.mjs SCENE URL` adds everything else the game draws, under `global > project > scene > area`. Give it a local dev server. It reads the scene with mesh merging off. `scene.py hierarchy load SCENE -` replaces the entire tree. Use it only for a complete, reviewed harvest of that scene. List everything with `scene.py hierarchy tree global`.
+`node tools/placement/harvest.mjs SCENE URL` adds everything else the game draws, under `global > project > scene > area`. Give it a local dev server. It reads the scene with mesh merging off. `scene.py hierarchy load SCENE -` replaces the entire tree. Use it only for a complete, reviewed harvest of that scene. List everything with `scene.py hierarchy tree global`.
 
 ## Measure performance
 
@@ -102,11 +102,11 @@ Open ?start=noodles&stats&sweep and leave controls alone. The camera
 checks eight headings on the usual boom. Read the slowest heading and
 p95 on screen or window.kowloonSweep for each view. Repeat at arrival
 and road. Use a separate run without sweep for route measurements.
-After building, run `node tools/check-shop-turn.mjs --safe` to
+After building, run `node tools/scene-checks/check-shop-turn.mjs --safe` to
 check a complete phone turn. Omit `--safe` to check automatic settings. Set
 WEBKIT_PATH to the Playwright WebKit launcher or CHROMIUM_PATH to Chromium.
 Add `--start=lightwell` to look up the shaft. Use --desktop for High. These checks detect crashes and incomplete turns.
-Run `node tools/check-alley-walk.mjs --arrival` to walk past the
+Run `node tools/scene-checks/check-alley-walk.mjs --arrival` to walk past the
 noodle workshop and back, checking for reloads and WebGL context loss.
 Measure frame budgets separately on the target hardware.
 
@@ -215,12 +215,12 @@ lighter modes go back to the small copy beyond 26 m. Captures with
 finish through `paint` in the room surfaces module so it is deferred too.
 The code is in `engine/lazy-maps.ts`.
 
-Run `node tools/measure-load.mjs --tour` after a build to measure a mode.
+Run `node tools/performance/measure-load.mjs --tour` after a build to measure a mode.
 Add `--phone` for the phone profile and `--query=loading=scene` for a mode.
-`node tools/check-load-modes.mjs` checks a scene change in the browser.
+`node tools/performance/check-load-modes.mjs` checks a scene change in the browser.
 
 A phone closes a page that grows too large and shows no error. After a build,
-`node tools/measure-phone-memory.mjs` reports the page's memory while the
+`node tools/performance/measure-phone-memory.mjs` reports the page's memory while the
 phone profile loads and what holds it afterwards. On 2026-12-23 the page peaked
 at 1,627 MB and settled at 1,508 MB. Do not let a change raise these.
 By 2026-12-24 new scenery had raised them to 2,578 MB and 2,014 MB, and an

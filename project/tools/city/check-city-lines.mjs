@@ -1,9 +1,9 @@
 // Every wall, roof, roof part, fitting, cover, door, floor, drain, pipe and cable of the mapped city must find words from Mei.
 // Each needs a description, and at least 80 percent need a fact or a story from Mei as well.
-// node --experimental-strip-types tools/check-city-lines.mjs
+// node --experimental-strip-types tools/city/check-city-lines.mjs
 import { readdirSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { cityEntry } from '../game/documentary/city-parts.ts'
+import { cityEntry } from '../../game/documentary/city-parts.ts'
 import { cityIds } from './city-ids.mjs'
 
 const read = path => JSON.parse(readFileSync(path, 'utf8'))
@@ -12,10 +12,10 @@ const lines = 'game/documentary/lines/'
 const entries = new Map(readdirSync(lines).flatMap(file => read(lines + file)).map(entry => [entry.id, entry.lines ?? []]))
 const ids = cityIds(data)
 const { current, objects } = read('world/kowloon/survey/city/objects.json')
-assert.equal(current, read('world/kowloon/survey/city/revisions.json').current, 'Run tools/city-objects.mjs')
+assert.equal(current, read('world/kowloon/survey/city/revisions.json').current, 'Run tools/city/city-objects.mjs')
 const listed = new Set(Object.values(objects).flat())
-for (const id of ids) assert.ok(listed.has(id), id + ' has no map revision. Run tools/city-objects.mjs')
-assert.equal(listed.size, ids.size, 'objects.json lists things that are gone. Run tools/city-objects.mjs')
+for (const id of ids) assert.ok(listed.has(id), id + ' has no map revision. Run tools/city/city-objects.mjs')
+assert.equal(listed.size, ids.size, 'objects.json lists things that are gone. Run tools/city/city-objects.mjs')
 
 const used = {}
 let narrated = 0

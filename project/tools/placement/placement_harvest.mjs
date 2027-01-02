@@ -1,5 +1,5 @@
-// node tools/placement_harvest.mjs http://localhost:5173 area=lane out.json
-// Every named thing in one map with its world box, for tools/placement_record.py.
+// node tools/placement/placement_harvest.mjs http://localhost:5173 area=lane out.json
+// Every named thing in one map with its world box, for tools/placement/placement_record.py.
 import { chromium } from 'playwright'
 import { writeFileSync } from 'node:fs'
 const [origin, query, out] = process.argv.slice(2)

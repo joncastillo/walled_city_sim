@@ -1,4 +1,4 @@
-// node tools/placement_support.mjs http://localhost:5173 area=lane out.json
+// node tools/placement/placement_support.mjs http://localhost:5173 area=lane out.json
 // Turns every visible surface of one map into 15 cm blocks and reports what a box check cannot:
 // groups joined to nothing (floating), and named things lying wholly inside a square solid box (buried).
 // Distant backdrop and light beams show up as groups and are expected. Sloped walls are not tested for burial.

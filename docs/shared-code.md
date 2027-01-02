@@ -63,7 +63,7 @@ Reuse [the task board](../tools/workflow/board/board.js) and the
 | Fade a moving object by distance | [fade-by.ts](../engine/fade-by.ts). `fadeBy(object)` gives a function that takes a strength from 0 to 1. |
 | Give back the memory of a list nothing reads again | [free-memory.ts](../engine/free-memory.ts). `free` it. This only does something on a phone, and only for a list nobody else holds. |
 | Merge meshes while more is still built from the same shapes | `batch` in [objects.ts](../engine/objects.ts) with `copies` set. Without it the merge moves the shapes themselves, and later copies start from the wrong place. |
-| Time a walk on this computer, and see which code ran in each freeze | `npm run speed` ([speed-walk.mjs](../project/tools/speed-walk.mjs)). It waits until the graphics card is free. |
+| Time a walk on this computer, and see which code ran in each freeze | `npm run speed` ([speed-walk.mjs](../project/tools/performance/speed-walk.mjs)). It waits until the graphics card is free. |
 | Walk her through places by herself, to test a device | [auto-walk.ts](../engine/auto-walk.ts). Open the game with `?walk=` and location names, such as `?start=alley&walk=meiDoor,meiStair,acupuncture`. |
 | Stop placing and listing objects that do not move | [still-scene.ts](../engine/still-scene.ts). Call `restScene` last, after other hooks into the scene. |
 | Tell another file something through `scene.userData` | List the note in [scene-notes.ts](../engine/scene-notes.ts), or in the project's own `engine/scene-notes.ts`. A note that is not listed does not compile. |
@@ -156,7 +156,7 @@ Use [scene.py](../tools/workflow/scene.py) for runs, scores, asset dependencies 
 
 | To do this | Start here |
 | --- | --- |
-| Check for overlapping box faces | `npm run check:seams`. The [browser check](../tools/check-scene-seams.mjs) reads the count from the [scene detector](../engine/check-seams.ts). |
+| Check for overlapping box faces | `npm run check:seams`. The [browser check](../tools/scene-checks/check-scene-seams.mjs) reads the count from the [scene detector](../engine/check-seams.ts). |
 | Index cutouts, caption them or find an existing model | [Reference search guide](../tools/reference-search/README.md). `search.py` handles all commands, including loading images, encoding crops and searching captions. Results come from one set at a time: the place itself, comparisons, AI pictures or our own renders. See `reference_sets.py`. |
 | Find what a switch, fuse, meter or valve turns off | [service_links.py](../tools/workflow/service_links.py). It handles parts in series, two sources and several switches on one lamp. |
 | Find the pictures, plans and rules an object comes from | [references.py](../project/tools/city/references.py). Give it an object ID. |
@@ -164,7 +164,7 @@ Use [scene.py](../tools/workflow/scene.py) for runs, scores, asset dependencies 
 | Plan modular ground, buildings and rooms | [Layout guide](03_LAYOUT_how_to_run.txt) and [plan tracing](../agentic_workflows/subtasks/_workflow_layout_plan-tracing.md). |
 | Capture static studies | [Batch capture](CAPTURE_how_to_run.txt) reuses the same camera across cutouts. |
 | Grade a cutout | [Checker instructions](SCORING_how_to_review.txt) cover submit, score and completion. |
-| Record a legacy JSON attempt | [score-study.mjs](../tools/score-study.mjs) takes the studies file, object ID and score. |
+| Record a legacy JSON attempt | [score-study.mjs](../tools/scene-checks/score-study.mjs) takes the studies file, object ID and score. |
 | Review two versions anonymously | Run [blind-page.mjs](../tools/visual-review/blind-page.mjs) with the review folder. It starts the server and viewer. Read or acknowledge comments with [feedback.mjs](../tools/visual-review/feedback.mjs). |
 | Summarize local model usage | Run [usage.py](../tools/usage.py). It also reads Claude sessions through [claude_usage.py](../tools/claude_usage.py). |
 | Check and fix what visitors report | [Feedback guide](12_FEEDBACK_how_to_run.txt). The host project supplies the command that pulls reports. |

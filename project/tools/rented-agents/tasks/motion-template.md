@@ -25,7 +25,7 @@ intent survives, and commit.
   write "motion model missing" in your status line and stop. Install what is missing with
   `pip install onnxruntime scipy numpy`.
 - The project's scripts are in project/tools/motion/ and project/tools/keung-motion/ (generate.py, bake.py, sweep.py),
-  project/tools/gestures.py and project/tools/mum-motion.py. Each says at its top how to run it. Start from the script
+  project/tools/keung-motion/gestures.py and project/tools/motion/mum-motion.py. Each says at its top how to run it. Start from the script
   and the plan file that made the character's present movement and change those; write a new script only when none fits.
 - Refine each generated motion until the configured number of consecutive valid tries bring no improvement.
   Keep the best, reset the count on any gain and ignore failed tries. Follow the project's motion review rules.

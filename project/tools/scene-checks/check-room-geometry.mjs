@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import { placementRooms } from './placement_rooms.mjs'
+import { placementRooms } from '../placement/placement_rooms.mjs'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

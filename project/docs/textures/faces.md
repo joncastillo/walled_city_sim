@@ -205,7 +205,7 @@ Run from components/characters/people in an isolated checkout. Use --guide-only 
     blender -b -P people.py -- <avatar-folder> --phone
     python phone.py
 
-For Mum use --mum. For spare heads use --crowd. Keep both at High. Vite builds smaller variants. Run node tools/capture-cast.mjs from the project root for a studio comparison. Check shared changes on all affected characters. Leave unplaced faces pending.
+For Mum use --mum. For spare heads use --crowd. Keep both at High. Vite builds smaller variants. Run node tools/capture/capture-cast.mjs from the project root for a studio comparison. Check shared changes on all affected characters. Leave unplaced faces pending.
 
 ## A face with a reference picture
 

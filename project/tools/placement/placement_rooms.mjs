@@ -1,4 +1,4 @@
-// node tools/placement_rooms.mjs rooms.json : the box of every home and flat.
+// node tools/placement/placement_rooms.mjs rooms.json : the box of every home and flat.
 import { createServer } from 'vite'
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

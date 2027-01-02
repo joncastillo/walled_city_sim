@@ -23,7 +23,7 @@ Mei shows you around and talks about the place in her own voice. There is no sto
 - `source` names where a fact comes from. Use "view" for a line that only describes what is modelled. Never present an invented shop, person or sign as a recorded one.
 - Write new words. Do not copy sentences from books or captions.
 - Record with `python tools/voices/documentary.py`. Clips are `public/narration/<id>-<line>-<language>.mp3`, loaded only when played. `--en` records English only. A plain run records English, Cantonese, Tagalog and Hindi. `--languages de fr es` records only those languages. Hindi is recorded with the s3 model only; the s2.1 model slurs it.
-- `node tools/check-narration.mjs` checks the lines. Add `--coverage` to list what is still untagged.
+- `node tools/scene-checks/check-narration.mjs` checks the lines. Add `--coverage` to list what is still untagged.
 
 For recording a take, follow the [voice guide](../../tools/voices/README.md#record-documentary-lines).
 For an impact sound, call `wake()` from a user gesture and `knock(pitch, delay)`

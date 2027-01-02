@@ -1,7 +1,7 @@
 // Checks that a built game starts once in retry mode. After a failed load the address carries module-retry
 // and every game file loads under a fresh address. If the launcher is among them it runs twice and starts
 // two games in one page, which stops the load (seen live on 2026-12-24 as "Incomplete chair upholstery").
-// Usage: node tools/check-retry-start.mjs [build folder]
+// Usage: node tools/performance/check-retry-start.mjs [build folder]
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 

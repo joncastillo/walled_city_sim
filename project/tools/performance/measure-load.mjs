@@ -1,5 +1,5 @@
 // Measure load time, memory and frame cost for one loading mode.
-// Usage: node tools/measure-load.mjs [--phone] [--tour] [--query=loading=scene] [--out=file.json]
+// Usage: node tools/performance/measure-load.mjs [--phone] [--tour] [--query=loading=scene] [--out=file.json]
 // Build first. Runs Chrome on the built site, so numbers match the live game.
 import { chromium, devices } from 'playwright'
 import { preview } from 'vite'

@@ -2,7 +2,7 @@
 Reading moves start and end in the reading pose, so the game can play them in any order with still reading between.
 'rise' is how she gets up from the chair; the game plays it backwards to sit.
 Keys are given where the body changes, and each stretch carries on from the last four frames played.
-Run python tools/mum-motion.py soma.onnx skel.json from the project root.
+Run python tools/motion/mum-motion.py soma.onnx skel.json from the project root.
 """
 import hashlib
 import json
@@ -14,7 +14,7 @@ import onnxruntime as ort
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation
 
-sys.path.insert(0, str(Path(__file__).parent / 'keung-motion'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'keung-motion'))
 from generate import PARENT, align, skeleton, transition  # noqa: E402
 
 # SOMA faces +Z with its right hand on -X. The game's figures face -Z with the right hand on +X.

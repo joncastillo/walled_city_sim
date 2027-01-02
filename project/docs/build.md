@@ -26,7 +26,7 @@ hand to look right or to fit a phone, the build is wrong: fix the step.
 
 `npm run build` does these in order and stops at the first that fails:
 
-1. Bakes again each room whose inputs changed (`tools/bake-surfaces.mjs`).
+1. Bakes again each room whose inputs changed (`tools/lighting/bake-surfaces.mjs`).
 2. Checks the modules and the building (`npm run check:modules`), then the types
    (`tsc`).
 3. Runs Vite (`vite.config.ts`), which:
@@ -104,7 +104,7 @@ suggested streaming budget leaves a 20 percent reserve and can exceed the
 manual presets for the tested renderer and texture quality. The report
 distinguishes estimated asset memory from the JavaScript heap when available.
 
-For a quick material comparison, run `node tools/compare-finishes.mjs` in `project/`.
+For a quick material comparison, run `node tools/finish-check/compare-finishes.mjs` in `project/`.
 It uses local Chrome, needs no API or server and renders the same cards in WebGL and WebGPU.
 It writes `.local/renderer-comparison/finishes/index.html` and `report.json`.
 Use `--ready` to sample twelve common shader programs from the prebuilt original block and homes.
@@ -120,13 +120,13 @@ view angle or moving effect. The Unreal column reports what the glTF exporter ca
 Check actual Unreal lighting and geometry in a matching Windows or Linux view.
 
 With the local Vite server running, use
-`node tools/compare-renderers.mjs http://127.0.0.1:5396` to record
+`node tools/capture/compare-renderers.mjs http://127.0.0.1:5396` to record
 load time, frame times, material coverage and fixed views of the alley,
 Tung Tau Tsuen Road, the shops and both rooftops. The script writes to
 `.local/renderer-comparison/`. Treat the results as diagnostic until the
 captures and material coverage match.
 To compare the prebuilt package on both renderers, use
-`node tools/compare-renderers.mjs http://127.0.0.1:5425 streamed`.
+`node tools/capture/compare-renderers.mjs http://127.0.0.1:5425 streamed`.
 Add `--tier=mid` to use Mid. This also records the number of assets requested
 at startup, how many areas stand at each view, and a shot looking up the facade.
 
@@ -158,7 +158,7 @@ The Low game streams the Tung Tau Tsuen Road pavement cast separately from
 these scenery files. The cast uses the existing clothes and street positions.
 Only nearby groups are built, and their geometry counts against the same
 budget as the scenery. Older phone packs also get these residents.
-From `project/`, run `node tools/phone-crowd-check.mjs PATH_TO_READY` with a
+From `project/`, run `node tools/performance/phone-crowd-check.mjs PATH_TO_READY` with a
 saved phone pack to check both ends of the pavement in an emulated iPhone.
 
 `node tools/make-simple.mjs dist` makes a simple street from the finished

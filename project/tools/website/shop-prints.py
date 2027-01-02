@@ -1,6 +1,6 @@
 """Lay the P-H3-Image paintings over the print sheets of the Wah Sing, dentist and cycle shops.
 
-python tools/shop-prints.py GLB_IMAGES PAINTINGS
+python tools/website/shop-prints.py GLB_IMAGES PAINTINGS
 GLB_IMAGES holds sundry/ and dentist/ texture images taken from the two shop models.
 PAINTINGS holds the P-H3-Image pictures (prompts in the job list beside them).
 """

@@ -1,5 +1,5 @@
 // Prints the whole ownership tree of a scene: the planned tree for Mei's building plus every mesh the game draws.
-// node tools/harvest.mjs SCENE URL > nodes.json
+// node tools/placement/harvest.mjs SCENE URL > nodes.json
 // URL is a local dev server. SCENE is lane-20261220 (the playable lane) or north-block.
 import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
@@ -66,7 +66,7 @@ const wing = await server.ssrLoadModule('/world/kowloon/buildings/kwong-wing/pla
 await server.close()
 
 const nodes = new Map()
-const project = block ? [] : JSON.parse(execFileSync('node', ['tools/hierarchy.mjs', scene], { maxBuffer: 1e8 }))
+const project = block ? [] : JSON.parse(execFileSync('node', ['tools/placement/hierarchy.mjs', scene], { maxBuffer: 1e8 }))
 for (const n of project) nodes.set(n.id, n)
 const slug = s => String(s).toLowerCase().replaceAll("'", '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const words = s => String(s).replaceAll(/[-_]+/g, ' ')

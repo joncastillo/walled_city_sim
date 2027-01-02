@@ -1,11 +1,11 @@
 // Write survey/city/objects.json: every object of the mapped city, under the map revision that first had it.
 // Run after tools/city/build.py. For a new map, first add it to survey/city/revisions.json.
-// node tools/city-objects.mjs
+// node tools/city/city-objects.mjs
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { cityIds } from './city-ids.mjs'
 
-const home = new URL('../', import.meta.url), survey = new URL('world/kowloon/survey/city/', home)
+const home = new URL('../../', import.meta.url), survey = new URL('world/kowloon/survey/city/', home)
 const data = 'world/kowloon/ground/city/data/', out = new URL('objects.json', survey)
 const { current, revisions } = JSON.parse(readFileSync(new URL('revisions.json', survey), 'utf8'))
 const now = cityIds(name => JSON.parse(readFileSync(new URL(data + name + '.json', home), 'utf8')))

@@ -406,9 +406,9 @@ usable modules. Respect the existing Fable-only zone ownership.
    claiming that the whole map is walkable.
 6. [Build working placeholders](../../agentic_workflows/subtasks/_workflow_layout_working-placeholders.md).
    In Kowloon, `python project/tools/city/build.py` makes them for every building.
-   Run `node project/tools/city-objects.mjs` and `node project/tools/city/check-objects.mjs`
+   Run `node project/tools/city/city-objects.mjs` and `node project/tools/city/check-objects.mjs`
    from the repository root. Check the full-detail triangle owners before
-   linking sources. From `project/` run `node --experimental-strip-types tools/check-city-lines.mjs`.
+   linking sources. From `project/` run `node --experimental-strip-types tools/city/check-city-lines.mjs`.
    The list of maps is in `project/world/kowloon/survey/city/revisions.json`.
 7. Queue detailed rebuilds in order of historical photo coverage. Start
    where a photograph can be matched to the actual location. Keep other
@@ -457,7 +457,7 @@ Link a thumbnail to the object's tag in `game/location-photos/subjects.ts`
 or give the object a photo ID with `describe`. A shop on South Street also
 needs a box in `game/location-photos/places.ts`, so its photos show whichever
 way Mei faces. Keep room references for research. Check that walking away hides the photo and stops automatic speech.
-Run `node tools/check-proximity.mjs` to check both.
+Run `node tools/scene-checks/check-proximity.mjs` to check both.
 
 ## Visitor reports
 

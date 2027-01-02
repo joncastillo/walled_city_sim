@@ -139,8 +139,8 @@ Use `Score: ID` for an approved score. Keep private evidence in the scene databa
 
 ## Add a progress view
 
-Map changed files to cameras in `tools/capture-plan.mjs`. For a new view,
-update `world/kowloon/starts.ts`, `tools/capture.mjs`, `tools/timeline.py`,
+Map changed files to cameras in `tools/capture/capture-plan.mjs`. For a new view,
+update `world/kowloon/starts.ts`, `tools/capture/capture.mjs`, `tools/timeline.py`,
 `progress/report.js` and the allowlist in `tools/publish.mjs`.
 Describe the visible change in the commit subject. The timeline reads
 first-parent commit subjects.

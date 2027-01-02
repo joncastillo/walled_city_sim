@@ -32,7 +32,7 @@ read the saved login if an app was opened before it was set. Restart open
 terminals and agents after changing an existing login. Then check the connection.
 
     python tools/workflow/scene.py audit
-    python tools/cutout-search.py north-block/pipes-1
+    python tools/references/cutout-search.py north-block/pipes-1
 
 The tools refuse plain HTTP outside a private network because it would
 expose the password. Do not forward port 8787 on the router.
@@ -313,16 +313,16 @@ up when something in it moves or changes, so an old check never covers a new lay
 Only the latest check of each object is kept. Scene commands do not load this table;
 read it with `service.query`.
 
-    node tools/placement_rooms.mjs .local/rooms.json
-    node tools/placement_harvest.mjs http://localhost:5173 area=lane .local/lane.json
-    python tools/placement_record.py lane-20261220 .local/lane.json .local/rooms.json --checker NAME
+    node tools/placement/placement_rooms.mjs .local/rooms.json
+    node tools/placement/placement_harvest.mjs http://localhost:5173 area=lane .local/lane.json
+    python tools/placement/placement_record.py lane-20261220 .local/lane.json .local/rooms.json --checker NAME
 
 The last command lists things that touch nothing. Look at the rooms, fix what is
 wrong, then run it again with `--write`. Use `preview=block` and `north-block`
 for the north block.
 
 Check a batch of planned rooms in Mei Building and Kwong Wing with
-`node tools/check-room-geometry.mjs --list` and then pass the affected room IDs
+`node tools/scene-checks/check-room-geometry.mjs --list` and then pass the affected room IDs
 to the same command. It builds the street once, checks each room's position in
 its building, and checks seams and wall intersections inside each selected
 room. Use `--expect FILE` with a JSON map from room IDs to expected object names

@@ -1,4 +1,4 @@
-// node tools/placement_gap.mjs <query> <objects.json> <out.json>, with the dev server on port 5391.
+// node tools/placement/placement_gap.mjs <query> <objects.json> <out.json>, with the dev server on port 5391.
 // The distance from each object's surface to the nearest other surface; lists those more than 2 cm clear.
 // objects.json is [{key, name, box}] from placement_record.objects. Skinned people are measured in their bind pose.
 import { chromium } from 'playwright'

@@ -1,4 +1,4 @@
-// CHROMIUM_PATH=/usr/bin/chromium node tools/check-proximity.mjs
+// CHROMIUM_PATH=/usr/bin/chromium node tools/scene-checks/check-proximity.mjs
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'

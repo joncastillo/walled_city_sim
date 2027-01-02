@@ -1,6 +1,6 @@
 """Record which objects were checked to be placed correctly, with versions.
 
-  python tools/placement_record.py MAP harvest.json rooms.json --checker NAME [--write]
+  python tools/placement/placement_record.py MAP harvest.json rooms.json --checker NAME [--write]
 
 An object is one named thing: the touching parts of one name in one room. Its version is
 a hash of its box. A room's version covers its objects, a building's its rooms and a map's
@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root.parent / 'tools/workflow'))
 import service  # noqa: E402
 

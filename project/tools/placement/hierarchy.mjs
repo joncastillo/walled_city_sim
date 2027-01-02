@@ -1,7 +1,7 @@
 // Planned owners for Mei's building and the city. Include them in a complete harvest.
 // For just the survey use tools/city/owners.mjs and hierarchy extend.
 import { createServer } from 'vite'
-import { owners } from './city/owners.mjs'
+import { owners } from '../city/owners.mjs'
 
 const scene = process.argv[2]
 if (!scene) throw Error('hierarchy.mjs SCENE')

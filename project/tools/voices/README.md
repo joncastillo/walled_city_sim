@@ -30,7 +30,7 @@ in the narrator voice set in the script, into `public/help-film/`.
 From the repository root, run `python tools/voices/documentary.py --en <id>`
 for one English take. Omit `--en` for English, Cantonese, Tagalog and Hindi, or name languages with
 `--languages`, such as `--languages de fr es` for the part-written German, French and Spanish. Listen to the clip
-in the scene and run `node tools/check-narration.mjs`. Then run
+in the scene and run `node tools/scene-checks/check-narration.mjs`. Then run
 `python tools/voices/narration_records.py <id>` to save the lines and clips in the scene database; add
 `--languages hi` to save one language only. See the
 [narration guide](../../game/documentary/README.md) for lines, triggers and clip names.

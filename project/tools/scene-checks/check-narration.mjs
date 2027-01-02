@@ -1,4 +1,4 @@
-// node tools/check-narration.mjs [--coverage]
+// node tools/scene-checks/check-narration.mjs [--coverage]
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 

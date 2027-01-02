@@ -30,7 +30,7 @@ before batching. A successful build alone cannot prove coverage.
 
 ## Check the result
 
-See [bake setup](../../engine/lighting/README.md). For the salon compare /?start=salon with /?start=salon&bake=off. Keep the previous playable lighting as the baseline. If reflected geometry changed, refresh the separate HDR probe with node tools/bake-salon.mjs blender.
+See [bake setup](../../engine/lighting/README.md). For the salon compare /?start=salon with /?start=salon&bake=off. Keep the previous playable lighting as the baseline. If reflected geometry changed, refresh the separate HDR probe with node tools/lighting/bake-salon.mjs blender.
 
 For the older street study run the dev server on 127.0.0.1:5173. Save [{"name":"baseline","look":{},"pool":1}] in .local/candidates.json. Give each new candidate all changed settings.
 

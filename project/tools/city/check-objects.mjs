@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { MeshBasicMaterial } from 'three'
-import { cityIds } from '../city-ids.mjs'
+import { cityIds } from './city-ids.mjs'
 import { checkServices } from './check-services.mjs'
 
 const root = fileURLToPath(new URL('../../',import.meta.url))

@@ -85,5 +85,5 @@ every game file under a fresh address. The launcher (the script in
 `index.html`) is left out of that list in `vite.config.ts`, because game files
 import from it and a second copy would start a second game. If a second copy
 does load, it does nothing, and the notes are shared through one object on the
-page. `node tools/check-retry-start.mjs dist` opens a build in retry
+page. `node tools/performance/check-retry-start.mjs dist` opens a build in retry
 mode and fails when the launcher loads twice or the load steps repeat.
