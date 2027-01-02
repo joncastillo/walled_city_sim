@@ -30,6 +30,36 @@ support it outside. The photo leaves the method of installation unknown.
 Keep the household, dimensions and bracket shape marked as estimates.
 Use a separate wall opening only where evidence for that location shows one.
 
+The power lead runs from the room side to a switched plate below the
+window. The bend, switch and mounting height are inferred. A later
+[Hong Kong window-unit manual][cord]
+illustrates a lead at the front cover. Use it for the relationship of the
+parts only. The period photos do not identify the socket or the meter.
+
+[cord]: https://www.hitachi-homeappliances.com.hk/filemanager/common/2019_WindowAC/UM_%20RA-08-10-13QDF%20(EN)%20with%20Remote.pdf#page=2
+
+## Drying clothes outside windows
+
+The private 1993 edition of *City of Darkness* shows more than one
+arrangement. In `013-P0`, look at the lower right for washing across a
+window and at the left for cloth on balcony rails. In `158-P0-2`, the
+open window to the right of the cage has a deep rack with diagonal
+braces, parallel rods, a shirt and trousers. The wider view `157-P0`
+overlaps this elevation. Count it as another view of the same place.
+
+[City in Time](https://www.cityintime.hk/en/article/sham-shui-po-lui-seng-chun-ca-1950/)
+describes bamboo poles on Hong Kong tenements. [Pok Chi Lau's photograph
+of the Walled City](https://spencerart.ku.edu/art/collections-online/object/43238)
+documents washing on a balcony in 1985. A balcony photograph alone cannot
+identify the support behind a shirt. These sources leave the frequency of
+each arrangement, the material at a given window and the households open.
+
+The four trial blocks use two inferred fittings. A cross pole sits on
+short arms, sometimes with a second pole behind it. The deeper rack
+supports rods pointing out from the wall. Their sizes, garments and exact
+locations are estimates. Each object links a visual example to its placement
+rule. Leave tight gaps clear. Treat washing on roofs as a separate study.
+
 ## Nathan Road, 1987
 
 [Street view](https://commons.wikimedia.org/wiki/File:Nathan_Road_in_Hong_Kong_in_1987.jpg)

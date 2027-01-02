@@ -44,7 +44,7 @@ class Limits(unittest.TestCase):
             for part in res.reserved(limit):
                 fit.solid(part)
                 found.add(part["id"])
-        for name in ("/toilet-","/meters","walk/","water/","power/","/window-ac-","/opening/","/ladder-"):
+        for name in ("/toilet-","/meters","walk/","water/","power/","/window-ac-","/drying-","/opening/","/ladder-"):
             self.assertTrue(any(name in s for s in found),name)
 
     def test_real_window_units(self):
@@ -55,6 +55,19 @@ class Limits(unittest.TestCase):
             portion = p.intersection(Point(x-.27*u,z-.27*v).buffer(.18))
             narrow = fit.volume("test",portion,lo,hi)
             self.assertIn(r["id"],{slot["id"] for slot in res.reserved(narrow)})
+
+    def test_ac_leaves_meter_access_and_facing_sashes_clear(self):
+        for r in inventory.data("window-units"):
+            limit = fit.volume("check",res.reserve(r),r["y"]-.61,r["y"]+.3)
+            lot = "building/"+r["lot"]
+            own = (lot+"/fixed-wall/",lot+"/opening/")
+            hits = [s["id"] for s in res.reserved(limit) if not s["id"].startswith(own)]
+            self.assertEqual(hits,[r["id"]])
+
+    def test_drying_clearance_and_opposing_windows(self):
+        for r in inventory.data("window-drying"):
+            check = fit.volume("check",*res.drying_clearance(r))
+            self.assertEqual([part["id"] for part in res.reserved(check)],[r["id"]])
 
     def test_cpu_drafts(self):
         for kind in ("building","wall","alley","roof","surrounding"):

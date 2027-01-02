@@ -356,6 +356,22 @@ Use [U19](research/photos/U19-corridor-fire.jpg) for floor and pipe details only
   marks visible in the overlay. Use separate evidence for pipe routes and
   for public access.
 
+### Window fittings
+
+- [Compare the photographs](research/hong-kong-period.md#drying-clothes-outside-windows)
+  before fitting a wall. Classify a cross pole, braced rack, balcony rail
+  or clear bay. Treat each household as inferred until located.
+- Register the visible marks in `window-guide.json` and `drying-guide.json`.
+  Clear the printed boxes and laundry on fitted walls. Keep the original
+  artwork for background blocks. Use the same glass mask on both faces.
+- Fit the case and indoor lead first. Check both sides, the fuse
+  access, the full wire route and any opposing window. Reserve the arms,
+  rods and moving hems before workers place objects. Leave the bay clear
+  when the short version cannot fit. Keep rooftop washing separate.
+- Run the [window checks](services.md#add-something) and compare street,
+  oblique and indoor views at both detail settings. Preserve the photo ID,
+  placement rule and any change from the artwork in the review.
+
 ### Building heights and roofs
 
 - Keep the source footprint fixed as the base. Use elevations and sections

@@ -78,7 +78,7 @@ class Facades(unittest.TestCase):
             key = k,r["floor"]
             self.assertFalse(any(area.intersects(other) for other in seen[key]))
             seen[key].append(area)
-            self.assertFalse(any(area.intersects(shape) for shape in ac.keepout(self.data,k)))
+            self.assertFalse(any(area.intersects(shape) for shape in ac.keepout(self.data,k,r["y"])))
 
 
 if __name__=="__main__":

@@ -25,6 +25,7 @@ import roof_wires
 import rooftops
 import services
 import window_units
+import window_drying
 from yards import yards, wells
 from shells import Model, clean, pieces
 
@@ -194,7 +195,14 @@ def encode(m, walk):
     output["settings"] = json.dumps(settings,separators=(",",":"))+"\n"
     output["chart"] = json.dumps(chart(m),separators=(",",":"))+"\n"
     drawn = {key:json.loads(output[key]) for key in window_units.TABLES}
-    output["window-units"] = compact(list(window_units.units(drawn)))
+    window_units.guide_drop(drawn)
+    output["leads"] = compact(drawn["leads"])
+    drawn["window-units"] = list(window_units.units(drawn))
+    output["window-units"] = compact(drawn["window-units"])
+    for key in window_drying.TABLES:
+        if key not in drawn:
+            drawn[key] = json.loads(output[key])
+    output["window-drying"] = compact(list(window_drying.racks(drawn)))
     return output
 
 

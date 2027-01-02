@@ -5,8 +5,11 @@ import doors from './data/doors.json'
 import finishes from './data/finishes.json'
 import { Blocks, type Surface } from './surfaces'
 import { fittings } from './fittings'
-import { windowUnits } from './window-units'
-import { frames, framesOn, panel } from './facade'
+import { windowUnits, type WindowUnit } from './window-units'
+import { windowDrying, type DryingPlace } from './window-drying'
+import { frames, panel } from './facade'
+import cases from './data/window-units.json'
+import racks from './data/window-drying.json'
 import { old, plaster } from './compound'
 
 const tint = (value: string) => new T.Color(value)
@@ -35,7 +38,10 @@ function seed(key: string) {
   return s
 }
 
-function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, raisedScreen: boolean) {
+export type WindowFittings = { units: WindowUnit[], drying: DryingPlace[], distant?: string[] }
+
+function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, raisedScreen: boolean,
+  fitted: Map<string,WindowUnit[]>) {
   const decksAt = new Map<string,number>()
   for (const lot of walls) {
     if (lot.kind === 'wall' || lot.kind === 'estate')
@@ -60,16 +66,18 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
     top.mark(roofFace ? building+'/roof' : part,ring,lot.h)
     const foot = out.at('wall',ring)
     const color = estate ? white : old.has(lot.id) ? plaster : cement[n%cement.length]
-    const face = estate ? 'estate' : 'facade'+n%4
+    const windows = lot.kind==='wall' ? fitted.get(lot.id) : undefined
+    const front = windows ? 'facade-fitted' : 'facade'
+    const face = estate ? 'estate' : front+n%4
     // Ledges are bare weathered concrete, unlike the painted walls below.
     const rough = parapet ? out.at('ledge',ring) : foot
     const high = lot.h > 3.25 ? out.at(face,ring) : undefined
-    const trim = raisedScreen && lot.kind === 'wall' && framesOn(lot.id) ? out.at('thin',ring) : undefined
+    const trim = windows ? out.at('thin',ring) : undefined
     const wall = coats.get(lot.like ?? lot.id)
     const painted = { old:wall && !estate ? shade(wall.base) : white, added:wall && !estate ? wall.top : [] }
     const extra = painted.added.reduce((sum,[storeys]) => sum+Number(storeys),0)
     // Later storeys were built by other people, so they have other windows.
-    const newer = extra && high ? out.at('facade'+(n+1)%4,ring) : undefined
+    const newer = extra && high ? out.at(front+(n+1)%4,ring) : undefined
     const sides = raisedScreen && lot.underScreen ? [...lot.side,...lot.underScreen] : lot.side
     for (const [ax,az,bx,bz,y,h] of sides) {
       const width = Math.hypot(bx-ax,bz-az)
@@ -106,8 +114,8 @@ function masonry(out: Blocks, include: ((key: string) => boolean) | undefined, r
           for (let k=0; k<units; k+=shown) {
             const dx = (bx-ax)/units, dz = (bz-az)/units, end = Math.min(units,k+shown)
             const start = estate ? 0 : .154
-            panel(surface,lot.id,ax+dx*k,az+dz*k,ax+dx*end,az+dz*end,lo,hi,paint,
-              width/units*shown,start,start+part*(estate ? .25 : .123),h)
+            panel(surface,windows,ax+dx*k,az+dz*k,ax+dx*end,az+dz*end,lo,hi,paint,
+              width/units*shown,start,start+part*(estate ? .25 : .123),h,(n+Number(surface===newer))%4)
           }
         }
       }
@@ -154,9 +162,21 @@ function doorsAtStreet(out: Blocks, include?: (key: string) => boolean) {
   }
 }
 
-export function shells(out: Blocks, include?: (key: string) => boolean, raisedScreen = true) {
-  masonry(out,include,raisedScreen)
+export function shells(out: Blocks, include?: (key: string) => boolean, raisedScreen = true, extra?: WindowFittings) {
+  // A study can fit another building without changing the persistent map's records.
+  const units = extra ? [...cases,...extra.units] : cases
+  const drying = extra ? [...racks,...extra.drying] : racks
+  const fitted = new Map<string,WindowUnit[]>()
+  for (const name of extra?.distant ?? []) fitted.set(name,[])
+  for (const { lot } of [...units,...drying]) if (!fitted.has(lot)) fitted.set(lot,[])
+  for (const unit of units) fitted.get(unit.lot)!.push(unit)
+  masonry(out,include,raisedScreen,fitted)
   doorsAtStreet(out,include)
-  windowUnits(out,include,raisedScreen)
+  const distant = new Set(extra?.distant)
+  const near = (r: { lot: string }) => raisedScreen && !distant.has(r.lot)
+  for (const fine of [true,false]) {
+    windowUnits(out,include,fine,units.filter(r => near(r)===fine))
+    windowDrying(out,include,fine,drying.filter(r => near(r)===fine))
+  }
   fittings(out,include)
 }

@@ -46,6 +46,7 @@ RULES = {
     "levels":("Usual height for a building of this size and position","project/world/kowloon/survey/city/levels.json"),
     "finishes":("Wall colours and later storeys in the same proportions as the buildings we can see",CODE+"finishes.py"),
     "services":("Estimated positions for pipes, meter boards, floors and drains",CODE+"services.py"),
+    "window-drying":("Inferred racks and poles under window sills. The households are unknown",CODE+"window_drying.py"),
     "window-units":("Inferred window units fitted to the painted openings. The households are unknown",CODE+"window_units.py"),
     "distribution":("Provisional private supply, unit circuits and isolation points",CODE+"connections.py"),
     "roof-clearance":("Estimated landing space and clearance from other roof fittings",CODE+"roof_clearance.py"),
@@ -121,6 +122,7 @@ def city(book=None):
     trees = load(SURVEY/"trees.json")
     marks = load(SURVEY/"yards.json")
     fixture = {r["object"].partition("/resident/")[2]:r for r in book.values() if r["layer"] == "fixture"}
+    drying = {r["id"]:r["source"] for r in load(DATA/"window-drying.json")}
     out = set(SEEN)
 
     def add(name, source, tells, basis):
@@ -152,6 +154,10 @@ def city(book=None):
     for name in ids():
         part = name.split("/")
         lot = part[1] if part[0] == "building" else None
+        if name in drying:
+            add(name,BOOK+drying[name],"look","example")
+            add(name,"rule/window-drying","place","rule")
+            continue
         if name in fixture:
             recorded = fixture[name]
             for source in recorded["source"]:

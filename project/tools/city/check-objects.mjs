@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { MeshBasicMaterial } from 'three'
 import { cityIds } from './city-ids.mjs'
 import { checkServices } from './check-services.mjs'
+import { checkDrying } from './check-drying.mjs'
 
 const root = fileURLToPath(new URL('../../',import.meta.url))
 const server = await createServer({root,configFile:false,appType:'custom',logLevel:'silent',
@@ -34,6 +35,10 @@ try {
   for (const fine of [false,true]) checkServices(services,name => read('ground/city/data/'+name),fine)
   const { Blocks,surveyId } = await load('surfaces')
   const mat = new MeshBasicMaterial()
+  const { windowDrying,hangWindowWash } = await load('window-drying')
+  const cloth = await server.ssrLoadModule('../engine/cloth.ts')
+  const drying = read('ground/city/data/window-drying')
+  for (const fine of [false,true]) checkDrying(Blocks,surveyId,windowDrying,drying,mat,fine,hangWindowWash,cloth)
   const { windowUnits } = await load('window-units')
   const units = new Map(read('ground/city/data/window-units').map(row => [surveyId+row.id,row]))
   for (const fine of [false,true]) {
@@ -47,15 +52,29 @@ try {
         assert(units.has(id) && !fitted.has(id),id)
         fitted.add(id)
         const { at:[x,z],out:[nx,nz],size:[,h,outside,inside],y } = units.get(id)
-        let low = 0, high = 0
+        let low = 0, high = 0, lead = false, plate = false, brace = false
         for (let j=start*3; j<end*3; j++) {
           const v = index.getX(j)
           const depth = (position.getX(v)-x)*nx+(position.getZ(v)-z)*nz
-          // The rubber seal projects 24 mm below the case on both sides.
-          if (position.getY(v)<y-h/2-.025) assert(depth>=-.00001,id+' support at '+depth+' m')
+          // Below the seal, the steel braces are outside. The lead and
+          // the plate sit behind the sill in the reserved indoor volume.
+          const drop = y-position.getY(v)
+          if (drop>h/2+.025) {
+            const u = (position.getZ(v)-z)*nx-(position.getX(v)-x)*nz
+            assert(drop<=.61 && Math.abs(u)<.37,id+' under-sill clearance')
+            if (depth>0) {
+              assert(depth>=.001,id+' outside anchor')
+              brace ||= drop>.46 && depth>.05
+            } else {
+              assert(depth<-.001 && depth>=-inside-.05,id+' indoor connection')
+              lead ||= drop>.54 && depth<-.09
+              plate ||= drop>.41 && depth>-.004
+            }
+          }
           low = Math.min(low,depth)
           high = Math.max(high,depth)
         }
+        assert(lead && plate && brace,id+' power lead, plate and support')
         assert(low<=-inside && high>=outside && low>=-inside-.05 && high<=outside+.05,id+' faces')
         start = end
       }
