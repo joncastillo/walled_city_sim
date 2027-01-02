@@ -5,6 +5,7 @@ import hashlib
 import ipaddress
 import json
 import os
+import re
 import sys
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
@@ -63,8 +64,11 @@ def request(path, body=None, method=None):
         raise ValueError(f"Scene service {error.code}: {read(error)[:500].decode(errors='replace')}") from error
 
 
-def query(sql):
-    return [item["results"] for item in json.loads(request("/raw", {"sql": sql}))["result"]]
+def query(sql, *, map_name=None):
+    if map_name is not None and not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}",map_name):
+        raise ValueError("Check the map ID")
+    path = "/raw" if map_name is None else "/maps/"+map_name+"/raw"
+    return [item["results"] for item in json.loads(request(path, {"sql": sql}))["result"]]
 
 
 def file_path(digest):

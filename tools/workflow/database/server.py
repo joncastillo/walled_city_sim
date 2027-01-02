@@ -1,6 +1,7 @@
 """Serve the scene records, files and vectors over HTTP with a username and password.
 
 POST /raw                      {"sql": "..."}, one SQLite transaction, D1 raw response shape
+POST /maps/NAME/raw            same request for a separately installed map
 PUT or GET /files/SHA256       file bytes, checked against their name
 POST /vectors/KIND/upsert      {"entries": [[digest, vector], ...]}
 POST /vectors/KIND/nearest     {"vector": [...], "count": 10}
@@ -43,6 +44,33 @@ PATCH_LIMIT = 96 * 1024 * 1024      # the tunnel passes no more than about 100 M
 PATCHES_KEPT = 30      # a worker sends one after every finished task
 SIZES = {"image": 768, "text": 1024}
 WRITING = threading.Lock()
+MAP_ID = r"[a-z0-9][a-z0-9-]{0,63}"
+
+
+def map_files(database):
+    """Expose only installed SQLite files in the private map folder."""
+    folder = Path(database).parent / "maps"
+    if folder.is_symlink():
+        raise ValueError("Check the map folder")
+    for path in sorted(folder.glob("*.sqlite")):
+        if not re.fullmatch(MAP_ID,path.stem) or path.is_symlink() or not path.is_file():
+            raise ValueError("Check the map file")
+        yield path.stem,path
+
+
+def include_maps(database,copy):
+    """Keep older backup readers working. Only the backup copy contains embedded snapshots."""
+    for name,path in map_files(database):
+        with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True,timeout=60)) as live, \
+                closing(sqlite3.connect(":memory:")) as snap:
+            live.backup(snap)
+            if snap.execute("pragma quick_check").fetchone()!=("ok",) or snap.execute("pragma foreign_key_check").fetchone():
+                raise ValueError("Map integrity check failed for "+name)
+            data = snap.serialize()
+        with copy:
+            copy.execute("""create table if not exists map_snapshots(
+                         name text primary key,digest text not null,records blob not null)""")
+            copy.execute("insert or replace into map_snapshots values(?,?,?)",(name,hashlib.sha256(data).hexdigest(),data))
 
 
 def guard(action, *_):
@@ -109,6 +137,7 @@ def backup(path, folder, keep=14):
     partial.unlink(missing_ok=True)
     with closing(sqlite3.connect(path)) as db, closing(sqlite3.connect(partial)) as copy:
         db.backup(copy)
+        include_maps(path,copy)
     partial.rename(target)
     for old in sorted(folder.glob("scenes-*.sqlite"))[:-keep]:
         old.unlink()
@@ -134,7 +163,7 @@ def backups(path, files, folder):
         try:
             backup(path, folder)
             mirror(files, folder)
-        except (OSError, sqlite3.Error) as error:
+        except (OSError, sqlite3.Error, ValueError) as error:
             print("Backup failed:", error, file=sys.stderr, flush=True)
         time.sleep(3600)
 
@@ -325,14 +354,20 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed():
             return
         match = re.fullmatch("/vectors/(image|text)/(upsert|nearest|get)", self.path)
-        if self.path != "/raw" and not match:
+        selected = re.fullmatch("/maps/("+MAP_ID+")/raw", self.path)
+        if self.path != "/raw" and not match and not selected:
             return self.fail(404, "Not found")
         try:
+            database = self.server.path
+            if selected:
+                database = dict(map_files(database)).get(selected[1])
+                if not database:
+                    return self.fail(404,"Map database is not installed")
             size = self.size(LIMIT)
             if size is None:
                 return
             body = json.loads(self.rfile.read(size))
-            result = vectors(*match.groups(), body) if match else execute(self.server.path, body["sql"])
+            result = vectors(*match.groups(), body) if match else execute(database, body["sql"])
         except HTTPError as error:
             return self.fail(400, error.read(500).decode(errors="replace"))
         except (URLError, TimeoutError):

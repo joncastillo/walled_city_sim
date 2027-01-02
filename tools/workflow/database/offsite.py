@@ -46,10 +46,14 @@ def listed(prefix):
 
 
 # The copy is made inside the database's own container. Its SQLite reads the records. The TX2's older one cannot.
-COPY = '''import sqlite3
+COPY = '''import os, sqlite3, sys
 live = sqlite3.connect('file:/data/scenes.sqlite?mode=ro', uri=True, timeout=60)
 copy = sqlite3.connect('/data/offsite-records.sqlite')
 live.backup(copy)
+if os.path.isdir('/data/maps'):
+    sys.path.insert(0, '/app')
+    from server import include_maps
+    include_maps('/data/scenes.sqlite',copy)
 print(copy.execute('pragma quick_check').fetchone()[0])
 '''
 

@@ -43,6 +43,10 @@ try:
     live = sqlite3.connect("file:/data/scenes.sqlite?mode=ro", uri=True, timeout=60)
     copy = sqlite3.connect(made)
     live.backup(copy)
+    if os.path.isdir('/data/maps'):
+        sys.path.insert(0, '/app')
+        from server import include_maps
+        include_maps('/data/scenes.sqlite',copy)
     copy.close()
     with open(made, "rb") as source:
         while part := source.read(1 << 20):
@@ -197,11 +201,37 @@ def rebuild(paths):
     return bytes(data)
 
 
+def map_snapshots(db):
+    if not db.execute("select 1 from sqlite_master where type='table' and name='map_snapshots'").fetchone():
+        return
+    for name,digest,data in db.execute("select name,digest,records from map_snapshots"):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}",name) or sha(data)!=digest:
+            raise ValueError("Invalid stored map or digest")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder,"map.sqlite")
+            path.write_bytes(data)
+            with closing(sqlite3.connect(path)) as child:
+                if child.execute("pragma quick_check").fetchone()!=("ok",) or child.execute("pragma foreign_key_check").fetchone():
+                    raise ValueError("Invalid map snapshot "+name)
+        yield name,data
+
+
+def restore_maps(source,folder):
+    """Restore alongside a new database. Refuse to overwrite a live map."""
+    with closing(sqlite3.connect(source.resolve().as_uri()+"?mode=ro",uri=True)) as db:
+        for name,data in map_snapshots(db):
+            folder.mkdir(parents=True,exist_ok=True)
+            with (folder/(name+".sqlite")).open("xb") as dest:
+                dest.write(data)
+
+
 def healthy(data):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder, "scenes.sqlite")
         path.write_bytes(data)
         with closing(sqlite3.connect(path)) as db:
+            for _ in map_snapshots(db):
+                pass
             return db.execute("PRAGMA quick_check").fetchone()[0] == "ok"
 
 
@@ -294,6 +324,7 @@ def restore(path, target):
     files = target / "data" / "files"
     files.mkdir(parents=True)
     (target / "data" / "scenes.sqlite").write_bytes(rebuild(paths))
+    restore_maps(target/"data"/"scenes.sqlite",target/"data"/"maps")
     wanted = set(manifest(path)[0]["files"])
     for item in paths:
         with zipfile.ZipFile(item) as archive:

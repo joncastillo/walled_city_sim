@@ -1,5 +1,7 @@
 """Check the self-hosted scene database through the client the scene tools use."""
 import hashlib
+import sqlite3
+from contextlib import closing
 import sys
 import tempfile
 import threading
@@ -12,6 +14,7 @@ sys.path[:0] = [str(HERE), str(HERE / "database")]
 import service
 import d1
 import server
+import local_backup
 
 
 class DatabaseTest(unittest.TestCase):
@@ -35,6 +38,40 @@ class DatabaseTest(unittest.TestCase):
         for bad in (dict(SCENE_DB_PASSWORD="wrong"), dict(SCENE_DB_USER="other")):
             with patch.dict("os.environ", bad), self.assertRaisesRegex(ValueError, "401"):
                 service.query("SELECT 1")
+
+    def test_named_map(self):
+        folder = self.folder/"maps"
+        folder.mkdir()
+        server.execute(folder/"study.sqlite","create table work(id); insert into work values(1)")
+        service.query("create table work(id); insert into work values(2)")
+        sql = "select id from work"
+        self.assertEqual(service.query(sql,map_name="study")[0]["rows"],[[1]])
+        self.assertEqual(service.query(sql)[0]["rows"],[[2]])
+        for name in ("other","../study","", "Study","study/raw"):
+            with self.assertRaises(ValueError):
+                service.query(sql,map_name=name)
+        self.assertFalse((folder/"other.sqlite").exists())
+        with patch.dict("os.environ",SCENE_DB_PASSWORD="wrong"), self.assertRaisesRegex(ValueError,"401"):
+            service.query(sql,map_name="study")
+
+    def test_snapshot_roundtrip(self):
+        folder = self.folder/"maps"
+        folder.mkdir()
+        service.query("create table work(id)")
+        server.execute(folder/"study.sqlite","create table work(id); insert into work values(71)")
+        server.backup(self.path,self.folder)
+        saved = next(self.folder.glob("scenes-*.sqlite"))
+        self.assertTrue(local_backup.healthy(saved.read_bytes()))
+        out = self.folder/"restored"
+        local_backup.restore_maps(saved,out)
+        with closing(sqlite3.connect(out/"study.sqlite")) as db:
+            self.assertEqual(db.execute("select id from work").fetchone()[0],71)
+        with self.assertRaises(FileExistsError):
+            local_backup.restore_maps(saved,out)
+        self.assertEqual(service.query("select name from sqlite_master where name='map_snapshots'")[0]["rows"],[])
+        server.execute(saved,"update map_snapshots set digest='damaged'")
+        with self.assertRaises(ValueError):
+            local_backup.restore_maps(saved,self.folder/"bad")
 
     def test_second_login(self):
         first = self.server.credentials
