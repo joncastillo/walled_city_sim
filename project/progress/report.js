@@ -265,6 +265,16 @@ function enlarge(title, images) {
   dialog.scrollTop = 0
 }
 
+for (const link of document.querySelectorAll('.map-study a')) {
+  const image = link.querySelector('img')
+  link.setAttribute('aria-haspopup', 'dialog')
+  link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return
+    event.preventDefault()
+    enlarge(image.alt, [image])
+  })
+}
+
 function gallery(entries) {
   const records = publicReferences
   const cards = []
