@@ -17,6 +17,7 @@ NAME = '(vast-astra-kr) Elephangaroo'
 
 class FleetTest(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.dict(manage.fleet, lane_enabled=lambda: True))
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.names = root / 'names.json'
         self.ssh = Mock()

@@ -185,6 +185,8 @@ def pause(ids):
 
 
 def resume(ids):
+    if not fleet['lane_enabled']():
+        return progress(fleet['ARCHIVED'], 'attention')
     hold_back(ids, False)
     on_each(ids, RESUME, 'resumed')
 
@@ -207,6 +209,8 @@ def open_tasks():
 
 def keep():
     """One look by the keeper: restart stopped helpers and replace lost machines, if the settings ask and tasks wait."""
+    if not fleet['lane_enabled']():
+        return
     s = settings()
     if not (s['restart'] or s['hold']) or not open_tasks():
         return
@@ -315,6 +319,8 @@ def overview():
 
 def start(ids, minutes=25, config=None, *, after_login=False, requested=0):
     """Finish an explicit start request even when ChatGPT approval comes after setup."""
+    if not fleet['lane_enabled']():
+        return progress(fleet['ARCHIVED'], 'attention')
     ids = set(ids)
     explicit_model = config is not None
     config = settings() if config is None else config
@@ -412,6 +418,8 @@ def start(ids, minutes=25, config=None, *, after_login=False, requested=0):
 
 def rent(count, *, after_login=False, model=None):
     """Rent count more machines (rent.py keeps to the price limit and the most allowed), then start their helpers."""
+    if not fleet['lane_enabled']():
+        return progress(fleet['ARCHIVED'], 'attention')
     config = settings()
     if model is not None:
         if model not in MODELS:

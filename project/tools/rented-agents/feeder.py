@@ -1,11 +1,14 @@
-"""Hand the next batch of objects to a rented machine the moment its agent ends. With the queue empty it destroys the machines that have finished (retire.py) and waits for new batches.
+"""Archived lane feeder. New work is coordinated in project/tools/city/areas.
 
     python tools/rented-agents/feeder.py
 
 queue.json holds the batches, each { model, keys, lines, titles?, events? }. An idle machine whose commits are all merged and pushed is moved to the newest main and takes a Fable batch.
 Any other idle machine takes a Sonnet batch and goes on in the same checkout, so its commits stay for the collector.
 """
-import json, pathlib, subprocess, sys, time
+import json, os, pathlib, subprocess, sys, time
+
+if os.environ.get("KOWLOON_LEGACY_QUEUE") != "lane-20261220":
+    raise SystemExit("Original lane queue is archived. Use project/tools/city/areas/run.py status.")
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = ROOT.parent / '.local' / 'fable-fleet'   # private state: queue, assignments, task texts

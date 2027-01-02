@@ -2,6 +2,8 @@
 Usage: rent_fable.py [count]
 The disk is DISK GB: the work uses 6 to 8 GB, and a disk is billed by the hour even while the machine is stopped."""
 import json, os, pathlib, sys, urllib.request
+if os.environ.get("KOWLOON_LEGACY_QUEUE") != "lane-20261220":
+    raise SystemExit("Original lane queue is archived. Use project/tools/city/areas/run.py status.")
 HERE = pathlib.Path(__file__).resolve().parent
 MAX, LABEL, DISK = 15, 'walledcity-fable', 24
 h = {'Authorization': 'Bearer ' + os.environ['APIKEY_VAST_AI'], 'Content-Type': 'application/json', 'User-Agent': 'vast-client'}

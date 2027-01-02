@@ -13,6 +13,11 @@ The checkout leaves out docs/research/photos: research photos never go to rented
 import json, os, pathlib, subprocess, sys, tarfile, time, urllib.request, concurrent.futures, shlex
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # status lines from the machines may hold Chinese text
 HERE = pathlib.Path(__file__).resolve().parent
+ARCHIVED = "Original lane queue is archived. Use project/tools/city/areas/run.py status."
+
+def lane_enabled():
+    return os.environ.get("KOWLOON_LEGACY_QUEUE") == "lane-20261220"
+
 STATE = next(p for p in HERE.parents if (p / 'package.json').exists()) / '.local' / 'fable-fleet'
 BACKUP = pathlib.Path('D:/dev/vast-backup/fable')
 REPO, LABEL, MODEL = 'https://github.com/joncastillo/walled_city_sim', 'walledcity-fable', 'claude-fable-5-2'
@@ -314,6 +319,8 @@ echo '{success}'
 
 
 def start(iid, taskfile, model=MODEL):
+    if not lane_enabled():
+        raise SystemExit(ARCHIVED)
     i = next(m for m in machines() if str(m['id']) == str(iid))
     try: sender(i); arm(i)
     except Exception: pass      # the task matters more; pull.py still fetches over SSH
@@ -417,6 +424,8 @@ def prepare_spare(iid):
 
 def helper(iid, switch='on', model='sonnet', on_limit='destroy'):
     """Run the contributor helper on one machine in place of the feeder's batches. 'off' gives it back to the feeder."""
+    if switch != 'off' and not lane_enabled():
+        raise SystemExit(ARCHIVED)
     i = next(m for m in machines() if str(m['id']) == str(iid))
     say = lambda done: print(iid, done.stdout.decode('utf8', 'replace').strip())
     if switch == 'off':

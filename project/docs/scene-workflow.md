@@ -4,6 +4,9 @@ Use the [shared workflow](../../agentic_workflows/WORKFLOW.md) and [conventions]
 Start with the [current plan](plan.md) and the [persistent map queue](../tools/city/areas/README.md).
 Use `python project/tools/city/areas/run.py status` for the current assignment.
 The original lane and north block are for comparison. Their work lists stay closed to new map jobs.
+The legacy renter, feeder and keeper start disabled. They read a different queue.
+Keep `KOWLOON_LEGACY_QUEUE` unset. Use the area coordinator for new work.
+Status, collection and stop controls remain available for old machines.
 
 ## Progress on every run
 
