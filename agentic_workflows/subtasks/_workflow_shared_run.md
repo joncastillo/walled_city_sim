@@ -10,6 +10,10 @@
    [Scan and claim](../../docs/DATABASE_how_to_manage.txt) one task in scope.
    Add missing work with a clear pass test. Link photos and record
    changes, evidence and results in the scene database before finishing the task.
+   Use [scan RUN --brief](../../tools/workflow/brief/README.md) for state
+   counts and a short page of IDs. For named work pass the resolved
+   `--target ID` values or `--task ID` for a manual task. Read all the
+   evidence for the selected task. Use `--after ID` to continue a scan.
 3. Check time, spend, usage and .local/STOP before each batch. Reserve
    costs before spending. An unset limit gives no spending permission.
 4. Restore the best version on a stall. Record what would unblock it.

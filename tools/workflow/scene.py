@@ -304,15 +304,18 @@ def execute(db, cmd, *args, lease=None):
         return jobs.start(db, *args)
     if cmd == "scan":
         import discovery
+        from brief import brief, options
 
+        filters = options(args[1:]) if len(args)>1 else None
         discovery.reconcile(db, args[0], bootstrap=True)
-        return jobs.rows(
+        rows = jobs.rows(
             db,
             """select t.id,t.status,d.kind,d.target,d.phase,t.blocker from tasks t
             join runs r on t.scene=r.scene and t.workflow=r.workflow
             left join discovered_tasks d on t.id=d.task where r.id=? and t.status!='done'""",
             (args[0],),
         )
+        return brief(rows,**filters) if filters else rows
     if cmd == "stop":
         return report.stop(db, *args)
     if cmd == "recover":
@@ -380,6 +383,7 @@ if __name__ == "__main__":
         result = run(*sys.argv[1:])
         if sys.argv[1] == "worker":
             sys.exit(result)
-        print(json.dumps(result, sort_keys=True, indent=2, ensure_ascii=True))
+        compact = sys.argv[1] == "scan" and "--brief" in sys.argv[3:]
+        print(json.dumps(result, sort_keys=True, indent=None if compact else 2, ensure_ascii=True))
     except (ValueError, OSError) as e:
         sys.exit(str(e))

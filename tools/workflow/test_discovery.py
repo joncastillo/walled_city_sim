@@ -37,6 +37,22 @@ class Discovery(unittest.TestCase):
         self.put("objects", scene="demo", id=obj, description="door")
         self.put("object_references", object=obj, photo=key, cutout=key + "-crop")
 
+    def test_short_scan_is_an_exact_view_of_discovery(self):
+        self.crop()
+        self.crop("side")
+        self.start()
+        full = run("scan", "refine")
+        self.assertTrue(full)
+        summary = run("scan", "refine", "--brief", "--limit", "1")
+        self.assertEqual(summary["in_scope"],len(full))
+        self.assertEqual(summary["remaining"],len(full)-1)
+        task = summary["tasks"][0]
+        expected = next(item for item in full if item["id"] == task["id"])
+        self.assertEqual(task,{k:v for k,v in expected.items() if v is not None})
+        self.assertEqual(run("scan","refine","--brief","--task",task["id"])["tasks"],[task])
+        self.assertEqual(run("scan","refine","--brief","--target","missing")["tasks"],[])
+        self.assertEqual(run("scan","refine"),full)
+
     def iterate(self, maker, checker, value):
         task = run("claim", lease=maker)[0]
         self.assertEqual(task["phase"], "render")

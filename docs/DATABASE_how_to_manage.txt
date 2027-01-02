@@ -93,8 +93,10 @@ child objects stay open. Use submit and score for photo cutouts.
 
 Automatic discovery
 
-Start scans the scene. Use scan RUN to inspect remaining work. Each
-For a limited area, scan RUN and match targets to the requested objects.
+Start scans the scene. Use scan RUN --brief for counts and six tasks.
+Use scan RUN to inspect the full set. For a limited area, pass the exact
+targets with scan RUN --brief --target ID, repeating --target as needed.
+Select a manual task with --task ID. See tools/workflow/brief/README.md.
 Use claim TASK_ID to request only that task. An empty result leaves
 other tasks untouched. Omit the ID for the whole queue.
 
