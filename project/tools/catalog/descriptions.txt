@@ -59,6 +59,7 @@ scene-checks/check-room-geometry.mjs||Check the planned list of rooms against th
 scene-checks/check-seams.mjs||Inspect exposed surfaces and verify the compact map starts on a phone profile.
 scene-checks/check-narration.mjs||Check coverage of the recorded game narration.
 website/check-intro.mjs||Check fast and delayed film startup, the apartment controls, deep links and still mode.
+website/lane-pictures.mjs||Take the pictures of the lane for "How the city fits on a phone" from a finished build.
 website/check-swipes.mjs||Test touch gestures, card navigation and nested scrolling on the welcome page.
 city/check-guide.mjs||Check the map guide against current pages, example pictures and map controls.
 city/check-map.mjs||Exercise the walking map at different browser sizes.
