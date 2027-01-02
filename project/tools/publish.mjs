@@ -4,6 +4,7 @@ import { existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, 
 import { unexpectedFiles } from './deploy-files.mjs'
 import { checkPrepared } from './prepared-build.mjs'
 import { readyFiles } from './ready-manifest.mjs'
+import { simpleFiles } from './simple-files.mjs'
 import { assertClientOnly } from './release-scope.mjs'
 
 function git(...args) {
@@ -90,6 +91,11 @@ if (clientOnly) {
     if (!lstatSync(source).isFile()) throw Error('Expected a regular scenery file: ' + source)
     linkSync(source, ready + '/' + file)
   }
+  // A full release from before the simple street has none. The game shows boxes then.
+  if (existsSync('dist/simple')) for (const tier of ['low', 'mid', 'high']) {
+    mkdirSync(dist + '/simple/' + tier, { recursive: true })
+    for (const file of simpleFiles('dist', tier)) linkSync('dist/' + file, dist + '/' + file)
+  }
 }
 run(reuseSeams ? 'npm --prefix .. run check:seams -- --reuse-passed' : 'npm --prefix .. run check:seams')
 if (!prepared && !keepReport) run('npm --prefix .. run report')
@@ -101,10 +107,12 @@ if (prepared) {
 } else if (buildMode) {
   run('node tools/build-stage.mjs browser')
   run('node tools/build-stage.mjs scenery')
+  run('npm --prefix .. run simple:all')
 } else {
   const useBakedLightmaps = manual && process.argv.includes('--use-baked-lightmaps')
   run(useBakedLightmaps ? 'npm --prefix .. --ignore-scripts run build' : 'npm --prefix .. run build')
   run('npm --prefix .. run ready:all')
+  run('npm --prefix .. run simple:all')
 }
 if (keepReport) run('python tools/keep_public_report.py')
 run('node tools/public-board.mjs --release --out-dir=' + dist)

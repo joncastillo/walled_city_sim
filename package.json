@@ -22,6 +22,8 @@
     "review:objects": "cd project && node tools/object-review/start.mjs",
     "review:progress": "cd project && python tools/visual-review/progress.py",
     "ready": "cd project && node tools/make-ready.mjs",
+    "simple": "cd project && node tools/make-simple.mjs",
+    "simple:all": "npm run simple -- dist low && npm run simple -- dist mid && npm run simple -- dist high",
     "ready:all": "npm run ready -- --tier=low && npm run ready -- --tier=mid && npm run ready -- --tier=high",
     "speed": "cd project && vite build --minify false --outDir .local/dist-new && node tools/performance/speed-walk.mjs .local/dist-new",
     "check:ready": "cd project && node tools/check-ready.mjs",

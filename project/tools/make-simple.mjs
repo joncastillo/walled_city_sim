@@ -1,7 +1,8 @@
 // node tools/make-simple.mjs [dist] [low|mid|high] : makes the simple street from the finished pieces in dist/ready.
 import { build } from 'esbuild'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { simpleFile } from './simple-files.mjs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 
@@ -12,8 +13,9 @@ const fine = +(process.env.FINE ?? 24)
 const side = +(process.env.PAGES ?? 4)
 // A page is closed after this many pieces, as that alone gives all its memory back.
 const batch = +(process.env.BATCH ?? 100)
-// KEEP=folder saves what is done, so a bake that was stopped goes on from there. Work made by other code is not used again.
-const keep = process.env.KEEP
+// What is done is saved here, so a bake that was stopped goes on from there. Work made by other code is not used again.
+// KEEP=folder names another place, and KEEP= saves nothing.
+const keep = process.env.KEEP ?? '.local/simple-kept'
 if (keep) mkdirSync(keep, { recursive: true })
 const keptAs = (...of) => keep + '/' + createHash('sha256').update(JSON.stringify(of)).digest('hex').slice(0, 24) + '.json'
 async function onceOnly(name, make) {
@@ -46,7 +48,8 @@ const scripts = { 'bake.ts': await bundled('bake.ts'), 'seen.ts': await bundled(
 const server = await preview({ build: { outDir: dist }, preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 // Without these, headless Chrome draws on the processor, which is slow and holds up everything else.
 const args = { darwin: ['--use-angle=metal'], win32: ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] }[process.platform] ?? []
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args })
+const path = process.env.CHROMIUM_PATH
+const browser = await chromium.launch(path ? { executablePath: path, args } : { channel: 'chrome', args })
 try {
   const address = 'http://127.0.0.1:' + server.httpServer.address().port
   const opened = async name => {
@@ -105,6 +108,13 @@ try {
     said([one.file, one.wide, one.high, one.patches].join(' '))
   const folder = dist + '/simple/' + tier
   mkdirSync(folder, { recursive: true })
+  // What an earlier bake wrote. Each name carries a hash of its content, so the old ones would stay.
+  for (const name of readdirSync(folder)) if (simpleFile.test('simple/' + tier + '/' + name)) unlinkSync(folder + '/' + name)
+  const write = (name, type, data) => {
+    const full = `${name}-${createHash('sha256').update(data).digest('hex').slice(0, 16)}.${type}`
+    writeFileSync(folder + '/' + full, data)
+    return full
+  }
   const full = all.filter(one => one.wide), page = await opened('join.ts')
   const { places, high } = await page.evaluate(sizes => window.rows(sizes), full.map(one => [one.wide, one.high]))
   await page.evaluate(high => startJoin(high), high)
@@ -122,15 +132,14 @@ try {
   const strips = await page.evaluate(() => joined()), names = {}
   const file = Buffer.concat([new Int16Array(points), new Uint16Array(spots), new Uint32Array(order)]
     .map(list => Buffer.from(list.buffer)))
-  writeFileSync(folder + '/street.bin', file)
+  const street = write('street', 'bin', file)
   let load = file.length
   for (const kind of ['colours', 'glow']) names[kind] = strips[kind].map((text, i) => {
-    const name = `${kind}-${i}.webp`, data = Buffer.from(text, 'base64')
-    writeFileSync(folder + '/' + name, data)
+    const data = Buffer.from(text, 'base64')
     load += data.length
-    return name
+    return write(kind + '-' + i, 'webp', data)
   })
-  writeFileSync(folder + '/street.json', JSON.stringify({ file: 'street.bin', ...names, corners: points.length / 4, pieces: ranges }))
+  writeFileSync(folder + '/street.json', JSON.stringify({ file: street, ...names, corners: points.length / 4, pieces: ranges }))
   said(`shapes ${(file.length / 2 ** 20).toFixed(1)} MB, pictures 4096 x ${high}, in all ${(load / 2 ** 20).toFixed(1)} MB to download`)
 } finally {
   await browser.close()

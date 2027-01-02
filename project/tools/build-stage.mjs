@@ -41,7 +41,7 @@ function browserFiles(folder, relative = '') {
   const files = []
   for (const entry of readdirSync(folder, { withFileTypes: true })) {
     const name = relative + entry.name
-    if (['ready', 'progress/daily', 'progress/studies'].includes(name)) continue
+    if (['ready', 'simple', 'progress/daily', 'progress/studies'].includes(name)) continue
     const path = join(folder, entry.name)
     if (entry.isDirectory()) files.push(...browserFiles(path, name + '/'))
     else files.push(path)

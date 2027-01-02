@@ -161,8 +161,10 @@ budget as the scenery. Older phone packs also get these residents.
 From `project/`, run `node tools/performance/phone-crowd-check.mjs PATH_TO_READY` with a
 saved phone pack to check both ends of the pavement in an emulated iPhone.
 
-`node tools/make-simple.mjs dist` makes a simple street from the finished
-pieces. It is not part of a release yet.
+`npm run simple:all` makes the simple street for each graphics setting from
+the finished pieces. It stands in for what has not arrived yet. It saves its
+work in `.local/simple-kept`, so a bake that was stopped goes on from there, and
+the next one only paints what changed. `PAGES=1 BATCH=60` needs the least memory, about 4 GB.
 
 ## Step 5: check and publish
 
@@ -175,7 +177,8 @@ website without running game builds or bakes. See the [website release guide](re
 2. `npm run report`
 3. `python tools/daily_board.py --release` refreshes the Daily Tracker from the scene database
 4. `npm run build`
-5. `npm run ready:all` checks each pack against the files written in that run.
+5. `npm run ready:all` checks each pack against the files written in that run, and
+   `npm run simple:all` makes the simple street of each.
 6. The public board (`tools/public-board.mjs`)
 7. A check that `dist/` holds only files on its list, then the upload
 

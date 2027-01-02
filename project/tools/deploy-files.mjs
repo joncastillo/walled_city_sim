@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { simpleFile } from './simple-files.mjs'
 
 // The merge worker and publisher must apply exactly the same rules.
 export function* unexpectedFiles(dist) {
@@ -103,7 +104,7 @@ export function* unexpectedFiles(dist) {
     if (path.isFile() && mediaName && reviewedMedia.some(source =>
       source.endsWith('/' + mediaName[1] + mediaName[2]) && readFileSync(dist + '/' + file).equals(readFileSync(source)))) continue
     if (path.isFile() && /^(progress\/reconstruction\/(?:2026-12-31\/index|full-city\/reading)\.html)$/.test(file)) continue
-    if (path.isFile() && file === 'home-icon.png') continue
+    if (path.isFile() && (file === 'home-icon.png' || simpleFile.test(file))) continue
     if (path.isFile() && /^assets\/(?:reconstruction-study|kowloon-night-alley|yamen-courtyard|keung-store|kai-tak-approach)-[a-zA-Z0-9_-]{8}\.webp$/.test(file)) continue
     if (path.isFile() && /^assets\/three\.(?:core|module|tsl|webgpu)-[a-zA-Z0-9_-]{8}\.js$/.test(file)) continue
     const app = /^(index\.html|assets\/[a-zA-Z0-9_-]+\.(js|css)|assets\/(?:cushions|water-can|goods|produce|people|mum|crowd|vermin|rubbish|pork|dentist|sundry|room-props|home-props|trade-props|wing-(?:cistern|kettle|crt)|maker|hairdresser|mei-head|customer-head|helper-woman|clinic|child|noodle-phone|barber-props|passengers)-[a-zA-Z0-9_-]+\.glb|assets\/passengers-[a-zA-Z0-9_-]+\.webp|assets\/face-[a-zA-Z0-9_-]+\.(?:webp|bin)|assets\/art-[a-z]+-[a-zA-Z0-9_-]+\.webp|assets\/(?:welcome-banners|kowloon-passage)-[a-zA-Z0-9_-]+\.webp|assets\/prop-[a-z0-9-]+-[a-zA-Z0-9_-]+\.webp|assets\/painted-[a-z][a-z0-9]*(?:-v[1-9][0-9]*)?-(?:color|normal|rough)-[a-zA-Z0-9_-]+\.webp|assets\/style-cards-[a-zA-Z0-9_-]+\.webp|assets\/(?:late-period|overdue|calendar|cycle-calendar|dentist-atlas|dentist-chart[0-9]|dentist-papers|wahsing-atlas|wahsing-walls)-[a-zA-Z0-9_-]+\.webp|assets\/(?:pavement|probes)-[a-zA-Z0-9_-]+\.png|assets\/salon-[a-zA-Z0-9_-]+\.hdr|assets\/surface-light-[a-zA-Z0-9_-]+\.webp|assets\/(?:clinic|home|salon|landing|alley[0-9]*)-light(?:-1024)?-[a-zA-Z0-9_-]+\.(?:webp|bin)|assets\/[a-z]+-\d-(?:yue|en|tl)-[a-zA-Z0-9_-]+\.mp3)$/

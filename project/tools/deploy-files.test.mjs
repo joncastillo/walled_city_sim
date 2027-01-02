@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { unexpectedFiles } from './deploy-files.mjs'
+import { simpleFiles } from './simple-files.mjs'
 
 test('the shared release check identifies every unexpected file in a staged build', t => {
   const cwd = process.cwd()
@@ -25,4 +26,23 @@ test('the shared release check identifies every unexpected file in a staged buil
   writeFileSync(join(dir, 'npm-ci.log'), 'test')
   writeFileSync(join(dir, 'assets', 'private.txt'), 'test')
   assert.deepEqual([...unexpectedFiles(dir)].sort(), ['assets/private.txt', 'npm-ci.log'])
+})
+
+test('the simple street is published whole, and nothing else beside it', t => {
+  const cwd = process.cwd(), dir = mkdtempSync(join(tmpdir(), 'simple-check-'))
+  t.after(() => {
+    process.chdir(cwd)
+    rmSync(dir, { recursive: true, force: true })
+  })
+  process.chdir(fileURLToPath(new URL('../', import.meta.url)))
+  const folder = join(dir, 'simple', 'mid'), code = '-0123456789abcdef'
+  mkdirSync(folder, { recursive: true })
+  const list = { file: 'street' + code + '.bin', colours: ['colours-0' + code + '.webp'], glow: ['glow-0' + code + '.webp'] }
+  writeFileSync(join(folder, 'street.json'), JSON.stringify(list))
+  assert.throws(() => simpleFiles(dir, 'mid'), /Missing/)
+  for (const name of [list.file, ...list.colours, ...list.glow]) writeFileSync(join(folder, name), 'test')
+  assert.equal(simpleFiles(dir, 'mid').length, 4)
+  assert.deepEqual([...unexpectedFiles(dir)], [])
+  writeFileSync(join(folder, 'street.bin'), 'test')
+  assert.deepEqual([...unexpectedFiles(dir)], ['simple/mid/street.bin'])
 })
