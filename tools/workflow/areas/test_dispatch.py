@@ -133,6 +133,8 @@ class Dispatch(unittest.TestCase):
 
     def test_image_worker(self):
         defect = issue()
+        with self.assertRaisesRegex(ValueError,"budget"):
+            materials.route(dict(defect,budgets={}))
         for k in ("shape","resolution","light"):
             self.assertFalse(materials.route(dict(defect,**{k:False}))["worker"])
         with self.assertRaises(ValueError):
@@ -149,6 +151,33 @@ class Dispatch(unittest.TestCase):
         self.assertTrue(materials.promote(defect,checks))
         checks["mobile"] = dict(checks["mobile"],p95Ms=60)
         self.assertFalse(materials.promote(defect,checks))
+
+    def test_keep_baseline_after_a_loss(self):
+        defect = issue()
+        h,rows = self.d.snapshot("city")
+        rec = stages.refresh(dict(BRIEF,needs=["materials"]))
+        while stages.current(rec)["stage"]!="05M":
+            approve(rec)
+        revised = dict(one=dict(wave=1,priority=1,record=rec))
+        store.change(self.d,h,rows,revised,"fixture")
+        dispatch.offer(self.d,dict(WORK,stage="05M",material=defect),True)
+        profile = dict(PC,models=["model"],capabilities=["image"],freeGpuGiB=12)
+        p = dispatch.claim(self.d,"city",profile)
+        result = dict(model="model",prompt="example",workflow="local",seed=7,guide="guide",mask="mask",
+                      channels={k:dict(asset=k,space="linear",size=[64,64],hash=h*64)
+                                for k,h in (("normal","a"),("height","b"))})
+        received = dispatch.receive(self.d,"city",respond(p,result))
+        view = dict(before="first",after="second",baseline=82,candidate=70)
+        checks = dict(mask=True,direction=True,neutralColour=True,movingLight=True,neighbours=True,review="worse",
+                      views=dict(front=view,side=view),**defect["budgets"])
+        proof = dict(result=received["result"],checks=["light"],sources=["book"],
+                     comparison=checks,integration="retained original")
+        with self.assertRaisesRegex(ValueError,"previous"):
+            dispatch.review(self.d,"city",p["task"],"review",proof,True)
+        finished = dispatch.review(self.d,"city",p["task"],"review",dict(proof,keepBaseline=True),False)
+        self.assertEqual(finished["verdict"],"rejected")
+        self.assertEqual(finished["next"]["stage"],"09")
+        self.assertFalse(self.d.rows("select * from area_reservations"))
 
 
 if __name__=="__main__":

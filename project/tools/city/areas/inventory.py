@@ -5,7 +5,8 @@ import json
 import math
 from pathlib import Path
 
-from shapely.geometry import LineString, Polygon
+from shapely import STRtree
+from shapely.geometry import box, LineString, Point, Polygon
 
 from areas.stages import digest, key
 from fit import RESTRICTED
@@ -49,16 +50,21 @@ def subjects():
 def index():
     polygons = subjects()
     start = data("settings")["roofStart"]
-    from shapely.geometry import Point
     origin = Point(start["x"],start["z"])
+    keys = list(polygons)
+    tree = STRtree(list(polygons.values()))
     result = {}
     for k,shape in polygons.items():
         direct = []
-        for other,p in polygons.items():
-            if k==other or shape.distance(p)>3:
+        x,z,u,v = shape.bounds
+        eye = origin if k==start["lot"] else shape.centroid
+        for i in tree.query(box(x-3,z-3,u+3,v+3)):
+            other = keys[i]
+            p = polygons[other]
+            gap = shape.distance(p)
+            if k==other or gap>3:
                 continue
-            distance = (origin if k==start["lot"] else shape.centroid).distance(p)
-            direct.append(dict(id=other,gap=round(shape.distance(p),2),distance=round(distance,2)))
+            direct.append(dict(id=other,gap=round(gap,2),distance=round(eye.distance(p),2)))
         result[k] = dict(kind="building",near=sorted(direct,key=lambda r:r["id"]))
     return result
 

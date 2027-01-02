@@ -137,13 +137,20 @@ def review(db,scene,task,reviewer,proof,accept,verify=None):
         raise ValueError("Independently check the exact result")
     if not proof.get("sources") or not set(proof["sources"])<=set(p["work"]["sources"]):
         raise ValueError("Reference the assignment's evidence")
-    if accept:
+    keep = proof.get("keepBaseline",False)
+    if keep and (accept or p["stage"]!="05M" or keep is not True):
+        raise ValueError("A baseline decision requires a rejected material comparison")
+    if accept or keep:
         if verify:
             verify(p,rows,json.loads(item["result"]))
         if not proof.get("integration"):
             raise ValueError("Check the integrated result before advancing")
-        if p["stage"]=="05M" and not materials.promote(p["work"]["material"],proof["comparison"]):
-            raise ValueError("Keep the previous material")
+        if p["stage"]=="05M":
+            improved = materials.promote(p["work"]["material"],proof["comparison"])
+            if accept and not improved:
+                raise ValueError("Keep the previous material")
+            if keep and improved and not proof.get("reason"):
+                raise ValueError("Explain why the comparison does not justify the change")
         if p["stage"]=="04P":
             packets.layout.validate(p["work"]["placement"],json.loads(item["result"])["poses"])
             if not all(proof.get(k) for k in ("route","support","neighbours")):
@@ -154,7 +161,7 @@ def review(db,scene,task,reviewer,proof,accept,verify=None):
              sql("delete from area_reservations where task=? and scene=?",(task,scene)),
              event(h,p,verdict,dict(reviewer=reviewer,proof=proof))]
     after = deepcopy(rows)
-    if accept:
+    if accept or keep:
         if p["stage"]=="04P":
             lines.extend(record_poses(p,json.loads(item["result"])))
         decide(after[p["area"]]["record"],p["stage"],p["revision"],reviewer,item["owner"],proof)

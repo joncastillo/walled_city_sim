@@ -34,6 +34,8 @@ def register(after,scope,wave=None,priority=None):
                 scope["inputs"].setdefault(code,value)
     after[name] = dict(wave=old.get("wave") or wave,priority=old.get("priority") or priority,
                        record=refresh(scope,old.get("record")))
+    if old.get("dispatch") and old["record"]==after[name]["record"]:
+        after[name]["dispatch"] = old["dispatch"]
 
 
 def arrange(header,before,amount=3,origin=None,exterior=None):

@@ -18,8 +18,12 @@ def route(problem):
         return dict(action="try existing material",worker=False)
     if problem.get("procedural"):
         return dict(action="adjust procedural material",worker=False)
-    if len(set(problem["views"]))<2 or not problem["baseline"] or not problem["sources"]:
+    if not isinstance(problem["views"],list) or len(set(problem["views"]))<2 or not problem["baseline"] or not problem["sources"]:
         raise ValueError("Keep the baseline, evidence and two locked views")
+    for name in ("desktop","mobile"):
+        budget = problem.get("budgets",{}).get(name,{})
+        if not budget.get("route") or not all(type(budget.get(k)) in (int,float) and budget[k]>0 for k in ("p95Ms","maxMiB")):
+            raise ValueError("Set a route, frame and memory budget for "+name)
     maps = set(problem["maps"])
     if not maps or not maps<=CHANNELS:
         raise ValueError("Specify material channels. Evaluate reflections in the scene")

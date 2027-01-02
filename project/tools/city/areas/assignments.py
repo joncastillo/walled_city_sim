@@ -114,13 +114,14 @@ def current_map(h,rows):
     return current
 
 
-def checks(db,files=None):
+def checks(db,files=None,*,checked_rows=None):
     """Called inside the coordinator, with a revision guard around each state transition."""
     def verify(p,rows,output=None):
         if p["scene"]!=SCENE:
             raise ValueError("This assignment is outside the persistent map")
-        h = db.rows("select * from area_queue where scene=?",SCENE)[0]
-        current_map(h,rows)
+        if rows is not checked_rows:
+            h = db.rows("select * from area_queue where scene=?",SCENE)[0]
+            current_map(h,rows)
         row = rows[p["area"]]
         work = p["work"]
         if p["kind"]=="room" and p["stage"]=="03":
@@ -162,9 +163,12 @@ def prepare(db,area,brief=None,save=False):
 def capacity(db,profile):
     h,rows = db.snapshot(SCENE)
     current_map(h,rows)
+    verify = checks(db,checked_rows=rows)
     ready = db.rows("""select p.task,p.packet from area_packets p join area_progress a on a.task=p.task
-                 where p.scene=? and a.state='open' and (p.state='ready' or
-                 (p.state='leased' and p.expires<=unixepoch())) order by a.priority,a.area""",SCENE)
+                 join tasks t on t.id=p.task and t.scene=p.scene
+                 where p.scene=? and a.state='open' and ((p.state='ready' and t.status='open') or
+                 (p.state='leased' and t.status='working' and p.expires<=unixepoch()))
+                 order by a.priority,a.area""",SCENE)
     taken = {r["target"] for r in db.rows("""select r.target from area_reservations r
              join area_packets p using(task) where r.scene=? and
              (p.state='returned' or (p.state='leased' and p.expires>unixepoch()))""",SCENE)}
@@ -178,6 +182,13 @@ def capacity(db,profile):
         elif p["version"]!=rows[p["area"]]["stamp"]:
             skipped["changed"]+=1
         else:
+            try:
+                if p!=packets.make(rows[p["area"]],p["work"]):
+                    raise ValueError("Changed packet")
+                verify(p,rows)
+            except (KeyError,ValueError):
+                skipped["recheck"]+=1
+                continue
             taken.update(p["locks"])
             available.append(item["task"])
     return dict(map=SCENE,profile=profile,independent=len(available),tasks=available,skipped=dict(skipped))
