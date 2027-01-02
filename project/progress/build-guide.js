@@ -15,7 +15,7 @@ import colour from './build-study/colour.webp'
 
 // Long enough to read one line. With narration the recording sets the pace.
 const seconds = 4.4
-const fadeTime = 1600   // one picture dissolving into the next, in milliseconds
+const fadeTime = 600   // one picture dissolving into the next, in milliseconds
 const tracks = import.meta.glob('./build-study/narration/*.mp3', { eager: true, import: 'default', query: '?url' })
 const model = { plan, shells, openings, colour }
 const clamp = n => Math.min(1, Math.max(0,n))
@@ -58,9 +58,15 @@ export function buildGuide(panel) {
     drawStep()
     const left = 1-ease((performance.now()-fadeStart)/fadeTime)
     if (!left) return
+    // Take away the share of the new picture that the old one still has, then add the old one. Both have clear areas,
+    // so laying one over the other would show parts of the new picture at once.
+    ctx.save()
     ctx.globalAlpha = left
+    ctx.globalCompositeOperation = 'destination-out'
+    ctx.fillRect(0,0,canvas.width,canvas.height)
+    ctx.globalCompositeOperation = 'lighter'
     ctx.drawImage(before,0,0)
-    ctx.globalAlpha = 1
+    ctx.restore()
   }
 
   // Keeps the last picture and lets it dissolve, also while the guide is paused.
@@ -114,6 +120,7 @@ export function buildGuide(panel) {
     const [section,label,,first] = steps[stage]
     chapter.textContent = section + '  /  ' + (stage+1) + ' of ' + steps.length
     title.textContent = label
+    title.animate({ opacity:[0,1] },fadeTime)
     say()
     slider.value = stage
     slider.setAttribute('aria-valuetext', (stage+1) + ' of ' + steps.length + ', ' + section + ', ' + label)
